@@ -1,0 +1,316 @@
+"""Synthetic, offline tests for guarded PT4 schema discovery."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tools import pt4_schema_discovery as schema
+
+
+def _catalog() -> dict[str, list[tuple[Any, ...]]]:
+    tables = [("public", name, "BASE TABLE") for name in schema.RELEVANT_TABLES]
+    required = []
+    for table, columns in schema.REQUIRED_COLUMNS.items():
+        for index, name in enumerate(columns, start=1):
+            data_type = "integer"
+            if name in {"hand_no", "history", "site_name", "player_name"}:
+                data_type = "text"
+            elif name == "date_played":
+                data_type = "timestamp without time zone"
+            required.append(("public", table, name, index, data_type, "int4", "NO", None, None, None))
+    # Candidate component fields are inventory items, not presumed join keys.
+    required.extend(
+        [
+            ("public", "cash_hand_player_statistics", "id_limit", 3, "integer", "int4", "NO", None, None, None),
+            ("public", "cash_hand_player_statistics", "amt_ante", 4, "numeric", "numeric", "YES", None, 12, 4),
+            ("public", "cash_limit", "id_limit", 1, "integer", "int4", "NO", None, None, None),
+            ("public", "cash_limit", "amt_bb", 2, "numeric", "numeric", "NO", None, 12, 4),
+            ("public", "lookup_actions_p", "id_action", 1, "integer", "int4", "NO", None, None, None),
+            ("public", "lookup_actions_p", "action", 2, "text", "text", "YES", None, None, None),
+            ("public", "tourney_blinds", "amt_bb", 1, "numeric", "numeric", "NO", None, 12, 4),
+        ]
+    )
+    constraints = [
+        (
+            "public",
+            "cash_hand_player_statistics",
+            "cash_stats_hand_fk",
+            "FOREIGN KEY",
+            "NO ACTION",
+            "NO ACTION",
+            "NONE",
+        ),
+        ("public", "cash_hand_player_statistics", "cash_stats_pk", "PRIMARY KEY", None, None, None),
+    ]
+    key_columns = [
+        ("public", "cash_hand_player_statistics", "cash_stats_hand_fk", "id_hand", 1, 1),
+        ("public", "cash_hand_player_statistics", "cash_stats_pk", "id_hand", 1, None),
+        ("public", "cash_hand_player_statistics", "cash_stats_pk", "id_player", 2, None),
+    ]
+    targets = [("public", "cash_hand_summary", "cash_stats_hand_fk", "id_hand", 1)]
+    indexes = [
+        (
+            "public",
+            "cash_hand_player_statistics",
+            "cash_stats_idx",
+            "CREATE INDEX cash_stats_idx ON public.cash_hand_player_statistics USING btree (id_hand, id_player)",
+        )
+    ]
+    links = [
+        (
+            "public",
+            "cash_hand_player_statistics",
+            "cash_stats_hand_fk",
+            "f",
+            ["id_hand"],
+            "public",
+            "cash_hand_summary",
+            ["id_hand"],
+            True,
+            "a",
+            "a",
+            "s",
+        ),
+        (
+            "public",
+            "cash_hand_player_statistics",
+            "cash_stats_pk",
+            "p",
+            ["id_hand", "id_player"],
+            None,
+            None,
+            [],
+            True,
+            None,
+            None,
+            None,
+        ),
+    ]
+    return {
+        "tables": tables,
+        "columns": required,
+        "constraints": constraints,
+        "key-columns": key_columns,
+        "constraint-targets": targets,
+        "referential-constraints": [
+            ("public", "cash_stats_hand_fk", "public", "cash_hand_summary_pk", "SIMPLE", "NO ACTION", "NO ACTION")
+        ],
+        "indexes": indexes,
+        "constraint-links": links,
+    }
+
+
+class FakeCursor:
+    def __init__(self, conn: FakeConnection) -> None:
+        self.conn = conn
+        self.rows: list[tuple[Any, ...]] = []
+
+    def __enter__(self) -> FakeCursor:
+        return self
+
+    def __exit__(self, *_args: Any) -> None:
+        return None
+
+    def execute(self, query: str, params: Any = None) -> None:
+        self.conn.queries.append(query)
+        if query.startswith("SHOW transaction_read_only"):
+            self.rows = [(self.conn.transaction_read_only,)]
+        elif query.startswith("SHOW default_transaction_read_only"):
+            self.rows = [(self.conn.default_transaction_read_only,)]
+        elif query.startswith("SHOW server_version"):
+            self.rows = [("16.4",)]
+        elif "pt4-schema:" in query:
+            key = query.split("pt4-schema:", 1)[1].split("*/", 1)[0].strip()
+            self.rows = self.conn.catalog.get(key, [])
+        else:
+            self.rows = []
+
+    def fetchone(self) -> tuple[Any, ...] | None:
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return self.rows
+
+
+class FakeConnection:
+    def __init__(self, catalog: dict[str, list[tuple[Any, ...]]] | None = None) -> None:
+        self.catalog = catalog or _catalog()
+        self.transaction_read_only = "on"
+        self.default_transaction_read_only = "on"
+        self.queries: list[str] = []
+
+    def cursor(self) -> FakeCursor:
+        return FakeCursor(self)
+
+    @contextmanager
+    def transaction(self):
+        yield
+
+
+def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
+    conn = FakeConnection()
+    result = schema.discover_schema(conn)
+
+    assert result["supported"] is True
+    assert result["source_mode"] == "live_pt4_catalog_only"
+    assert len(result["tables"]) == len(schema.RELEVANT_TABLES)
+    assert result["schema_fingerprint"]
+    assert result["read_only_gate"] == {"transaction_read_only": "on", "default_transaction_read_only": "on"}
+    assert result["constraint_links"][0]["referenced_table"] == "cash_hand_summary"
+    assert result["constraint_links"][0]["columns"] == ["id_hand"]
+    assert result["constraint_links"][0]["referenced_columns"] == ["id_hand"]
+    assert result["referential_constraint_metadata"][0]["source_table_qualified"] is False
+    assert result["unqualified_column_collisions"]["amt_bb"] == ["cash_limit", "tourney_blinds"]
+    assert result["indexes"][0]["name"] == "cash_stats_idx"
+    assert result["postgres_server_version"] == "16.4"
+    assert result["catalog_query_version"] == schema.CATALOG_QUERY_VERSION
+    assert result["pt4_definition_provenance"] in {"local_installed_stock_resource_sha256", "unavailable"}
+    table_query = next(query for query in conn.queries if "pt4-schema:tables" in query)
+    assert "table_name = ANY(%s)" in table_query
+    assert not any("SELECT *" in query.upper() for query in conn.queries)
+
+
+def test_read_only_gate_precedes_every_catalog_query() -> None:
+    conn = FakeConnection()
+    conn.transaction_read_only = "off"
+
+    with pytest.raises(schema.SchemaDiscoveryError, match="read-only gate failed"):
+        schema.discover_schema(conn)
+
+    assert not any("pt4-schema:" in query for query in conn.queries)
+
+
+def test_missing_table_and_required_column_are_reported() -> None:
+    catalog = _catalog()
+    catalog["tables"] = [row for row in catalog["tables"] if row[1] != "cash_hand_histories"]
+    catalog["columns"] = [row for row in catalog["columns"] if not (row[1] == "player" and row[2] == "id_player")]
+    result = schema.discover_schema(FakeConnection(catalog))
+
+    assert result["supported"] is False
+    assert "cash_hand_histories" in result["missing_tables"]
+    assert result["missing_required_columns"] == {"player": ["id_player"]}
+
+
+@pytest.mark.parametrize(
+    "table_rows",
+    [
+        [("private_pt4", "cash_limit", "BASE TABLE")],
+        [("public", "cash_limit", "BASE TABLE"), ("other", "cash_limit", "BASE TABLE")],
+    ],
+)
+def test_unsupported_or_ambiguous_schema_fails_closed(table_rows: list[tuple[str, str, str]]) -> None:
+    catalog = _catalog()
+    catalog["tables"] = [row for row in catalog["tables"] if row[1] != "cash_limit"] + table_rows
+    conn = FakeConnection(catalog)
+    result = schema.discover_schema(conn)
+
+    assert result["supported"] is False
+    assert result["errors"]
+    assert not any("pt4-schema:columns" in query for query in conn.queries)
+
+
+def test_unexpected_required_column_type_is_reported() -> None:
+    catalog = _catalog()
+    catalog["columns"] = [
+        (row[0], row[1], row[2], row[3], "text", *row[5:]) if (row[1], row[2]) == ("player", "id_player") else row
+        for row in catalog["columns"]
+    ]
+    result = schema.discover_schema(FakeConnection(catalog))
+
+    assert result["supported"] is False
+    assert result["unexpected_required_column_types"] == [
+        {
+            "table": "player",
+            "column": "id_player",
+            "observed": "text",
+            "expected_any_of": ["smallint", "integer", "bigint"],
+        }
+    ]
+
+
+def test_manifest_output_is_private_and_never_overwrites(tmp_path: Path) -> None:
+    out = tmp_path / "private-schema"
+    path = schema._write_manifest(out, {"schema_version": 1})
+
+    assert out.stat().st_mode & 0o777 == 0o700
+    assert path.stat().st_mode & 0o777 == 0o600
+    with pytest.raises(FileExistsError, match="new or empty"):
+        schema._write_manifest(out, {"schema_version": 1})
+
+
+def test_manifest_writer_does_not_share_existing_directory(tmp_path: Path) -> None:
+    out = tmp_path / "existing"
+    out.mkdir()
+    (out / "keep.txt").write_text("preserve", encoding="utf-8")
+
+    with pytest.raises(FileExistsError, match="new or empty"):
+        schema._write_manifest(out, {"schema_version": 1})
+
+    assert (out / "keep.txt").read_text(encoding="utf-8") == "preserve"
+
+
+def test_same_constraint_name_on_different_tables_keeps_fk_targets_separate() -> None:
+    catalog = _catalog()
+    catalog["constraint-links"] = [
+        (
+            "public",
+            "cash_hand_player_statistics",
+            "shared_fk_name",
+            "f",
+            ["id_hand"],
+            "public",
+            "cash_hand_summary",
+            ["id_hand"],
+            True,
+            "a",
+            "a",
+            "s",
+        ),
+        (
+            "public",
+            "tourney_hand_player_statistics",
+            "shared_fk_name",
+            "f",
+            ["id_hand"],
+            "public",
+            "tourney_hand_summary",
+            ["id_hand"],
+            True,
+            "a",
+            "a",
+            "s",
+        ),
+    ]
+    result = schema.discover_schema(FakeConnection(catalog))
+
+    assert [row["referenced_table"] for row in result["constraint_links"]] == [
+        "cash_hand_summary",
+        "tourney_hand_summary",
+    ]
+
+
+def test_missing_constraint_metadata_is_explicitly_empty() -> None:
+    catalog = _catalog()
+    catalog["constraints"] = []
+    catalog["key-columns"] = []
+    catalog["constraint-targets"] = []
+    catalog["referential-constraints"] = []
+    catalog["constraint-links"] = []
+    result = schema.discover_schema(FakeConnection(catalog))
+
+    assert result["constraints"] == []
+    assert result["constraint_links"] == []
+    assert result["referential_constraint_metadata"] == []
+
+
+def test_view_with_relevant_name_is_reported_not_called_missing() -> None:
+    catalog = _catalog()
+    catalog["tables"] = [(row[0], row[1], "VIEW") if row[1] == "lookup_actions_p" else row for row in catalog["tables"]]
+    result = schema.discover_schema(FakeConnection(catalog))
+
+    assert "lookup_actions_p" not in result["missing_tables"]
+    assert {"schema": "public", "table": "lookup_actions_p", "kind": "VIEW"} in result["unsupported_object_kinds"]
