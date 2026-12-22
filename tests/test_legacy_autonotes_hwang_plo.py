@@ -40,6 +40,7 @@ from fpdb_3_legacy.AutoNotes import (
     set_rule_set_enabled,
     summarize_generated_notes,
     summarize_generated_notes_by_rule_set,
+    _stud_door_card,
 )
 from fpdb_3_legacy.backfill_autonotes import (
     _add_rule_counts,
@@ -177,7 +178,7 @@ def hero_relative_hand(players, cards, actions, positions, hero="Hero"):
 
 
 def stud_hand(players, cards, actions, positions, category="razz"):
-    return hand(
+    legacy_hand = hand(
         players,
         cards,
         actions,
@@ -188,6 +189,20 @@ def stud_hand(players, cards, actions, positions, category="razz"):
             "limitType": "fl",
         },
     )
+    # Model the native per-street Stud layout used by Hand.join_holecards:
+    # tuple[0] contains exposed cards and tuple[1] contains down cards.
+    legacy_hand.holecards = {street: {} for street in ("SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")}
+    first_street = "SECOND" if category == "5_studhi" else "THIRD"
+    for player, player_cards in cards.items():
+        if first_street == "THIRD":
+            legacy_hand.holecards[first_street][player] = ([player_cards[2]], player_cards[:2])
+            later_cards = player_cards[3:]
+        else:
+            legacy_hand.holecards[first_street][player] = ([player_cards[0]], [])
+            later_cards = player_cards[1:]
+        for street, card in zip(("FOURTH", "FIFTH", "SIXTH", "SEVENTH"), later_cards):
+            legacy_hand.holecards[street][player] = ([card], [])
+    return legacy_hand
 
 
 def draw_hand(players, cards, actions, positions, category="27_3draw"):
@@ -1345,6 +1360,38 @@ def test_stud_draw_first_street_generates_stud_complete_and_call_notes():
     assert notes[0].evidence["variant"] == "razz"
     assert notes[1].evidence["door_card"] == "9d"
     assert notes[1].evidence["mixed_action"] == "call_complete"
+
+
+@pytest.mark.parametrize("category", ["studhi", "studhilo", "razz"])
+def test_stud_door_card_is_first_exposed_card_through_later_streets(category):
+    legacy_hand = stud_hand(
+        ["Hero", "Villain"],
+        {"Hero": ["2c", "3d", "As", "9h", "6d"], "Villain": ["4c", "5d", "Kh", "Jc", "8d"]},
+        [],
+        {"Hero": 0, "Villain": 1},
+        category=category,
+    )
+
+    for street in ("FOURTH", "FIFTH"):
+        assert _stud_door_card(legacy_hand, "Hero") == "As"
+        assert _stud_door_card(legacy_hand, "Villain") == "Kh"
+        del legacy_hand.holecards[street]
+
+
+def test_stud_door_card_unknown_for_missing_or_placeholder_upcard():
+    legacy_hand = stud_hand(["Hero"], {"Hero": ["2c", "3d", "0x", "9h"]}, [], {"Hero": 0})
+    assert _stud_door_card(legacy_hand, "Hero") is None
+    del legacy_hand.holecards["THIRD"]["Hero"]
+    assert _stud_door_card(legacy_hand, "Hero") is None
+
+
+def test_five_card_stud_door_card_comes_from_second_street():
+    legacy_hand = stud_hand(
+        ["Hero"], {"Hero": ["As", "9h", "6d"]}, [], {"Hero": 0}, category="5_studhi"
+    )
+    assert _stud_door_card(legacy_hand, "Hero") == "As"
+    legacy_hand.holecards["FIFTH"]["Hero"] = (["Kd"], [])
+    assert _stud_door_card(legacy_hand, "Hero") == "As"
 
 
 def test_stud_draw_first_street_generates_draw_open_and_call_notes():
