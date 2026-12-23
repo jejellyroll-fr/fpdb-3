@@ -205,6 +205,14 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "Simple four-colour": "Simple quatre couleurs",
     "Unknown (placeholder)": "Inconnu (secours)",
     "White": "Blanc",
+    # #1191 card packs: product names, the same in every language.
+    "Pro 4C": "Pro 4C",
+    "Solid 4C": "Solid 4C",
+    "Jumbo 4C": "Jumbo 4C",
+    # #1192 card packs, likewise.
+    "Eclipse 4C": "Eclipse 4C",
+    "Circuit 4C": "Circuit 4C",
+    "Carbon 4C": "Carbon 4C",
     "Deck preferences…": "Préférences du jeu de cartes…",
     "Reset": "Réinitialiser",
     # #1118 HandShareDialog decision export: the wordings this change owns,

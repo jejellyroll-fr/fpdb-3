@@ -522,16 +522,52 @@ def execute_hand_operations(hand: Any, operations: list[dict[str, Any]]) -> Any:
         method_name = operation.get("method")
         if not method_name:
             continue
-        method = getattr(hand, method_name, None)
+        if method_name == "markPotTotal":
+            method = getattr(getattr(hand, "pot", None), "markTotal", None)
+        else:
+            method = getattr(hand, method_name, None)
         if not callable(method):
             errors.append(f"operation {index}: hand object has no callable {method_name}")
 
     if errors:
         raise CaptureNotImportableError("; ".join(errors))
 
+    previous_street = None
+    street_methods = {
+        "addCall",
+        "addBet",
+        "addRaiseTo",
+        "addComplete",
+        "addFold",
+        "addCheck",
+        "addDiscard",
+        "addUncalled",
+    }
+
+    def mark_total(street: str) -> None:
+        pot = getattr(hand, "pot", None)
+        mark = getattr(pot, "markTotal", None)
+        if callable(mark):
+            mark(street)
+
     for operation in operations:
-        method = getattr(hand, operation["method"])
+        method_name = operation["method"]
+        args = operation.get("args", [])
+        if method_name in street_methods and args:
+            street = args[0]
+            if street and street != "BLINDSANTES":
+                if previous_street is not None and street != previous_street:
+                    mark_total(previous_street)
+                previous_street = street
+        elif method_name == "addCollectPot" and previous_street is not None:
+            mark_total(previous_street)
+            previous_street = None
+
+        method = getattr(hand, method_name)
         method(*operation.get("args", []), **operation.get("kwargs", {}))
+
+    if previous_street is not None:
+        mark_total(previous_street)
 
     return hand
 

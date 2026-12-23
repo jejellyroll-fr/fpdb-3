@@ -75,6 +75,7 @@ SITES_ADDED_LATER: tuple[tuple[int, str, str], ...] = (
     (151, "Win2day Poker", "IP"),  # #891: win2day on iPoker; 150 is PHH's data source
     (152, "ChampionPoker", "IP"),  # #926: ChampionPoker on iPoker
     (153, "PokerStars.RO", "PS"),  # #990: the Romanian PokerStars client
+    (141, "ChipZen", "CZ"),  # #284: normalized offline hand-history import
 )
 INSERT_SITE_QMARK = "INSERT INTO Sites (id,name,code) VALUES (?,?,?)"
 INSERT_SITE_FORMAT = "INSERT INTO Sites (id,name,code) VALUES (%s,%s,%s)"
@@ -287,6 +288,14 @@ HANDS_PLAYERS_KEYS = [
     "street4CheckCallRaiseChance",
     "street4CheckCallDone",
     "street4CheckRaiseDone",
+    "street1CheckRaiseChanceV2",
+    "street1CheckRaiseDoneV2",
+    "street2CheckRaiseChanceV2",
+    "street2CheckRaiseDoneV2",
+    "street3CheckRaiseChanceV2",
+    "street3CheckRaiseDoneV2",
+    "street4CheckRaiseChanceV2",
+    "street4CheckRaiseDoneV2",
     "street0Calls",
     "street1Calls",
     "street2Calls",
