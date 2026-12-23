@@ -11,13 +11,18 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import dataclasses
+import getpass
 import hashlib
 import importlib
 import io
 import json
+import os
 import re
 import shutil
 import sqlite3
+import stat
+import subprocess
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -55,6 +60,551 @@ DEFAULT_DOCTOR_MODULES = (
     "tools.pt4_fresh_export",
     "tools.pt4_live_pipeline",
 )
+
+_JOIN_REQUIRED_COLUMNS: dict[str, dict[str, str]] = {
+    "cash_hand_player_statistics": {
+        "id_hand": "integer",
+        "id_player": "integer",
+        "id_limit": "smallint",
+        "id_action_p": "integer",
+    },
+    "cash_hand_summary": {
+        "id_hand": "integer",
+        "id_limit": "smallint",
+        "id_site": "smallint",
+        "cnt_players_f": "smallint",
+    },
+    "cash_limit": {"id_limit": "smallint", "amt_bb": "numeric"},
+    "lookup_actions": {"id_action": "integer", "action": "text"},
+    "lookup_sites": {"id_site": "integer"},
+    "player": {"id_player": "integer"},
+    "tourney_hand_player_statistics": {
+        "id_hand": "integer",
+        "id_player": "integer",
+        "id_tourney": "integer",
+        "id_blinds": "smallint",
+        "id_action_p": "integer",
+    },
+    "tourney_hand_summary": {
+        "id_hand": "integer",
+        "id_site": "smallint",
+        "id_tourney": "integer",
+        "id_blinds": "smallint",
+    },
+    "tourney_blinds": {"id_blinds": "smallint", "amt_bb": "numeric"},
+    "tourney_summary": {"id_tourney": "integer"},
+}
+
+LIVE_JOIN_EXIT_CODES = {
+    0: "JOINS_VERIFIED",
+    1: "PARTIALLY_COMPARABLE",
+    2: "INVALID_REQUEST",
+    3: "MANIFEST_REPOSITORY_OR_SCHEMA_INCOMPATIBLE",
+    4: "READ_ONLY_GATE_FAILED",
+    5: "INTERACTIVE_AUTHENTICATION_REQUIRED",
+    6: "CONNECTION_OR_QUERY_FAILED",
+}
+
+
+def _read_v10_manifest(path: Path) -> tuple[dict[str, Any], str]:
+    """Validate the existing catalog-only manifest without echoing its path or contents."""
+    path = path.expanduser()
+    if not path.is_file() or path.is_symlink():
+        raise PipelineExitError("verified Wave 16 v10 catalog manifest is unavailable", 3)
+    try:
+        info = path.stat()
+        parent_info = path.parent.stat()
+        if stat.S_IMODE(info.st_mode) != 0o600 or stat.S_IMODE(parent_info.st_mode) != 0o700:
+            raise PipelineExitError("catalog manifest permissions are not private", 3)
+        raw = path.read_bytes()
+        manifest = json.loads(raw)
+    except PipelineExitError:
+        raise
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise PipelineExitError("verified Wave 16 catalog manifest is invalid", 3) from exc
+    if not isinstance(manifest, dict):
+        raise PipelineExitError("verified Wave 16 catalog manifest is invalid", 3)
+    gate = manifest.get("read_only_gate")
+    gate_ok = isinstance(gate, dict) and all(
+        str(gate.get(name, "")).lower() in {"on", "true", "1"}
+        for name in ("transaction_read_only", "default_transaction_read_only")
+    )
+    if (
+        manifest.get("schema_version") != 1
+        or manifest.get("catalog_query_version") != 4
+        or manifest.get("catalog_inventory_complete") is not True
+        or manifest.get("catalog_inventory_status") != "complete"
+        or gate_ok is not True
+    ):
+        raise PipelineExitError("Wave 16 v10 catalog manifest is incompatible or incomplete", 3)
+    return manifest, hashlib.sha256(raw).hexdigest()
+
+
+def _expected_catalog_pairs() -> set[tuple[str, str]]:
+    return {(table, column) for table, columns in _JOIN_REQUIRED_COLUMNS.items() for column in columns}
+
+
+def _verify_manifest_columns(manifest: dict[str, Any]) -> None:
+    observed = {
+        (row.get("table"), row.get("name"))
+        for row in manifest.get("columns", [])
+        if isinstance(row, dict) and row.get("schema") == "public"
+    }
+    missing = _expected_catalog_pairs() - observed
+    if missing:
+        raise PipelineExitError("Wave 16 catalog manifest lacks a required reviewed join column", 3)
+    for table, columns in _JOIN_REQUIRED_COLUMNS.items():
+        for column, expected_type in columns.items():
+            row = next(
+                (
+                    item
+                    for item in manifest["columns"]
+                    if isinstance(item, dict)
+                    and item.get("schema") == "public"
+                    and item.get("table") == table
+                    and item.get("name") == column
+                ),
+                None,
+            )
+            if row is None or row.get("data_type") != expected_type:
+                raise PipelineExitError("Wave 16 catalog manifest has an incompatible reviewed join type", 3)
+
+
+def _verify_live_schema_manifest(connection: Any, manifest: dict[str, Any]) -> str:
+    """Require exact compatibility with the same v4 catalog implementation used by v10."""
+    from tools.pt4_schema_discovery import discover_schema
+
+    current = discover_schema(connection, tuple(manifest.get("requested_metrics", ("vpip", "pfr", "3bet"))))
+    if current.get("catalog_inventory_complete") is not True:
+        raise PipelineExitError("current PT4 catalog is incomplete for the verified join contract", 3)
+    if current.get("schema_fingerprint") != manifest.get("schema_fingerprint"):
+        raise PipelineExitError("current PT4 catalog fingerprint differs from the verified v10 manifest", 3)
+    if current.get("pt4_application_version") != manifest.get("pt4_application_version"):
+        raise PipelineExitError("current PT4 application version differs from the verified v10 manifest", 3)
+    if current.get("pt4_definition_fingerprint") != manifest.get("pt4_definition_fingerprint"):
+        raise PipelineExitError("current PT4 definition resource differs from the verified v10 manifest", 3)
+    return str(current["schema_fingerprint"])
+
+
+def _reviewed_join_contracts() -> tuple[Any, ...]:
+    """Return the finite single-edge contracts used by the v10 native definitions."""
+    from tools.pt4_join_validation import JoinContract
+
+    specs = (
+        (
+            "cash_stats_to_summary",
+            "cash_hand_player_statistics",
+            ("id_player", "id_hand"),
+            ("id_hand", "id_limit"),
+            "cash_hand_summary",
+            ("id_hand", "id_limit"),
+            "id_hand",
+            False,
+        ),
+        (
+            "cash_stats_to_action_p",
+            "cash_hand_player_statistics",
+            ("id_player", "id_hand"),
+            ("id_action_p",),
+            "lookup_actions",
+            ("id_action",),
+            "id_action",
+            True,
+        ),
+        (
+            "cash_stats_to_player",
+            "cash_hand_player_statistics",
+            ("id_player", "id_hand"),
+            ("id_player",),
+            "player",
+            ("id_player",),
+            "id_player",
+            False,
+        ),
+        (
+            "cash_summary_to_site",
+            "cash_hand_summary",
+            ("id_hand", "id_limit"),
+            ("id_site",),
+            "lookup_sites",
+            ("id_site",),
+            "id_site",
+            False,
+        ),
+        (
+            "cash_stats_to_limit",
+            "cash_hand_player_statistics",
+            ("id_player", "id_hand"),
+            ("id_limit",),
+            "cash_limit",
+            ("id_limit",),
+            "id_limit",
+            False,
+        ),
+        (
+            "tournament_stats_to_summary",
+            "tourney_hand_player_statistics",
+            ("id_player", "id_hand"),
+            ("id_hand",),
+            "tourney_hand_summary",
+            ("id_hand",),
+            "id_hand",
+            False,
+        ),
+        (
+            "tournament_stats_to_action_p",
+            "tourney_hand_player_statistics",
+            ("id_player", "id_hand"),
+            ("id_action_p",),
+            "lookup_actions",
+            ("id_action",),
+            "id_action",
+            True,
+        ),
+        (
+            "tournament_stats_to_player",
+            "tourney_hand_player_statistics",
+            ("id_player", "id_hand"),
+            ("id_player",),
+            "player",
+            ("id_player",),
+            "id_player",
+            False,
+        ),
+        (
+            "tournament_summary_to_site",
+            "tourney_hand_summary",
+            ("id_hand",),
+            ("id_site",),
+            "lookup_sites",
+            ("id_site",),
+            "id_site",
+            False,
+        ),
+        (
+            "tournament_summary_to_blinds",
+            "tourney_hand_summary",
+            ("id_hand",),
+            ("id_blinds",),
+            "tourney_blinds",
+            ("id_blinds",),
+            "id_blinds",
+            False,
+        ),
+        (
+            "tournament_summary_to_tourney",
+            "tourney_hand_summary",
+            ("id_hand",),
+            ("id_tourney",),
+            "tourney_summary",
+            ("id_tourney",),
+            "id_tourney",
+            False,
+        ),
+    )
+    return tuple(
+        JoinContract(
+            name=name,
+            source_table=source,
+            source_identity_columns=identity,
+            source_join_columns=source_keys,
+            target_table=target,
+            target_join_columns=target_keys,
+            target_identity_column=target_identity,
+            allow_null_source_key=allow_null,
+        )
+        for name, source, identity, source_keys, target, target_keys, target_identity, allow_null in specs
+    )
+
+
+def _current_commit(project_root: Path) -> str:
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(project_root), "rev-parse", "HEAD"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise PipelineExitError("candidate repository revision cannot be verified", 3) from exc
+    if completed.returncode != 0:
+        raise PipelineExitError("candidate repository revision cannot be verified", 3)
+    return completed.stdout.strip()
+
+
+def _working_tree_clean(project_root: Path) -> bool:
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(project_root), "status", "--porcelain"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return completed.returncode == 0 and not completed.stdout.strip()
+
+
+def _run_join_probes(connection: Any, sample_limit: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    from tools.pt4_join_validation import (
+        execute_cumulative_probe,
+        execute_join_probe,
+        reviewed_candidate_composition,
+        validate_cumulative_counts,
+        validate_join_counts,
+    )
+
+    individual = [
+        validate_join_counts(contract, execute_join_probe(connection, contract, sample_limit=sample_limit)).to_dict()
+        for contract in _reviewed_join_contracts()
+    ]
+    cumulative = []
+    for name in ("cash_vpip", "cash_pfr", "tournament_vpip", "tournament_pfr"):
+        base_table, identity_columns, steps = reviewed_candidate_composition(name)
+        counts = execute_cumulative_probe(connection, base_table, identity_columns, steps, sample_limit=sample_limit)
+        cumulative.append(validate_cumulative_counts(name, counts).to_dict())
+    return individual, cumulative
+
+
+def _join_phase_status(individual: list[dict[str, Any]], cumulative: list[dict[str, Any]]) -> str:
+    verified = all(row["status"] == "VERIFIED_EMPIRICAL" for row in (*individual, *cumulative))
+    return "JOINS_VERIFIED" if verified else "PARTIALLY_COMPARABLE"
+
+
+def _join_summary(
+    status: str, individual: list[dict[str, Any]], cumulative: list[dict[str, Any]], metrics: Sequence[str]
+) -> dict[str, Any]:
+    return {
+        "phase": status,
+        "overall_status": "PARTIALLY_COMPARABLE",
+        "next_phase": "NATIVE_PROJECTION_PARTIAL" if status == "JOINS_VERIFIED" else "BLOCKED",
+        "scope": "bounded_deterministic_source_prefix_samples_only",
+        "cohort_binding": "UNBOUND_PREFIX_SAMPLE",
+        "projection_gate": "CLOSED",
+        "exit_code": 0 if status == "JOINS_VERIFIED" else 1,
+        "catalog_query_version": 4,
+        "read_only_verified": True,
+        "individual_join_count": len(individual),
+        "individual_join_verified_count": sum(row["status"] == "VERIFIED_EMPIRICAL" for row in individual),
+        "cumulative_join_count": len(cumulative),
+        "cumulative_join_verified_count": sum(row["status"] == "VERIFIED_EMPIRICAL" for row in cumulative),
+        "unexpected_duplicate_destination_keys": sum(
+            row["counts"]["duplicate_destination_key_count"] for row in individual
+        ),
+        "unmatched_nonnull_source_rows": sum(row["counts"]["unmatched_nonnull_source_rows"] for row in individual),
+        "row_multiplication_count": sum(row["counts"]["multiplied_source_rows"] for row in individual)
+        + sum(row["counts"]["multiplied_source_rows"] for row in cumulative),
+        "native_projection_verified": False,
+        "statistical_extraction_executed": False,
+        "top20_comparison_executed": False,
+        "requested_metrics": list(metrics),
+    }
+
+
+def _write_join_results(output_dir: Path, private_manifest: dict[str, Any], summary: dict[str, Any]) -> None:
+    files = {
+        "join-validation-manifest.json": private_manifest,
+        "join-validation-summary.json": summary,
+    }
+    for filename, content in files.items():
+        path = output_dir / filename
+        path.write_text(json.dumps(content, sort_keys=True, indent=2), encoding="utf-8")
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+
+
+def _pt4_config_for_masked_password() -> Any:
+    from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
+
+    password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
+    if not password:
+        raise PipelineExitError("no PT4 password was supplied", 5)
+    config = Pt4Config(
+        host=os.environ.get("PT4_HOST", "localhost"),
+        port=int(os.environ.get("PT4_PORT", "5432")),
+        user=os.environ.get("PT4_USER", "postgres"),
+        password=password,
+        database=os.environ.get("PT4_DATABASE", "PT4 DB"),
+    )
+    password = ""
+    return config
+
+
+def _connect_join_read_only(config: Any) -> Any:
+    from fpdb_3_legacy.pt4_adapter.connection import connect_pt4
+
+    try:
+        return connect_pt4(config, connect_timeout=10, statement_timeout="15s")
+    except RuntimeError as exc:
+        raise PipelineExitError("read-only PostgreSQL connection gate failed", 4) from exc
+    except Exception as exc:
+        raise PipelineExitError("PT4 connection failed; credential and server details omitted", 6) from exc
+
+
+def verify_joins_live(
+    manifest_path: Path,
+    output_dir: Path,
+    *,
+    sample_limit: int = 25_000,
+    requested_metrics: Sequence[str] = ("vpip", "pfr", "3bet", "fold_to_3bet", "4bet_plus"),
+    expected_manifest_sha256: str,
+    catalog_candidate_commit: str,
+    expected_commit: str,
+) -> dict[str, Any]:
+    """Run only the bounded read-only join phase; never extract native stats or histories."""
+    current_commit, manifest, manifest_sha256, metrics = _preflight_join_run(
+        manifest_path,
+        output_dir,
+        sample_limit,
+        requested_metrics,
+        expected_manifest_sha256,
+        catalog_candidate_commit,
+        expected_commit,
+    )
+    output_dir = output_dir.expanduser()
+    if not sys.stdin.isatty():
+        raise PipelineExitError("interactive TTY required for secure masked PT4 authentication", 5)
+    config = _pt4_config_for_masked_password()
+    try:
+        output_dir.mkdir(parents=True, mode=stat.S_IRWXU, exist_ok=False)
+        os.chmod(output_dir, stat.S_IRWXU)
+    except OSError as exc:
+        raise PipelineExitError("private output directory could not be created", 3) from exc
+
+    conn = None
+    try:
+        conn = _connect_join_read_only(config)
+        live_fingerprint = _verify_live_schema_manifest(conn, manifest)
+        transaction_gate, default_gate = _begin_read_only_snapshot(conn)
+        individual, cumulative = _run_join_probes(conn, sample_limit)
+        status = _join_phase_status(individual, cumulative)
+        summary = _join_summary(status, individual, cumulative, metrics)
+        private_manifest = _private_join_manifest(
+            status,
+            current_commit,
+            catalog_candidate_commit,
+            manifest_sha256,
+            live_fingerprint,
+            sample_limit,
+            metrics,
+            transaction_gate,
+            default_gate,
+            individual,
+            cumulative,
+        )
+        _write_join_results(output_dir, private_manifest, summary)
+        return summary
+    except PipelineExitError:
+        raise
+    except Exception as exc:
+        raise PipelineExitError("guarded join verification failed; no identities or query details emitted", 6) from exc
+    finally:
+        if conn is not None:
+            with contextlib.suppress(Exception):
+                conn.rollback()
+            with contextlib.suppress(Exception):
+                conn.close()
+
+
+def _preflight_join_run(
+    manifest_path: Path,
+    output_dir: Path,
+    sample_limit: int,
+    requested_metrics: Sequence[str],
+    expected_manifest_sha256: str,
+    catalog_candidate_commit: str,
+    expected_commit: str,
+) -> tuple[str, dict[str, Any], str, tuple[str, ...]]:
+    """Validate candidate, manifest and request before prompting or connecting."""
+    if sample_limit < 1 or sample_limit > 100_000:
+        raise PipelineExitError("sample limit must be between 1 and 100000", 2)
+    metrics = tuple(dict.fromkeys(requested_metrics))
+    if not metrics or set(metrics) - {"vpip", "pfr", "3bet", "fold_to_3bet", "4bet_plus"}:
+        raise PipelineExitError("unsupported or empty metric request", 2)
+    current_commit = _current_commit(Path(__file__).resolve().parents[1])
+    if current_commit != expected_commit or not _working_tree_clean(Path(__file__).resolve().parents[1]):
+        raise PipelineExitError("candidate repository revision differs from the pinned revision", 3)
+    manifest, manifest_sha256 = _read_v10_manifest(manifest_path)
+    if manifest_sha256 != expected_manifest_sha256:
+        raise PipelineExitError("Wave 16 v10 manifest fingerprint differs from the verified source", 3)
+    if catalog_candidate_commit != "a517a81d7d7277a588ff5c85cf93be2f527a5168":
+        raise PipelineExitError("Wave 16 v10 catalog producer is not the verified candidate", 3)
+    _verify_manifest_columns(manifest)
+    if output_dir.expanduser().exists() or output_dir.expanduser().is_symlink():
+        raise PipelineExitError("private output directory must be new and unused", 3)
+    return current_commit, manifest, manifest_sha256, metrics
+
+
+def _begin_read_only_snapshot(connection: Any) -> tuple[str, str]:
+    with connection.cursor() as cursor:
+        cursor.execute("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        cursor.execute("SHOW transaction_read_only")
+        transaction_gate = str(cursor.fetchone()[0]).lower()
+        cursor.execute("SHOW default_transaction_read_only")
+        default_gate = str(cursor.fetchone()[0]).lower()
+    if transaction_gate != "on" or default_gate != "on":
+        raise PipelineExitError("read-only PostgreSQL gates are not both on", 4)
+    return transaction_gate, default_gate
+
+
+def _private_join_manifest(
+    status: str,
+    current_commit: str,
+    catalog_candidate_commit: str,
+    manifest_sha256: str,
+    live_fingerprint: str,
+    sample_limit: int,
+    metrics: Sequence[str],
+    transaction_gate: str,
+    default_gate: str,
+    individual: list[dict[str, Any]],
+    cumulative: list[dict[str, Any]],
+) -> dict[str, Any]:
+    from tools.pt4_join_validation import reviewed_candidate_composition
+
+    contract_doc = {
+        "individual": [dataclasses.asdict(item) for item in _reviewed_join_contracts()],
+        "cumulative": {
+            name: {
+                "base_table": base_table,
+                "identity_columns": identity_columns,
+                "steps": [dataclasses.asdict(step) for step in steps],
+            }
+            for name in ("cash_vpip", "cash_pfr", "tournament_vpip", "tournament_pfr")
+            for base_table, identity_columns, steps in (reviewed_candidate_composition(name),)
+        },
+    }
+    contract_fingerprint = hashlib.sha256(
+        json.dumps(contract_doc, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    probe_plan_fingerprint = hashlib.sha256(
+        f"{contract_fingerprint}\n{sample_limit}\npublic\nrepeatable-read-read-only".encode()
+    ).hexdigest()
+    return {
+        "schema_version": 1,
+        "phase": status,
+        "candidate_commit": current_commit,
+        "catalog_query_version": 4,
+        "catalog_source_commit": catalog_candidate_commit,
+        "catalog_manifest_sha256": manifest_sha256,
+        "live_catalog_fingerprint": live_fingerprint,
+        "contract_version": "1.0.0",
+        "contract_fingerprint": contract_fingerprint,
+        "probe_plan_fingerprint": probe_plan_fingerprint,
+        "scope": "bounded_deterministic_source_prefix_samples_only",
+        "cohort_fingerprint": None,
+        "cohort_binding_status": "UNBOUND_PREFIX_SAMPLE",
+        "projection_gate": "CLOSED",
+        "sample_limit_per_probe": sample_limit,
+        "requested_metrics": list(metrics),
+        "transaction_read_only": transaction_gate,
+        "default_transaction_read_only": default_gate,
+        "individual_joins": individual,
+        "cumulative_joins": cumulative,
+        "native_projection_status": "NOT_RUN",
+        "top20_status": "NOT_RUN",
+    }
 
 
 def doctor(modules: Sequence[str] = DEFAULT_DOCTOR_MODULES) -> dict[str, Any]:
@@ -796,6 +1346,16 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     p = sub.add_parser("doctor", help="safely preflight Python modules needed by the live audit")
     p.add_argument("--modules", help="optional comma-separated import names; defaults to the live CLI module set")
 
+    p = sub.add_parser("verify-joins", help="validate bounded reviewed PT4 joins under a read-only snapshot")
+    p.add_argument("--live", action="store_true", required=True, help="explicitly enable guarded live verification")
+    p.add_argument("--schema-manifest", type=Path, required=True, help="private Wave 16 v10 catalog manifest")
+    p.add_argument("--expected-manifest-sha256", required=True, help=argparse.SUPPRESS)
+    p.add_argument("--catalog-candidate-commit", required=True, help=argparse.SUPPRESS)
+    p.add_argument("--expected-commit", required=True, help=argparse.SUPPRESS)
+    p.add_argument("--output-dir", type=Path, required=True, help="new private output directory")
+    p.add_argument("--sample-limit", type=int, default=25_000, help="maximum source identities per probe (1-100000)")
+    p.add_argument("--metrics", default="vpip,pfr,3bet,fold_to_3bet,4bet_plus")
+
     p = sub.add_parser("run", help="one-command offline or guarded live reconciliation and comparison")
     p.add_argument("--live", action="store_true", help="extract live PT4 rows and compare against a fresh FPDB DB")
     p.add_argument("--pt4-snapshot", type=Path)
@@ -843,6 +1403,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "doctor" and isinstance(result, dict):
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0 if result["status"] == "ready" else 1
+    if args.command == "verify-joins" and isinstance(result, dict):
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return int(result.get("exit_code", 6))
     if isinstance(result, int):
         return result
     print(json.dumps(result, indent=2, sort_keys=True))
@@ -863,6 +1426,15 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any] | int:
             [item.strip() for item in args.modules.split(",") if item.strip()]
             if args.modules
             else DEFAULT_DOCTOR_MODULES
+        ),
+        "verify-joins": lambda: verify_joins_live(
+            args.schema_manifest,
+            args.output_dir,
+            sample_limit=args.sample_limit,
+            requested_metrics=[item.strip() for item in args.metrics.split(",") if item.strip()],
+            expected_manifest_sha256=args.expected_manifest_sha256,
+            catalog_candidate_commit=args.catalog_candidate_commit,
+            expected_commit=args.expected_commit,
         ),
         "run": lambda: _run_command(args),
     }

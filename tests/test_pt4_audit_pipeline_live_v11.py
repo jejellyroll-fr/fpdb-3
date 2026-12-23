@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tools import pt4_audit_pipeline as pipeline
+
+
+def _manifest() -> dict[str, Any]:
+    columns = [
+        {"schema": "public", "table": table, "name": name, "data_type": data_type}
+        for table, fields in pipeline._JOIN_REQUIRED_COLUMNS.items()
+        for name, data_type in fields.items()
+    ]
+    return {
+        "schema_version": 1,
+        "catalog_query_version": 4,
+        "catalog_inventory_complete": True,
+        "catalog_inventory_status": "complete",
+        "read_only_gate": {"transaction_read_only": "on", "default_transaction_read_only": "on"},
+        "columns": columns,
+    }
+
+
+def _write_private_manifest(path: Path, manifest: dict[str, Any]) -> str:
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    os.chmod(path.parent, 0o700)
+    os.chmod(path, 0o600)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class _NoTty:
+    @staticmethod
+    def isatty() -> bool:
+        return False
+
+
+def test_v10_manifest_requires_private_mode_and_exact_catalog_version(tmp_path: Path) -> None:
+    manifest_path = tmp_path / "schema-run" / "pt4-schema-manifest.json"
+    _write_private_manifest(manifest_path, _manifest())
+    manifest, fingerprint = pipeline._read_v10_manifest(manifest_path)
+    assert manifest["catalog_query_version"] == 4
+    assert fingerprint == hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+
+    os.chmod(manifest_path, 0o644)
+    with pytest.raises(pipeline.PipelineExitError, match="permissions are not private"):
+        pipeline._read_v10_manifest(manifest_path)
+
+
+def test_v10_manifest_rejects_missing_required_type(tmp_path: Path) -> None:
+    manifest = _manifest()
+    manifest["columns"] = [row for row in manifest["columns"] if row["table"] != "lookup_actions"]
+    path = tmp_path / "schema-run" / "manifest.json"
+    _write_private_manifest(path, manifest)
+    with pytest.raises(pipeline.PipelineExitError, match="lacks a required reviewed join column"):
+        pipeline._verify_manifest_columns(manifest)
+
+
+def test_no_tty_fails_before_password_prompt_or_database_connect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest_path = tmp_path / "schema-run" / "pt4-schema-manifest.json"
+    fingerprint = _write_private_manifest(manifest_path, _manifest())
+    monkeypatch.setattr(pipeline.sys, "stdin", _NoTty())
+    monkeypatch.setattr(
+        pipeline.getpass,
+        "getpass",
+        lambda *_args, **_kwargs: pytest.fail("password prompt must not run without a TTY"),
+    )
+    monkeypatch.setattr(
+        "fpdb_3_legacy.pt4_adapter.connection.connect_pt4",
+        lambda *_args, **_kwargs: pytest.fail("no database connection is allowed without a TTY"),
+    )
+    expected_commit = pipeline._current_commit(Path(pipeline.__file__).resolve().parents[1])
+    with pytest.raises(pipeline.PipelineExitError) as caught:
+        pipeline.verify_joins_live(
+            manifest_path,
+            tmp_path / "new-output",
+            expected_manifest_sha256=fingerprint,
+            catalog_candidate_commit="a517a81d7d7277a588ff5c85cf93be2f527a5168",
+            expected_commit=expected_commit,
+        )
+    assert caught.value.exit_code == 5
+    assert not (tmp_path / "new-output").exists()
+
+
+def test_cli_exposes_guarded_verify_joins_subcommand() -> None:
+    parser = pipeline.build_parser()
+    args = parser.parse_args(
+        [
+            "verify-joins",
+            "--live",
+            "--schema-manifest",
+            "/private/manifest.json",
+            "--expected-manifest-sha256",
+            "0" * 64,
+            "--catalog-candidate-commit",
+            "a517a81d7d7277a588ff5c85cf93be2f527a5168",
+            "--expected-commit",
+            "0" * 40,
+            "--output-dir",
+            "/private/new-run",
+        ]
+    )
+    assert args.command == "verify-joins"
+    assert args.sample_limit == 25_000
+    assert pipeline.LIVE_JOIN_EXIT_CODES[0] == "JOINS_VERIFIED"
+    assert pipeline.LIVE_JOIN_EXIT_CODES[5] == "INTERACTIVE_AUTHENTICATION_REQUIRED"
