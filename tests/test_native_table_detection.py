@@ -35,8 +35,8 @@ def test_ci_asks_for_the_real_windows_on_every_system() -> None:
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     steps = [step for step in workflow.split("\n      - ") if "tests/test_native_table_detection.py" in step]
 
-    assert ["if: runner.os == 'Linux'" in step for step in steps] == [True, False]
-    assert "if: runner.os != 'Linux'" in steps[1]
+    assert ["!cancelled() && runner.os == 'Linux'" in step for step in steps] == [True, False]
+    assert "!cancelled() && runner.os != 'Linux'" in steps[1]
     assert all('FPDB_NATIVE_WINDOWS: "1"' in step for step in steps)
     # The version the Linux application installs, not another one.
     pin = next(line for line in (ROOT / "pyproject.toml").read_text(encoding="utf-8").splitlines() if "xcffib==" in line)
