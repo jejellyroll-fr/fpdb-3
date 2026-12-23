@@ -68,6 +68,15 @@ class TestCalcCheckCallRaise:
         hero = self.derived_stats.handsplayers["Hero"]
         assert hero["street1CheckRaiseChanceV2"] == expected_chance
         assert hero["street1CheckRaiseDoneV2"] == expected_done
+        # HandsPlayers declares these BOOLEAN; PostgreSQL refuses an integer.
+        stored = [
+            value
+            for player_stats in self.derived_stats.handsplayers.values()
+            for name, value in player_stats.items()
+            if name.endswith("V2")
+        ]
+        assert stored
+        assert all(value is None or isinstance(value, bool) for value in stored)
         if fixture == "check_raise_short_all_in_after_check.txt":
             # Keep the legacy combined counters unchanged for old consumers.
             assert hero["street1CheckCallRaiseChance"] is True

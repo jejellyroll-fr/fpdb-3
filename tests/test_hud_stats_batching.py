@@ -20,8 +20,6 @@ from unittest.mock import patch
 
 import pytest
 
-from fpdb_3_legacy.database_hud_stats import _add_session_row
-
 REPO = Path(__file__).resolve().parent.parent
 HANDS_DIR = REPO / "regression-test-files" / "cash" / "Stars" / "Flop"
 SITE = "PokerStars.COM"
@@ -259,18 +257,17 @@ def test_the_session_range_falls_back_to_asking_per_hand(imported_db) -> None:
 
 
 @pytest.mark.parametrize(
-    ("chances", "total"),
-    [((None, 1), 1), ((1, None), 1), ((None, None), None), ((1, None, 1), 2)],
+    ("values", "expected"),
+    [((None, 1), 1), ((1, None), 1), ((1, None, 1), 2), ((None, None), None)],
 )
-def test_the_session_totals_skip_a_hand_whose_count_is_unknown(chances, total) -> None:
-    """A check-raise chance is None when the raise rights of the hand are unknown."""
+def test_session_rows_skip_unknown_counters_as_sql_sum_does(values, expected) -> None:
+    from fpdb_3_legacy.database_hud_stats import _add_session_row
+
     totals: dict = {}
+    for value in values:
+        _add_session_row(totals, 7, ["player_id", "n", "ccr_opp_1"], (7, 1, value))
 
-    for chance in chances:
-        _add_session_row(totals, 11, ["player_id", "n", "ccr_opp_1"], (11, 1, chance))
-
-    assert totals[11]["ccr_opp_1"] == total
-    assert totals[11]["n"] == len(chances)
+    assert totals == {7: {"player_id": 7, "n": len(values), "ccr_opp_1": expected}}
 
 
 def test_a_query_that_can_no_longer_be_rewritten_falls_back(imported_db) -> None:
