@@ -33,6 +33,18 @@ log = get_logger("db")
 # oldest SQLite builds. A live flush holds far fewer, so it is still one statement.
 HUDCACHE_LOOKUP_CHUNK = 150
 
+
+def _add_measured(total: Any, value: Any) -> Any:
+    """Add two HudCache counts, where None is a hand whose count is unknown.
+
+    An unknown hand adds nothing, and a total stays None until one hand is
+    measured: the same rule as the COALESCE of update_hudcache.
+    """
+    if value is None:
+        return total
+    return value if total is None else total + value
+
+
 CACHE_KEYS = [
     "n",
     "street0VPIChance",
@@ -551,8 +563,7 @@ class DatabaseCachesMixin:
                 hud = self.hcbulk.get(k)
                 # Add line to the old line in the hudcache.
                 if hud is not None:
-                    for idx, val in enumerate(line):
-                        hud[idx] += val
+                    self.hcbulk[k] = [_add_measured(old, new) for old, new in zip(hud, line, strict=True)]
                 else:
                     self.hcbulk[k] = line
 
