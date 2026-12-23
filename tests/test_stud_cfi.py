@@ -2,6 +2,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from fpdb_3_legacy import analytics_definitions
+from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.fixed_limit_eligibility import fixed_limit_timeline
 from fpdb_3_legacy.stud_cfi import stud_cfi_decisions, summarize_stud_cfi
 
@@ -256,23 +257,28 @@ def test_native_razz_completion_raise_to_small_bet_is_recorded(importer, fresh_d
     assert result.rows[0].opportunities == 1
 
 
-def test_first_in_filter_negates_the_whole_window() -> None:
-    """Answering No keeps every decision outside the window, not only bring-ins."""
-    import sqlite3
-    from contextlib import closing
+def test_first_in_filter_negates_the_whole_window(importer, fresh_db):
+    """Answering No keeps every decision made after the window closed."""
+    fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "razz.txt"
+    importer.addImportFile(str(fixture), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
 
-    from fpdb_3_legacy.analytics_query import compile_filters
+    selected = {
+        first_in: {
+            row.group["action_taken"]: row.opportunities
+            for row in run_query(
+                fresh_db,
+                Query(
+                    metric="opportunities",
+                    filters={"street": ["third"], "stud_first_in": first_in},
+                    group_by=("action_taken",),
+                ),
+            ).rows
+        }
+        for first_in in (True, False)
+    }
 
-    with closing(sqlite3.connect(":memory:")) as connection:
-        connection.execute("CREATE TABLE HandsActions (handId, street, actionNo, actionType)")
-        connection.executemany(
-            "INSERT INTO HandsActions VALUES (1, 0, ?, ?)",
-            [(1, "bringin"), (2, "folds"), (3, "calls"), (4, "raises")],
-        )
-        selected = {}
-        for value in (True, False):
-            (condition,), _params, _aliases = compile_filters({"stud_first_in": value}, "?", "sqlite")
-            query = "SELECT A.actionNo FROM HandsActions A WHERE " + condition + " ORDER BY A.actionNo"
-            selected[value] = [number for (number,) in connection.execute(query)]
-
-    assert selected == {True: [2, 3], False: [1, 4]}
+    # Third street of this hand: the completion, then a call. The
+    # forced bring-in is no decision, so neither answer reports it.
+    assert selected == {True: {"raises": 1}, False: {"calls": 1}}
