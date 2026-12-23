@@ -71,6 +71,12 @@ def test_native_fixture_uses_explicit_profile_and_keeps_conditional_ledger(legac
     }
     assert (_rate(report, "bet_draw_disadvantage").numerator, _rate(report, "bet_draw_disadvantage").denominator) == (0, 1)
     assert report.coverage["rule_versions"] == ["native-fixture-cap-v1"]
+    native_decisions, _had_rows, _invalid = _hand_decisions(hand, _profile(hand))
+    assert any(
+        action.player_id == context.player_id
+        for context, _action_type in native_decisions
+        for action in context.prior_actions
+    )
     matrix = report.draw_matrix[0]
     assert {key: value for key, value in matrix.items() if key != "pairwise_cells"} == {
         "variant": "fivedraw",

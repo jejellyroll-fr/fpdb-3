@@ -278,7 +278,7 @@ def _hand_decisions(
         prior_actions = tuple(
             DrawBettingAction(
                 action_no=int(row["actionNo"]),
-                player_id=str(row.get("playerId") or ""),
+                player_id=str(row.get("player") or row.get("playerId") or ""),
                 action_type=str(row.get("actionType") or "").casefold(),
             )
             for row in sorted(actions.values(), key=lambda value: int(value["actionNo"]))
