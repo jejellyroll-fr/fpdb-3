@@ -493,10 +493,14 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         shown, known = self.panels[slot].installation, self.settings.find(now.root)
         moved = shown is not None and shown.root.resolve() != now.root.resolve()
         channel = now.identity.channel
-        swapped = (
-            known is not None
-            and installs.UNKNOWN not in (known.kind, now.kind)
-            and (known.kind, known.source_metadata.get("channel", channel)) != (now.kind, channel)
+        # The registry outlives the window; what is shown outlives a record the other side has refreshed.
+        before = []
+        if known is not None:
+            before.append((known.kind, known.source_metadata.get("channel", channel)))
+        if shown is not None:
+            before.append((shown.kind, shown.identity.channel))
+        swapped = now.kind != installs.UNKNOWN and any(
+            kind != installs.UNKNOWN and (kind, was) != (now.kind, channel) for kind, was in before
         )
         if moved or swapped:
             self._leave_normal_data(slot)
@@ -858,7 +862,13 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _apply_build_change(self, error: Exception) -> None:
         if isinstance(error, _BuildChangedError):
             now = error.installation
-            self._protect_replaced(error.slot, now)
+            root = now.root.resolve()
+            for slot, panel in self.panels.items():
+                # Both sides may use this folder, and they share the record refreshed below.
+                shown, folder = panel.installation, self.settings.folders.get(slot)
+                uses = {path.resolve() for path in (shown and shown.root, folder and Path(folder)) if path}
+                if slot == error.slot or root in uses:
+                    self._protect_replaced(slot, now)
             self.settings.register(now.root, kind=now.kind, source_metadata=_source_metadata(now))
             self._remember()
             self.panels[error.slot].show_installation(now)

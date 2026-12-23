@@ -526,6 +526,31 @@ def test_a_build_swapped_just_before_opening_does_not_inherit_the_normal_data(
     assert not panel.wants_profile(), "chosen for this build, and kept"
 
 
+def test_a_swapped_build_leaves_the_normal_data_on_both_sides_that_use_it(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot
+) -> None:
+    """Opening one side refreshes the record that the other one shares."""
+    release = make_packaged(tmp_path / "release", describe="v3.12.0")
+    made = open_window(release=release, development=release)
+    for panel in made.panels.values():
+        panel.normal_data.setChecked(True)
+    _describe(release, "v3.12.0-5-gabcdef1")
+
+    made.open_one(RELEASE)
+    qtbot.waitUntil(lambda: "changed since it was checked" in made.message.text())
+
+    assert settings.load().test_profiles == [RELEASE, DEVELOPMENT]
+    assert "Copy B now uses its test profile" in made.message.text()
+
+    # Copy B still shows the release: normal data chosen now is not chosen for the new build.
+    panel_b = made.panels[DEVELOPMENT]
+    panel_b.normal_data.setChecked(True)
+    made.open_one(DEVELOPMENT)
+    qtbot.waitUntil(lambda: "Copy B changed since it was checked" in made.message.text())
+    assert panel_b.wants_profile()
+    assert not starter.instances
+
+
 def test_another_copy_found_beside_the_launcher_does_not_inherit_the_normal_data(
     open_window, tmp_path: Path, qtbot
 ) -> None:
