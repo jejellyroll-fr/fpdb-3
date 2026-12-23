@@ -18,17 +18,20 @@ from one platform to the next, a 40-pixel stem holds the solid ink everywhere.
 
 from __future__ import annotations
 
+import importlib.util
 from collections import Counter
+from pathlib import Path
 from typing import NamedTuple
+from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
-from PySide6.QtGui import QFont, QHoverEvent
+from PySide6.QtGui import QFont, QHoverEvent, QImage
 from PySide6.QtWidgets import QApplication, QListView, QListWidget, QListWidgetItem, QWidget
 
 from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.filter_multiselect import MultiSelect, Option
-from fpdb_3_legacy.ThemeManager import ThemeManager
+from fpdb_3_legacy.ThemeManager import BUNDLED_THEMES_DIR, ThemeManager
 from tests.helpers.qt_application_state import application_state
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows, pytest.mark.usefixtures("collected_widgets")]
@@ -38,6 +41,23 @@ STATES = ("normal", "hover", "selected", "selected hover", "selected focus")
 
 #: A theme that silently failed to apply would measure the wrong colours.
 THEME_TEXT = {"dark_teal.xml": "#ffffff", "light_blue.xml": "#555555"}
+
+#: A street heading is drawn small by its delegate: this much larger, its stems are solid ink.
+ZOOM = 4
+
+
+def _shipped_themes() -> list[str]:
+    """The names of qt_material's themes and of fpdb's own, found without importing qt_material."""
+    spec = importlib.util.find_spec("qt_material")
+    assert spec is not None and spec.origin is not None
+    stock = Path(spec.origin).parent / "themes"
+    return sorted(path.name for folder in (stock, Path(BUNDLED_THEMES_DIR)) for path in folder.glob("*.xml"))
+
+
+#: The two themes above get every test; the two that measure text get every theme fpdb ships.
+every_shipped_theme = pytest.mark.parametrize(
+    "palette", _shipped_themes(), indirect=True, ids=lambda theme: Path(theme).stem
+)
 
 
 class Row(NamedTuple):
@@ -61,7 +81,8 @@ def palette(request, monkeypatch):
         monkeypatch.setattr(manager, "_qt_material_theme", request.param)
         assert manager._apply_theme_to_application(request.param)
         colors = manager.get_legacy_palette()
-        assert colors["text"].lower() == THEME_TEXT[request.param], "the theme asked for is not the one applied"
+        expected = THEME_TEXT.get(request.param, colors["text"].lower())
+        assert colors["text"].lower() == expected, "the theme asked for is not the one applied"
         yield colors
 
 
@@ -144,16 +165,15 @@ def test_the_alternate_ground_is_the_theme_s(plain_list, palette, qtbot) -> None
     assert alternate.ground != _row(plain_list, 0, "normal", qtbot).ground, "the rows no longer alternate"
 
 
-@pytest.mark.parametrize("state", STATES)
-def test_every_row_reads_in_every_state(plain_list, state, qtbot) -> None:
-    rows = {row: _row(plain_list, row, state, qtbot) for row in (0, 1)}
-
-    failures = [
-        f"row {row}: {seen.ink} on {seen.ground} is {seen.ratio:.2f}:1"
-        for row, seen in rows.items()
-        if seen.ratio < color_contrast.TEXT_MIN
-    ]
-    assert not failures, f"{state}: " + "; ".join(failures)
+@every_shipped_theme
+def test_every_row_reads_in_every_state(plain_list, qtbot) -> None:
+    failures = []
+    for state in STATES:
+        for row in (0, 1):
+            seen = _row(plain_list, row, state, qtbot)
+            if seen.ratio < color_contrast.TEXT_MIN:
+                failures.append(f"{state}, row {row}: {seen.ink} on {seen.ground} is {seen.ratio:.2f}:1")
+    assert not failures, "; ".join(failures)
 
 
 @pytest.mark.parametrize("state", ["selected", "selected focus"])
@@ -162,8 +182,9 @@ def test_a_selected_row_is_told_apart(plain_list, palette, state, qtbot) -> None
         assert _row(plain_list, row, state, qtbot).ground == palette["selection"].lower()
 
 
+@pytest.mark.usefixtures("palette")
 @pytest.mark.parametrize("active", [True, False], ids=["active window", "inactive window"])
-def test_a_check_mark_shows_on_every_row(palette, active, qtbot) -> None:
+def test_a_check_mark_shows_on_every_row(active, qtbot) -> None:
     """qt_material draws it in the accent, or in the window's colour on a selection: neither shows on ours."""
     view, other = QListWidget(), QWidget()
     qtbot.addWidget(view)
@@ -199,8 +220,9 @@ def test_a_check_mark_shows_on_every_row(palette, active, qtbot) -> None:
             assert ratio >= color_contrast.GRAPHIC_MIN, f"row {row}, {selected=}: {mark} on {ground} is {ratio:.2f}:1"
 
 
+@pytest.mark.usefixtures("palette")
 @pytest.mark.parametrize("state", STATES)
-def test_the_swc_console_keeps_its_own_dark_list(palette, state, qtbot, tmp_path, monkeypatch) -> None:
+def test_the_swc_console_keeps_its_own_dark_list(state, qtbot, tmp_path, monkeypatch) -> None:
     """Its sheet is dark whatever the theme, so none of the theme's list colours may show in it."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
@@ -246,8 +268,9 @@ def test_the_filter_popup_list_follows_the_theme(palette, switched, qtbot) -> No
     assert not failures, "; ".join(failures)
 
 
-def test_the_replay_timeline_rows_keep_the_panel_s_ground(palette, qtbot) -> None:
-    """Its delegate draws the street headings in the muted ink, which is only held to read on the panel."""
+@pytest.mark.usefixtures("palette")
+def test_the_replay_timeline_rows_keep_the_panel_s_ground(qtbot) -> None:
+    """Its delegate draws the street headings in the muted ink, which the replayer picks for the panel."""
     from fpdb_3_legacy.replay_inspector import ReplayInspector, TimelineRow
 
     panel = "#102030"  # no theme's colour: whatever else shows under a heading came from elsewhere
@@ -279,3 +302,40 @@ def test_the_replay_timeline_rows_keep_the_panel_s_ground(palette, qtbot) -> Non
         image = inspector.grab().toImage()
         scale = image.devicePixelRatio()
         assert image.pixelColor(int(position.x() * scale), int(position.y() * scale)).name() == panel, f"row {row}"
+
+
+@every_shipped_theme
+@pytest.mark.usefixtures("palette")
+def test_the_replay_timeline_headings_read(qtbot) -> None:
+    """In the colours the replayer hands its panel, which are not all the theme's own."""
+    from fpdb_3_legacy.GuiReplayer import GuiReplayer
+    from fpdb_3_legacy.replay_inspector import ReplayInspector, TimelineRow
+
+    inspector = ReplayInspector()
+    qtbot.addWidget(inspector)
+    replayer = MagicMock(inspector=inspector, _is_dark_color=GuiReplayer._is_dark_color)
+    GuiReplayer._apply_replayer_style(replayer)
+    inspector.set_timeline([TimelineRow(index, "street", "HHHHHH") for index in range(3)], current_index=2)
+    inspector.resize(360, 760)
+    _show(inspector, qtbot)
+
+    timeline = inspector.timeline
+    for row in (0, 1):
+        index = timeline.model().index(row, 0)
+        timeline.scrollTo(index)
+        QApplication.processEvents()
+        rect = timeline.visualRect(index)
+        assert timeline.viewport().rect().contains(rect), f"row {row} is out of sight"
+        rect.moveTopLeft(timeline.viewport().mapTo(inspector, rect.topLeft()))
+        image = QImage(inspector.size() * ZOOM, QImage.Format.Format_RGB32)
+        image.setDevicePixelRatio(ZOOM)
+        inspector.render(image, QPoint(0, 0))
+        counts = Counter(
+            image.pixelColor(x, y).name()
+            for y in range(rect.top() * ZOOM, rect.bottom() * ZOOM)
+            for x in range(rect.left() * ZOOM, rect.center().x() * ZOOM)
+        )
+        ground = counts.most_common(1)[0][0]
+        ratio, ink = max((color_contrast.contrast_ratio(colour, ground), colour) for colour in counts)
+        assert ground == inspector.theme["panel"].lower(), f"row {row} is painted {ground}"
+        assert ratio >= color_contrast.TEXT_MIN, f"row {row}: {ink} on {ground} is {ratio:.2f}:1"
