@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:12+0100\n"
+"POT-Creation-Date: 2026-12-23 14:25+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -11588,6 +11588,22 @@ msgstr "Número da street"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Stud completion"
+msgstr "Mãos depois de"
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Stud decisions nobody had voluntarily called, completed or raised before on "
+"the street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Stud first-in decision"
+msgstr "Esta decisão"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Table size"
 msgstr "Tamanho da mesa"
 
@@ -11789,6 +11805,10 @@ msgstr "O que quem agiu estava enfrentando."
 #, fuzzy
 msgid "What the turn or river card changed."
 msgstr "O que a carta do turn ou do river mudou."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the action completed the Stud bring-in to the full opening bet."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

@@ -476,6 +476,28 @@ FILTERS: Final[dict[str, _Filter]] = {
     "site": _Filter("S.name", ("S",), "set"),
     "game": _Filter("G.category", ("G",), "set"),
     "game_base": _Filter("G.base", ("G",), "set"),
+    # First-in completion window on third street. The denominator consists of
+    # player decisions before the first voluntary call/completion/raise; forced
+    # bring-ins are posts, not choices. Prior folds do not close this window.
+    "stud_first_in": _Filter(
+        "(A.actionType <> 'bringin' AND NOT EXISTS (SELECT 1 FROM HandsActions prior "
+        "WHERE prior.handId = A.handId AND prior.street = A.street "
+        "AND prior.actionNo < A.actionNo "
+        "AND lower(prior.actionType) IN ('calls', 'completes', 'raises')))",
+        ("A",), "bool",
+    ),
+    # PokerStars Stud/Razz encodes a completion as a raise-to the opening
+    # small bet. Only count the exact full amount after a forced bring-in;
+    # larger raises and other native raise records are not relabeled.
+    "stud_cfi_completion_event": _Filter(
+        "(A.actionType = 'completes' OR (A.actionType = 'raises' "
+        "AND G.smallBlind > 0 AND A.raiseTo = G.smallBlind "
+        "AND EXISTS (SELECT 1 FROM HandsActions forced "
+        "WHERE forced.handId = A.handId AND forced.street = A.street "
+        "AND forced.actionNo < A.actionNo "
+        "AND lower(forced.actionType) IN ('bringin', 'bring-in', 'bring in'))))",
+        ("A", "G"), "bool",
+    ),
     "limit": _Filter("G.limitType", ("G",), "set"),
     "currency": _Filter("G.currency", ("G",), "set"),
     # A stake is a (limit type, big blind) pair: separate ``limit`` and

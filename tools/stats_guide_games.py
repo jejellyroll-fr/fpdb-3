@@ -139,6 +139,8 @@ def applies_override(name: str, origin: str) -> dict | None:
     if origin == "analytics":
         if name in _DRAW_ANALYTIC_NAMES:
             rules = ((lambda _n: True, [CASH, TOURNAMENTS], {"hold": "", "stud": "", "draw": "yes"}),)
+        elif name == "stud_cfi":
+            rules = ((lambda _n: True, [CASH, TOURNAMENTS], {"hold": "", "stud": "yes, on third street", "draw": ""}),)
         elif name in {
             "stud7_final_street_call_win_frequency_v1",
             "stud7_final_street_call_showdown_coverage_v1",

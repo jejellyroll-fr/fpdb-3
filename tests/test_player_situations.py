@@ -26,6 +26,7 @@ has to be one the HUD already displays.
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
@@ -33,11 +34,13 @@ import pytest
 
 from fpdb_3_legacy import player_situations as model
 from fpdb_3_legacy.action_enum_stats import SITUATIONS
+from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, FixedLimitRules
 from fpdb_3_legacy.player_situations import (
     FORCED_ACTIONS,
     SITUATION_RULES,
     STREET_LETTERS,
     PlayerSituation,
+    decision_contexts,
     enum_fold_street,
     enum_responses,
     enumerate_situations,
@@ -302,6 +305,242 @@ def test_the_blinds_act_last_preflop_and_first_afterwards() -> None:
 
     assert model._in_position_vs(None, button, FLOP) is None
     assert model._in_position_vs(button, None, FLOP) is None
+
+
+def test_decision_context_is_invariant_to_later_actions(parsed) -> None:
+    """The context for earlier decisions is computed from its strict prefix."""
+    candidate = next(hand for hands in parsed.values() for hand in hands)
+    candidate.stats.getStats(candidate)
+    actions = dict(candidate.stats.getHandsActions())
+    players = candidate.stats.getHandsPlayers()
+    before = decision_contexts(candidate, players, actions)
+    next_action = max(int(row.get("actionNo") or 0) for row in actions.values()) + 1
+    actions[next_action] = {
+        "actionNo": next_action,
+        "street": 99,
+        "player": next(iter(players)),
+        "actionType": "stands pat",
+        "numDiscarded": 0,
+    }
+    after = decision_contexts(candidate, players, actions)
+
+    assert before == after
+    assert before
+    assert all(context.action_no < next_action for context in before)
+
+
+def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() -> None:
+    """A missing round stays missing and legal facts come from the rule engine."""
+    hand = SimpleNamespace(
+        handid=77,
+        sitename="test",
+        gametype={"category": "27_3draw", "limitType": "fl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", "DRAWONE", "DRAWTWO", "DRAWTHREE"],
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": 1},
+        {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "stands pat", "numDiscarded": 0},
+        {"actionNo": 3, "street": 2, "player": "Hero", "actionType": "discards", "numDiscarded": 2},
+        {"actionNo": 4, "street": 2, "player": "Villain", "actionType": "stands pat", "numDiscarded": 0},
+        {"actionNo": 5, "street": 2, "player": "Hero", "actionType": "checks", "toCall": 0},
+    ]
+    legal = FixedLimitRound(
+        stacks={"Hero": 10, "Villain": 10},
+        commitments={},
+    ).decision(
+        "Hero",
+        FixedLimitRules(Decimal("1"), max_full_bets=4, rule_provenance="fixture: fixed-limit profile"),
+    )
+
+    contexts = decision_contexts(hand, players, rows, {(77, "Hero", 2, 2, 5): legal})
+    hero = next(context for context in contexts if context.player_id == "Hero")
+
+    assert hero.draw_number == 3
+    assert hero.cards_drawn == 2  # explicit DRAWTHREE event remains round 3
+    assert hero.previous_cards_drawn is None  # DRAWTWO was absent
+    assert hero.opponent_cards_drawn == (("Villain", 0),)
+    assert hero.opponent_draw_rounds == (("Villain", 3),)
+    assert hero.can_check is True
+    assert hero.can_bet is True
+    assert hero.can_call is False
+    assert hero.can_fold is False
+    assert hero.can_raise is True
+    assert hero.opponents_able_to_respond == ("Villain",)
+    assert hero.street_action_index == 2
+    assert hero.decision_key == (77, "Hero", 2, 2, 5)
+    assert hero.eligibility_reason == "raise_open"
+    assert hero.rule_provenance == "fixture: fixed-limit profile"
+    assert hero.remaining_stack == Decimal("10")
+    assert hero.live_price == Decimal("0")
+    assert hero.street_commitment == Decimal("0")
+    assert hero.last_full_raise == Decimal("1")
+    assert hero.full_bets_used == 0
+    assert hero.cap == 4
+    assert hero.can_complete is None
+    legacy_key_context = decision_contexts(hand, players, rows, {(2, 5): legal})
+    assert next(context for context in legacy_key_context if context.player_id == "Hero").can_raise is True
+    fallback = decision_contexts(hand, players, rows)[0]
+    assert fallback.can_check is None
+    assert fallback.can_bet is None
+    assert fallback.can_call is None
+    assert fallback.can_fold is None
+    assert fallback.can_raise is None
+
+    duplicate_action_no_rows = [
+        *rows,
+        {"actionNo": 5, "street": 2, "player": "Villain", "actionType": "checks", "toCall": 0},
+    ]
+    # An ambiguous identity cannot borrow a later row as its pre-action prefix.
+    assert not decision_contexts(hand, players, duplicate_action_no_rows)
+
+
+def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:
+    hand = SimpleNamespace(
+        handid=78,
+        sitename="test",
+        gametype={"category": "studhi", "limitType": "fl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"],
+        holecards={
+            "THIRD": {"Hero": (["As"], ["2c", "3d"]), "Villain": (["Kh"], ["4c", "5d"])},
+            "FOURTH": {"Hero": (["9h"], []), "Villain": (["Jc"], [])},
+            "FIFTH": {"Hero": (["6d"], []), "Villain": (["8d"], [])},
+        },
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 2, "street": 1, "player": "Hero", "actionType": "checks"},
+    ]
+
+    context = decision_contexts(hand, players, rows)[-1]
+
+    assert context.exposed_upcards == (("Hero", "THIRD", ("As",)), ("Villain", "THIRD", ("Kh",)), ("Hero", "FOURTH", ("9h",)), ("Villain", "FOURTH", ("Jc",)))
+    assert context.exposed_upcards_complete is True
+
+
+@pytest.mark.parametrize("category", ["studhi", "studhilo", "razz"])
+@pytest.mark.parametrize("seventh", [(["2h"], []), ([], ["2h"]), ([], [])])
+def test_seventh_street_downcard_is_never_an_upcard(category: str, seventh: tuple[list[str], list[str]]) -> None:
+    streets = ["THIRD", "FOURTH", "FIFTH", "SIXTH"]
+    hand = SimpleNamespace(
+        handid=80,
+        sitename="test",
+        gametype={"category": category, "limitType": "fl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", *streets, "SEVENTH"],
+        holecards={
+            **{
+                street: {"Hero": ([hero], []), "Villain": ([villain], [])}
+                for street, hero, villain in zip(streets, ("As", "9h", "6d", "3c"), ("Kh", "Jc", "8d", "4s"), strict=True)
+            },
+            "SEVENTH": {"Hero": seventh, "Villain": seventh},
+        },
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [{"actionNo": 1, "street": 4, "player": "Hero", "actionType": "checks"}]
+
+    context = decision_contexts(hand, players, rows)[-1]
+
+    assert context.exposed_upcards is not None
+    assert [street for _name, street, _cards in context.exposed_upcards] == [s for s in streets for _ in players]
+    assert context.exposed_upcards_complete is True
+
+
+def test_five_card_stud_keeps_its_last_street_upcard() -> None:
+    streets = ["SECOND", "THIRD", "FOURTH", "FIFTH"]
+    hand = SimpleNamespace(
+        handid=81,
+        sitename="test",
+        gametype={"category": "5_studhi", "limitType": "fl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", *streets],
+        holecards={street: {"Hero": (["As"], []), "Villain": (["Kh"], [])} for street in streets},
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [{"actionNo": 1, "street": 3, "player": "Hero", "actionType": "checks"}]
+
+    context = decision_contexts(hand, players, rows)[-1]
+
+    assert context.exposed_upcards is not None
+    assert ("Hero", "FIFTH", ("As",)) in context.exposed_upcards
+    assert context.exposed_upcards_complete is True
+
+
+def test_stud_folded_player_is_not_expected_to_receive_later_upcards() -> None:
+    hand = SimpleNamespace(
+        handid=79,
+        sitename="test",
+        gametype={"category": "studhi", "limitType": "fl"},
+        maxseats=3,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", "THIRD", "FOURTH"],
+        holecards={
+            "THIRD": {
+                "Hero": (["As"], ["2c", "3d"]),
+                "Villain": (["Kh"], ["4c", "5d"]),
+                "Other": (["Qh"], ["6c", "7d"]),
+            },
+            "FOURTH": {"Hero": (["9h"], []), "Other": (["Jc"], [])},
+        },
+    )
+    players = {name: {"position": index} for index, name in enumerate(("Hero", "Villain", "Other"))}
+    rows = [
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "folds"},
+        {"actionNo": 3, "street": 1, "player": "Hero", "actionType": "checks"},
+    ]
+    fourth = next(ctx for ctx in decision_contexts(hand, players, rows) if ctx.action_no == 3)
+    assert ("Villain", "THIRD", ("Kh",)) in fourth.exposed_upcards
+    assert all(name != "Villain" for name, card_street, _cards in fourth.exposed_upcards if card_street == "FOURTH")
+    assert fourth.exposed_upcards_complete is True
+
+
+def test_mixed_action_numbers_use_one_position_fallback_sequence() -> None:
+    from fpdb_3_legacy.player_situations import _ordered_rows
+
+    rows = _ordered_rows(
+        [
+            {"actionNo": 1, "player": "Hero", "actionType": "checks"},
+            {"player": "Villain", "actionType": "folds"},
+            {"actionNo": 3, "player": "Other", "actionType": "bets"},
+        ]
+    )
+    assert [row["actionNo"] for row in rows] == [1, 2, 3]
+
+
+def test_missing_action_no_does_not_move_a_later_fold_before_an_earlier_decision() -> None:
+    hand = SimpleNamespace(
+        handid=80,
+        sitename="test",
+        gametype={"category": "holdem", "limitType": "nl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [
+        {"actionNo": 10, "street": 0, "player": "Hero", "actionType": "checks"},
+        {"street": 0, "player": "Villain", "actionType": "folds"},
+        {"actionNo": 11, "street": 0, "player": "Hero", "actionType": "checks"},
+    ]
+
+    first = decision_contexts(hand, players, rows)[0]
+
+    assert first.player_id == "Hero"
+    assert first.active_opponents == ("Villain",)
 
 
 def test_a_blind_is_never_in_position_postflop(situations) -> None:

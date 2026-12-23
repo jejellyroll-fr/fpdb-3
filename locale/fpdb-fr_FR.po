@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:12+0100\n"
+"POT-Creation-Date: 2026-12-23 14:25+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -10609,6 +10609,22 @@ msgid "Street number"
 msgstr "Numéro de street"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Stud completion"
+msgstr "Complétion Stud"
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Stud decisions nobody had voluntarily called, completed or raised before on "
+"the street."
+msgstr ""
+"Décisions de Stud avant lesquelles personne n'avait volontairement suivi, "
+"complété ou relancé sur la street."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Stud first-in decision"
+msgstr "Décision Stud first-in"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Table size"
 msgstr "Taille de la table"
 
@@ -10774,6 +10790,12 @@ msgstr "Ce à quoi l'acteur faisait face."
 #: fpdb_3_legacy/research_labels.py
 msgid "What the turn or river card changed."
 msgstr "Ce que la carte de la turn ou de la river a changé."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the action completed the Stud bring-in to the full opening bet."
+msgstr ""
+"Si l'action a complété le bring-in du Stud jusqu'à la mise d'ouverture "
+"entière."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Whether the action in front of the actor was an all-in."
