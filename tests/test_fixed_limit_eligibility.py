@@ -474,3 +474,21 @@ def test_raise_over_a_short_all_in_is_not_a_stud_completion():
 
     assert state.reopened == set()
     assert state.decision("C", rules).reason == "partial_all_in_rule_unknown"
+
+
+def test_big_blind_option_is_a_raise_and_not_an_opening_bet():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [("BB", "big blind", Decimal("1"))],
+            "PREFLOP": [("A", "calls", Decimal("1"), False), ("BB", "checks")],
+            "FLOP": [("BB", "checks")],
+        },
+        ("BLINDSANTES", "PREFLOP", "FLOP"),
+        {"A": Decimal("20"), "BB": Decimal("20")},
+        {0: Decimal("1"), 1: Decimal("1")},
+        4,
+    )
+    option = timeline[(0, 3)]
+    assert (option.can_check, option.can_bet, option.can_raise) == (True, False, True)
+    # The next street starts unopened, so the same player may bet again.
+    assert timeline[(1, 4)].can_bet is True

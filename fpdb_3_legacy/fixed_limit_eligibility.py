@@ -111,7 +111,7 @@ class FixedLimitRound:
             can_raise, reason = False, "action_not_reopened"
         else:
             can_raise, reason = True, "raise_open"
-        can_bet = self._can_bet(player, due, actor_can_act, responders, rules)
+        can_bet = self._can_bet(player, actor_can_act, responders, rules)
         return FixedLimitDecision(
             player=player,
             to_call=due,
@@ -135,12 +135,13 @@ class FixedLimitRound:
     def _can_bet(
         self,
         player: str,
-        due: Decimal,
         actor_can_act: bool,
         responders: tuple[str, ...],
         rules: FixedLimitRules,
     ) -> bool | None:
-        if not actor_can_act or self.stacks[player] <= 0 or due > 0 or not responders:
+        # Any live price, a blind's included, makes the aggressive action a raise:
+        # a big blind with the option owes nothing and still cannot open.
+        if not actor_can_act or self.stacks[player] <= 0 or self.live_price > 0 or not responders:
             return False
         if self.cap_accounting_unknown:
             return None
