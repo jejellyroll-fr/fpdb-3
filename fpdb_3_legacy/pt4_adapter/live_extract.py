@@ -833,9 +833,10 @@ def fetch_native_projection_rows(
     """Fetch native VPIP or PFR leaves only after read-only and join evidence gates.
 
     PT4 joins are fixed to reviewed cash/tournament mappings and require
-    empirical evidence from the separate validator. Identity is retained
-    internally to detect row multiplication. SQL NULL action/numeric inputs
-    remain unavailable and are never substituted with false or zero.
+    empirical evidence bound to this exact cohort and transaction snapshot.
+    Identity is retained internally to detect row multiplication. SQL NULL
+    action/numeric inputs remain unavailable and are never substituted with
+    false or zero.
     """
     _validate_native_projection_selection(hand_ids)
     plan = _native_projection_plan(resolved)
@@ -1479,9 +1480,6 @@ def extract_live_bundle(
             if metric in unsupported_metrics:
                 unsupported_metrics.remove(metric)
         native_metric_status.update(projected_native_status)
-        for metric in ("vpip", "pfr"):
-            if metric in metrics and metric not in projected_native_status:
-                native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
         for metric in ("vpip", "pfr"):
             if metric in metrics and metric not in projected_native_status:
                 native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
