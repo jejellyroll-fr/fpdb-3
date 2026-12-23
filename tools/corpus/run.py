@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import hashlib
 import hmac
 import json
@@ -1758,12 +1759,30 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
     partial report :func:`load_checkpoint` can continue. With ``resume``,
     units whose done marker is present are skipped and their cases carried
     into the report; units without one are re-processed whole. A ``resume``
-    written by a run with another header is refused before anything is parsed
-    or written.
+    written by a run with another header is refused before any corpus file is
+    read or anything is written.
     """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
+    # Its own report is not an input: writing it must not look like a changed working copy.
+    reports = [path for path in (checkpoint, resume.source if resume is not None else None) if path is not None]
+    build_header = functools.partial(
+        _static_header,
+        limit=limit,
+        seed=seed,
+        commit=_git_commit(repository),
+        worktree=_git_worktree(repository, reports),
+        stages=_stages(import_db=import_db, round_trip=round_trip, pokerkit=pokerkit, replay=replay, stats=stats),
+    )
+    if resume is not None and directory is None:
+        # Planning verifies a downloaded corpus, which reads all of it, so refuse first. The strata
+        # are only known once the files are listed: they are compared with the rest below.
+        recorded_strata = (resume.header.get("sampling") or {}).get("strata") or {}
+        known = {item.corpus: registry[item.corpus] for item in selections if item.corpus in registry}
+        _check_resumable(
+            resume, build_header(selections, corpora=known, strata=recorded_strata if stratified else None)
+        )
     plans = _prepare_plans(
         selections,
         registry,
@@ -1777,15 +1796,10 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
         site,
         wanted_parser,
     )
-    header = _static_header(
+    header = build_header(
         [plan.selection for plan in plans],
-        limit,
-        {plan.corpus.id: plan.corpus for plan in plans},
-        seed=seed,
-        commit=_git_commit(repository),
-        worktree=_git_worktree(repository),
+        corpora={plan.corpus.id: plan.corpus for plan in plans},
         strata=_plan_strata(plans),
-        stages=_stages(import_db=import_db, round_trip=round_trip, pokerkit=pokerkit, replay=replay, stats=stats),
     )
     _check_resumable(resume, header)
 
@@ -1883,16 +1897,21 @@ def _git_commit(repository: Path) -> str | None:
     return None if output is None else output.decode("ascii", "replace").strip() or None
 
 
-def _git_worktree(repository: Path) -> str | None:
+def _git_worktree(repository: Path, reports: Iterable[Path] = ()) -> str | None:
     """A digest of the uncommitted changes to tracked files, or None when there are none.
 
     A checked-in corpus has no checksum and the parsers run from the working copy, so
     the commit alone does not say what a run read. ``unknown`` when git cannot tell,
-    never to be mistaken for an unchanged working copy.
+    never to be mistaken for an unchanged working copy. *reports* are the files the run
+    itself writes or resumes from, left out when they are tracked.
     """
-    changes = _git(
-        repository, "diff", "--binary", "--no-ext-diff", "--no-textconv", "HEAD", "--", ":/", *WORKTREE_EXCLUDES
-    )
+    root = repository.resolve()
+    targets = [path.resolve() for path in reports]
+    excludes = [
+        *WORKTREE_EXCLUDES,
+        *(f":(exclude,literal){path.relative_to(root).as_posix()}" for path in targets if path.is_relative_to(root)),
+    ]
+    changes = _git(repository, "diff", "--binary", "--no-ext-diff", "--no-textconv", "HEAD", "--", ":/", *excludes)
     if changes is None:
         return "unknown"
     return hashlib.sha256(changes).hexdigest()[:16] if changes else None

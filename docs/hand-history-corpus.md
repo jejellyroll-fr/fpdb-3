@@ -246,7 +246,7 @@ without those options.
 A resume continues the same run or is refused. The checkpoint's whole header
 must match: selection, limit, sampling, stages, corpus version and checksum,
 report schema, fpdb commit, Python version and platform. A mismatch exits 2
-before any hand is parsed, names each difference and leaves the checkpoint
+before any corpus file is read, names each difference and leaves the checkpoint
 untouched. A completed report follows the same rule. So does a file from a
 runner older than schema 7: it does not record its stages and cannot be resumed.
 
@@ -254,8 +254,9 @@ A checked-in corpus has no checksum and the parsers run from the working copy,
 so `environment.worktree` also records a digest of the uncommitted changes to
 tracked files (`null` when there are none, `unknown` when git cannot tell).
 Changing, committing or reverting them between the two runs is a mismatch.
-`tools/corpus/baselines` and `.DS_Store` files are left out. Untracked files,
-installed package versions, and runs where git cannot tell are not checked.
+The run's own `--output` and `--resume` files, `tools/corpus/baselines` and
+`.DS_Store` files are left out. Untracked files, installed package versions, and
+runs where git cannot tell are not checked.
 
 `--import-db` and `--stats` runs cannot be resumed: their import stage is one
 batch over all the files.

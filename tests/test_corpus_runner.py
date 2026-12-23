@@ -637,8 +637,8 @@ def test_resume_refuses_other_options(tmp_path, registry, monkeypatch, changed, 
     options = {"limit": 3, "seed": 7, "round_trip": True}
     checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries, **options)
     before = checkpoint.read_bytes()
-    parsed = []
-    monkeypatch.setattr(runner, "_run_file", lambda *args, **kwargs: parsed.append(args))
+    planned = []
+    monkeypatch.setattr(runner, "_plan", lambda *args, **kwargs: planned.append(args))
 
     with pytest.raises(fetch.CorpusError) as refused:
         runner.run(
@@ -651,8 +651,33 @@ def test_resume_refuses_other_options(tmp_path, registry, monkeypatch, changed, 
         )
 
     assert difference in str(refused.value)
-    assert not parsed
+    assert not planned  # refused before the corpus files are even listed
     assert checkpoint.read_bytes() == before  # an in-place resume loses nothing
+
+
+@pytest.mark.parametrize("stratified", [False, True])
+def test_a_refused_resume_does_not_read_a_downloaded_corpus(tmp_path, registry, monkeypatch, stratified):
+    """Verifying the cached archive reads all of it: only a compatible resume pays for that."""
+    folder = tmp_path / "dataset"
+    for name in ("x/a.phh", "x/b.phh", "y/c.phh", "y/d.phh"):
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(GOOD_HAND, encoding="utf-8")
+    verified = []
+    monkeypatch.setattr(fetch, "verify", lambda corpus, _cache: verified.append(corpus.id) or folder)
+    selections = [runner.Selection.parse("phh-dataset-v4")]
+    options = {"limit": 4, "seed": 7, "stratified": stratified}
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, registry, **options)
+    assert verified == ["phh-dataset-v4"]
+
+    def resumed(**changed):
+        source = runner.load_checkpoint(checkpoint)
+        return runner.run(selections, registry=registry, repository=tmp_path, resume=source, **{**options, **changed})
+
+    with pytest.raises(fetch.CorpusError, match="sampling.seed: 7 -> 8"):
+        resumed(seed=8)
+    assert verified == ["phh-dataset-v4"]
+    assert resumed()["totals"]["cases"] == 4
+    assert verified == ["phh-dataset-v4"] * 2
 
 
 def test_resume_refuses_another_selection(tmp_path, registry, monkeypatch):
@@ -720,17 +745,24 @@ def test_resume_refuses_a_completed_report_of_another_run(tmp_path, registry):
         )
 
 
+def _commit_all(repository: Path, *paths: str) -> None:
+    git = shutil.which("git")
+    assert git is not None
+    identity = ("-c", "user.name=alice", "-c", "user.email=alice@example.com", "-c", "commit.gpgsign=false")
+    for arguments in (("init", "-q"), ("add", *paths), (*identity, "commit", "-q", "-m", "corpus")):
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        subprocess.run(  # nosec B603 - fixed argv, no shell
+            [git, "-C", str(repository), *arguments], check=True, capture_output=True
+        )
+
+
 def test_resume_refuses_a_changed_working_copy(tmp_path, registry, monkeypatch):
     """A checked-in corpus has no checksum: its local edits must count (#1535)."""
     entries, selections = _five_hand_corpus(tmp_path, registry)
     (tmp_path / "tools/corpus/baselines").mkdir(parents=True)
     baseline = tmp_path / "tools/corpus/baselines/tiny.json"
     baseline.write_text("{}", encoding="utf-8")
-    git = shutil.which("git")
-    assert git is not None
-    identity = ("-c", "user.name=alice", "-c", "user.email=alice@example.com", "-c", "commit.gpgsign=false")
-    for arguments in (("init", "-q"), ("add", "phh", "tools"), (*identity, "commit", "-q", "-m", "corpus")):
-        subprocess.run([git, "-C", str(tmp_path), *arguments], check=True, capture_output=True)
+    _commit_all(tmp_path, "phh", "tools")
     checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries)
     assert runner.load_checkpoint(checkpoint).header["environment"]["worktree"] is None
 
@@ -742,6 +774,28 @@ def test_resume_refuses_a_changed_working_copy(tmp_path, registry, monkeypatch):
     (tmp_path / "phh" / "a.phh").write_text(GOOD_HAND + "# edited\n", encoding="utf-8")
     with pytest.raises(fetch.CorpusError, match="environment.worktree: None -> [0-9a-f]{16}"):
         runner.run(selections, registry=entries, repository=tmp_path, resume=runner.load_checkpoint(checkpoint))
+
+
+def test_a_tracked_output_does_not_block_its_own_resume(tmp_path, registry, monkeypatch):
+    """Writing the checkpoint changes a tracked file; the run's inputs are the same."""
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    for name in ("partial.json", "other.json"):
+        (tmp_path / name).write_text("{}", encoding="utf-8")
+    _commit_all(tmp_path, "phh", "partial.json", "other.json")
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries)
+    assert runner.load_checkpoint(checkpoint).header["environment"]["worktree"] is None
+
+    def resumed(output):
+        source = runner.load_checkpoint(checkpoint)
+        return runner.run(selections, registry=entries, repository=tmp_path, checkpoint=output, resume=source)
+
+    assert resumed(tmp_path / "other.json")["totals"]["cases"] == 5
+    (tmp_path / "other.json").write_text("{}", encoding="utf-8")
+    assert resumed(checkpoint)["totals"]["cases"] == 5
+
+    (tmp_path / "other.json").write_text("[]", encoding="utf-8")  # not a file of this run any more
+    with pytest.raises(fetch.CorpusError, match="environment.worktree: "):
+        resumed(checkpoint)
 
 
 def test_a_failed_git_diff_is_not_a_clean_working_copy(tmp_path):
