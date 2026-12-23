@@ -295,6 +295,144 @@ def test_two_different_compatible_releases_can_be_compared(
     ]
 
 
+@pytest.mark.parametrize("order", [(RELEASE, DEVELOPMENT), (DEVELOPMENT, RELEASE)])
+def test_a_release_and_a_source_copy_start_together_in_either_order(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot, order: tuple[str, str]
+) -> None:
+    packaged = make_packaged(tmp_path / "release", describe="v3.12.0")
+    source = make_source(tmp_path / "source")
+    expected = dict(zip(order, (packaged, source), strict=True))
+    made = open_window(**expected)
+
+    qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
+
+    qtbot.waitUntil(lambda: len(starter.instances) == 2)
+    assert {slot: each.plan.installation.root for slot, each in starter.instances.items()} == expected
+    assert {slot: each.plan.profile for slot, each in starter.instances.items()} == {
+        slot: profiles.profile(slot) for slot in expected
+    }
+
+
+def test_a_launch_being_checked_is_not_asked_for_twice(open_window, starter: launch.Starter, tmp_path: Path) -> None:
+    """The timer refreshes the buttons every second: it must not offer what is already on its way."""
+    made = open_window(
+        release=make_packaged(tmp_path / "a", describe="v3.12.0"), development=make_source(tmp_path / "b")
+    )
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    open_a, open_b = (made.panels[slot].open_button for slot in (RELEASE, DEVELOPMENT))
+
+    made.open_one(RELEASE)
+    made.refresh_states()
+    assert not open_a.isEnabled()
+    assert open_b.isEnabled()
+    assert not made.both_button.isEnabled()
+    made.open_one(RELEASE)
+    made.open_both()
+    assert len(pending) == 1
+    pending[0][1](pending[0][0]())
+    assert list(starter.instances) == [RELEASE]
+    _end(starter.instances[RELEASE], 0)
+    made.refresh_states()
+
+    made.open_both()
+    made.refresh_states()
+    assert not open_a.isEnabled()
+    assert not open_b.isEnabled()
+    assert not made.both_button.isEnabled()
+    pending[1][1](pending[1][0]())
+    assert len(starter.instances) == 2
+
+
+def test_a_dropped_launch_leaves_no_button_for_a_build_not_read_yet(open_window, tmp_path: Path) -> None:
+    made = open_window(development=make_source(tmp_path / "source"))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    made.open_one(DEVELOPMENT)
+    plan = pending[0][0]()
+    made._selection_generation[DEVELOPMENT] += 1
+    made.panels[DEVELOPMENT].show_installation(None)
+
+    pending[0][1](plan)
+
+    assert not made.panels[DEVELOPMENT].open_button.isEnabled()
+
+
+def test_changing_b_does_not_drop_the_launch_of_a(open_window, starter: launch.Starter, tmp_path: Path) -> None:
+    made = open_window(
+        release=make_packaged(tmp_path / "a", describe="v3.12.0"), development=make_source(tmp_path / "b")
+    )
+    other = made.settings.register(make_source(tmp_path / "c"), kind=window.installs.SOURCE)
+    panel_b = made.panels[DEVELOPMENT]
+    panel_b.show_installations(made.settings.installations, made.settings.selections.get(DEVELOPMENT))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(RELEASE)
+    plan = pending[0][0]()
+    panel_b.installation_choice.setCurrentIndex(panel_b.installation_choice.findData(other.identifier))
+    pending[1][1](pending[1][0]())
+    pending[0][1](plan)
+
+    assert list(starter.instances) == [RELEASE]
+
+
+def test_a_check_that_finds_another_build_drops_its_pending_launch(
+    open_window, starter: launch.Starter, tmp_path: Path
+) -> None:
+    release = make_packaged(tmp_path / "a", describe="v3.12.0")
+    made = open_window(release=release, development=make_source(tmp_path / "b"))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(RELEASE)
+    plan = pending[0][0]()
+    made.check_folders((DEVELOPMENT,))
+    (release / "fpdb").unlink()
+    pending[1][1](pending[1][0]())
+    pending[0][1](plan)
+
+    assert not starter.instances
+    assert "changed while it was checked" in made.message.text()
+
+
+def test_another_build_does_not_inherit_the_normal_data(open_window, tmp_path: Path, qtbot) -> None:
+    source = make_source(tmp_path / "source")
+    made = open_window(release=make_packaged(tmp_path / "release", describe="v3.12.0"), development=source)
+    panel = made.panels[RELEASE]
+    panel.normal_data.setChecked(True)
+
+    panel.installation_choice.setCurrentIndex(panel.installation_choice.findData(made.settings.selections[DEVELOPMENT]))
+    qtbot.waitUntil(lambda: panel.installation is not None and panel.installation.root == source)
+
+    assert panel.wants_profile()
+    assert RELEASE in settings.load().test_profiles
+    assert "Copy A now uses its test profile" in made.message.text()
+
+
+@pytest.mark.parametrize("slot", [RELEASE, DEVELOPMENT])
+@pytest.mark.parametrize("make", [make_packaged, make_source])
+def test_a_moved_build_of_unknown_kind_is_found_from_either_side(
+    open_window, tmp_path: Path, monkeypatch, slot: str, make
+) -> None:
+    """A folder already missing when it was first registered never told the registry what it held."""
+    lost = tmp_path / "before" / "build"
+    made = open_window(**{slot: lost})
+    assert made.settings.installations[made.settings.selections[slot]].kind == window.installs.UNKNOWN
+    moved = make(tmp_path / "empty" / "build")
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    monkeypatch.setattr(window.QInputDialog, "getItem", lambda *args: (args[3][0], True))
+
+    made._find_moved(slot)
+    pending[0][1](pending[0][0]())
+    pending[1][1](pending[1][0]())
+
+    assert made.panels[slot].installation is not None
+    assert made.panels[slot].installation.root == moved
+    assert made.settings.installations[made.settings.selections[slot]].kind != window.installs.UNKNOWN
+
+
 def test_changing_b_does_not_change_a_running_target(
     open_window, starter: launch.Starter, tmp_path: Path, qtbot
 ) -> None:
