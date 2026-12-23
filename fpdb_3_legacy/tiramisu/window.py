@@ -97,11 +97,12 @@ def _source_metadata(copy: installs.Installation) -> dict[str, str]:
     """Keep build provenance useful for identifying copies, without retaining local paths."""
     if copy.kind == installs.UNKNOWN:
         return {}
-    metadata = {"version": copy.identity.version, "channel": copy.identity.channel}
-    if copy.revision:
-        metadata["revision"] = copy.revision
-    metadata["git_checkout"] = str(copy.git_checkout).lower()
-    return metadata
+    return {
+        "version": copy.identity.version,
+        "channel": copy.identity.channel,
+        "revision": copy.revision,  # empty rather than absent, so that an older one is not kept
+        "git_checkout": str(copy.git_checkout).lower(),
+    }
 
 
 def _registered_inspection(copy: installs.Installation, interpreter: str | None) -> installs.Installation:
@@ -630,6 +631,13 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if (now := self.settings.installations.get(record.identifier)) is not None
             and (now.location, now.interpreter) == (record.location, record.interpreter)
         }
+        # A build updated in place is named after its registry record, even outside the scanned folders.
+        for identifier, found in current.items():
+            self.settings.register(
+                self.settings.installations[identifier].location,
+                kind=found.kind,
+                source_metadata=_source_metadata(found),
+            )
         for copy in result.discovered:
             known = self.settings.find(copy.root)
             found = current.get(known.identifier, copy) if known is not None else copy

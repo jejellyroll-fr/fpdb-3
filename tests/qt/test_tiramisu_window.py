@@ -466,6 +466,37 @@ def test_manager_scan_preserves_custom_python_and_marks_removed_files(starter, t
     assert "Missing files" in made.manager._items[missing_record.identifier].text()
 
 
+def test_manager_scan_refreshes_a_registered_build_outside_the_scanned_folders(starter, tmp_path: Path, qtbot) -> None:
+    """Such a build is never rediscovered, yet its row is named and grouped after its registry record."""
+    updated = make_packaged(tmp_path / "elsewhere" / "updated", describe="v3.12.0")
+    unidentified = make_packaged(tmp_path / "elsewhere" / "unidentified", describe="v3.11.0")
+    gone = tmp_path / "elsewhere" / "gone"
+    chosen = settings.Settings()
+    record = chosen.register(
+        updated,
+        kind=window.installs.PACKAGED,
+        source_metadata={"version": "3.10.0", "revision": "0123456789abcdef"},
+    )
+    unknown = chosen.register(unidentified)
+    gone_record = chosen.register(gone, kind=window.installs.PACKAGED, source_metadata={"version": "3.9.0"})
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    for shown in (made.settings.installations, settings.load().installations):
+        assert shown[record.identifier].source_metadata["version"] == "3.12.0"
+        assert not shown[record.identifier].source_metadata["revision"], "the old build's revision must not stay"
+        assert shown[unknown.identifier].kind == window.installs.PACKAGED
+        assert shown[gone_record.identifier] == gone_record, "a missing build keeps what was known of it"
+    row = made.manager._items[record.identifier].text()
+    assert "3.12.0" in row
+    assert "0123456" not in row
+    assert made.manager._items[unknown.identifier].listWidget() is made.manager.packaged_list
+    assert made.settings.selections == {}
+
+
 def test_manager_scan_does_not_replace_a_missing_saved_python_with_another_environment(
     starter, tmp_path: Path, qtbot
 ) -> None:
