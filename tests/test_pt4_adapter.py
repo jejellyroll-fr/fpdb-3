@@ -117,9 +117,11 @@ class TestPt4Connection:
             return conn
 
         monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=fake_connect))
-        result = connect_pt4(Pt4Config())
+        result = connect_pt4(Pt4Config(), connect_timeout=7, statement_timeout="3s")
 
         assert "default_transaction_read_only=on" in seen["options"]
+        assert "statement_timeout=3s" in seen["options"]
+        assert seen["connect_timeout"] == 7
         assert statements == ["SHOW transaction_read_only;", "SHOW default_transaction_read_only;"]
         assert result is conn
 

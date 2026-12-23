@@ -212,6 +212,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### Cold Call Preflop — `cold_call`
 
@@ -240,6 +241,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### Fold to Preflop 3-Bet — `f_3bet`
 
@@ -412,6 +414,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 - **XML titles**: `PF4`
 
 ### Preflop 4-bet. — `four_bet`
@@ -438,6 +441,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### 4-Bet from Button — `four_bet_btn`
 
@@ -451,6 +455,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### 4-Bet from Cutoff — `four_bet_co`
 
@@ -464,6 +469,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### 4-Bet from Early Position — `four_bet_ep`
 
@@ -477,6 +483,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### 4-Bet from Middle Position — `four_bet_mp`
 
@@ -490,6 +497,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### 4-Bet Range — `four_bet_range`
 
@@ -503,6 +511,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### 4-Bet from Small Blind — `four_bet_sb`
 
@@ -516,6 +525,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`
 
 ### Open Raise (small) — `gp_2x`
 
@@ -1144,7 +1154,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
+- **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`, `test_pt4_native_statistics.py`
 
 ### Call vs Steal (deprecated) — `call_vs_steal`
 
