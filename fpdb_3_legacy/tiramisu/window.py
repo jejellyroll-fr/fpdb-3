@@ -380,7 +380,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             panel.open_button.clicked.connect(lambda _=False, slot=slot: self.open_one(slot))
             panel.test_profile.toggled.connect(lambda _=False, slot=slot: self._data_changed(slot))
         self.both_button.clicked.connect(self.open_both)
-        self.check_button.clicked.connect(lambda: self.check_folders())
+        self.check_button.clicked.connect(self._check_clicked)
         self.check_on_start.toggled.connect(lambda on: self._remember(check_on_start=on))
         self.reset_button.clicked.connect(self._reset_profiles)
         self.report_button.clicked.connect(self.show_report)
@@ -429,6 +429,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self.panels[slot].path_label.setText(short(Path(folder)))
                 self.panels[slot].checks_label.setText("Use “Check the folders” before opening it.")
             self.refresh_states()
+
+    def _check_clicked(self) -> None:
+        self.check_folders()
 
     def check_folders(self, changed: Iterable[str] = SLOTS) -> None:
         """Read the folders again. A launch being prepared for a ``changed`` slot is dropped."""
