@@ -75,6 +75,7 @@ def test_a_first_start_with_nothing(open_window) -> None:
         assert not panel.open_button.isEnabled()
     assert not made.both_button.isEnabled()
     assert "Copy A" in made.both_label.text()
+    assert [panel.open_button.text() for panel in made.panels.values()] == ["Open Copy A", "Open Copy B"]
 
 
 @pytest.mark.parametrize("chosen", [[RELEASE, DEVELOPMENT], [RELEASE], [DEVELOPMENT], []])

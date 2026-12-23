@@ -140,7 +140,7 @@ class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # t
         self.python_button = QPushButton("Choose its Python…")
         self.python_button.setVisible(False)
         self.find_button = QPushButton("Find where it went…")
-        self.open_button = QPushButton(f"Open {TITLES[slot].lower()}")
+        self.open_button = QPushButton(f"Open {TITLES[slot]}")
 
         buttons = QHBoxLayout()
         for button in (self.choose_button, self.python_button, self.find_button):
@@ -760,7 +760,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 if failure is None:
                     self.message.setText("")
                 else:
-                    opened = " and ".join(TITLES[instance.plan.slot].lower() for instance in started)
+                    opened = " and ".join(TITLES[instance.plan.slot] for instance in started)
                     self.message.setText("\n".join([f"Only {opened} was opened.", *failure.reasons]))
             self.refresh_states()
 
