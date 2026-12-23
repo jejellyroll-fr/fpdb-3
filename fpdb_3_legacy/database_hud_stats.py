@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from fpdb_3_legacy import latency_profile
 from fpdb_3_legacy.autonotes_aof import AOF_CATEGORIES
+from fpdb_3_legacy.database_caches import add_measured
 from fpdb_3_legacy.db_reconnect import reconnect_on_connection_loss
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -67,7 +68,7 @@ def _add_session_row(stat_dict: dict, playerid: Any, colnames: list[str], row: A
             "screen_name",
             "seats",
         ):
-            stat_dict[playerid][name.lower()] += val
+            stat_dict[playerid][name.lower()] = add_measured(stat_dict[playerid][name.lower()], val)
 
 
 class DatabaseHudStatsMixin:
