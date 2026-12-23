@@ -22,8 +22,8 @@ _MAX_DRAW_BY_VARIANT = {
     "a5_3draw": 5,
     "fivedraw": 5,
     "badugi": 4,
-    "badacey": 4,
-    "badeucey": 4,
+    "badacey": 5,
+    "badeucey": 5,
 }
 _RESPONSES = frozenset({"calls", "folds", "raises"})
 

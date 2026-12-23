@@ -208,6 +208,17 @@ def test_invalid_draw_count_or_missing_rule_version_stays_unknown() -> None:
     badugi_valid = classify_raise_pat_vs_draw(badugi_valid_context, "raises")
     assert (badugi_valid.eligible, badugi_valid.numerator) == (True, True)
 
+    for variant in ("badacey", "badeucey"):
+        five_card_context = decision(hero_draw=0, bettor_draw=5)
+        five_card_context.variant = variant
+        five_card_result = classify_raise_pat_vs_draw(five_card_context, "raises")
+        assert (five_card_result.eligible, five_card_result.numerator) == (True, True)
+
+        six_card_context = decision(hero_draw=0, bettor_draw=6)
+        six_card_context.variant = variant
+        six_card_result = classify_raise_pat_vs_draw(six_card_context, "raises")
+        assert six_card_result.reason == "unknown_bettor_draw_count"
+
 
 def test_summary_keeps_rule_versions_separate_and_counts_one_decision() -> None:
     first = decision()
