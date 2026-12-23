@@ -51,7 +51,7 @@ from fpdb_3_legacy.research_drilldown import (
     run_side_drill,
 )
 from fpdb_3_legacy.research_worker_db import worker_database
-from fpdb_3_legacy.ring_stats.styles import get_theme_palette
+from fpdb_3_legacy.responsive_layout import refresh_theme_inks, set_theme_ink
 from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_drilldown")
@@ -301,25 +301,26 @@ class SourceHandsPane(QWidget):
         # whole life.
         self._workers: list[QThread] = []
         self._page: Any = None
+        # Theme-derived inks, registered so refresh_theme can re-derive them (#1335).
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._build_ui()
 
     # -- construction --------------------------------------------------------
 
     def _build_ui(self) -> None:
-        colors = get_theme_palette()
-        muted = colors.get("muted_text", "#a0aec0")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 0, 0, 0)
 
         self.title_label = QLabel(_("Source hands"))
-        self.title_label.setStyleSheet(
-            f"font-weight: bold; color: {muted}; font-size: 11px; text-transform: uppercase;",
+        set_theme_ink(
+            self._ink_sites, self.title_label, "muted_text",
+            "font-weight: bold; font-size: 11px; text-transform: uppercase;",
         )
         layout.addWidget(self.title_label)
 
         self.context_label = QLabel("")
         self.context_label.setWordWrap(True)
-        self.context_label.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.context_label, "muted_text", "font-size: 11px;")
         layout.addWidget(self.context_label)
 
         self.targets_row = QHBoxLayout()
@@ -357,14 +358,18 @@ class SourceHandsPane(QWidget):
 
         self.note_label = QLabel(_("Select a row to see the hands behind both sides of it."))
         self.note_label.setWordWrap(True)
-        self.note_label.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.note_label, "muted_text", "font-size: 11px;")
         layout.addWidget(self.note_label)
 
         self.coverage_label = QLabel("")
         self.coverage_label.setWordWrap(True)
-        self.coverage_label.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.coverage_label, "muted_text", "font-size: 11px;")
         layout.addWidget(self.coverage_label)
         self._set_paging_enabled(previous=False, next_page=False)
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive this pane's inks on a theme switch; apply_legacy_polish calls this (#1335)."""
+        refresh_theme_inks(self._ink_sites, colors)
 
     # -- the public API ------------------------------------------------------
 

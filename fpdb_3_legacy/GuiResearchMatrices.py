@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy.table_export import install_table_export
 
 from .research_matrices import MatrixCell, MatrixSeries
-from .ring_stats.styles import get_theme_palette
+from .responsive_layout import refresh_theme_inks, set_theme_ink
 
 
 class MatrixHeatmapWidget(QWidget):
@@ -35,12 +35,13 @@ class MatrixHeatmapWidget(QWidget):
         self._cells: dict[tuple[Any, Any], MatrixCell] = {}
         self._field_cells: dict[tuple[Any, Any], MatrixCell] = {}
 
-        palette = get_theme_palette()
+        # Theme-derived inks, registered so refresh_theme can re-derive them (#1335).
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 4, 0, 4)
         self.summary_label = QLabel("No matrix loaded")
         self.summary_label.setWordWrap(True)
-        self.summary_label.setStyleSheet(f"color: {palette.get('muted_text', '#a0aec0')};")
+        set_theme_ink(self._ink_sites, self.summary_label, "muted_text")
         layout.addWidget(self.summary_label)
         self.table = QTableWidget()
         # Matrix categories are rendered in the vertical header, not as cells.
@@ -55,6 +56,13 @@ class MatrixHeatmapWidget(QWidget):
         self.table.verticalHeader().setDefaultSectionSize(54)
         self.table.cellClicked.connect(self._cell_clicked)
         layout.addWidget(self.table)
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive the caption's ink on a theme switch; apply_legacy_polish calls this (#1335).
+
+        The cells carry fixed colours of their own, not the theme's, so they stay.
+        """
+        refresh_theme_inks(self._ink_sites, colors)
 
     def set_series(self, series: MatrixSeries) -> None:
         self._hero = series

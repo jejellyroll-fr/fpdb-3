@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import pyqtgraph as pg
@@ -9,6 +10,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from .research_distributions import DistributionBin, DistributionSeries
+from .responsive_layout import refresh_theme_inks, set_theme_ink
 from .ring_stats.styles import get_theme_palette
 
 
@@ -23,13 +25,15 @@ class DistributionChartWidget(QWidget):
         self._hero: DistributionSeries | None = None
         self._field: DistributionSeries | None = None
         self._bar_items: list[pg.BarGraphItem] = []
+        # Theme-derived inks, registered so refresh_theme can re-derive them (#1335).
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
 
         palette = get_theme_palette()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 4, 0, 4)
         self.summary_label = QLabel("No distribution loaded")
         self.summary_label.setWordWrap(True)
-        self.summary_label.setStyleSheet(f"color: {palette.get('muted_text', '#a0aec0')};")
+        set_theme_ink(self._ink_sites, self.summary_label, "muted_text")
         layout.addWidget(self.summary_label)
         self.plot = pg.PlotWidget()
         self.plot.setMinimumHeight(220)
@@ -65,6 +69,25 @@ class DistributionChartWidget(QWidget):
             item = self._bins[index]
             self.bin_clicked.emit(item.filter_name, item.filter_value, item.label)
 
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Follow a theme switch; apply_legacy_polish calls this (#1335).
+
+        The bars are recoloured in place: drawing them again would reset the range
+        the reader zoomed to.
+        """
+        refresh_theme_inks(self._ink_sites, colors)
+        palette = colors or get_theme_palette()
+        self.plot.setBackground(palette.get("sidebar", "#1a202c"))
+        if self._bins:
+            for bars, color in zip(self._bar_items, self._series_colors(palette), strict=False):
+                bars.setOpts(brush=pg.mkBrush(color=color), pen=pg.mkPen(color=color))
+            self._describe(palette)
+
+    @staticmethod
+    def _series_colors(palette: Mapping[str, str]) -> tuple[str, str]:
+        """The Hero (or only) bars' colour, then the Field bars'."""
+        return palette.get("accent", "#319795"), palette.get("graph_ev", "#f59e3d")
+
     def _render(self) -> None:
         self.plot.clear()
         self._bar_items = []
@@ -73,8 +96,7 @@ class DistributionChartWidget(QWidget):
             return
 
         palette = get_theme_palette()
-        hero_color = palette.get("accent", "#319795")
-        field_color = palette.get("graph_ev", "#f59e3d")
+        hero_color, field_color = self._series_colors(palette)
         labels = [item.label for item in self._bins]
         x = list(range(len(labels)))
         max_value = 0.0
@@ -120,6 +142,11 @@ class DistributionChartWidget(QWidget):
             max_value = max([*hero_values, *field_values], default=0.0)
         self.plot.getAxis("bottom").setTicks([list(enumerate(labels))])
         self.plot.setYRange(0, max(100.0, max_value * 1.15), padding=0)
+        self._describe(palette)
+
+    def _describe(self, palette: Mapping[str, str]) -> None:
+        """Caption the chart, naming each population in the colour of its bars."""
+        hero_color, field_color = self._series_colors(palette)
         if self._field is None:
             series = self._hero
             unit = series.chart_unit if series is not None else ""

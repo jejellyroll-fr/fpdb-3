@@ -14,9 +14,11 @@ already holds that pair against ``window``:
     dark_teal   muted_text #cacaca on window #31363b   7.44:1
     light_blue  muted_text #636363 on window #e6e6e6   4.81:1
 
-so the fix is to read it. What is pinned here: the ink follows the theme instead
-of a literal, it reaches the contrast floor in both themes, and a caller that
-already holds a palette (``labelled_field``'s style) can still pass one.
+so the fix is to read it, through :func:`~fpdb_3_legacy.color_contrast.theme_ink`
+like the captions beside it. What is pinned here: the ink follows the theme instead
+of a literal, on a section already open as on a new one (#1335), it reaches the
+contrast floor in both themes, and a caller that already holds a palette
+(``labelled_field``'s style) can still pass one.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ from PySide6.QtWidgets import QApplication
 from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.responsive_layout import CollapsibleSection
 from fpdb_3_legacy.ThemeManager import ThemeManager
-from tests.helpers.qt_application_state import application_state
+from tests.helpers.qt_application_state import application_state, switch_theme_like_the_app
 
 pytestmark = pytest.mark.qt
 
@@ -69,12 +71,16 @@ def test_the_summary_ink_is_the_themes_and_reaches_the_floor(themed, theme) -> N
 
     section = CollapsibleSection("More filters")
 
-    assert _summary_ink(section) == palette["muted_text"]
-    measured = color_contrast.contrast_ratio(palette["muted_text"], palette["window"])
-    assert measured >= CONTRAST_MIN, (
-        f"{theme}: the summary ink {palette['muted_text']} is {measured:.2f}:1 on the "
-        f"theme's window {palette['window']}, under the {CONTRAST_MIN}:1 floor"
-    )
+    ink = _summary_ink(section)
+    assert ink == color_contrast.theme_ink(palette, "muted_text")
+    # Every pane a section is laid into, not the window alone: light_blue's raw
+    # muted_text is 4.42:1 on its darkest pane.
+    for role in color_contrast.PANE_GROUND_ROLES:
+        measured = color_contrast.contrast_ratio(ink, palette[role])
+        assert measured >= CONTRAST_MIN, (
+            f"{theme}: the summary ink {ink} is {measured:.2f}:1 on the theme's {role} "
+            f"{palette[role]}, under the {CONTRAST_MIN}:1 floor"
+        )
 
 
 def test_the_two_bundled_themes_do_not_share_one_literal(themed) -> None:
@@ -92,3 +98,40 @@ def test_a_caller_that_holds_a_palette_can_still_pass_one() -> None:
     section = CollapsibleSection("More filters", muted="#123456")
 
     assert _summary_ink(section) == "#123456"
+
+
+@pytest.mark.parametrize("start", THEMES)
+def test_a_live_section_follows_the_theme_there_and_back(themed, qtbot, start) -> None:
+    """#1335: the same instance, switched as the application switches it.
+
+    Reading the palette at build time fixed a section opened under a theme, not one
+    already open when the theme changes: it kept 2.03:1 going dark and 1.31:1 going
+    light.
+    """
+    other = next(theme for theme in THEMES if theme != start)
+    switch_theme_like_the_app(start)
+    section = CollapsibleSection("More filters", expanded=False)
+    qtbot.addWidget(section)
+    section.set_summary("2 set")
+    built = section._summary.styleSheet()
+
+    for target in (other, start, other, other):
+        switch_theme_like_the_app(target)
+        palette = themed.get_legacy_palette()
+        ink = _summary_ink(section)
+        measured = color_contrast.contrast_ratio(ink, palette["window"])
+        assert ink == color_contrast.theme_ink(palette, "muted_text")
+        assert measured >= CONTRAST_MIN, f"{start} -> {target}: {ink} on {palette['window']} = {measured:.2f}:1"
+        assert (section.summary(), section.is_expanded()) == ("2 set", False)
+        if target == start:
+            assert section._summary.styleSheet() == built
+
+
+def test_an_explicit_ink_survives_a_theme_switch(themed, qtbot) -> None:
+    """A caller that names its colour owns it: the theme does not overwrite it."""
+    section = CollapsibleSection("More filters", muted="#123456")
+    qtbot.addWidget(section)
+
+    for theme in THEMES:
+        switch_theme_like_the_app(theme)
+        assert _summary_ink(section) == "#123456"

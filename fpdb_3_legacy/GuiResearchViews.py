@@ -19,6 +19,7 @@ widgets can be checked offscreen against the same golden corpus the models are.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
@@ -68,6 +69,9 @@ class RangeGridWidget(QWidget):
         super().__init__(parent)
         self._matrix: holdem_ranges.RangeMatrix | None = None
         self._view = holdem_ranges.DEFAULT_VIEW
+        # The palette ground of the cells while no matrix colours them: the one a new
+        # HoldemGridCell paints itself with, until set_matrix_clear changes it.
+        self._bare_ground = ("window", "#2d3748")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -142,12 +146,28 @@ class RangeGridWidget(QWidget):
     def set_matrix_clear(self) -> None:
         """Clear the grid when its dashboard panel is waiting for a result."""
         self._matrix = None
-        palette = get_theme_palette()
+        self._bare_ground = ("sidebar", "#1a202c")
         for cell in self._cells.values():
             cell.setToolTip("")
-            cell.set_color(palette.get("sidebar", "#1a202c"), palette)
+        self._paint_bare(get_theme_palette())
         self.legend.setText("")
         self.unknown.setText("")
+
+    def _paint_bare(self, palette: Mapping[str, str]) -> None:
+        role, fallback = self._bare_ground
+        for cell in self._cells.values():
+            cell.set_color(palette.get(role, fallback), palette)
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Repaint the cells on a theme switch; apply_legacy_polish calls this (#1335).
+
+        Every cell bakes its ground and its ink into its own stylesheet, so without
+        this the grid keeps the old theme's colours until the next query.
+        """
+        if self._matrix is not None:
+            self._paint(self._matrix)
+        else:
+            self._paint_bare(colors or get_theme_palette())
 
     def _paint(self, matrix: holdem_ranges.RangeMatrix) -> None:
         spec = holdem_ranges.metric(self._view)

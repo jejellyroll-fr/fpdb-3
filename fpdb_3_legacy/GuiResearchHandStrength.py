@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import pyqtgraph as pg
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import QComboBox, QLabel, QVBoxLayout, QWidget
 
 from .hand_state_composition import DIMENSIONS
 from .research_hand_strength import HandStrengthDistribution
+from .responsive_layout import refresh_theme_inks, set_theme_ink
 from .ring_stats.styles import get_theme_palette
 
 _DIMENSION_ORDER = (
@@ -35,6 +37,11 @@ class HandStrengthChartWidget(QWidget):
         self._field: HandStrengthDistribution | None = None
         self._categories: tuple[Any, ...] = ()
         self.plot = pg.PlotWidget()
+        # Theme-derived inks, and which population each drawn set of bars is for,
+        # so refresh_theme can re-derive their colours (#1335).
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
+        self._hero_bars: pg.BarGraphItem | None = None
+        self._field_bars: pg.BarGraphItem | None = None
 
         palette = get_theme_palette()
         layout = QVBoxLayout(self)
@@ -47,7 +54,7 @@ class HandStrengthChartWidget(QWidget):
         layout.addWidget(self.dimension_combo)
         self.coverage_label = QLabel("No hand-state composition loaded")
         self.coverage_label.setWordWrap(True)
-        self.coverage_label.setStyleSheet(f"color: {palette.get('muted_text', '#a0aec0')};")
+        set_theme_ink(self._ink_sites, self.coverage_label, "muted_text")
         layout.addWidget(self.coverage_label)
         self.plot.setMinimumHeight(220)
         self.plot.setMaximumHeight(340)
@@ -80,7 +87,7 @@ class HandStrengthChartWidget(QWidget):
         self._hero = None
         self._field = None
         self._categories = ()
-        self.plot.clear()
+        self._clear_plot()
         self.coverage_label.setText("No hand-state composition loaded")
 
     def click_category(self, index: int) -> None:
@@ -104,8 +111,30 @@ class HandStrengthChartWidget(QWidget):
             categories.extend(category for category in field.categories if category.key not in seen)
         return tuple(categories)
 
-    def _render(self) -> None:
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Follow a theme switch; apply_legacy_polish calls this (#1335).
+
+        The bars are recoloured in place: drawing them again would reset the range
+        the reader zoomed to.
+        """
+        refresh_theme_inks(self._ink_sites, colors)
+        palette = colors or get_theme_palette()
+        self.plot.setBackground(palette.get("sidebar", "#1a202c"))
+        for bars, color in zip((self._hero_bars, self._field_bars), self._series_colors(palette), strict=True):
+            if bars is not None:
+                bars.setOpts(brush=pg.mkBrush(color=color), pen=pg.mkPen(color=color))
+
+    @staticmethod
+    def _series_colors(palette: Mapping[str, str]) -> tuple[str, str]:
+        """The Hero (or only) bars' colour, then the Field bars'."""
+        return palette.get("accent", "#319795"), palette.get("graph_ev", "#f59e3d")
+
+    def _clear_plot(self) -> None:
         self.plot.clear()
+        self._hero_bars = self._field_bars = None
+
+    def _render(self) -> None:
+        self._clear_plot()
         if self._hero is None:
             self.coverage_label.setText("No hand-state composition loaded")
             return
@@ -116,8 +145,7 @@ class HandStrengthChartWidget(QWidget):
             return
 
         palette = get_theme_palette()
-        hero_color = palette.get("accent", "#319795")
-        field_color = palette.get("graph_ev", "#f59e3d")
+        hero_color, field_color = self._series_colors(palette)
         hero_by_key = {category.key: category for category in self._hero.categories}
         field_by_key = {category.key: category for category in self._field.categories} if self._field else {}
         hero_values = [self._percentage(hero_by_key.get(category.key)) for category in self._categories]
@@ -125,7 +153,7 @@ class HandStrengthChartWidget(QWidget):
         y = list(range(len(self._categories)))
         max_value = max([*hero_values, *field_values], default=0.0)
         if self._field is None:
-            hero_bars = pg.BarGraphItem(
+            self._hero_bars = pg.BarGraphItem(
                 x0=0,
                 x1=hero_values,
                 y=y,
@@ -134,11 +162,11 @@ class HandStrengthChartWidget(QWidget):
                 pen=pg.mkPen(color=hero_color),
                 name="Known cards",
             )
-            self.plot.addItem(hero_bars)
+            self.plot.addItem(self._hero_bars)
         else:
             width = 0.34
             if self._hero.classified:
-                hero_bars = pg.BarGraphItem(
+                self._hero_bars = pg.BarGraphItem(
                     x0=0,
                     x1=hero_values,
                     y=[value - width / 2 for value in y],
@@ -147,9 +175,9 @@ class HandStrengthChartWidget(QWidget):
                     pen=pg.mkPen(color=hero_color),
                     name="Hero",
                 )
-                self.plot.addItem(hero_bars)
+                self.plot.addItem(self._hero_bars)
             if self._field is not None and self._field.classified:
-                field_bars = pg.BarGraphItem(
+                self._field_bars = pg.BarGraphItem(
                     x0=0,
                     x1=field_values,
                     y=[value + width / 2 for value in y],
@@ -158,7 +186,7 @@ class HandStrengthChartWidget(QWidget):
                     pen=pg.mkPen(color=field_color),
                     name="Field",
                 )
-                self.plot.addItem(field_bars)
+                self.plot.addItem(self._field_bars)
 
         self.plot.getAxis("left").setTicks(
             [[(index, category.label) for index, category in enumerate(self._categories)]]
