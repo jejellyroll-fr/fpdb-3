@@ -89,7 +89,7 @@ def _context(row: dict[str, str]) -> SimpleNamespace:
 
 def test_ledger_is_explicit_about_provenance_and_unique_decision_ids() -> None:
     rows = _rows()
-    assert len(rows) == 55
+    assert len(rows) == 56
     assert {row["source_kind"] for row in rows} == {
         "synthetic",
         "native_fixture_projection",
@@ -139,7 +139,7 @@ def test_opening_classifier_rejects_variant_overdraw_as_unknown() -> None:
     assert result.reason == "own_draw_invalid"
 
 
-@pytest.mark.parametrize("fixture_id", [f"F{i:02d}" for i in range(1, 14)])
+@pytest.mark.parametrize("fixture_id", [f"F{i:02d}" for i in range(1, 15)])
 def test_fold_vs_pat_matches_hand_authored_response_oracles(fixture_id: str) -> None:
     row = next(item for item in _rows() if item["fixture_id"] == fixture_id)
     result = fold_vs_pat(_context(row), row["action"])
@@ -157,10 +157,10 @@ def test_exact_multiway_matrix_matches_independent_ledger(fixture_id: str) -> No
     opponents = dict(_pairs(row["opponents_draws"]))
     hero = _int(row["hero_draw"])
 
-    observed = classify_multiway(hero, opponents)
+    observed = classify_multiway(hero, opponents, row["variant"])
     assert observed is MultiwayOutcome(row["expected_matrix"]), fixture_id
 
-    pair_cells = pairwise_matrix_cells(hero, opponents)
+    pair_cells = pairwise_matrix_cells(hero, opponents, row["variant"])
     assert "|".join(cell.outcome.value for cell in pair_cells) == row["expected_pair_outcomes"], fixture_id
 
 
@@ -170,6 +170,7 @@ def test_matrix_pairs_collapse_to_one_decision_and_reject_join_fanout() -> None:
         row["decision_id"],
         _int(row["hero_draw"]),
         dict(_pairs(row["opponents_draws"])),
+        row["variant"],
     )
     assert sum(summarize_decisions([one_decision]).values()) == 1
     with pytest.raises(ValueError, match="duplicate decision_id"):

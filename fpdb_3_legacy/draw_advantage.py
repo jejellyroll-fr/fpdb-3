@@ -157,10 +157,10 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
     facing_player = getattr(context, "facing_player", None)
     to_call = getattr(context, "to_call", None)
     facing_action = getattr(context, "facing_action", None)
-    faced = next(
-        (count for name, count in getattr(context, "opponent_cards_drawn", ()) if name == facing_player),
-        None,
-    )
+    faced_observations = [
+        count for name, count in getattr(context, "opponent_cards_drawn", ()) if name == facing_player
+    ]
+    faced = faced_observations[0] if len(faced_observations) == 1 else None
     checks = (
         (len(context.active_opponents) != 1, "not_heads_up"),
         (action_type not in {"folds", "calls", "raises"}, "not_response"),
@@ -168,6 +168,7 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
         (to_call is None or facing_action is None, "facing_action_unknown"),
         (facing_action is not None and facing_action != "bets", "facing_action_not_opening_bet"),
         (facing_player not in context.active_opponents, "bettor_not_active"),
+        (len(faced_observations) > 1, "bettor_draw_ambiguous"),
         (faced is None or faced < 0, "bettor_draw_unknown"),
         (faced is not None and faced != 0, "bettor_not_pat"),
         (

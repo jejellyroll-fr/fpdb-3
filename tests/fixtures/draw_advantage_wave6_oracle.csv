@@ -35,6 +35,7 @@ F10,synthetic,ledger-only,fold_vs_pat,SYF10:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,fold
 F11,synthetic,ledger-only,fold_vs_pat,SYF11:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,true,true,,true,true,1,1,0,0,,,short all-in opening bet is still an observed bet
 F12,synthetic,ledger-only,fold_vs_pat,SYF12:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,raises,V0,V0,false,unknown,unknown,1,V0,true,false,,,false,0,0,0,1,facing_action_not_opening_bet,,short all-in raise remains a raise
 F13,synthetic,ledger-only,fold_vs_pat,SYF13:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,0,1,fold_not_legal,,explicit impossible fold cannot be counted
+F14,synthetic,ledger-only,fold_vs_pat,SYF14:P0:S2:I4:A8,27_td,1,1,V0:0|V0:1,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,1,0,bettor_draw_ambiguous,,duplicate bettor draw evidence is UNKNOWN
 M01,synthetic,ledger-only,matrix,SYM01:P0:S2:I2:A9,27_td,1,3,V0:4|V1:5,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,hero_fewer,false,false,0,1,0,0,,strictly_fewer_than_all,hero_fewer|hero_fewer
 M02,synthetic,ledger-only,matrix,SYM02:P0:S2:I2:A9,27_td,1,2,V0:2|V1:1,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,partial_tie_worse,false,false,0,1,0,0,,partial_tie_and_more_than_rest,equal|hero_more
 M03,synthetic,ledger-only,matrix,SYM03:P0:S2:I2:A9,27_td,1,1,V0:2|V1:3,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,strictly_fewer,false,false,0,1,0,0,,strictly_fewer_than_all,hero_fewer|hero_fewer

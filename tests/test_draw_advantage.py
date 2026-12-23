@@ -235,6 +235,13 @@ def test_fold_vs_pat_requires_the_facing_bettors_own_pat_observation():
     assert result.eligible is False
     assert result.reason == "bettor_draw_unknown"
 
+    duplicated = SimpleNamespace(
+        **{**ctx.__dict__, "opponent_cards_drawn": (("Villain", 0), ("Villain", 1))}
+    )
+    duplicate_result = fold_vs_pat(duplicated, "folds")
+    assert duplicate_result.eligible is False
+    assert duplicate_result.reason == "bettor_draw_ambiguous"
+
 
 def test_negative_bettor_count_is_unknown_not_pat():
     result = fold_vs_pat(context(1, -1, to_call=50, facing="bets"), "folds")
