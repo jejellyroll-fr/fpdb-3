@@ -33,16 +33,19 @@ Pt4Config = _pt4_connection.Pt4Config
 connect_pt4 = _pt4_connection.connect_pt4
 
 SCHEMA_VERSION = 1
-CATALOG_QUERY_VERSION = 3
+CATALOG_QUERY_VERSION = 4
 STATEMENT_TIMEOUT = "10s"
 SUPPORTED_SCHEMA = "public"
 DEFAULT_METRICS = ("vpip", "pfr", "3bet", "4bet_plus")
+# PT4 expressions refer to ``lookup_actions_p.action``. Inventory the
+# candidate ``lookup_actions`` relation and its key separately; do not infer
+# or enable a join until the live physical binding and cardinality are reviewed.
 RELEVANT_TABLES = (
     "cash_hand_player_statistics",
     "cash_hand_summary",
     "cash_hand_histories",
     "cash_limit",
-    "lookup_actions_p",
+    "lookup_actions",
     "lookup_sites",
     "player",
     "tourney_hand_player_statistics",
@@ -56,12 +59,13 @@ RELEVANT_TABLES = (
 # path. Betting/action/limit leaves are deliberately inventory-only until a
 # reviewed PT4 relationship establishes their physical binding.
 REQUIRED_COLUMNS: dict[str, tuple[str, ...]] = {
-    "cash_hand_player_statistics": ("id_hand", "id_player"),
+    "cash_hand_player_statistics": ("id_hand", "id_player", "id_action_p"),
     "cash_hand_summary": ("id_hand", "id_site", "hand_no", "date_played"),
     "cash_hand_histories": ("id_hand", "history"),
+    "lookup_actions": ("id_action", "action"),
     "lookup_sites": ("id_site", "site_name"),
     "player": ("id_player", "player_name"),
-    "tourney_hand_player_statistics": ("id_hand", "id_player"),
+    "tourney_hand_player_statistics": ("id_hand", "id_player", "id_action_p"),
     "tourney_hand_summary": ("id_hand", "id_site", "id_tourney"),
     "tourney_hand_histories": ("id_hand", "history"),
     "tourney_summary": ("id_tourney", "id_site", "tourney_no", "summary"),
@@ -69,6 +73,7 @@ REQUIRED_COLUMNS: dict[str, tuple[str, ...]] = {
 EXPECTED_TYPES: dict[tuple[str, str], tuple[str, ...]] = {
     ("cash_hand_player_statistics", "id_hand"): ("smallint", "integer", "bigint"),
     ("cash_hand_player_statistics", "id_player"): ("smallint", "integer", "bigint"),
+    ("cash_hand_player_statistics", "id_action_p"): ("smallint", "integer", "bigint"),
     ("cash_hand_summary", "id_hand"): ("smallint", "integer", "bigint"),
     ("cash_hand_summary", "id_site"): ("smallint", "integer", "bigint"),
     ("cash_hand_summary", "hand_no"): ("text", "character varying", "character"),
@@ -77,10 +82,13 @@ EXPECTED_TYPES: dict[tuple[str, str], tuple[str, ...]] = {
     ("cash_hand_histories", "history"): ("text", "character varying", "character", "bytea"),
     ("lookup_sites", "id_site"): ("smallint", "integer", "bigint"),
     ("lookup_sites", "site_name"): ("text", "character varying", "character"),
+    ("lookup_actions", "id_action"): ("smallint", "integer", "bigint"),
+    ("lookup_actions", "action"): ("text", "character varying", "character"),
     ("player", "id_player"): ("smallint", "integer", "bigint"),
     ("player", "player_name"): ("text", "character varying", "character"),
     ("tourney_hand_player_statistics", "id_hand"): ("smallint", "integer", "bigint"),
     ("tourney_hand_player_statistics", "id_player"): ("smallint", "integer", "bigint"),
+    ("tourney_hand_player_statistics", "id_action_p"): ("smallint", "integer", "bigint"),
     ("tourney_hand_summary", "id_hand"): ("smallint", "integer", "bigint"),
     ("tourney_hand_histories", "id_hand"): ("smallint", "integer", "bigint"),
     ("tourney_hand_histories", "history"): ("text", "character varying", "character", "bytea"),

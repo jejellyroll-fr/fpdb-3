@@ -24,18 +24,20 @@ SCHEMA_SQL = """
 CREATE TABLE lookup_sites (id_site integer PRIMARY KEY, site_name varchar(40) NOT NULL);
 CREATE TABLE player (id_player integer PRIMARY KEY, player_name text);
 CREATE TABLE cash_limit (id_limit integer, amt_bb numeric(12, 4), CONSTRAINT bb_positive CHECK (amt_bb > 0));
-CREATE TABLE lookup_actions_p (id_action integer, action text, CONSTRAINT action_unique UNIQUE (action));
+CREATE TABLE lookup_actions (id_action integer PRIMARY KEY, action text, CONSTRAINT action_unique UNIQUE (action));
 CREATE TABLE tourney_blinds (id_blinds integer, amt_bb numeric(12, 4));
 CREATE TABLE cash_hand_summary (
     id_hand integer PRIMARY KEY, id_site smallint, hand_no text, date_played timestamp);
 CREATE TABLE cash_hand_histories (id_hand integer, history bytea);
 CREATE TABLE cash_hand_player_statistics (
-    id_hand integer CONSTRAINT shared_fk REFERENCES cash_hand_summary ON DELETE CASCADE, id_player integer);
+    id_hand integer CONSTRAINT shared_fk REFERENCES cash_hand_summary ON DELETE CASCADE, id_player integer,
+    id_action_p integer);
 CREATE TABLE tourney_summary (id_tourney integer, id_site smallint, tourney_no text, summary text);
 CREATE TABLE tourney_hand_summary (id_hand integer PRIMARY KEY, id_site smallint, id_tourney integer);
 CREATE TABLE tourney_hand_histories (id_hand integer, history text);
 CREATE TABLE tourney_hand_player_statistics (
-    id_hand integer CONSTRAINT shared_fk REFERENCES tourney_hand_summary ON DELETE SET NULL, id_player integer);
+    id_hand integer CONSTRAINT shared_fk REFERENCES tourney_hand_summary ON DELETE SET NULL, id_player integer,
+    id_action_p integer);
 """
 
 
@@ -79,7 +81,7 @@ def test_select_only_role_gets_the_full_inventory(manifests: dict[str, dict[str,
     assert len(constraints) == len(reader["constraints"])
     assert constraints["cash_limit", "bb_positive"]["type"] == "CHECK"
     assert "amt_bb > " in constraints["cash_limit", "bb_positive"]["definition"]
-    assert constraints["lookup_actions_p", "action_unique"]["type"] == "UNIQUE"
+    assert constraints["lookup_actions", "action_unique"]["type"] == "UNIQUE"
     assert constraints["player", "player_pkey"]["type"] == "PRIMARY KEY"
     assert constraints["player", "player_pkey"]["delete_rule"] is None
     assert constraints["cash_hand_player_statistics", "shared_fk"]["delete_rule"] == "CASCADE"
