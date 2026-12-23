@@ -33,7 +33,7 @@ Pt4Config = _pt4_connection.Pt4Config
 connect_pt4 = _pt4_connection.connect_pt4
 
 SCHEMA_VERSION = 1
-CATALOG_QUERY_VERSION = 2
+CATALOG_QUERY_VERSION = 3
 STATEMENT_TIMEOUT = "10s"
 SUPPORTED_SCHEMA = "public"
 DEFAULT_METRICS = ("vpip", "pfr", "3bet", "4bet_plus")
@@ -86,50 +86,41 @@ EXPECTED_TYPES: dict[tuple[str, str], tuple[str, ...]] = {
     ("tourney_hand_histories", "history"): ("text", "character varying", "character", "bytea"),
 }
 
+# Read pg_catalog, not the information_schema views: those hide objects from
+# roles without ownership or sufficient privileges, so a SELECT-only role would
+# get a silently partial inventory and a different fingerprint.
 _USER_TABLES_SQL = """/* pt4-schema:tables */
-SELECT table_schema, table_name, table_type
-FROM information_schema.tables
-WHERE table_name = ANY(%s)
-  AND table_schema NOT IN ('pg_catalog', 'information_schema')
-ORDER BY table_schema, table_name
+SELECT n.nspname, c.relname,
+       CASE c.relkind WHEN 'r' THEN 'BASE TABLE' WHEN 'p' THEN 'BASE TABLE'
+                      WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW'
+                      ELSE 'FOREIGN' END
+FROM pg_catalog.pg_class c
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relname = ANY(%s)
+  AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+  AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+  AND NOT pg_catalog.pg_is_other_temp_schema(n.oid)
+ORDER BY n.nspname, c.relname
 """
 
+# The information_schema helper functions are plain type arithmetic; unlike the
+# views, they apply no privilege filter.
 _COLUMNS_SQL = """/* pt4-schema:columns */
-SELECT table_schema, table_name, column_name, ordinal_position,
-       data_type, udt_name, is_nullable, character_maximum_length,
-       numeric_precision, numeric_scale
-FROM information_schema.columns
-WHERE table_schema = %s AND table_name = ANY(%s)
-ORDER BY table_schema, table_name, ordinal_position
-"""
-
-_CONSTRAINTS_SQL = """/* pt4-schema:constraints */
-SELECT tc.table_schema, tc.table_name, tc.constraint_name, tc.constraint_type
-FROM information_schema.table_constraints tc
-WHERE tc.table_schema = %s AND tc.table_name = ANY(%s)
-ORDER BY tc.table_schema, tc.table_name, tc.constraint_name
-"""
-
-_KEY_COLUMNS_SQL = """/* pt4-schema:key-columns */
-SELECT table_schema, table_name, constraint_name, column_name,
-       ordinal_position, position_in_unique_constraint
-FROM information_schema.key_column_usage
-WHERE table_schema = %s AND table_name = ANY(%s)
-ORDER BY table_schema, table_name, constraint_name, ordinal_position
-"""
-
-_REFERENTIAL_CONSTRAINTS_SQL = """/* pt4-schema:referential-constraints */
-SELECT rc.constraint_schema, rc.constraint_name, rc.unique_constraint_schema,
-       rc.unique_constraint_name, rc.match_option, rc.update_rule, rc.delete_rule
-FROM information_schema.referential_constraints rc
-WHERE (rc.constraint_schema, rc.constraint_name) IN (
-    SELECT tc.constraint_schema, tc.constraint_name
-    FROM information_schema.table_constraints tc
-    WHERE tc.table_schema = %s AND tc.table_name = ANY(%s)
-      AND tc.constraint_type = 'FOREIGN KEY'
-)
-ORDER BY rc.constraint_schema, rc.constraint_name, rc.unique_constraint_schema,
-         rc.unique_constraint_name, rc.match_option, rc.update_rule, rc.delete_rule
+SELECT n.nspname, c.relname, a.attname, a.attnum,
+       pg_catalog.format_type(base.oid, NULL), base.typname,
+       CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END,
+       information_schema._pg_char_max_length(base.oid, mods.typmod),
+       information_schema._pg_numeric_precision(base.oid, mods.typmod),
+       information_schema._pg_numeric_scale(base.oid, mods.typmod)
+FROM pg_catalog.pg_attribute a
+JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
+JOIN pg_catalog.pg_type base ON base.oid = information_schema._pg_truetypid(a, t)
+CROSS JOIN LATERAL (SELECT information_schema._pg_truetypmod(a, t) AS typmod) mods
+WHERE n.nspname = %s AND c.relname = ANY(%s)
+  AND c.relkind IN ('r', 'p') AND a.attnum > 0 AND NOT a.attisdropped
+ORDER BY n.nspname, c.relname, a.attnum
 """
 
 _INDEXES_SQL = """/* pt4-schema:indexes */
@@ -139,6 +130,8 @@ WHERE schemaname = %s AND tablename = ANY(%s)
 ORDER BY schemaname, tablename, indexname
 """
 
+# NOT NULL constraints (their own kind since PostgreSQL 18) are left out: each
+# column already records its nullability.
 _CONSTRAINT_LINKS_SQL = """/* pt4-schema:constraint-links */
 SELECT ns.nspname, src.relname, c.conname, c.contype,
        ARRAY(SELECT a.attname
@@ -152,14 +145,18 @@ SELECT ns.nspname, src.relname, c.conname, c.contype,
              JOIN pg_catalog.pg_attribute a
                ON a.attrelid = c.confrelid AND a.attnum = k.attnum
              ORDER BY k.ord),
-       c.convalidated, c.confupdtype, c.confdeltype, c.confmatchtype
+       c.convalidated, c.confupdtype, c.confdeltype, c.confmatchtype,
+       pg_catalog.pg_get_constraintdef(c.oid),
+       (SELECT u.conname FROM pg_catalog.pg_constraint u
+        WHERE c.contype = 'f' AND u.conindid = c.conindid
+          AND u.conrelid = c.confrelid AND u.contype IN ('p', 'u'))
 FROM pg_catalog.pg_constraint c
 JOIN pg_catalog.pg_class src ON src.oid = c.conrelid
 JOIN pg_catalog.pg_namespace ns ON ns.oid = src.relnamespace
 LEFT JOIN pg_catalog.pg_class ref ON ref.oid = c.confrelid
 LEFT JOIN pg_catalog.pg_namespace ref_ns ON ref_ns.oid = ref.relnamespace
 WHERE ns.nspname = %s AND src.relname = ANY(%s)
-  AND c.contype IN ('p', 'u', 'f')
+  AND c.contype IN ('p', 'u', 'f', 'c', 'x')
 ORDER BY ns.nspname, src.relname, c.conname
 """
 
@@ -227,49 +224,53 @@ def _table_records(rows: list[tuple[Any, ...]]) -> list[dict[str, str]]:
     return [{"schema": str(row[0]), "table": str(row[1]), "kind": str(row[2])} for row in rows]
 
 
-def _group_key_rows(
-    rows: list[tuple[Any, ...]], *, with_position: bool
-) -> dict[tuple[str, str, str], list[dict[str, Any]]]:
-    grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
-    for row in rows:
-        key = (str(row[0]), str(row[1]), str(row[2]))
-        item: dict[str, Any] = {"column": str(row[3]), "ordinal_position": int(row[4])}
-        if with_position:
-            item["position_in_unique_constraint"] = row[5]
-        grouped.setdefault(key, []).append(item)
-    return grouped
+_CONSTRAINT_TYPES = {
+    "p": "PRIMARY KEY",
+    "u": "UNIQUE",
+    "f": "FOREIGN KEY",
+    "c": "CHECK",
+    "x": "EXCLUDE",
+}
 
 
-def _assemble_constraints(
-    constraint_rows: list[tuple[Any, ...]],
-    key_rows: list[tuple[Any, ...]],
-    constraint_links: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Merge constraint metadata by source table and name.
+def _constraint_records(constraint_links: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Describe every constraint of the inventoried tables, qualified by source table."""
+    return [
+        {
+            "schema": link["schema"],
+            "table": link["table"],
+            "name": link["name"],
+            "type": _CONSTRAINT_TYPES.get(link["type"], "UNKNOWN"),
+            "columns": [
+                {"column": column, "ordinal_position": position}
+                for position, column in enumerate(link["columns"], start=1)
+            ],
+            "definition": link["definition"],
+            "update_rule": link["update_rule"],
+            "delete_rule": link["delete_rule"],
+            "match_option": link["match_option"],
+        }
+        for link in constraint_links
+    ]
 
-    PostgreSQL allows several tables of one schema to share a constraint name,
-    so foreign-key rules come from the table-qualified pg_constraint links.
-    """
-    keys = _group_key_rows(key_rows, with_position=True)
-    links = {(link["schema"], link["table"], link["name"]): link for link in constraint_links}
-    constraints = []
-    for row in constraint_rows:
-        schema, table, name, kind = row
-        key = (str(schema), str(table), str(name))
-        link = links.get(key, {})
-        constraints.append(
-            {
-                "schema": str(schema),
-                "table": str(table),
-                "name": str(name),
-                "type": str(kind),
-                "columns": keys.get(key, []),
-                "update_rule": link.get("update_rule"),
-                "delete_rule": link.get("delete_rule"),
-                "match_option": link.get("match_option"),
-            }
-        )
-    return constraints
+
+def _referential_records(constraint_links: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Name the referenced key of each foreign key; None when only a unique index backs it."""
+    return [
+        {
+            "constraint_schema": link["schema"],
+            "constraint_table": link["table"],
+            "constraint_name": link["name"],
+            "unique_constraint_schema": link["referenced_schema"],
+            "unique_constraint_name": link["referenced_constraint"],
+            "match_option": link["match_option"],
+            "update_rule": link["update_rule"],
+            "delete_rule": link["delete_rule"],
+            "source_table_qualified": True,
+        }
+        for link in constraint_links
+        if link["type"] == "f"
+    ]
 
 
 def _referential_action(code: Any) -> str:
@@ -306,22 +307,6 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
         }
         for row in column_rows
     ]
-    constraint_rows = _fetch(cur, _CONSTRAINTS_SQL, (SUPPORTED_SCHEMA, table_names))
-    key_rows = _fetch(cur, _KEY_COLUMNS_SQL, (SUPPORTED_SCHEMA, table_names))
-    referential_rows = _fetch(cur, _REFERENTIAL_CONSTRAINTS_SQL, (SUPPORTED_SCHEMA, table_names))
-    referential_metadata = [
-        {
-            "constraint_schema": str(row[0]),
-            "constraint_name": str(row[1]),
-            "unique_constraint_schema": str(row[2]),
-            "unique_constraint_name": str(row[3]),
-            "match_option": str(row[4]),
-            "update_rule": str(row[5]),
-            "delete_rule": str(row[6]),
-            "source_table_qualified": False,
-        }
-        for row in referential_rows
-    ]
     index_rows = _fetch(cur, _INDEXES_SQL, (SUPPORTED_SCHEMA, table_names))
     indexes = [
         {"schema": str(row[0]), "table": str(row[1]), "name": str(row[2]), "definition": str(row[3])}
@@ -357,15 +342,16 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
             "match_option": (
                 {"s": "SIMPLE", "f": "FULL", "p": "PARTIAL"}.get(row[11], "UNKNOWN") if row[3] == "f" else None
             ),
+            "definition": str(row[12]),
+            "referenced_constraint": str(row[13]) if row[13] is not None else None,
         }
         for row in link_rows
     ]
-    constraints = _assemble_constraints(constraint_rows, key_rows, constraint_links)
     return {
         "columns": columns,
-        "constraints": constraints,
+        "constraints": _constraint_records(constraint_links),
         "constraint_targets": constraint_targets,
-        "referential_constraint_metadata": referential_metadata,
+        "referential_constraint_metadata": _referential_records(constraint_links),
         "constraint_links": constraint_links,
         "indexes": indexes,
     }
@@ -386,6 +372,9 @@ def discover_schema(conn: Any, requested_metrics: tuple[str, ...] = DEFAULT_METR
                 "SELECT pg_catalog.set_config('statement_timeout', %s, true)",
                 (STATEMENT_TIMEOUT,),
             )
+            # Definitions qualify names by search_path visibility; pin it so they
+            # read the same for every caller.
+            cur.execute("SELECT pg_catalog.set_config('search_path', 'pg_catalog', true)")
             table_rows = _fetch(cur, _USER_TABLES_SQL, (list(RELEVANT_TABLES),))
             tables = _table_records(table_rows)
             by_name: dict[str, list[str]] = {}

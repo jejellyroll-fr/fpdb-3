@@ -466,6 +466,7 @@ jobs:
           tests/test_import_round_trips_postgres.py
           tests/test_analytics_cutoff_database_integration.py
           tests/test_hand_state_rebuild_postgres.py
+          tests/test_pt4_schema_discovery_postgres.py
       - name: Compare stored replay contexts across database backends (#1390)
         env:
           FPDB_TEST_DATABASES: postgresql,mysql

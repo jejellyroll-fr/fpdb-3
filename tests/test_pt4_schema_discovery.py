@@ -38,21 +38,6 @@ def _catalog() -> dict[str, list[tuple[Any, ...]]]:
             ("public", "tourney_blinds", "amt_bb", 1, "numeric", "numeric", "NO", None, 12, 4),
         ]
     )
-    constraints = [
-        (
-            "public",
-            "cash_hand_player_statistics",
-            "cash_stats_hand_fk",
-            "FOREIGN KEY",
-        ),
-        ("public", "cash_hand_player_statistics", "cash_stats_pk", "PRIMARY KEY"),
-    ]
-    key_columns = [
-        ("public", "cash_hand_player_statistics", "cash_stats_hand_fk", "id_hand", 1, 1),
-        ("public", "cash_hand_player_statistics", "cash_stats_pk", "id_hand", 1, None),
-        ("public", "cash_hand_player_statistics", "cash_stats_pk", "id_player", 2, None),
-    ]
-    targets = [("public", "cash_hand_summary", "cash_stats_hand_fk", "id_hand", 1)]
     indexes = [
         (
             "public",
@@ -75,6 +60,8 @@ def _catalog() -> dict[str, list[tuple[Any, ...]]]:
             "a",
             "a",
             "s",
+            "FOREIGN KEY (id_hand) REFERENCES public.cash_hand_summary(id_hand)",
+            "cash_hand_summary_pk",
         ),
         (
             "public",
@@ -89,17 +76,13 @@ def _catalog() -> dict[str, list[tuple[Any, ...]]]:
             " ",
             " ",
             " ",
+            "PRIMARY KEY (id_hand, id_player)",
+            None,
         ),
     ]
     return {
         "tables": tables,
         "columns": required,
-        "constraints": constraints,
-        "key-columns": key_columns,
-        "constraint-targets": targets,
-        "referential-constraints": [
-            ("public", "cash_stats_hand_fk", "public", "cash_hand_summary_pk", "SIMPLE", "NO ACTION", "NO ACTION")
-        ],
         "indexes": indexes,
         "constraint-links": links,
     }
@@ -204,7 +187,12 @@ def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
             None,
             None,
         )
-    assert result["referential_constraint_metadata"][0]["source_table_qualified"] is False
+    referential = result["referential_constraint_metadata"]
+    assert [(row["constraint_table"], row["unique_constraint_name"]) for row in referential] == [
+        ("cash_hand_player_statistics", "cash_hand_summary_pk")
+    ]
+    # These views hide rows from SELECT-only roles without raising any error.
+    assert not any("FROM information_schema." in q or "JOIN information_schema." in q for q in conn.queries)
     assert result["unqualified_column_collisions"]["amt_bb"] == ["cash_limit", "tourney_blinds"]
     assert result["indexes"][0]["name"] == "cash_stats_idx"
     assert result["postgres_server_version"] == "16.4"
@@ -216,7 +204,7 @@ def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
     assert "%s" in timeout_query
     assert timeout_params == (schema.STATEMENT_TIMEOUT,)
     table_query = next(query for query in conn.queries if "pt4-schema:tables" in query)
-    assert "table_name = ANY(%s)" in table_query
+    assert "c.relname = ANY(%s)" in table_query
     assert not any("SELECT *" in query.upper() for query in conn.queries)
 
 
@@ -454,10 +442,6 @@ def test_broken_symlink_is_rejected_by_output_preflight(tmp_path: Path) -> None:
 
 def test_same_constraint_name_on_different_tables_keeps_fk_details_separate() -> None:
     catalog = _catalog()
-    catalog["constraints"] = [
-        ("public", "cash_hand_player_statistics", "shared_fk_name", "FOREIGN KEY"),
-        ("public", "tourney_hand_player_statistics", "shared_fk_name", "FOREIGN KEY"),
-    ]
     catalog["constraint-links"] = [
         (
             "public",
@@ -472,6 +456,8 @@ def test_same_constraint_name_on_different_tables_keeps_fk_details_separate() ->
             "a",
             "c",
             "s",
+            "FOREIGN KEY (id_hand) REFERENCES public.cash_hand_summary(id_hand)",
+            "cash_hand_summary_pk",
         ),
         (
             "public",
@@ -486,6 +472,8 @@ def test_same_constraint_name_on_different_tables_keeps_fk_details_separate() ->
             "r",
             "n",
             "s",
+            "FOREIGN KEY (id_hand) REFERENCES public.tourney_hand_summary(id_hand)",
+            "tourney_hand_summary_pk",
         ),
     ]
     conn = FakeConnection(catalog)
@@ -499,17 +487,10 @@ def test_same_constraint_name_on_different_tables_keeps_fk_details_separate() ->
         ("cash_hand_player_statistics", "NO ACTION", "CASCADE"),
         ("tourney_hand_player_statistics", "RESTRICT", "SET NULL"),
     ]
-    # Joining this view by name would duplicate each foreign key.
-    constraints_query = next(query for query in conn.queries if "pt4-schema:constraints */" in query)
-    assert "referential_constraints" not in constraints_query
 
 
 def test_missing_constraint_metadata_is_explicitly_empty() -> None:
     catalog = _catalog()
-    catalog["constraints"] = []
-    catalog["key-columns"] = []
-    catalog["constraint-targets"] = []
-    catalog["referential-constraints"] = []
     catalog["constraint-links"] = []
     result = schema.discover_schema(FakeConnection(catalog))
 
