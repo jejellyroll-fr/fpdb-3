@@ -581,7 +581,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`
 
 ### Open Limp — `open_limp`
 
@@ -982,7 +982,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: 3Bet Preflop — `(street0_3BDone / street0_3BChance) * 100` (same formula)
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 - **XML titles**: `PF3`
 
 ### Preflop 3-bet. — `three_bet`
@@ -1009,7 +1009,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 
 ### 3-Bet from Button — `three_bet_btn`
 
@@ -1023,7 +1023,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 
 ### 3-Bet from Cutoff — `three_bet_co`
 
@@ -1037,7 +1037,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 
 ### 3-Bet from Early Position — `three_bet_ep`
 
@@ -1051,7 +1051,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 
 ### 3-Bet from Middle Position — `three_bet_mp`
 
@@ -1065,7 +1065,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 
 ### 3-Bet Range — `three_bet_range`
 
@@ -1079,7 +1079,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 
 ### 3-Bet from Small Blind — `three_bet_sb`
 
@@ -1093,7 +1093,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 
 ### Voluntarily Put $ In Pot (VPIP) — `vpip`
 
@@ -1110,7 +1110,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: VPIP — `(street0VPI / (street0VPIChance)) * 100` (same formula)
 - **PT4 difference**: PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot, a hand sat out and a player all-in from posting.
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`
 - **XML titles**: `VPIP`
 - **Note**: Gives the same value as `aof_allin` (same counters, same formula). The HUD abbreviation `v` is shared with: `bbstack`.
 
@@ -1127,7 +1127,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`
 - **Note**: A plain ratio of the two percentages (not multiplied by 100); shows infinity when PFR is 0.
 
 ## Steal and blinds
@@ -1240,7 +1240,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_audit_pipeline.py`
 - **Status**: estimate
 - **Note**: An estimate built from the 3-bet counts with fixed 0.7 and 0.6 factors (the share assumed to be from the blinds); it is not a count of re-steals. Use `raiseToSteal` for the measured value.
 
@@ -3820,7 +3820,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`
 - **Note**: Gives the same value as `vpip` (same counters, same formula).
 
 ### All-ins with at least thirteen straight outs — `aof_big_wrap13`
@@ -3878,7 +3878,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`
 
 ### All-ins with a full house — `aof_full_house`
 

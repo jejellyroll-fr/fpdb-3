@@ -9,6 +9,7 @@ building a hand that cannot exist (eight cards, each of them twice).
 
 from __future__ import annotations
 
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,23 @@ def test_the_hero_is_unaffected(stud_hand) -> None:
     cards = stud_hand.join_holecards(HERO, asList=True)
 
     assert cards == ["Kd", "6h", "Ah", "Kc", "2s", "3h", "2h"]
+
+
+def test_unknown_seventh_card_keeps_its_own_slot(stud_hand) -> None:
+    hand = deepcopy(stud_hand)
+    hand.holecards["THIRD"]["Villain3"] = (["8h"], ["0x", "0x"])
+    hand.holecards["SEVENTH"]["Villain3"] = ([], ["0x"])
+
+    assert hand.join_holecards("Villain3", asList=True).count("0x") == 3
+
+
+def test_known_seventh_card_serializes_in_the_new_card_bracket(stud_hand) -> None:
+    seventh = stud_hand.join_holecards(HERO, asList=True)[-1]
+    line = stud_hand.writeHoleCards("SEVENTH", HERO)
+    parsed = PokerStars(config=Config())._studCumulativeStreetCards(stud_hand, "SEVENTH", line)
+
+    assert line.endswith(f"] [{seventh}]")
+    assert parsed[HERO] == ([], [seventh])
 
 
 def test_a_boardless_game_still_builds_its_pots(stud_hand) -> None:

@@ -226,8 +226,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 # need a supported pre-action decision timeline.
                 chance_key = f"street{i}CheckRaiseChanceV2"
                 done_key = f"street{i}CheckRaiseDoneV2"
-                self.handsplayers[player].setdefault(chance_key, 0)
-                self.handsplayers[player].setdefault(done_key, 0)
+                self.handsplayers[player].setdefault(chance_key, False)
+                self.handsplayers[player].setdefault(done_key, False)
                 if not betting_actions or betting_actions[0][1] != "checks":
                     continue
 
@@ -252,8 +252,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             self.handsplayers[player][chance_key] = None
                             self.handsplayers[player][done_key] = None
                         elif decision.can_raise:
-                            self.handsplayers[player][chance_key] = 1
-                            self.handsplayers[player][done_key] = int(action_type == "raises")
+                            self.handsplayers[player][chance_key] = True
+                            self.handsplayers[player][done_key] = action_type == "raises"
                         elif action_type == "raises":
                             # Contradictory action history and legal state is not
                             # a certifiable opportunity either.
