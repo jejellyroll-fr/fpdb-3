@@ -631,6 +631,10 @@ class TourHandViewer(QSplitter):
         modelrow.append(self.annotation_column.item(handid))
         self.model.appendRow(modelrow)
 
+    def refresh_theme(self, _colors: Any = None, _theme_colors: Any = None) -> None:
+        """Called by ``ThemeManager.apply_legacy_polish()``: the marks are pictures (#1151)."""
+        self.annotation_column.refresh_theme()
+
     def copyHandToClipboard(self, checkState, hand) -> None:
         handText = StringIO()
         hand.writeHand(handText)

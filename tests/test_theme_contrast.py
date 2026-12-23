@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -165,10 +166,23 @@ def test_surfaces_follow_the_theme_and_read(theme):
     assert heading is not None
     assert manager.contrast_ratio(heading, palette["sidebar"]) >= MIN_TEXT_RATIO
 
-    # The hands table sets its own foreground on Won/Net and Flags cells.
-    from fpdb_3_legacy.GuiHandViewer import GuiHandViewer
+    # The marks of the hands tables are pictures: one for the rows, one for the selection (#1151).
+    from fpdb_3_legacy.annotation_cell import mark_inks
+    from fpdb_3_legacy.cell_colors import row_grounds
+    from fpdb_3_legacy.GuiHandViewer import ROW_TINT
 
-    for name, color in GuiHandViewer._result_colors().items():
-        assert manager.contrast_ratio(color.name(), palette["surface_panel"]) >= MIN_TEXT_RATIO, (
-            f"hands table {name} {color.name()} on {palette['surface_panel']}"
-        )
+    for grounds in (row_grounds(palette, ROW_TINT), (palette["selection"],)):
+        for name, ink in vars(mark_inks(palette, grounds)).items():
+            least = MIN_TEXT_RATIO if name == "more" else color_contrast.GRAPHIC_MIN
+            for ground in grounds:
+                assert manager.contrast_ratio(ink, ground) >= least, f"annotation mark {name}: {ink} on {ground}"
+
+    # Ring Player Stats has a stylesheet of its own, over the application's.
+    from fpdb_3_legacy.ring_stats.styles import get_modern_qss
+
+    ring_stats = get_modern_qss()
+    for selector in ("QHeaderView::section:hover", "QPushButton:hover", "QPushButton:pressed"):
+        rule = ring_stats.partition(f"{selector} {{")[2].partition("}")[0]
+        colors = dict(re.findall(r"([\w-]+):\s*(#[0-9a-fA-F]{6})", rule))
+        ground, ink = colors["background-color"], colors["color"]
+        assert manager.contrast_ratio(ink, ground) >= MIN_TEXT_RATIO, f"{selector}: {ink} on {ground}"

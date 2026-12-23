@@ -43,9 +43,11 @@ __all__ = [
     "TONE_ROLE",
     "CellColorDelegate",
     "install_cell_colors",
+    "row_grounds",
     "set_muted",
     "set_tint",
     "set_tone",
+    "theme_palette",
 ]
 
 #: Clear of the roles the tables keep their own data in, just above ``UserRole``.
@@ -152,6 +154,25 @@ class _ThemeInks:
 
 
 _theme_inks = _ThemeInks()
+
+
+def theme_palette() -> dict[str, str]:
+    """The palette of the theme applied, cheap enough to ask for each cell."""
+    return _theme_inks.palette()
+
+
+def row_grounds(palette: dict[str, str], tint: float = 0.0) -> tuple[str, ...]:
+    """Every ground an unselected row can have, hovered or tinted at ``tint`` included.
+
+    For what is drawn in advance and cannot know its row, such as a picture (#1151).
+    """
+    plain = [palette[role] for role in (*_GROUND_ROLES, "surface_panel") if role in palette]
+    tinted = []
+    for tone in (_GAIN, _LOSS) if tint else ():
+        color = QColor(palette[tone])
+        color.setAlphaF(tint)
+        tinted += [_over(color, ground) for ground in plain]
+    return tuple(dict.fromkeys((*plain, *tinted)))
 
 
 class CellColorDelegate(QStyledItemDelegate):

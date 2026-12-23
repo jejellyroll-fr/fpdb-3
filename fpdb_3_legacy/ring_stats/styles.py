@@ -6,6 +6,7 @@ synchronisées avec le ThemeManager de FPDB.
 
 from __future__ import annotations
 
+from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
 
@@ -35,6 +36,8 @@ def get_modern_qss() -> str:
     # application's own rule for the selected rows (#1151).
     selection = c.get("selection", accent)
     selection_text = c.get("highlighted_text", "#101820")
+    # The accent of a pressed button is another ground than the selection's.
+    pressed_text = color_contrast.text_on(accent_hover)
 
     # Up/Down (Profit/Loss colors)
     color_up = c.get("graph_up", "#48bb78")
@@ -145,8 +148,8 @@ def get_modern_qss() -> str:
         letter-spacing: 0.5px;
     }}
     QHeaderView::section:hover {{
-        background-color: {accent};
-        color: #ffffff;
+        background-color: {selection};
+        color: {selection_text};
     }}
 
     /* Scrollbars */
@@ -235,12 +238,13 @@ def get_modern_qss() -> str:
         font-weight: bold;
     }}
     QPushButton:hover {{
-        background-color: {accent};
+        background-color: {selection};
         border-color: {accent_hover};
-        color: #ffffff;
+        color: {selection_text};
     }}
     QPushButton:pressed {{
         background-color: {accent_hover};
+        color: {pressed_text};
     }}
 
     /* Grille de Starting Hands */

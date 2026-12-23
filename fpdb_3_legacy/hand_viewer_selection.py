@@ -8,6 +8,9 @@ from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionViewItem
 
 from fpdb_3_legacy.cell_colors import CellColorDelegate
 
+#: The picture of a cell for a selected row, when its own does not read on the selection (#1151).
+SELECTED_DECORATION_ROLE = Qt.ItemDataRole.UserRole + 42
+
 
 def _relative_luminance(color) -> float:
     channels = [color.redF(), color.greenF(), color.blueF()]
@@ -73,7 +76,9 @@ class HandViewerSelectionDelegate(CellColorDelegate):
         # The selection fill covers the base paint. Restore image-only card and
         # annotation cells explicitly; their DisplayRole is empty, so text painting
         # below cannot bring them back.
-        decoration = index.data(Qt.ItemDataRole.DecorationRole)
+        decoration = index.data(SELECTED_DECORATION_ROLE)
+        if decoration is None:
+            decoration = index.data(Qt.ItemDataRole.DecorationRole)
         if decoration is not None:
             widget = selected.widget
             style = widget.style() if widget is not None else QApplication.style()

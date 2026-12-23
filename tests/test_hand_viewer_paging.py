@@ -182,7 +182,6 @@ def _viewer(monkeypatch, hand_ids, page_size=2):
 
     viewer.importhand = importhand
     monkeypatch.setattr(viewer, "addHandRow", lambda hand_id, _hand: viewer.model.rows.append(hand_id))
-    viewer._result_colors = dict  # pylint: disable=protected-access
     return viewer
 
 

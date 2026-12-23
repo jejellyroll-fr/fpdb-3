@@ -149,8 +149,12 @@ def tag_pixmap(
     size: int = ICON_PX,
     colors: dict[str, str] | None = None,
     ratio: float | None = None,
+    grounds: Sequence[str] | None = None,
 ) -> QPixmap:
-    """Draw one tag's icon at ``size`` logical pixels, in an accent that reads here."""
+    """Draw one tag's icon at ``size`` logical pixels, in an accent that reads here.
+
+    ``grounds`` are what it is drawn over; the surfaces of a pane without them.
+    """
     palette = colors or theme_colors()
     ratio = _device_ratio() if ratio is None else ratio
     pixels = max(8, int(size))
@@ -164,7 +168,8 @@ def tag_pixmap(
         color = QColor(
             mark_color(
                 tag.color,
-                (
+                grounds
+                or (
                     palette.get("base", "#1b2026"),
                     palette.get("surface_panel", "#30363c"),
                     palette.get("window", "#30363c"),

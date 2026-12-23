@@ -18,7 +18,7 @@ it holds.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from typing import Any
 
 from PySide6.QtCore import Qt
@@ -26,8 +26,10 @@ from PySide6.QtGui import QPixmap, QStandardItem
 from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.annotation_cell import annotations_pixmap, annotations_words, exported_annotations
+from fpdb_3_legacy.cell_colors import row_grounds, theme_palette
 from fpdb_3_legacy.hand_annotation_metadata import STAR_IN_FLAGS_COLUMN, AnnotationGeneration, HandAnnotations
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.hand_viewer_selection import SELECTED_DECORATION_ROLE
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.table_export import EXPORT_ROLE
 
@@ -37,14 +39,18 @@ log = get_logger("hand_viewer_annotations")
 #: enough to notice the edit and read again; past that the row keeps what it shows.
 READ_ATTEMPTS = 2
 
+#: The two pictures of a cell: on a plain row, and on a selected one.
+_PICTURE_ROLES = (Qt.ItemDataRole.DecorationRole, SELECTED_DECORATION_ROLE)
+_CELL_ROLES = (*_PICTURE_ROLES, EXPORT_ROLE, Qt.ItemDataRole.AccessibleTextRole)
+
 
 class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # model, columns, read, repaint
     """The manual annotations of the hands on screen, and the column that shows them.
 
     ``star_in_flags`` answers whether the Flags cell still carries the favorite
-    mark, which is true only while this column is hidden (#973, #976); ``colors``
-    gives the palette the cell is drawn with. Both are callables because a viewer
-    answers them from its own state each time one is needed.
+    mark, which is true only while this column is hidden (#973, #976); it is a
+    callable because a viewer answers it from its own state each time. ``row_tint`` is
+    how strongly the viewer tints a row by its result, which the marks must read on.
     """
 
     def __init__(
@@ -54,18 +60,18 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         database: Callable[[], Any],
         *,
         star_in_flags: Callable[[], bool],
-        colors: Callable[[], dict[str, str] | None] | None = None,
+        row_tint: float = 0.0,
     ) -> None:
         self.model = model
         self.colnum = dict(colnum)
         self._database = database
         self._star_in_flags = star_in_flags
-        self._colors = colors or (lambda: None)
+        self._row_tint = row_tint
         # A page often repeats the same visual annotation state across many rows.
         # Reuse its pixmap and accessible text instead of drawing the same cell for
         # every hand; the key includes the palette and device ratio so theme/DPI
         # changes still produce the right image.
-        self._cell_cache: dict[tuple[Any, ...], QPixmap] = {}
+        self._cell_cache: dict[tuple[Any, ...], tuple[QPixmap, QPixmap]] = {}
         # The annotations of the page on screen, replaced as a whole per page so a
         # cell never has to look at a half-updated map.
         self.annotations: dict[int, HandAnnotations] = {}
@@ -198,10 +204,7 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         or a private note never leaves through an export.
         """
         annotations = self.of(hand_id)
-        colors = self._colors()
-        palette_key = tuple(
-            sorted((name, value.rgba() if hasattr(value, "rgba") else str(value)) for name, value in (colors or {}).items())
-        )
+        colors = theme_palette()
         app = QApplication.instance()
         ratio = float(app.devicePixelRatio()) if app is not None else 1.0
         key = (
@@ -209,22 +212,35 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
             () if annotations is None else annotations.tags,
             False if annotations is None else annotations.has_note,
             "" if annotations is None else annotations.review_status,
-            palette_key,
+            tuple(colors.items()),
             ratio,
         )
-        pixmap = self._cell_cache.get(key)
-        if pixmap is None:
-            pixmap = annotations_pixmap(annotations, colors=colors, ratio=ratio)
-            self._cell_cache[key] = pixmap
+        pictures = self._cell_cache.get(key)
+        if pictures is None:
+            # No single ink reads both on a row and on the selection, so there are two pictures.
+            plain, selected = (
+                annotations_pixmap(annotations, colors=colors, grounds=grounds, ratio=ratio)
+                for grounds in (row_grounds(colors, self._row_tint), (colors["selection"],))
+            )
+            pictures = self._cell_cache[key] = (plain, selected)
         item = QStandardItem("")
         item.setEditable(False)
-        item.setData(pixmap, Qt.ItemDataRole.DecorationRole)
+        for role, picture in zip(_PICTURE_ROLES, pictures, strict=True):
+            item.setData(picture, role)
         words = annotations_words(annotations)
         if words:
             item.setData(words, Qt.ItemDataRole.AccessibleTextRole)
             item.setToolTip(words)
         item.setData(exported_annotations(annotations), EXPORT_ROLE)
         return item
+
+    def fill(self, item: QStandardItem, hand_id: Any) -> QStandardItem:
+        """Make ``item`` the Annotations cell of one hand, keeping its tint and its tooltip."""
+        fresh = self.item(hand_id)
+        item.setText("")
+        for role in _CELL_ROLES:
+            item.setData(fresh.data(role), role)
+        return fresh
 
     # -- repainting -------------------------------------------------------
     def row_of(self, hand_id: Any) -> int | None:
@@ -251,6 +267,19 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
 
     def repaint_page(self) -> None:
         """Repaint both cells of every row on the page, keeping each row's own tint."""
+        for row, hand_id in self._rows():
+            self.repaint_row(row, hand_id)
+
+    def refresh_theme(self) -> None:
+        """Draw the marks of the page again in the colours of the theme now applied (#1151)."""
+        self._cell_cache.clear()
+        for row, hand_id in self._rows():
+            item = self.model.item(row, self.colnum["Annotations"])
+            if item is not None:
+                self.fill(item, hand_id)
+
+    def _rows(self) -> Iterator[tuple[int, int]]:
+        """Each row of the page and the hand it shows."""
         column = self.colnum.get("HandId")
         if column is None:
             return
@@ -259,10 +288,9 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
             if item is None:
                 continue
             try:
-                hand_id = int(item.text())
+                yield row, int(item.text())
             except (TypeError, ValueError):
                 continue
-            self.repaint_row(row, hand_id)
 
     def _recolour_flags(self, row: int, hand_id: int) -> None:
         """Keep the Flags cell factual, with the star only while this column is hidden.
@@ -284,12 +312,7 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         item = self.model.item(row, self.colnum["Annotations"])
         if item is None:
             return
-        fresh = self.item(hand_id)
-        item.setText("")
-        item.setData(fresh.data(Qt.ItemDataRole.DecorationRole), Qt.ItemDataRole.DecorationRole)
-        item.setData(fresh.data(EXPORT_ROLE), EXPORT_ROLE)
-        item.setData(fresh.data(Qt.ItemDataRole.AccessibleTextRole), Qt.ItemDataRole.AccessibleTextRole)
-        item.setToolTip(fresh.toolTip())
+        item.setToolTip(self.fill(item, hand_id).toolTip())
 
 
 __all__ = ["AnnotationsColumn"]

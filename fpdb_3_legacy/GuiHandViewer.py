@@ -384,7 +384,7 @@ class GuiHandViewer(QSplitter):
             self.colnum,
             lambda: getattr(self, "db", None),
             star_in_flags=lambda: "Annotations" not in getattr(self, "visible_columns", set()),
-            colors=lambda: self._cell_colors,
+            row_tint=ROW_TINT,
         )
         # The hands a tag control opened from the context menu acts on; None means
         # the rows selected in the table.
@@ -395,8 +395,6 @@ class GuiHandViewer(QSplitter):
         self._has_loaded_hand_query = False
         self._last_hand_query_ok = True
         self._external_hand_selection = False
-        # The theme's result colours, read once per page: a change redraws the annotations.
-        self._cell_colors: dict[str, QColor] | None = None
         # The column every loaded hand is sorted on, and its direction (#941), and
         # the database values that sort reads, for the hands they were read for.
         self._sort_column: str | None = None
@@ -1248,7 +1246,6 @@ class GuiHandViewer(QSplitter):
         self.all_handids, self.hands, self.page = handids, cache, page
         cache.trim(cache_limit(self.page_size), keep=page_ids)
         self.model.removeRows(0, self.model.rowCount())
-        self._cell_colors = self._result_colors()
         self._load_annotations(page_ids)
         for handid, hand in hands:
             try:
@@ -1379,30 +1376,12 @@ class GuiHandViewer(QSplitter):
                 return True
         return False
 
-    @staticmethod
-    def _result_colors() -> dict[str, QColor]:
-        """Won/Net and Flags text colours that read on the hands table.
+    def refresh_theme(self, _colors: Any = None, _theme_colors: Any = None) -> None:
+        """Called by ``ThemeManager.apply_legacy_polish()`` once a new theme is applied.
 
-        The table follows the theme since #712, near-white under a light
-        theme, where the former fixed yellow flags and pale grey zero results
-        were nearly invisible.
+        The table's delegate takes its colours as it paints; the marks are pictures (#1151).
         """
-        colors = {"win": "#3fb56b", "lose": "#d66b6b", "neutral": "#c4cdd4", "flags": FLAGS_COLOR}
-        try:
-            from fpdb_3_legacy.ThemeManager import ThemeManager
-
-            manager = ThemeManager()
-            palette = manager.get_legacy_palette()
-            background = palette["surface_panel"]
-            colors = {
-                "win": manager._readable_accent(palette["graph_up"], background),
-                "lose": manager._readable_accent(palette["graph_down"], background),
-                "neutral": palette["muted_text"],
-                "flags": manager._readable_accent(FLAGS_COLOR, background),
-            }
-        except Exception:  # noqa: BLE001 - keep the default colours rather than fail a page
-            log.debug("Unable to read theme colours for the hands table", exc_info=True)
-        return {name: QColor(value) for name, value in colors.items()}
+        self.annotation_column.refresh_theme()
 
     def addHandRow(self, handid, hand) -> None:
         hero = hand.hero or self.filters.get_hero_for_site(hand.sitename, hand)
@@ -1555,13 +1534,7 @@ class GuiHandViewer(QSplitter):
                 item.setForeground(QBrush(QColor(FLAGS_COLOR)))  # made to read by the delegate
             elif name == "Annotations":
                 # The page's annotations, read before these rows were built (#976).
-                annotations_item = self._annotation_item(int(handid))
-                item.setData(annotations_item.data(Qt.ItemDataRole.DecorationRole), Qt.ItemDataRole.DecorationRole)
-                item.setData(annotations_item.data(EXPORT_ROLE), EXPORT_ROLE)
-                item.setData(
-                    annotations_item.data(Qt.ItemDataRole.AccessibleTextRole), Qt.ItemDataRole.AccessibleTextRole
-                )
-                item.setData("", Qt.ItemDataRole.DisplayRole)
+                self.annotation_column.fill(item, int(handid))
             elif name == "Game":
                 # Keep the raw category for the card filter / sorting.
                 item.setData(category, Qt.ItemDataRole.UserRole)
@@ -2012,10 +1985,6 @@ class GuiHandViewer(QSplitter):
     def _flags_with_bookmark(self, hand_id: Any, flags: str) -> str:
         """The Flags cell: the hand's own facts, and the star only while no column shows it."""
         return self.annotation_column.flags_text(hand_id, flags)
-
-    def _annotation_item(self, hand_id: int) -> QStandardItem:
-        """The Annotations cell of one hand, from the page metadata and never a query."""
-        return self.annotation_column.item(hand_id)
 
     def _refresh_annotation_row(self, hand_id: int) -> None:
         """Repaint the Flags and Annotations cells of ``hand_id``, if it is on screen."""

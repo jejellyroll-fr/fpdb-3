@@ -23,6 +23,7 @@ a cell, a tooltip or a copy.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -31,17 +32,20 @@ from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, 
 from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy import color_contrast
+from fpdb_3_legacy.cell_colors import row_grounds, theme_palette
 from fpdb_3_legacy.hand_annotation_metadata import STAR_IN_FLAGS_COLUMN, HandAnnotations
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.tag_icons import ICON_PX, tag_pixmap, theme_colors
+from fpdb_3_legacy.tag_icons import ICON_PX, tag_pixmap
 from fpdb_3_legacy.tag_presentation import TagVisual, inline_tags, review_label, tags_text, visual
 
 __all__ = [
     "CELL_TAG_LIMIT",
     "FAVORITE_MARK",
+    "MarkInks",
     "annotations_pixmap",
     "annotations_words",
     "exported_annotations",
+    "mark_inks",
     "note_paths",
     "star_path",
     "tags_folded",
@@ -124,9 +128,30 @@ def tags_folded(annotations: HandAnnotations | None, *, limit: int = CELL_TAG_LI
 # -- the drawn marks ------------------------------------------------------
 
 
-def _surfaces(palette: dict[str, str]) -> tuple[str, ...]:
-    """The surfaces a cell is drawn over: the row, the panel behind it, the window."""
-    return (palette.get("base", "#1b2026"), palette.get("surface_panel", "#30363c"), palette.get("window", "#30363c"))
+@dataclass(frozen=True)
+class MarkInks:
+    """The colours of a cell's own marks; a tag's icon has the tag's."""
+
+    star: str
+    note: str
+    more: str
+    reviewed: str
+
+
+def mark_inks(palette: dict[str, str], grounds: Sequence[str]) -> MarkInks:
+    """The marks' colours made to read on every one of ``grounds`` (#1151).
+
+    ``+N`` is a text and needs more contrast than a shape does.
+    """
+    text = color_contrast.TEXT_MIN + color_contrast.INK_MARGIN
+    graphic = color_contrast.GRAPHIC_MIN + color_contrast.INK_MARGIN
+    muted = palette.get("muted_text", "#aab4be")
+    return MarkInks(
+        star=color_contrast.readable_on(FAVORITE_COLOR, grounds, graphic),
+        note=color_contrast.readable_on(muted, grounds, graphic),
+        more=color_contrast.readable_on(muted, grounds, text),
+        reviewed=color_contrast.readable_on(REVIEWED_COLOR, grounds, graphic),
+    )
 
 
 def star_path() -> QPainterPath:
@@ -232,28 +257,24 @@ def _paint_cell(
     layout: _CellLayout,
     *,
     palette: dict[str, str],
+    grounds: Sequence[str],
     font: QFont,
     ratio: float,
 ) -> None:
     """Paint the laid-out cell from the left: star, tag icons, ``+N``, note mark, tick."""
-    surfaces = _surfaces(palette)
-    star = QColor(color_contrast.readable_on(FAVORITE_COLOR, surfaces, color_contrast.GRAPHIC_MIN))
-    muted = QColor(
-        color_contrast.readable_on(palette.get("muted_text", "#aab4be"), surfaces, color_contrast.GRAPHIC_MIN)
-    )
-    reviewed = QColor(color_contrast.readable_on(REVIEWED_COLOR, surfaces, color_contrast.GRAPHIC_MIN))
+    inks = mark_inks(palette, grounds)
     painter.save()
     painter.translate(0.0, (CELL_HEIGHT - STAR_PX) / 2)
     _scale(painter, STAR_PX)
-    _fill(painter, star_path(), star)
+    _fill(painter, star_path(), QColor(inks.star))
     painter.restore()
     x = float(STAR_PX + GAP)
     for tag in layout.tags:
-        icon = tag_pixmap(tag, size=ICON_PX, colors=palette, ratio=ratio)
+        icon = tag_pixmap(tag, size=ICON_PX, colors=palette, ratio=ratio, grounds=grounds)
         painter.drawPixmap(QPointF(x, (CELL_HEIGHT - ICON_PX) / 2), icon)
         x += ICON_PX + GAP
     if layout.more:
-        painter.setPen(QPen(muted))
+        painter.setPen(QPen(QColor(inks.more)))
         painter.setFont(font)
         painter.drawText(
             QRectF(x, 0, layout.more_width, CELL_HEIGHT),
@@ -266,14 +287,14 @@ def _paint_cell(
         painter.translate(x, (CELL_HEIGHT - MARK_PX) / 2)
         _scale(painter, MARK_PX)
         for path, _filled in note_paths():
-            _stroke(painter, path, muted, 2.0)
+            _stroke(painter, path, QColor(inks.note), 2.0)
         painter.restore()
         x += layout.note_width
     if annotations.reviewed:
         painter.save()
         painter.translate(x, (CELL_HEIGHT - MARK_PX) / 2)
         _scale(painter, MARK_PX)
-        _stroke(painter, _check_path(), reviewed, 2.8)
+        _stroke(painter, _check_path(), QColor(inks.reviewed), 2.8)
         painter.restore()
 
 
@@ -290,6 +311,7 @@ def annotations_pixmap(
     *,
     limit: int = CELL_TAG_LIMIT,
     colors: dict[str, str] | None = None,
+    grounds: Sequence[str] | None = None,
     ratio: float | None = None,
 ) -> QPixmap:
     """Draw the cell for ``annotations``: star, tag icons, ``+N``, note mark, review tick.
@@ -297,8 +319,12 @@ def annotations_pixmap(
     ``None`` draws nothing -- a hand with no bookmark has no annotations -- and a
     favourite holding no tag, note or review draws the star alone. The pixmap is
     one row high whatever it holds, so a row never grows when a hand is annotated.
+
+    ``colors`` is the theme's palette, read here without one, and ``grounds`` what the
+    cell can be drawn over: any row that is not selected, by default.
     """
-    palette = colors or theme_colors()
+    palette = colors or theme_palette()
+    grounds = grounds or row_grounds(palette)
     ratio = _ratio() if ratio is None else ratio
     if annotations is None:
         return _blank(ratio)
@@ -313,7 +339,7 @@ def annotations_pixmap(
         # No painter scale: setDevicePixelRatio already maps the painter's logical
         # coordinates onto the device pixels of this pixmap, so scaling by the same
         # ratio again would draw the marks at double size and clip them (#976).
-        _paint_cell(painter, annotations, layout, palette=palette, font=font, ratio=ratio)
+        _paint_cell(painter, annotations, layout, palette=palette, grounds=grounds, font=font, ratio=ratio)
     finally:
         painter.end()
     return pixmap
