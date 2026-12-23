@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 21:16+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -11426,6 +11426,10 @@ msgid "Opponent position"
 msgstr "Az ellenfél pozíciója"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Pár részletei"
@@ -11554,6 +11558,11 @@ msgstr "Lapot kapott helyek"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Rövid, közepes, mély vagy nagyon mély zsetonkészletek."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% látott leterítés"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11864,6 +11873,16 @@ msgstr "Párosítatlan, párosított vagy több."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Három vagy több játékos látta a döntést."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Három vagy több játékos látta a döntést."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11880,6 +11899,11 @@ msgstr "Milyen pár volt a lépőnél: overpair, top pair, szett és így továb
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "Melyik pókerteremben játszották a leosztásokat."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% pénzt nyert leterítéskor"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

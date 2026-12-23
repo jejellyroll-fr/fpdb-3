@@ -34,7 +34,7 @@ So a "flop" stat is a 4th-street stat in stud and an after-the-first-draw stat i
 
 Whether a stat has data in a family is measured, not assumed: every regression hand history of the
 project is parsed and run through DerivedStats, and a stat applies to a family when all the columns
-it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring stud, 257 tour draw, 4064 tour hold, 235 tour stud hands. "No data" for a family means those columns stayed empty on every test hand of it.
+it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring stud, 257 tour draw, 4064 tour hold, 235 tour stud hands. "No data" for a family means those columns stayed empty on every test hand of it.
 
 ## Player
 
@@ -314,7 +314,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
 - **Note**: Historical estimate of the four-bet range: the four-bet rate multiplied by the share of hands that were preflop raises.
 
 ### How often the player folded when facing a preflop 3-bet. — `fold_to_3bet_preflop`
@@ -581,7 +581,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
 
 ### Open Limp — `open_limp`
 
@@ -716,7 +716,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: PFR — `(street0Aggr / street0AggrChance) * 100` (same formula)
 - **PT4 difference**: PT4 counts a preflop raise opportunity from the player's preflop actions and stack; fpdb's street0AggrChance is any preflop decision with a raise still possible.
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
 - **XML titles**: `PFR`
 - **Note**: The HUD abbreviation `p` is shared with: `playerprofile`, `profit100`.
 
@@ -1110,7 +1110,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: VPIP — `(street0VPI / (street0VPIChance)) * 100` (same formula)
 - **PT4 difference**: PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot, a hand sat out and a player all-in from posting.
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
 - **XML titles**: `VPIP`
 - **Note**: Gives the same value as `aof_allin` (same counters, same formula). The HUD abbreviation `v` is shared with: `bbstack`.
 
@@ -1127,7 +1127,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
 - **Note**: A plain ratio of the two percentages (not multiplied by 100); shows infinity when PFR is 0.
 
 ## Steal and blinds
@@ -1455,13 +1455,13 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the flop, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the flop / Number of times the player checked on the flop and acted again on that street × 100
 - **Formula (code)**: `cr_1 / ccr_opp_1 × 100`
-- **SQL database field / logic**: ccr_opp_1 = SUM(HudCache.street1CheckCallRaiseChance); cr_1 = SUM(HudCache.street1CheckRaiseDone)
+- **SQL database field / logic**: ccr_opp_1 = SUM(HudCache.street1CheckRaiseChanceV2); cr_1 = SUM(HudCache.street1CheckRaiseDoneV2)
 - **Tooltip**: % check-raise flop/4th street
 - **Detailed HUD text**: `cr_1`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
 - **Stud / Razz**: yes, on 4th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the first draw
 
 ### Flop Bet/Raise when not the C-Bettor — `dbr1`
 
@@ -2072,13 +2072,13 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the turn, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the turn / Number of times the player checked on the turn and acted again on that street × 100
 - **Formula (code)**: `cr_2 / ccr_opp_2 × 100`
-- **SQL database field / logic**: ccr_opp_2 = SUM(HudCache.street2CheckCallRaiseChance); cr_2 = SUM(HudCache.street2CheckRaiseDone)
+- **SQL database field / logic**: ccr_opp_2 = SUM(HudCache.street2CheckRaiseChanceV2); cr_2 = SUM(HudCache.street2CheckRaiseDoneV2)
 - **Tooltip**: % check-raise turn/5th street
 - **Detailed HUD text**: `cr_2`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
 - **Stud / Razz**: yes, on 5th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the second draw (triple draw)
 
 ### Turn Bet/Raise when not the C-Bettor — `dbr2`
 
@@ -2707,13 +2707,13 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the river, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the river / Number of times the player checked on the river and acted again on that street × 100
 - **Formula (code)**: `cr_3 / ccr_opp_3 × 100`
-- **SQL database field / logic**: ccr_opp_3 = SUM(HudCache.street3CheckCallRaiseChance); cr_3 = SUM(HudCache.street3CheckRaiseDone)
+- **SQL database field / logic**: ccr_opp_3 = SUM(HudCache.street3CheckRaiseChanceV2); cr_3 = SUM(HudCache.street3CheckRaiseDoneV2)
 - **Tooltip**: % check-raise river/6th street
 - **Detailed HUD text**: `cr_3`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the third draw (triple draw)
 
 ### River Bet/Raise when not the C-Bettor — `dbr3`
 
@@ -2888,7 +2888,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **SQL database field / logic**: cnt_r_face_4bet = SUM(HudCache.cnt_r_face_4bet); cnt_r_call_4bet = SUM(HudCache.cnt_r_call_4bet); cnt_r_raise_4bet = SUM(HudCache.cnt_r_raise_4bet)
 - **Tooltip**: % folding facing a river 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
@@ -3125,7 +3125,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **SQL database field / logic**: cnt_r_face_4bet = SUM(HudCache.cnt_r_face_4bet); cnt_r_raise_4bet = SUM(HudCache.cnt_r_raise_4bet)
 - **Tooltip**: % raising facing a river 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
@@ -3195,7 +3195,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Tooltip**: Aggression frequency 7th street
 - **Detailed HUD text**: `a_fq_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
@@ -3209,7 +3209,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Tooltip**: % continuation bet 7th street
 - **Detailed HUD text**: `cb_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
@@ -3219,11 +3219,11 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the 7th street, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the 7th street / Number of times the player checked on the 7th street and acted again on that street × 100
 - **Formula (code)**: `cr_4 / ccr_opp_4 × 100`
-- **SQL database field / logic**: ccr_opp_4 = SUM(HudCache.street4CheckCallRaiseChance); cr_4 = SUM(HudCache.street4CheckRaiseDone)
+- **SQL database field / logic**: ccr_opp_4 = SUM(HudCache.street4CheckRaiseChanceV2); cr_4 = SUM(HudCache.street4CheckRaiseDoneV2)
 - **Tooltip**: % check-raise 7th street
 - **Detailed HUD text**: `cr_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
@@ -3237,7 +3237,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Tooltip**: % fold to continuation bet 7th street
 - **Detailed HUD text**: `f_cb_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
@@ -3251,7 +3251,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Tooltip**: % fold frequency 7th street
 - **Detailed HUD text**: `ff_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
@@ -3329,13 +3329,13 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised, given that they checked and acted again on the street, pooled over the flop, turn and river.
 - **Formula**: (Number of check-raises on the flop plus Number of check-raises on the turn plus Number of check-raises on the river) / (Number of times the player checked on the flop and acted again on that street plus Number of times the player checked on the turn and acted again on that street plus Number of times the player checked on the river and acted again on that street) × 100
 - **Formula (code)**: `(cr_1 + cr_2 + cr_3) / (ccr_opp_1 + ccr_opp_2 + ccr_opp_3) × 100`
-- **SQL database field / logic**: cr_1 = SUM(HudCache.street1CheckRaiseDone); cr_2 = SUM(HudCache.street2CheckRaiseDone); cr_3 = SUM(HudCache.street3CheckRaiseDone); ccr_opp_1 = SUM(HudCache.street1CheckCallRaiseChance); ccr_opp_2 = SUM(HudCache.street2CheckCallRaiseChance); ccr_opp_3 = SUM(HudCache.street3CheckCallRaiseChance)
+- **SQL database field / logic**: cr_1 = SUM(HudCache.street1CheckRaiseDoneV2); cr_2 = SUM(HudCache.street2CheckRaiseDoneV2); cr_3 = SUM(HudCache.street3CheckRaiseDoneV2); ccr_opp_1 = SUM(HudCache.street1CheckRaiseChanceV2); ccr_opp_2 = SUM(HudCache.street2CheckRaiseChanceV2); ccr_opp_3 = SUM(HudCache.street3CheckRaiseChanceV2)
 - **Tooltip**: Check-Raise Frequency
 - **Detailed HUD text**: `CheckRaiseFreq`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 
 ### Fold to All-In — `fold_to_allin`
 
@@ -3820,7 +3820,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
 - **Note**: Gives the same value as `vpip` (same counters, same formula).
 
 ### All-ins with at least thirteen straight outs — `aof_big_wrap13`
@@ -3878,7 +3878,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
-- **PT4 derivation tests**: `test_pt4_adapter.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`
 
 ### All-ins with a full house — `aof_full_house`
 
@@ -4185,10 +4185,36 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Formula (code)**: `metric opportunities over the decisions matching the filters`
 - **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'action_taken': ['discards', 'stands pat']}; grouped by draw_number, cards_drawn
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency. — `stud7_final_street_call_showdown_coverage_v1`
+
+- **HUD abbreviation**: `Seventh-street call showdown coverage`
+- **Description**: Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency.
+- **Formula**: Distinct player-hands with a seventh-street call and recorded showdown / All distinct player-hands with a seventh-street call × 100
+- **Formula (code)**: `distinct player-hands matching the numerator {'showdown_seen': True} / distinct player-hands matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls']}; grouped by site, game, player
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or Razz; excludes Five Card Stud
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street betting round and a positive showdown share. Only hands reaching showdown have known outcome coverage; monetary efficiency is not measured. — `stud7_final_street_call_win_frequency_v1`
+
+- **HUD abbreviation**: `Seven-card Stud final-street call win frequency`
+- **Description**: Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street betting round and a positive showdown share. Only hands reaching showdown have known outcome coverage; monetary efficiency is not measured.
+- **Formula**: Distinct player-hands with a seventh-street call and positive showdown share / Distinct player-hands with a seventh-street call and a recorded showdown × 100
+- **Formula (code)**: `distinct player-hands matching the numerator {'showdown_win': True} / distinct player-hands matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls'], 'showdown_seen': True}; grouped by site, game, player
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or Razz; excludes Five Card Stud
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
 ## Legacy Ring Player Stats columns
 

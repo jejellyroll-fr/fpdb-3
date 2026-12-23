@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 21:16+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -11388,6 +11388,10 @@ msgid "Opponent position"
 msgstr "Posição do adversário"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Detalhe do par"
@@ -11516,6 +11520,11 @@ msgstr "Assentos com cartas"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Stacks curtos, médios, profundos ou muito profundos."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% showdowns vistos"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11828,6 +11837,16 @@ msgstr "Se o board é não pareado, pareado ou mais."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Três ou mais jogadores viram a decisão."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Três ou mais jogadores viram a decisão."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11844,6 +11863,11 @@ msgstr "Qual par quem agiu tinha: overpair, top pair, set e assim por diante."
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "Em qual sala de pôquer as mãos foram jogadas."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% ganhou dinheiro no showdown"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

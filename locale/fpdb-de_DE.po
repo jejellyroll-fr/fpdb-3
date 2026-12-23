@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 21:16+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -11416,6 +11416,10 @@ msgid "Opponent position"
 msgstr "Gegnerposition"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Paar-Detail"
@@ -11544,6 +11548,11 @@ msgstr "Ausgeteilte Sitze"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Kurze, mittlere, tiefe oder sehr tiefe Stacks."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% gesehene Showdowns"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11856,6 +11865,16 @@ msgstr "Ob das Board ungepaart, gepaart oder mehr ist."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Drei oder mehr Spieler sahen die Entscheidung."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Drei oder mehr Spieler sahen die Entscheidung."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11873,6 +11892,11 @@ msgstr ""
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "In welchem Pokerraum die Hände gespielt wurden."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% Geld gewonnen im Showdown"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

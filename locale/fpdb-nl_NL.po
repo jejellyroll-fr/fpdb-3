@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 21:16+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -11390,6 +11390,10 @@ msgid "Opponent position"
 msgstr "Positie van de tegenstander"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Paardetail"
@@ -11518,6 +11522,11 @@ msgstr "Gedeelde stoelen"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Korte, middelgrote, diepe of zeer diepe stacks."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% geziene showdowns"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11834,6 +11843,16 @@ msgstr "Of het board ongepaard, gepaard of meer is."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Drie of meer spelers zagen de beslissing."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Drie of meer spelers zagen de beslissing."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11850,6 +11869,11 @@ msgstr "Welk paar de handelende speler had: overpair, top pair, set enzovoort."
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "In welke pokerroom de handen zijn gespeeld."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% geld gewonnen op showdown"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

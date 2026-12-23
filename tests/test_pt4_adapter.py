@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from fpdb_3_legacy.database_migrations import HANDS_PLAYERS_KEYS
 from fpdb_3_legacy.pt4_adapter import (
     PT4_STATS_PER_HAND,
@@ -66,10 +68,13 @@ class TestPt4Schema:
 
     def test_query_reads_only_columns_pt4_has(self) -> None:
         known = {
-            line.strip() for line in PT4_COLUMNS_FILE.read_text(encoding="utf-8").splitlines()
+            line.strip()
+            for line in PT4_COLUMNS_FILE.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.startswith("#")
         }
-        used = {f"{PT4_ALIASES[alias]}.{column}" for alias, column in re.findall(r"\b([shp])\.(\w+)", PT4_STATS_PER_HAND)}
+        used = {
+            f"{PT4_ALIASES[alias]}.{column}" for alias, column in re.findall(r"\b([shp])\.(\w+)", PT4_STATS_PER_HAND)
+        }
         assert len(used) > 15
         assert used <= known, sorted(used - known)
 
@@ -79,11 +84,120 @@ class TestPt4Schema:
 
 
 class TestPt4Connection:
-    def test_connection_is_read_only_on_the_server(self, monkeypatch) -> None:
+    def test_connection_checks_read_only_gates_before_returning(self, monkeypatch) -> None:
+        statements = []
+
+        class Cursor:
+            values = iter([("on",), ("on",)])
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+            def execute(self, query):
+                statements.append(query)
+
+            def fetchone(self):
+                return next(self.values)
+
+        class Connection:
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                statements.append("closed")
+
+        conn = Connection()
         seen = {}
-        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=lambda **kwargs: seen.update(kwargs)))
-        connect_pt4(Pt4Config())
+
+        def fake_connect(**kwargs):
+            seen.update(kwargs)
+            return conn
+
+        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=fake_connect))
+        result = connect_pt4(Pt4Config())
+
         assert "default_transaction_read_only=on" in seen["options"]
+        assert statements == ["SHOW transaction_read_only;", "SHOW default_transaction_read_only;"]
+        assert result is conn
+
+    def test_connection_rejects_non_read_only_transaction_gate(self, monkeypatch) -> None:
+        statements = []
+
+        class Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+            def execute(self, query):
+                statements.append(query)
+
+            def fetchone(self):
+                return ("off",)
+
+        class Connection:
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                statements.append("closed")
+
+        conn = Connection()
+
+        def fake_connect(**_kwargs):
+            return conn
+
+        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=fake_connect))
+
+        with pytest.raises(RuntimeError, match="transaction_read_only is not on"):
+            connect_pt4(Pt4Config())
+
+        assert statements == ["SHOW transaction_read_only;", "closed"]
+
+    def test_connection_rejects_non_read_only_default_gate(self, monkeypatch) -> None:
+        statements = []
+
+        class Cursor:
+            values = iter([("on",), ("off",)])
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+            def execute(self, query):
+                statements.append(query)
+
+            def fetchone(self):
+                return next(self.values)
+
+        class Connection:
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                statements.append("closed")
+
+        conn = Connection()
+
+        def fake_connect(**_kwargs):
+            return conn
+
+        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=fake_connect))
+
+        with pytest.raises(RuntimeError, match="default_transaction_read_only is not on"):
+            connect_pt4(Pt4Config())
+
+        assert statements == [
+            "SHOW transaction_read_only;",
+            "SHOW default_transaction_read_only;",
+            "closed",
+        ]
 
 
 class TestCompareHand:

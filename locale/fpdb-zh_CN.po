@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 21:16+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -11302,6 +11302,10 @@ msgid "Opponent position"
 msgstr "对手位置"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "对子详情"
@@ -11430,6 +11434,11 @@ msgstr "发牌座位数"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "短、中、深或很深的筹码。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% 看到摊牌"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11739,6 +11748,16 @@ msgstr "公共牌是否无对子、有对子或更多。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "三名或更多玩家参与了该决策。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "三名或更多玩家参与了该决策。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11753,6 +11772,11 @@ msgstr "行动者持有的对子: 超对、顶对、暗三等。"
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "手牌所在的扑克室。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% 摊牌时赢钱"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

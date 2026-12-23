@@ -111,6 +111,26 @@
     "hand_count": 1,
     "sha256": "e594a6f1808820292e29c4426ab0ce1de44c6b9c2ceb09af5d83df62e9fb6bc9"
   },
+  "pokerstars/holdem/check_raise_after_check.txt": {
+    "hand_count": 1,
+    "sha256": "d467e64c1da68b2e3354029aef58135313456a7e6767ea817cdbfcc2c1794593"
+  },
+  "pokerstars/holdem/check_raise_multiway_all_in_with_responder.txt": {
+    "hand_count": 1,
+    "sha256": "2a791607cda081d57406dfd327b3ac1bf4fa29e0d2e45ded776c9eab05cfefcf"
+  },
+  "pokerstars/holdem/check_raise_normal_bet_after_check.txt": {
+    "hand_count": 1,
+    "sha256": "0e42c815e6865c1789cf21667cd8ca6458be7f2c5e516eece82379d7c0b1adf1"
+  },
+  "pokerstars/holdem/check_raise_short_all_in_after_check.txt": {
+    "hand_count": 1,
+    "sha256": "7a39ba78d2f866587963471be999e51840cca20079dd7695185ad68bf2be5a83"
+  },
+  "pokerstars/holdem/check_raise_through_after_check.txt": {
+    "hand_count": 1,
+    "sha256": "06b044b6451bfe5c9a35041993d048511816b871deff9ab5270380e8acea3dc9"
+  },
   "pokerstars/holdem/courchevel.txt": {
     "hand_count": 1,
     "sha256": "6742e7f7518693190fb39e4f4a9b295b710f9d3432312ebc353775e3c7d638d8"

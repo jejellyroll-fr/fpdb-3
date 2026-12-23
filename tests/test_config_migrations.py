@@ -16,6 +16,7 @@ SNAI = "PokerStars on SNAI"
 WIN2DAY = "Win2day Poker"  # v103 (#891): every upgrade gains it
 CHAMPION = "ChampionPoker"  # v104 (#926): every upgrade gains it
 RO = "PokerStars.RO"  # v105 (#990): every upgrade gains it
+CHIPZEN = "ChipZen"  # v106 (#284): every upgrade gains it
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -268,6 +269,7 @@ def test_v89_gives_unibet_its_summary_importer():
         "PokerStars on Betfair": "PokerStarsSummary",
         WIN2DAY: "iPokerSummary",
         CHAMPION: "iPokerSummary",
+        CHIPZEN: "",
     }
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
@@ -286,6 +288,7 @@ def test_v89_leaves_a_room_on_another_converter_alone():
         "PokerStars on Betfair": "PokerStarsSummary",
         WIN2DAY: "iPokerSummary",
         CHAMPION: "iPokerSummary",
+        CHIPZEN: "",
     }
 
 
@@ -319,6 +322,7 @@ def test_v90_adds_the_current_unibet_room():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }
     assert sites["Unibet"].getAttribute("network") == "Unibet"
     assert sites["Unibet"].getAttribute("enabled") == "False"
@@ -358,6 +362,7 @@ def test_v91_adds_the_betclic_2025_room():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }
     assert sites["Betclic"].getAttribute("network") == "Betclic"
     assert sites["Betclic"].getAttribute("enabled") == "False"
@@ -370,6 +375,7 @@ def test_v91_adds_the_betclic_2025_room():
         "PokerStars on Betfair": "PokerStarsToFpdb",
         WIN2DAY: "iPokerToFpdb",
         CHAMPION: "iPokerToFpdb",
+        CHIPZEN: "ChipZenToFpdb",
     }
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
@@ -403,6 +409,7 @@ def test_v94_adds_coinpoker_back_as_an_import_only_room():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }
     assert sites["CoinPoker"].getAttribute("enabled") == "False"
     assert sites["CoinPoker"].getAttribute("aux_enabled") == "False"
@@ -414,6 +421,7 @@ def test_v94_adds_coinpoker_back_as_an_import_only_room():
         "PokerStars on Betfair": "PokerStarsToFpdb",
         WIN2DAY: "iPokerToFpdb",
         CHAMPION: "iPokerToFpdb",
+        CHIPZEN: "ChipZenToFpdb",
     }
     assert "default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
@@ -439,6 +447,7 @@ def test_v94_keeps_a_coinpoker_entry_the_configuration_still_has():
         "PokerStars on Betfair",
         WIN2DAY,
         CHAMPION,
+        CHIPZEN,
     ]
 
 
@@ -468,6 +477,7 @@ def test_v95_adds_betrivers_as_an_import_only_room():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }
     assert sites["BetRivers"].getAttribute("enabled") == "False"
     assert sites["BetRivers"].getAttribute("aux_enabled") == "False"
@@ -478,6 +488,7 @@ def test_v95_adds_betrivers_as_an_import_only_room():
         "PokerStars on Betfair": "PokerStarsToFpdb",
         WIN2DAY: "iPokerToFpdb",
         CHAMPION: "iPokerToFpdb",
+        CHIPZEN: "ChipZenToFpdb",
     }
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
@@ -507,6 +518,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }
     betfair = sites["PokerStars on Betfair"]
     assert betfair.getAttribute("enabled") == "False"
@@ -519,6 +531,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         "PokerStars on Betfair": "PokerStarsSummary",
         WIN2DAY: "iPokerSummary",
         CHAMPION: "iPokerSummary",
+        CHIPZEN: "",
     }
     # Before PokerStars' own: IdentifySite keeps the last entry of a converter,
     # and an Excel summary is filed under it as it is.
@@ -527,6 +540,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         "PokerStars",
         WIN2DAY,
         CHAMPION,
+        CHIPZEN,
     ]
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
@@ -550,6 +564,7 @@ def test_v96_gives_ggpoker_its_summary_importer():
         "PokerStars on Betfair": "PokerStarsSummary",
         WIN2DAY: "iPokerSummary",
         CHAMPION: "iPokerSummary",
+        CHIPZEN: "",
     }
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
@@ -584,12 +599,14 @@ def test_v97_leaves_a_configuration_as_it_was():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     ]
     assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
         "PokerStars on Betfair",
         "PokerStars",
         WIN2DAY,
         CHAMPION,
+        CHIPZEN,
     ]
     assert not reference_errors(updated)
 
@@ -618,6 +635,7 @@ def test_v100_adds_the_legacy_pokerstars_uk_room():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }  # v101-v104
     uk = sites["PokerStars.UK"]
     assert uk.getAttribute("enabled") == "False"
@@ -627,7 +645,7 @@ def test_v100_adds_the_legacy_pokerstars_uk_room():
     assert PureWindowsPath(uk.getAttribute("TS_path")).parts[-2:] == ("PokerStars.UK", "TournSummary")
     assert {n.getAttribute("ls") for n in uk.getElementsByTagName("layout_set")} == {"ps_default"}
     assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
-    assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == ["PokerStars", WIN2DAY, CHAMPION]
+    assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == ["PokerStars", WIN2DAY, CHAMPION, CHIPZEN]
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
@@ -679,6 +697,7 @@ def test_v98_adds_paddy_power_on_pokerstars_as_a_room_of_its_own():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }
     new = sites["PokerStars on Paddy Power"]
     assert new.getAttribute("enabled") == "False"
@@ -693,6 +712,7 @@ def test_v98_adds_paddy_power_on_pokerstars_as_a_room_of_its_own():
         "PokerStars on Betfair": "PokerStarsToFpdb",
         WIN2DAY: "iPokerToFpdb",
         CHAMPION: "iPokerToFpdb",
+        CHIPZEN: "ChipZenToFpdb",
     }
     assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
@@ -742,6 +762,7 @@ def test_v101_adds_sky_on_pokerstars_as_a_room_of_its_own():
         WIN2DAY,
         CHAMPION,
         RO,
+        CHIPZEN,
     }  # v102 (#893), v103 (#891), v104 (#926), v105 (#990)
     new = sites[SKY]
     assert new.getAttribute("enabled") == "False"
@@ -756,6 +777,7 @@ def test_v101_adds_sky_on_pokerstars_as_a_room_of_its_own():
         "Sky Poker": "iPokerToFpdb",
         WIN2DAY: "iPokerToFpdb",
         CHAMPION: "iPokerToFpdb",
+        CHIPZEN: "ChipZenToFpdb",
     }
     assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
@@ -799,7 +821,7 @@ def test_v102_adds_sisal_and_snai_on_pokerstars_as_rooms_of_their_own():
     updated = upgrade_document(old, template, CONFIG_VERSION)
 
     sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
-    assert set(sites) == {"Sisal Poker", "Snai Poker", "PokerStars", SISAL, SNAI, WIN2DAY, CHAMPION, RO}
+    assert set(sites) == {"Sisal Poker", "Snai Poker", "PokerStars", SISAL, SNAI, WIN2DAY, CHAMPION, RO, CHIPZEN}
     for name in (SISAL, SNAI):
         new = sites[name]
         assert new.getAttribute("enabled") == "False"
@@ -816,6 +838,7 @@ def test_v102_adds_sisal_and_snai_on_pokerstars_as_rooms_of_their_own():
         "Sisal Poker": "iPokerToFpdb",
         WIN2DAY: "iPokerToFpdb",
         CHAMPION: "iPokerToFpdb",
+        CHIPZEN: "ChipZenToFpdb",
     }
     assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)

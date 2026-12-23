@@ -124,6 +124,7 @@ SITES_ADDED_IN_102 = ("PokerStars on Sisal", "PokerStars on SNAI")  # #893: the 
 SITES_ADDED_IN_103 = ("Win2day Poker",)  # #891: win2day on iPoker
 SITES_ADDED_IN_104 = ("ChampionPoker",)  # #926: ChampionPoker on iPoker
 SITES_ADDED_IN_105 = ("PokerStars.RO",)  # #990: the Romanian PokerStars client
+SITES_ADDED_IN_106 = ("ChipZen",)  # #284: normalized offline hand-history import
 
 
 def _child_section(doc, section: str):
@@ -407,6 +408,11 @@ def _add_sites_104_to_105(doc, template) -> None:
     _add_sites(doc, template, SITES_ADDED_IN_105)
 
 
+def _add_sites_105_to_106(doc, template) -> None:
+    """Advance to v106, adding the standalone ChipZen hand-history importer."""
+    _add_sites(doc, template, SITES_ADDED_IN_106)
+
+
 def _repair_renamed_references(doc) -> None:
     aux_names = {cx.attr(n, "name") for n in cx.find_all(doc, "aw")}
     if "Classic_HUD" not in aux_names and "ClassicHud" in aux_names:
@@ -444,6 +450,7 @@ MIGRATIONS = (
     (102, 103, _add_sites_102_to_103),
     (103, 104, _add_sites_103_to_104),
     (104, 105, _add_sites_104_to_105),
+    (105, 106, _add_sites_105_to_106),
 )
 
 
