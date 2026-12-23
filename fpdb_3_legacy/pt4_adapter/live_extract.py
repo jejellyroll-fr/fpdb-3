@@ -81,6 +81,26 @@ class NativeVpipCounts:
     opportunities: int
 
 
+@dataclass(frozen=True)
+class NativePfrProjectionContext:
+    """Fixed relation and evidence contract for one PT4 PFR category."""
+
+    source_table: str
+    required_joins: frozenset[str]
+    allowed_leaves: frozenset[str]
+    limit_join: str
+
+
+@dataclass(frozen=True)
+class NativePfrCounts:
+    """Exact integer PFR event and opportunity counters at player-hand grain."""
+
+    player_hand_rows: int
+    pfr_events: int
+    pfr_opportunities: int
+    events_without_native_opportunity: int
+
+
 def evaluate_native_component(component: Any, row: dict[str, Any]) -> int:
     """Evaluate one resolver-approved native counter from projected leaves.
 
@@ -325,43 +345,274 @@ def _native_vpip_rows(projected: list[tuple[Any, ...]], plan: NativeProjectionPl
     return rows
 
 
+def _native_pfr_context(resolved: tuple[Any, ...], plan: NativeProjectionPlan) -> NativePfrProjectionContext:
+    categories = {item.metric.category for item in resolved if item.metric is not None}
+    metrics = {item.metric.name for item in resolved if item.metric is not None}
+    if metrics != {"pfr"} or len(categories) != 1:
+        raise ValueError("native PFR projection requires one supported player category")
+    category = next(iter(categories))
+    if category == "Cash Player":
+        source = "cash_hand_player_statistics"
+        required = frozenset({"cash_stats_to_action_p", "cash_stats_to_cash_limit"})
+        limit_join = "LEFT JOIN public.cash_limit AS limit_row ON stats.id_limit = limit_row.id_limit"
+        allowed = frozenset(
+            {
+                "cash_hand_player_statistics.amt_ante",
+                "cash_hand_player_statistics.amt_before",
+                "cash_hand_player_statistics.amt_blind",
+                "cash_hand_player_statistics.amt_p_raise_facing",
+                "cash_hand_player_statistics.cnt_p_face_limpers",
+                "cash_hand_player_statistics.cnt_p_raise",
+                "cash_hand_player_statistics.flg_p_3bet_opp",
+                "cash_hand_player_statistics.flg_p_4bet_opp",
+                "cash_hand_player_statistics.flg_p_open_opp",
+                "cash_limit.amt_bb",
+                "lookup_actions_p.action",
+            }
+        )
+    elif category == "Tournament Player":
+        source = "tourney_hand_player_statistics"
+        required = frozenset(
+            {
+                "tourney_stats_to_action_p",
+                "tourney_stats_to_hand_summary",
+                "tourney_hand_summary_to_blinds",
+            }
+        )
+        limit_join = (
+            "LEFT JOIN public.tourney_hand_summary AS hand_summary "
+            "ON stats.id_hand = hand_summary.id_hand "
+            "LEFT JOIN public.tourney_blinds AS blind_row "
+            "ON hand_summary.id_blinds = blind_row.id_blinds"
+        )
+        allowed = frozenset(
+            {
+                "tourney_hand_player_statistics.amt_ante",
+                "tourney_hand_player_statistics.amt_before",
+                "tourney_hand_player_statistics.amt_blind",
+                "tourney_hand_player_statistics.amt_p_raise_facing",
+                "tourney_hand_player_statistics.cnt_p_face_limpers",
+                "tourney_hand_player_statistics.cnt_p_raise",
+                "tourney_hand_player_statistics.flg_p_3bet_opp",
+                "tourney_hand_player_statistics.flg_p_4bet_opp",
+                "tourney_hand_player_statistics.flg_p_open_opp",
+                "tourney_blinds.amt_bb",
+                "lookup_actions_p.action",
+            }
+        )
+    else:
+        raise ValueError("native PFR projection category is unsupported")
+    if not set(plan.physical_inputs).issubset(allowed):
+        raise ValueError("native PFR projection contains a leaf outside the reviewed mapping")
+    return NativePfrProjectionContext(source, required, allowed, limit_join)
+
+
+def _native_pfr_sql(plan: NativeProjectionPlan, context: NativePfrProjectionContext) -> str:
+    aliases = {
+        f"{context.source_table}.": "stats.",
+        "cash_limit.": "limit_row.",
+        "tourney_blinds.": "blind_row.",
+        "lookup_actions_p.": "action_p.",
+    }
+    expressions: list[str] = []
+    for leaf in plan.physical_inputs:
+        expression = next(
+            (f"{alias}{leaf[len(prefix) :]}" for prefix, alias in aliases.items() if leaf.startswith(prefix)), None
+        )
+        if expression is None:
+            raise ValueError("native PFR projection contains a leaf outside the reviewed mapping")
+        expressions.append(expression)
+    selected = ", ".join(f"{expression} AS native_leaf_{index}" for index, expression in enumerate(expressions))
+    selected = f", {selected}" if selected else ""
+    if context.source_table == "cash_hand_player_statistics":
+        markers = (
+            "stats.id_action_p IS NULL AS __action_key_null, action_p.id_action AS __action_match, "
+            "limit_row.id_limit AS __limit_match, stats.id_gametype AS __source_gametype, "
+            "limit_row.id_gametype AS __target_gametype"
+        )
+    else:
+        markers = (
+            "stats.id_action_p IS NULL AS __action_key_null, action_p.id_action AS __action_match, "
+            "hand_summary.id_hand AS __summary_match, blind_row.id_blinds AS __blind_match, "
+            "stats.id_blinds AS __source_blinds, hand_summary.id_blinds AS __summary_blinds, "
+            "stats.id_gametype AS __source_gametype, blind_row.id_gametype AS __target_gametype"
+        )
+    return f"""SELECT stats.id_hand, stats.id_player, {markers}{selected}
+FROM public.{context.source_table} AS stats
+LEFT JOIN public.lookup_actions AS action_p ON stats.id_action_p = action_p.id_action
+{context.limit_join}
+WHERE stats.id_hand = ANY(%s)
+ORDER BY stats.id_hand, stats.id_player"""
+
+
+def _native_pfr_cash_values(rest: list[Any]) -> tuple[Any, ...]:
+    limit_match, source_gametype, target_gametype, *values = rest
+    if limit_match is None:
+        raise RuntimeError("native PFR projection found an unmatched required cash limit")
+    if source_gametype is None or target_gametype is None or source_gametype != target_gametype:
+        raise RuntimeError("native PFR projection found inconsistent cash game type context")
+    return tuple(values)
+
+
+def _native_pfr_tournament_values(rest: list[Any]) -> tuple[Any, ...]:
+    summary_match, blind_match, source_blinds, summary_blinds, source_gametype, target_gametype, *values = rest
+    if summary_match is None or blind_match is None:
+        raise RuntimeError("native PFR projection found an unmatched required tournament blind context")
+    if source_blinds is None or summary_blinds is None or source_blinds != summary_blinds:
+        raise RuntimeError("native PFR projection found inconsistent tournament hand blind identifiers")
+    if source_gametype is None or target_gametype is None or source_gametype != target_gametype:
+        raise RuntimeError("native PFR projection found inconsistent tournament game type context")
+    return tuple(values)
+
+
+def _native_pfr_row_values(
+    record: tuple[Any, ...], plan: NativeProjectionPlan, context: NativePfrProjectionContext
+) -> tuple[int, int, tuple[Any, ...]]:
+    hand_id, player_id, action_key_null, action_match, *rest = record
+    if (
+        not isinstance(hand_id, int)
+        or isinstance(hand_id, bool)
+        or not isinstance(player_id, int)
+        or isinstance(player_id, bool)
+    ):
+        raise RuntimeError("native PFR projection returned an invalid player-hand identity")
+    if action_key_null or action_match is None:
+        raise RuntimeError("native PFR projection found a null or unmatched action key")
+    values = (
+        _native_pfr_cash_values(rest)
+        if context.source_table == "cash_hand_player_statistics"
+        else _native_pfr_tournament_values(rest)
+    )
+    if len(values) != len(plan.physical_inputs):
+        raise RuntimeError("native PFR projection returned an invalid native-leaf count")
+    return hand_id, player_id, values
+
+
+def _native_pfr_rows(
+    projected: list[tuple[Any, ...]], plan: NativeProjectionPlan, context: NativePfrProjectionContext
+) -> list[NativeProjectionRow]:
+    if not projected:
+        raise RuntimeError("native PFR projection returned no source rows for selected hands")
+    marker_count = 5 if context.source_table == "cash_hand_player_statistics" else 8
+    expected_width = 2 + marker_count + len(plan.physical_inputs)
+    if any(len(row) != expected_width for row in projected):
+        raise RuntimeError("native PFR projection returned an invalid row shape")
+    seen: set[tuple[int, int]] = set()
+    rows: list[NativeProjectionRow] = []
+    for record in projected:
+        hand_id, player_id, values = _native_pfr_row_values(record, plan, context)
+        identity = (hand_id, player_id)
+        if identity in seen:
+            raise RuntimeError("native PFR projection join multiplied a player-hand identity")
+        seen.add(identity)
+        rows.append(NativeProjectionRow(hand_id, player_id, values))
+    return rows
+
+
+def aggregate_native_pfr_components(
+    resolved: tuple[Any, ...], plan: NativeProjectionPlan, rows: list[NativeProjectionRow]
+) -> NativePfrCounts:
+    """Aggregate exact event/opportunity indicators without converting 0/0 to zero rate."""
+    if not rows:
+        raise ValueError("native PFR aggregation requires projected player-hand rows")
+    if any(item.metric is None or item.metric.name != "pfr" for item in resolved):
+        raise ValueError("native PFR aggregation requires a resolved PFR metric")
+    seen: set[tuple[int, int]] = set()
+    events = 0
+    opportunities = 0
+    events_without_opportunity = 0
+    for row in rows:
+        identity = (row.hand_id, row.player_id)
+        if identity in seen:
+            raise ValueError("native PFR aggregation received duplicate player-hand identities")
+        seen.add(identity)
+        components = evaluate_native_projection_row(resolved, plan, row)
+        if set(components) != {"cnt_pfr", "cnt_pfr_opp"}:
+            raise ValueError("native PFR projection returned an incomplete component set")
+        event = components["cnt_pfr"]
+        opportunity = components["cnt_pfr_opp"]
+        if event not in (0, 1) or opportunity not in (0, 1):
+            raise ValueError("native PFR component is not a player-hand indicator")
+        events += event
+        opportunities += opportunity
+        events_without_opportunity += int(event == 1 and opportunity == 0)
+    return NativePfrCounts(len(rows), events, opportunities, events_without_opportunity)
+
+
+def _native_projection_metric_kind(resolved: tuple[Any, ...]) -> str:
+    metric_names = {item.metric.name for item in resolved if item.metric is not None}
+    if metric_names == {"vpip"}:
+        return "vpip"
+    if metric_names == {"pfr"}:
+        return "pfr"
+    if metric_names and metric_names.issubset({"vpip", "pfr"}):
+        raise RuntimeError("native PT4 projection unavailable until action and limit join bindings are reviewed")
+    raise ValueError("native projection supports one resolved VPIP or PFR metric per request")
+
+
+def _native_projection_context(
+    kind: str,
+    resolved: tuple[Any, ...],
+    plan: NativeProjectionPlan,
+    connection: Any | None,
+    join_results: tuple[Any, ...],
+) -> NativeVpipProjectionContext | NativePfrProjectionContext:
+    if kind == "vpip":
+        context = _native_vpip_context(resolved, plan)
+        missing_message = "native PT4 projection unavailable until action and summary join bindings are reviewed"
+    else:
+        context = _native_pfr_context(resolved, plan)
+        missing_message = (
+            "native PT4 PFR projection unavailable until action and limit/blind join bindings are reviewed"
+        )
+    if connection is None:
+        raise RuntimeError(missing_message)
+    if not _native_vpip_join_evidence_ready(join_results, context.required_joins):
+        if kind == "vpip":
+            raise RuntimeError(
+                "native PT4 projection unavailable until action and summary join evidence is empirically verified"
+            )
+        raise RuntimeError(
+            "native PT4 PFR projection unavailable until action and limit/blind join evidence is empirically verified"
+        )
+    return context
+
+
 def fetch_native_projection_rows(
     resolved: tuple[Any, ...],
     hand_ids: tuple[int, ...],
     connection: Any | None = None,
     join_results: tuple[Any, ...] = (),
 ) -> tuple[NativeProjectionPlan, list[NativeProjectionRow]]:
-    """Fetch native VPIP leaves only after read-only and join evidence gates.
+    """Fetch native VPIP or PFR leaves only after read-only and join evidence gates.
 
-    PT4 action and summary joins remain disabled unless the caller supplies
-    successful empirical results from the reviewed join validator. The query
-    is fixed to the reviewed cash/tournament mappings and retains player-hand
-    identity internally so fanout and disappearance cannot be hidden.
+    PT4 joins are fixed to reviewed cash/tournament mappings and require
+    empirical evidence from the separate validator. Identity is retained
+    internally to detect row multiplication. SQL NULL action/numeric inputs
+    remain unavailable and are never substituted with false or zero.
     """
+    _validate_native_projection_selection(hand_ids)
+    plan = _native_projection_plan(resolved)
+    kind = _native_projection_metric_kind(resolved)
+    context = _native_projection_context(kind, resolved, plan, connection, join_results)
+    transaction_read_only, default_transaction_read_only = _gate(connection)
+    if transaction_read_only.lower() != "on" or default_transaction_read_only.lower() != "on":
+        raise RuntimeError("native PT4 projection rejected because a read-only gate is disabled")
+    with connection.cursor() as cursor:
+        query = _native_vpip_sql(plan, context) if kind == "vpip" else _native_pfr_sql(plan, context)
+        cursor.execute(query, (list(hand_ids),))
+        projected = cursor.fetchall()
+    rows = _native_vpip_rows(projected, plan) if kind == "vpip" else _native_pfr_rows(projected, plan, context)
+    return plan, rows
+
+
+def _validate_native_projection_selection(hand_ids: tuple[int, ...]) -> None:
     if not hand_ids:
         raise ValueError("native projection requires selected hand ids")
     if len(hand_ids) > 100_000 or any(type(item) is not int or item <= 0 for item in hand_ids):
         raise ValueError("native projection hand selection is invalid or exceeds the supported bound")
     if len(hand_ids) != len(set(hand_ids)):
         raise ValueError("native projection hand selection contains duplicates")
-    plan = _native_projection_plan(resolved)
-    if connection is None:
-        raise RuntimeError("native PT4 projection unavailable until action and summary join bindings are reviewed")
-    context = _native_vpip_context(resolved, plan)
-    if not _native_vpip_join_evidence_ready(join_results, context.required_joins):
-        raise RuntimeError(
-            "native PT4 projection unavailable until action and summary join evidence is empirically verified"
-        )
-
-    transaction_read_only, default_transaction_read_only = _gate(connection)
-    if transaction_read_only.lower() != "on" or default_transaction_read_only.lower() != "on":
-        raise RuntimeError("native PT4 projection rejected because a read-only gate is disabled")
-
-    query = _native_vpip_sql(plan, context)
-    with connection.cursor() as cursor:
-        cursor.execute(query, (list(hand_ids),))
-        projected = cursor.fetchall()
-    return plan, _native_vpip_rows(projected, plan)
 
 
 def evaluate_native_projection_row(

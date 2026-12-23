@@ -47,7 +47,7 @@ class FakeCursor:
             self.rows = list(self.conn.histories)
         elif query.startswith('SELECT s."id_hand"'):
             self.rows = list(self.conn.reference_rows)
-        elif query.startswith("SELECT stats.id_hand, stats.id_player, hand_summary.id_hand"):
+        elif query.startswith("SELECT stats.id_hand, stats.id_player,"):
             self.rows = list(self.conn.projection_rows)
 
     def fetchone(self):
@@ -804,3 +804,207 @@ def test_native_projection_rejects_join_multiplication_or_unmatched_keys(project
 
     with pytest.raises(RuntimeError):
         live_extract.fetch_native_projection_rows(resolved, (101,), conn, _verified_join_results("Cash Player"))
+
+
+def _pfr_resolved(category: str):
+    prefix = "cash_hand_player_statistics" if category == "Cash Player" else "tourney_hand_player_statistics"
+    limit = "cash_limit.amt_bb" if category == "Cash Player" else "tourney_blinds.amt_bb"
+    components = (
+        SimpleNamespace(
+            name="cnt_pfr",
+            evaluator_key="positive_raise_count",
+            physical_inputs=(f"{prefix}.cnt_p_raise",),
+        ),
+        SimpleNamespace(
+            name="cnt_pfr_opp",
+            evaluator_key="pfr_opportunity",
+            physical_inputs=(
+                f"{prefix}.amt_ante",
+                f"{prefix}.amt_before",
+                f"{prefix}.amt_blind",
+                f"{prefix}.amt_p_raise_facing",
+                limit,
+                f"{prefix}.cnt_p_face_limpers",
+                f"{prefix}.flg_p_3bet_opp",
+                f"{prefix}.flg_p_4bet_opp",
+                f"{prefix}.flg_p_open_opp",
+                "lookup_actions_p.action",
+            ),
+        ),
+    )
+    leaves = tuple(sorted({name for component in components for name in component.physical_inputs}))
+    return (
+        SimpleNamespace(
+            status=SimpleNamespace(value="supported"),
+            metric=SimpleNamespace(name="pfr", category=category),
+            components=components,
+            physical_inputs=leaves,
+        ),
+    )
+
+
+def _pfr_join_results(category: str):
+    names = (
+        ("cash_stats_to_action_p", "cash_stats_to_cash_limit")
+        if category == "Cash Player"
+        else (
+            "tourney_stats_to_action_p",
+            "tourney_stats_to_hand_summary",
+            "tourney_hand_summary_to_blinds",
+        )
+    )
+    return tuple(SimpleNamespace(relation=name, status="VERIFIED_EMPIRICAL") for name in names)
+
+
+def _pfr_leaves(category: str, *, action: str = "cc", raises: int = 0):
+    prefix = "cash_hand_player_statistics" if category == "Cash Player" else "tourney_hand_player_statistics"
+    limit = "cash_limit.amt_bb" if category == "Cash Player" else "tourney_blinds.amt_bb"
+    return {
+        f"{prefix}.amt_ante": Decimal("0.10"),
+        f"{prefix}.amt_before": Decimal("0.80"),
+        f"{prefix}.amt_blind": Decimal("0.10"),
+        f"{prefix}.amt_p_raise_facing": Decimal("0.20"),
+        f"{prefix}.cnt_p_raise": raises,
+        f"{prefix}.cnt_p_face_limpers": 0,
+        f"{prefix}.flg_p_3bet_opp": False,
+        f"{prefix}.flg_p_4bet_opp": False,
+        f"{prefix}.flg_p_open_opp": True,
+        limit: Decimal("0.70"),
+        "lookup_actions_p.action": action,
+    }
+
+
+def test_native_cash_pfr_projection_requires_verified_action_and_cash_limit_joins() -> None:
+    resolved = _pfr_resolved("Cash Player")
+    values_by_leaf = _pfr_leaves("Cash Player", action="cc", raises=3)
+    plan_leaves = tuple(sorted(values_by_leaf))
+    projected = (101, 9, False, 4, 2, 4, 4, *(values_by_leaf[name] for name in plan_leaves))
+    conn = FakeConn(projection_rows=(projected,))
+
+    plan, rows = live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+    counters = live_extract.aggregate_native_pfr_components(resolved, plan, rows)
+
+    assert counters == live_extract.NativePfrCounts(1, 1, 1, 0)
+    query, params = conn.statements[-1]
+    assert "LEFT JOIN public.lookup_actions AS action_p" in query
+    assert "LEFT JOIN public.cash_limit AS limit_row" in query
+    assert "stats.id_limit = limit_row.id_limit" in query
+    assert "stats.id_gametype AS __source_gametype" in query
+    assert params == ([101],)
+
+
+def test_native_pfr_projection_fails_before_sql_without_all_empirical_joins() -> None:
+    resolved = _pfr_resolved("Cash Player")
+    joins = (SimpleNamespace(relation="cash_stats_to_action_p", status="VERIFIED_EMPIRICAL"),)
+    conn = FakeConn(projection_rows=())
+
+    with pytest.raises(RuntimeError, match="join evidence is empirically verified"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, joins)
+    assert conn.statements == []
+
+
+def test_native_tournament_pfr_uses_hand_specific_blind_relationship() -> None:
+    resolved = _pfr_resolved("Tournament Player")
+    values_by_leaf = _pfr_leaves("Tournament Player", action="c", raises=0)
+    plan_leaves = tuple(sorted(values_by_leaf))
+    projected = (201, 12, False, 4, 201, 3, 3, 3, 5, 5, *(values_by_leaf[name] for name in plan_leaves))
+    conn = FakeConn(projection_rows=(projected,))
+
+    plan, rows = live_extract.fetch_native_projection_rows(
+        resolved, (201,), conn, _pfr_join_results("Tournament Player")
+    )
+    counters = live_extract.aggregate_native_pfr_components(resolved, plan, rows)
+    query = conn.statements[-1][0]
+
+    assert counters == live_extract.NativePfrCounts(1, 0, 0, 0)
+    assert "LEFT JOIN public.tourney_hand_summary AS hand_summary" in query
+    assert "hand_summary.id_blinds = blind_row.id_blinds" in query
+    assert "stats.id_blinds AS __source_blinds" in query
+    assert "stats.id_blinds = blind_row.id_blinds" not in query
+
+
+@pytest.mark.parametrize(
+    "markers",
+    [
+        (False, 4, 201, 3, 4, 3, 5, 5),  # source blind differs from the matched hand summary
+        (False, 4, 201, 3, 3, 3, 5, 6),  # tournament gametype differs from hand-specific blind row
+    ],
+)
+def test_native_tournament_pfr_rejects_inconsistent_hand_blind_context(markers) -> None:
+    resolved = _pfr_resolved("Tournament Player")
+    values_by_leaf = _pfr_leaves("Tournament Player")
+    conn = FakeConn(projection_rows=((201, 12, *markers, *(values_by_leaf[name] for name in sorted(values_by_leaf))),))
+
+    with pytest.raises(RuntimeError, match="inconsistent tournament"):
+        live_extract.fetch_native_projection_rows(resolved, (201,), conn, _pfr_join_results("Tournament Player"))
+
+
+def test_native_pfr_projection_keeps_null_action_unavailable_and_not_zero() -> None:
+    resolved = _pfr_resolved("Cash Player")
+    values_by_leaf = _pfr_leaves("Cash Player", action="cc", raises=0)
+    conn = FakeConn(
+        projection_rows=((101, 9, True, None, 2, 4, 4, *(values_by_leaf[name] for name in sorted(values_by_leaf))),)
+    )
+
+    with pytest.raises(RuntimeError, match="null or unmatched action key"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+
+
+def test_native_pfr_count_is_one_player_hand_event_even_with_multiple_raises() -> None:
+    resolved = _pfr_resolved("Cash Player")
+    values_by_leaf = _pfr_leaves("Cash Player", action="cc", raises=4)
+    plan = live_extract._native_projection_plan(resolved)
+    values = tuple(values_by_leaf[name] for name in plan.physical_inputs)
+    rows = [live_extract.NativeProjectionRow(101, 9, values)]
+
+    counters = live_extract.aggregate_native_pfr_components(resolved, plan, rows)
+
+    assert counters.pfr_events == 1
+    assert counters.pfr_opportunities == 1
+
+
+@pytest.mark.parametrize(("amount_before", "expected"), [(Decimal("0.80"), 0), (Decimal("0.81"), 1)])
+def test_native_tournament_pfr_uses_hand_specific_blind_amount_for_open_opportunity(amount_before, expected):
+    resolved = _pfr_resolved("Tournament Player")
+    values_by_leaf = _pfr_leaves("Tournament Player", action="c", raises=0)
+    values_by_leaf["tourney_hand_player_statistics.amt_before"] = amount_before
+    plan = live_extract._native_projection_plan(resolved)
+    values = tuple(values_by_leaf[name] for name in plan.physical_inputs)
+
+    components = live_extract.evaluate_native_projection_row(
+        resolved, plan, live_extract.NativeProjectionRow(201, 12, values)
+    )
+
+    assert components["cnt_pfr_opp"] == expected
+
+
+def test_native_cash_pfr_rejects_unmatched_limit_row() -> None:
+    resolved = _pfr_resolved("Cash Player")
+    values_by_leaf = _pfr_leaves("Cash Player")
+    conn = FakeConn(
+        projection_rows=((101, 9, False, 4, None, 4, None, *(values_by_leaf[name] for name in sorted(values_by_leaf))),)
+    )
+
+    with pytest.raises(RuntimeError, match="unmatched required cash limit"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+
+
+def test_native_pfr_projection_rejects_multiplication_from_composed_joins() -> None:
+    resolved = _pfr_resolved("Cash Player")
+    values_by_leaf = _pfr_leaves("Cash Player")
+    row = (101, 9, False, 4, 2, 4, 4, *(values_by_leaf[name] for name in sorted(values_by_leaf)))
+    conn = FakeConn(projection_rows=(row, row))
+
+    with pytest.raises(RuntimeError, match="multiplied a player-hand identity"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+
+
+def test_native_pfr_aggregate_keeps_null_numeric_input_unavailable() -> None:
+    resolved = _pfr_resolved("Cash Player")
+    values_by_leaf = _pfr_leaves("Cash Player", action="c")
+    values_by_leaf["cash_hand_player_statistics.amt_ante"] = None
+    plan = live_extract._native_projection_plan(resolved)
+    row = live_extract.NativeProjectionRow(101, 9, tuple(values_by_leaf[name] for name in plan.physical_inputs))
+
+    with pytest.raises(ValueError, match="numeric leaf is SQL NULL"):
+        live_extract.aggregate_native_pfr_components(resolved, plan, [row])
