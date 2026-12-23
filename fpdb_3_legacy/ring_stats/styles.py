@@ -31,6 +31,10 @@ def get_modern_qss() -> str:
     # Accents
     accent = c.get("accent", "#319795")
     accent_hover = c.get("accent_hover", "#4fd1c5")
+    # A pair made to read. White on the accent, 1.23:1 on dark_teal, was only hidden by the
+    # application's own rule for the selected rows (#1151).
+    selection = c.get("selection", accent)
+    selection_text = c.get("highlighted_text", "#101820")
 
     # Up/Down (Profit/Loss colors)
     color_up = c.get("graph_up", "#48bb78")
@@ -112,8 +116,8 @@ def get_modern_qss() -> str:
     QTableView {{
         background-color: {bg_base};
         gridline-color: transparent; /* Masquer la grille système par défaut */
-        selection-background-color: {accent};
-        selection-color: #ffffff;
+        selection-background-color: {selection};
+        selection-color: {selection_text};
         border: 1px solid {border_rgba};
         border-radius: 8px;
         font-size: 12px;
@@ -125,8 +129,9 @@ def get_modern_qss() -> str:
         border-bottom: 1px solid {grid_rgba}; /* Ligne horizontale uniquement */
     }}
     QTableView::item:selected {{
-        background-color: {accent};
-        color: #ffffff;
+        background-color: {selection};
+        color: {selection_text};
+        selection-color: {selection_text}; /* the ink Qt paints, which `color` alone does not set */
     }}
     QHeaderView::section {{
         background-color: {bg_card};
