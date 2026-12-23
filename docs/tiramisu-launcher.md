@@ -26,7 +26,8 @@ The window has two places, **Copy A** and **Copy B**. The list at the top of eac
 every copy the launcher knows, so you can compare a release with a development copy, two
 releases, two checkouts, or the same copy with itself. A copy is read again when you choose
 it and just before it opens: if it changed in between, it does not open and the window
-shows what it is now.
+shows what it is now. Choosing another copy also moves that side to its test profile, so that a
+build never opens on your own data because the one before it did.
 
 | Key | Does |
 | --- | --- |
@@ -49,8 +50,8 @@ it was; the launcher remembers which you prefer.
   reads them again and can be cancelled: what was known before stays.
 - **Use for Copy A** and **Use for Copy B** choose the selected copy. Nothing opens, and a
   copy that is running keeps its place until you close it.
-- **Relink missing installation…** looks for a copy whose folder moved, and asks before it
-  uses what it finds.
+- **Relink missing installation…** looks for a copy whose folder moved, beside where it was
+  first, and asks before it uses what it finds.
 
 ## What it says about a copy
 

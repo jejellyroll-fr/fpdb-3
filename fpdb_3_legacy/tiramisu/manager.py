@@ -206,7 +206,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         )
         for record in ordered:
             widget = self.packaged_list if record.kind == installs.PACKAGED else self.source_list
-            item = QListWidgetItem(self._item_text(record))
+            item = QListWidgetItem(f"{self._item_text(record)}\n{installs.short(Path(record.location))}")
             item.setData(_IDENTIFIER_ROLE, record.identifier)
             item.setToolTip(f"{self._item_text(record)}\n{record.location}")
             item.setData(Qt.ItemDataRole.AccessibleTextRole, f"{self._item_text(record)}. {record.location}")

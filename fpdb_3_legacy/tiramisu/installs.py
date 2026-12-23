@@ -435,10 +435,19 @@ def relink(
     """Copies that may be the one that used to be at ``missing``: offered, never chosen alone.
 
     The same folder name comes first, since a folder is usually moved rather than renamed.
+    ``UNKNOWN`` as the kind accepts any: the registry may never have learnt what was there.
     """
     name = Path(missing).name
-    candidates = [found for found in discover(folders, cancelled=cancelled) if found.kind == kind]
+    candidates = [found for found in discover(folders, cancelled=cancelled) if kind in (UNKNOWN, found.kind)]
     return sorted(candidates, key=lambda found: found.root.name != name)
+
+
+def short(path: Path) -> str:
+    """A path with the user's folder as ``~``: shorter, and without their name in a screenshot."""
+    try:
+        return str(Path("~") / path.relative_to(Path.home()))
+    except (ValueError, RuntimeError):
+        return str(path)
 
 
 def missing(path: str | Path) -> Installation:

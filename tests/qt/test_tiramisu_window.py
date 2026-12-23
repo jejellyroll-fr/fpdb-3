@@ -192,6 +192,33 @@ def test_build_manager_lists_all_local_copies_and_assignment_never_launches(
     assert settings.load().manager_visible
 
 
+def test_build_manager_tells_ready_missing_and_incomplete_environments_apart(
+    open_window, tmp_path: Path, qtbot
+) -> None:
+    inventory = tmp_path / "inventory"
+    ready = [make_source(inventory / f"ready-{number}") for number in range(3)]
+    bare = make_source(inventory / "bare", environment=False)
+    incomplete = make_source(inventory / "incomplete", environment=False)
+    make_environment(incomplete / ".venv", packages=False)
+    release = make_packaged(inventory / "release", describe="v3.12.0")
+    made = open_window()
+    made.settings.manager_roots = [str(inventory)]
+
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    def row(folder: Path):
+        return made.manager._items[made.settings.find(folder).identifier]
+
+    assert all("Ready" in row(folder).text() for folder in (*ready, release))
+    assert all(folder.name in row(folder).text() for folder in (*ready, bare, incomplete, release)), "where each one is"
+    for folder, problem in ((bare, "No Python environment"), (incomplete, "PySide6 is missing")):
+        row(folder).listWidget().setCurrentItem(row(folder))
+        assert "Broken environment" in row(folder).text()
+        assert problem in made.manager.details.text()
+        assert "Create or repair its Python environment" in made.manager.details.text()
+
+
 def test_build_manager_scan_cancel_keeps_the_previous_inventory(open_window, qtbot, monkeypatch) -> None:
     made = open_window()
     entered, release = Event(), Event()
@@ -315,17 +342,102 @@ def test_manager_restarts_with_registered_rows_and_visibility(tmp_path: Path, st
     assert reopened.manager._items[record.identifier].text().startswith("source · Source")
 
 
-def test_added_scan_roots_keep_priority_at_the_combined_bound(open_window, tmp_path: Path, monkeypatch) -> None:
+def test_a_scan_reads_nearby_and_every_added_folder_and_nowhere_else(open_window, tmp_path: Path, monkeypatch) -> None:
     nearby = tmp_path / "nearby"
     monkeypatch.setattr(window, "nearby_folders", lambda: [nearby])
     made = open_window()
     added = [tmp_path / f"added-{number}" for number in range(window._MAX_MANAGER_ROOTS)]
     made.settings.manager_roots = [str(path) for path in added]
+    made.settings.register(tmp_path / "elsewhere" / "source", kind=window.installs.SOURCE)
 
-    roots, omitted = made._manager_roots()
+    assert made._manager_roots() == [nearby, *added]
 
-    assert roots == added
-    assert omitted == 1
+
+def test_a_copy_found_by_a_scan_can_be_chosen_at_once(open_window, tmp_path: Path, qtbot) -> None:
+    first = make_source(tmp_path / "first")
+    made = open_window(development=first)
+    selected = made.settings.selections[DEVELOPMENT]
+    found = make_source(tmp_path / "added" / "found")
+    made.settings.manager_roots = [str(tmp_path / "added")]
+
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    identifier = made.settings.find(found).identifier
+    for panel in made.panels.values():
+        assert panel.installation_choice.findData(identifier) >= 0
+    assert made.panels[DEVELOPMENT].installation_choice.currentData() == selected
+    assert made.settings.selections == {DEVELOPMENT: selected}
+
+
+def test_a_scan_does_not_describe_the_folder_a_copy_left_meanwhile(open_window, tmp_path: Path) -> None:
+    before = make_source(tmp_path / "before", environment=False)
+    after = make_source(tmp_path / "after")
+    made = open_window(development=before)
+    identifier = made.settings.selections[DEVELOPMENT]
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made._rescan_manager()
+    read = pending[0][0]()
+    made._commit_manager_relink(identifier, window.installs.inspect(after), None)
+    pending[0][1](read)
+
+    assert made.settings.installations[identifier].location == str(after)
+    assert made._manager_inspections[identifier].root == after
+    assert "Ready" in made.manager._items[identifier].text()
+
+
+def test_closing_the_launcher_cancels_the_scan(open_window, monkeypatch, qtbot) -> None:
+    made = open_window()
+    entered, stopped = Event(), Event()
+
+    def patient_discover(_folders, *, cancelled=None):
+        entered.set()
+        deadline = time.monotonic() + 5
+        while not cancelled() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        if cancelled():
+            stopped.set()
+        return []
+
+    monkeypatch.setattr(window.installs, "discover", patient_discover)
+    made._rescan_manager()
+    qtbot.waitUntil(entered.is_set)
+
+    made.close()
+
+    assert stopped.is_set()
+
+
+def test_the_manager_finds_a_copy_renamed_in_place(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+    made = open_window()
+    lost = tmp_path / "copies" / "fpdb-old"
+    record = made.settings.register(lost, kind=window.installs.SOURCE)
+    renamed = make_source(tmp_path / "copies" / "fpdb-new")
+    made._refresh_manager()
+    item = made.manager._items[record.identifier]
+    item.listWidget().setCurrentItem(item)
+    monkeypatch.setattr(window.QInputDialog, "getItem", lambda *args: (args[3][0], True))
+
+    made._relink_manager_installation(record.identifier)
+
+    qtbot.waitUntil(lambda: made.settings.installations[record.identifier].location == str(renamed))
+
+
+def test_a_build_assigned_by_the_manager_does_not_inherit_the_normal_data(open_window, tmp_path: Path, qtbot) -> None:
+    source = make_source(tmp_path / "source")
+    made = open_window(release=make_packaged(tmp_path / "release", describe="v3.12.0"), development=source)
+    panel = made.panels[RELEASE]
+    panel.normal_data.setChecked(True)
+
+    made._assign_manager_installation(RELEASE, made.settings.selections[RELEASE])
+    assert panel.normal_data.isChecked(), "the same build keeps the data chosen for it"
+    qtbot.waitUntil(lambda: panel.installation is not None)
+    made._assign_manager_installation(RELEASE, made.settings.selections[DEVELOPMENT])
+    qtbot.waitUntil(lambda: panel.installation is not None and panel.installation.root == source)
+
+    assert panel.wants_profile()
 
 
 def test_manager_scan_preserves_custom_python_and_marks_removed_files(starter, tmp_path: Path, qtbot) -> None:
@@ -649,6 +761,144 @@ def test_two_different_compatible_releases_can_be_compared(
         profiles.profile(RELEASE),
         profiles.profile(DEVELOPMENT),
     ]
+
+
+@pytest.mark.parametrize("order", [(RELEASE, DEVELOPMENT), (DEVELOPMENT, RELEASE)])
+def test_a_release_and_a_source_copy_start_together_in_either_order(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot, order: tuple[str, str]
+) -> None:
+    packaged = make_packaged(tmp_path / "release", describe="v3.12.0")
+    source = make_source(tmp_path / "source")
+    expected = dict(zip(order, (packaged, source), strict=True))
+    made = open_window(**expected)
+
+    qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
+
+    qtbot.waitUntil(lambda: len(starter.instances) == 2)
+    assert {slot: each.plan.installation.root for slot, each in starter.instances.items()} == expected
+    assert {slot: each.plan.profile for slot, each in starter.instances.items()} == {
+        slot: profiles.profile(slot) for slot in expected
+    }
+
+
+def test_a_launch_being_checked_is_not_asked_for_twice(open_window, starter: launch.Starter, tmp_path: Path) -> None:
+    """The timer refreshes the buttons every second: it must not offer what is already on its way."""
+    made = open_window(
+        release=make_packaged(tmp_path / "a", describe="v3.12.0"), development=make_source(tmp_path / "b")
+    )
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    open_a, open_b = (made.panels[slot].open_button for slot in (RELEASE, DEVELOPMENT))
+
+    made.open_one(RELEASE)
+    made.refresh_states()
+    assert not open_a.isEnabled()
+    assert open_b.isEnabled()
+    assert not made.both_button.isEnabled()
+    made.open_one(RELEASE)
+    made.open_both()
+    assert len(pending) == 1
+    pending[0][1](pending[0][0]())
+    assert list(starter.instances) == [RELEASE]
+    _end(starter.instances[RELEASE], 0)
+    made.refresh_states()
+
+    made.open_both()
+    made.refresh_states()
+    assert not open_a.isEnabled()
+    assert not open_b.isEnabled()
+    assert not made.both_button.isEnabled()
+    pending[1][1](pending[1][0]())
+    assert len(starter.instances) == 2
+
+
+def test_a_dropped_launch_leaves_no_button_for_a_build_not_read_yet(open_window, tmp_path: Path) -> None:
+    made = open_window(development=make_source(tmp_path / "source"))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    made.open_one(DEVELOPMENT)
+    plan = pending[0][0]()
+    made._selection_generation[DEVELOPMENT] += 1
+    made.panels[DEVELOPMENT].show_installation(None)
+
+    pending[0][1](plan)
+
+    assert not made.panels[DEVELOPMENT].open_button.isEnabled()
+
+
+def test_changing_b_does_not_drop_the_launch_of_a(open_window, starter: launch.Starter, tmp_path: Path) -> None:
+    made = open_window(
+        release=make_packaged(tmp_path / "a", describe="v3.12.0"), development=make_source(tmp_path / "b")
+    )
+    other = made.settings.register(make_source(tmp_path / "c"), kind=window.installs.SOURCE)
+    panel_b = made.panels[DEVELOPMENT]
+    panel_b.show_installations(made.settings.installations, made.settings.selections.get(DEVELOPMENT))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(RELEASE)
+    plan = pending[0][0]()
+    panel_b.installation_choice.setCurrentIndex(panel_b.installation_choice.findData(other.identifier))
+    pending[1][1](pending[1][0]())
+    pending[0][1](plan)
+
+    assert list(starter.instances) == [RELEASE]
+
+
+def test_a_check_that_finds_another_build_drops_its_pending_launch(
+    open_window, starter: launch.Starter, tmp_path: Path
+) -> None:
+    release = make_packaged(tmp_path / "a", describe="v3.12.0")
+    made = open_window(release=release, development=make_source(tmp_path / "b"))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(RELEASE)
+    plan = pending[0][0]()
+    made.check_folders((DEVELOPMENT,))
+    (release / "fpdb").unlink()
+    pending[1][1](pending[1][0]())
+    pending[0][1](plan)
+
+    assert not starter.instances
+    assert "changed while it was checked" in made.message.text()
+
+
+def test_another_build_does_not_inherit_the_normal_data(open_window, tmp_path: Path, qtbot) -> None:
+    source = make_source(tmp_path / "source")
+    made = open_window(release=make_packaged(tmp_path / "release", describe="v3.12.0"), development=source)
+    panel = made.panels[RELEASE]
+    panel.normal_data.setChecked(True)
+
+    panel.installation_choice.setCurrentIndex(panel.installation_choice.findData(made.settings.selections[DEVELOPMENT]))
+    qtbot.waitUntil(lambda: panel.installation is not None and panel.installation.root == source)
+
+    assert panel.wants_profile()
+    assert RELEASE in settings.load().test_profiles
+    assert "Copy A now uses its test profile" in made.message.text()
+
+
+@pytest.mark.parametrize("slot", [RELEASE, DEVELOPMENT])
+@pytest.mark.parametrize("make", [make_packaged, make_source])
+def test_a_moved_build_of_unknown_kind_is_found_from_either_side(
+    open_window, tmp_path: Path, monkeypatch, slot: str, make
+) -> None:
+    """A folder already missing when it was first registered never told the registry what it held."""
+    lost = tmp_path / "before" / "build"
+    made = open_window(**{slot: lost})
+    assert made.settings.installations[made.settings.selections[slot]].kind == window.installs.UNKNOWN
+    moved = make(tmp_path / "empty" / "build")
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    monkeypatch.setattr(window.QInputDialog, "getItem", lambda *args: (args[3][0], True))
+
+    made._find_moved(slot)
+    pending[0][1](pending[0][0]())
+    pending[1][1](pending[1][0]())
+
+    assert made.panels[slot].installation is not None
+    assert made.panels[slot].installation.root == moved
+    assert made.settings.installations[made.settings.selections[slot]].kind != window.installs.UNKNOWN
 
 
 def test_changing_b_does_not_change_a_running_target(

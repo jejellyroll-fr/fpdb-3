@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event
@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.tiramisu import installs, launch, profiles, report, updates
 from fpdb_3_legacy.tiramisu import settings as store
+from fpdb_3_legacy.tiramisu.installs import short
 from fpdb_3_legacy.tiramisu.manager import BuildManager
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
 from fpdb_3_legacy.tiramisu.workshop import WORKSHOP
@@ -92,14 +93,6 @@ def nearby_folders() -> list[Path]:
     return [own, own.parent]
 
 
-def short(path: Path) -> str:
-    """A path with the user's folder as ``~``: shorter, and without their name in a screenshot."""
-    try:
-        return str(Path("~") / path.relative_to(Path.home()))
-    except (ValueError, RuntimeError):
-        return str(path)
-
-
 def _source_metadata(copy: installs.Installation) -> dict[str, str]:
     """Keep build provenance useful for identifying copies, without retaining local paths."""
     if copy.kind == installs.UNKNOWN:
@@ -132,9 +125,7 @@ class ManagerScanResult:
 
     discovered: tuple[installs.Installation, ...] = ()
     cancelled: bool = False
-    omitted_roots: int = 0
-    registered: tuple[tuple[str, installs.Installation, str | None, str | None], ...] = ()
-    omitted_installations: int = 0
+    registered: tuple[tuple[store.RegisteredInstallation, installs.Installation], ...] = ()
 
 
 _MAX_MANAGER_ROOTS = 64
@@ -291,6 +282,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._manager_cancel: Event | None = None
         self._manager_relink_cancel: Event | None = None
         self._manager_inspections: dict[str, installs.Installation] = {}
+        self._preparing: set[str] = set()  # the slots whose launch is being checked on the worker thread
+        self._data_notice = ""
 
         self.panels = {slot: CopyPanel(slot) for slot in SLOTS}
         for slot, panel in self.panels.items():
@@ -321,10 +314,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.manager.set_records(self.settings.installations, self._manager_inspections, self.settings.selections)
         self._lay_out()
         # Before the signals: the first panel restored would save the choices without the second.
-        for slot, panel in self.panels.items():
-            chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
-            chosen.setChecked(True)
-            self._show_data(panel)
+        self._restore_data_choices()
         self._connect()
 
         self._timer = QTimer(self)
@@ -336,6 +326,12 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.look_for_updates(automatic=True)
 
     # -- building --------------------------------------------------------------------------------------------------
+
+    def _restore_data_choices(self) -> None:
+        for slot, panel in self.panels.items():
+            chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
+            chosen.setChecked(True)
+            self._show_data(panel)
 
     def _lay_out(self) -> None:
         inner = QWidget()
@@ -384,7 +380,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             panel.open_button.clicked.connect(lambda _=False, slot=slot: self.open_one(slot))
             panel.test_profile.toggled.connect(lambda _=False, slot=slot: self._data_changed(slot))
         self.both_button.clicked.connect(self.open_both)
-        self.check_button.clicked.connect(self.check_folders)
+        self.check_button.clicked.connect(lambda: self.check_folders())
         self.check_on_start.toggled.connect(lambda on: self._remember(check_on_start=on))
         self.reset_button.clicked.connect(self._reset_profiles)
         self.report_button.clicked.connect(self.show_report)
@@ -434,8 +430,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self.panels[slot].checks_label.setText("Use “Check the folders” before opening it.")
             self.refresh_states()
 
-    def check_folders(self) -> None:
-        for slot in SLOTS:
+    def check_folders(self, changed: Iterable[str] = SLOTS) -> None:
+        """Read the folders again. A launch being prepared for a ``changed`` slot is dropped."""
+        for slot in changed:
             self._selection_generation[slot] += 1
         self._folder_check_generation += 1
         generation = self._folder_check_generation
@@ -483,7 +480,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             # Kept for callers that supply a completed scan directly (including Qt tests).
             found = result
             discovered = tuple(result.values())
-        self.message.setText("")
+        self.message.setText(self._data_notice)
+        self._data_notice = ""
         inspections = dict(self._manager_inspections)
         for copy in discovered:
             known = self.settings.find(copy.root)
@@ -523,11 +521,16 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if identifier in self.settings.installations
         }
         self._refresh_manager()
+        self._show_found(found)
+        self._compare_with_upstream()
+
+    def _show_found(self, found: dict[str, installs.Installation]) -> None:
         for slot, panel in self.panels.items():
+            if found.get(slot) != panel.installation:
+                self._selection_generation[slot] += 1  # a launch prepared from what was shown before is stale
             panel.show_installation(found.get(slot))
             panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
         self.refresh_states()
-        self._compare_with_upstream()
 
     def _refresh_manager(self) -> None:
         self.manager.set_records(self.settings.installations, self._manager_inspections, self.settings.selections)
@@ -535,9 +538,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _manager_visibility_changed(self, visible: bool) -> None:
         self._remember(manager_visible=visible)
 
-    def _manager_roots(self) -> tuple[list[Path], int]:
-        candidates = [*(Path(folder) for folder in self.settings.manager_roots), *nearby_folders()]
-        candidates.extend(Path(record.location) for record in self.settings.installations.values())
+    def _manager_roots(self) -> list[Path]:
+        """Beside the launcher, then the folders the user added (at most 64), and nowhere else."""
+        candidates = [*nearby_folders(), *(Path(folder) for folder in self.settings.manager_roots)]
         roots: list[Path] = []
         seen: set[str] = set()
         for folder in candidates:
@@ -546,7 +549,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if key not in seen:
                 seen.add(key)
                 roots.append(path)
-        return roots[:_MAX_MANAGER_ROOTS], max(0, len(roots) - _MAX_MANAGER_ROOTS)
+        return roots
 
     def _add_manager_root(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Folder to scan for FPDB installations", str(Path.home()))
@@ -570,41 +573,32 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if self._manager_cancel is not None or self._manager_relink_cancel is not None:
             self.manager.status.setText("A folder scan is already running.")
             return
-        roots, omitted_roots = self._manager_roots()
-        known_records = tuple(self.settings.installations.items())
+        roots = self._manager_roots()
+        known_records = tuple(self.settings.installations.values())
         cancel = Event()
         self._manager_cancel = cancel
         self._manager_scan_generation += 1
         generation = self._manager_scan_generation
-        self.manager.set_scanning(True, "Scanning nearby, registered and added folders. No discovered code is run.")
+        self.manager.set_scanning(True, "Scanning nearby and added folders. No discovered code is run.")
 
         def scan() -> ManagerScanResult:
             discovered: dict[str, installs.Installation] = {}
             for root in roots:
                 if cancel.is_set():
-                    return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
+                    return ManagerScanResult(cancelled=True)
                 for found in installs.discover((root,), cancelled=cancel.is_set):
                     key = os.path.normcase(os.path.realpath(found.root))
                     discovered.setdefault(key, found)
             registered = []
-            for identifier, record in known_records:
+            for record in known_records:
                 if cancel.is_set():
-                    return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
+                    return ManagerScanResult(cancelled=True)
                 interpreter = Path(record.interpreter) if record.interpreter else None
                 found = installs.inspect(record.location, interpreter) or installs.missing(record.location)
-                registered.append(
-                    (
-                        identifier,
-                        found,
-                        str(interpreter) if interpreter is not None else None,
-                        record.interpreter or None,
-                    )
-                )
+                registered.append((record, found))
             if cancel.is_set():
-                return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
-            return ManagerScanResult(
-                tuple(discovered.values()), omitted_roots=omitted_roots, registered=tuple(registered)
-            )
+                return ManagerScanResult(cancelled=True)
+            return ManagerScanResult(tuple(discovered.values()), registered=tuple(registered))
 
         self._run(scan, lambda result: self._manager_scan_finished(result, generation))
 
@@ -626,46 +620,34 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if result.cancelled:
             self.manager.set_scanning(False, "Scan cancelled. The previous inventory and assignments were kept.")
             return
-        registered_by_path = {
-            os.path.normcase(os.path.realpath(found.root)): (identifier, found, interpreter, saved_interpreter)
-            for identifier, found, interpreter, saved_interpreter in result.registered
+        # What the user changed while the folders were read is newer than what was read.
+        current = {
+            record.identifier: found
+            for record, found in result.registered
+            if (now := self.settings.installations.get(record.identifier)) is not None
+            and (now.location, now.interpreter) == (record.location, record.interpreter)
         }
-        changed_interpreters = {
-            identifier
-            for identifier, _found, _interpreter, saved_interpreter in result.registered
-            if (current := self.settings.installations.get(identifier)) is not None
-            and (current.interpreter or None) != saved_interpreter
-        }
-        for found in result.discovered:
-            known = self.settings.find(found.root)
-            scanned = registered_by_path.get(os.path.normcase(os.path.realpath(found.root)))
-            stale = scanned is not None and scanned[0] in changed_interpreters
-            interpreter = known.interpreter if known is not None else found.interpreter
-            if scanned is not None and not stale:
-                interpreter = scanned[2]
-                found = scanned[1]
+        for copy in result.discovered:
+            known = self.settings.find(copy.root)
+            found = current.get(known.identifier, copy) if known is not None else copy
             record = self.settings.register(
-                found.root,
+                copy.root,
                 kind=found.kind,
-                interpreter=interpreter,
+                interpreter=None if known is not None else copy.interpreter,
                 source_metadata=_source_metadata(found),
             )
-            if record.identifier not in changed_interpreters:
-                self._manager_inspections[record.identifier] = found
-        for identifier, found, _interpreter, _saved_interpreter in result.registered:
-            if identifier in self.settings.installations and identifier not in changed_interpreters:
-                self._manager_inspections[identifier] = found
+            if known is None:
+                self._manager_inspections[record.identifier] = copy
+        self._manager_inspections.update(current)
         try:
             store.save(self.settings)
         except OSError as exc:
             self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
         self._refresh_manager()
-        suffix = (
-            f" {result.omitted_roots} additional roots were omitted by the {_MAX_MANAGER_ROOTS}-root bound."
-            if result.omitted_roots
-            else ""
-        )
-        self.manager.set_scanning(False, f"Scan complete: {len(result.discovered)} installation(s) found.{suffix}")
+        for slot, panel in self.panels.items():
+            panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
+        self.refresh_states()
+        self.manager.set_scanning(False, f"Scan complete: {len(result.discovered)} installation(s) found.")
 
     def _assign_manager_installation(self, slot: str, identifier: str) -> None:
         record = self.settings.installations.get(identifier)
@@ -675,12 +657,15 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if self.starter.running(slot):
             self.message.setText(f"Close {TITLES[slot]} before changing its installation.")
             return
+        another = self.settings.selections.get(slot) != identifier
         self.settings.select(slot, identifier)
         self._remember(selections=dict(self.settings.selections), folders=dict(self.settings.folders))
+        if another:
+            self._leave_normal_data(slot)
         self.panels[slot].show_installation(None)
         self._refresh_manager()
         self.message.setText(f"{TITLES[slot]} is checking {record.location}. Nothing has been launched.")
-        self.check_folders()
+        self.check_folders((slot,))
 
     def _open_manager_folder(self, identifier: str) -> None:
         record = self.settings.installations.get(identifier)
@@ -705,11 +690,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if record is None or record.kind == installs.UNKNOWN:
             self.manager.status.setText("This installation has no known type. Choose its folder to identify it.")
             return
-        roots, _omitted = self._manager_roots()
+        roots = [Path(record.location).parent, *self._manager_roots()]  # renamed in place, most of the time
         generation = self._manager_scan_generation
         cancel = Event()
         self._manager_relink_cancel = cancel
-        self.manager.set_scanning(True, "Searching nearby, registered and added folders for this installation…")
+        self.manager.set_scanning(True, "Searching nearby and added folders, and where it was, for this installation…")
 
         def offer(found: list[installs.Installation] | Exception) -> None:
             self._finish_manager_relink(identifier, record, found, cancel, generation)
@@ -856,10 +841,20 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.refresh_states()
             return
         self._remember(selections=dict(self.settings.selections), folders=dict(self.settings.folders))
+        self._leave_normal_data(slot)
         # Until the fresh inspection returns, the previous installation is not A/B's target.
         panel.show_installation(None)
         self.refresh_states()
-        self.check_folders()
+        self.check_folders((slot,))
+
+    def _leave_normal_data(self, slot: str) -> None:
+        """Another build never inherits the user's own data: they choose it again for that build."""
+        panel = self.panels[slot]
+        if not panel.wants_profile():
+            panel.test_profile.setChecked(True)
+            self._data_notice = (
+                f"{TITLES[slot]} now uses its test profile. Choose your normal data again if this build should have it."
+            )
 
     def use_folder(self, slot: str, folder: str, *, relink_identifier: str | None = None) -> None:
         """Keep a chosen folder, and read it."""
@@ -876,7 +871,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         else:
             interpreters.pop(slot, None)  # it belonged to the folder before
         self._remember(folders={**self.settings.folders, slot: folder}, interpreters=interpreters)
-        self.check_folders()
+        # Both slots may hold the installation that was relinked.
+        self.check_folders((slot,) if relink_identifier is None else SLOTS)
 
     def _choose_python(self, slot: str) -> None:
         python, _filter = QFileDialog.getOpenFileName(self, "The Python that has fpdb's packages")
@@ -887,7 +883,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 folders={**self.settings.folders, slot: folder},
                 interpreters={**self.settings.interpreters, slot: python},
             )
-            self.check_folders()
+            self.check_folders((slot,))
         elif python:
             self.message.setText("Choose the folder of this copy first.")
 
@@ -903,9 +899,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if identifier is None:
             self.message.setText(f"Choose an installation for {TITLES[slot]} first.")
             return
-        kind = record.kind if record is not None else (selected.kind if selected is not None else KINDS[slot])
-        if kind == installs.UNKNOWN:
-            kind = KINDS[slot]
+        kind = record.kind if record is not None else (selected.kind if selected is not None else installs.UNKNOWN)
         generation = self._selection_generation[slot]
 
         def found(candidates: list[installs.Installation] | Exception) -> None:
@@ -1054,50 +1048,55 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         return launch.plan(slot, inspected, profiles.profile(slot) if wanted else None)
 
     def open_one(self, slot: str) -> None:
-        button = self.panels[slot].open_button
+        if slot in self._preparing:
+            return
         generation = self._selection_generation[slot]
         test_profile = self.panels[slot].wants_profile()
-        button.setEnabled(False)
+        self._preparing.add(slot)
+        self.refresh_states()
 
         def prepared(plan: launch.Plan | Exception) -> None:
-            button.setEnabled(True)
+            self._preparing.discard(slot)
             if generation != self._selection_generation[slot]:
                 self.message.setText(f"{TITLES[slot]} changed while it was checked. Open the selected build again.")
-                return
-            if self.panels[slot].wants_profile() != test_profile:
+            elif self.panels[slot].wants_profile() != test_profile:
                 self.message.setText(f"The data choice for {TITLES[slot]} changed while it was checked. Try again.")
-                return
-            if isinstance(plan, Exception):
+            elif isinstance(plan, Exception):
                 self._apply_build_change(plan)
                 self._show_launch_error(plan)
-                return
-            try:
-                self.starter.start(plan)
-                self.message.setText("")
-            except launch.LaunchRefusedError as exc:
-                self._show_launch_error(exc)
+            else:
+                try:
+                    self.starter.start(plan)
+                    self.message.setText("")
+                except launch.LaunchRefusedError as exc:
+                    self._show_launch_error(exc)
             self.refresh_states()
 
         self._run(lambda: self.plan(slot, test_profile=test_profile), prepared)
 
     def open_both(self) -> None:
         """Two copies, always in test profiles: the panels' own choice is for opening one."""
+        if self._preparing:
+            return
         generations = dict(self._selection_generation)
-        self.both_button.setEnabled(False)
+        self._preparing.update(SLOTS)
+        self.refresh_states()
 
         def prepare() -> tuple[launch.Plan, launch.Plan]:
             first, second = (self.plan(slot, test_profile=True) for slot in SLOTS)
             return first, second
 
         def prepared(plans: tuple[launch.Plan, launch.Plan] | Exception) -> None:
-            self.both_button.setEnabled(True)
+            self._preparing.clear()
             if generations != self._selection_generation:
                 self.message.setText("An installation changed while the comparison was checked. Try again.")
+                self.refresh_states()
                 return
             if isinstance(plans, Exception):
                 self._apply_build_change(plans)
                 reasons = self._launch_reasons(plans)
                 self.message.setText("\n".join(["Neither copy was opened.", *reasons]))
+                self.refresh_states()
                 return
             try:
                 started, failure = self.starter.start_pair(*plans)
@@ -1154,7 +1153,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             instance = self.starter.instances.get(slot)
             running = self.starter.running(slot)
             found = panel.installation
-            panel.open_button.setEnabled(found is not None and found.launchable and not running)
+            ready = found is not None and found.launchable and not running
+            panel.open_button.setEnabled(ready and slot not in self._preparing)
             panel.state_label.setText("" if instance is None else self._state_text(instance))
             for choice in (panel.normal_data, panel.test_profile, panel.choose_button, panel.python_button):
                 choice.setEnabled(not running)
@@ -1162,7 +1162,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self._show_data(panel)
             panel.data_label.setVisible(not running)  # while it runs, its state says which data it has
         reason = self._why_not_both()
-        self.both_button.setEnabled(not reason)
+        self.both_button.setEnabled(not reason and not self._preparing)
         self.both_label.setText(reason)
         self.reset_button.setEnabled(not any(self.starter.running(slot) for slot in self.starter.instances))
 
@@ -1186,6 +1186,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         """Closing the launcher closes the launcher: the copies it opened stay open."""
         self._timer.stop()
+        self._cancel_manager_scan()
         if self._workshop is not None:
             self._workshop.close()
         self._pool.waitForDone(10_000)
