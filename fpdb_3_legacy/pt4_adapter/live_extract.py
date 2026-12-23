@@ -691,7 +691,9 @@ def _snapshot_fingerprint(connection: Any) -> str:
     info = getattr(connection, "info", None)
     transaction_status = getattr(info, "transaction_status", None)
     try:
-        is_active = transaction_status is not None and int(transaction_status) == 2  # psycopg.pq.TransactionStatus.INTRANS
+        is_active = (
+            transaction_status is not None and int(transaction_status) == 2
+        )  # psycopg.pq.TransactionStatus.INTRANS
     except (TypeError, ValueError):
         is_active = False
     if not is_active:
