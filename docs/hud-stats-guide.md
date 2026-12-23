@@ -1460,8 +1460,8 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Detailed HUD text**: `cr_1`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: yes, on 4th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the first draw
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Flop Bet/Raise when not the C-Bettor — `dbr1`
 
@@ -2077,8 +2077,8 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Detailed HUD text**: `cr_2`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: yes, on 5th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the second draw (triple draw)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Turn Bet/Raise when not the C-Bettor — `dbr2`
 
@@ -2713,7 +2713,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the third draw (triple draw)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### River Bet/Raise when not the C-Bettor — `dbr3`
 
@@ -3335,7 +3335,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Fold to All-In — `fold_to_allin`
 
@@ -4198,7 +4198,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Formula (code)**: `distinct player-hands matching the numerator {'showdown_seen': True} / distinct player-hands matching the filters × 100`
 - **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls']}; grouped by site, game, player
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or Razz; excludes Five Card Stud
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
@@ -4211,7 +4211,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Formula (code)**: `distinct player-hands matching the numerator {'showdown_win': True} / distinct player-hands matching the filters × 100`
 - **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls'], 'showdown_seen': True}; grouped by site, game, player
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or Razz; excludes Five Card Stud
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.

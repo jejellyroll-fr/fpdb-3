@@ -146,6 +146,29 @@ def test_hudcache_coerces_booleans_so_sums_stay_numeric() -> None:
     assert not isinstance(line[SAW_SD], bool)
 
 
+@pytest.mark.parametrize(
+    ("hands", "total"),
+    [((None, 1), 1), ((1, None), 1), ((1, None, 1), 2), ((None, 0), 0), ((None, None), None)],
+)
+def test_hudcache_adds_nothing_for_a_hand_whose_count_is_unknown(hands, total) -> None:
+    # A check-raise chance is None when the raise rights of the hand are
+    # unknown. Summing it used to raise TypeError and stop the import.
+    db = caches_host()
+
+    for chance in hands:
+        db.storeHudCache(
+            7,
+            RING,
+            {"Hero": 11},
+            datetime(2026, 7, 20, 14, 30),
+            {"Hero": player_stats(position=0, street1CheckRaiseChanceV2=chance)},
+        )
+
+    (line,) = db.hcbulk.values()
+    assert line[CACHE_KEYS.index("street1CheckRaiseChanceV2")] == total
+    assert line[N] == len(hands)
+
+
 def test_hudcache_dates_the_style_key_when_the_full_cache_is_built() -> None:
     # The exact day depends on the machine's UTC offset (see
     # test_style_key_day_offset_is_computed_from_a_negative_timedelta), so pin
