@@ -169,7 +169,10 @@ class LinuxTableDetector:
             attrs = self._xconn.core.GetWindowAttributes(window=window_id).reply()
             return attrs.map_state != 0
 
-        except (AttributeError, OSError, TypeError, ValueError):
+        except Exception as e:
+            # A closed table answers with xcffib's WindowError, which derives
+            # from Exception alone.
+            logger.debug(f"Error getting visibility for window {window_id}: {e}")
             return False
 
     def get_window_title(self, window_id: int | str) -> str | None:
@@ -212,8 +215,8 @@ class LinuxTableDetector:
         """
         try:
             window_id = int(window_id)
-            # Raise window to top of stack
-            self._xconn.core.ConfigureWindow(window=window_id, value_mask=0x0040, value_list=[0x00000001])
+            # Raise window to top of stack: CWStackMode with StackMode.Above (Below is 1)
+            self._xconn.core.ConfigureWindow(window=window_id, value_mask=0x0040, value_list=[0])
             self._xconn.flush()
             return True
 

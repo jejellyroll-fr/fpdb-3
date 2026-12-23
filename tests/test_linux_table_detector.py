@@ -148,6 +148,15 @@ def test_is_window_visible_false_on_error() -> None:
     assert detector.is_window_visible(101) is False
 
 
+def test_is_window_visible_false_when_the_server_no_longer_knows_the_window() -> None:
+    class WindowError(Exception):
+        """Like xcffib's: derived from Exception, not from OSError."""
+
+    detector = _detector()
+    detector._xconn.core.GetWindowAttributes.return_value = Mock(reply=Mock(side_effect=WindowError))
+    assert detector.is_window_visible(101) is False
+
+
 def test_get_window_title_reads_utf8_property() -> None:
     detector = _detector()
     assert detector.get_window_title(101) == ""
@@ -163,7 +172,7 @@ def test_focus_window_configures_and_flushes() -> None:
     detector = _detector()
     assert detector.focus_window(101) is True
     detector._xconn.core.ConfigureWindow.assert_called_once_with(
-        window=101, value_mask=0x0040, value_list=[0x00000001],
+        window=101, value_mask=0x0040, value_list=[0],  # StackMode.Above
     )
     detector._xconn.flush.assert_called_once()
 

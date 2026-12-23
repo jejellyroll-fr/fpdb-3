@@ -169,6 +169,27 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           uv pip install --system pywin32==306
+      # The detector tests replace Win32, Quartz and X11 with fakes, so they hold
+      # the logic on every system and cannot see a real API answer otherwise.
+      # This opens windows on each runner's own window server and follows them.
+      # The Linux detector reads the window list a window manager publishes,
+      # which Xvfb alone does not have: hence openbox. libxcb-* is what Qt's xcb
+      # plugin loads; the version of xcffib is the one of pyproject's `linux`.
+      - name: Follow real windows with the table detector (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        env:
+          FPDB_NATIVE_WINDOWS: "1"
+        run: |
+          bash .github/scripts/apt-install.sh xvfb openbox libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
+          uv pip install --system xcffib==1.5.0
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox & python -m pytest -q -p no:pytest-qt tests/test_native_table_detection.py'
+      - name: Follow real windows with the table detector (macOS, Windows)
+        if: runner.os != 'Linux'
+        timeout-minutes: 10
+        env:
+          FPDB_NATIVE_WINDOWS: "1"
+        run: python -m pytest -q -p no:pytest-qt tests/test_native_table_detection.py
       # A fresh runner has no ~/.fpdb/HUD_config.xml. Several test modules build
       # the configuration when they are imported, so the -n workers below would
       # all create it at once, and one reads it half written ("Unable to load
