@@ -49,6 +49,38 @@ class NativeProjectionPlan:
     output_names: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class NativeProjectionRow:
+    """One private player-hand projection with its natural identity retained."""
+
+    hand_id: int
+    player_id: int
+    values: tuple[Any, ...]
+
+
+@dataclass(frozen=True)
+class NativeVpipProjectionContext:
+    """Fixed relation and evidence contract for one PT4 VPIP category."""
+
+    source_table: str
+    required_joins: frozenset[str]
+    allowed_leaves: frozenset[str]
+    summary_join: str
+
+
+@dataclass(frozen=True)
+class NativeVpipCounts:
+    """Integer counters reconstructed from the reviewed per-player-hand leaves."""
+
+    player_hand_rows: int
+    vpip_events: int
+    hand_participations: int
+    walk_exclusions: int
+    no_action_exclusions: int
+    walk_no_action_overlap_rows: int
+    opportunities: int
+
+
 def evaluate_native_component(component: Any, row: dict[str, Any]) -> int:
     """Evaluate one resolver-approved native counter from projected leaves.
 
@@ -185,21 +217,159 @@ def _native_projection_plan(
     return NativeProjectionPlan(leaves, tuple(f"native_leaf_{index}" for index in range(len(leaves))))
 
 
+def _native_vpip_context(resolved: tuple[Any, ...], plan: NativeProjectionPlan) -> NativeVpipProjectionContext:
+    categories = {item.metric.category for item in resolved if item.metric is not None}
+    metrics = {item.metric.name for item in resolved if item.metric is not None}
+    if metrics != {"vpip"} or len(categories) != 1:
+        raise ValueError("native VPIP projection requires one supported player category")
+    category = next(iter(categories))
+    if category == "Cash Player":
+        context = NativeVpipProjectionContext(
+            "cash_hand_player_statistics",
+            frozenset({"cash_stats_to_action_p", "cash_stats_to_cash_summary"}),
+            frozenset(
+                {
+                    "cash_hand_player_statistics.flg_vpip",
+                    "cash_hand_player_statistics.id_hand",
+                    "cash_hand_summary.cnt_players_f",
+                    "lookup_actions_p.action",
+                }
+            ),
+            "LEFT JOIN public.cash_hand_summary AS hand_summary "
+            "ON stats.id_hand = hand_summary.id_hand AND stats.id_limit = hand_summary.id_limit",
+        )
+    elif category == "Tournament Player":
+        context = NativeVpipProjectionContext(
+            "tourney_hand_player_statistics",
+            frozenset({"tourney_stats_to_action_p", "tourney_stats_to_hand_summary"}),
+            frozenset(
+                {
+                    "tourney_hand_player_statistics.flg_vpip",
+                    "tourney_hand_player_statistics.id_hand",
+                    "lookup_actions_p.action",
+                }
+            ),
+            "LEFT JOIN public.tourney_hand_summary AS hand_summary ON stats.id_hand = hand_summary.id_hand",
+        )
+    else:
+        raise ValueError("native VPIP projection category is unsupported")
+    if not set(plan.physical_inputs).issubset(context.allowed_leaves):
+        raise ValueError("native VPIP projection contains a leaf outside the reviewed mapping")
+    return context
+
+
+def _native_vpip_join_evidence_ready(join_results: tuple[Any, ...], required: frozenset[str]) -> bool:
+    statuses = {
+        getattr(result, "relation", None): getattr(
+            getattr(result, "status", None), "value", getattr(result, "status", None)
+        )
+        for result in join_results
+    }
+    return all(statuses.get(name) == "VERIFIED_EMPIRICAL" for name in required)
+
+
+def _native_vpip_sql(plan: NativeProjectionPlan, context: NativeVpipProjectionContext) -> str:
+    aliases = {
+        f"{context.source_table}.": "stats.",
+        "cash_hand_summary.": "hand_summary.",
+        "tourney_hand_summary.": "hand_summary.",
+        "lookup_actions_p.": "action_p.",
+    }
+    expressions: list[str] = []
+    for leaf in plan.physical_inputs:
+        expression = next(
+            (f"{alias}{leaf[len(prefix) :]}" for prefix, alias in aliases.items() if leaf.startswith(prefix)), None
+        )
+        if expression is None:
+            raise ValueError("native VPIP projection contains a leaf outside the reviewed mapping")
+        expressions.append(expression)
+    selected_leaves = ", ".join(f"{expression} AS native_leaf_{index}" for index, expression in enumerate(expressions))
+    if selected_leaves:
+        selected_leaves = ", " + selected_leaves
+    return f"""SELECT stats.id_hand, stats.id_player, hand_summary.id_hand AS __summary_match,
+       stats.id_action_p IS NULL AS __action_key_null,
+       action_p.id_action AS __action_match{selected_leaves}
+FROM public.{context.source_table} AS stats
+{context.summary_join}
+LEFT JOIN public.lookup_actions AS action_p ON stats.id_action_p = action_p.id_action
+WHERE stats.id_hand = ANY(%s)
+ORDER BY stats.id_hand, stats.id_player"""
+
+
+def _native_vpip_rows(projected: list[tuple[Any, ...]], plan: NativeProjectionPlan) -> list[NativeProjectionRow]:
+    if not projected:
+        raise RuntimeError("native PT4 projection returned no source rows for selected hands")
+    expected_width = 5 + len(plan.physical_inputs)
+    if any(len(row) != expected_width for row in projected):
+        raise RuntimeError("native PT4 projection returned an invalid row shape")
+    identities: set[tuple[int, int]] = set()
+    rows: list[NativeProjectionRow] = []
+    for row in projected:
+        hand_id, player_id, summary_match, action_key_null, action_match, *values = row
+        if (
+            not isinstance(hand_id, int)
+            or isinstance(hand_id, bool)
+            or not isinstance(player_id, int)
+            or isinstance(player_id, bool)
+        ):
+            raise RuntimeError("native PT4 projection returned an invalid player-hand identity")
+        identity = (hand_id, player_id)
+        if identity in identities:
+            raise RuntimeError("native PT4 projection join multiplied a player-hand identity")
+        identities.add(identity)
+        if summary_match is None:
+            raise RuntimeError("native PT4 projection found an unmatched required hand-summary identity")
+        if action_key_null or action_match is None:
+            raise RuntimeError("native PT4 projection found a null or unmatched action key")
+        rows.append(NativeProjectionRow(hand_id, player_id, tuple(values)))
+    return rows
+
+
 def fetch_native_projection_rows(
     resolved: tuple[Any, ...],
     hand_ids: tuple[int, ...],
-) -> tuple[NativeProjectionPlan, list[tuple[Any, ...]]]:
-    """Fail closed until PT4 action and limit join bindings are reviewed."""
+    connection: Any | None = None,
+    join_results: tuple[Any, ...] = (),
+) -> tuple[NativeProjectionPlan, list[NativeProjectionRow]]:
+    """Fetch native VPIP leaves only after read-only and join evidence gates.
+
+    PT4 action and summary joins remain disabled unless the caller supplies
+    successful empirical results from the reviewed join validator. The query
+    is fixed to the reviewed cash/tournament mappings and retains player-hand
+    identity internally so fanout and disappearance cannot be hidden.
+    """
     if not hand_ids:
         raise ValueError("native projection requires selected hand ids")
-    _native_projection_plan(resolved)
-    raise RuntimeError("native PT4 projection unavailable until action and limit join bindings are reviewed")
+    if len(hand_ids) > 100_000 or any(type(item) is not int or item <= 0 for item in hand_ids):
+        raise ValueError("native projection hand selection is invalid or exceeds the supported bound")
+    if len(hand_ids) != len(set(hand_ids)):
+        raise ValueError("native projection hand selection contains duplicates")
+    plan = _native_projection_plan(resolved)
+    if connection is None:
+        raise RuntimeError("native PT4 projection unavailable until action and summary join bindings are reviewed")
+    context = _native_vpip_context(resolved, plan)
+    if not _native_vpip_join_evidence_ready(join_results, context.required_joins):
+        raise RuntimeError(
+            "native PT4 projection unavailable until action and summary join evidence is empirically verified"
+        )
+
+    transaction_read_only, default_transaction_read_only = _gate(connection)
+    if transaction_read_only.lower() != "on" or default_transaction_read_only.lower() != "on":
+        raise RuntimeError("native PT4 projection rejected because a read-only gate is disabled")
+
+    query = _native_vpip_sql(plan, context)
+    with connection.cursor() as cursor:
+        cursor.execute(query, (list(hand_ids),))
+        projected = cursor.fetchall()
+    return plan, _native_vpip_rows(projected, plan)
 
 
 def evaluate_native_projection_row(
-    resolved: tuple[Any, ...], plan: NativeProjectionPlan, values: tuple[Any, ...]
+    resolved: tuple[Any, ...], plan: NativeProjectionPlan, values: tuple[Any, ...] | NativeProjectionRow
 ) -> dict[str, int]:
     """Turn one projected leaf tuple into resolver-named native counters."""
+    if isinstance(values, NativeProjectionRow):
+        values = values.values
     if len(values) != len(plan.physical_inputs):
         raise ValueError("native projection row does not match its leaf plan")
     leaves = dict(zip(plan.physical_inputs, values, strict=True))
@@ -208,6 +378,67 @@ def evaluate_native_projection_row(
         for component in metric.components:
             components[component.name] = evaluate_native_component(component, leaves)
     return components
+
+
+def aggregate_native_vpip_components(
+    resolved: tuple[Any, ...], plan: NativeProjectionPlan, rows: list[NativeProjectionRow]
+) -> NativeVpipCounts:
+    """Sum versioned VPIP components at player-hand grain before rate calculation."""
+    if not rows:
+        raise ValueError("native VPIP aggregation requires projected player-hand rows")
+    category, expected_names = _native_vpip_aggregation_contract(resolved)
+    seen: set[tuple[int, int]] = set()
+    totals = {name: 0 for name in expected_names}
+    overlap_rows = 0
+    for row in rows:
+        identity = (row.hand_id, row.player_id)
+        if identity in seen:
+            raise ValueError("native VPIP aggregation received duplicate player-hand identities")
+        seen.add(identity)
+        contributions = evaluate_native_projection_row(resolved, plan, row)
+        overlap_rows += _accumulate_vpip_contributions(category, expected_names, totals, contributions)
+
+    opportunities = totals["cnt_hands"] - totals["cnt_walks"]
+    if category == "Cash Player":
+        opportunities -= totals["cnt_p_no_action"]
+    if opportunities < 0 or totals["cnt_vpip"] > totals["cnt_hands"]:
+        raise ValueError("native VPIP counters violate player-hand bounds")
+    return NativeVpipCounts(
+        player_hand_rows=len(rows),
+        vpip_events=totals["cnt_vpip"],
+        hand_participations=totals["cnt_hands"],
+        walk_exclusions=totals["cnt_walks"],
+        no_action_exclusions=totals.get("cnt_p_no_action", 0),
+        walk_no_action_overlap_rows=overlap_rows,
+        opportunities=opportunities,
+    )
+
+
+def _native_vpip_aggregation_contract(resolved: tuple[Any, ...]) -> tuple[str, set[str]]:
+    categories = {item.metric.category for item in resolved if item.metric is not None}
+    if len(categories) != 1 or any(item.metric is None or item.metric.name != "vpip" for item in resolved):
+        raise ValueError("native VPIP aggregation requires one resolved player category")
+    category = next(iter(categories))
+    expected_names = {"cnt_vpip", "cnt_hands", "cnt_walks"}
+    if category == "Cash Player":
+        expected_names.add("cnt_p_no_action")
+    elif category != "Tournament Player":
+        raise ValueError("native VPIP aggregation category is unsupported")
+    return category, expected_names
+
+
+def _accumulate_vpip_contributions(
+    category: str, expected_names: set[str], totals: dict[str, int], contributions: dict[str, int]
+) -> int:
+    if set(contributions) != expected_names:
+        raise ValueError("native VPIP projection returned an incomplete component set")
+    overlap = int(category == "Cash Player" and contributions["cnt_walks"] and contributions["cnt_p_no_action"])
+    for name in expected_names:
+        value = contributions[name]
+        if value not in (0, 1):
+            raise ValueError("native VPIP component is not a player-hand indicator")
+        totals[name] += value
+    return overlap
 
 
 @dataclass(frozen=True)

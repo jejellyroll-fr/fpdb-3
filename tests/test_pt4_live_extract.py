@@ -47,6 +47,8 @@ class FakeCursor:
             self.rows = list(self.conn.histories)
         elif query.startswith('SELECT s."id_hand"'):
             self.rows = list(self.conn.reference_rows)
+        elif query.startswith("SELECT stats.id_hand, stats.id_player, hand_summary.id_hand"):
+            self.rows = list(self.conn.projection_rows)
 
     def fetchone(self):
         return self.rows.pop(0) if self.rows else None
@@ -56,7 +58,15 @@ class FakeCursor:
 
 
 class FakeConn:  # pylint: disable=too-many-instance-attributes
-    def __init__(self, *, tx_gate="on", default_gate="on", duplicate_reference=False, selected_ids=(10,)):
+    def __init__(
+        self,
+        *,
+        tx_gate="on",
+        default_gate="on",
+        duplicate_reference=False,
+        selected_ids=(10,),
+        projection_rows=(),
+    ):
         self.tx_gate = tx_gate
         self.default_gate = default_gate
         self.closed = False
@@ -80,6 +90,7 @@ class FakeConn:  # pylint: disable=too-many-instance-attributes
         }
         self.histories = [(10, "PokerStars", "masked", "PokerStars Hand #synthetic\nSeat 1: sample (100 in chips)")]
         self.reference_rows = [(10, 4, "BTN", "Player1", True, False)]
+        self.projection_rows = list(projection_rows)
         if duplicate_reference:
             self.reference_rows.append((10, 4, "BTN", "Player1", True, False))
 
@@ -571,7 +582,225 @@ def test_native_evaluators_accept_qualified_resolver_leaf_names() -> None:
 
 
 def test_native_projection_fetch_fails_before_sql_without_reviewed_joins() -> None:
-    resolved = _native_plan_fixture()
+    resolved = (_vpip_resolved("Cash Player"),)
 
-    with pytest.raises(RuntimeError, match="action and limit join bindings are reviewed"):
-        live_extract.fetch_native_projection_rows(resolved, (10,))
+    with pytest.raises(RuntimeError, match="action and summary join evidence is empirically verified"):
+        live_extract.fetch_native_projection_rows(resolved, (10,), FakeConn())
+
+
+def _vpip_resolved(category: str):
+    prefix = "cash_hand_player_statistics" if category == "Cash Player" else "tourney_hand_player_statistics"
+    components = [
+        SimpleNamespace(
+            name="cnt_vpip",
+            evaluator_key="boolean_sum",
+            physical_inputs=(f"{prefix}.flg_vpip",),
+        ),
+        SimpleNamespace(
+            name="cnt_hands",
+            evaluator_key="positive_hand_id_count",
+            physical_inputs=(f"{prefix}.id_hand",),
+        ),
+    ]
+    if category == "Cash Player":
+        components.extend(
+            (
+                SimpleNamespace(
+                    name="cnt_walks",
+                    evaluator_key="cash_walk_count",
+                    physical_inputs=("cash_hand_summary.cnt_players_f", "lookup_actions_p.action"),
+                ),
+                SimpleNamespace(
+                    name="cnt_p_no_action",
+                    evaluator_key="cash_no_action_count",
+                    physical_inputs=("cash_hand_summary.cnt_players_f", "lookup_actions_p.action"),
+                ),
+            )
+        )
+    else:
+        components.append(
+            SimpleNamespace(
+                name="cnt_walks",
+                evaluator_key="tournament_walk_count",
+                physical_inputs=("lookup_actions_p.action",),
+            )
+        )
+    leaves = tuple(sorted({leaf for item in components for leaf in item.physical_inputs}))
+    return SimpleNamespace(
+        status=SimpleNamespace(value="supported"),
+        metric=SimpleNamespace(name="vpip", category=category),
+        components=tuple(components),
+        physical_inputs=leaves,
+    )
+
+
+def _verified_join_results(category: str):
+    names = (
+        ("cash_stats_to_action_p", "cash_stats_to_cash_summary")
+        if category == "Cash Player"
+        else ("tourney_stats_to_action_p", "tourney_stats_to_hand_summary")
+    )
+    return tuple(SimpleNamespace(relation=name, status=SimpleNamespace(value="VERIFIED_EMPIRICAL")) for name in names)
+
+
+@pytest.mark.parametrize("players_f,expected_component", [(1, "cnt_walks"), (5, "cnt_p_no_action")])
+def test_native_cash_vpip_projection_requires_verified_joins_and_preserves_exclusion_categories(
+    players_f, expected_component
+) -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    action = ""
+    values_by_leaf = {
+        "cash_hand_player_statistics.flg_vpip": False,
+        "cash_hand_player_statistics.id_hand": 101,
+        "cash_hand_summary.cnt_players_f": players_f,
+        "lookup_actions_p.action": action,
+    }
+    plan_leaves = tuple(sorted(values_by_leaf))
+    projected = (101, 9, 101, False, 4, *(values_by_leaf[name] for name in plan_leaves))
+    conn = FakeConn(projection_rows=(projected,))
+
+    plan, rows = live_extract.fetch_native_projection_rows(
+        resolved, (101,), conn, _verified_join_results("Cash Player")
+    )
+    components = live_extract.evaluate_native_projection_row(resolved, plan, rows[0])
+
+    assert rows[0].hand_id == 101
+    assert rows[0].player_id == 9
+    assert components["cnt_vpip"] == 0
+    assert components["cnt_hands"] == 1
+    assert components[expected_component] == 1
+    other = "cnt_p_no_action" if expected_component == "cnt_walks" else "cnt_walks"
+    assert components[other] == 0
+    counters = live_extract.aggregate_native_vpip_components(resolved, plan, rows)
+    assert counters.vpip_events == 0
+    assert counters.hand_participations == 1
+    assert counters.walk_exclusions + counters.no_action_exclusions == 1
+    assert counters.walk_no_action_overlap_rows == 0
+    assert counters.opportunities == 0
+
+
+def test_native_cash_vpip_event_is_projected_independently_of_exclusions() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    values_by_leaf = {
+        "cash_hand_player_statistics.flg_vpip": True,
+        "cash_hand_player_statistics.id_hand": 102,
+        "cash_hand_summary.cnt_players_f": 5,
+        "lookup_actions_p.action": "r",
+    }
+    leaves = tuple(sorted(values_by_leaf))
+    projected = (102, 9, 102, False, 4, *(values_by_leaf[name] for name in leaves))
+    conn = FakeConn(projection_rows=(projected,))
+    plan, rows = live_extract.fetch_native_projection_rows(
+        resolved, (102,), conn, _verified_join_results("Cash Player")
+    )
+
+    counters = live_extract.aggregate_native_vpip_components(resolved, plan, rows)
+
+    assert counters.vpip_events == 1
+    assert counters.hand_participations == 1
+    assert counters.walk_exclusions == 0
+    assert counters.no_action_exclusions == 0
+    assert counters.opportunities == 1
+    query, params = conn.statements[-1]
+    assert "LEFT JOIN public.cash_hand_summary" in query
+    assert "LEFT JOIN public.lookup_actions" in query
+    assert params == ([102],)
+
+
+def test_native_tournament_vpip_uses_tournament_walk_definition() -> None:
+    resolved = (_vpip_resolved("Tournament Player"),)
+    values_by_leaf = {
+        "tourney_hand_player_statistics.flg_vpip": False,
+        "tourney_hand_player_statistics.id_hand": 201,
+        "lookup_actions_p.action": "",
+    }
+    leaves = tuple(sorted(values_by_leaf))
+    projected = (201, 12, 201, False, 3, *(values_by_leaf[name] for name in leaves))
+    conn = FakeConn(projection_rows=(projected,))
+
+    plan, rows = live_extract.fetch_native_projection_rows(
+        resolved, (201,), conn, _verified_join_results("Tournament Player")
+    )
+    components = live_extract.evaluate_native_projection_row(resolved, plan, rows[0])
+
+    assert components == {"cnt_vpip": 0, "cnt_hands": 1, "cnt_walks": 1}
+    counters = live_extract.aggregate_native_vpip_components(resolved, plan, rows)
+    assert counters.vpip_events == 0
+    assert counters.hand_participations == 1
+    assert counters.walk_exclusions == 1
+    assert counters.no_action_exclusions == 0
+    assert counters.opportunities == 0
+    query = conn.statements[-1][0]
+    assert "LEFT JOIN public.tourney_hand_summary" in query
+    assert "tourney_hand_summary AS hand_summary ON stats.id_hand = hand_summary.id_hand" in query
+
+
+def test_native_projection_rejects_join_evidence_with_unverified_status_before_query() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    joins = tuple(
+        SimpleNamespace(
+            relation=item.relation, status=SimpleNamespace(value="AMBIGUOUS" if index == 0 else "VERIFIED_EMPIRICAL")
+        )
+        for index, item in enumerate(_verified_join_results("Cash Player"))
+    )
+    conn = FakeConn(projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+
+    with pytest.raises(RuntimeError, match="empirically verified"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, joins)
+    assert conn.statements == []
+
+
+def test_native_projection_refuses_non_read_only_session_before_projection_query() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    conn = FakeConn(tx_gate="off", projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+
+    with pytest.raises(RuntimeError, match="read-only gate failed"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _verified_join_results("Cash Player"))
+    assert len(conn.statements) == 2
+    assert conn.statements[0][0].startswith("SHOW transaction_read_only")
+    assert conn.statements[1][0].startswith("SHOW default_transaction_read_only")
+
+
+def test_native_projection_rejects_empty_source_result_instead_of_zero_counts() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    conn = FakeConn(projection_rows=())
+
+    with pytest.raises(RuntimeError, match="returned no source rows"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _verified_join_results("Cash Player"))
+
+
+def test_native_vpip_aggregation_rejects_null_event_instead_of_substituting_zero() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    values = (None, 101, 5, "r")
+    row = live_extract.NativeProjectionRow(101, 9, values)
+    plan = live_extract._native_projection_plan(resolved)
+
+    with pytest.raises(TypeError, match="boolean or numeric 0/1"):
+        live_extract.aggregate_native_vpip_components(resolved, plan, [row])
+
+
+@pytest.mark.parametrize("hand_ids", [(0,), (-1,), (True,), (1, 1), tuple(range(100_001))])
+def test_native_projection_rejects_invalid_or_unbounded_hand_selection(hand_ids) -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+
+    with pytest.raises(ValueError, match="invalid or exceeds|contains duplicates"):
+        live_extract.fetch_native_projection_rows(resolved, hand_ids, FakeConn(), _verified_join_results("Cash Player"))
+
+
+@pytest.mark.parametrize(
+    "projected",
+    [
+        (
+            (101, 9, 101, False, 4, True, 101, 5, "r"),
+            (101, 9, 101, False, 4, True, 101, 5, "r"),
+        ),
+        ((101, 9, None, False, 4, True, 101, 5, "r"),),
+        ((101, 9, 101, True, None, True, 101, 5, "r"),),
+    ],
+)
+def test_native_projection_rejects_join_multiplication_or_unmatched_keys(projected) -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    conn = FakeConn(projection_rows=projected)
+
+    with pytest.raises(RuntimeError):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _verified_join_results("Cash Player"))
