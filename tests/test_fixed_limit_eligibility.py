@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from fpdb_3_legacy.fixed_limit_eligibility import (
     FixedLimitRound,
     FixedLimitRules,
@@ -364,3 +366,111 @@ def test_stud_completion_called_component_consumes_stack_and_cap():
     assert response.full_bets_used == 1
     assert response.can_raise is False
     assert "Hero" not in response.responders
+
+
+@pytest.mark.parametrize("sizes", [{0: Decimal("1")}, {-1: Decimal("1"), 0: Decimal("1")}])
+def test_combined_blind_uses_first_round_sizing_and_opens_one_level(sizes):
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [("BB", "big blind", Decimal("1")), ("Both", "both", Decimal("1.5"))],
+            "PREFLOP": [
+                ("Both", "checks"),
+                ("A", "raises", Decimal("1"), Decimal("2"), Decimal("1"), False),
+                ("BB", "raises", Decimal("1"), Decimal("3"), Decimal("1"), False),
+                ("Both", "raises", Decimal("1"), Decimal("4"), Decimal("2"), False),
+                ("A", "calls", Decimal("2"), False),
+            ],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {"A": Decimal("20"), "BB": Decimal("20"), "Both": Decimal("20")},
+        sizes,
+        4,
+    )
+    assert timeline[(0, 3)].to_call == Decimal("0")
+    assert timeline[(0, 3)].street_commitment == Decimal("1")
+    assert timeline[(0, 3)].remaining_stack == Decimal("18.5")
+    assert [timeline[(0, number)].full_bets_used for number in (3, 4, 5, 6, 7)] == [1, 1, 2, 3, 4]
+    assert timeline[(0, 6)].can_raise is True
+    assert timeline[(0, 7)].reason == "fixed_limit_cap"
+
+
+def test_combined_blind_without_any_sizing_stays_unknown():
+    timeline = fixed_limit_timeline(
+        {"BLINDSANTES": [("Both", "both", Decimal("1.5"))], "PREFLOP": [("A", "folds")]},
+        ("BLINDSANTES", "PREFLOP"),
+        {"A": Decimal("20"), "Both": Decimal("20")},
+        {},
+        4,
+    )
+    assert timeline[(0, 2)].can_raise is None
+
+
+def _short_all_in_over_bet(fraction):
+    rules = FixedLimitRules(Decimal("1"), 4, all_in_full_bet_fraction=Decimal(fraction))
+    state = FixedLimitRound(
+        stacks={"A": Decimal("10"), "B": Decimal("1.5"), "C": Decimal("10"), "D": Decimal("2")},
+        commitments={},
+    )
+    state.apply("A", "bets", Decimal("1"), total_to=Decimal("1"), rules=rules)
+    state.apply("B", "raises", Decimal("1.5"), total_to=Decimal("1.5"), all_in=True, rules=rules)
+    return state, rules
+
+
+def test_partial_all_in_counted_as_full_bet_reopens_action():
+    state, rules = _short_all_in_over_bet("0.5")
+
+    assert state.full_bets_used == 2
+    assert state.decision("A", rules).can_raise is True
+
+    state.apply("A", "calls", Decimal("0.5"), rules=rules)
+    assert state.decision("A", rules).reason == "action_not_reopened"
+
+
+def test_cumulative_short_all_ins_reopen_only_players_facing_a_full_bet():
+    state, rules = _short_all_in_over_bet("0.75")
+    assert state.decision("A", rules).reason == "action_not_reopened"
+
+    state.apply("C", "calls", Decimal("1.5"), rules=rules)
+    state.apply("D", "raises", Decimal("2"), total_to=Decimal("2"), all_in=True, rules=rules)
+
+    assert state.decision("A", rules).can_raise is True
+    assert state.decision("C", rules).reason == "action_not_reopened"
+
+
+@pytest.mark.parametrize("all_in", [False, True])
+@pytest.mark.parametrize("kind", ["raises", "completes"])
+def test_stud_completion_is_the_first_full_bet_and_reopens_callers(kind, all_in):
+    bet = Decimal("0.04")
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "THIRD": [
+                ("Bringin", "bringin", Decimal("0.02")),
+                ("Limper", "calls", Decimal("0.02"), False),
+                ("Hero", kind, Decimal("0.02"), bet, Decimal("0.02"), all_in),
+                ("Bringin", "calls", Decimal("0.02"), False),
+                ("Limper", "raises", bet, bet * 2, Decimal("0.02"), False),
+                ("Bringin", "folds"),
+            ],
+        },
+        ("BLINDSANTES", "THIRD"),
+        {"Bringin": Decimal("10"), "Limper": Decimal("10"), "Hero": Decimal("10")},
+        {0: bet},
+        2,
+    )
+    assert timeline[(0, 4)].full_bets_used == 1
+    assert timeline[(0, 5)].can_raise is True
+    assert timeline[(0, 6)].full_bets_used == 2
+    assert timeline[(0, 6)].reason == "fixed_limit_cap"
+
+
+def test_raise_over_a_short_all_in_is_not_a_stud_completion():
+    rules = FixedLimitRules(Decimal("1"), 4)
+    state = FixedLimitRound(
+        stacks={"A": Decimal("0.5"), "B": Decimal("10"), "C": Decimal("10")}, commitments={}
+    )
+    state.apply("A", "bets", Decimal("0.5"), total_to=Decimal("0.5"), all_in=True, rules=rules)
+    state.apply("B", "raises", Decimal("1"), total_to=Decimal("1"), rules=rules)
+
+    assert state.reopened == set()
+    assert state.decision("C", rules).reason == "partial_all_in_rule_unknown"

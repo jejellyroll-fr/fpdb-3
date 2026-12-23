@@ -9,7 +9,7 @@ stat counters.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 
@@ -55,24 +55,29 @@ class FixedLimitRound:
     commitments: dict[str, Decimal]
     live_price: Decimal = Decimal(0)
     full_bets_used: int = 0
-    folded: set[str] | None = None
-    all_in: set[str] | None = None
-    last_faced_price: dict[str, Decimal] | None = None
-    checked_without_wager: set[str] | None = None
-    last_action_price: dict[str, Decimal] | None = None
-    acted_since_full_raise: set[str] | None = None
+    folded: set[str] = field(default_factory=set)
+    all_in: set[str] = field(default_factory=set)
+    last_faced_price: dict[str, Decimal] = field(default_factory=dict)
+    checked_without_wager: set[str] = field(default_factory=set)
+    last_action_price: dict[str, Decimal] = field(default_factory=dict)
+    acted_since_full_raise: set[str] = field(default_factory=set)
     cumulative_short_raises: Decimal = Decimal(0)
     cap_accounting_unknown: bool = False
+    # Players whose raise right was restored by a bet that counts as full
+    # although the price moved by less than one whole bet size.
+    reopened: set[str] = field(default_factory=set)
+    bring_in_posted: bool = False
 
     def __post_init__(self) -> None:
         self.stacks = {p: Decimal(v) for p, v in self.stacks.items()}
         self.commitments = {p: Decimal(self.commitments.get(p, 0)) for p in self.stacks}
-        self.folded = set(self.folded or ())
-        self.all_in = set(self.all_in or ())
+        self.folded = set(self.folded)
+        self.all_in = set(self.all_in)
         self.last_faced_price = dict(self.last_faced_price or {p: Decimal(0) for p in self.stacks})
-        self.checked_without_wager = set(self.checked_without_wager or ())
-        self.last_action_price = dict(self.last_action_price or {})
-        self.acted_since_full_raise = set(self.acted_since_full_raise or ())
+        self.checked_without_wager = set(self.checked_without_wager)
+        self.last_action_price = dict(self.last_action_price)
+        self.acted_since_full_raise = set(self.acted_since_full_raise)
+        self.reopened = set(self.reopened)
 
     def decision(self, player: str, rules: FixedLimitRules) -> FixedLimitDecision:
         due = max(Decimal(0), self.live_price - self.commitments[player])
@@ -85,8 +90,10 @@ class FixedLimitRound:
             )
         )
         last_price = self.last_action_price.get(player)
-        reopened = last_price is None or (
-            rules.bet_size > 0 and self.live_price - last_price >= rules.bet_size
+        reopened = (
+            last_price is None
+            or player in self.reopened
+            or (rules.bet_size > 0 and self.live_price - last_price >= rules.bet_size)
         )
         if not actor_can_act:
             can_raise, reason = False, "actor_cannot_act"
@@ -160,8 +167,10 @@ class FixedLimitRound:
             self.last_faced_price[player] = self.live_price
             self.last_action_price[player] = self.live_price
             self.checked_without_wager.discard(player)
+            self.reopened.discard(player)
             return
         if kind in {"check", "checks"}:
+            self.reopened.discard(player)
             self.last_faced_price[player] = self.live_price
             self.last_action_price[player] = self.live_price
             if self.live_price == self.commitments[player]:
@@ -170,6 +179,7 @@ class FixedLimitRound:
         if kind in {"post", "posts"}:
             self._apply_post(player, amount, live_post, all_in, live_amount)
             return
+        self.reopened.discard(player)
         self._apply_voluntary_action(player, kind, amount, total_to, all_in, rules)
 
     def _apply_post(
@@ -205,7 +215,7 @@ class FixedLimitRound:
             increment = max(Decimal(0), target - self.live_price)
             self.commitments[player] = target
             self.live_price = max(self.live_price, target)
-            self._account_bet_increment(kind, previous_price, target, increment, all_in, rules)
+            self._account_bet_increment(player, kind, previous_price, target, increment, all_in, rules)
         elif kind in {"call", "calls"}:
             self.commitments[player] = min(self.live_price, self.commitments[player] + paid)
         self.acted_since_full_raise.add(player)
@@ -213,6 +223,7 @@ class FixedLimitRound:
 
     def _account_bet_increment(
         self,
+        player: str,
         kind: str,
         previous_price: Decimal,
         target: Decimal,
@@ -222,17 +233,28 @@ class FixedLimitRound:
     ) -> None:
         if rules.bet_size <= 0:
             return
-        completion = kind in {"complete", "completes"} and previous_price < rules.bet_size <= target
+        # PokerStars writes a Stud completion as a raise-to the full bet, so a
+        # raise that first reaches it over a bring-in is a completion as well.
+        completion = previous_price < rules.bet_size <= target and (
+            kind in {"complete", "completes"}
+            or (kind in {"raise", "raises"} and self.bring_in_posted and self.full_bets_used == 0)
+        )
         qualifying_partial_all_in = (
             all_in
             and increment > 0
             and rules.all_in_full_bet_fraction is not None
             and increment >= rules.bet_size * rules.all_in_full_bet_fraction
         )
-        if all_in and 0 < increment < rules.bet_size and rules.all_in_full_bet_fraction is None:
+        if (
+            all_in
+            and not completion
+            and 0 < increment < rules.bet_size
+            and rules.all_in_full_bet_fraction is None
+        ):
             self.cap_accounting_unknown = True
         if completion or qualifying_partial_all_in:
             self._record_full_bet()
+            self.reopened = set(self.stacks) - {player}
         elif increment >= rules.bet_size:
             self.full_bets_used += max(1, int(increment / rules.bet_size))
             self._reset_short_raise_state()
@@ -269,11 +291,10 @@ def decision_from_prior_actions(
         dict(commitments),
         Decimal(live_price),
         full_bets_used,
-        folded,
-        all_in,
-        None,
-        checked_without_wager,
-        dict(last_action_price or {}),
+        folded=folded or set(),
+        all_in=all_in or set(),
+        checked_without_wager=checked_without_wager or set(),
+        last_action_price=dict(last_action_price or {}),
     )
     return state.decision(actor, rules)
 
@@ -304,6 +325,10 @@ def fixed_limit_timeline(
             state, source_index, street_index, bet_sizes_by_street, folded, all_in
         )
         bet_size = bet_sizes_by_street.get(street_index)
+        if bet_size is None and source_index == 0:
+            # Blinds are live money of the first betting round: without a size
+            # of their own they are read against that round's.
+            bet_size = bet_sizes_by_street.get(0)
         rules = FixedLimitRules(Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets)
         for action in actions_by_street.get(street_name, ()):
             action_no += 1
@@ -376,6 +401,9 @@ def _apply_forced_post(
         else:
             live_amount = Decimal(0)
             state.cap_accounting_unknown = True
+    if kind in {"bring-in", "bring in", "bringin"}:
+        state.bring_in_posted = True
+    previous_price = state.live_price
     state.apply(
         player,
         "post",
@@ -385,7 +413,8 @@ def _apply_forced_post(
         live_amount=live_amount,
         rules=rules,
     )
-    if kind in {"big blind", "both"} and rules.bet_size > 0 and live_amount >= rules.bet_size:
+    # The opening level is one full bet however many players post it.
+    if kind in {"big blind", "both"} and 0 < rules.bet_size and previous_price < rules.bet_size <= state.live_price:
         state.full_bets_used += 1
 
 

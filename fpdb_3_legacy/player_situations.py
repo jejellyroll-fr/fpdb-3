@@ -460,7 +460,10 @@ def _exposed_upcards_at_prefix(
         return None, None
     action_streets = _action_streets(hand)
     first_street = "SECOND" if variant == "5_studhi" else "THIRD"
-    visible = [name for index, name in enumerate(action_streets) if name not in {"BLINDSANTES", "PREFLOP"} and index <= street + 1]
+    # Seventh street is dealt face down, whatever slot a parser stored it in; a
+    # shared seventh card is a community card (``hand.board``), not an upcard.
+    never_upcards = {"BLINDSANTES", "PREFLOP", "SEVENTH"}
+    visible = [name for index, name in enumerate(action_streets) if name not in never_upcards and index <= street + 1]
     result: list[tuple[str, str, tuple[str, ...]]] = []
     complete = True
     for visible_index, street_name in enumerate(action_streets):

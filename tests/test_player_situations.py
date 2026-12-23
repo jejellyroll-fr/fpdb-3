@@ -425,6 +425,58 @@ def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None
     assert context.exposed_upcards_complete is True
 
 
+@pytest.mark.parametrize("category", ["studhi", "studhilo", "razz"])
+@pytest.mark.parametrize("seventh", [(["2h"], []), ([], ["2h"]), ([], [])])
+def test_seventh_street_downcard_is_never_an_upcard(category: str, seventh: tuple[list[str], list[str]]) -> None:
+    streets = ["THIRD", "FOURTH", "FIFTH", "SIXTH"]
+    hand = SimpleNamespace(
+        handid=80,
+        sitename="test",
+        gametype={"category": category, "limitType": "fl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", *streets, "SEVENTH"],
+        holecards={
+            **{
+                street: {"Hero": ([hero], []), "Villain": ([villain], [])}
+                for street, hero, villain in zip(streets, ("As", "9h", "6d", "3c"), ("Kh", "Jc", "8d", "4s"), strict=True)
+            },
+            "SEVENTH": {"Hero": seventh, "Villain": seventh},
+        },
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [{"actionNo": 1, "street": 4, "player": "Hero", "actionType": "checks"}]
+
+    context = decision_contexts(hand, players, rows)[-1]
+
+    assert context.exposed_upcards is not None
+    assert [street for _name, street, _cards in context.exposed_upcards] == [s for s in streets for _ in players]
+    assert context.exposed_upcards_complete is True
+
+
+def test_five_card_stud_keeps_its_last_street_upcard() -> None:
+    streets = ["SECOND", "THIRD", "FOURTH", "FIFTH"]
+    hand = SimpleNamespace(
+        handid=81,
+        sitename="test",
+        gametype={"category": "5_studhi", "limitType": "fl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", *streets],
+        holecards={street: {"Hero": (["As"], []), "Villain": (["Kh"], [])} for street in streets},
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [{"actionNo": 1, "street": 3, "player": "Hero", "actionType": "checks"}]
+
+    context = decision_contexts(hand, players, rows)[-1]
+
+    assert context.exposed_upcards is not None
+    assert ("Hero", "FIFTH", ("As",)) in context.exposed_upcards
+    assert context.exposed_upcards_complete is True
+
+
 def test_stud_folded_player_is_not_expected_to_receive_later_upcards() -> None:
     hand = SimpleNamespace(
         handid=79,
