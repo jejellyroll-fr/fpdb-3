@@ -1049,9 +1049,11 @@ def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(bro
 
     assert browser.draw_result_tabs.isTabVisible(1)
     assert browser.draw_result_tabs.tabText(1) == "Player × opponent matrix"
-    assert "2 decisions" in browser.draw_matrix_summary.text()
-    assert "position SB" in browser.draw_matrix_summary.text()
-    assert "mixed: 1" in browser.draw_matrix_summary.text()
+    summary_headers = [browser.draw_matrix_summary.horizontalHeaderItem(i).text() for i in range(browser.draw_matrix_summary.columnCount())]
+    summary = [browser.draw_matrix_summary.item(0, i).text() for i in range(browser.draw_matrix_summary.columnCount())]
+    assert summary[summary_headers.index("Decisions")] == "2"
+    assert summary[summary_headers.index("Position")] == "SB"
+    assert "mixed: 1" in summary[summary_headers.index("Multiway outcomes")]
     headers = [
         browser.draw_matrix_table.horizontalHeaderItem(i).text()
         for i in range(browser.draw_matrix_table.columnCount())
@@ -1078,16 +1080,19 @@ def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(bro
         config = golden.build_config(visual_db_dir)
         fixture = visual_db_dir / "wave6-anonymized-triple-draw.txt"
         anonymized_hand = fixture_source.read_text(encoding="utf-8")
-        for source_name, alias in (
-            ("rumble1111", "P1"),
-            ("Eisenherz73", "P2"),
-            ("cypis28", "P3"),
-            ("bakter9", "P4"),
-            ("TheLabman", "P5"),
-            ("Theodora VI", "Synthetic W6"),
-            ("35839001292", "999000000001"),
-        ):
-            anonymized_hand = anonymized_hand.replace(source_name, alias)
+        source_players = sorted(
+            set(re.findall(r"(?m)^Seat \d+: (.*?) \(", anonymized_hand)),
+            key=len,
+            reverse=True,
+        )
+        player_aliases = {name: f"P{index}" for index, name in enumerate(source_players, 1)}
+        for source_name, alias in player_aliases.items():
+            anonymized_hand = re.sub(
+                rf"(?<![\w]){re.escape(source_name)}(?![\w])", alias, anonymized_hand,
+            )
+        anonymized_hand = re.sub(r"(?m)^Table '[^']+'", "Table 'Synthetic W6'", anonymized_hand)
+        anonymized_hand = anonymized_hand.replace("35839001292", "999000000001")
+        assert all(name not in anonymized_hand for name in player_aliases)
         hand_sequence = iter(range(990000000001, 990000000100))
         anonymized_hand = re.sub(
             r"(PokerStars Game #)\d+",
@@ -1113,10 +1118,30 @@ def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(bro
         browser.show()
         get_qapp().processEvents()
         assert browser.grab().save(str(output / "rates-1280x720.png"))
+        from fpdb_3_legacy.GuiResearchBrowser import _DrawDecisionLedgerDialog
+
+        detail_rate = next(rate for rate in native_report.rates if rate.denominator > 0)
+        detail_rows = [
+            row for row in native_report.decision_ledger
+            if row.get("variant") == detail_rate.variant
+            and row.get("rule_version") == detail_rate.rule_version
+            and row.get("draw_number") == detail_rate.draw_number
+            and row.get("metric") == detail_rate.metric
+        ]
+        ledger_dialog = _DrawDecisionLedgerDialog(browser, detail_rate, detail_rows[:8])
+        ledger_dialog.show()
+        get_qapp().processEvents()
+        assert ledger_dialog.table.rowCount() > 0
+        assert ledger_dialog.grab().save(str(output / "ledger-1280x720.png"))
+        ledger_dialog.close()
         browser.draw_result_tabs.setCurrentIndex(1)
         get_qapp().processEvents()
         assert browser.draw_matrix_table.rowCount() > 0
         assert browser.grab().save(str(output / "matrix-1280x720.png"))
+        browser.draw_matrix_detail_tabs.setCurrentIndex(1)
+        get_qapp().processEvents()
+        assert browser.draw_matrix_summary.rowCount() > 0
+        assert browser.grab().save(str(output / "multiway-1280x720.png"))
 
         empty_report = DrawAdvantageResearchReport(
             filters={}, min_sample=1, rates=(), coverage={"candidate_hands": 0}, draw_matrix=(),

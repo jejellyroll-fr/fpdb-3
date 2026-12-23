@@ -1103,9 +1103,10 @@ class GuiResearchBrowser(QWidget):
         matrix_page = QWidget()
         matrix_layout = QVBoxLayout(matrix_page)
         matrix_layout.setContentsMargins(0, 0, 0, 0)
-        self.draw_matrix_summary = QLabel("")
-        self.draw_matrix_summary.setWordWrap(True)
-        matrix_layout.addWidget(self.draw_matrix_summary)
+        self.draw_matrix_detail_tabs = QTabWidget()
+        pair_page = QWidget()
+        pair_layout = QVBoxLayout(pair_page)
+        pair_layout.setContentsMargins(0, 0, 0, 0)
         self.draw_matrix_table = QTableWidget()
         self.draw_matrix_table.setSortingEnabled(False)
         self.draw_matrix_table.setAlternatingRowColors(True)
@@ -1114,7 +1115,26 @@ class GuiResearchBrowser(QWidget):
         self.draw_matrix_table.itemDoubleClicked.connect(self._open_draw_matrix_hand)
         self.draw_matrix_table.verticalHeader().hide()
         install_table_export(self.draw_matrix_table)
-        matrix_layout.addWidget(self.draw_matrix_table)
+        pair_layout.addWidget(self.draw_matrix_table)
+        self.draw_matrix_detail_tabs.addTab(pair_page, _("Pairwise cells"))
+        summary_page = QWidget()
+        summary_layout = QVBoxLayout(summary_page)
+        summary_layout.setContentsMargins(0, 0, 0, 0)
+        self.draw_matrix_summary = QTableWidget()
+        self.draw_matrix_summary.setColumnCount(6)
+        self.draw_matrix_summary.setHorizontalHeaderLabels(
+            [_("Variant"), _("Rule version"), _("Round"), _("Position"), _("Decisions"), _("Multiway outcomes")]
+        )
+        self.draw_matrix_summary.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.draw_matrix_summary.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.draw_matrix_summary.setAlternatingRowColors(True)
+        self.draw_matrix_summary.setWordWrap(False)
+        self.draw_matrix_summary.horizontalHeader().setStretchLastSection(True)
+        self.draw_matrix_summary.verticalHeader().hide()
+        install_table_export(self.draw_matrix_summary)
+        summary_layout.addWidget(self.draw_matrix_summary)
+        self.draw_matrix_detail_tabs.addTab(summary_page, _("Decision summary"))
+        matrix_layout.addWidget(self.draw_matrix_detail_tabs)
         tabs.addTab(matrix_page, _("Player × opponent matrix"))
         tabs.setTabVisible(1, False)
         tabs.currentChanged.connect(self._on_draw_result_tab_changed)
@@ -1749,32 +1769,51 @@ texture*. The label already existed; nothing called it. Technical names
             )
             for column_index, value in enumerate(values):
                 item = QTableWidgetItem(value)
+                item.setToolTip(value)
                 self.draw_matrix_table.setItem(row_index, column_index, item)
-        self.draw_matrix_table.resizeColumnsToContents()
+        for column, width in enumerate((90, 200, 50, 65, 200, 100, 80, 110, 80, 100, 120)):
+            self.draw_matrix_table.setColumnWidth(column, width)
 
-        summary_lines = []
-        for matrix_row in matrix_rows:
+        self.draw_matrix_summary.setRowCount(len(matrix_rows))
+        for row_index, matrix_row in enumerate(matrix_rows):
             categories = matrix_row.get("multiway_counts", {})
+            category_labels = {
+                "equal_to_all": _("equal"),
+                "mixed_better_and_worse": _("mixed"),
+                "partial_tie_and_fewer_than_rest": _("tie + fewer"),
+                "partial_tie_and_more_than_rest": _("tie + more"),
+                "strictly_fewer_than_all": _("fewer"),
+                "strictly_more_than_all": _("more"),
+            }
             counts = ", ".join(
-                f"{name.replace('_', ' ')}: {count}" for name, count in sorted(categories.items())
+                f"{category_labels.get(name, name)}: {count}"
+                for name, count in sorted(categories.items())
             ) or _("no opponents")
-            summary_lines.append(
-                "{variant} · {rules} · round {round} · position {position}: {decisions} decisions; {counts}".format(
-                    variant=matrix_row.get("variant", ""),
-                    rules=matrix_row.get("rule_version", "unknown"),
-                    round=matrix_row.get("draw_number", "—"),
-                    position=(
-                        rlabels.value_label("position", matrix_row["position"])
-                        if matrix_row.get("position") is not None
-                        else _("unknown")
-                    ),
-                    decisions=matrix_row.get("decision_count", 0),
-                    counts=counts,
-                )
+            rule_version = matrix_row.get("rule_version", "unknown")
+            short_rule_version = (
+                f"PokerStars {matrix_row.get('variant', '')} FL ring {rule_version.rsplit('-', 1)[-1]}"
+                if rule_version.startswith("pokerstars-com-")
+                else rule_version
             )
-        self.draw_matrix_summary.setText(
-            "\n".join(summary_lines) if summary_lines else _("No Draw Advantage matrix decisions were found.")
-        )
+            values = (
+                matrix_row.get("variant", ""),
+                short_rule_version,
+                str(matrix_row.get("draw_number", "—")),
+                (
+                    rlabels.value_label("position", matrix_row["position"])
+                    if matrix_row.get("position") is not None
+                    else _("unknown")
+                ),
+                str(matrix_row.get("decision_count", 0)),
+                counts,
+            )
+            for column_index, value in enumerate(values):
+                item = QTableWidgetItem(str(value))
+                if column_index == 1:
+                    item.setToolTip(rule_version)
+                elif column_index == 5:
+                    item.setToolTip(", ".join(f"{name}: {count}" for name, count in sorted(categories.items())))
+                self.draw_matrix_summary.setItem(row_index, column_index, item)
 
     def _on_draw_result_tab_changed(self, index: int) -> None:
         if index == 1:

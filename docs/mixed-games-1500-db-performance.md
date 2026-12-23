@@ -13,9 +13,9 @@ The reproducible microbenchmark imports the anonymized `tests/fixtures/hands/pok
 | Phase | Revision | Calls | Candidate hands | Contexts | Rate rows | Median | p95 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Before Research integration | `cdaa7cc5c8ed7c6f575a7c276eefa4b3630a8876` | 200 | 1 | 3 | 5 | 0.668 ms | 0.867 ms |
-| After Research integration | `f1fa4ad9670c3bac839dcd701ac36e6e23b1d1ad` | 200 | 1 | 3 | 7 | 0.693 ms | 0.829 ms |
+| Final Wave 6 candidate | `914836498746d318d9799805aa8825c3053ae169` | 200 | 1 | 3 | 7 | 0.752 ms | 1.010 ms |
 
-The median increased by 0.025 ms (3.7%); p95 decreased by 0.038 ms (4.4%). This tiny one-hand fixture is a functional-path microbenchmark, not a production workload estimate. Its observed differences are within the noise expected from a short local run and do not establish a general speedup or slowdown.
+Against the pre-integration revision above, median increased by 0.084 ms (12.6%) and p95 by 0.143 ms (16.5%). Against the intermediate Research integration observation (`0.693 ms` median / `0.829 ms` p95), this final run is higher by 8.5% / 21.8%. This tiny one-hand fixture is a functional-path microbenchmark, not a production workload estimate; the variation is too small to support a production-scale conclusion.
 
 Reproduce the benchmark from either candidate worktree with:
 
@@ -72,9 +72,9 @@ PY
 
 ## Validation
 
-- Wave 6 oracle, analytics, Draw Advantage, matrix, response metrics, Research persistence, Fixed Limit, and decision-context suite: **323 passed**, 597 warnings, 5.65 s.
-- Common-family non-regression slice for VPIP/PFR/preflop, 3Bet/4Bet, fold/check-raise, steals, and eligibility: **175 passed**, 80 warnings, 2.52 s.
-- Research Browser Qt suite: **53 passed**, 608 warnings, 9.35 s.
+- Wave 6 oracle, analytics, Draw Advantage, matrix, response metrics, Research persistence, Fixed Limit, and decision-context suite: **326 passed**, 627 warnings, 7.47 s.
+- Common-family non-regression slice for VPIP/PFR/preflop, 3Bet/4Bet, fold/check-raise, steals, and eligibility: **175 passed**, 80 warnings, 3.33 s.
+- Research Browser Qt suite: **54 passed**, 639 warnings, 7.72 s.
 - The Research persistence test exercises first import, incremental import of another variant, repeated report reconstruction, duplicate reimport, and `HudCache` rebuild equivalence. The fixture uses an in-memory SQLite database, so process restart persistence was not exercised; the service reconstructs metrics from persisted hand/action history on each invocation and has no aggregate cache to restore.
 
 The test slices overlap and must not be added into one aggregate pass count.
