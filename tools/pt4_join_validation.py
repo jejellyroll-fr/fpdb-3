@@ -163,7 +163,7 @@ def build_join_probe_sql(contract: JoinContract) -> str:
     select_sql = ", ".join(f's."{column}"' for column in select_columns)
     order_sql = ", ".join(f's."{column}"' for column in identity)
     identity_sql = ", ".join(f'k."{column}"' for column in identity)
-    sample_identity_sql = ", ".join(f'sample."{column}"' for column in identity)
+    sample_identity_sql = ", ".join(f's."{column}"' for column in identity)
     per_source_identity_sql = ", ".join(f'p."{column}"' for column in identity)
     null_predicate = " OR ".join(f's."{column}" IS NULL' for column in source_keys)
     nonnull_predicate = " AND ".join(f's."{column}" IS NOT NULL' for column in source_keys)
@@ -193,11 +193,11 @@ def build_join_probe_sql(contract: JoinContract) -> str:
 )
 SELECT
     (SELECT COUNT(*) FROM sample)::bigint AS sample_source_rows,
-    (SELECT COUNT(DISTINCT ROW({sample_identity_sql})) FROM sample)::bigint AS source_identity_count,
-    ((SELECT COUNT(*) FROM sample) - (SELECT COUNT(DISTINCT ROW({sample_identity_sql})) FROM sample))::bigint
+    (SELECT COUNT(DISTINCT ROW({sample_identity_sql})) FROM sample AS s)::bigint AS source_identity_count,
+    ((SELECT COUNT(*) FROM sample) - (SELECT COUNT(DISTINCT ROW({sample_identity_sql})) FROM sample AS s))::bigint
         AS duplicate_source_identity_rows,
     (SELECT COUNT(*) FROM source_keys)::bigint AS nonnull_source_key_rows,
-    (SELECT COUNT(*) FROM sample WHERE {null_predicate})::bigint AS null_source_key_rows,
+    (SELECT COUNT(*) FROM sample AS s WHERE {null_predicate})::bigint AS null_source_key_rows,
     (SELECT COUNT(*) FROM per_source_row WHERE match_count > 0)::bigint AS matched_nonnull_source_rows,
     (SELECT COUNT(*) FROM per_source_row WHERE match_count = 0)::bigint AS unmatched_nonnull_source_rows,
     (SELECT COUNT(*) FROM destination_counts WHERE key_count > 1)::bigint AS duplicate_destination_key_count,

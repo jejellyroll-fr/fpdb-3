@@ -65,6 +65,8 @@ def test_query_uses_allowlisted_qualified_names_and_returns_aggregates_only() ->
     assert "SELECT DISTINCT" in query
     assert '"__source_row_ordinal"' in query
     assert 'GROUP BY k."id_player", k."id_hand", k."__source_row_ordinal"' in query
+    assert 'COUNT(DISTINCT ROW(s."id_player", s."id_hand")) FROM sample AS s' in query
+    assert 'COUNT(*) FROM sample AS s WHERE s."id_action_p" IS NULL' in query
 
 
 @pytest.mark.parametrize(
