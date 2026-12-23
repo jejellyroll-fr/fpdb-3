@@ -6,6 +6,7 @@ import contextlib
 import functools
 import io
 import json
+import os
 import tracemalloc
 from dataclasses import replace
 from pathlib import Path
@@ -128,6 +129,49 @@ def test_an_output_link_is_written_through(tmp_path, corpus):
 
     assert link.is_symlink()
     assert len(json.loads(target.read_text(encoding="utf-8"))["cases"]) == 1
+
+
+def test_a_planted_link_is_not_written_through(tmp_path, monkeypatch):
+    """In a shared directory, another user may guess the name of the partial file."""
+    victim = tmp_path / "victim.txt"
+    victim.write_text("untouched", encoding="utf-8")
+    monkeypatch.setattr(report_file.secrets, "token_hex", lambda _size: "guessed")
+    planted = tmp_path / ".report.json.guessed.partial"
+    try:
+        planted.symlink_to(victim)
+    except OSError:
+        pytest.skip("symbolic links are not available")
+
+    with pytest.raises(FileExistsError):
+        report_file.write_report(tmp_path / "report.json", {"cases": []}, dict)
+
+    assert victim.read_text(encoding="utf-8") == "untouched"
+    assert planted.is_symlink()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permissions")
+def test_a_replaced_report_keeps_its_permissions(tmp_path):
+    output = tmp_path / "report.json"
+    output.write_text("{}", encoding="utf-8")
+    output.chmod(0o600)
+
+    report_file.write_report(output, {"cases": []}, dict)
+
+    assert output.stat().st_mode & 0o777 == 0o600
+    assert json.loads(output.read_text(encoding="utf-8"))["cases"] == []
+
+
+@pytest.mark.skipif(not Path("/dev/fd").is_dir(), reason="no /dev/fd")
+def test_a_report_can_go_to_a_pipe(tmp_path, monkeypatch):
+    # Linux resolves /dev/fd/N to a name such as /proc/1/fd/pipe:[2], which does not exist.
+    monkeypatch.setattr(Path, "resolve", lambda _path, **_options: tmp_path / "proc" / "pipe:[2]")
+    reader, writer = os.pipe()
+    with open(reader, encoding="utf-8") as received:
+        try:
+            report_file.write_report(Path(f"/dev/fd/{writer}"), {"cases": [_record("a")]}, dict)
+        finally:
+            os.close(writer)
+        assert json.load(received)["cases"] == [_record("a")]
 
 
 def test_a_private_import_is_redacted(tmp_path):

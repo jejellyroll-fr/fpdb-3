@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import contextlib
 import json
-import os
+import secrets
 import shutil
+import stat
 import tempfile
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from pathlib import Path
@@ -60,19 +61,28 @@ def write_report(path: Path, report: Mapping[str, Any], metrics: Callable[[], Ma
         head = _head_text({**report, "metrics": metrics()})
         body.seek(0)
         path.parent.mkdir(parents=True, exist_ok=True)
-        target = path.resolve()  # through a symbolic link, never in its place
-        if target.exists() and not target.is_file():  # /dev/stdout, a pipe: nothing to replace
-            with target.open("w", encoding="utf-8") as handle:
+        try:
+            mode = path.stat().st_mode
+        except FileNotFoundError:
+            mode = None
+        if mode is not None and not stat.S_ISREG(mode):
+            # /dev/stdout, a pipe: nothing to replace. Opened by its own name, as Linux
+            # resolves a pipe's to one that does not exist.
+            with path.open("w", encoding="utf-8") as handle:
                 handle.write(head)
                 shutil.copyfileobj(body, handle)
             return
-        partial = target.with_name(f".{target.name}.{os.getpid()}.partial")
+        target = path.resolve()  # through a symbolic link, never in its place
+        partial = target.with_name(f".{target.name}.{secrets.token_hex(8)}.partial")
+        # "x" refuses a name that is taken, a link planted in a shared directory included.
+        # Opened before the try: a file that is not ours is not cleaned up either.
+        output = partial.open("x", encoding="utf-8")
         try:
-            with partial.open("w", encoding="utf-8") as handle:
-                handle.write(head)
-                shutil.copyfileobj(body, handle)
-            if target.exists():
-                shutil.copymode(target, partial)
+            with output:
+                if mode is not None:
+                    partial.chmod(stat.S_IMODE(mode))
+                output.write(head)
+                shutil.copyfileobj(body, output)
             partial.replace(target)
         except BaseException:
             with contextlib.suppress(OSError):

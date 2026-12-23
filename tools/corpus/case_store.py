@@ -74,7 +74,10 @@ class CaseStore:
     """A run's cases in a throwaway SQLite file; iterating gives their records in report order."""
 
     def __init__(self) -> None:
-        self._folder = tempfile.TemporaryDirectory(prefix="fpdb-corpus-cases-")
+        # Removed by close(), which leaving the store's own "with" calls.
+        self._folder = tempfile.TemporaryDirectory(  # pylint: disable=consider-using-with
+            prefix="fpdb-corpus-cases-"
+        )
         self._db = sqlite3.connect(Path(self._folder.name) / "cases.sqlite", isolation_level=None)
         # Nothing here outlives the process: no journal, no sync, one open transaction whose
         # pages spill to the file once the 2 MiB cache is full.
