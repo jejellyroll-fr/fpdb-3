@@ -23,6 +23,8 @@ from tools.corpus import fetch
 #: while a run is in flight, so an interrupted run leaves a resumable partial.
 CHECKPOINT_FORMAT = "fpdb-corpus-checkpoint"
 _CASES = '  "cases": ['
+#: Characters copied at a time: the default is 16 times this on Windows, held several times over.
+_COPY_SIZE = 64 * 1024
 
 
 # -- writing ----------------------------------------------------------------------------
@@ -70,7 +72,7 @@ def write_report(path: Path, report: Mapping[str, Any], metrics: Callable[[], Ma
             # resolves a pipe's to one that does not exist.
             with path.open("w", encoding="utf-8") as handle:
                 handle.write(head)
-                shutil.copyfileobj(body, handle)
+                shutil.copyfileobj(body, handle, _COPY_SIZE)
             return
         target = path.resolve()  # through a symbolic link, never in its place
         partial = target.with_name(f".{target.name}.{secrets.token_hex(8)}.partial")
@@ -82,7 +84,7 @@ def write_report(path: Path, report: Mapping[str, Any], metrics: Callable[[], Ma
                 if mode is not None:
                     partial.chmod(stat.S_IMODE(mode))
                 output.write(head)
-                shutil.copyfileobj(body, output)
+                shutil.copyfileobj(body, output, _COPY_SIZE)
             partial.replace(target)
         except BaseException:
             with contextlib.suppress(OSError):
