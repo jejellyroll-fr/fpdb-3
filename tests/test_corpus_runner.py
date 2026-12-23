@@ -610,6 +610,252 @@ def test_main_resumes_in_place_from_the_checkpoint_header(tmp_path, capsys, monk
     assert report["limit"] == 5
 
 
+def _interrupted(tmp_path, monkeypatch, selections, entries, **options) -> Path:
+    """The checkpoint of a run stopped after its second file."""
+    checkpoint = tmp_path / "partial.json"
+    with monkeypatch.context() as patch:
+        _crash_after(patch, 2)
+        with pytest.raises(RuntimeError, match="simulated crash"):
+            runner.run(selections, registry=entries, repository=tmp_path, checkpoint=checkpoint, **options)
+    return checkpoint
+
+
+@pytest.mark.parametrize(
+    ("changed", "difference"),
+    [
+        ({"seed": 8}, "sampling.seed: 7 -> 8"),
+        ({"seed": None}, "sampling.method: seeded -> first-n"),
+        ({"limit": 4}, "limit: 3 -> 4"),
+        ({"stratified": True}, "sampling.method: seeded -> stratified"),
+        ({"replay": True}, "stages: ['round-trip'] -> ['replay', 'round-trip']"),
+        ({"round_trip": False}, "stages: ['round-trip'] -> []"),
+    ],
+)
+def test_resume_refuses_other_options(tmp_path, registry, monkeypatch, changed, difference):
+    """Cases of two different runs never share one report (#1535)."""
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    options = {"limit": 3, "seed": 7, "round_trip": True}
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries, **options)
+    before = checkpoint.read_bytes()
+    planned = []
+    monkeypatch.setattr(runner, "_plan", lambda *args, **kwargs: planned.append(args))
+
+    with pytest.raises(fetch.CorpusError) as refused:
+        runner.run(
+            selections,
+            registry=entries,
+            repository=tmp_path,
+            checkpoint=checkpoint,
+            resume=runner.load_checkpoint(checkpoint),
+            **{**options, **changed},
+        )
+
+    assert difference in str(refused.value)
+    assert not planned  # refused before the corpus files are even listed
+    assert checkpoint.read_bytes() == before  # an in-place resume loses nothing
+
+
+@pytest.mark.parametrize("stratified", [False, True])
+def test_a_refused_resume_does_not_read_a_downloaded_corpus(tmp_path, registry, monkeypatch, stratified):
+    """Verifying the cached archive reads all of it: only a compatible resume pays for that."""
+    folder = tmp_path / "dataset"
+    for name in ("x/a.phh", "x/b.phh", "y/c.phh", "y/d.phh"):
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(GOOD_HAND, encoding="utf-8")
+    verified = []
+    monkeypatch.setattr(fetch, "verify", lambda corpus, _cache: verified.append(corpus.id) or folder)
+    selections = [runner.Selection.parse("phh-dataset-v4")]
+    options = {"limit": 4, "seed": 7, "stratified": stratified}
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, registry, **options)
+    assert verified == ["phh-dataset-v4"]
+
+    def resumed(**changed):
+        source = runner.load_checkpoint(checkpoint)
+        return runner.run(selections, registry=registry, repository=tmp_path, resume=source, **{**options, **changed})
+
+    with pytest.raises(fetch.CorpusError, match="sampling.seed: 7 -> 8"):
+        resumed(seed=8)
+    assert verified == ["phh-dataset-v4"]
+    assert resumed()["totals"]["cases"] == 4
+    assert verified == ["phh-dataset-v4"] * 2
+
+
+def test_resume_refuses_another_selection(tmp_path, registry, monkeypatch):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries)
+    other = [runner.Selection.parse("fpdb-phh-fixtures:phh/e.phh")]
+
+    with pytest.raises(fetch.CorpusError, match="selection: "):
+        runner.run(other, registry=entries, repository=tmp_path, resume=runner.load_checkpoint(checkpoint))
+
+
+def test_resume_refuses_another_revision_or_corpus_and_names_each(tmp_path, registry, monkeypatch):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    monkeypatch.setattr(runner, "_git_commit", lambda _repository: "old-commit")
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries)
+    monkeypatch.setattr(runner, "_git_commit", lambda _repository: "new-commit")
+    corpus = entries["fpdb-phh-fixtures"]
+    entries["fpdb-phh-fixtures"] = replace(corpus, version="v-next", sha256="f" * 64)
+
+    with pytest.raises(fetch.CorpusError) as refused:
+        runner.run(selections, registry=entries, repository=tmp_path, resume=runner.load_checkpoint(checkpoint))
+
+    message = str(refused.value)
+    assert "environment.fpdb_commit: old-commit -> new-commit" in message
+    assert f"corpora.fpdb-phh-fixtures.version: {corpus.version} -> v-next" in message
+    assert "corpora.fpdb-phh-fixtures.sha256: " in message
+    assert "sampling" not in message
+
+
+@pytest.mark.parametrize("whole", [False, True])
+def test_resume_refuses_a_file_that_records_no_stages(tmp_path, registry, monkeypatch, whole):
+    """Nothing tells which stages an older runner's cases went through."""
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    if whole:
+        path = tmp_path / "report.json"
+        report = runner.run(selections, registry=entries, repository=tmp_path)
+        path.write_text(
+            runner.dumps({**{k: v for k, v in report.items() if k != "stages"}, "schema": 6}), encoding="utf-8"
+        )
+    else:
+        path = _interrupted(tmp_path, monkeypatch, selections, entries)
+        first, *rest = path.read_text(encoding="utf-8").splitlines()
+        header = json.loads(first)
+        del header["header"]["stages"]
+        path.write_text("\n".join([json.dumps(header), *rest]) + "\n", encoding="utf-8")
+
+    with pytest.raises(fetch.CorpusError, match="stages: not recorded -> "):
+        runner.run(selections, registry=entries, repository=tmp_path, resume=runner.load_checkpoint(path))
+
+
+def test_resume_refuses_a_completed_report_of_another_run(tmp_path, registry):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    path = tmp_path / "report.json"
+    report = runner.run(selections, registry=entries, repository=tmp_path, limit=3, seed=7)
+    path.write_text(runner.dumps(report), encoding="utf-8")
+
+    with pytest.raises(fetch.CorpusError, match="sampling.seed: 7 -> 8"):
+        runner.run(
+            selections,
+            registry=entries,
+            repository=tmp_path,
+            limit=3,
+            seed=8,
+            resume=runner.load_checkpoint(path),
+        )
+
+
+def _commit_all(repository: Path, *paths: str) -> None:
+    git = shutil.which("git")
+    assert git is not None
+    identity = ("-c", "user.name=alice", "-c", "user.email=alice@example.com", "-c", "commit.gpgsign=false")
+    for arguments in (("init", "-q"), ("add", *paths), (*identity, "commit", "-q", "-m", "corpus")):
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        subprocess.run(  # nosec B603 - fixed argv, no shell
+            [git, "-C", str(repository), *arguments], check=True, capture_output=True
+        )
+
+
+def test_resume_refuses_a_changed_working_copy(tmp_path, registry, monkeypatch):
+    """A checked-in corpus has no checksum: its local edits must count (#1535)."""
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    (tmp_path / "tools/corpus/baselines").mkdir(parents=True)
+    baseline = tmp_path / "tools/corpus/baselines/tiny.json"
+    baseline.write_text("{}", encoding="utf-8")
+    _commit_all(tmp_path, "phh", "tools")
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries)
+    assert runner.load_checkpoint(checkpoint).header["environment"]["worktree"] is None
+
+    # A baseline can be the --output itself, so writing one changes nothing.
+    baseline.write_text("[]", encoding="utf-8")
+    resumed = runner.run(selections, registry=entries, repository=tmp_path, resume=runner.load_checkpoint(checkpoint))
+    assert resumed["totals"]["cases"] == 5
+
+    (tmp_path / "phh" / "a.phh").write_text(GOOD_HAND + "# edited\n", encoding="utf-8")
+    with pytest.raises(fetch.CorpusError, match="environment.worktree: None -> [0-9a-f]{16}"):
+        runner.run(selections, registry=entries, repository=tmp_path, resume=runner.load_checkpoint(checkpoint))
+
+
+def test_a_tracked_output_does_not_block_its_own_resume(tmp_path, registry, monkeypatch):
+    """Writing the checkpoint changes a tracked file; the run's inputs are the same."""
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    for name in ("partial.json", "other.json"):
+        (tmp_path / name).write_text("{}", encoding="utf-8")
+    _commit_all(tmp_path, "phh", "partial.json", "other.json")
+    checkpoint = _interrupted(tmp_path, monkeypatch, selections, entries)
+    assert runner.load_checkpoint(checkpoint).header["environment"]["worktree"] is None
+
+    def resumed(output):
+        source = runner.load_checkpoint(checkpoint)
+        return runner.run(selections, registry=entries, repository=tmp_path, checkpoint=output, resume=source)
+
+    assert resumed(tmp_path / "other.json")["totals"]["cases"] == 5
+    (tmp_path / "other.json").write_text("{}", encoding="utf-8")
+    assert resumed(checkpoint)["totals"]["cases"] == 5
+
+    (tmp_path / "other.json").write_text("[]", encoding="utf-8")  # not a file of this run any more
+    with pytest.raises(fetch.CorpusError, match="environment.worktree: "):
+        resumed(checkpoint)
+
+
+def test_a_failed_git_diff_is_not_a_clean_working_copy(tmp_path):
+    assert runner._git_worktree(tmp_path) == "unknown"  # not a git checkout
+
+
+def test_main_resumes_with_the_recorded_stages(tmp_path, capsys, monkeypatch):
+    output = tmp_path / "report.json"
+    command = ["--corpus", "fpdb-phh-fixtures", "--limit", "5", "--output", str(output)]
+    with monkeypatch.context() as patch:
+        _crash_after(patch, 2)
+        with pytest.raises(RuntimeError, match="simulated crash"):
+            runner.main([*command, "--round-trip"])
+    before = output.read_bytes()
+
+    # Spelled out, the command line must repeat the stage; the refusal is a usage error.
+    assert runner.main([*command, "--resume", str(output)]) == 2
+    assert "stages: ['round-trip'] -> []" in capsys.readouterr().err
+    assert output.read_bytes() == before
+
+    assert runner.main(["--resume", str(output), "--output", str(output)]) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["stages"] == ["round-trip"]
+    assert all("roundtrip" in record for record in report["cases"] if record["status"] == runner.READ)
+
+
+def test_main_resumes_a_filtered_run_from_its_recorded_files(tmp_path, capsys, monkeypatch):
+    """--site and --parser are recorded as the files they selected, so a resume keeps to them."""
+    output = tmp_path / "report.json"
+    filters = ["--site", "Betclic", "--parser", "Betclic"]
+    assert runner.main([*filters, "--output", str(output)]) == 0
+    whole = json.loads(output.read_text(encoding="utf-8"))
+    assert whole["totals"]["files"] > 2
+    with monkeypatch.context() as patch:
+        _crash_after(patch, 2)
+        with pytest.raises(RuntimeError, match="simulated crash"):
+            runner.main([*filters, "--output", str(output)])
+    before = output.read_bytes()
+    capsys.readouterr()
+
+    assert runner.main([*filters, "--resume", str(output), "--output", str(output)]) == 2
+    assert "--site/--parser cannot be combined with --resume" in capsys.readouterr().err
+    assert output.read_bytes() == before
+
+    assert runner.main(["--resume", str(output), "--output", str(output)]) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["resumed"]["skipped_files"] == 2
+    assert report["selection"] == whole["selection"]
+    assert report["cases"] == whole["cases"]
+
+
+def test_main_refuses_to_resume_an_import_run(tmp_path, capsys):
+    partial = tmp_path / "partial.json"
+    header = {"selection": ["fpdb-phh-fixtures"], "stages": ["import-db"]}
+    partial.write_text(json.dumps({"format": runner.CHECKPOINT_FORMAT, "header": header}) + "\n", encoding="utf-8")
+
+    assert runner.main(["--resume", str(partial)]) == 2
+    assert "was written with --import-db or --stats" in capsys.readouterr().err
+
+
 def test_reasons_lose_machine_specific_text(tmp_path):
     scrub = runner._Scrubber()
     scrub.add(tmp_path)
@@ -1016,13 +1262,13 @@ def test_the_baseline_comparison_fails_on_a_statistics_query_regression():
 
 
 def test_load_report_accepts_every_readable_schema(tmp_path):
-    for schema in (1, 2, 3, 4, 5, 6):
+    for schema in (1, 2, 3, 4, 5, 6, 7):
         path = tmp_path / f"v{schema}.json"
         path.write_text(json.dumps({"schema": schema, "cases": []}), encoding="utf-8")
         assert runner.load_report(path)["schema"] == schema
 
-    future = tmp_path / "v7.json"
-    future.write_text(json.dumps({"schema": 7, "cases": []}), encoding="utf-8")
+    future = tmp_path / "v8.json"
+    future.write_text(json.dumps({"schema": 8, "cases": []}), encoding="utf-8")
     with pytest.raises(fetch.CorpusError):
         runner.load_report(future)
 

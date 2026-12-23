@@ -38,7 +38,7 @@ from PySide6.QtGui import QFontMetrics, QHelpEvent
 from PySide6.QtWidgets import QAbstractButton, QScrollArea
 
 from fpdb_3_legacy import i18n_compile
-from fpdb_3_legacy.GuiReplayer import GuiReplayer
+from fpdb_3_legacy.GuiReplayer import REPLAYER_COMPACT_WIDTH, GuiReplayer
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -177,6 +177,26 @@ def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
     assert applied > 0, "no French label was applied -- the catalogue lookup is broken"
     _at_minimum(replayer)
 
+    assert not _squeezed(replayer)
+
+
+@pytest.mark.parametrize("french", [False, True], ids=["english", "french"])
+def test_no_control_is_squeezed_where_the_full_rows_come_back(make_replayer, french: bool) -> None:
+    """The narrowest window that shows every control: below it, most of them are in the menu.
+
+    The two tests above no longer see the controls a row can squeeze, all of them
+    hidden at the minimum since the rows are compact there.
+    """
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    if french:
+        assert _apply_french_labels(replayer, _french_labels())
+    replayer.resize(REPLAYER_COMPACT_WIDTH, 700)
+    QApplication.processEvents()
+    QApplication.processEvents()
+
+    assert replayer.showCards.isVisible() and not replayer.moreOptionsButton.isVisible()
     assert not _squeezed(replayer)
 
 

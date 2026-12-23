@@ -21,7 +21,7 @@ def _catalog() -> dict[str, list[tuple[Any, ...]]]:
     for table, columns in schema.REQUIRED_COLUMNS.items():
         for index, name in enumerate(columns, start=1):
             data_type = "integer"
-            if name in {"hand_no", "history", "site_name", "player_name"}:
+            if name in {"action", "hand_no", "history", "site_name", "player_name"}:
                 data_type = "text"
             elif name == "date_played":
                 data_type = "timestamp without time zone"
@@ -33,8 +33,8 @@ def _catalog() -> dict[str, list[tuple[Any, ...]]]:
             ("public", "cash_hand_player_statistics", "amt_ante", 4, "numeric", "numeric", "YES", None, 12, 4),
             ("public", "cash_limit", "id_limit", 1, "integer", "int4", "NO", None, None, None),
             ("public", "cash_limit", "amt_bb", 2, "numeric", "numeric", "NO", None, 12, 4),
-            ("public", "lookup_actions_p", "id_action", 1, "integer", "int4", "NO", None, None, None),
-            ("public", "lookup_actions_p", "action", 2, "text", "text", "YES", None, None, None),
+            ("public", "lookup_actions", "id_action", 1, "integer", "int4", "NO", None, None, None),
+            ("public", "lookup_actions", "action", 2, "text", "text", "YES", None, None, None),
             ("public", "tourney_blinds", "amt_bb", 1, "numeric", "numeric", "NO", None, 12, 4),
         ]
     )
@@ -220,12 +220,13 @@ def test_read_only_gate_precedes_every_catalog_query() -> None:
 
 def test_missing_table_and_required_column_are_reported() -> None:
     catalog = _catalog()
-    catalog["tables"] = [row for row in catalog["tables"] if row[1] != "cash_hand_histories"]
+    catalog["tables"] = [row for row in catalog["tables"] if row[1] not in {"cash_hand_histories", "lookup_actions"}]
     catalog["columns"] = [row for row in catalog["columns"] if not (row[1] == "player" and row[2] == "id_player")]
     result = schema.discover_schema(FakeConnection(catalog))
 
     assert result["catalog_inventory_complete"] is False
     assert "cash_hand_histories" in result["missing_tables"]
+    assert "lookup_actions" in result["missing_tables"]
     assert result["missing_required_columns"] == {"player": ["id_player"]}
 
 
@@ -553,10 +554,10 @@ def test_direct_script_invocation_works_outside_repository_cwd(tmp_path: Path) -
 
 def test_view_with_relevant_name_is_reported_not_called_missing() -> None:
     catalog = _catalog()
-    catalog["tables"] = [(row[0], row[1], "VIEW") if row[1] == "lookup_actions_p" else row for row in catalog["tables"]]
+    catalog["tables"] = [(row[0], row[1], "VIEW") if row[1] == "lookup_actions" else row for row in catalog["tables"]]
     result = schema.discover_schema(FakeConnection(catalog))
 
-    assert "lookup_actions_p" not in result["missing_tables"]
-    assert {"schema": "public", "table": "lookup_actions_p", "kind": "VIEW"} in result["unsupported_object_kinds"]
+    assert "lookup_actions" not in result["missing_tables"]
+    assert {"schema": "public", "table": "lookup_actions", "kind": "VIEW"} in result["unsupported_object_kinds"]
     assert result["missing_required_columns"] == {}
     assert result["detail_inventory_status"] == "blocked_by_schema_name_or_kind"
