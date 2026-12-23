@@ -719,7 +719,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _finish_manager_relink(
         self,
         identifier: str,
-        record: store.InstallationRecord,
+        record: store.RegisteredInstallation,
         found: list[installs.Installation] | Exception,
         cancel: Event,
         generation: int,
@@ -748,7 +748,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _apply_manager_relink(
         self,
         identifier: str,
-        record: store.InstallationRecord,
+        record: store.RegisteredInstallation,
         selected: installs.Installation,
         cancel: Event,
     ) -> None:

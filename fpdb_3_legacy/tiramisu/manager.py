@@ -296,11 +296,11 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     def _selection_changed(self, *_args: object) -> None:
         identifier = self.selected_identifier()
         record = self._records.get(identifier or "")
-        enabled = record is not None
-        self.use_a_button.setEnabled(enabled)
-        self.use_b_button.setEnabled(enabled)
-        self.open_button.setEnabled(enabled and self._status(record) != "Unavailable")
-        self.relink_button.setEnabled(enabled and self._status(record) in {"Unavailable", "Missing files"})
+        status = self._status(record) if record is not None else ""
+        self.use_a_button.setEnabled(record is not None)
+        self.use_b_button.setEnabled(record is not None)
+        self.open_button.setEnabled(status not in {"", "Unavailable"})
+        self.relink_button.setEnabled(status in {"Unavailable", "Missing files"})
         if record is None:
             self.details.setText("Choose an installation to see its location and status.")
             return
@@ -315,7 +315,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             "Broken environment": "Create or repair its Python environment, or choose another Python.",
             "Missing files": "No FPDB application files were found here. Relink it or choose another folder.",
             "Needs attention": "Review the checks below and follow the repair instruction shown there.",
-        }.get(self._status(record), "Review the checks below.")
+        }.get(status, "Review the checks below.")
         self.details.setText(f"{details}\nNext step: {next_step}\nLocation: {record.location}")
 
     def _assign(self, slot: str) -> None:
