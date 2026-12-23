@@ -114,7 +114,9 @@ Each hand becomes one *case* of the report:
 
 `crash` is an exception the converter did not expect: an fpdb bug rather than a
 bad source hand. A native converter stops at a crash, so the hands after it in
-that file are not reached.
+that file are not reached. The PHH adapter records it on the hand it was building
+and goes on with the next one; `malformed` and `partial` are left to the hands it
+refuses on purpose. `--verbose` prints the traceback.
 
 ## The import and round-trip stages
 

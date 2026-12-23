@@ -1432,12 +1432,13 @@ class Importer:
             total.unsupported += result.unsupported
             total.malformed += result.malformed
             total.partial += result.partial
+            total.internal += result.internal
             total.seconds += result.seconds
             total.errors.extend(result.errors)
         return total
 
     def _import_phh_file(self, fpdbfile):
-        """Import a PHH file (#381): partial histories count as partial, unsupported as skipped, malformed as errors."""
+        """Import a PHH file (#381): partial histories count as partial, unsupported as skipped, the rest as errors."""
         sync = getattr(self, "_local_first_sync", None)
         result = import_phh_file(
             self.database,
@@ -1455,7 +1456,7 @@ class Importer:
             result.duplicates,
             result.partial,
             result.unsupported,
-            result.malformed,
+            result.malformed + result.internal,
             result.seconds,
         )
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:25+0100\n"
+"POT-Creation-Date: 2026-12-23 21:24+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -1198,6 +1198,11 @@ msgstr "Kies een doelmap"
 #, fuzzy
 msgid "Configured Import Directories:"
 msgstr "Ingestelde importmappen:"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Failed in fpdb or its database (see the log): {count}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/ModernSitePreferences.py
 msgid "Folder access needed"
