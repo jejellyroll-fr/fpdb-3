@@ -13,7 +13,7 @@ The reproducible microbenchmark imports the anonymized `tests/fixtures/hands/pok
 | Phase | Revision | Calls | Candidate hands | Contexts | Rate rows | Median | p95 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Before Research integration | `cdaa7cc5c8ed7c6f575a7c276eefa4b3630a8876` | 200 | 1 | 3 | 5 | 0.668 ms | 0.867 ms |
-| Final Wave 6 candidate | `914836498746d318d9799805aa8825c3053ae169` | 200 | 1 | 3 | 7 | 0.752 ms | 1.010 ms |
+| Integrated service candidate (before UI/docs-only commits) | `914836498746d318d9799805aa8825c3053ae169` | 200 | 1 | 3 | 7 | 0.752 ms | 1.010 ms |
 
 Against the pre-integration revision above, median increased by 0.084 ms (12.6%) and p95 by 0.143 ms (16.5%). Against the intermediate Research integration observation (`0.693 ms` median / `0.829 ms` p95), this final run is higher by 8.5% / 21.8%. This tiny one-hand fixture is a functional-path microbenchmark, not a production workload estimate; the variation is too small to support a production-scale conclusion.
 
