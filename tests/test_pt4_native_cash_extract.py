@@ -100,6 +100,29 @@ def test_invalid_sites_fail_before_password_prompt(tmp_path: Path, monkeypatch) 
     assert json.loads(stream.getvalue()) == {"exit_code": 2, "status": "INVALID_REQUEST"}
 
 
+def test_native_error_emits_only_stage_and_sqlstate(tmp_path: Path, monkeypatch) -> None:
+    output = tmp_path / "private-run"
+    monkeypatch.setattr(cli.sys, "stdin", _Tty())
+    monkeypatch.setattr(cli.getpass, "getpass", lambda *_args: "memory-only-password")
+    monkeypatch.setattr(
+        "fpdb_3_legacy.pt4_adapter.live_extract.extract_native_cash_aggregates",
+        lambda *_args: (_ for _ in ()).throw(live_extract.NativeCashAggregateError("SCHEMA_PREFLIGHT", "42P01")),
+    )
+    stream = io.StringIO()
+    monkeypatch.setattr(cli.sys, "stdout", stream)
+
+    assert cli.main(["--output-dir", str(output)]) == 6
+    status = json.loads(stream.getvalue())
+    assert status == {
+        "exit_code": 6,
+        "failure_stage": "SCHEMA_PREFLIGHT",
+        "sqlstate": "42P01",
+        "status": "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED",
+    }
+    assert "memory-only-password" not in stream.getvalue()
+    assert json.loads((output / "native-cash-status.json").read_text()) == status
+
+
 def test_missing_native_projection_is_incomplete_not_success() -> None:
     result = SimpleNamespace(
         native_projection_counts={},

@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
-        from fpdb_3_legacy.pt4_adapter.live_extract import extract_native_cash_aggregates
+        from fpdb_3_legacy.pt4_adapter.live_extract import NativeCashAggregateError, extract_native_cash_aggregates
 
         password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
         if not password:
@@ -100,8 +100,23 @@ def main(argv: list[str] | None = None) -> int:
         status_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
         print(json.dumps(status, sort_keys=True, indent=2))
         return status["exit_code"]
+    except NativeCashAggregateError as exc:
+        status = {"exit_code": 6, "failure_stage": exc.stage, "status": "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED"}
+        if exc.sqlstate:
+            status["sqlstate"] = exc.sqlstate
+        if output_dir.is_dir():
+            status_path = output_dir / "native-cash-status.json"
+            status_path.write_text(json.dumps(status, sort_keys=True, indent=2), encoding="utf-8")
+            status_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+        print(json.dumps(status, sort_keys=True))
+        return 6
     except Exception:
-        print(json.dumps({"exit_code": 6, "status": "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED"}, sort_keys=True))
+        status = {
+            "exit_code": 6,
+            "failure_stage": "CLI_SETUP_OR_STATUS_WRITE",
+            "status": "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED",
+        }
+        print(json.dumps(status, sort_keys=True))
         return 6
 
 

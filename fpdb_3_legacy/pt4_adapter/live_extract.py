@@ -1028,6 +1028,15 @@ class NativeCashAggregateResult:
     native_projection_counts: dict[str, dict[str, int]]
 
 
+class NativeCashAggregateError(RuntimeError):
+    """Safe stage-only failure for aggregate extraction callers."""
+
+    def __init__(self, stage: str, sqlstate: str | None = None):
+        self.stage = stage
+        self.sqlstate = sqlstate if sqlstate and re.fullmatch(r"[0-9A-Z]{5}", sqlstate) else None
+        super().__init__("native cash aggregate extraction failed")
+
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -1433,8 +1442,11 @@ def extract_native_cash_aggregates(config: Pt4Config, request: LiveExtractReques
     request.validate()
     if not request.metrics or any(metric not in {"vpip", "pfr"} for metric in request.metrics):
         raise ValueError("native cash aggregate extraction only supports VPIP and PFR")
-    conn = connect_pt4(config)
+    conn = None
+    stage = "CONNECT"
     try:
+        conn = connect_pt4(config)
+        stage = "READ_ONLY_TRANSACTION"
         with conn.transaction():
             with conn.cursor() as cursor:
                 cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -1442,7 +1454,9 @@ def extract_native_cash_aggregates(config: Pt4Config, request: LiveExtractReques
             tx_gate, default_gate = _gate(conn)
             if tx_gate.lower() != "on" or default_gate.lower() != "on":
                 raise RuntimeError("native cash aggregate extraction requires read-only gates")
+            stage = "SCHEMA_PREFLIGHT"
             _, unsupported_metrics, _, _, reference_columns = _preflight_live_schema(conn, request.metrics)
+            stage = "COHORT_AND_NATIVE_PROJECTION"
             selected, _, _, _, native_status, native_counts = _fetch_population(
                 conn,
                 request,
@@ -1464,8 +1478,17 @@ def extract_native_cash_aggregates(config: Pt4Config, request: LiveExtractReques
             native_metric_status=native_status,
             native_projection_counts=native_counts,
         )
+    except NativeCashAggregateError:
+        raise
+    except Exception as exc:
+        sqlstate = getattr(exc, "sqlstate", None)
+        raise NativeCashAggregateError(stage, sqlstate if isinstance(sqlstate, str) else None) from None
     finally:
-        conn.close()
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def _metric_projection(
