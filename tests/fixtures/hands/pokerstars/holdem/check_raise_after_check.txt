@@ -1,0 +1,26 @@
+PokerStars Hand #999999999994: Hold'em No Limit ($0.05/$0.10 USD) - 2026/12/22 20:03:00 UTC
+Table 'Wave Four' 2-max Seat #1 is the button
+Seat 1: Hero ($20.00 in chips)
+Seat 2: Short ($10.00 in chips)
+Hero: posts small blind $0.05
+Short: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [As Ks]
+Hero: calls $0.05
+Short: checks
+*** FLOP *** [2c 7d 9h]
+Hero: checks
+Short: bets $0.20
+Hero: raises $0.20 to $0.40
+Short: calls $0.20
+*** TURN *** [2c 7d 9h] [Jc]
+*** RIVER *** [2c 7d 9h Jc] [3s]
+*** SHOW DOWN ***
+Hero: shows [As Ks]
+Short: shows [Qh Qd]
+Hero collected $1.00 from pot
+*** SUMMARY ***
+Total pot $1.00 | Rake $0.00
+Board [2c 7d 9h Jc 3s]
+Seat 1: Hero (button) showed [As Ks] and won ($1.00)
+Seat 2: Short (big blind) showed [Qh Qd] and lost
