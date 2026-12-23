@@ -7,6 +7,7 @@ import shutil
 import subprocess  # nosec B404 - fixed argv, a repository made by the test
 import sys
 from pathlib import Path
+from threading import Event
 
 import pytest
 
@@ -251,6 +252,26 @@ def test_the_folder_around_the_real_one_is_accepted(tmp_path: Path) -> None:
 
     assert found is not None
     assert found.root == tmp_path / "fpdb-3-development" / "fpdb-3-development"
+
+
+def test_discovery_observes_cancellation_between_children(tmp_path: Path, monkeypatch) -> None:
+    inventory = tmp_path / "many-copies"
+    inventory.mkdir()
+    for number in range(10):
+        (inventory / f"copy-{number}").mkdir()
+    cancelled = Event()
+    inspected: list[Path] = []
+
+    def inspect(path, _interpreter=None):
+        inspected.append(Path(path))
+        cancelled.set()
+        return installs.Installation(Path(path), installs.SOURCE, Path(path) / "fpdb.pyw")
+
+    monkeypatch.setattr(installs, "inspect", inspect)
+
+    found = installs.discover([inventory], cancelled=cancelled.is_set)
+
+    assert len(inspected) == len(found) == 1
 
 
 @pytest.mark.parametrize("chosen", ["", "fpdb_3_legacy/fpdb.pyw", "pyproject.toml"])
