@@ -52,12 +52,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=20261222)
     args = parser.parse_args(argv)
 
+    from fpdb_3_legacy.pt4_adapter.live_extract import LiveExtractRequest
+
+    try:
+        request = LiveExtractRequest(
+            limit=args.limit,
+            sites=tuple(item.strip() for item in args.sites.split(",") if item.strip()),
+            seed=args.seed,
+            metrics=("vpip", "pfr"),
+        )
+        request.validate()
+    except ValueError:
+        print(json.dumps({"exit_code": 2, "status": "INVALID_REQUEST"}, sort_keys=True))
+        return 2
     if not sys.stdin.isatty():
         print(json.dumps({"exit_code": 5, "status": "INTERACTIVE_TTY_REQUIRED"}, sort_keys=True))
         return 5
-    if args.limit < 1 or args.limit > 100_000:
-        print(json.dumps({"exit_code": 2, "status": "INVALID_LIMIT"}, sort_keys=True))
-        return 2
     output_dir = args.output_dir.expanduser().resolve()
     if output_dir.exists() or output_dir.is_symlink():
         print(json.dumps({"exit_code": 3, "status": "OUTPUT_COLLISION"}, sort_keys=True))
@@ -65,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
-        from fpdb_3_legacy.pt4_adapter.live_extract import LiveExtractRequest, extract_live_bundle
+        from fpdb_3_legacy.pt4_adapter.live_extract import extract_native_cash_aggregates
 
         password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
         if not password:
@@ -78,20 +88,16 @@ def main(argv: list[str] | None = None) -> int:
             password=password,
             database=os.environ.get("PT4_DATABASE", "PT4 DB"),
         )
-        request = LiveExtractRequest(
-            limit=args.limit,
-            sites=tuple(item.strip() for item in args.sites.split(",") if item.strip()),
-            seed=args.seed,
-            metrics=("vpip", "pfr"),
-        )
-        request.validate()
         os.umask(0o077)
         output_dir.mkdir(parents=False, mode=stat.S_IRWXU, exist_ok=False)
         os.chmod(output_dir, stat.S_IRWXU)
-        result = extract_live_bundle(config, request, output_dir)
+        result = extract_native_cash_aggregates(config, request)
         status = _status(result)
         if not status["read_only_verified"]:
             raise RuntimeError
+        status_path = output_dir / "native-cash-status.json"
+        status_path.write_text(json.dumps(status, sort_keys=True, indent=2), encoding="utf-8")
+        status_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
         print(json.dumps(status, sort_keys=True, indent=2))
         return status["exit_code"]
     except Exception:

@@ -6,6 +6,8 @@ import stat
 from pathlib import Path
 from types import SimpleNamespace
 
+from fpdb_3_legacy.pt4_adapter import live_extract
+from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
 from tools import pt4_native_cash_extract as cli
 
 
@@ -45,14 +47,13 @@ def test_extract_reports_only_aggregate_status_and_keeps_output_private(tmp_path
         manifest_path="/private/never-print-this/manifest.json",
     )
 
-    def extract(_config, request, output_dir):
+    def extract(_config, request):
         assert request.metrics == ("vpip", "pfr")
-        assert stat.S_IMODE(output_dir.stat().st_mode) == 0o700
         return result
 
     monkeypatch.setattr(cli.sys, "stdin", _Tty())
     monkeypatch.setattr(cli.getpass, "getpass", lambda *_args: "memory-only-password")
-    monkeypatch.setattr("fpdb_3_legacy.pt4_adapter.live_extract.extract_live_bundle", extract)
+    monkeypatch.setattr("fpdb_3_legacy.pt4_adapter.live_extract.extract_native_cash_aggregates", extract)
     stream = io.StringIO()
     monkeypatch.setattr(cli.sys, "stdout", stream)
 
@@ -65,6 +66,8 @@ def test_extract_reports_only_aggregate_status_and_keeps_output_private(tmp_path
     assert status["metrics"]["vpip"]["aggregate_counters"]["opportunities"] == 10
     assert "never-print-this" not in emitted
     assert "memory-only-password" not in emitted
+    assert stat.S_IMODE(output.stat().st_mode) == 0o700
+    assert {path.name for path in output.iterdir()} == {"native-cash-status.json"}
 
 
 def test_extraction_failure_does_not_emit_exception_details(tmp_path: Path, monkeypatch) -> None:
@@ -74,7 +77,7 @@ def test_extraction_failure_does_not_emit_exception_details(tmp_path: Path, monk
     def fail(*_args, **_kwargs):
         raise RuntimeError("sensitive SQL and PT4 identity")
 
-    monkeypatch.setattr("fpdb_3_legacy.pt4_adapter.live_extract.extract_live_bundle", fail)
+    monkeypatch.setattr("fpdb_3_legacy.pt4_adapter.live_extract.extract_native_cash_aggregates", fail)
     stream = io.StringIO()
     monkeypatch.setattr(cli.sys, "stdout", stream)
 
@@ -82,6 +85,19 @@ def test_extraction_failure_does_not_emit_exception_details(tmp_path: Path, monk
     assert "sensitive SQL" not in stream.getvalue()
     assert "memory-only-password" not in stream.getvalue()
     assert json.loads(stream.getvalue())["status"] == "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED"
+    assert list((tmp_path / "private-run").iterdir()) == []
+
+
+def test_invalid_sites_fail_before_password_prompt(tmp_path: Path, monkeypatch) -> None:
+    output = tmp_path / "private-run"
+    monkeypatch.setattr(cli.sys, "stdin", _Tty())
+    monkeypatch.setattr(cli.getpass, "getpass", lambda *_args: (_ for _ in ()).throw(AssertionError("prompt")))
+    stream = io.StringIO()
+    monkeypatch.setattr(cli.sys, "stdout", stream)
+
+    assert cli.main(["--output-dir", str(output), "--sites", ","]) == 2
+    assert not output.exists()
+    assert json.loads(stream.getvalue()) == {"exit_code": 2, "status": "INVALID_REQUEST"}
 
 
 def test_missing_native_projection_is_incomplete_not_success() -> None:
@@ -99,3 +115,74 @@ def test_missing_native_projection_is_incomplete_not_success() -> None:
     assert status["exit_code"] == 7
     assert status["status"] == "NATIVE_CASH_PROJECTION_INCOMPLETE"
     assert status["native_projection_executed"] is False
+
+
+def test_native_aggregate_function_uses_identity_only_population_without_raw_rows(monkeypatch) -> None:
+    class _Transaction:
+        @staticmethod
+        def __enter__():
+            return None
+
+        @staticmethod
+        def __exit__(*_args):
+            return False
+
+    class _Connection:
+        closed = False
+
+        class _Cursor:
+            @staticmethod
+            def __enter__():
+                return _Connection._Cursor()
+
+            @staticmethod
+            def __exit__(*_args):
+                return False
+
+            @staticmethod
+            def execute(*_args, **_kwargs):
+                return None
+
+        @staticmethod
+        def transaction():
+            return _Transaction()
+
+        @staticmethod
+        def cursor():
+            return _Connection._Cursor()
+
+        def close(self):
+            self.closed = True
+
+    connection = _Connection()
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: connection)
+    monkeypatch.setattr(live_extract, "_gate", lambda _conn: ("on", "on"))
+    monkeypatch.setattr(
+        live_extract, "_preflight_live_schema", lambda *_args: ({}, [], [], {}, ("id_hand", "id_player"))
+    )
+
+    def fetch_population(_conn, _request, _columns, *, transaction_open, include_raw_rows):
+        assert transaction_open is True
+        assert include_raw_rows is False
+        return (
+            [1, 2],
+            [],
+            [],
+            (),
+            {"vpip": "EXACT_COHORT_PROJECTED_CASH_ONLY", "pfr": "EXACT_COHORT_PROJECTED_CASH_ONLY"},
+            {
+                "vpip": {"player_hand_rows": 4, "vpip_events": 2, "opportunities": 3},
+                "pfr": {"player_hand_rows": 4, "pfr_events": 1, "pfr_opportunities": 3},
+            },
+        )
+
+    monkeypatch.setattr(live_extract, "_fetch_population", fetch_population)
+
+    result = live_extract.extract_native_cash_aggregates(
+        Pt4Config(), live_extract.LiveExtractRequest(limit=2, sites=("PokerStars",), metrics=("vpip", "pfr"))
+    )
+
+    assert result.selected_hand_count == 2
+    assert result.selected_player_hand_count == 4
+    assert result.native_metric_status["pfr"] == "EXACT_COHORT_PROJECTED_CASH_ONLY"
+    assert connection.closed is True

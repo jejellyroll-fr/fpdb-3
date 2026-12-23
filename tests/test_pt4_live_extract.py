@@ -379,6 +379,17 @@ def test_pfr_does_not_require_derived_counter_as_physical_column(tmp_path, monke
     assert not any("cnt_pfr_opp" in query for query, _params in conn.statements)
 
 
+def test_vpip_limitation_status_is_preserved_when_native_join_is_unavailable(tmp_path, monkeypatch) -> None:
+    conn = FakeConn()
+    conn.reference_rows = [(10, 4, "BTN", "Player1", True)]
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
+
+    result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("vpip",)), tmp_path / "private")
+
+    assert result.native_metric_status["vpip"] == "event_numerator_only_denominator_unavailable_unverified_action_join"
+
+
 def test_pfr_remains_unsupported_even_if_derived_name_appears_in_schema() -> None:
     projection, unsupported, optional_missing, native_status = live_extract._metric_projection(
         ("pfr",), {"cnt_p_raise", "cnt_pfr_opp"}
@@ -403,6 +414,19 @@ def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatc
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["unsupported_metrics"] == ["3bet"]
     assert manifest["optional_missing_fields"] == ["flg_p_3bet_opp"]
+
+
+def test_non_native_extract_does_not_require_native_join_columns(tmp_path, monkeypatch) -> None:
+    conn = FakeConn()
+    conn.columns["cash_hand_summary"].difference_update({"cnt_players_f", "id_limit"})
+    conn.columns["cash_hand_player_statistics"].difference_update({"id_limit", "id_action_p"})
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
+
+    result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("3bet",)), tmp_path / "private")
+
+    assert result.selected_hand_count == 1
+    assert result.native_projection_counts == {}
 
 
 @pytest.mark.parametrize(
@@ -1141,6 +1165,42 @@ def test_exact_cash_pfr_producer_uses_action_and_limit_evidence(monkeypatch) -> 
     assert len(join_sql) == 2
     assert any("cash_limit" in query for query in join_sql)
     assert all("WHERE source.id_hand = ANY(%s)" in query for query in join_sql)
+
+
+def test_exact_native_pfr_projection_stays_unsupported_for_player_comparator(tmp_path, monkeypatch) -> None:
+    conn = FakeConn()
+    conn.reference_rows = [(10, 4, "BTN", "Player1")]
+    resolved = _pfr_resolved("Cash Player")[0]
+    plan = live_extract._native_projection_plan((resolved,))
+    values_by_leaf = _pfr_leaves("Cash Player")
+    conn.projection_rows = [(10, 4, False, 7, 9, 1, 1, *(values_by_leaf[name] for name in plan.physical_inputs))]
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: ("a" * 64, "4.19.1"))
+    monkeypatch.setattr(live_extract, "_resolve_cash_projection_metrics", lambda _metrics: {"pfr": resolved})
+
+    result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("pfr",)), tmp_path / "private")
+
+    assert result.native_metric_status["pfr"] == "EXACT_COHORT_PROJECTED_CASH_ONLY"
+    assert result.unsupported_metrics == ("pfr",)
+
+
+def test_native_projection_failure_is_unavailable_not_an_extraction_abort(monkeypatch) -> None:
+    conn = FakeConn()
+    resolved = _pfr_resolved("Cash Player")[0]
+    monkeypatch.setattr(live_extract, "_resolve_cash_projection_metrics", lambda _metrics: {"pfr": resolved})
+    monkeypatch.setattr(
+        live_extract,
+        "_exact_cash_join_evidence",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("synthetic join failure")),
+    )
+
+    _, histories, reference_rows, _, status, counts = live_extract._fetch_population(
+        conn, _request(metrics=("pfr",)), ("id_hand", "id_player", "position")
+    )
+
+    assert histories and reference_rows
+    assert status == {"pfr": "UNAVAILABLE_EXACT_COHORT_PROJECTION_FAILED"}
+    assert counts == {}
 
 
 def _pfr_leaves(category: str, *, action: str = "cc", raises: int = 0):
