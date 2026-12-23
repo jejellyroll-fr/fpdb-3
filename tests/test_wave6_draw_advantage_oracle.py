@@ -90,7 +90,7 @@ def _context(row: dict[str, str]) -> SimpleNamespace:
 
 def test_ledger_is_explicit_about_provenance_and_unique_decision_ids() -> None:
     rows = _rows()
-    assert len(rows) == 52
+    assert len(rows) == 55
     assert {row["source_kind"] for row in rows} == {
         "synthetic",
         "native_fixture_projection",
@@ -113,6 +113,19 @@ def test_opening_classifier_matches_hand_authored_cell_oracles(fixture_id: str) 
         assert result.cell == row["expected_cell"], fixture_id
         assert result.bet is (row["expected_bet"] == "true"), fixture_id
         assert result.pat_vs_draw is (row["expected_pat_vs_draw"] == "true"), fixture_id
+    else:
+        assert result.reason == row["expected_exclusion"], fixture_id
+
+
+
+@pytest.mark.parametrize("fixture_id", ["O24", "O25", "O26"])
+def test_native_variant_exchange_bounds_are_variant_specific(fixture_id: str) -> None:
+    row = next(item for item in _rows() if item["fixture_id"] == fixture_id)
+    result = classify_heads_up_draw_bet(_context(row), row["action"])
+
+    assert result.eligible is (row["expected_eligible"] == "true"), fixture_id
+    if result.eligible:
+        assert result.cell == row["expected_cell"], fixture_id
     else:
         assert result.reason == row["expected_exclusion"], fixture_id
 
