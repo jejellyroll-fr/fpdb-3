@@ -1870,7 +1870,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail': "The average amount of blinds and antes the player posted per hand, in the table's currency.",
             'alias_of': '',
             'pt4': {},
-            'pt4_tests': ['test_calc_bet_sizing_extra.py'],
+            'pt4_tests': ['test_calc_bet_sizing_extra.py', 'test_pt4_native_statistics.py'],
             'applies': {'games': ['Cash games',
                                   'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both); '
                                   'amounts are tournament chips there, not money'],

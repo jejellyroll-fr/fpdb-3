@@ -253,7 +253,13 @@ def read_stat_definitions(path: str | Path) -> list[DecodedStat]:
     :class:`DecodedStat` whose columns are the definitions it references.
     """
     path = Path(path)
-    strings = _extract_strings(path.read_bytes(), max_len=20000)
+    return read_stat_definitions_from_bytes(path.read_bytes(), path)
+
+
+def read_stat_definitions_from_bytes(data: bytes, path: str | Path = "StatDefinitions.pt4") -> list[DecodedStat]:
+    """Parse PT4 stat definitions from an already-read resource payload."""
+    path = Path(path)
+    strings = _extract_strings(data, max_len=20000)
     columns: dict[str, dict[str, str]] = {}
     records: list[int] = []
     for i in range(len(strings) - 7):
