@@ -221,6 +221,7 @@ def results(request, palette, qtbot, tmp_path):
     _enlarge(table)
     _show(window, qtbot)
     assert table.alternatingRowColors()
+    assert ThemeManager().get_legacy_palette() == palette, "the window changed the theme it is measured under"
     yield table, column  # not returned: the window must outlive the test
 
 
@@ -298,7 +299,8 @@ def test_only_results_are_toned(key, unit, toned) -> None:
     assert (item.data(TONE_ROLE) is not None) is toned
 
 
-def test_a_toned_cell_draws_its_text_where_a_plain_one_does(palette, qtbot) -> None:
+@pytest.mark.usefixtures("palette")
+def test_a_toned_cell_draws_its_text_where_a_plain_one_does(qtbot) -> None:
     from fpdb_3_legacy.cell_colors import install_cell_colors, set_tone
 
     texts = ("12,345 ¢", "H 84% · F 20%\nΔ +64 pp", "a text much too long for the width of its column")
@@ -366,8 +368,9 @@ def _saturation(color: str) -> int:
     return max(color_contrast.rgb(color)) - min(color_contrast.rgb(color))
 
 
+@pytest.mark.usefixtures("palette")
 @pytest.mark.parametrize("state", ["normal", "hover"])
-def test_a_heatmap_s_cells_are_heated_and_read(palette, state, qtbot) -> None:
+def test_a_heatmap_s_cells_are_heated_and_read(state, qtbot) -> None:
     widget = _matrix(qtbot, lambda widget: widget.set_series(_series([(0, 1, 500), (0, 2, 3500), (1, 1, 6500), (1, 2, 9500)])))
     cells = [_cell(widget.table, row, column, state) for row in (0, 1) for column in (0, 1)]
 
@@ -377,8 +380,9 @@ def test_a_heatmap_s_cells_are_heated_and_read(palette, state, qtbot) -> None:
     assert not [str(cell) for cell in cells if cell.ratio < color_contrast.TEXT_MIN]
 
 
+@pytest.mark.usefixtures("palette")
 @pytest.mark.parametrize("state", ["normal", "hover"])
-def test_a_comparison_s_gaps_are_heated_and_read(palette, state, qtbot) -> None:
+def test_a_comparison_s_gaps_are_heated_and_read(state, qtbot) -> None:
     hero = [(0, 1, 8400), (0, 2, 2000), (1, 1, 5000), (1, 2, 4500)]
     field = [(0, 1, 2000), (0, 2, 8400), (1, 1, 4500), (1, 2, 5000)]
     widget = _matrix(qtbot, lambda widget: widget.set_comparison(_series(hero), _series(field)))
@@ -400,7 +404,8 @@ def test_a_selected_heat_cell_shows_the_selection(palette, qtbot) -> None:
 # -- the replayer's history ---------------------------------------------------
 
 
-def test_the_history_paints_each_action_s_colour(palette, qtbot) -> None:
+@pytest.mark.usefixtures("palette")
+def test_the_history_paints_each_action_s_colour(qtbot) -> None:
     dialog = ReplayHistoryDialog(None, lambda _index: None)
     qtbot.addWidget(dialog)
     # Every other row only: this is about the ink, and the alternate ground is not the dialog's.
