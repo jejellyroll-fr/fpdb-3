@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -43,11 +44,8 @@ def _catalog() -> dict[str, list[tuple[Any, ...]]]:
             "cash_hand_player_statistics",
             "cash_stats_hand_fk",
             "FOREIGN KEY",
-            "NO ACTION",
-            "NO ACTION",
-            "NONE",
         ),
-        ("public", "cash_hand_player_statistics", "cash_stats_pk", "PRIMARY KEY", None, None, None),
+        ("public", "cash_hand_player_statistics", "cash_stats_pk", "PRIMARY KEY"),
     ]
     key_columns = [
         ("public", "cash_hand_player_statistics", "cash_stats_hand_fk", "id_hand", 1, 1),
@@ -88,9 +86,9 @@ def _catalog() -> dict[str, list[tuple[Any, ...]]]:
             None,
             [],
             True,
-            None,
-            None,
-            None,
+            " ",
+            " ",
+            " ",
         ),
     ]
     return {
@@ -195,8 +193,17 @@ def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
     assert (foreign_key["update_rule"], foreign_key["delete_rule"], foreign_key["match_option"]) == (
         "NO ACTION",
         "NO ACTION",
-        "NONE",
+        "SIMPLE",
     )
+    for primary_key in (
+        next(item for item in result["constraints"] if item["type"] == "PRIMARY KEY"),
+        next(item for item in result["constraint_links"] if item["type"] == "p"),
+    ):
+        assert (primary_key["update_rule"], primary_key["delete_rule"], primary_key["match_option"]) == (
+            None,
+            None,
+            None,
+        )
     assert result["referential_constraint_metadata"][0]["source_table_qualified"] is False
     assert result["unqualified_column_collisions"]["amt_bb"] == ["cash_limit", "tourney_blinds"]
     assert result["indexes"][0]["name"] == "cash_stats_idx"
@@ -275,8 +282,10 @@ def test_manifest_output_is_private_and_never_overwrites(tmp_path: Path) -> None
     out = tmp_path / "private-schema"
     path = schema._write_manifest(out, {"schema_version": 1})
 
-    assert out.stat().st_mode & 0o777 == 0o700
-    assert path.stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":  # Windows has no owner/group/other permission bits
+        assert out.stat().st_mode & 0o777 == 0o700
+        assert path.stat().st_mode & 0o777 == 0o600
+    assert json.loads(path.read_text(encoding="utf-8")) == {"schema_version": 1}
     with pytest.raises(FileExistsError):
         schema._write_manifest(out, {"schema_version": 1})
 
@@ -443,8 +452,12 @@ def test_broken_symlink_is_rejected_by_output_preflight(tmp_path: Path) -> None:
         schema._preflight_output_dir(broken_link)
 
 
-def test_same_constraint_name_on_different_tables_keeps_fk_targets_separate() -> None:
+def test_same_constraint_name_on_different_tables_keeps_fk_details_separate() -> None:
     catalog = _catalog()
+    catalog["constraints"] = [
+        ("public", "cash_hand_player_statistics", "shared_fk_name", "FOREIGN KEY"),
+        ("public", "tourney_hand_player_statistics", "shared_fk_name", "FOREIGN KEY"),
+    ]
     catalog["constraint-links"] = [
         (
             "public",
@@ -457,7 +470,7 @@ def test_same_constraint_name_on_different_tables_keeps_fk_targets_separate() ->
             ["id_hand"],
             True,
             "a",
-            "a",
+            "c",
             "s",
         ),
         (
@@ -470,17 +483,25 @@ def test_same_constraint_name_on_different_tables_keeps_fk_targets_separate() ->
             "tourney_hand_summary",
             ["id_hand"],
             True,
-            "a",
-            "a",
+            "r",
+            "n",
             "s",
         ),
     ]
-    result = schema.discover_schema(FakeConnection(catalog))
+    conn = FakeConnection(catalog)
+    result = schema.discover_schema(conn)
 
     assert [row["referenced_table"] for row in result["constraint_links"]] == [
         "cash_hand_summary",
         "tourney_hand_summary",
     ]
+    assert [(row["table"], row["update_rule"], row["delete_rule"]) for row in result["constraints"]] == [
+        ("cash_hand_player_statistics", "NO ACTION", "CASCADE"),
+        ("tourney_hand_player_statistics", "RESTRICT", "SET NULL"),
+    ]
+    # Joining this view by name would duplicate each foreign key.
+    constraints_query = next(query for query in conn.queries if "pt4-schema:constraints */" in query)
+    assert "referential_constraints" not in constraints_query
 
 
 def test_missing_constraint_metadata_is_explicitly_empty() -> None:
@@ -527,6 +548,8 @@ def test_bytea_history_columns_are_supported(table: str) -> None:
 
 def test_direct_script_invocation_works_outside_repository_cwd(tmp_path: Path) -> None:
     env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+    # "python" must be the interpreter running the tests, even outside an activated venv.
+    env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), env.get("PATH", "")])
     env["FPDB_TEST_SCRIPT"] = str(Path(schema.__file__).resolve())
 
     result = subprocess.run(

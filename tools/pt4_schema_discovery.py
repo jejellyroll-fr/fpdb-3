@@ -33,7 +33,7 @@ Pt4Config = _pt4_connection.Pt4Config
 connect_pt4 = _pt4_connection.connect_pt4
 
 SCHEMA_VERSION = 1
-CATALOG_QUERY_VERSION = 1
+CATALOG_QUERY_VERSION = 2
 STATEMENT_TIMEOUT = "10s"
 SUPPORTED_SCHEMA = "public"
 DEFAULT_METRICS = ("vpip", "pfr", "3bet", "4bet_plus")
@@ -104,12 +104,8 @@ ORDER BY table_schema, table_name, ordinal_position
 """
 
 _CONSTRAINTS_SQL = """/* pt4-schema:constraints */
-SELECT tc.table_schema, tc.table_name, tc.constraint_name,
-       tc.constraint_type, rc.update_rule, rc.delete_rule, rc.match_option
+SELECT tc.table_schema, tc.table_name, tc.constraint_name, tc.constraint_type
 FROM information_schema.table_constraints tc
-LEFT JOIN information_schema.referential_constraints rc
-  ON rc.constraint_schema = tc.constraint_schema
- AND rc.constraint_name = tc.constraint_name
 WHERE tc.table_schema = %s AND tc.table_name = ANY(%s)
 ORDER BY tc.table_schema, tc.table_name, tc.constraint_name
 """
@@ -132,7 +128,8 @@ WHERE (rc.constraint_schema, rc.constraint_name) IN (
     WHERE tc.table_schema = %s AND tc.table_name = ANY(%s)
       AND tc.constraint_type = 'FOREIGN KEY'
 )
-ORDER BY rc.constraint_schema, rc.constraint_name
+ORDER BY rc.constraint_schema, rc.constraint_name, rc.unique_constraint_schema,
+         rc.unique_constraint_name, rc.match_option, rc.update_rule, rc.delete_rule
 """
 
 _INDEXES_SQL = """/* pt4-schema:indexes */
@@ -246,12 +243,20 @@ def _group_key_rows(
 def _assemble_constraints(
     constraint_rows: list[tuple[Any, ...]],
     key_rows: list[tuple[Any, ...]],
+    constraint_links: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
+    """Merge constraint metadata by source table and name.
+
+    PostgreSQL allows several tables of one schema to share a constraint name,
+    so foreign-key rules come from the table-qualified pg_constraint links.
+    """
     keys = _group_key_rows(key_rows, with_position=True)
+    links = {(link["schema"], link["table"], link["name"]): link for link in constraint_links}
     constraints = []
     for row in constraint_rows:
-        schema, table, name, kind, update_rule, delete_rule, match_option = row
+        schema, table, name, kind = row
         key = (str(schema), str(table), str(name))
+        link = links.get(key, {})
         constraints.append(
             {
                 "schema": str(schema),
@@ -259,22 +264,21 @@ def _assemble_constraints(
                 "name": str(name),
                 "type": str(kind),
                 "columns": keys.get(key, []),
-                "update_rule": update_rule,
-                "delete_rule": delete_rule,
-                "match_option": match_option,
+                "update_rule": link.get("update_rule"),
+                "delete_rule": link.get("delete_rule"),
+                "match_option": link.get("match_option"),
             }
         )
     return constraints
 
 
-def _referential_action(code: Any) -> str | None:
+def _referential_action(code: Any) -> str:
     return {
         "a": "NO ACTION",
         "r": "RESTRICT",
         "c": "CASCADE",
         "n": "SET NULL",
         "d": "SET DEFAULT",
-        None: None,
     }.get(code, "UNKNOWN")
 
 
@@ -304,7 +308,6 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
     ]
     constraint_rows = _fetch(cur, _CONSTRAINTS_SQL, (SUPPORTED_SCHEMA, table_names))
     key_rows = _fetch(cur, _KEY_COLUMNS_SQL, (SUPPORTED_SCHEMA, table_names))
-    constraints = _assemble_constraints(constraint_rows, key_rows)
     referential_rows = _fetch(cur, _REFERENTIAL_CONSTRAINTS_SQL, (SUPPORTED_SCHEMA, table_names))
     referential_metadata = [
         {
@@ -348,12 +351,16 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
             "referenced_table": str(row[6]) if row[6] is not None else None,
             "referenced_columns": [str(name) for name in (row[7] or [])],
             "validated": bool(row[8]),
-            "update_rule": _referential_action(row[9]),
-            "delete_rule": _referential_action(row[10]),
-            "match_option": {"s": "SIMPLE", "f": "FULL", "p": "PARTIAL"}.get(row[11], "UNKNOWN"),
+            # PostgreSQL stores a blank, not NULL, in these fields for other kinds.
+            "update_rule": _referential_action(row[9]) if row[3] == "f" else None,
+            "delete_rule": _referential_action(row[10]) if row[3] == "f" else None,
+            "match_option": (
+                {"s": "SIMPLE", "f": "FULL", "p": "PARTIAL"}.get(row[11], "UNKNOWN") if row[3] == "f" else None
+            ),
         }
         for row in link_rows
     ]
+    constraints = _assemble_constraints(constraint_rows, key_rows, constraint_links)
     return {
         "columns": columns,
         "constraints": constraints,
