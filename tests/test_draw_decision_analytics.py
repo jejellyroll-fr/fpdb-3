@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy import analytics_definitions, hud_analytics_stats, hud_panel_editor
+from fpdb_3_legacy import analytics_cache, analytics_definitions, hud_analytics_stats, hud_panel_editor
 from fpdb_3_legacy.analytics_query import Query, run_query
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "hands" / "pokerstars" / "draw" / "triple_draw.txt"
@@ -316,6 +316,42 @@ def test_average_draw_count_without_known_filter_excludes_zero_discard(importer,
     result = run_query(fresh_db, Query(metric="average_draw_count", filters={"draw_number": (1, 1)}))
     assert result.rows[0].opportunities == 2
     assert result.rows[0].value == pytest.approx(2)
+
+
+def test_average_draw_count_excludes_stand_pat_outside_the_variant_rounds(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    # Later-round stands pat are not decisions a single-draw game can hold: they
+    # must leave the mean as well as its sample.
+    fresh_db.get_cursor().execute("UPDATE Gametypes SET category = '27_1draw'")
+
+    result = run_query(fresh_db, Query(metric="average_draw_count"))
+
+    assert result.rows[0].opportunities == 3
+    assert result.rows[0].value == pytest.approx(5 / 3)
+
+
+def test_draw_aggregates_cached_under_the_previous_semantics_are_rebuilt(importer, fresh_db) -> None:
+    importer.addImportFile(str(DRAWMAHA_FIXTURE), "KingsClub")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    query = Query(
+        metric="opportunities",
+        filters={"action_taken": ["discards", "stands pat"]},
+        group_by=("draw_number",),
+    )
+    analytics_cache.cached_query(fresh_db, query)
+    # What version 1 stored: the round counted from the player's prior draws.
+    cursor = fresh_db.get_cursor()
+    cursor.execute("UPDATE AnalyticsAggregates SET groupKey = ?", ('{"draw_number": 1}',))
+    cursor.execute("UPDATE AnalyticsMeta SET value = '1' WHERE name = 'aggregate_version'")
+    fresh_db.commit()
+
+    assert analytics_cache.cached_query_if_fresh(fresh_db, query) is None
+    rebuilt = analytics_cache.cached_query(fresh_db, query)
+
+    assert {row.group["draw_number"]: row.opportunities for row in rebuilt.rows} == {None: 2}
 
 
 def test_draw_scalar_catalog_has_bilingual_round_and_exchange_labels() -> None:

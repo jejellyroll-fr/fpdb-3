@@ -1237,9 +1237,11 @@ METRICS: Final[dict[str, _Metric]] = {
         "average_draw_count",
         "cards",
         value_sql=(
-            "AVG(CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-            "WHEN " + _DRAW_COUNT_KNOWN_PREDICATE + " AND A.actionType = 'discards' "
-            "THEN A.numDiscarded ELSE NULL END)"
+            # The predicate of ``_opportunities_sql``, so the mean and its sample
+            # always describe the same decisions, stands pat included.
+            f"AVG(CASE WHEN {_DRAW_COUNT_KNOWN_PREDICATE} THEN "
+            "CASE WHEN A.actionType = 'stands pat' THEN 0 ELSE A.numDiscarded END "
+            "ELSE NULL END)"
         ),
         aliases=("G",),
     ),

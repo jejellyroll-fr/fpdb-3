@@ -50,7 +50,9 @@ log = get_logger("analytics_cache")
 
 # The cache's own version. Bumping it invalidates every database's cache on the
 # next read; that is the point, so a semantics change is never served stale.
-ANALYTICS_CACHE_VERSION: Final = 1
+# 2: draw rounds come from the stored street and draw counts respect the variant's
+#    hand size, so groups stored by ``draw_number``/``cards_drawn`` changed meaning.
+ANALYTICS_CACHE_VERSION: Final = 2
 
 # Metrics that cannot be combined from group means, and so are never cached.
 # They still run -- just not through here.
