@@ -5,10 +5,10 @@ Each selected hand is reconstructed through the existing hand factory, then
 the canonical Fixed Limit timeline, DecisionContext and Draw Advantage
 classifier are run in Python. This keeps legal-action rules out of SQL.
 
-This module is a callable service API; no Research Browser tab or widget calls
-it yet. Call :func:`run_draw_advantage_research` with the same filter mapping
-accepted by ``analytics_query``; it returns a typed report or a JSON-ready
-``as_dict()`` payload. The current GUI does not expose these rows yet.
+The Research Browser worker calls :func:`run_draw_advantage_research` with the
+same filter mapping accepted by ``analytics_query`` and renders the typed
+report's rate, decision-ledger, and matrix rows. Callers can also use its
+JSON-ready ``as_dict()`` payload directly.
 
 Rooms and historical rule versions are not inferred from ``Gametypes``: that
 table stores bet sizes but not the raise cap policy. Callers must provide an

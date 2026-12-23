@@ -83,7 +83,7 @@ git diff --check
 
 ## Performance and limits
 
-The one-hand, three-context SQLite microbenchmark measured 200 calls after 10 warmups: before integration **0.668 ms median / 0.867 ms p95**; after service integration **0.693 ms / 0.829 ms**. The sample is too small to estimate production-scale throughput. Research still materializes candidate IDs and hand objects, so memory scales with selected history size. Full figures and reproduction script: [Research database and performance check](mixed-games-1500-db-performance.md).
+The one-hand, three-context SQLite microbenchmark measured 200 calls after 10 warmups: before integration **0.668 ms median / 0.867 ms p95**; the latest service candidate measured **0.752 ms / 1.010 ms**. The sample is too small to estimate production-scale throughput. Research still materializes candidate IDs and hand objects, so memory scales with selected history size. Full figures and reproduction script: [Research database and performance check](mixed-games-1500-db-performance.md).
 
 ## Variant coverage and release blockers
 
