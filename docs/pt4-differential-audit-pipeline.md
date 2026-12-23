@@ -47,7 +47,7 @@ uv run python tools/pt4_audit_pipeline.py run --live \
 
 The output directory must be new. Run `doctor` first to check imports without printing a traceback or local path. For a live request, no-TTY failure occurs before output is created. Do not pass passwords in shell arguments, environment variables, or files.
 
-PT4 generic 4Bet+ counters are exported but explicitly marked uncompared because a compatible row-level mapping has not been certified. PFR is always reported as unsupported in live mode: PT4 derives `cnt_pfr_opp` from an expression instead of storing it, and the action and limit joins that expression needs have not been reviewed. VPIP exports its event flag only, without PT4's opportunity denominator. The extraction manifest records both limits under `native_metric_status`. The CLI must not imply complete parity when requested metrics are unsupported.
+PT4 generic 4Bet+ counters are exported but explicitly marked uncompared because a compatible row-level mapping has not been certified. PFR is always reported as unsupported in live mode: PT4 derives `cnt_pfr_opp` from an expression instead of storing it, and the action and limit joins that expression needs have not been reviewed. VPIP exports its event flag only, without PT4's opportunity denominator. The extraction manifest, the comparison and the provenance record both limits under `native_metric_status`, and a run that has one ends as `READY_WITH_DOCUMENTED_LIMITATIONS`, never `completed`. The CLI must not imply complete parity when requested metrics are unsupported.
 
 ## Stages
 

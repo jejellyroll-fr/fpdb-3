@@ -15,7 +15,7 @@ import os
 import plistlib
 import re
 import stat
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -266,6 +266,7 @@ class LiveExtractResult:  # pylint: disable=too-many-instance-attributes
     unsupported_rooms: tuple[str, ...] = ()
     missing_fields: tuple[str, ...] = ()
     unsupported_metrics: tuple[str, ...] = ()
+    native_metric_status: dict[str, str] = field(default_factory=dict)
 
 
 def _sha256(data: bytes) -> str:
@@ -585,6 +586,7 @@ def extract_live_bundle(
             unsupported_rooms=unsupported_rooms,
             missing_fields=(),
             unsupported_metrics=tuple(unsupported_metrics),
+            native_metric_status=native_metric_status,
         )
     finally:
         conn.close()

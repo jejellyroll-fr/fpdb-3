@@ -180,6 +180,7 @@ def run_live(  # noqa: C901, PLR0912, PLR0915
                 "status": comparison_status,
                 "comparisons": [],
                 "join_findings": [],
+                "native_metric_status": extraction.native_metric_status,
                 "metrics_requested": list(dict.fromkeys(requested_metrics)),
                 "metrics_compared": [],
                 "unsupported_metrics": list(extraction.unsupported_metrics),
@@ -214,10 +215,15 @@ def run_live(  # noqa: C901, PLR0912, PLR0915
         if status != 0:
             raise PipelineExitError("comparator failed on fresh run", 8)
         comparison_document = json.loads(comparison_path.read_text(encoding="utf-8"))
-        comparison_status = "READY_WITH_DOCUMENTED_LIMITATIONS" if unsupported or uncompared_metrics else "completed"
+        comparison_status = (
+            "READY_WITH_DOCUMENTED_LIMITATIONS"
+            if unsupported or uncompared_metrics or extraction.native_metric_status
+            else "completed"
+        )
         comparison_document.update(
             {
                 "status": comparison_status,
+                "native_metric_status": extraction.native_metric_status,
                 "metrics_requested": list(dict.fromkeys(requested_metrics)),
                 "metrics_compared": list(dict.fromkeys(comparison_metrics)),
                 "unsupported_metrics": list(extraction.unsupported_metrics),
@@ -270,6 +276,7 @@ def run_live(  # noqa: C901, PLR0912, PLR0915
         "handsplayers_unchanged_after_hudcache_rebuild": True,
         "unsupported_metrics": list(extraction.unsupported_metrics),
         "uncompared_metrics": uncompared_metrics,
+        "native_metric_status": extraction.native_metric_status,
         "missing_fields": list(extraction.missing_fields),
         "unsupported_rooms": list(extraction.unsupported_rooms),
         "source_file_count": source_summary["history_count"],

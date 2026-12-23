@@ -325,6 +325,68 @@ def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatc
     assert manifest["optional_missing_fields"] == ["flg_p_3bet_opp"]
 
 
+@pytest.mark.parametrize(
+    ("metric", "columns", "status"),
+    [
+        ("vpip", ("flg_vpip",), "READY_WITH_DOCUMENTED_LIMITATIONS"),
+        ("3bet", ("flg_p_3bet", "flg_p_3bet_opp"), "completed"),
+    ],
+)
+def test_live_run_is_completed_only_without_a_native_limit(  # pylint: disable=too-many-locals
+    tmp_path, monkeypatch, metric, columns, status
+) -> None:
+    """VPIP is compared as an event, but its opportunities are not: the run must say so."""
+    conn = FakeConn()
+    conn.columns["cash_hand_player_statistics"].add("flg_vpip")
+    conn.reference_rows = [(10, 4, "BTN", "Player1", *(True for _ in columns))]
+    export = {
+        "handsplayers_sha256": "h",
+        "handsplayers_rows": 1,
+        "player_export_path": "players.csv",
+        "hudcache_rows": 1,
+        "database_sha256": "d",
+        "export_sha256": "e",
+    }
+    reconciled = {"pt4_rows_without_bridge": 0, "fpdb_rows_without_bridge": 0, "pt4_rows": 1, "fpdb_rows": 1}
+
+    def fake_compare(_pt4, _fpdb, output, _format, _metrics):
+        output.write_text(json.dumps({"comparisons": [], "join_findings": []}), encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: ("a" * 64, "4.19.1"))
+    monkeypatch.setattr(pt4_live_pipeline.sys, "stdin", SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr(pt4_live_pipeline, "getpass", lambda _prompt: "synthetic-only-password")
+    monkeypatch.setattr(pt4_fresh_export, "_ensure_private_dir", lambda *_args: None)
+    monkeypatch.setattr(pt4_fresh_export, "materialize_pt4_histories", lambda *_args, **_kw: {"history_count": 1})
+    monkeypatch.setattr(pt4_fresh_export, "export_fresh_fpdb", lambda *_args, **_kw: export)
+    monkeypatch.setattr(pt4_fresh_export, "build_live_identity_bridge", lambda *_args, **_kw: {})
+    monkeypatch.setattr(
+        pt4_live_pipeline, "import_disposable", lambda *_args: {"persisted_hands": 1, "foreign_key_violations": 0}
+    )
+    monkeypatch.setattr(pt4_live_pipeline, "rebuild_disposable_hudcache", lambda _path: None)
+    monkeypatch.setattr(pt4_live_pipeline, "reconcile", lambda *_args: reconciled)
+    monkeypatch.setattr(pt4_live_pipeline, "compare", fake_compare)
+
+    provenance = run_live(
+        tmp_path / "run",
+        limit=1,
+        sites=("PokerStars",),
+        variant=None,
+        stakes=None,
+        date_from=None,
+        date_to=None,
+        seed=0,
+        metrics=(metric,),
+    )
+
+    comparison = json.loads((tmp_path / "run" / "comparison.json").read_text(encoding="utf-8"))
+    assert provenance["comparison_status"] == comparison["status"] == status
+    assert provenance["native_metric_status"] == comparison["native_metric_status"]
+    assert set(provenance["native_metric_status"]) == ({metric} if metric == "vpip" else set())
+    assert len(comparison["metrics_compared"]) == 1, "the event is still compared"
+
+
 def _native_plan_fixture():
     # Test-only mock of Agent2's supported resolver result.
     vpip = SimpleNamespace(
