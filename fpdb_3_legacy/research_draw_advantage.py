@@ -200,6 +200,7 @@ class _VersionedDecision:
     context: Any
     rule_version: str
     prior_actions: tuple[DrawBettingAction, ...]
+    position: int | None
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.context, name)
@@ -233,7 +234,7 @@ def _hand_decisions(
 ) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
-    from .player_situations import decision_contexts
+    from .player_situations import _position_code, decision_contexts
 
     stats = getattr(hand, "stats", None)
     if stats is None:
@@ -286,7 +287,9 @@ def _hand_decisions(
             and int(row.get("street") or 0) == validated.street
         )
         version = profile.version if profile is not None else "UNKNOWN"
-        versioned = _VersionedDecision(validated, version, prior_actions)
+        player_stats = players.get(validated.player_id, {})
+        position = _position_code(player_stats.get("position"))
+        versioned = _VersionedDecision(validated, version, prior_actions, position)
         draw_decisions.append((versioned, action_by_no[validated.action_no]))
     return draw_decisions, True, invalid_counts
 
@@ -330,6 +333,43 @@ def _ledger_metric_fact(metric: str, opening: Any, fold: Any, responses: Mapping
     return state, False, reason
 
 
+def _opponent_evidence(context: Any) -> dict[str, Any]:
+    """Return unique opponent facts and retain duplicate/missing evidence visibly."""
+    raw_active = getattr(context, "active_opponents", ()) or ()
+    active_values = (raw_active,) if isinstance(raw_active, str) else tuple(raw_active)
+    active = tuple(sorted(str(player) for player in active_values))
+    count_rows = tuple(getattr(context, "opponent_cards_drawn", ()) or ())
+    round_rows = tuple(getattr(context, "opponent_draw_rounds", ()) or ())
+    observed = {str(player) for player, _count in count_rows} | {str(player) for player, _round in round_rows}
+    identities = sorted(set(active) | observed)
+    details = []
+    for opponent_id in identities:
+        counts = [count for player, count in count_rows if str(player) == opponent_id]
+        rounds = [draw_round for player, draw_round in round_rows if str(player) == opponent_id]
+        count = counts[0] if len(counts) == 1 else None
+        draw_round = rounds[0] if len(rounds) == 1 else None
+        details.append({
+            "opponent_id": opponent_id,
+            "active": opponent_id in active,
+            "count": count,
+            "draw_number": draw_round,
+            "count_evidence": counts,
+            "round_evidence": rounds,
+            "ambiguous": len(counts) > 1 or len(rounds) > 1,
+        })
+
+    sole_opponent = active[0] if len(active) == 1 else None
+    sole_detail = next((detail for detail in details if detail["opponent_id"] == sole_opponent), None)
+    return {
+        "active_opponents": list(active),
+        "opponent_id": sole_opponent,
+        "opponent_count": sole_detail["count"] if sole_detail is not None else None,
+        "opponent_draw_number": sole_detail["draw_number"] if sole_detail is not None else None,
+        "opponent_evidence_ambiguous": any(detail["ambiguous"] for detail in details),
+        "opponent_evidence": details,
+    }
+
+
 def _decision_ledger_rows(
     decisions: list[tuple[Any, str]], variant: str, rule_version: str, draw_number: int
 ) -> list[dict[str, Any]]:
@@ -342,6 +382,7 @@ def _decision_ledger_rows(
             "raise_pat_vs_draw": classify_raise_pat_vs_draw(context, action_type),
             "check_raise_draw_disadvantage": classify_check_raise_draw_disadvantage(context, action_type),
         }
+        opponents = _opponent_evidence(context)
         for metric in DRAW_METRICS:
             state, numerator, reason = _ledger_metric_fact(metric, opening, fold, response_results)
             decision_key = getattr(context, "decision_key", None)
@@ -360,11 +401,13 @@ def _decision_ledger_rows(
                 "variant": variant,
                 "rule_version": rule_version,
                 "draw_number": draw_number,
+                "position": getattr(context, "position", None),
                 "metric": metric,
                 "action_no": getattr(context, "action_no", None),
                 "street": getattr(context, "street", None),
                 "cards_drawn": getattr(context, "cards_drawn", None),
                 "facing_player": getattr(context, "facing_player", None),
+                **opponents,
                 "facing_action": getattr(context, "facing_action", None),
                 "can_bet": getattr(context, "can_bet", None),
                 "can_raise": getattr(context, "can_raise", None),
@@ -420,7 +463,8 @@ def _collect_draw_decisions(
 
 
 def _matrix_generation_row(
-    decisions: list[tuple[Any, str]], variant: str, rule_version: str, draw_number: int
+    decisions: list[tuple[Any, str]], variant: str, rule_version: str, draw_number: int,
+    position: int | None,
 ) -> dict[str, Any]:
     comparisons: list[DecisionComparison] = []
     pairwise_counts = Counter({outcome.value: 0 for outcome in PairOutcome})
@@ -448,6 +492,7 @@ def _matrix_generation_row(
             "decision_id": list(decision_id),
             "hand_id": context.hand_id,
             "player_id": context.player_id,
+            "position": position,
             "opponent_id": cell.opponent_id,
             "hero_count": cell.hero_count,
             "opponent_count": cell.opponent_count,
@@ -458,6 +503,7 @@ def _matrix_generation_row(
         "variant": variant,
         "rule_version": rule_version,
         "draw_number": draw_number,
+        "position": position,
         "decision_count": len(comparisons),
         "multiway_counts": {outcome.value: count for outcome, count in multiway.items()},
         "pairwise_cell_counts": dict(pairwise_counts),
@@ -510,7 +556,19 @@ def analyze_draw_advantage_hands(
         decision_ledger.extend(
             _decision_ledger_rows(generation_decisions, variant, rule_version, draw_number)
         )
-        matrix_rows.append(_matrix_generation_row(generation_decisions, variant, rule_version, draw_number))
+        decisions_by_position: dict[int | None, list[tuple[Any, str]]] = {}
+        for context, action_type in generation_decisions:
+            if action_type not in DRAW_BETTING_ACTIONS:
+                continue
+            decisions_by_position.setdefault(context.position, []).append((context, action_type))
+        for position, position_decisions in sorted(
+            decisions_by_position.items(), key=lambda item: (item[0] is not None, item[0] or 0)
+        ):
+            matrix_rows.append(
+                _matrix_generation_row(
+                    position_decisions, variant, rule_version, draw_number, position
+                )
+            )
     rates = tuple(rate_rows)
     known = sum(rate.denominator for rate in rates if rate.metric == "bet_draw_advantage")
     unknown = sum(rate.unknown for rate in rates if rate.metric == "bet_draw_advantage")

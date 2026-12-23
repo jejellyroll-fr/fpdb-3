@@ -14,6 +14,7 @@ from fpdb_3_legacy.research_draw_advantage import (
     DRAW_METRICS,
     DrawRuleProfile,
     _hand_decisions,
+    _opponent_evidence,
     _variant_validated_context,
     analyze_draw_advantage_hands,
     run_draw_advantage_research,
@@ -77,26 +78,17 @@ def test_native_fixture_uses_explicit_profile_and_keeps_conditional_ledger(legac
         for context, _action_type in native_decisions
         for action in context.prior_actions
     )
-    matrix = report.draw_matrix[0]
-    assert {key: value for key, value in matrix.items() if key != "pairwise_cells"} == {
-        "variant": "fivedraw",
-        "rule_version": "native-fixture-cap-v1",
-        "draw_number": 1,
-        "decision_count": 3,
-        "multiway_counts": {"strictly_fewer_than_all": 1, "strictly_more_than_all": 2},
-        "pairwise_cell_counts": {
-            "hero_fewer": 1,
-            "equal": 0,
-            "hero_more": 2,
-            "unknown": 0,
-        },
-        "pairwise_cell_count": 3,
-    }
-    assert sorted(cell["outcome"] for cell in matrix["pairwise_cells"]) == [
-        "hero_fewer", "hero_more", "hero_more"
-    ]
-    assert len({tuple(cell["decision_id"]) for cell in matrix["pairwise_cells"]}) == 3
-    assert len({cell["opponent_id"] for cell in matrix["pairwise_cells"]}) == 2
+    by_position = {row["position"]: row for row in report.draw_matrix}
+    assert set(by_position) == {-2, -1}
+    assert by_position[-1]["decision_count"] == 1
+    assert by_position[-1]["multiway_counts"] == {"strictly_fewer_than_all": 1}
+    assert by_position[-2]["decision_count"] == 2
+    assert by_position[-2]["multiway_counts"] == {"strictly_more_than_all": 2}
+    cells = [cell for row in report.draw_matrix for cell in row["pairwise_cells"]]
+    assert sorted(cell["outcome"] for cell in cells) == ["hero_fewer", "hero_more", "hero_more"]
+    assert len({tuple(cell["decision_id"]) for cell in cells}) == 3
+    assert {cell["position"] for cell in cells} == {-2, -1}
+    assert len({cell["opponent_id"] for cell in cells}) == 2
     for rate in report.rates:
         ledger = [
             row for row in report.decision_ledger
@@ -108,6 +100,17 @@ def test_native_fixture_uses_explicit_profile_and_keeps_conditional_ledger(legac
         assert sum(row["state"] == "unsupported" for row in ledger) == rate.unsupported
         assert sum(row["numerator"] is True for row in ledger) == rate.numerator
         assert len({tuple(row["decision_id"]) for row in ledger}) <= len(ledger)
+
+    opening = next(
+        row for row in report.decision_ledger
+        if row["player_id"] == "Player1" and row["action_type"] == "bets"
+        and row["metric"] == "bet_draw_advantage"
+    )
+    assert opening["facing_player"] is None
+    assert opening["opponent_id"] == "Player2"
+    assert opening["opponent_count"] == 3
+    assert opening["opponent_draw_number"] == 1
+    assert opening["active_opponents"] == ["Player2"]
 
 
 def test_catalog_exposes_all_seven_decision_metrics_and_partial_cap_profile() -> None:
@@ -170,6 +173,45 @@ def test_variant_limit_marks_badugi_five_card_observation_unknown(legacy_config)
     assert badacey.cards_drawn == 5
     assert valid == ()
     assert source["decision_id"][-1] == source["action_no"]
+
+
+def test_opponent_evidence_keeps_multiway_and_duplicate_rows(legacy_config) -> None:
+    hand = PokerStars(config=legacy_config, in_path=str(FIXTURE), autostart=True).getProcessedHands()[0]
+    decisions, _had_rows, _invalid = _hand_decisions(hand, _profile(hand))
+    context = decisions[0][0].context
+
+    multiway = replace(
+        context,
+        active_opponents=("Player2", "Player3"),
+        opponent_cards_drawn=(("Player2", 3), ("Player3", None)),
+        opponent_draw_rounds=(("Player2", 1), ("Player3", None)),
+    )
+    multiway_evidence = _opponent_evidence(multiway)
+    assert multiway_evidence["opponent_id"] is None
+    assert multiway_evidence["opponent_count"] is None
+    assert multiway_evidence["active_opponents"] == ["Player2", "Player3"]
+    assert multiway_evidence["opponent_evidence"] == [
+        {
+            "opponent_id": "Player2", "active": True, "count": 3, "draw_number": 1,
+            "count_evidence": [3], "round_evidence": [1], "ambiguous": False,
+        },
+        {
+            "opponent_id": "Player3", "active": True, "count": None, "draw_number": None,
+            "count_evidence": [None], "round_evidence": [None], "ambiguous": False,
+        },
+    ]
+
+    duplicate = replace(
+        context,
+        active_opponents=("Player2",),
+        opponent_cards_drawn=(("Player2", 3), ("Player2", 0)),
+        opponent_draw_rounds=(("Player2", 1),),
+    )
+    duplicate_evidence = _opponent_evidence(duplicate)
+    assert duplicate_evidence["opponent_id"] == "Player2"
+    assert duplicate_evidence["opponent_count"] is None
+    assert duplicate_evidence["opponent_evidence_ambiguous"] is True
+    assert duplicate_evidence["opponent_evidence"][0]["count_evidence"] == [3, 0]
 
 
 def test_missing_native_draw_event_is_counted_unknown(tmp_path, legacy_config) -> None:
