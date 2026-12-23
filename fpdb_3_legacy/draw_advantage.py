@@ -93,19 +93,21 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
         (len(getattr(context, "opponents_able_to_respond", ()) or ()) != 1, "no_single_responder"),
         (context.cards_drawn is None, "own_draw_unknown"),
         (max_draw is None, "draw_variant_unknown"),
-        (type(context.cards_drawn) is int and context.cards_drawn < 0, "own_draw_unknown"),
+        (isinstance(context.cards_drawn, int) and not isinstance(context.cards_drawn, bool) and context.cards_drawn < 0, "own_draw_unknown"),
         (
             max_draw is None
-            or type(context.cards_drawn) is not int
+            or not isinstance(context.cards_drawn, int)
+            or isinstance(context.cards_drawn, bool)
             or context.cards_drawn > max_draw,
             "own_draw_invalid",
         ),
         (own_round is None, "own_round_unknown"),
         (opponent_count is None, "opponent_draw_unknown"),
-        (type(opponent_count) is int and opponent_count < 0, "opponent_draw_unknown"),
+        (isinstance(opponent_count, int) and not isinstance(opponent_count, bool) and opponent_count < 0, "opponent_draw_unknown"),
         (
             max_draw is None
-            or type(opponent_count) is not int
+            or not isinstance(opponent_count, int)
+            or isinstance(opponent_count, bool)
             or opponent_count > max_draw,
             "opponent_draw_invalid",
         ),

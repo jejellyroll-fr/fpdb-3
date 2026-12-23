@@ -48,7 +48,7 @@ def _bool(value: str) -> bool | None:
     return {"true": True, "false": False, "unknown": None, "": None}[value]
 
 
-def _pairs(value: str, *, rounds: bool = False) -> tuple[tuple[str, int | None], ...]:
+def _pairs(value: str) -> tuple[tuple[str, int | None], ...]:
     if not value:
         return ()
     output = []
@@ -83,7 +83,7 @@ def _context(row: dict[str, str]) -> SimpleNamespace:
         facing_player=row["facing_player"] or None,
         facing_all_in=_bool(row["facing_all_in"]),
         can_call=True,
-        can_fold=False if row["expected_exclusion"] == "fold_not_legal" else True,
+        can_fold=row["expected_exclusion"] != "fold_not_legal",
     )
 
 

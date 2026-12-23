@@ -105,6 +105,16 @@ class DrawRuleProfile:
 
 
 @dataclass(frozen=True)
+class DrawRateCounts:
+    """Integer evidence totals kept together on the research rate row."""
+
+    numerator: int
+    denominator: int
+    unknown: int
+    unsupported: int
+
+
+@dataclass(frozen=True)
 class DrawResearchRate:
     """A Research-friendly rate with unknown and unsupported coverage intact."""
 
@@ -114,10 +124,23 @@ class DrawResearchRate:
     metric: str
     state: str
     rate: float | None
-    numerator: int
-    denominator: int
-    unknown: int
-    unsupported: int
+    counts: DrawRateCounts
+
+    @property
+    def numerator(self) -> int:
+        return self.counts.numerator
+
+    @property
+    def denominator(self) -> int:
+        return self.counts.denominator
+
+    @property
+    def unknown(self) -> int:
+        return self.counts.unknown
+
+    @property
+    def unsupported(self) -> int:
+        return self.counts.unsupported
 
     @classmethod
     def from_counts(
@@ -132,10 +155,12 @@ class DrawResearchRate:
             metric=metric,
             state=estimate.state,
             rate=estimate.rate,
-            numerator=estimate.numerator,
-            denominator=estimate.denominator,
-            unknown=estimate.unknown,
-            unsupported=estimate.unsupported,
+            counts=DrawRateCounts(
+                numerator=estimate.numerator,
+                denominator=estimate.denominator,
+                unknown=estimate.unknown,
+                unsupported=estimate.unsupported,
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -213,13 +238,13 @@ def _variant_validated_context(context: Any) -> tuple[Any, tuple[str, ...]]:
         return context, ()
     invalid: list[str] = []
     own = getattr(context, "cards_drawn", None)
-    if own is not None and (type(own) is not int or not 0 <= own <= max_count):
+    if own is not None and (not isinstance(own, int) or isinstance(own, bool) or not 0 <= own <= max_count):
         invalid.append("hero")
         context = replace(context, cards_drawn=None)
     observations = tuple(getattr(context, "opponent_cards_drawn", ()))
     normalized = []
     for player_id, count in observations:
-        if count is not None and (type(count) is not int or not 0 <= count <= max_count):
+        if count is not None and (not isinstance(count, int) or isinstance(count, bool) or not 0 <= count <= max_count):
             invalid.append("opponent")
             count = None
         normalized.append((player_id, count))
@@ -294,37 +319,45 @@ def _hand_decisions(
     return draw_decisions, True, invalid_counts
 
 
-def _ledger_metric_fact(metric: str, opening: Any, fold: Any, responses: Mapping[str, Any]) -> tuple[str, bool, str | None]:
+def _opening_metric_fact(metric: str, opening: Any) -> tuple[str, bool, str | None]:
     if metric in {"bet_draw_advantage", "bet_draw_disadvantage", "bet_equal_draw"}:
         cell = {
             "bet_draw_advantage": "advantage",
             "bet_draw_disadvantage": "disadvantage",
             "bet_equal_draw": "equal",
         }[metric]
-        if opening.eligible and opening.cell == cell:
-            return "eligible", opening.bet, None
-        if opening.eligible:
-            return "out_of_scope", False, "different_draw_comparison_cell"
-        reason = opening.reason
-        state = "unknown" if _opening_evidence_unknown(reason) else "unsupported"
-        return state, False, reason
-    if metric == "bet_pat_vs_draw":
-        if opening.eligible and opening.pat_vs_draw:
-            return "eligible", opening.bet, None
-        if opening.eligible:
-            return "out_of_scope", False, "not_pat_versus_draw"
-        reason = opening.reason
-        state = "unknown" if _opening_evidence_unknown(reason) else "unsupported"
-        return state, False, reason
+        selected = opening.cell == cell
+        out_of_scope_reason = "different_draw_comparison_cell"
+    else:
+        selected = opening.pat_vs_draw
+        out_of_scope_reason = "not_pat_versus_draw"
+    if opening.eligible and selected:
+        return "eligible", opening.bet, None
+    if opening.eligible:
+        return "out_of_scope", False, out_of_scope_reason
+    reason = opening.reason
+    state = "unknown" if _opening_evidence_unknown(reason) else "unsupported"
+    return state, False, reason
+
+
+def _fold_metric_fact(fold: Any) -> tuple[str, bool, str | None]:
+    if fold.eligible:
+        return "eligible", fold.bet, None
+    reason = fold.reason
+    state = "unknown" if reason in {
+        "bettor_draw_unknown", "bettor_round_unknown_or_mismatched",
+        "facing_action_unknown", "raise_eligibility_unknown",
+    } else "unsupported"
+    return state, False, reason
+
+
+def _ledger_metric_fact(metric: str, opening: Any, fold: Any, responses: Mapping[str, Any]) -> tuple[str, bool, str | None]:
+    if metric in {
+        "bet_draw_advantage", "bet_draw_disadvantage", "bet_equal_draw", "bet_pat_vs_draw"
+    }:
+        return _opening_metric_fact(metric, opening)
     if metric == "fold_vs_pat":
-        if fold.eligible:
-            return "eligible", fold.bet, None
-        reason = fold.reason
-        state = "unknown" if reason in {
-            "bettor_draw_unknown", "bettor_round_unknown_or_mismatched",
-            "facing_action_unknown", "raise_eligibility_unknown",
-        } else "unsupported"
-        return state, False, reason
+        return _fold_metric_fact(fold)
     result = responses[metric]
     if result.eligible:
         return "eligible", result.numerator, None

@@ -16,6 +16,15 @@ from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 
 
 @dataclass(frozen=True)
+class FixedLimitProfileRules:
+    """Unresolved raise-limit details carried together as profile policy."""
+
+    max_full_bets: int | None
+    heads_up_uncapped: bool | None
+    all_in_full_bet_fraction: Decimal | None
+
+
+@dataclass(frozen=True)
 class FixedLimitProfile:
     """Immutable rules with evidence and a stable version identifier."""
 
@@ -24,10 +33,20 @@ class FixedLimitProfile:
     structure: str
     version: str
     bet_sizes_by_street: tuple[tuple[int, Decimal], ...]
-    max_full_bets: int | None
-    heads_up_uncapped: bool | None
-    all_in_full_bet_fraction: Decimal | None
+    rules: FixedLimitProfileRules
     provenance: str
+
+    @property
+    def max_full_bets(self) -> int | None:
+        return self.rules.max_full_bets
+
+    @property
+    def heads_up_uncapped(self) -> bool | None:
+        return self.rules.heads_up_uncapped
+
+    @property
+    def all_in_full_bet_fraction(self) -> Decimal | None:
+        return self.rules.all_in_full_bet_fraction
 
     def rules_for_street(self, street: int) -> FixedLimitRules | None:
         """Return rules only where this profile proves the round's size."""
@@ -65,18 +84,19 @@ def resolve_fixed_limit_profile(hand: Any) -> FixedLimitProfile | None:
     small, small, big, big sizing. This says nothing about a cash game's cap or
     all-in reopening threshold, so both remain ``None``.
     """
-    gametype = getattr(hand, "gametype", None)
-    if not isinstance(gametype, dict):
-        return None
     room = str(getattr(hand, "sitename", "") or "")
-    if room != "PokerStars.COM":
+    gametype = getattr(hand, "gametype", None)
+    supported = (
+        isinstance(gametype, dict)
+        and room == "PokerStars.COM"
+        and gametype.get("type") == "ring"
+        and gametype.get("base") == "draw"
+        and gametype.get("category") == "27_3draw"
+        and gametype.get("limitType") == "fl"
+    )
+    if not supported:
         return None
-    if gametype.get("type") != "ring":
-        return None
-    if gametype.get("base") != "draw" or gametype.get("category") != "27_3draw":
-        return None
-    if gametype.get("limitType") != "fl":
-        return None
+    assert isinstance(gametype, dict)
     try:
         small_bet = Decimal(str(gametype.get("bb")))
     except (InvalidOperation, TypeError, ValueError):
@@ -94,8 +114,10 @@ def resolve_fixed_limit_profile(hand: Any) -> FixedLimitProfile | None:
             (2, small_bet * 2),
             (3, small_bet * 2),
         ),
-        max_full_bets=None,
-        heads_up_uncapped=None,
-        all_in_full_bet_fraction=None,
+        rules=FixedLimitProfileRules(
+            max_full_bets=None,
+            heads_up_uncapped=None,
+            all_in_full_bet_fraction=None,
+        ),
         provenance=_POKERSTARS_27_3DRAW_RING_PROVENANCE,
     )

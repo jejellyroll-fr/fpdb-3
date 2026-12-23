@@ -165,17 +165,15 @@ def classify_multiway(
     more = PairOutcome.HERO_MORE in outcomes
     equal = PairOutcome.EQUAL in outcomes
 
-    if fewer and more:
-        return MultiwayOutcome.MIXED
-    if fewer and equal:
-        return MultiwayOutcome.PARTIAL_TIE_BETTER
-    if more and equal:
-        return MultiwayOutcome.PARTIAL_TIE_WORSE
-    if fewer:
-        return MultiwayOutcome.STRICTLY_FEWER
-    if more:
-        return MultiwayOutcome.STRICTLY_MORE
-    return MultiwayOutcome.ALL_EQUAL
+    outcomes_by_condition = (
+        (fewer and more, MultiwayOutcome.MIXED),
+        (fewer and equal, MultiwayOutcome.PARTIAL_TIE_BETTER),
+        (more and equal, MultiwayOutcome.PARTIAL_TIE_WORSE),
+        (fewer, MultiwayOutcome.STRICTLY_FEWER),
+        (more, MultiwayOutcome.STRICTLY_MORE),
+        (True, MultiwayOutcome.ALL_EQUAL),
+    )
+    return next(outcome for matched, outcome in outcomes_by_condition if matched)
 
 
 def summarize_decisions(decisions: Iterable[DecisionComparison]) -> dict[MultiwayOutcome, int]:

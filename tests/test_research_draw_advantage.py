@@ -172,7 +172,7 @@ def test_variant_limit_marks_badugi_five_card_observation_unknown(legacy_config)
     assert badugi.cards_drawn is None
     assert invalid == ("hero",)
     assert badacey.cards_drawn == 5
-    assert valid == ()
+    assert not valid
     assert source["decision_id"][-1] == source["action_no"]
 
 

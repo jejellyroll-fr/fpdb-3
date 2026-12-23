@@ -57,26 +57,22 @@ def _unsupported(reason: str) -> DrawResponseResult:
 
 def _decision_identity(context) -> tuple[str, str, int] | DrawResponseResult:
     variant = getattr(context, "variant", None)
-    if variant not in _MAX_DRAW_BY_VARIANT:
-        return _unsupported("variant")
-
     draw_round = getattr(context, "draw_number", None)
-    if type(draw_round) is not int or draw_round not in (1, 2, 3):
-        return _unknown("draw_round")
-
     hero_id = getattr(context, "player_id", None)
-    if not isinstance(hero_id, str) or not hero_id:
-        return _unknown("hero_identity")
-
     bettor = getattr(context, "facing_player", None)
-    if not isinstance(bettor, str) or not bettor or bettor == hero_id:
-        return _unknown("facing_bettor")
-
     active = getattr(context, "active_opponents", None)
-    if not isinstance(active, (tuple, list, set, frozenset)):
-        return _unknown("active_opponents")
-    if bettor not in active:
-        return _unsupported("bettor_not_active")
+    checks = (
+        (variant not in _MAX_DRAW_BY_VARIANT, _unsupported("variant")),
+        (not isinstance(draw_round, int) or isinstance(draw_round, bool) or draw_round not in (1, 2, 3), _unknown("draw_round")),
+        (not isinstance(hero_id, str) or not hero_id, _unknown("hero_identity")),
+        (not isinstance(bettor, str) or not bettor or bettor == hero_id, _unknown("facing_bettor")),
+        (not isinstance(active, (tuple, list, set, frozenset)), _unknown("active_opponents")),
+        (isinstance(active, (tuple, list, set, frozenset)) and bettor not in active, _unsupported("bettor_not_active")),
+    )
+    reason = next((result for invalid, result in checks if invalid), None)
+    if reason is not None:
+        return reason
+    assert isinstance(hero_id, str) and isinstance(bettor, str) and isinstance(draw_round, int)
     return hero_id, bettor, draw_round
 
 
@@ -97,64 +93,48 @@ def _draw_pair(context) -> tuple[str, int, int] | DrawResponseResult:
 
     hero_count = getattr(context, "cards_drawn", None)
     max_draw = _MAX_DRAW_BY_VARIANT[context.variant]
-    if type(hero_count) is not int or not 0 <= hero_count <= max_draw:
+    if not isinstance(hero_count, int) or isinstance(hero_count, bool) or not 0 <= hero_count <= max_draw:
         return _unknown("hero_draw_count")
 
     opponent_count = _unique_evidence(getattr(context, "opponent_cards_drawn", None), bettor, "bettor_draw_count")
-    if isinstance(opponent_count, DrawResponseResult):
-        return opponent_count
-    if type(opponent_count) is not int or not 0 <= opponent_count <= max_draw:
-        return _unknown("bettor_draw_count")
-
     opponent_round = _unique_evidence(getattr(context, "opponent_draw_rounds", None), bettor, "bettor_round")
-    if isinstance(opponent_round, DrawResponseResult):
-        return opponent_round
-    if type(opponent_round) is not int:
-        return _unknown("bettor_round")
-    if opponent_round != draw_round:
-        return _unknown("bettor_round")
-
+    errors = (
+        (isinstance(opponent_count, DrawResponseResult), opponent_count),
+        (not isinstance(opponent_count, int) or isinstance(opponent_count, bool) or not 0 <= opponent_count <= max_draw, _unknown("bettor_draw_count")),
+        (isinstance(opponent_round, DrawResponseResult), opponent_round),
+        (not isinstance(opponent_round, int) or isinstance(opponent_round, bool) or opponent_round != draw_round, _unknown("bettor_round")),
+    )
+    error = next((result for invalid, result in errors if invalid), None)
+    if error is not None:
+        return error
     return bettor, hero_count, opponent_count
 
 
 def _response_gate(context, action_type: str) -> DrawResponseResult | None:
-    if action_type not in _RESPONSES:
-        return _unsupported("not_a_response_action")
-
     facing = getattr(context, "facing_action", None)
-    if facing is None:
-        return _unknown("facing_action")
-    if facing != "bets":
-        return _unsupported("not_facing_opening_bet")
-
     to_call = getattr(context, "to_call", None)
-    if to_call is None:
-        return _unknown("facing_price")
-    if isinstance(to_call, bool) or not isinstance(to_call, (int, float, Decimal)):
-        return _unknown("facing_price")
-    if to_call <= 0:
-        return _unsupported("no_facing_price")
-
-    return None
+    checks = (
+        (action_type not in _RESPONSES, _unsupported("not_a_response_action")),
+        (facing is None, _unknown("facing_action")),
+        (facing is not None and facing != "bets", _unsupported("not_facing_opening_bet")),
+        (to_call is None or isinstance(to_call, bool) or not isinstance(to_call, (int, float, Decimal)), _unknown("facing_price")),
+        (isinstance(to_call, (int, float, Decimal)) and not isinstance(to_call, bool) and to_call <= 0, _unsupported("no_facing_price")),
+    )
+    return next((result for rejected, result in checks if rejected), None)
 
 
 def _raise_rights_gate(context, action_type: str) -> DrawResponseResult | None:
     rule_version = getattr(context, "rule_version", None) or getattr(context, "rule_provenance", None)
-    if not isinstance(rule_version, str) or not rule_version.strip():
-        return _unknown("rule_provenance")
-
     can_raise = getattr(context, "can_raise", None)
-    if can_raise is None:
-        return _unknown("raise_eligibility")
-    if can_raise is not True:
-        return _unsupported("raise_not_legal")
-
     response_right = getattr(context, "can_call" if action_type == "calls" else "can_fold" if action_type == "folds" else "can_raise", None)
-    if response_right is None:
-        return _unknown("response_eligibility")
-    if response_right is not True:
-        return _unsupported("response_not_legal")
-    return None
+    checks = (
+        (not isinstance(rule_version, str) or not rule_version.strip(), _unknown("rule_provenance")),
+        (can_raise is None, _unknown("raise_eligibility")),
+        (can_raise is not None and can_raise is not True, _unsupported("raise_not_legal")),
+        (response_right is None, _unknown("response_eligibility")),
+        (response_right is not None and response_right is not True, _unsupported("response_not_legal")),
+    )
+    return next((result for rejected, result in checks if rejected), None)
 
 
 def classify_raise_pat_vs_draw(context, action_type: str) -> DrawResponseResult:
@@ -189,12 +169,12 @@ def classify_raise_pat_vs_draw(context, action_type: str) -> DrawResponseResult:
 def _strict_action_prefix(context) -> tuple[DrawBettingAction, ...] | DrawResponseResult:
     actions = getattr(context, "prior_actions", None)
     target_no = getattr(context, "action_no", None)
-    if not isinstance(actions, (tuple, list)) or type(target_no) is not int:
+    if not isinstance(actions, (tuple, list)) or not isinstance(target_no, int) or isinstance(target_no, bool):
         return _unknown("action_prefix")
     if any(not isinstance(action, DrawBettingAction) for action in actions):
         return _unknown("action_prefix")
     action_nos = [action.action_no for action in actions]
-    if any(type(number) is not int or number <= 0 or number >= target_no for number in action_nos):
+    if any(not isinstance(number, int) or isinstance(number, bool) or number <= 0 or number >= target_no for number in action_nos):
         return _unknown("action_prefix")
     if len(action_nos) != len(set(action_nos)):
         return _unknown("action_prefix")
@@ -207,14 +187,13 @@ def _has_check_raise_prefix(context) -> bool | DrawResponseResult:
         return prefix
     hero_id = context.player_id
     hero_checks = [index for index, action in enumerate(prefix) if action.player_id == hero_id and action.action_type == "checks"]
-    if not hero_checks:
+    if not hero_checks or any(
+        action.action_type in {"bets", "raises", "completes"}
+        for action in prefix[: hero_checks[-1]]
+    ):
         return False
+
     check_index = hero_checks[-1]
-
-    # The check must have been made on an unopened betting round.
-    if any(action.action_type in {"bets", "raises", "completes"} for action in prefix[:check_index]):
-        return False
-
     # No later Hero action can intervene; the action being classified is the
     # first Hero decision after a bet returns to them.
     if any(action.player_id == hero_id for action in prefix[check_index + 1 :]):
@@ -223,13 +202,12 @@ def _has_check_raise_prefix(context) -> bool | DrawResponseResult:
     bettor = getattr(context, "facing_player", None)
     later = prefix[check_index + 1 :]
     bets = [action for action in later if action.action_type == "bets"]
-    if len(bets) != 1 or bets[0].player_id != bettor:
-        return False
-    if any(action.action_type in {"raises", "completes"} for action in later):
-        return False
-    if any(action.action_type not in {"bets", "calls", "folds", "checks"} for action in later):
-        return False
-    return True
+    return (
+        len(bets) == 1
+        and bets[0].player_id == bettor
+        and not any(action.action_type in {"raises", "completes"} for action in later)
+        and not any(action.action_type not in {"bets", "calls", "folds", "checks"} for action in later)
+    )
 
 
 def classify_check_raise_draw_disadvantage(context, action_type: str) -> DrawResponseResult:
@@ -252,10 +230,8 @@ def classify_check_raise_draw_disadvantage(context, action_type: str) -> DrawRes
     if gate is not None:
         return gate
     prefix = _has_check_raise_prefix(context)
-    if isinstance(prefix, DrawResponseResult):
-        return prefix
-    if not prefix:
-        return _unsupported("missing_initial_check")
+    if isinstance(prefix, DrawResponseResult) or not prefix:
+        return prefix if isinstance(prefix, DrawResponseResult) else _unsupported("missing_initial_check")
 
     rights = _raise_rights_gate(context, action_type)
     if rights is not None:

@@ -911,8 +911,6 @@ def test_native_draw_fixture_renders_unknown_without_a_cap_profile(browser, brow
     """The normal Research worker and table show UNKNOWN, never a fake 0%."""
     import shutil
 
-    from fpdb_3_legacy.Importer import Importer
-
     fixture = Path(__file__).parents[1] / "fixtures/hands/pokerstars/draw/5card_draw.txt"
     copied = tmp_path / fixture.name
     shutil.copy(fixture, copied)
@@ -971,7 +969,7 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
         "street": "DEAL3",
     }
     opened = []
-    monkeypatch.setattr(browser, "_open_in_replayer", lambda hand_ids: opened.append(hand_ids))
+    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
     dialog = _DrawDecisionLedgerDialog(browser, rate, [detail])
     headers = [dialog.table.horizontalHeaderItem(i).text() for i in range(dialog.table.columnCount())]
     assert headers[0] == "Hand ID"
