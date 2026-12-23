@@ -164,6 +164,7 @@ def build_join_probe_sql(contract: JoinContract) -> str:
     order_sql = ", ".join(f's."{column}"' for column in identity)
     identity_sql = ", ".join(f'k."{column}"' for column in identity)
     sample_identity_sql = ", ".join(f'sample."{column}"' for column in identity)
+    per_source_identity_sql = ", ".join(f'p."{column}"' for column in identity)
     null_predicate = " OR ".join(f's."{column}" IS NULL' for column in source_keys)
     nonnull_predicate = " AND ".join(f's."{column}" IS NOT NULL' for column in source_keys)
     join_predicate = " AND ".join(
@@ -172,17 +173,17 @@ def build_join_probe_sql(contract: JoinContract) -> str:
     target_group = ", ".join(f't."{column}"' for column in target_keys)
     target_identity = f't."{contract.target_identity_column}"'
     return f'''WITH sample AS MATERIALIZED (
-    SELECT {select_sql}
+    SELECT {select_sql}, ROW_NUMBER() OVER (ORDER BY {order_sql})::bigint AS "__source_row_ordinal"
     FROM public."{contract.source_table}" AS s
     ORDER BY {order_sql}
     LIMIT %s
 ), source_keys AS (
     SELECT * FROM sample AS s WHERE {nonnull_predicate}
-), per_identity AS (
-    SELECT {identity_sql}, COUNT({target_identity})::bigint AS match_count
+), per_source_row AS (
+    SELECT {identity_sql}, k."__source_row_ordinal", COUNT({target_identity})::bigint AS match_count
     FROM source_keys AS k
     LEFT JOIN public."{contract.target_table}" AS t ON {join_predicate}
-    GROUP BY {identity_sql}
+    GROUP BY {identity_sql}, k."__source_row_ordinal"
 ), destination_counts AS (
     SELECT {target_group}, COUNT(*)::bigint AS key_count
     FROM public."{contract.target_table}" AS t
@@ -197,15 +198,15 @@ SELECT
         AS duplicate_source_identity_rows,
     (SELECT COUNT(*) FROM source_keys)::bigint AS nonnull_source_key_rows,
     (SELECT COUNT(*) FROM sample WHERE {null_predicate})::bigint AS null_source_key_rows,
-    (SELECT COUNT(*) FROM per_identity WHERE match_count > 0)::bigint AS matched_nonnull_source_rows,
-    (SELECT COUNT(*) FROM per_identity WHERE match_count = 0)::bigint AS unmatched_nonnull_source_rows,
+    (SELECT COUNT(*) FROM per_source_row WHERE match_count > 0)::bigint AS matched_nonnull_source_rows,
+    (SELECT COUNT(*) FROM per_source_row WHERE match_count = 0)::bigint AS unmatched_nonnull_source_rows,
     (SELECT COUNT(*) FROM destination_counts WHERE key_count > 1)::bigint AS duplicate_destination_key_count,
-    (SELECT COALESCE(SUM(match_count), 0) FROM per_identity)::bigint AS inner_join_rows,
-    (SELECT COUNT(*) FROM per_identity WHERE match_count > 0)::bigint AS inner_join_identity_count,
-    ((SELECT COUNT(*) FROM sample) + (SELECT COALESCE(SUM(GREATEST(match_count - 1, 0)), 0) FROM per_identity))::bigint
+    (SELECT COALESCE(SUM(match_count), 0) FROM per_source_row)::bigint AS inner_join_rows,
+    (SELECT COUNT(DISTINCT ROW({per_source_identity_sql})) FROM per_source_row AS p WHERE match_count > 0)::bigint AS inner_join_identity_count,
+    ((SELECT COUNT(*) FROM sample) + (SELECT COALESCE(SUM(GREATEST(match_count - 1, 0)), 0) FROM per_source_row))::bigint
         AS left_join_rows,
-    (SELECT COALESCE(MAX(match_count), 0) FROM per_identity)::bigint AS maximum_matches_per_source,
-    (SELECT COALESCE(SUM(GREATEST(match_count - 1, 0)), 0) FROM per_identity)::bigint AS multiplied_source_rows
+    (SELECT COALESCE(MAX(match_count), 0) FROM per_source_row)::bigint AS maximum_matches_per_source,
+    (SELECT COALESCE(SUM(GREATEST(match_count - 1, 0)), 0) FROM per_source_row)::bigint AS multiplied_source_rows
 '''
 
 

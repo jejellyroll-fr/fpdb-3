@@ -63,6 +63,8 @@ def test_query_uses_allowlisted_qualified_names_and_returns_aggregates_only() ->
     assert "player_name" not in query
     assert "hand_no" not in query
     assert "SELECT DISTINCT" in query
+    assert '"__source_row_ordinal"' in query
+    assert 'GROUP BY k."id_player", k."id_hand", k."__source_row_ordinal"' in query
 
 
 @pytest.mark.parametrize(
