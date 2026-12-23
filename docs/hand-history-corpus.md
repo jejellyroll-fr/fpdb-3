@@ -228,6 +228,38 @@ Corpus regression ▸ Run workflow) against a baseline and keeps the fresh repor
 as an artifact, and once a week runs the full committed corpora with both
 stages — see the tiers below.
 
+### Resuming an interrupted run
+
+While a run is in flight, its `--output` file is a checkpoint: `--resume FILE`
+skips the files it completed and writes the full report.
+
+```bash
+uv run python -m tools.corpus.run --corpus phh-dataset-v4 --limit 5000 --seed 42 --round-trip --output reports/corpus/phh.json
+uv run python -m tools.corpus.run --resume reports/corpus/phh.json --output reports/corpus/phh.json
+```
+
+Without `--corpus`, the resumed run takes its selection, sampling and stages
+from the checkpoint. With `--corpus`, repeat every option of the first run.
+A `--site` or `--parser` run is recorded as the files it selected: resume it
+without those options.
+
+A resume continues the same run or is refused. The checkpoint's whole header
+must match: selection, limit, sampling, stages, corpus version and checksum,
+report schema, fpdb commit, Python version and platform. A mismatch exits 2
+before any hand is parsed, names each difference and leaves the checkpoint
+untouched. A completed report follows the same rule. So does a file from a
+runner older than schema 7: it does not record its stages and cannot be resumed.
+
+A checked-in corpus has no checksum and the parsers run from the working copy,
+so `environment.worktree` also records a digest of the uncommitted changes to
+tracked files (`null` when there are none, `unknown` when git cannot tell).
+Changing, committing or reverting them between the two runs is a mismatch.
+`tools/corpus/baselines` and `.DS_Store` files are left out. Untracked files,
+installed package versions, and runs where git cannot tell are not checked.
+
+`--import-db` and `--stats` runs cannot be resumed: their import stage is one
+batch over all the files.
+
 ## Test tiers
 
 The #384 CI strategy separates three tiers. This section records what each one
