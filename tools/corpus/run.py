@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import hashlib
 import hmac
 import json
@@ -191,12 +192,17 @@ def _fetch_handsplayer_invariant_rows(cursor: Any) -> list[dict[str, Any]]:
 #: compared fields are unchanged, so older reports still load and compare.
 #: Schema 6 adds the optional "strata" sampling header key that --stratified
 #: records; case records and the compared fields are unchanged.
-SCHEMA_VERSION = 6
+#: Schema 7 adds the "stages" header key and "worktree" in "environment", which a
+#: resume checks; case records and the compared fields are unchanged.
+SCHEMA_VERSION = 7
 #: Reports of every schema this runner can still read and compare.
-REPORT_SCHEMAS = (1, 2, 3, 4, 5, 6)
+REPORT_SCHEMAS = (1, 2, 3, 4, 5, 6, 7)
 #: Line-delimited checkpoint format written incrementally to the --output file
 #: while a run is in flight, so an interrupted run leaves a resumable partial.
 CHECKPOINT_FORMAT = "fpdb-corpus-checkpoint"
+#: Tracked files whose local changes cannot affect a run: a baseline may be the very
+#: --output being written, and Finder rewrites its own files at will.
+WORKTREE_EXCLUDES = (":(exclude)tools/corpus/baselines", ":(exclude,glob)**/.DS_Store")
 READ = "read"
 SKIPPED = "skipped"
 REJECTED = "rejected"
@@ -411,8 +417,9 @@ class Case:  # pylint: disable=too-many-instance-attributes
 class Resume:
     """A partial report loaded to continue an interrupted run (see :func:`load_checkpoint`).
 
-    ``header`` carries the static report keys (selection, limit, sampling) the
-    command line re-uses when no ``--corpus`` is given; ``records`` are the case
+    ``header`` carries the static report keys (selection, limit, sampling, stages) the
+    command line re-uses when no ``--corpus`` is given, and which the resuming run must
+    match (see :func:`_check_resumable`); ``records`` are the case
     records already written. ``markers`` are the done markers of the completed
     (selection, file) units — completion is tracked per unit, never inferred
     from record presence, so a hand-specific selection cannot hide its siblings
@@ -1622,16 +1629,53 @@ def _process_plan_file(
     return fresh, None
 
 
+def _stages(*, import_db: bool, round_trip: bool, pokerkit: bool, replay: bool, stats: bool) -> list[str]:
+    """The optional stages of a run, named as their command-line flags."""
+    enabled = {
+        "import-db": import_db or stats,  # --stats implies the import stage
+        "pokerkit": pokerkit,
+        "replay": replay,
+        "round-trip": round_trip,
+        "stats": stats,
+    }
+    return [name for name, on in enabled.items() if on]
+
+
+def _header_differences(recorded: Any, current: Any, name: str = "") -> list[str]:
+    """Every value that differs between two report headers, by its dotted name."""
+    if isinstance(recorded, Mapping) and isinstance(current, Mapping):
+        return [
+            line
+            for key in sorted(recorded.keys() | current.keys())
+            for line in _header_differences(
+                recorded.get(key, "not recorded"), current.get(key, "not recorded"), f"{name}.{key}" if name else key
+            )
+        ]
+    return [] if recorded == current else [f"{name}: {recorded} -> {current}"]
+
+
+def _check_resumable(resume: Resume | None, header: Mapping[str, Any]) -> None:
+    """Refuse to continue a run whose cases would not all come from one configuration.
+
+    The whole header must match, not a list of chosen keys: whatever a report states
+    about its run has to hold for the cases carried over too, and a key added to the
+    header later is checked without being named here.
+    """
+    if resume is None:
+        return
+    differences = _header_differences(resume.header, header)
+    if differences:
+        raise fetch.CorpusError(
+            f"cannot resume {resume.source}: it was written by a different run (recorded -> now):\n  "
+            + "\n  ".join(differences)
+            + "\nRepeat the recorded options, or start again without --resume"
+        )
+
+
 def _open_checkpoint(
     stack: contextlib.ExitStack,
     checkpoint: Path | None,
-    selections: Sequence[Selection],
-    limit: int | None,
-    plans: Sequence[_Plan],
-    *,
-    seed: int | None,
-    commit: str | None,
-    strata: Mapping[str, Any] | None = None,
+    header: Mapping[str, Any],
     resume: Resume | None = None,
 ) -> Any:
     """Open the incremental checkpoint file and write its header line, or None.
@@ -1646,9 +1690,6 @@ def _open_checkpoint(
         return None
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     handle = stack.enter_context(checkpoint.open("w", encoding="utf-8"))
-    header = _static_header(
-        selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, seed=seed, commit=commit, strata=strata
-    )
     handle.write(json.dumps({"format": CHECKPOINT_FORMAT, "header": header}, sort_keys=True) + "\n")
     if resume is not None:
         for record in resume.records:
@@ -1717,11 +1758,31 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
     per completed (selection, file) unit — so an interrupted run leaves a
     partial report :func:`load_checkpoint` can continue. With ``resume``,
     units whose done marker is present are skipped and their cases carried
-    into the report; units without one are re-processed whole.
+    into the report; units without one are re-processed whole. A ``resume``
+    written by a run with another header is refused before any corpus file is
+    read or anything is written.
     """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
+    # Its own report is not an input: writing it must not look like a changed working copy.
+    reports = [path for path in (checkpoint, resume.source if resume is not None else None) if path is not None]
+    build_header = functools.partial(
+        _static_header,
+        limit=limit,
+        seed=seed,
+        commit=_git_commit(repository),
+        worktree=_git_worktree(repository, reports),
+        stages=_stages(import_db=import_db, round_trip=round_trip, pokerkit=pokerkit, replay=replay, stats=stats),
+    )
+    if resume is not None and directory is None:
+        # Planning verifies a downloaded corpus, which reads all of it, so refuse first. The strata
+        # are only known once the files are listed: they are compared with the rest below.
+        recorded_strata = (resume.header.get("sampling") or {}).get("strata") or {}
+        known = {item.corpus: registry[item.corpus] for item in selections if item.corpus in registry}
+        _check_resumable(
+            resume, build_header(selections, corpora=known, strata=recorded_strata if stratified else None)
+        )
     plans = _prepare_plans(
         selections,
         registry,
@@ -1735,8 +1796,12 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
         site,
         wanted_parser,
     )
-    selections = [plan.selection for plan in plans]
-    commit = _git_commit(repository)
+    header = build_header(
+        [plan.selection for plan in plans],
+        corpora={plan.corpus.id: plan.corpus for plan in plans},
+        strata=_plan_strata(plans),
+    )
+    _check_resumable(resume, header)
 
     cases = _seed_cases(resume)
     skipped_files = 0
@@ -1764,17 +1829,7 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
         if import_db or stats:  # --stats implies the import stage: the battery needs its database
             importer, db_config, db_folder = _open_importer(stack, repository)
 
-        checkpoint_handle = _open_checkpoint(
-            stack,
-            checkpoint,
-            selections,
-            limit,
-            plans,
-            seed=seed,
-            commit=commit,
-            strata=_plan_strata(plans),
-            resume=resume,
-        )
+        checkpoint_handle = _open_checkpoint(stack, checkpoint, header, resume)
 
         for plan in plans:
             scrub = _Scrubber()
@@ -1810,38 +1865,56 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
     if directory is not None:
         _redact_private_cases(cases.values())
 
-    return build_report(
-        selections,
-        limit,
-        {plan.corpus.id: plan.corpus for plan in plans},
+    return _report(
+        header,
         cases.values(),
-        seed=seed,
-        commit=commit,
-        strata=_plan_strata(plans),
         resumed={"from": str(resume.source), "skipped_files": skipped_files} if resume is not None else None,
         stats=stats_outcome,
     )
 
 
-def _git_commit(repository: Path) -> str | None:
-    """The HEAD commit of the repository the run reads from, or None outside a git checkout."""
+def _git(repository: Path, *arguments: str) -> bytes | None:
+    """What a git command prints in the repository, or None when it cannot run there."""
     try:
         git = shutil.which("git")
         if git is None:
             raise OSError("git executable not found on PATH")
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         completed = subprocess.run(  # nosec B603 - fixed argv, no shell
-            [git, "-C", str(repository), "rev-parse", "HEAD"],
+            [git, "-C", str(repository), *arguments],
             capture_output=True,
-            text=True,
             timeout=10,
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return None
-    if completed.returncode != 0:
-        return None
-    return completed.stdout.strip() or None
+    return completed.stdout if completed.returncode == 0 else None
+
+
+def _git_commit(repository: Path) -> str | None:
+    """The HEAD commit of the repository the run reads from, or None outside a git checkout."""
+    output = _git(repository, "rev-parse", "HEAD")
+    return None if output is None else output.decode("ascii", "replace").strip() or None
+
+
+def _git_worktree(repository: Path, reports: Iterable[Path] = ()) -> str | None:
+    """A digest of the uncommitted changes to tracked files, or None when there are none.
+
+    A checked-in corpus has no checksum and the parsers run from the working copy, so
+    the commit alone does not say what a run read. ``unknown`` when git cannot tell,
+    never to be mistaken for an unchanged working copy. *reports* are the files the run
+    itself writes or resumes from, left out when they are tracked.
+    """
+    root = repository.resolve()
+    targets = [path.resolve() for path in reports]
+    excludes = [
+        *WORKTREE_EXCLUDES,
+        *(f":(exclude,literal){path.relative_to(root).as_posix()}" for path in targets if path.is_relative_to(root)),
+    ]
+    changes = _git(repository, "diff", "--binary", "--no-ext-diff", "--no-textconv", "HEAD", "--", ":/", *excludes)
+    if changes is None:
+        return "unknown"
+    return hashlib.sha256(changes).hexdigest()[:16] if changes else None
 
 
 def _static_header(
@@ -1851,7 +1924,9 @@ def _static_header(
     *,
     seed: int | None = None,
     commit: str | None = None,
+    worktree: str | None = None,
     strata: Mapping[str, Any] | None = None,
+    stages: Sequence[str] = (),
 ) -> dict[str, Any]:
     """The report header keys that do not depend on the run's cases.
 
@@ -1870,8 +1945,10 @@ def _static_header(
             "seed": seed,
             **({"strata": strata} if strata is not None else {}),
         },
+        "stages": list(stages),
         "environment": {
             "fpdb_commit": commit,
+            "worktree": worktree,
             "python": platform.python_version(),
             "platform": sys.platform,
         },
@@ -1899,10 +1976,22 @@ def build_report(
     resumed: Mapping[str, Any] | None = None,
     stats: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
+    header = _static_header(selections, limit, corpora, seed=seed, commit=commit, strata=strata)
+    return _report(header, cases, resumed=resumed, stats=stats)
+
+
+def _report(
+    header: Mapping[str, Any],
+    cases: Iterable[Case],
+    *,
+    resumed: Mapping[str, Any] | None = None,
+    stats: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The report of *cases* under an already built header (see :func:`_static_header`)."""
     ordered = sorted(cases, key=lambda case: case.sort_key)
     statuses = Counter(case.status for case in ordered)
     categories = Counter(f"{case.status}/{case.category}" for case in ordered if case.category)
-    report = _static_header(selections, limit, corpora, seed=seed, commit=commit, strata=strata)
+    report = dict(header)
     if resumed is not None:
         # Provenance only: a resumed report is distinguishable from an
         # uninterrupted one, while its cases and every other header key stay
@@ -2023,7 +2112,7 @@ def load_checkpoint(path: Path) -> Resume:
     if isinstance(whole, dict) and isinstance(whole.get("cases"), list):
         header = {
             key: whole[key]
-            for key in ("schema", "selection", "limit", "sampling", "environment", "corpora")
+            for key in ("schema", "selection", "limit", "sampling", "stages", "environment", "corpora")
             if key in whole
         }
         return Resume(source=path, header=header, records=list(whole["cases"]), whole=True)
@@ -2250,6 +2339,8 @@ def _parser() -> argparse.ArgumentParser:
         help="continue a partial report left by an interrupted run: the --output file is written "
         "incrementally (a header line, then one case record per line as each file completes), and "
         "--resume loads it, skips the files already recorded and rewrites the full report; "
+        "without --corpus it re-uses the recorded selection, sampling and stages, and it is refused when "
+        "any of them, the fpdb revision or the corpus version differs; "
         "cannot be combined with --import-db (the import stage is one batch run over all files)",
     )
     parser.add_argument("--output", type=Path, help="write the JSON report there")
@@ -2377,6 +2468,13 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901
             if args.stratified or stored is None or args.corpus
             else (stored.get("sampling") or {}).get("method") == "stratified"
         )
+        # Like the selection, the stages of a bare --resume are those of the run it continues.
+        recorded_stages = resumed.header.get("stages") or [] if resumed is not None and not args.corpus else []
+        if resumed is not None and "import-db" in (resumed.header.get("stages") or []):
+            raise fetch.CorpusError(
+                f"{args.resume} was written with --import-db or --stats, which cannot be resumed: "
+                "the import stage is one batch run over all files — start again without --resume"
+            )
         if limit is not None and limit < 1:
             raise fetch.CorpusError("--limit must be at least 1")
         if seed is not None and limit is None:
@@ -2392,9 +2490,9 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901
             stratified=stratified,
             quiet=not args.verbose,
             import_db=args.import_db,
-            round_trip=args.round_trip,
-            pokerkit=args.pokerkit,
-            replay=args.replay,
+            round_trip=args.round_trip or "round-trip" in recorded_stages,
+            pokerkit=args.pokerkit or "pokerkit" in recorded_stages,
+            replay=args.replay or "replay" in recorded_stages,
             stats=args.stats,
             checkpoint=args.output,
             resume=resumed,
