@@ -473,6 +473,59 @@ def test_a_relinked_folder_does_not_inherit_the_normal_data_on_either_side(open_
     assert "Copy B now uses" in made.message.text()
 
 
+def _describe(release: Path, describe: str) -> None:
+    """Another build unpacked over the one in this folder."""
+    provenance = release / "_internal" / "fpdb_3_legacy" / "build_provenance.py"
+    provenance.write_text(f'BUILD_PROVENANCE = {{"describe": "{describe}"}}\n', encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("describe", "protected"),
+    [("v3.13.0", False), ("v3.12.0-5-gabcdef1", True)],
+    ids=["upgraded release", "development build"],
+)
+@pytest.mark.parametrize("again", ["check", "choose"])
+def test_a_development_build_put_in_the_folder_of_a_release_does_not_inherit_the_normal_data(
+    open_window, tmp_path: Path, qtbot, describe: str, protected: bool, again: str
+) -> None:
+    release = make_packaged(tmp_path / "release", describe="v3.12.0")
+    made = open_window(release=release)
+    panel = made.panels[RELEASE]
+    panel.normal_data.setChecked(True)
+    _describe(release, describe)
+
+    if again == "check":
+        made.check_folders()
+    else:
+        made.use_folder(RELEASE, str(release))
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    assert panel.wants_profile() is protected
+    assert ("Copy A now uses its test profile" in made.message.text()) is protected
+
+
+def test_a_build_swapped_just_before_opening_does_not_inherit_the_normal_data(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot
+) -> None:
+    release = make_packaged(tmp_path / "release", describe="v3.12.0")
+    made = open_window(release=release)
+    panel = made.panels[RELEASE]
+    panel.normal_data.setChecked(True)
+    _describe(release, "v3.12.0-5-gabcdef1")
+
+    made.open_one(RELEASE)
+    qtbot.waitUntil(lambda: "changed since it was checked" in made.message.text())
+
+    assert not starter.instances
+    assert panel.wants_profile()
+    assert "Copy A now uses its test profile" in made.message.text()
+
+    panel.normal_data.setChecked(True)
+    made.check_folders()
+    qtbot.waitUntil(made.check_button.isEnabled)
+    assert not panel.wants_profile(), "chosen for this build, and kept"
+
+
 def test_another_copy_found_beside_the_launcher_does_not_inherit_the_normal_data(
     open_window, tmp_path: Path, qtbot
 ) -> None:
@@ -956,6 +1009,18 @@ def test_a_comparison_of_the_previous_build_is_not_shown(open_window, tmp_path: 
         work, callback = pending.pop(0)
         callback(work())
     assert "Copy A: development is at aaaaaaa" in made.updates_label.text()
+
+
+def test_a_comparison_already_shown_leaves_with_its_build(open_window, tmp_path: Path) -> None:
+    made, pending = _asked_window(open_window, tmp_path)
+    made._compare_with_upstream()
+    work, callback = pending.pop()
+    callback(work())
+    assert "This copy is 3.12.0" in made.updates_label.text()
+
+    made.use_folder(RELEASE, str(make_source(tmp_path / "source")))
+
+    assert "This copy is 3.12.0" not in made.updates_label.text()
 
 
 def test_a_build_that_changed_before_opening_is_compared_again(open_window, tmp_path: Path) -> None:

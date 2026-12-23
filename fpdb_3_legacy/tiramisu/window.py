@@ -447,9 +447,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             # Kept for callers that supply a completed scan directly (including Qt tests).
             found = result
             discovered = tuple(result.values())
-        self._protect_replaced(found)
-        self.message.setText(self._data_notice)
-        self._data_notice = ""
+        for slot, now in found.items():
+            self._protect_replaced(slot, now)
+        self.message.setText(self._take_data_notice())
         for copy in discovered:
             known = self.settings.find(copy.root)
             self.settings.register(
@@ -483,12 +483,23 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._show_found(found)
         self._compare_with_upstream()
 
-    def _protect_replaced(self, found: dict[str, installs.Installation]) -> None:
-        """A side that was never chosen follows what lies beside the launcher, which may be another build now."""
-        for slot, panel in self.panels.items():
-            shown, now = panel.installation, found.get(slot)
-            if shown is not None and now is not None and shown.root.resolve() != now.root.resolve():
-                self._leave_normal_data(slot)
+    def _protect_replaced(self, slot: str, now: installs.Installation) -> None:
+        """Leave the user's data when a read finds another build where nobody chose one.
+
+        A side that was never chosen follows what lies beside the launcher, and a folder can be
+        given a build of another kind or channel. A release upgraded in place, or a checkout with
+        new commits, is still the installation the user chose their data for.
+        """
+        shown, known = self.panels[slot].installation, self.settings.find(now.root)
+        moved = shown is not None and shown.root.resolve() != now.root.resolve()
+        channel = now.identity.channel
+        swapped = (
+            known is not None
+            and installs.UNKNOWN not in (known.kind, now.kind)
+            and (known.kind, known.source_metadata.get("channel", channel)) != (now.kind, channel)
+        )
+        if moved or swapped:
+            self._leave_normal_data(slot)
 
     def _show_found(self, found: dict[str, installs.Installation]) -> None:
         for slot, panel in self.panels.items():
@@ -551,6 +562,10 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 f"{TITLES[slot]} now uses its test profile. Choose your normal data again if this build should have it."
             )
             self._data_notice = "\n".join(filter(None, (self._data_notice, notice)))
+
+    def _take_data_notice(self) -> str:
+        notice, self._data_notice = self._data_notice, ""
+        return notice
 
     def use_folder(self, slot: str, folder: str, *, relink_identifier: str | None = None) -> None:
         """Keep a chosen folder, and read it.
@@ -703,6 +718,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         generation = self._comparison_generation
         known = self.upstream
         copies = {slot: panel.installation for slot, panel in self.panels.items()}
+        self.updates_label.setText("Comparing with the last answer from GitHub…")
 
         def compare() -> list[str]:
             return [
@@ -811,7 +827,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if isinstance(plans, Exception):
                 self._apply_build_change(plans)
                 reasons = self._launch_reasons(plans)
-                self.message.setText("\n".join(["Neither copy was opened.", *reasons]))
+                told = ["Neither copy was opened.", *reasons, self._take_data_notice()]
+                self.message.setText("\n".join(filter(None, told)))
                 self.refresh_states()
                 return
             try:
@@ -835,12 +852,16 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         return [f"Could not inspect the selected build: {type(error).__name__}."]
 
     def _show_launch_error(self, error: Exception) -> None:
-        self.message.setText("\n".join(self._launch_reasons(error)))
+        self.message.setText("\n".join(filter(None, [*self._launch_reasons(error), self._take_data_notice()])))
         self.refresh_states()
 
     def _apply_build_change(self, error: Exception) -> None:
         if isinstance(error, _BuildChangedError):
-            self.panels[error.slot].show_installation(error.installation)
+            now = error.installation
+            self._protect_replaced(error.slot, now)
+            self.settings.register(now.root, kind=now.kind, source_metadata=_source_metadata(now))
+            self._remember()
+            self.panels[error.slot].show_installation(now)
             self.refresh_states()
             self._compare_with_upstream()
 
