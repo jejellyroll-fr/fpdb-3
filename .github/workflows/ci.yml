@@ -339,6 +339,30 @@ jobs:
           done
           "$NATIVE_PYTHON" -m pytest "${native_tests[@]}" -x -v --tb=short
 
+      # The detector tests replace Win32, Quartz and X11 with fakes, so they hold
+      # the logic on every system and cannot see a real API answer otherwise.
+      # This opens windows on each runner's own window server and follows them.
+      # The Linux detector reads the window list a window manager publishes,
+      # which Xvfb alone does not have: hence openbox. libxcb-* is what Qt's xcb
+      # plugin loads; the version of xcffib is the one of pyproject's `linux`.
+      # It runs after the suites: a window server that misbehaves must not hide
+      # them, and they keep running without xcffib.
+      - name: Follow real windows with the table detector (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        timeout-minutes: 10
+        env:
+          FPDB_NATIVE_WINDOWS: "1"
+        run: |
+          bash .github/scripts/apt-install.sh xvfb openbox libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
+          uv pip install --system xcffib==1.5.0
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox & python -m pytest -q -p no:pytest-qt tests/test_native_table_detection.py'
+      - name: Follow real windows with the table detector (macOS, Windows)
+        if: ${{ !cancelled() && runner.os != 'Linux' }}
+        timeout-minutes: 10
+        env:
+          FPDB_NATIVE_WINDOWS: "1"
+        run: python -m pytest -q -p no:pytest-qt tests/test_native_table_detection.py
+
       # The interposer carries a distinct #ifdef branch per platform -- dlsym
       # on POSIX, and on Windows an inline hook of ssleay32.dll installed by an
       # injected DLL. Compiling it only where CI happens to run would leave
@@ -456,16 +480,25 @@ jobs:
             echo "::warning::Dependency install failed (attempt ${attempt}/3); retrying"
             sleep $((attempt * 15))
           done
-      - name: Exercise live schemas, HUD transactions, cross-backend migration and the hand-state rebuild
+      # Every test file gated on FPDB_TEST_DATABASES has to be named in this
+      # job: anywhere else its live tests are skipped, on all three systems.
+      # tests/test_ci_database_integration.py fails when one is missing. One
+      # process: the tests drop and recreate the schema of a shared database.
+      - name: Exercise live schemas, HUD transactions, cross-backend migration, sync, research and the hand-state rebuild
         env:
           FPDB_TEST_DATABASES: postgresql,mysql
         run: >-
-          python -m pytest -q -p no:pytest-qt
+          python -m pytest -q -rs -p no:pytest-qt
           tests/test_database_backend_integration.py
           tests/test_hud_postgresql_integration.py
           tests/test_import_round_trips_postgres.py
           tests/test_analytics_cutoff_database_integration.py
           tests/test_hand_state_rebuild_postgres.py
+          tests/test_store_hud_cache_live_backends.py
+          tests/test_local_first_sync.py
+          tests/test_research_export_postgres.py
+          tests/test_research_longitudinal_postgres.py
+          tests/test_research_preflop_opportunities_postgres.py
           tests/test_pt4_schema_discovery_postgres.py
       - name: Compare stored replay contexts across database backends (#1390)
         env:
@@ -1027,7 +1060,7 @@ jobs:
     # Only a release this run drafted: one made by hand stays as its author
     # left it. A failed build or test leaves the draft unpublished, with
     # whatever archives did build, for a look before publishing by hand.
-    needs: [ release, build, build-pyoxidizer, quality, test ]
+    needs: [ release, build, build-pyoxidizer, quality, test, database-integration ]
     if: needs.release.outputs.drafted == 'true'
     runs-on: ubuntu-latest
     permissions:

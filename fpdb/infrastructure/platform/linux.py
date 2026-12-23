@@ -33,6 +33,10 @@ class LinuxTableDetector:
             import xcffib
             import xcffib.xproto
 
+            # What the server answers for a window that is gone. It derives from
+            # Exception alone, so it has to be named to be caught.
+            self._window_error: type[Exception] = xcffib.xproto.WindowError
+
             self._xconn = xcffib.Connection()
             self._root = self._xconn.get_setup().roots[self._xconn.pref_screen].root
 
@@ -163,6 +167,10 @@ class LinuxTableDetector:
 
         Returns:
             True if window exists and is mapped
+
+        Raises:
+            Exception: Whatever else xcffib raises, a lost connection for one:
+                that says nothing about the table, which may still be open.
         """
         try:
             window_id = int(window_id)
@@ -170,6 +178,9 @@ class LinuxTableDetector:
             return attrs.map_state != 0
 
         except (AttributeError, OSError, TypeError, ValueError):
+            return False
+        except self._window_error:
+            logger.debug("Window %s no longer exists", window_id)
             return False
 
     def get_window_title(self, window_id: int | str) -> str | None:
@@ -212,8 +223,8 @@ class LinuxTableDetector:
         """
         try:
             window_id = int(window_id)
-            # Raise window to top of stack
-            self._xconn.core.ConfigureWindow(window=window_id, value_mask=0x0040, value_list=[0x00000001])
+            # Raise window to top of stack: CWStackMode with StackMode.Above (Below is 1)
+            self._xconn.core.ConfigureWindow(window=window_id, value_mask=0x0040, value_list=[0])
             self._xconn.flush()
             return True
 

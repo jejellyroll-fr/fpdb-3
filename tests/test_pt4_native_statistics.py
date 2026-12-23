@@ -1,7 +1,11 @@
 """Versioned PT4 statistical component resolution contracts."""
 
+from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
+from fpdb_3_legacy.pt4_adapter import live_extract
 from fpdb_3_legacy.pt4_adapter.native_statistics import (
     PT4_4191_DEFINITION_SHA256,
     ResolutionStatus,
@@ -190,9 +194,112 @@ def test_resolver_rejects_unsupported_metric_without_executing_expression() -> N
 
 
 def test_signature_normalization_preserves_quoted_literal_whitespace() -> None:
-    assert _normalize_signature("lookup_actions_p.action = ''") != _normalize_signature(
-        "lookup_actions_p.action = ' '"
+    assert _normalize_signature("lookup_actions_p.action = ''") != _normalize_signature("lookup_actions_p.action = ' '")
+
+
+def test_resolver_rejects_a_changed_quoted_literal() -> None:
+    definitions = _cash_definitions()
+    definitions[1].columns["cnt_walks"] = (
+        "sum(if[lookup_actions_p.action = ' ' AND cash_hand_summary.cnt_players_f < 2, 1, 0])"
     )
+
+    result = _resolve_native_metric_definitions(
+        "vpip",
+        definitions=definitions,
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION
+    assert result.metric is None
+
+
+def test_resolved_metrics_feed_the_projection_plan_and_evaluators() -> None:
+    resolved = tuple(
+        _resolve_native_metric_definitions(
+            metric,
+            definitions=_cash_definitions(),
+            pt4_version="4.19.1",
+            definition_sha256=PT4_4191_DEFINITION_SHA256,
+            category="Cash Player",
+        )
+        for metric in ("vpip", "pfr")
+    )
+    leaves = {
+        "cash_hand_player_statistics.amt_ante": 0,
+        "cash_hand_player_statistics.amt_before": 100,
+        "cash_hand_player_statistics.amt_blind": 0,
+        "cash_hand_player_statistics.amt_p_raise_facing": 0,
+        "cash_hand_player_statistics.cnt_p_face_limpers": 0,
+        "cash_hand_player_statistics.cnt_p_raise": 0,
+        "cash_hand_player_statistics.flg_p_3bet_opp": False,
+        "cash_hand_player_statistics.flg_p_4bet_opp": False,
+        "cash_hand_player_statistics.flg_p_open_opp": True,
+        "cash_hand_player_statistics.flg_vpip": True,
+        "cash_hand_player_statistics.id_hand": 7,
+        "cash_hand_summary.cnt_players_f": 3,
+        "cash_limit.amt_bb": 2,
+        "lookup_actions_p.action": "C",
+    }
+
+    plan = live_extract._native_projection_plan(resolved)
+
+    assert set(plan.physical_inputs) == set(leaves)
+    values = tuple(leaves[name] for name in plan.physical_inputs)
+    assert live_extract.evaluate_native_projection_row(resolved, plan, values) == {
+        "cnt_vpip": 1,
+        "cnt_hands": 1,
+        "cnt_walks": 0,
+        "cnt_p_no_action": 0,
+        "cnt_pfr": 0,
+        "cnt_pfr_opp": 1,
+    }
+    with pytest.raises(RuntimeError, match="join bindings are reviewed"):
+        live_extract.fetch_native_projection_rows(resolved, (7,))
+
+
+@pytest.mark.parametrize(("stack", "expected"), [(0.9, 1), (0.8, 0)])
+def test_pfr_opportunity_accepts_mixed_numeric_and_float_leaves(stack: float, expected: int) -> None:
+    (resolved,) = [
+        _resolve_native_metric_definitions(
+            "pfr",
+            definitions=_cash_definitions(),
+            pt4_version="4.19.1",
+            definition_sha256=PT4_4191_DEFINITION_SHA256,
+            category="Cash Player",
+        )
+    ]
+    opportunity = next(component for component in resolved.components if component.name == "cnt_pfr_opp")
+
+    # In binary floats 0.7 + 0.1 is below 0.8, so a stack of exactly blind plus ante would look able to raise.
+    leaves = {
+        "cash_hand_player_statistics.amt_ante": 0.1,
+        "cash_hand_player_statistics.amt_before": stack,
+        "cash_hand_player_statistics.amt_blind": Decimal(0),
+        "cash_hand_player_statistics.amt_p_raise_facing": 0,
+        "cash_hand_player_statistics.cnt_p_face_limpers": 0,
+        "cash_hand_player_statistics.flg_p_3bet_opp": False,
+        "cash_hand_player_statistics.flg_p_4bet_opp": False,
+        "cash_hand_player_statistics.flg_p_open_opp": True,
+        "cash_limit.amt_bb": Decimal("0.7"),
+        "lookup_actions_p.action": "C",
+    }
+
+    assert live_extract.evaluate_native_component(opportunity, leaves) == expected
+
+
+def test_unsupported_resolution_never_reaches_a_projection_plan() -> None:
+    rejected = _resolve_native_metric_definitions(
+        "pfr",
+        definitions=_cash_definitions(),
+        pt4_version="4.20.0",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    with pytest.raises(ValueError, match="requires supported resolved metrics"):
+        live_extract._native_projection_plan((rejected,))
 
 
 def test_public_resolver_hashes_the_same_resource_it_parses(tmp_path: Path) -> None:

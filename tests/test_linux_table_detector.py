@@ -16,6 +16,10 @@ from fpdb.infrastructure.platform.linux import LinuxTableDetector
 from fpdb.infrastructure.platform.protocol import Platform
 
 
+class WindowError(Exception):
+    """Like xcffib's: derived from Exception, not from OSError."""
+
+
 class FakeValue:
     def __init__(self, atoms: list[int] | None = None, utf8: str | None = None) -> None:
         self._atoms = atoms
@@ -71,6 +75,7 @@ def _detector(
     detector._winatom = 3
     detector._wnameatom = 4
     detector._utf8atom = 5
+    detector._window_error = WindowError
     return detector
 
 
@@ -148,6 +153,19 @@ def test_is_window_visible_false_on_error() -> None:
     assert detector.is_window_visible(101) is False
 
 
+def test_is_window_visible_false_when_the_server_no_longer_knows_the_window() -> None:
+    detector = _detector()
+    detector._xconn.core.GetWindowAttributes.return_value = Mock(reply=Mock(side_effect=WindowError))
+    assert detector.is_window_visible(101) is False
+
+
+def test_is_window_visible_does_not_take_another_failure_for_a_closed_table() -> None:
+    detector = _detector()
+    detector._xconn.core.GetWindowAttributes.return_value = Mock(reply=Mock(side_effect=RuntimeError("connection")))
+    with pytest.raises(RuntimeError, match="connection"):
+        detector.is_window_visible(101)
+
+
 def test_get_window_title_reads_utf8_property() -> None:
     detector = _detector()
     assert detector.get_window_title(101) == ""
@@ -163,7 +181,7 @@ def test_focus_window_configures_and_flushes() -> None:
     detector = _detector()
     assert detector.focus_window(101) is True
     detector._xconn.core.ConfigureWindow.assert_called_once_with(
-        window=101, value_mask=0x0040, value_list=[0x00000001],
+        window=101, value_mask=0x0040, value_list=[0],  # StackMode.Above
     )
     detector._xconn.flush.assert_called_once()
 
@@ -217,11 +235,13 @@ def test_constructor_initializes_connection_and_atoms() -> None:
     ]
     connection.core = core
 
-    with patch.dict("sys.modules", {"xcffib": Mock(Connection=Mock(return_value=connection))}):
+    xcffib = Mock(Connection=Mock(return_value=connection))
+    with patch.dict("sys.modules", {"xcffib": xcffib}):
         with patch.dict("sys.modules", {"xcffib.xproto": Mock()}):
             detector = LinuxTableDetector()
 
     assert detector._platform == Platform.LINUX
+    assert detector._window_error is xcffib.xproto.WindowError
     assert detector._root == 42
     assert detector._nclatom == 10
     assert detector._winatom == 11
