@@ -7,10 +7,12 @@ here, on the window's own thread.
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Signal
@@ -36,6 +38,8 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.tiramisu import installs, launch, profiles, report, updates
 from fpdb_3_legacy.tiramisu import settings as store
+from fpdb_3_legacy.tiramisu.installs import short
+from fpdb_3_legacy.tiramisu.manager import BuildManager
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
 from fpdb_3_legacy.tiramisu.workshop import WORKSHOP
 from fpdb_3_legacy.tiramisu.workshop_window import WorkshopDialog
@@ -89,23 +93,23 @@ def nearby_folders() -> list[Path]:
     return [own, own.parent]
 
 
-def short(path: Path) -> str:
-    """A path with the user's folder as ``~``: shorter, and without their name in a screenshot."""
-    try:
-        return str(Path("~") / path.relative_to(Path.home()))
-    except (ValueError, RuntimeError):
-        return str(path)
-
-
 def _source_metadata(copy: installs.Installation) -> dict[str, str]:
     """Keep build provenance useful for identifying copies, without retaining local paths."""
     if copy.kind == installs.UNKNOWN:
         return {}
-    metadata = {"version": copy.identity.version, "channel": copy.identity.channel}
-    if copy.revision:
-        metadata["revision"] = copy.revision
-    metadata["git_checkout"] = str(copy.git_checkout).lower()
-    return metadata
+    return {
+        "version": copy.identity.version,
+        "channel": copy.identity.channel,
+        "revision": copy.revision,  # empty rather than absent, so that an older one is not kept
+        "git_checkout": str(copy.git_checkout).lower(),
+    }
+
+
+def _registered_inspection(copy: installs.Installation, interpreter: str | None) -> installs.Installation:
+    """Use a registered build's chosen Python when inspecting nearby discoveries."""
+    if not interpreter:
+        return copy
+    return installs.inspect(copy.root, interpreter) or installs.missing(copy.root)
 
 
 @dataclass(frozen=True)
@@ -114,6 +118,18 @@ class FolderCheckResult:
 
     selected: dict[str, installs.Installation]
     discovered: tuple[installs.Installation, ...]
+
+
+@dataclass(frozen=True)
+class ManagerScanResult:
+    """A bounded, read-only inventory scan; cancelled scans never publish partial results."""
+
+    discovered: tuple[installs.Installation, ...] = ()
+    cancelled: bool = False
+    registered: tuple[tuple[store.RegisteredInstallation, installs.Installation], ...] = ()
+
+
+_MAX_MANAGER_ROOTS = 64
 
 
 class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # the widgets it fills
@@ -263,6 +279,10 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._signals.done.connect(lambda callback, result: callback(result))
         self._folder_check_generation = 0
         self._selection_generation = dict.fromkeys(SLOTS, 0)
+        self._manager_scan_generation = 0
+        self._manager_cancel: Event | None = None
+        self._manager_relink_cancel: Event | None = None
+        self._manager_inspections: dict[str, installs.Installation] = {}
         self._preparing: set[str] = set()  # the slots whose launch is being checked on the worker thread
         self._data_notice = ""
 
@@ -291,12 +311,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._asked = False
         self.quit_button = QPushButton("Close")
         self.message = CopyPanel._text()
+        self.manager = BuildManager(self.settings.manager_visible)
+        self.manager.set_records(self.settings.installations, self._manager_inspections, self.settings.selections)
         self._lay_out()
         # Before the signals: the first panel restored would save the choices without the second.
-        for slot, panel in self.panels.items():
-            chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
-            chosen.setChecked(True)
-            self._show_data(panel)
+        self._restore_data_choices()
         self._connect()
 
         self._timer = QTimer(self)
@@ -308,6 +327,12 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.look_for_updates(automatic=True)
 
     # -- building --------------------------------------------------------------------------------------------------
+
+    def _restore_data_choices(self) -> None:
+        for slot, panel in self.panels.items():
+            chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
+            chosen.setChecked(True)
+            self._show_data(panel)
 
     def _lay_out(self) -> None:
         inner = QWidget()
@@ -336,6 +361,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         last.addWidget(self.quit_button)
         self.body = QVBoxLayout(self)
         self.body.addWidget(self.scroll, 1)
+        self.body.addWidget(self.manager)
         for widget in (self.both_button, self.both_label, self.message):
             self.body.addWidget(widget)
         self.body.addWidget(self.updates_label)
@@ -365,6 +391,14 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.releases_button.clicked.connect(lambda: self._browse(self.upstream.release_page))
         self.development_button.clicked.connect(lambda: self._browse(updates.DEVELOPMENT_PAGE))
         self.quit_button.clicked.connect(self.close)
+        self.manager.visibility_changed.connect(self._manager_visibility_changed)
+        self.manager.add_root_requested.connect(self._add_manager_root)
+        self.manager.rescan_requested.connect(self._rescan_manager)
+        self.manager.cancel_requested.connect(self._cancel_manager_scan)
+        self.manager.assign_requested.connect(self._assign_manager_installation)
+        self.manager.open_requested.connect(self._open_manager_folder)
+        self.manager.relink_requested.connect(self._relink_manager_installation)
+        self.manager.activated.connect(self._show_manager_target)
         # The numbers of the original launcher's menu, for the hands that know them.
         self._shortcuts = [QShortcut(QKeySequence(key), self, action) for key, action in self.shortcuts().items()]
 
@@ -421,12 +455,16 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                     selected = installs.inspect(selected.root, saved_interpreter) or selected
                 found[slot] = selected
             nearby = installs.discover(nearby_folders())
+            inspected_nearby = []
+            for copy in nearby:
+                known = known_installations.find(copy.root)
+                inspected_nearby.append(_registered_inspection(copy, known.interpreter if known is not None else None))
             if len(found) < len(SLOTS):
                 for slot in SLOTS:
-                    match = next((copy for copy in nearby if copy.kind == KINDS[slot]), None)
+                    match = next((copy for copy in inspected_nearby if copy.kind == KINDS[slot]), None)
                     if slot not in found and match is not None:
                         found[slot] = match
-            return FolderCheckResult(found, tuple(nearby))
+            return FolderCheckResult(found, tuple(inspected_nearby))
 
         self._run(read, lambda found: self._folders_read(found, generation))
 
@@ -448,14 +486,16 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             discovered = tuple(result.values())
         self.message.setText(self._data_notice)
         self._data_notice = ""
+        inspections = dict(self._manager_inspections)
         for copy in discovered:
             known = self.settings.find(copy.root)
-            self.settings.register(
+            record = self.settings.register(
                 copy.root,
                 kind=copy.kind,
                 interpreter=None if known is not None else copy.interpreter,
                 source_metadata=_source_metadata(copy),
             )
+            inspections[record.identifier] = copy
         for slot in tuple(self.settings.folders):
             selected = found.get(slot)
             if selected is not None:
@@ -467,17 +507,24 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self.settings.folders[slot] = str(selected.root)
                 if interpreter:
                     self.settings.interpreters[slot] = interpreter
-                self.settings.register(
+                record = self.settings.register(
                     selected.root,
                     kind=selected.kind,
                     interpreter=interpreter or None,
                     source_metadata=_source_metadata(selected),
                     slot=slot,
                 )
+                inspections[record.identifier] = selected
         try:
             store.save(self.settings)
         except OSError as exc:
             self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
+        self._manager_inspections = {
+            identifier: installation
+            for identifier, installation in inspections.items()
+            if identifier in self.settings.installations
+        }
+        self._refresh_manager()
         self._show_found(found)
         self._compare_with_upstream()
 
@@ -488,6 +535,296 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             panel.show_installation(found.get(slot))
             panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
         self.refresh_states()
+
+    def _refresh_manager(self) -> None:
+        self.manager.set_records(self.settings.installations, self._manager_inspections, self.settings.selections)
+
+    def _manager_visibility_changed(self, visible: bool) -> None:
+        self._remember(manager_visible=visible)
+
+    def _manager_roots(self) -> list[Path]:
+        """Beside the launcher, then the folders the user added (at most 64), and nowhere else."""
+        candidates = [*nearby_folders(), *(Path(folder) for folder in self.settings.manager_roots)]
+        roots: list[Path] = []
+        seen: set[str] = set()
+        for folder in candidates:
+            path = Path(folder).expanduser().absolute()
+            key = os.path.normcase(os.path.realpath(path))
+            if key not in seen:
+                seen.add(key)
+                roots.append(path)
+        return roots
+
+    def _add_manager_root(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Folder to scan for FPDB installations", str(Path.home()))
+        if not folder:
+            return
+        path = str(Path(folder).expanduser().absolute())
+        key = os.path.normcase(os.path.realpath(path))
+        if any(
+            os.path.normcase(os.path.realpath(Path(saved).expanduser().absolute())) == key
+            for saved in self.settings.manager_roots
+        ):
+            self.manager.status.setText("That folder is already in the scan list.")
+            return
+        if len(self.settings.manager_roots) >= _MAX_MANAGER_ROOTS:
+            self.manager.status.setText(f"The scan list is limited to {_MAX_MANAGER_ROOTS} added folders.")
+            return
+        self._remember(manager_roots=[*self.settings.manager_roots, path])
+        self._rescan_manager()
+
+    def _rescan_manager(self) -> None:
+        if self._manager_cancel is not None or self._manager_relink_cancel is not None:
+            self.manager.status.setText("A folder scan is already running.")
+            return
+        roots = self._manager_roots()
+        known_records = tuple(self.settings.installations.values())
+        cancel = Event()
+        self._manager_cancel = cancel
+        self._manager_scan_generation += 1
+        generation = self._manager_scan_generation
+        self.manager.set_scanning(True, "Scanning nearby and added folders. No discovered code is run.")
+
+        def scan() -> ManagerScanResult:
+            discovered: dict[str, installs.Installation] = {}
+            for root in roots:
+                if cancel.is_set():
+                    return ManagerScanResult(cancelled=True)
+                for found in installs.discover((root,), cancelled=cancel.is_set):
+                    key = os.path.normcase(os.path.realpath(found.root))
+                    discovered.setdefault(key, found)
+            registered = []
+            for record in known_records:
+                if cancel.is_set():
+                    return ManagerScanResult(cancelled=True)
+                interpreter = Path(record.interpreter) if record.interpreter else None
+                found = installs.inspect(record.location, interpreter) or installs.missing(record.location)
+                registered.append((record, found))
+            if cancel.is_set():
+                return ManagerScanResult(cancelled=True)
+            return ManagerScanResult(tuple(discovered.values()), registered=tuple(registered))
+
+        self._run(scan, lambda result: self._manager_scan_finished(result, generation))
+
+    def _cancel_manager_scan(self) -> None:
+        if self._manager_cancel is not None:
+            self._manager_cancel.set()
+        if self._manager_relink_cancel is not None:
+            self._manager_relink_cancel.set()
+        if self._manager_cancel is not None or self._manager_relink_cancel is not None:
+            self.manager.set_scanning(True, "Cancellation requested; waiting for the current folder check to finish.")
+
+    def _manager_scan_finished(self, result: ManagerScanResult | Exception, generation: int) -> None:
+        if generation != self._manager_scan_generation:
+            return
+        self._manager_cancel = None
+        if isinstance(result, Exception):
+            self.manager.set_scanning(False, f"The installation scan failed: {type(result).__name__}.")
+            return
+        if result.cancelled:
+            self.manager.set_scanning(False, "Scan cancelled. The previous inventory and assignments were kept.")
+            return
+        # What the user changed while the folders were read is newer than what was read.
+        current = {
+            record.identifier: found
+            for record, found in result.registered
+            if (now := self.settings.installations.get(record.identifier)) is not None
+            and (now.location, now.interpreter) == (record.location, record.interpreter)
+        }
+        # A build updated in place is named after its registry record, even outside the scanned folders.
+        for identifier, found in current.items():
+            self.settings.register(
+                self.settings.installations[identifier].location,
+                kind=found.kind,
+                source_metadata=_source_metadata(found),
+            )
+        for copy in result.discovered:
+            known = self.settings.find(copy.root)
+            found = current.get(known.identifier, copy) if known is not None else copy
+            record = self.settings.register(
+                copy.root,
+                kind=found.kind,
+                interpreter=None if known is not None else copy.interpreter,
+                source_metadata=_source_metadata(found),
+            )
+            if known is None:
+                self._manager_inspections[record.identifier] = copy
+        self._manager_inspections.update(current)
+        try:
+            store.save(self.settings)
+        except OSError as exc:
+            self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
+        self._refresh_manager()
+        for slot, panel in self.panels.items():
+            panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
+        self.refresh_states()
+        self.manager.set_scanning(False, f"Scan complete: {len(result.discovered)} installation(s) found.")
+
+    def _assign_manager_installation(self, slot: str, identifier: str) -> None:
+        record = self.settings.installations.get(identifier)
+        if record is None:
+            self.manager.status.setText("That installation is no longer registered. Rescan the folders.")
+            return
+        if self.starter.running(slot):
+            self.message.setText(f"Close {TITLES[slot]} before changing its installation.")
+            return
+        another = self.settings.selections.get(slot) != identifier
+        self.settings.select(slot, identifier)
+        self._remember(selections=dict(self.settings.selections), folders=dict(self.settings.folders))
+        if another:
+            self._leave_normal_data(slot)
+        self.panels[slot].show_installation(None)
+        self._refresh_manager()
+        self.message.setText(f"{TITLES[slot]} is checking {record.location}. Nothing has been launched.")
+        self.check_folders((slot,))
+
+    def _open_manager_folder(self, identifier: str) -> None:
+        record = self.settings.installations.get(identifier)
+        if record is None or not Path(record.location).is_dir():
+            self.manager.status.setText("That folder is unavailable. Relink the installation or choose another folder.")
+            return
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(record.location)):
+            self.manager.status.setText("The folder could not be opened by the file manager.")
+
+    def _show_manager_target(self, identifier: str) -> None:
+        record = self.settings.installations.get(identifier)
+        if record is not None:
+            self.message.setText(
+                f"Selected {record.alias or Path(record.location).name}. Target: {record.location}. No process was started."
+            )
+
+    def _relink_manager_installation(self, identifier: str) -> None:
+        if self._manager_cancel is not None or self._manager_relink_cancel is not None:
+            self.manager.status.setText("Wait for the current folder operation to finish first.")
+            return
+        record = self.settings.installations.get(identifier)
+        if record is None or record.kind == installs.UNKNOWN:
+            self.manager.status.setText("This installation has no known type. Choose its folder to identify it.")
+            return
+        roots = [Path(record.location).parent, *self._manager_roots()]  # renamed in place, most of the time
+        generation = self._manager_scan_generation
+        cancel = Event()
+        self._manager_relink_cancel = cancel
+        self.manager.set_scanning(True, "Searching nearby and added folders, and where it was, for this installation…")
+
+        def offer(found: list[installs.Installation] | Exception) -> None:
+            self._finish_manager_relink(identifier, record, found, cancel, generation)
+
+        self._run(lambda: installs.relink(record.location, record.kind, roots, cancelled=cancel.is_set), offer)
+
+    def _finish_manager_relink(
+        self,
+        identifier: str,
+        record: store.RegisteredInstallation,
+        found: list[installs.Installation] | Exception,
+        cancel: Event,
+        generation: int,
+    ) -> None:
+        if generation != self._manager_scan_generation:
+            return
+        if cancel.is_set():
+            self._manager_relink_cancel = None
+            self.manager.set_scanning(False, "Relink search cancelled. No installation was changed.")
+            return
+        self.manager.set_scanning(False, "Relink search complete.")
+        if self.manager.selected_identifier() != identifier:
+            self._manager_relink_cancel = None
+            return
+        if isinstance(found, Exception) or not found:
+            self._manager_relink_cancel = None
+            self.manager.status.setText("No matching installation was found in the nearby or added folders.")
+            return
+        choices = [f"{item.root.name} — {item.root}" for item in found]
+        choice, accepted = QInputDialog.getItem(self, "Relink installation", "Use this folder?", choices, 0, False)
+        if accepted:
+            self._apply_manager_relink(identifier, record, found[choices.index(choice)], cancel)
+        else:
+            self._manager_relink_cancel = None
+
+    def _apply_manager_relink(
+        self,
+        identifier: str,
+        record: store.RegisteredInstallation,
+        selected: installs.Installation,
+        cancel: Event,
+    ) -> None:
+        current_record = self.settings.installations.get(identifier)
+        if current_record is None:
+            self._manager_relink_cancel = None
+            self.manager.status.setText("This installation is no longer registered; scan again before relinking.")
+            return
+        record = current_record
+        destination = self.settings.find(selected.root)
+        affected = {identifier} | ({destination.identifier} if destination is not None else set())
+        active = [
+            TITLES[slot]
+            for slot, selected_id in self.settings.selections.items()
+            if selected_id in affected and self.starter.running(slot)
+        ]
+        if active:
+            self._manager_relink_cancel = None
+            self.manager.status.setText(f"Close {' and '.join(active)} before relinking this installation.")
+            return
+        saved_python = Path(record.interpreter) if record.interpreter else None
+        if record.kind == installs.SOURCE and saved_python is not None and saved_python.is_file():
+            candidate = selected
+
+            def reinspect(result: installs.Installation | Exception) -> None:
+                self._manager_relink_cancel = None
+                if cancel.is_set():
+                    self.manager.set_scanning(False, "Relink check cancelled. No installation was changed.")
+                    return
+                latest_record = self.settings.installations.get(identifier)
+                latest_python = Path(latest_record.interpreter) if latest_record and latest_record.interpreter else None
+                if latest_python != saved_python:
+                    self.manager.set_scanning(False, "Python changed during the relink check. Run relink again.")
+                    return
+                self.manager.set_scanning(False, "Relink check complete.")
+                if isinstance(result, Exception):
+                    self.manager.status.setText(
+                        f"The moved installation could not be checked: {type(result).__name__}."
+                    )
+                    return
+                self._commit_manager_relink(identifier, result or candidate, saved_python)
+
+            self.manager.set_scanning(True, "Checking the moved installation with its saved Python…")
+            self._run(lambda: installs.inspect(candidate.root, saved_python) or candidate, reinspect)
+            return
+        self._manager_relink_cancel = None
+        self._commit_manager_relink(identifier, selected, selected.interpreter)
+
+    def _commit_manager_relink(
+        self,
+        identifier: str,
+        selected: installs.Installation,
+        interpreter: str | Path | None,
+    ) -> None:
+        destination = self.settings.find(selected.root)
+        affected = {identifier} | ({destination.identifier} if destination is not None else set())
+        active = [
+            TITLES[slot]
+            for slot, selected_id in self.settings.selections.items()
+            if selected_id in affected and self.starter.running(slot)
+        ]
+        if active:
+            self.manager.status.setText(f"Close {' and '.join(active)} before relinking this installation.")
+            return
+        self.settings.relink(
+            identifier,
+            selected.root,
+            kind=selected.kind,
+            interpreter=interpreter,
+            source_metadata=_source_metadata(selected),
+        )
+        if destination is not None and destination.identifier != identifier:
+            self._manager_inspections.pop(destination.identifier, None)
+        self._manager_inspections[identifier] = selected
+        try:
+            store.save(self.settings)
+        except OSError as exc:
+            self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
+        self._refresh_manager()
+        self.check_folders()
 
     def _restore_selected_interpreter(
         self, slot: str, selected: installs.Installation
@@ -866,6 +1203,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         """Closing the launcher closes the launcher: the copies it opened stay open."""
         self._timer.stop()
+        self._cancel_manager_scan()
         if self._workshop is not None:
             self._workshop.close()
         self._pool.waitForDone(10_000)

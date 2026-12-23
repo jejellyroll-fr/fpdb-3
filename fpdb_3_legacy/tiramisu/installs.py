@@ -18,7 +18,7 @@ import shutil
 import subprocess  # nosec B404 - fixed argv, no shell
 import sys
 import tomllib
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -409,33 +409,56 @@ def inspect(path: str | Path, interpreter: str | Path | None = None) -> Installa
     return next((found for child in _children(chosen) if (found := _inspect_folder(child, python))), None)
 
 
-def discover(folders: Iterable[str | Path]) -> list[Installation]:
+def discover(folders: Iterable[str | Path], *, cancelled: Callable[[], bool] | None = None) -> list[Installation]:
     """The copies of fpdb in ``folders`` and one level below each, once each."""
     seen: dict[str, Installation] = {}
     for folder in folders:
+        if cancelled is not None and cancelled():
+            break
         start = Path(os.path.abspath(os.path.expanduser(folder)))
         for candidate in (start, *_children(start)):
+            if cancelled is not None and cancelled():
+                return list(seen.values())
             found = inspect(candidate)
             if found is not None:
                 seen.setdefault(os.path.normcase(os.path.realpath(found.root)), found)
     return list(seen.values())
 
 
-def relink(missing: str | Path, kind: str, folders: Iterable[str | Path]) -> list[Installation]:
+def relink(
+    missing: str | Path,
+    kind: str,
+    folders: Iterable[str | Path],
+    *,
+    cancelled: Callable[[], bool] | None = None,
+) -> list[Installation]:
     """Copies that may be the one that used to be at ``missing``: offered, never chosen alone.
 
     The same folder name comes first, since a folder is usually moved rather than renamed.
     ``UNKNOWN`` as the kind accepts any: the registry may never have learnt what was there.
     """
     name = Path(missing).name
-    candidates = [found for found in discover(folders) if kind in (UNKNOWN, found.kind)]
+    candidates = [found for found in discover(folders, cancelled=cancelled) if kind in (UNKNOWN, found.kind)]
     return sorted(candidates, key=lambda found: found.root.name != name)
+
+
+def short(path: Path) -> str:
+    """A path with the user's folder as ``~``: shorter, and without their name in a screenshot."""
+    try:
+        return str(Path("~") / path.relative_to(Path.home()))
+    except (ValueError, RuntimeError):
+        return str(path)
 
 
 def missing(path: str | Path) -> Installation:
     """What stands for a saved path where there is no fpdb any more."""
     root = Path(path)
-    gone = "The folder is not there any more." if not root.exists() else "There is no fpdb in this folder."
+    if not root.exists():
+        gone = "The folder is not there any more."
+    elif not root.is_dir() or not os.access(root, os.R_OK | os.X_OK):
+        gone = "The folder is not available or cannot be read."
+    else:
+        gone = "There is no fpdb in this folder."
     check = Check(PROBLEM, gone, "Choose the folder again.")
     return Installation(root=root, kind=UNKNOWN, entry=root, checks=(check,))
 
