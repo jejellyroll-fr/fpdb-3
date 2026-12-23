@@ -12,6 +12,19 @@ from dataclasses import dataclass
 from typing import Literal
 
 DrawCell = Literal["advantage", "disadvantage", "equal"]
+
+_MAX_DRAW_BY_VARIANT = {
+    "27_td": 5,
+    "a5_td": 5,
+    "27_1draw": 5,
+    "27_3draw": 5,
+    "a5_1draw": 5,
+    "a5_3draw": 5,
+    "fivedraw": 5,
+    "badugi": 4,
+    "badacey": 4,
+    "badeucey": 4,
+}
 RateState = Literal["ok", "unknown", "unsupported", "below_sample", "no_data"]
 
 
@@ -65,6 +78,8 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
     observed_name, opponent_count = observations[0] if len(observations) == 1 else (None, None)
     if observed_name != opponent:
         opponent_count = None
+    variant = getattr(context, "variant", None)
+    max_draw = _MAX_DRAW_BY_VARIANT.get(variant)
     to_call = getattr(context, "to_call", None)
     facing_action = getattr(context, "facing_action", None)
     can_check = getattr(context, "can_check", None)
@@ -76,9 +91,24 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
         (len(context.active_opponents) != 1, "not_heads_up"),
         (getattr(context, "opponents_able_to_respond", None) is None, "response_eligibility_unknown"),
         (len(getattr(context, "opponents_able_to_respond", ()) or ()) != 1, "no_single_responder"),
-        (context.cards_drawn is None or context.cards_drawn < 0, "own_draw_unknown"),
+        (context.cards_drawn is None, "own_draw_unknown"),
+        (max_draw is None, "draw_variant_unknown"),
+        (type(context.cards_drawn) is int and context.cards_drawn < 0, "own_draw_unknown"),
+        (
+            max_draw is None
+            or type(context.cards_drawn) is not int
+            or context.cards_drawn > max_draw,
+            "own_draw_invalid",
+        ),
         (own_round is None, "own_round_unknown"),
-        (opponent_count is None or opponent_count < 0, "opponent_draw_unknown"),
+        (opponent_count is None, "opponent_draw_unknown"),
+        (type(opponent_count) is int and opponent_count < 0, "opponent_draw_unknown"),
+        (
+            max_draw is None
+            or type(opponent_count) is not int
+            or opponent_count > max_draw,
+            "opponent_draw_invalid",
+        ),
         (opponent_rounds.get(opponent) != own_round, "opponent_round_unknown_or_mismatched"),
         (action_type not in {"bets", "checks"}, "not_open_bet_choice"),
         # A check and an opening bet are the two outcomes of one pre-action

@@ -50,6 +50,19 @@ def test_exact_heads_up_exchange_counts(own, other, cell, pat_vs_draw):
     assert result.bet is True
 
 
+def test_heads_up_draw_bet_rejects_counts_outside_variant_hand_size():
+    own_overdraw = classify_heads_up_draw_bet(context(6, 2), "bets")
+    opponent_overdraw = classify_heads_up_draw_bet(context(2, 6), "bets")
+    badugi_overdraw = classify_heads_up_draw_bet(context(5, 2, variant="badugi"), "bets")
+    unsupported_variant = classify_heads_up_draw_bet(context(1, 2, variant="unknown"), "bets")
+
+    assert not own_overdraw.eligible and own_overdraw.reason == "own_draw_invalid"
+    assert not opponent_overdraw.eligible and opponent_overdraw.reason == "opponent_draw_invalid"
+    assert not badugi_overdraw.eligible and badugi_overdraw.reason == "own_draw_invalid"
+    assert not unsupported_variant.eligible and unsupported_variant.reason == "draw_variant_unknown"
+    assert classify_heads_up_draw_bet(context(4, 3, variant="badugi"), "bets").eligible
+
+
 def test_checked_to_choice_counts_bet_and_check_in_denominator():
     assert classify_heads_up_draw_bet(context(1, 2), "checks").eligible is True
     assert classify_heads_up_draw_bet(context(1, 2), "checks").bet is False
