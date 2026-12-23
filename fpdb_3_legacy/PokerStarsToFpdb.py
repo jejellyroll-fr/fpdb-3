@@ -2027,34 +2027,88 @@ class PokerStars(HandHistoryConverter):
             if not text or street in ("PREFLOP", "DEAL"):
                 continue  # already done these
 
+            # PokerStars Stud/Razz prints the cumulative cards already dealt
+            # in brackets, then (on FOURTH–SIXTH) the newly exposed card after
+            # the bracket, e.g. ``[2h 3d 7s] 4c``. Those bracketed cards are
+            # not all public. Preserve only this street's explicit upcard and
+            # the original downcards. SEVENTH is private unless the parser has
+            # an explicit shared-card representation; never promote its token
+            # to an upcard here.
+            stud_street_cards = self._studCumulativeStreetCards(hand, street, text)
+
             m = self.re_hero_cards.finditer(hand.streets[street])
             for found in m:
                 player = found.group("PNAME")
                 newcards = [] if found.group("NEWCARDS") is None else found.group("NEWCARDS").split(" ")
                 oldcards = [] if found.group("OLDCARDS") is None else found.group("OLDCARDS").split(" ")
 
-                if street == "THIRD" and len(newcards) == STUD_HOLE_CARDS_COUNT:  # hero in stud game
-                    hand.hero = player
-                    hand.dealt.add(player)  # need this for stud??
-                    hand.addHoleCards(
-                        street,
-                        player,
-                        closed=newcards[:2],
-                        open=[newcards[2]],
-                        shown=False,
-                        mucked=False,
-                        dealt=False,
-                    )
-                else:
-                    hand.addHoleCards(
-                        street,
-                        player,
-                        open=newcards,
-                        closed=oldcards,
-                        shown=False,
-                        mucked=False,
-                        dealt=False,
-                    )
+                if self._addStudStreetCards(hand, street, player, newcards, stud_street_cards):
+                    continue
+                hand.addHoleCards(
+                    street,
+                    player,
+                    open=newcards,
+                    closed=oldcards,
+                    shown=False,
+                    mucked=False,
+                    dealt=False,
+                )
+
+    def _addStudStreetCards(self, hand, street, player, newcards, cumulative_cards) -> bool:
+        """Store Stud cards with the street-local visibility from the source line."""
+        if player in cumulative_cards:
+            opened, closed = cumulative_cards[player]
+            hand.addHoleCards(street, player, open=opened, closed=closed, shown=False, mucked=False, dealt=False)
+            return True
+        if street == "THIRD" and len(newcards) == STUD_HOLE_CARDS_COUNT:
+            hand.hero = player
+            hand.dealt.add(player)
+            hand.addHoleCards(
+                street,
+                player,
+                closed=newcards[:2],
+                open=[newcards[2]],
+                shown=False,
+                mucked=False,
+                dealt=False,
+            )
+            return True
+        return False
+
+    def _studCumulativeStreetCards(self, hand: Hand, street: str, text: str) -> dict[str, tuple[list[str], list[str]]]:
+        """Normalize cumulative PokerStars Stud deal lines into street-local cards."""
+        gametype = getattr(hand, "gametype", None)
+        if not isinstance(gametype, dict) or gametype.get("base") != "stud":
+            return {}
+        is_final_stud_street = street in {"SEVENTH", "RIVER"}
+        cumulative_re = re.compile(
+            r"^Dealt to (?P<PNAME>.+?) \[(?P<CUMULATIVE>[^\]]*)\]"
+            r"(?: \[(?P<BRACKET_NEW>[^\]]*)\]| (?P<NEW>[2-9TJQKA][cdhs]))?\s*$",
+            re.MULTILINE,
+        )
+        result: dict[str, tuple[list[str], list[str]]] = {}
+        for match in cumulative_re.finditer(text):
+            player = match.group("PNAME")
+            new_card = match.group("BRACKET_NEW") or match.group("NEW")
+            # Single-bracket THIRD lines already have established semantics.
+            if new_card is None and not is_final_stud_street:
+                continue
+            if street == "THIRD":
+                closed = match.group("CUMULATIVE").split()
+            elif is_final_stud_street:
+                # The optional trailing card on RIVER is a known downcard.
+                # Keep only that new card in this street's private slot; the
+                # cumulative bracket repeats earlier cards and must not be
+                # copied into SEVENTH or they are lost/duplicated downstream.
+                closed = [new_card] if new_card and new_card in {"0x", "Xx", "X", "Null", "null"} else []
+                if new_card and re.fullmatch(r"[2-9TJQKA][cdhs]", new_card):
+                    closed = [new_card]
+            else:
+                prior = hand.holecards.get("THIRD", {}).get(player)
+                closed = list(prior[1]) if isinstance(prior, (tuple, list)) and len(prior) > 1 else []
+            opened = [new_card] if new_card and not is_final_stud_street else []
+            result[player] = (opened, closed)
+        return result
 
     def _processAction(self, action: re.Match, hand: Hand, street: str) -> None:
         """Processes a single betting action and updates the hand object.

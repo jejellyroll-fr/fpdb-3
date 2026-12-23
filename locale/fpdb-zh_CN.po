@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:34+0100\n"
+"POT-Creation-Date: 2026-12-23 11:15+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -4876,9 +4876,17 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "牌组"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4886,11 +4894,23 @@ msgid "Colour"
 msgstr "着色依据:"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Jumbo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Kyoto 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -4912,15 +4932,39 @@ msgid "OK"
 msgstr "确定"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Orbit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pop! 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid ""
 "Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
 "back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Prism 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pro 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "上一个行动"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Riviera 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4937,9 +4981,25 @@ msgid "Simple four-colour"
 msgstr "样本列"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Solid 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Sundae 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Tempo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Unknown (placeholder)"
 msgstr "未知站点"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "White"
@@ -11242,6 +11302,10 @@ msgid "Opponent position"
 msgstr "对手位置"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "对子详情"
@@ -11370,6 +11434,11 @@ msgstr "发牌座位数"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "短、中、深或很深的筹码。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% 看到摊牌"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11679,6 +11748,16 @@ msgstr "公共牌是否无对子、有对子或更多。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "三名或更多玩家参与了该决策。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "三名或更多玩家参与了该决策。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11693,6 +11772,11 @@ msgstr "行动者持有的对子: 超对、顶对、暗三等。"
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "手牌所在的扑克室。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% 摊牌时赢钱"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

@@ -90,6 +90,32 @@ class TestCalcBranches:
         assert result[1] == "40.0"  # 4/10
         assert result[4] == "(4/10)"
 
+    def test_check_raise_frequency_with_no_known_opportunities_is_unavailable(self) -> None:
+        result = check_raise_frequency(
+            {"p": {"cr_1": 0, "cr_2": 0, "cr_3": 0, "ccr_opp_1": 0, "ccr_opp_2": 0, "ccr_opp_3": 0}},
+            "p",
+        )
+        assert result[1] == "-"
+        assert result[2] == "CRF=-"
+        assert result[4] == "(-/-)"
+
+    def test_check_raise_frequency_ignores_unknown_streets_but_keeps_known_data(self) -> None:
+        result = check_raise_frequency(
+            {
+                "p": {
+                    "cr_1": 1,
+                    "cr_2": None,
+                    "cr_3": 0,
+                    "ccr_opp_1": 3,
+                    "ccr_opp_2": None,
+                    "ccr_opp_3": 1,
+                }
+            },
+            "p",
+        )
+        assert result[1] == "25.0"
+        assert result[4] == "(1/4)"
+
     def test_WMsF_no_flop_branch(self) -> None:
         """saw_f == 0 takes the no-data branch."""
         result = WMsF({"p": {"saw_f": 0, "saw_1": 0, "w_w_s_1": 0}}, "p")

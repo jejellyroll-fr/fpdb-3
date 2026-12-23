@@ -170,7 +170,7 @@ def test_raw_free_bb_check_remains_an_rfi_opportunity() -> None:
     assert not any(line.split(": ", 1)[1].startswith(("calls ", "raises ", "bets ")) for line in prior)
 
 
-def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypatch) -> None:
+def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypatch) -> None:  # noqa: C901
     source = FIXTURE.read_text(encoding="utf-8")
     expected: dict[tuple[str, str], tuple[int, int]] = {}
     for segment in source.split("PokerStars Game #")[1:]:
@@ -190,13 +190,17 @@ def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypa
             "SELECT p.name, SUM(hc.raiseFirstInChance), SUM(hc.raisedFirstIn) "
             "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
         )
-        totals = {str(name): (int(chance or 0), int(done or 0)) for name, chance, done in cursor.fetchall()}
+        totals = {}
+        for name, chance, done in cursor.fetchall():
+            assert chance is not None and done is not None, f"missing RFI cache counters for {name}"
+            totals[str(name)] = (int(chance), int(done))
         cursor.close()
         return totals
 
     def capture(db, scrub):
         cache_before = rfi_cache_totals(db)
         result = original(db, scrub)
+        db.rebuild_cache(None, None, "HudCache")
         cache_after = rfi_cache_totals(db)
         cursor = db.get_cursor()
         cursor.execute(
@@ -204,10 +208,10 @@ def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypa
             "FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId "
             "JOIN Players p ON p.id=hp.playerId"
         )
-        actual = {
-            (str(hand_id), str(name)): (int(chance or 0), int(done or 0))
-            for hand_id, name, chance, done in cursor.fetchall()
-        }
+        actual = {}
+        for hand_id, name, chance, done in cursor.fetchall():
+            assert chance is not None and done is not None, f"missing RFI counters for {hand_id}/{name}"
+            actual[(str(hand_id), str(name))] = (int(chance), int(done))
         cursor.close()
         captured.append({"actual": actual, "cache_before": cache_before, "cache_after": cache_after})
         return result
@@ -236,7 +240,7 @@ def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypa
     assert sum(pair[0] for pair in expected_by_player.values()) == 236
 
 
-def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> None:
+def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> None:  # noqa: C901, PLR0915
     """Check two persisted event counters directly against the hand text."""
     source = FIXTURE.read_text(encoding="utf-8")
     expected: dict[tuple[str, str], tuple[int, int]] = {}
@@ -268,13 +272,17 @@ def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> N
             "SELECT p.name, SUM(hc.street0VPI), SUM(hc.street0Aggr) "
             "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
         )
-        totals = {str(name): (int(vpip or 0), int(pfr or 0)) for name, vpip, pfr in cursor.fetchall()}
+        totals = {}
+        for name, vpip, pfr in cursor.fetchall():
+            assert vpip is not None and pfr is not None, f"missing VPIP/PFR cache counters for {name}"
+            totals[str(name)] = (int(vpip), int(pfr))
         cursor.close()
         return totals
 
     def capture(db, scrub):
         cache_before = done_totals(db)
         result = original(db, scrub)
+        db.rebuild_cache(None, None, "HudCache")
         cache_after = done_totals(db)
         cursor = db.get_cursor()
         cursor.execute(
@@ -282,9 +290,10 @@ def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> N
             "FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId "
             "JOIN Players p ON p.id=hp.playerId"
         )
-        actual = {
-            (str(hand_id), str(name)): (int(vpip or 0), int(pfr or 0)) for hand_id, name, vpip, pfr in cursor.fetchall()
-        }
+        actual = {}
+        for hand_id, name, vpip, pfr in cursor.fetchall():
+            assert vpip is not None and pfr is not None, f"missing VPIP/PFR counters for {hand_id}/{name}"
+            actual[(str(hand_id), str(name))] = (int(vpip), int(pfr))
         cursor.close()
         captured.append({"actual": actual, "cache_before": cache_before, "cache_after": cache_after})
         return result

@@ -5,11 +5,16 @@ This module tests the calcCheckCallRaise functionality which calculates
 check-call and check-raise statistics for players based on hand actions.
 """
 
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
+from fpdb_3_legacy import derived_stats_postflop as derived_stats_postflop_module
+from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.DerivedStats import MIN_ACTIONS_FOR_CHECK_CALL_RAISE, DerivedStats
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
 class TestCalcCheckCallRaise:
@@ -19,6 +24,13 @@ class TestCalcCheckCallRaise:
         """Set up test fixtures."""
         self.derived_stats = DerivedStats()
         self.derived_stats.handsplayers = {}
+
+    @staticmethod
+    def parse_native_fixture(name: str):
+        fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "holdem" / name
+        hands = PokerStars(config=Config(), in_path=str(fixture), autostart=True).getProcessedHands()
+        assert len(hands) == 1, f"expected one hand in synthetic native fixture {name}"
+        return hands[0]
 
     def create_mock_hand(self, action_streets=None, actions=None):
         """Create a mock hand object with specified actions."""
@@ -35,6 +47,122 @@ class TestCalcCheckCallRaise:
 
         # Should return without error
         derived_stats.calcCheckCallRaise(hand)
+
+    @pytest.mark.parametrize(
+        ("fixture", "expected_chance", "expected_done"),
+        [
+            ("check_raise_short_all_in_after_check.txt", 0, 0),
+            ("check_raise_multiway_all_in_with_responder.txt", 1, 0),
+            ("check_raise_normal_bet_after_check.txt", 1, 0),
+            ("check_raise_through_after_check.txt", 0, 0),
+            ("check_raise_after_check.txt", 1, 1),
+        ],
+    )
+    def test_native_decision_timeline_check_raise_v2(self, fixture, expected_chance, expected_done) -> None:
+        """Synthetic PokerStars histories exercise parser → legal timeline → stat."""
+        hand = self.parse_native_fixture(fixture)
+        self.derived_stats.handsplayers = {player[1]: {} for player in hand.players}
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        hero = self.derived_stats.handsplayers["Hero"]
+        assert hero["street1CheckRaiseChanceV2"] == expected_chance
+        assert hero["street1CheckRaiseDoneV2"] == expected_done
+        # HandsPlayers declares these BOOLEAN; PostgreSQL refuses an integer.
+        stored = [
+            value
+            for player_stats in self.derived_stats.handsplayers.values()
+            for name, value in player_stats.items()
+            if name.endswith("V2")
+        ]
+        assert stored
+        assert all(value is None or isinstance(value, bool) for value in stored)
+        if fixture == "check_raise_short_all_in_after_check.txt":
+            # Keep the legacy combined counters unchanged for old consumers.
+            assert hero["street1CheckCallRaiseChance"] is True
+            assert hero["street1CheckCallDone"] is True
+            assert hero["street1CheckRaiseDone"] is False
+
+    def test_native_call_with_unknown_raise_rights_is_not_recorded_as_false(self) -> None:
+        hand = self.parse_native_fixture("check_raise_normal_bet_after_check.txt")
+        hand.players = []  # Make the producer timeline unavailable while preserving the parsed actions.
+        self.derived_stats.handsplayers = {"Hero": {}, "Short": {}}
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        hero = self.derived_stats.handsplayers["Hero"]
+        assert hero["street1CheckRaiseChanceV2"] is None
+        assert hero["street1CheckRaiseDoneV2"] is None
+        assert hero["street1CheckCallDone"] is True
+
+    @pytest.mark.parametrize("response", ["calls", "folds", "raises"])
+    def test_unknown_fixed_limit_draw_rights_are_outcome_independent(self, response) -> None:
+        """Unknown check-raise rights cannot be inferred from the response.
+
+        This reproduces the Wave 5 selection bias: the existing NL Hold'em-only
+        timeline cannot classify this Triple Draw Fixed Limit decision. All
+        three identical pre-action prefixes must remain unknown until a rule
+        profile supplies legal rights, regardless of the eventual action.
+        """
+        hand = self.create_mock_hand(
+            action_streets=["BLINDSANTES", "PREFLOP", "DRAWONE"],
+            actions={
+                "PREFLOP": [],
+                "DRAWONE": [
+                    ("checker", "discards", None, None, False),
+                    ("checker", "checks", None, None, False),
+                    ("opponent", "bets", 2, None, False),
+                    ("checker", response, 4 if response == "raises" else 2, None, False),
+                ],
+            },
+        )
+        hand.gametype = {"base": "draw", "category": "27_3draw", "limitType": "fl"}
+        self.derived_stats.handsplayers = {"checker": {}, "opponent": {}}
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        checker = self.derived_stats.handsplayers["checker"]
+        assert checker["street1CheckRaiseChanceV2"] is None
+        assert checker["street1CheckRaiseDoneV2"] is None
+
+    def test_known_fixed_limit_draw_outcomes_aggregate_to_one_of_three(self, monkeypatch) -> None:
+        """Synthetic canonical decision snapshots produce the 1/3 frequency.
+
+        The legal TRUE snapshot is supplied as a stub here; the separate
+        fixed-limit eligibility tests own rule replay and provenance.
+        """
+        monkeypatch.setattr(
+            derived_stats_postflop_module,
+            "hand_decision_timeline",
+            lambda hand: SimpleNamespace(
+                decisions={("DRAWONE", 3): SimpleNamespace(can_raise=True)},
+                unsupported_reason=None,
+            ),
+        )
+        totals = {"opportunities": 0, "raises": 0}
+        for response in ("calls", "folds", "raises"):
+            hand = self.create_mock_hand(
+                action_streets=["BLINDSANTES", "PREFLOP", "DRAWONE"],
+                actions={
+                    "PREFLOP": [],
+                    "DRAWONE": [
+                        ("checker", "discards", None, None, False),
+                        ("checker", "checks", None, None, False),
+                        ("opponent", "bets", 2, None, False),
+                        ("checker", response, 4 if response == "raises" else 2, None, False),
+                    ],
+                },
+            )
+            self.derived_stats.handsplayers = {"checker": {}, "opponent": {}}
+
+            self.derived_stats.calcCheckCallRaise(hand)
+
+            checker = self.derived_stats.handsplayers["checker"]
+            totals["opportunities"] += checker["street1CheckRaiseChanceV2"]
+            totals["raises"] += checker["street1CheckRaiseDoneV2"]
+
+        assert totals == {"opportunities": 3, "raises": 1}
+        assert totals["raises"] / totals["opportunities"] == pytest.approx(1 / 3)
 
     def test_no_actions_for_player(self):
         """Test that no stats are set if player has no actions on street."""
@@ -144,6 +272,56 @@ class TestCalcCheckCallRaise:
         assert self.derived_stats.handsplayers["player1"]["street1CheckCallRaiseChance"] is True
         assert self.derived_stats.handsplayers["player1"]["street1CheckCallDone"] is False
         assert self.derived_stats.handsplayers["player1"]["street1CheckRaiseDone"] is True
+
+    @pytest.mark.parametrize("street,street_index", [("DRAWONE", 1), ("DRAWTWO", 2), ("DRAWTHREE", 3)])
+    @pytest.mark.parametrize("draw_action", ["stands pat", "discards"])
+    @pytest.mark.parametrize("response,expected_suffix", [("calls", "CheckCallDone"), ("raises", "CheckRaiseDone")])
+    def test_draw_action_before_first_betting_check(self, street, street_index, draw_action, response, expected_suffix):
+        """Draw choices must not hide the first betting check."""
+        self.derived_stats.handsplayers = {"player1": {}}
+        flop_actions = [
+            ("player1", draw_action, None, None, False),
+            ("player1", "checks", None, None, False),
+            ("opponent", "bets", 100, None, False),
+            ("player1", response, 200 if response == "raises" else 100, None, False),
+        ]
+        draw_streets = ["DRAWONE", "DRAWTWO", "DRAWTHREE"][:street_index]
+        action_streets = ["BLINDSANTES", "PREFLOP", *draw_streets]
+        hand = self.create_mock_hand(action_streets=action_streets, actions={"PREFLOP": [], street: flop_actions})
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        player_stats = self.derived_stats.handsplayers["player1"]
+        assert player_stats[f"street{street_index}CheckCallRaiseChance"] is True
+        assert player_stats[f"street{street_index}{expected_suffix}"] is True
+
+    def test_draw_action_then_check_through_has_no_response_done(self):
+        self.derived_stats.handsplayers = {"player1": {}}
+        hand = self.create_mock_hand(
+            action_streets=["BLINDSANTES", "PREFLOP", "DRAW1"],
+            actions={
+                "PREFLOP": [],
+                "DRAW1": [("player1", "stands pat", None, None, False), ("player1", "checks", None, None, False)],
+            },
+        )
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        player_stats = self.derived_stats.handsplayers["player1"]
+        assert "street1CheckCallRaiseChance" not in player_stats
+        assert "street1CheckCallDone" not in player_stats
+        assert "street1CheckRaiseDone" not in player_stats
+
+    def test_missing_draw_street_actions_do_not_create_opportunities(self):
+        self.derived_stats.handsplayers = {"player1": {}}
+        hand = self.create_mock_hand(
+            action_streets=["BLINDSANTES", "PREFLOP", "DRAWONE", "DRAWTWO", "DRAWTHREE"],
+            actions={"PREFLOP": [], "DRAWONE": [], "DRAWTHREE": [("player1", "stands pat", None, None, False)]},
+        )
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        assert all(not key.endswith("CheckCallRaiseChance") for key in self.derived_stats.handsplayers["player1"])
 
     def test_check_then_multiple_actions(self):
         """Test that only the first subsequent action after check is considered."""

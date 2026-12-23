@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:34+0100\n"
+"POT-Creation-Date: 2026-12-23 11:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4159,6 +4159,66 @@ msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Simple flat four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pro 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Solid 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Jumbo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Riviera 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Sundae 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Tempo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Orbit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Prism 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pop! 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Kyoto 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -9446,6 +9506,14 @@ msgid "Facing an all-in"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Showdown seen"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Won at showdown"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Action taken"
 msgstr ""
 
@@ -9872,6 +9940,14 @@ msgid "Whether the action in front of the actor was an all-in."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the player won at showdown after the decision."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "What the actor did, including draw-game discards and stand-pat decisions."
 msgstr ""
@@ -10121,6 +10197,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Street and pot"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

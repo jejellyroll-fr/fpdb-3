@@ -336,6 +336,14 @@ class HudReadService:
         except Exception:  # noqa: BLE001 - an odd table_info must not cost the hand
             return ""
 
+    @staticmethod
+    def _game_category(prepared: HudPreparedHand) -> str:
+        """The imported hand's canonical game category, when it is known."""
+        gametype = getattr(prepared.hand_instance, "gametype", None)
+        if not isinstance(gametype, dict):
+            return ""
+        return str(gametype.get("category") or "")
+
     def _attach_analytics(self, prepared: HudPreparedHand) -> None:
         """Compute this hand's analytics-backed cells, on the worker's thread.
 
@@ -347,12 +355,14 @@ class HudReadService:
         if provider is None or not bindings or not prepared.stat_dict:
             return
         try:
+            game = self._game_category(prepared)
             with latency_profile.scope("hud_analytics_compute"):
                 prepared.analytics_values = provider.compute_for_stat_dict(
                     self.database,
                     bindings,
                     prepared.stat_dict,
                     site=self._site_name(prepared),
+                    context={"game": [game]} if game else None,
                 )
         except Exception:  # noqa: BLE001 - the hand still has to be painted
             log.exception("Analytics-backed HUD cells failed for hand %s", prepared.hand_id)
