@@ -691,7 +691,7 @@ def _snapshot_fingerprint(connection: Any) -> str:
     info = getattr(connection, "info", None)
     transaction_status = getattr(info, "transaction_status", None)
     try:
-        is_active = int(transaction_status) == 2  # psycopg.pq.TransactionStatus.INTRANS
+        is_active = transaction_status is not None and int(transaction_status) == 2  # psycopg.pq.TransactionStatus.INTRANS
     except (TypeError, ValueError):
         is_active = False
     if not is_active:
@@ -851,10 +851,16 @@ def fetch_native_projection_rows(
     if transaction_read_only.lower() != "on" or default_transaction_read_only.lower() != "on":
         raise RuntimeError("native PT4 projection rejected because a read-only gate is disabled")
     with connection.cursor() as cursor:
-        query = _native_vpip_sql(plan, context) if kind == "vpip" else _native_pfr_sql(plan, context)
-        cursor.execute(query, (list(hand_ids),))
-        projected = cursor.fetchall()
-    rows = _native_vpip_rows(projected, plan) if kind == "vpip" else _native_pfr_rows(projected, plan, context)
+        if kind == "vpip":
+            if not isinstance(context, NativeVpipProjectionContext):
+                raise RuntimeError("native VPIP projection context is invalid")
+            cursor.execute(_native_vpip_sql(plan, context), (list(hand_ids),))
+            rows = _native_vpip_rows(cursor.fetchall(), plan)
+        else:
+            if not isinstance(context, NativePfrProjectionContext):
+                raise RuntimeError("native PFR projection context is invalid")
+            cursor.execute(_native_pfr_sql(plan, context), (list(hand_ids),))
+            rows = _native_pfr_rows(cursor.fetchall(), plan, context)
     observed_player_hands = tuple(sorted((row.hand_id, row.player_id) for row in rows))
     if observed_player_hands != tuple(sorted(validated_evidence.selected_player_hand_ids)):
         raise RuntimeError("native projection rows do not match the evidence-bound player-hand cohort")
@@ -1363,11 +1369,13 @@ def _fetch_population(  # noqa: C901, PLR0915
                     (resolved_metric,), tuple(sorted(selected)), conn, evidence
                 )
                 if metric == "vpip":
-                    counts = aggregate_native_vpip_components((resolved_metric,), projection_plan, projected)
-                    native_counts[metric] = asdict(counts)
+                    native_counts[metric] = asdict(
+                        aggregate_native_vpip_components((resolved_metric,), projection_plan, projected)
+                    )
                 elif metric == "pfr":
-                    counts = aggregate_native_pfr_components((resolved_metric,), projection_plan, projected)
-                    native_counts[metric] = asdict(counts)
+                    native_counts[metric] = asdict(
+                        aggregate_native_pfr_components((resolved_metric,), projection_plan, projected)
+                    )
                 native_status[metric] = "EXACT_COHORT_PROJECTED_CASH_ONLY"
     return selected, history_data, reference_data, unsupported_sites, native_status, native_counts
 
