@@ -1031,8 +1031,10 @@ class NativeCashAggregateResult:
 class NativeCashAggregateError(RuntimeError):
     """Safe stage-only failure for aggregate extraction callers."""
 
+    ALLOWED_STAGES = frozenset({"CONNECT", "READ_ONLY_TRANSACTION", "SCHEMA_PREFLIGHT", "COHORT_AND_NATIVE_PROJECTION"})
+
     def __init__(self, stage: str, sqlstate: str | None = None):
-        self.stage = stage
+        self.stage = stage if stage in self.ALLOWED_STAGES else "UNKNOWN"
         self.sqlstate = sqlstate if sqlstate and re.fullmatch(r"[0-9A-Z]{5}", sqlstate) else None
         super().__init__("native cash aggregate extraction failed")
 

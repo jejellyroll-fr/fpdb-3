@@ -121,6 +121,9 @@ def test_native_error_emits_only_stage_and_sqlstate(tmp_path: Path, monkeypatch)
     }
     assert "memory-only-password" not in stream.getvalue()
     assert json.loads((output / "native-cash-status.json").read_text()) == status
+    unsafe_error = live_extract.NativeCashAggregateError("PT4_PASSWORD=/private/Player", "abcdef")
+    assert unsafe_error.stage == "UNKNOWN"
+    assert unsafe_error.sqlstate is None
 
 
 def test_missing_native_projection_is_incomplete_not_success() -> None:
