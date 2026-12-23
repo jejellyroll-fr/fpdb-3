@@ -97,7 +97,7 @@ def test_no_tty_fails_before_password_prompt_or_database_connect(
 
 
 def test_live_probe_failure_writes_stage_only_without_exception_details(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     class _Connection:
         @staticmethod
@@ -125,7 +125,9 @@ def test_live_probe_failure_writes_stage_only_without_exception_details(
     monkeypatch.setattr(
         pipeline,
         "_run_join_probes",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(_QueryTimeout("private query detail must not escape")),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            _QueryTimeout("private query detail /private/fake/path; PLAYER_NAME; fake-password")
+        ),
     )
 
     with pytest.raises(pipeline.PipelineExitError, match="at JOIN_PROBES") as caught:
@@ -143,7 +145,13 @@ def test_live_probe_failure_writes_stage_only_without_exception_details(
     assert status["failure_category"] == "query_timeout_or_cancelled"
     assert status["sqlstate"] == "57014"
     assert status["query_details_emitted"] is False
-    assert "private query detail" not in status_path.read_text(encoding="utf-8")
+    status_text = status_path.read_text(encoding="utf-8")
+    for sentinel in ("private query detail", "/private/fake/path", "PLAYER_NAME", "fake-password"):
+        assert sentinel not in status_text
+        assert sentinel not in str(caught.value)
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
     assert os.stat(status_path).st_mode & 0o777 == 0o600
 
 
