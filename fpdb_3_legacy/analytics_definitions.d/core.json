@@ -22,6 +22,165 @@
       "category": "Draw decisions"
     },
     {
+      "name": "pat_1", "metric": "frequency",
+      "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [0, 0]},
+      "label": {"en": "First draw: stand pat", "fr": "Premier tirage : rester"},
+      "description": {"en": "Explicit stand-pat decisions / draw decisions with a known exchange count.", "fr": "Décisions explicites de rester / décisions de tirage dont le nombre d'échanges est connu."},
+      "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d1_1", "metric": "frequency",
+      "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [1, 1]},
+      "label": {"en": "First draw: exchange 1", "fr": "Premier tirage : échanger 1"},
+      "description": {"en": "One-card exchanges / draw decisions with a known exchange count.", "fr": "Échanges d'une carte / décisions de tirage dont le nombre d'échanges est connu."},
+      "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d2_1", "metric": "frequency",
+      "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [2, 2]},
+      "label": {"en": "First draw: exchange 2", "fr": "Premier tirage : échanger 2"},
+      "description": {"en": "Two-card exchanges / draw decisions with a known exchange count.", "fr": "Échanges de deux cartes / décisions de tirage dont le nombre d'échanges est connu."},
+      "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d3p_1", "metric": "frequency",
+      "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [3, 5]},
+      "label": {"en": "First draw: exchange 3+", "fr": "Premier tirage : échanger 3+"},
+      "description": {"en": "Three or more cards exchanged / known draw decisions.", "fr": "Trois cartes ou plus échangées / décisions de tirage connues."},
+      "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "pat_2", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [0, 0]}, "label": {"en": "Second draw: stand pat", "fr": "Deuxième tirage : rester"},
+      "description": {"en": "Explicit stand-pat decisions / known second-draw decisions.", "fr": "Décisions explicites de rester / décisions connues au deuxième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d1_2", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [1, 1]}, "label": {"en": "Second draw: exchange 1", "fr": "Deuxième tirage : échanger 1"},
+      "description": {"en": "One-card exchanges / known second-draw decisions.", "fr": "Échanges d'une carte / décisions connues au deuxième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d2_2", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [2, 2]}, "label": {"en": "Second draw: exchange 2", "fr": "Deuxième tirage : échanger 2"},
+      "description": {"en": "Two-card exchanges / known second-draw decisions.", "fr": "Échanges de deux cartes / décisions connues au deuxième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d3p_2", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [3, 5]}, "label": {"en": "Second draw: exchange 3+", "fr": "Deuxième tirage : échanger 3+"},
+      "description": {"en": "Three or more cards exchanged / known second-draw decisions.", "fr": "Trois cartes ou plus échangées / décisions connues au deuxième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "pat_3", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [0, 0]}, "label": {"en": "Third draw: stand pat", "fr": "Troisième tirage : rester"},
+      "description": {"en": "Explicit stand-pat decisions / known third-draw decisions.", "fr": "Décisions explicites de rester / décisions connues au troisième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d1_3", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [1, 1]}, "label": {"en": "Third draw: exchange 1", "fr": "Troisième tirage : échanger 1"},
+      "description": {"en": "One-card exchanges / known third-draw decisions.", "fr": "Échanges d'une carte / décisions connues au troisième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d2_3", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [2, 2]}, "label": {"en": "Third draw: exchange 2", "fr": "Troisième tirage : échanger 2"},
+      "description": {"en": "Two-card exchanges / known third-draw decisions.", "fr": "Échanges de deux cartes / décisions connues au troisième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "d3p_3", "metric": "frequency",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "numerator": {"cards_drawn": [3, 5]}, "label": {"en": "Third draw: exchange 3+", "fr": "Troisième tirage : échanger 3+"},
+      "description": {"en": "Three or more cards exchanged / known third-draw decisions.", "fr": "Trois cartes ou plus échangées / décisions connues au troisième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"
+    },
+    {"name": "d3_1", "metric": "frequency", "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [3, 3]}, "label": {"en": "First draw: exchange 3", "fr": "Premier tirage : échanger 3"}, "description": {"en": "Exactly three cards exchanged on the first draw.", "fr": "Exactement trois cartes échangées au premier tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d4_1", "metric": "frequency", "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [4, 4]}, "label": {"en": "First draw: exchange 4", "fr": "Premier tirage : échanger 4"}, "description": {"en": "Exactly four cards exchanged on the first draw.", "fr": "Exactement quatre cartes échangées au premier tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d5_1", "metric": "frequency", "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [5, 5]}, "label": {"en": "First draw: exchange 5", "fr": "Premier tirage : échanger 5"}, "description": {"en": "Exactly five cards exchanged on the first draw.", "fr": "Exactement cinq cartes échangées au premier tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d3_2", "metric": "frequency", "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [3, 3]}, "label": {"en": "Second draw: exchange 3", "fr": "Deuxième tirage : échanger 3"}, "description": {"en": "Exactly three cards exchanged on the second draw.", "fr": "Exactement trois cartes échangées au deuxième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d4_2", "metric": "frequency", "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [4, 4]}, "label": {"en": "Second draw: exchange 4", "fr": "Deuxième tirage : échanger 4"}, "description": {"en": "Exactly four cards exchanged on the second draw.", "fr": "Exactement quatre cartes échangées au deuxième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d5_2", "metric": "frequency", "filters": {"game": ["27_3draw", "a5_3draw", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [5, 5]}, "label": {"en": "Second draw: exchange 5", "fr": "Deuxième tirage : échanger 5"}, "description": {"en": "Exactly five cards exchanged on the second draw.", "fr": "Exactement cinq cartes échangées au deuxième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d3_3", "metric": "frequency", "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [3, 3]}, "label": {"en": "Third draw: exchange 3", "fr": "Troisième tirage : échanger 3"}, "description": {"en": "Exactly three cards exchanged on the third draw.", "fr": "Exactement trois cartes échangées au troisième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d4_3", "metric": "frequency", "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [4, 4]}, "label": {"en": "Third draw: exchange 4", "fr": "Troisième tirage : échanger 4"}, "description": {"en": "Exactly four cards exchanged on the third draw.", "fr": "Exactement quatre cartes échangées au troisième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "d5_3", "metric": "frequency", "filters": {"game": ["27_3draw", "a5_3draw", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true}, "numerator": {"cards_drawn": [5, 5]}, "label": {"en": "Third draw: exchange 5", "fr": "Troisième tirage : échanger 5"}, "description": {"en": "Exactly five cards exchanged on the third draw.", "fr": "Exactement cinq cartes échangées au troisième tirage."}, "format": "percentage", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "unknown_draw_1", "metric": "opportunities", "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": false}, "label": {"en": "First draw: unknown exchange count", "fr": "Premier tirage : nombre d'échanges inconnu"}, "description": {"en": "Draw decisions with unknown cards exchanged.", "fr": "Décisions de tirage dont le nombre de cartes échangées est inconnu."}, "format": "count", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "unknown_draw_2", "metric": "opportunities", "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": false}, "label": {"en": "Second draw: unknown exchange count", "fr": "Deuxième tirage : nombre d'échanges inconnu"}, "description": {"en": "Draw decisions with unknown cards exchanged.", "fr": "Décisions de tirage dont le nombre de cartes échangées est inconnu."}, "format": "count", "min_sample": 1, "category": "Draw decisions"},
+    {"name": "unknown_draw_3", "metric": "opportunities", "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": false}, "label": {"en": "Third draw: unknown exchange count", "fr": "Troisième tirage : nombre d'échanges inconnu"}, "description": {"en": "Draw decisions with unknown cards exchanged.", "fr": "Décisions de tirage dont le nombre de cartes échangées est inconnu."}, "format": "count", "min_sample": 1, "category": "Draw decisions"},
+    {
+      "name": "avg_draw_1", "metric": "average_draw_count",
+      "filters": {"game": ["27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [1, 1], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "label": {"en": "First draw: mean cards exchanged", "fr": "Premier tirage : moyenne de cartes échangées"},
+      "description": {"en": "Mean known number of cards exchanged at the first draw.", "fr": "Nombre moyen connu de cartes échangées au premier tirage."}, "format": "decimal", "precision": 2, "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "avg_draw_2", "metric": "average_draw_count",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [2, 2], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "label": {"en": "Second draw: mean cards exchanged", "fr": "Deuxième tirage : moyenne de cartes échangées"},
+      "description": {"en": "Mean known number of cards exchanged at the second draw.", "fr": "Nombre moyen connu de cartes échangées au deuxième tirage."}, "format": "decimal", "precision": 2, "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "avg_draw_3", "metric": "average_draw_count",
+      "filters": {"game": ["27_3draw", "a5_3draw", "badugi", "badacey", "badeucey"], "game_base": ["draw"], "draw_number": [3, 3], "action_taken": ["discards", "stands pat"], "draw_count_known": true},
+      "label": {"en": "Third draw: mean cards exchanged", "fr": "Troisième tirage : moyenne de cartes échangées"},
+      "description": {"en": "Mean known number of cards exchanged at the third draw.", "fr": "Nombre moyen connu de cartes échangées au troisième tirage."}, "format": "decimal", "precision": 2, "min_sample": 1, "category": "Draw decisions"
+    },
+    {
+      "name": "stud7_final_street_call_win_frequency_v1",
+      "metric": "hand_frequency",
+      "filters": {
+        "game_base": ["stud"],
+        "game": ["studhi", "studhilo", "razz"],
+        "street_index": [4, 4],
+        "action_taken": ["calls"],
+        "showdown_seen": true
+      },
+      "numerator": {"showdown_win": true},
+      "group_by": ["site", "game", "player"],
+      "label": {
+        "en": "Seven-card Stud final-street call win frequency",
+        "fr": "Fréquence de gain après call final — Stud à sept cartes"
+      },
+      "description": {
+        "en": "Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street betting round and a positive showdown share. Only hands reaching showdown have known outcome coverage; monetary efficiency is not measured.",
+        "fr": "Part des mains distinctes de Stud à sept cartes, Stud8 ou Razz avec un call au tour d'enchères de la septième street et un gain positif au showdown. Seules les mains allant au showdown ont un résultat connu; l'efficacité monétaire n'est pas mesurée."
+      },
+      "format": "percentage",
+      "min_sample": 1,
+      "category": "Stud decisions",
+      "tags": ["rule:v1", "stud7"]
+    },
+    {
+      "name": "stud7_final_street_call_showdown_coverage_v1",
+      "metric": "hand_frequency",
+      "filters": {
+        "game_base": ["stud"],
+        "game": ["studhi", "studhilo", "razz"],
+        "street_index": [4, 4],
+        "action_taken": ["calls"]
+      },
+      "numerator": {"showdown_seen": true},
+      "group_by": ["site", "game", "player"],
+      "label": {
+        "en": "Seventh-street call showdown coverage",
+        "fr": "Couverture showdown des calls de septième street"
+      },
+      "description": {
+        "en": "Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency.",
+        "fr": "Mains distinctes avec call final et résultat de showdown enregistré, divisées par toutes les mains distinctes avec call final. Cette mesure décrit la couverture des données, pas la fréquence de gain après call."
+      },
+      "format": "percentage",
+      "min_sample": 1,
+      "category": "Stud decisions",
+      "tags": ["rule:v1", "stud7", "coverage"]
+    },
+    {
       "name": "fold_to_3bet_preflop",
       "metric": "fold_frequency",
       "fragments": ["preflop", "facing_3bet"],

@@ -90,6 +90,10 @@ def _reference_face(svg_path: Path, width: int, height: int, dpr: float = 1.0) -
     scale = min(width / content_w, height / content_h)
     fitted_w, fitted_h = content_w * scale, content_h * scale
     target = QRectF((width - fitted_w) / 2, (height - fitted_h) / 2, fitted_w, fitted_h)
+    before, marker, rest = svg_path.read_text(encoding="utf-8").partition('<g id="fpdb-detail">')
+    if marker and fitted_w < 36:
+        # Compact cards leave the marked decoration out (#1192).
+        renderer = QSvgRenderer((before + rest.partition("</g>")[2]).encode("utf-8"))
     painter = QPainter(pm)
     try:
         renderer.render(painter, target)
@@ -206,7 +210,28 @@ class TestRealArtworkAtEveryTarget:
 
     @pytest.mark.parametrize(
         "deck_type",
-        ["simple", "simple_4color", "simple_flat_4color", "colour", "goodall"],
+        [
+            "simple",
+            "simple_4color",
+            "simple_flat_4color",
+            "colour",
+            "goodall",
+            "pro_4c",
+            "solid_4c",
+            "jumbo_4c",
+            "eclipse_4c",
+            "circuit_4c",
+            "carbon_4c",
+            "riviera_4c",
+            "sundae_4c",
+            "tempo_4c",
+            "orbit_4c",
+            "prism_4c",
+            "pop_4c",
+            "kyoto_4c",
+            "vitrail_4c",
+            "rodeo_4c",
+        ],
     )
     @pytest.mark.parametrize(("width", "height"), [(30, 42), (41, 52), (70, 90), (140, 180)])
     @pytest.mark.parametrize("dpr", [1.0, 2.0])

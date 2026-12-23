@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:34+0100\n"
+"POT-Creation-Date: 2026-12-23 13:12+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -4855,9 +4855,17 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "Talia kart"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4865,11 +4873,23 @@ msgid "Colour"
 msgstr "Koloruj według:"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Jumbo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Kyoto 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -4891,15 +4911,39 @@ msgid "OK"
 msgstr "OK"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Orbit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pop! 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid ""
 "Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
 "back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Prism 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pro 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "Poprzednia akcja"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Riviera 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4916,10 +4960,26 @@ msgid "Simple four-colour"
 msgstr "Kolumna próby"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Solid 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Sundae 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Tempo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown (placeholder)"
 msgstr "Nieznany pokeroom"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "White"
@@ -11015,6 +11075,12 @@ msgstr "Draw (żaden z)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+#| msgid "Unknown Site"
+msgid "Draw count known"
+msgstr "Nieznany pokeroom"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Draw number"
 msgstr "Numer wymiany"
 
@@ -11325,6 +11391,10 @@ msgid "Opponent position"
 msgstr "Pozycja przeciwnika"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Szczegół pary"
@@ -11453,6 +11523,11 @@ msgstr "Miejsca z kartami"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Krótkie, średnie, głębokie lub bardzo głębokie stacki."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% zobaczonych showdownów"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11764,6 +11839,22 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Czy board jest niesparowany, sparowany czy bardziej."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Trzech lub więcej graczy widziało decyzję."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Trzech lub więcej graczy widziało decyzję."
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
@@ -11781,6 +11872,11 @@ msgstr "Jaką parę miał działający: overpair, top pair, set i tak dalej."
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "W której sali pokerowej rozegrano rozdania."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% wygrał pieniądze na showdownie"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
@@ -11844,6 +11940,10 @@ msgstr "średnia wielkość zakładu (punkty bazowe puli)"
 #, fuzzy
 msgid "average bet size faced (basis points of the pot)"
 msgstr "średnia wielkość napotkanego zakładu (punkty bazowe puli)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

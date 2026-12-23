@@ -152,6 +152,14 @@ def hand_player_persistence_queries() -> dict[str, str]:
             street4CheckCallRaiseChance,
             street4CheckCallDone,
             street4CheckRaiseDone,
+            street1CheckRaiseChanceV2,
+            street1CheckRaiseDoneV2,
+            street2CheckRaiseChanceV2,
+            street2CheckRaiseDoneV2,
+            street3CheckRaiseChanceV2,
+            street3CheckRaiseDoneV2,
+            street4CheckRaiseChanceV2,
+            street4CheckRaiseDoneV2,
             street0Calls,
             street1Calls,
             street2Calls,
@@ -393,7 +401,7 @@ def hand_player_persistence_queries() -> dict[str, str]:
                  %s, %s, %s, %s, %s, %s,
                  %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
             %s, %s, %s, %s,
-            %s, %s, %s, %s, %s
+            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
             ,
                  %s,
                  %s, %s, %s, %s, %s,

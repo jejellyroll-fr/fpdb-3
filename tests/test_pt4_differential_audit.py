@@ -26,6 +26,8 @@ def test_rows_join_by_opaque_hand_and_player_keys_not_display_names() -> None:
     assert rows[0].event_status == "VERIFIED_MATCH"
     assert rows[0].opportunity_status == "NOT_CONFIGURED"
     assert rows[0].verdict == "MISSING_NATIVE_COMPONENT_PROJECTION"
+    assert rows[0].discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION"
+    assert rows[0].statistical_discrepancy is None
 
 
 def test_missing_and_duplicate_identity_joins_are_visible() -> None:
@@ -110,6 +112,45 @@ def test_one_sided_opportunity_remains_visible_and_cannot_pass() -> None:
         assert rows[0].fpdb_opportunity == expected_fpdb_opp
         assert rows[0].opportunity_status == "UNRESOLVED"
         assert rows[0].verdict == "MISSING_NATIVE_COMPONENT_PROJECTION"
+        assert rows[0].discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION"
+        assert rows[0].statistical_discrepancy is None
+
+
+def test_present_unequal_3bet_opportunities_are_statistical_discrepancies() -> None:
+    spec = MetricSpec("event", "event", "pt4_opp", "fpdb_opp", "EQUIVALENT_WITH_FILTERS")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "pt4_opp": 0}],
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "fpdb_opp": 1}],
+        {"3bet": spec},
+    )
+    assert rows[0].opportunity_status == "UNRESOLVED"
+    assert rows[0].verdict == "COUNTER_MISMATCH"
+    assert rows[0].discrepancy_class == "OPPORTUNITY_COUNTER_MISMATCH"
+    assert rows[0].statistical_discrepancy is True
+
+
+def test_missing_configured_row_value_is_not_a_definition_gap() -> None:
+    spec = MetricSpec("event", "event", "pt4_opp", "fpdb_opp", "EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "pt4_opp": None}],
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "fpdb_opp": 1}],
+        {"m": spec},
+    )
+    assert rows[0].opportunity_status == "MISSING_SOURCE_DATA"
+    assert rows[0].discrepancy_class == "MISSING_SOURCE_DATA"
+    assert rows[0].statistical_discrepancy is None
+
+
+def test_event_mismatch_takes_precedence_over_missing_opportunity_projection() -> None:
+    spec = MetricSpec("event", "event", fpdb_opportunity="fpdb_opp", semantic_compatibility="EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h", "player_anon": "p", "event": 0}],
+        [{"hand_anon": "h", "player_anon": "p", "event": 1, "fpdb_opp": 2}],
+        {"m": spec},
+    )
+    assert rows[0].verdict == "COUNTER_MISMATCH"
+    assert rows[0].discrepancy_class == "EVENT_COUNTER_MISMATCH"
+    assert rows[0].statistical_discrepancy is True
 
 
 def test_integer_opportunities_are_compared_before_percentages() -> None:
@@ -123,6 +164,10 @@ def test_integer_opportunities_are_compared_before_percentages() -> None:
     assert result["event_status"] == "UNRESOLVED"
     assert result["opportunity_status"] == "UNRESOLVED"
     assert result["verdict"] == "COUNTER_MISMATCH"
+    assert result["discrepancy_class"] == "EVENT_COUNTER_MISMATCH"
+    assert result["statistical_discrepancy"] is True
+    assert result["discrepancy_class"] == "EVENT_COUNTER_MISMATCH"
+    assert result["statistical_discrepancy"] is True
 
 
 def test_fractional_counters_are_rejected_and_integral_floats_are_preserved() -> None:
@@ -172,6 +217,22 @@ def test_impossible_event_opportunity_counters_are_invalid_source_data() -> None
     assert rows[0].verdict == "INVALID_SOURCE_DATA"
 
 
+def test_negative_opportunity_remains_invalid_when_event_is_missing() -> None:
+    aggregate = compare_aggregate_counters("m", None, -1, None, -1, "EXACT_EQUIVALENCE")
+    assert aggregate["opportunity_status"] == "INVALID_SOURCE_DATA"
+    assert aggregate["verdict"] == "INVALID_SOURCE_DATA"
+
+    spec = MetricSpec("event", "event", "opportunity", "opportunity", "EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "opportunity": -1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "opportunity": -1}],
+        {"m": spec},
+    )
+    assert rows[0].event_status == "MISSING_SOURCE_DATA"
+    assert rows[0].opportunity_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
+
+
 def test_negative_event_counters_are_invalid_without_opportunity_fields() -> None:
     aggregate = compare_aggregate_counters("m", -1, None, -1, None, "EXACT_EQUIVALENCE")
     assert aggregate["event_status"] == "INVALID_SOURCE_DATA"
@@ -195,6 +256,42 @@ def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:
 
     assert rows[0].pt4_event == rows[0].fpdb_event == 1
     assert rows[0].event_status == "VERIFIED_MATCH"
+
+
+def test_pfr_negative_count_is_invalid_before_positive_normalization() -> None:
+    pt4 = [{"hand_anon": "h1", "player_anon": "p1", "cnt_p_raise": "-1"}]
+    fpdb = [{"hand_anon": "h1", "player_anon": "p1", "street0Aggr": "0"}]
+
+    rows, _ = compare_player_hand_rows(pt4, fpdb, {"pfr": DEFAULT_METRICS["pfr"]})
+
+    assert rows[0].pt4_event == -1
+    assert rows[0].event_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
+
+
+def test_default_metrics_use_available_fpdb_opportunity_evidence() -> None:
+    assert DEFAULT_METRICS["vpip"].fpdb_opportunity == "street0VPIChance"
+    assert DEFAULT_METRICS["pfr"].fpdb_opportunity == "street0AggrChance"
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "flg_vpip": 1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "street0VPI": 1, "street0VPIChance": 4}],
+        {"vpip": DEFAULT_METRICS["vpip"]},
+    )
+    assert rows[0].opportunity_status == "UNRESOLVED"
+    assert rows[0].verdict == "MISSING_NATIVE_COMPONENT_PROJECTION"
+    assert rows[0].discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION"
+
+
+@pytest.mark.parametrize("opportunity", [-1, 0])
+def test_default_metrics_report_invalid_available_opportunity_evidence(opportunity: int) -> None:
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "flg_vpip": 1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "street0VPI": 1, "street0VPIChance": opportunity}],
+        {"vpip": DEFAULT_METRICS["vpip"]},
+    )
+
+    assert rows[0].opportunity_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
 
 
 def test_default_semantics_do_not_overstate_rate_compatibility() -> None:
@@ -309,8 +406,7 @@ def test_mixed_experimental_report_redacts_keys_from_all_comparisons(tmp_path, o
     pt4_path, fpdb_path = tmp_path / "pt4.csv", tmp_path / "fpdb.csv"
     output_path = tmp_path / f"out.{output_format}"
     pt4_path.write_text(
-        "hand_anon,player_anon,flg_vpip,street0VPIChance,flg_p_4bet,flg_p_4bet_opp\n"
-        "private-h,private-p,1,1,1,1\n",
+        "hand_anon,player_anon,flg_vpip,street0VPIChance,flg_p_4bet,flg_p_4bet_opp\nprivate-h,private-p,1,1,1,1\n",
         encoding="utf-8",
     )
     fpdb_path.write_text(
@@ -319,12 +415,23 @@ def test_mixed_experimental_report_redacts_keys_from_all_comparisons(tmp_path, o
         encoding="utf-8",
     )
 
-    assert main(
-        [
-            "--pt4-csv", str(pt4_path), "--fpdb-csv", str(fpdb_path), "--output", str(output_path),
-            "--format", output_format, "--metrics", "vpip,4bet_plus",
-        ]
-    ) == 0
+    assert (
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(output_path),
+                "--format",
+                output_format,
+                "--metrics",
+                "vpip,4bet_plus",
+            ]
+        )
+        == 0
+    )
 
     output = output_path.read_text(encoding="utf-8")
     assert "private-h" not in output
@@ -419,6 +526,8 @@ def test_unverified_semantics_do_not_hide_observed_counter_mismatches() -> None:
 
     assert result["event_status"] == "UNRESOLVED"
     assert result["verdict"] == "COUNTER_MISMATCH"
+    assert result["discrepancy_class"] == "EVENT_COUNTER_MISMATCH"
+    assert result["statistical_discrepancy"] is True
 
 
 def test_duplicate_aggregate_totals_with_different_player_events_do_not_pass() -> None:
@@ -436,6 +545,7 @@ def test_duplicate_aggregate_totals_with_different_player_events_do_not_pass() -
 
     assert sum(row["event"] for row in pt4) == sum(row["event"] for row in fpdb)
     assert [row.verdict for row in rows] == ["COUNTER_MISMATCH", "COUNTER_MISMATCH"]
+    assert [row.discrepancy_class for row in rows] == ["EVENT_COUNTER_MISMATCH", "EVENT_COUNTER_MISMATCH"]
 
 
 def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
@@ -463,7 +573,10 @@ def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
         )
         == 0
     )
-    assert "hand_anon,player_anon,metric" in out_csv.read_text(encoding="utf-8")
+    csv_text = out_csv.read_text(encoding="utf-8")
+    assert "hand_anon,player_anon,metric" in csv_text
+    assert "discrepancy_class,statistical_discrepancy" in csv_text
+    assert "MISSING_NATIVE_COMPONENT_PROJECTION,MISSING_NATIVE_COMPONENT_PROJECTION," in csv_text
     assert out_csv.with_suffix(".csv.joins.csv").exists()
 
     assert (
@@ -487,6 +600,62 @@ def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
     assert "VPIP" not in summary
     assert "vpip" in summary
     assert "p," not in summary
+    assert "Discrepancy classes" in summary
+    assert "Statistical discrepancy" in summary
+    assert "MISSING_NATIVE_COMPONENT_PROJECTION: 1" in summary
+
+
+def test_cli_rejects_output_aliasing_an_input_snapshot(tmp_path) -> None:
+    pt4_path = tmp_path / "pt4.csv"
+    fpdb_path = tmp_path / "fpdb.csv"
+    pt4_path.write_text("hand_anon,player_anon,flg_vpip\nh,p,1\n", encoding="utf-8")
+    fpdb_path.write_text("hand_anon,player_anon,street0VPI\nh,p,1\n", encoding="utf-8")
+    before = pt4_path.read_bytes()
+
+    with pytest.raises(SystemExit) as error:
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(pt4_path),
+                "--metrics",
+                "vpip",
+            ]
+        )
+
+    assert error.value.code == 2
+    assert pt4_path.read_bytes() == before
+
+
+def test_cli_rejects_csv_joins_sidecar_aliasing_an_input_snapshot(tmp_path) -> None:
+    pt4_path = tmp_path / "out.csv.joins.csv"
+    fpdb_path = tmp_path / "fpdb.csv"
+    output = tmp_path / "out.csv"
+    pt4_path.write_text("hand_anon,player_anon,flg_vpip\nh,p,1\n", encoding="utf-8")
+    fpdb_path.write_text("hand_anon,player_anon,street0VPI\nh,p,1\n", encoding="utf-8")
+    before = pt4_path.read_bytes()
+
+    with pytest.raises(SystemExit) as error:
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(output),
+                "--format",
+                "csv",
+                "--metrics",
+                "vpip",
+            ]
+        )
+
+    assert error.value.code == 2
+    assert pt4_path.read_bytes() == before
 
 
 def test_cli_rejects_unknown_metric_names_even_when_another_name_is_valid(tmp_path) -> None:

@@ -302,6 +302,16 @@ CACHE_KEYS = [
     "val_r_raise_made_2_bp",
     "cnt_p_5bet_facing",
     "val_p_5bet_facing_bp",
+    # Versioned legal check-raise opportunities, appended to preserve the
+    # fixed prefix used by Positions/Sessions/Tourneys/Cards caches.
+    "street1CheckRaiseChanceV2",
+    "street1CheckRaiseDoneV2",
+    "street2CheckRaiseChanceV2",
+    "street2CheckRaiseDoneV2",
+    "street3CheckRaiseChanceV2",
+    "street3CheckRaiseDoneV2",
+    "street4CheckRaiseChanceV2",
+    "street4CheckRaiseDoneV2",
 ]
 
 # HudCache-ONLY stat columns, kept OUT of the shared CACHE_KEYS so the other
@@ -541,8 +551,11 @@ class DatabaseCachesMixin:
                 hud = self.hcbulk.get(k)
                 # Add line to the old line in the hudcache.
                 if hud is not None:
+                    # A counter whose eligibility is unknown is None: skip it as
+                    # SQL's SUM does in the rebuild, staying None if never known.
                     for idx, val in enumerate(line):
-                        hud[idx] += val
+                        if val is not None:
+                            hud[idx] = val if hud[idx] is None else hud[idx] + val
                 else:
                     self.hcbulk[k] = line
 

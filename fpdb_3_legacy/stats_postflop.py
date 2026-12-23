@@ -167,13 +167,11 @@ def check_raise_frequency(stat_dict: Mapping[int, Mapping[str, Any]], player: in
     """Return the combined check-raise frequency across postflop streets."""
     try:
         player_stats = stat_dict[player]
-        total = float(player_stats.get("cr_1", 0) + player_stats.get("cr_2", 0) + player_stats.get("cr_3", 0))
-        opportunities = float(
-            player_stats.get("ccr_opp_1", 0)
-            + player_stats.get("ccr_opp_2", 0)
-            + player_stats.get("ccr_opp_3", 0)
-        )
-        stat = total / opportunities if opportunities else 0.0
+        total = float(sum(player_stats.get(f"cr_{street}") or 0 for street in (1, 2, 3)))
+        opportunities = float(sum(player_stats.get(f"ccr_opp_{street}") or 0 for street in (1, 2, 3)))
+        if opportunities == 0:
+            return format_no_data_stat("CRF", "Check-Raise Frequency")
+        stat = total / opportunities
         percent = 100.0 * stat
         return (
             stat,
@@ -404,7 +402,10 @@ def check_raise_street(
     long_label = f"cr_{street}"
     stat = 0.0
     try:
-        opportunities = float(stat_dict[player].get(f"ccr_opp_{street}", 0))
+        raw_opportunities = stat_dict[player].get(f"ccr_opp_{street}", 0)
+        if raw_opportunities is None:
+            return format_no_data_stat(abbreviation, description)
+        opportunities = float(raw_opportunities)
         done = float(stat_dict[player].get(long_label, 0))
         if opportunities == 0:
             return format_no_data_stat(abbreviation, description)
