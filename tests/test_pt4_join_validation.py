@@ -197,6 +197,14 @@ def test_cumulative_query_composes_cash_stats_summary_limit_action_player_and_si
     assert 'LEFT JOIN public."lookup_actions" AS t' in query
     assert 't."id_site" = s."__join_0_col_id_site"' in query
     assert "cumulative_left_join_rows" in query
+
+
+def test_cumulative_identity_count_qualifies_the_sample_alias() -> None:
+    base_table, identity_columns, steps = reviewed_candidate_composition("cash_vpip")
+    query = build_cumulative_probe_sql(base_table, identity_columns, steps)
+
+    assert 'COUNT(DISTINCT ROW(s."id_player", s."id_hand")) FROM sample AS s' in query
+    assert 'COUNT(DISTINCT ROW(s."id_player", s."id_hand")) FROM sample)' not in query
     assert "missing_required_source_identities" in query
 
 

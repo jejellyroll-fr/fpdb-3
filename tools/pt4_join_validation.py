@@ -375,8 +375,8 @@ def build_cumulative_probe_sql(
         + f"""
 SELECT
     (SELECT COUNT(*) FROM sample)::bigint AS sample_source_rows,
-    (SELECT COUNT(DISTINCT ROW({identity_sql})) FROM sample)::bigint AS source_identity_count,
-    ((SELECT COUNT(*) FROM sample) - (SELECT COUNT(DISTINCT ROW({identity_sql})) FROM sample))::bigint
+    (SELECT COUNT(DISTINCT ROW({identity_sql})) FROM sample AS s)::bigint AS source_identity_count,
+    ((SELECT COUNT(*) FROM sample) - (SELECT COUNT(DISTINCT ROW({identity_sql})) FROM sample AS s))::bigint
         AS duplicate_source_identity_rows,
     (SELECT COALESCE(SUM(row_count), 0) FROM per_source)::bigint AS cumulative_left_join_rows,
     (SELECT COUNT(*) FROM per_source)::bigint AS cumulative_identity_count,
