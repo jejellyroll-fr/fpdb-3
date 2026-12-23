@@ -230,7 +230,7 @@ def _variant_validated_context(context: Any) -> tuple[Any, tuple[str, ...]]:
 
 def _hand_decisions(
     hand: Any,
-    profile: DrawRuleProfile | None,
+    profile: Any | None,
 ) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
@@ -423,12 +423,12 @@ def _decision_ledger_rows(
 
 def _collect_draw_decisions(
     hands: Mapping[int, Any],
-    rule_profile_for_hand: Callable[[Any], DrawRuleProfile | None] | None,
-) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, int]]:
+    rule_profile_for_hand: Callable[[Any], Any | None] | None,
+) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, Any]]:
     decisions: list[tuple[Any, str]] = []
-    excluded = Counter()
-    invalid_exchange_counts = Counter()
-    coverage = Counter()
+    excluded: Counter[str] = Counter()
+    invalid_exchange_counts: Counter[str] = Counter()
+    coverage: Counter[str] = Counter()
     rule_versions: set[str] = set()
 
     for hand in hands.values():
@@ -458,8 +458,9 @@ def _collect_draw_decisions(
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
-    coverage["rule_versions"] = sorted(rule_versions)
-    return decisions, excluded, invalid_exchange_counts, dict(coverage)
+    coverage_report: dict[str, Any] = dict(coverage)
+    coverage_report["rule_versions"] = sorted(rule_versions)
+    return decisions, excluded, invalid_exchange_counts, coverage_report
 
 
 def _matrix_generation_row(
@@ -519,7 +520,7 @@ def analyze_draw_advantage_hands(
     hands: Mapping[int, Any],
     *,
     filters: Mapping[str, Any] | None = None,
-    rule_profile_for_hand: Callable[[Any], DrawRuleProfile | None] | None = None,
+    rule_profile_for_hand: Callable[[Any], Any | None] | None = None,
     min_sample: int = 1,
 ) -> DrawAdvantageResearchReport:
     """Analyze reconstructed hand objects, retaining a row for every unknown.
@@ -598,7 +599,7 @@ def run_draw_advantage_research(
     db: Any,
     filters: Mapping[str, Any],
     *,
-    rule_profile_for_hand: Callable[[Any], DrawRuleProfile | None] | None = None,
+    rule_profile_for_hand: Callable[[Any], Any | None] | None = None,
     load_hand: Callable[[int], Any] | None = None,
     min_sample: int = 1,
 ) -> DrawAdvantageResearchReport:

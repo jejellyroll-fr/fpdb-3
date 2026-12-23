@@ -1795,7 +1795,7 @@ texture*. The label already existed; nothing called it. Technical names
                 if rule_version.startswith("pokerstars-com-")
                 else rule_version
             )
-            values = (
+            summary_values = (
                 matrix_row.get("variant", ""),
                 short_rule_version,
                 str(matrix_row.get("draw_number", "—")),
@@ -1807,7 +1807,7 @@ texture*. The label already existed; nothing called it. Technical names
                 str(matrix_row.get("decision_count", 0)),
                 counts,
             )
-            for column_index, value in enumerate(values):
+            for column_index, value in enumerate(summary_values):
                 item = QTableWidgetItem(str(value))
                 if column_index == 1:
                     item.setToolTip(rule_version)

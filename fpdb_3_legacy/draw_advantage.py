@@ -79,7 +79,7 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
     if observed_name != opponent:
         opponent_count = None
     variant = getattr(context, "variant", None)
-    max_draw = _MAX_DRAW_BY_VARIANT.get(variant)
+    max_draw = _MAX_DRAW_BY_VARIANT.get(variant) if isinstance(variant, str) else None
     to_call = getattr(context, "to_call", None)
     facing_action = getattr(context, "facing_action", None)
     can_check = getattr(context, "can_check", None)

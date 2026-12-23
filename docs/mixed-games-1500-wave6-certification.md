@@ -68,12 +68,14 @@ uv run --extra test pytest -q tests/test_wave6_draw_advantage_oracle.py tests/te
 uv run --extra test pytest -q tests/test_derived_stats_vpip.py tests/test_stats_new_preflop.py tests/test_stats_fold_checkraise.py tests/test_steal_opportunities.py tests/test_steal_eligible_responder.py tests/test_calc_check_call_raise.py tests/test_calc_3bet_postflop.py tests/test_calc_4bet_postflop.py tests/test_fixed_limit_eligibility.py
 uv run --extra test pytest -q -m qt tests/qt/test_gui_research_browser.py
 uv run --extra test ruff check fpdb_3_legacy/GuiResearchBrowser.py tests/qt/test_gui_research_browser.py
+uv run mypy
 git diff --check
 ```
 
 - Wave 6 classifier/service/persistence/oracle slice: **326 passed**.
 - Shared Hold’em/statistics and eligibility non-regression slice: **175 passed**. It includes VPIP/PFR, 3Bet/4Bet, fold/check-raise, steals and eligibility controls. Slices overlap and are not additive.
 - Research Browser Qt suite: **54 passed** on isolated rerun. One async worker completion timeout occurred when the Qt suite ran concurrently with two CPU-heavy test processes; isolated full rerun passed. The previously timing-out test also passed alone.
+- Repository-wide mypy application check: **no issues found**; gettext merge check and all locale catalog compilation passed.
 - Visual screenshot test: **1 passed** with four captures; Ruff and diff check passed.
 - Eight targeted manual mutation probes were killed: strict comparison boundary, PAT-zero evidence, bet-vs-raise confusion, cap eligibility, round mismatch, UNKNOWN-to-zero, opponent fanout and future-information leakage. The durable oracle suite carries corresponding permanent cases; manual mutation commands themselves are not checked in.
 - Research persistence checks cover first import, incremental import of another variant, repeated report reconstruction, duplicate reimport and cache rebuild equivalence.

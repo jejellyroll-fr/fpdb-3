@@ -118,6 +118,8 @@ def display_exchange_group(count: int | None, variant: str) -> str | None:
 
 def compare_pair(hero_count: int | None, opponent_count: int | None, variant: str) -> PairOutcome:
     """Compare exact, same-round exchange counts; missing/invalid is UNKNOWN."""
+    if hero_count is None or opponent_count is None:
+        return PairOutcome.UNKNOWN
     if not _known_count(hero_count, variant) or not _known_count(opponent_count, variant):
         return PairOutcome.UNKNOWN
     if hero_count < opponent_count:
