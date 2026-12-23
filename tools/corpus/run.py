@@ -30,6 +30,9 @@ The same input gives a byte-identical report: cases are sorted, and the report h
 neither timestamps nor absolute paths. A stored report is a baseline; ``--baseline``
 compares a run with one and exits 1 on any regression.
 
+The cases of a run are kept on disk rather than in memory, so a corpus may hold more
+hands than memory could (see :mod:`tools.corpus.case_store`).
+
 With ``--pokerkit``, every read hand is also played by PokerKit, the independent
 reference engine, through :mod:`fpdb_3_legacy.pokerkit_diff`: a native hand reaches
 it through its own PHH export (an export refusal records ``unsupported``), a PHH
@@ -59,6 +62,7 @@ import contextlib
 import functools
 import hashlib
 import hmac
+import itertools
 import json
 import logging
 import os
@@ -73,12 +77,14 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from tools.corpus import fetch
+from tools.corpus import fetch, report_file
+from tools.corpus.case_store import CaseStore, Parsed
+from tools.corpus.report_file import CHECKPOINT_FORMAT, StoredRecords
 
 # These are the persisted counters consumed by the corpus invariant registry.
 # Keep the SQL projection and row mapping tied to the same tuple so adding an
@@ -197,9 +203,8 @@ def _fetch_handsplayer_invariant_rows(cursor: Any) -> list[dict[str, Any]]:
 SCHEMA_VERSION = 7
 #: Reports of every schema this runner can still read and compare.
 REPORT_SCHEMAS = (1, 2, 3, 4, 5, 6, 7)
-#: Line-delimited checkpoint format written incrementally to the --output file
-#: while a run is in flight, so an interrupted run leaves a resumable partial.
-CHECKPOINT_FORMAT = "fpdb-corpus-checkpoint"
+#: How many cases of a file are held before they go to the store and the checkpoint.
+CASE_BATCH = 200
 #: Tracked files whose local changes cannot affect a run: a baseline may be the very
 #: --output being written, and Finder rewrites its own files at will.
 WORKTREE_EXCLUDES = (":(exclude)tools/corpus/baselines", ":(exclude,glob)**/.DS_Store")
@@ -350,7 +355,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
     def sort_key(self) -> tuple[str, str, int]:
         return (self.corpus, self.file, self.index or 0)
 
-    def record(self, *, checkpoint: bool = False) -> dict[str, Any]:
+    def record(self) -> dict[str, Any]:
         record = {
             "case": self.id,
             "status": self.status,
@@ -372,8 +377,6 @@ class Case:  # pylint: disable=too-many-instance-attributes
         if self.replay_outcome:
             record["replay"] = self.replay_outcome
             record["replay_detail"] = self.replay_detail
-        if checkpoint and self.phh_diagnostics:
-            record["_phh_diagnostics"] = [list(item) for item in self.phh_diagnostics]
         return record
 
     @classmethod
@@ -419,18 +422,18 @@ class Resume:
 
     ``header`` carries the static report keys (selection, limit, sampling, stages) the
     command line re-uses when no ``--corpus`` is given, and which the resuming run must
-    match (see :func:`_check_resumable`); ``records`` are the case
-    records already written. ``markers`` are the done markers of the completed
-    (selection, file) units — completion is tracked per unit, never inferred
-    from record presence, so a hand-specific selection cannot hide its siblings
-    and a file interrupted mid-write is re-read whole. ``whole`` marks a
-    completed report loaded as a resume source: it carries no markers, and
-    every file it recorded counts as complete.
+    match (see :func:`_check_resumable`). ``records`` are the case records already
+    written, read from ``source`` each time they are iterated. ``markers`` are the done
+    markers of the completed (selection, file) units — completion is tracked per unit,
+    never inferred from record presence, so a hand-specific selection cannot hide its
+    siblings and a file interrupted mid-write is re-read whole. ``whole`` marks a
+    completed report loaded as a resume source: it carries no markers, and every file it
+    recorded counts as complete.
     """
 
     source: Path
     header: Mapping[str, Any]
-    records: list[Mapping[str, Any]]
+    records: Iterable[Mapping[str, Any]]
     markers: frozenset[tuple[str, str]] = frozenset()
     whole: bool = False
 
@@ -765,7 +768,7 @@ def _replay(hand: Any, scrub: _Scrubber) -> tuple[str, str]:
         hand.totalPot()
         hand.stats.getStats(hand)
         replayer = GuiReplayer.__new__(GuiReplayer)  # pylint: disable=no-value-for-parameter
-        replayer._format_hand_info = lambda _hand: ""  # noqa: SLF001
+        replayer._format_hand_info = lambda hand: ""  # type: ignore[method-assign]  # noqa: ARG005, SLF001
         model = GuiReplayer._build_replay_model(replayer, hand)  # noqa: SLF001
         contexts = ReplayContexts(hand, model.states, model.steps, replay_handsplayers(hand), None).all()
     except Exception as error:  # noqa: BLE001 - a replay-build crash is a finding
@@ -804,7 +807,8 @@ def _run_phh(
     round_trip_path: Path | None = None,
     pokerkit: bool = False,
     replay: bool = False,
-) -> list[Case]:
+) -> Iterator[Case]:
+    """The cases of a PHH file, one at a time: a ``.phhs`` can hold a whole dataset."""
     from fpdb_3_legacy import phh_import  # noqa: PLC0415
 
     parser = "PHH"
@@ -813,20 +817,20 @@ def _run_phh(
         # The same sidecar rule Bulk Import applies: a tournament hand needs its context.
         tournament = phh_import._tournament_sidecar(path)  # noqa: SLF001 # pylint: disable=protected-access
     except phh_import.PHHImportError as error:
-        return [Case(corpus, name, None, status_of[error.kind], error.kind, scrub(error.reason), parser=parser)]
-    cases: list[Case] = []
+        yield Case(corpus, name, None, status_of[error.kind], error.kind, scrub(error.reason), parser=parser)
+        return
+    empty = True
     try:
         for index, item in enumerate(phh_import.iter_documents(path), start=1):
+            empty = False
             if isinstance(item, phh_import.PHHImportError):
-                cases.append(
-                    Case(corpus, name, index, status_of[item.kind], item.kind, scrub(item.reason), item.hand, parser)
-                )
+                yield Case(corpus, name, index, status_of[item.kind], item.kind, scrub(item.reason), item.hand, parser)
                 continue
             try:
                 hand = phh_import.build_hand(item, None, None, tournament)
             except phh_import.PHHImportError as error:
                 status = status_of[error.kind]
-                cases.append(Case(corpus, name, index, status, error.kind, scrub(error.reason), item.label, parser))
+                yield Case(corpus, name, index, status, error.kind, scrub(error.reason), item.label, parser)
                 continue
             read = Case(corpus, name, index, READ, hand=item.label, parser=parser, digest=hand_digest(hand))
             read.phh_diagnostics = [
@@ -840,13 +844,13 @@ def _run_phh(
                 read.pokerkit_outcome, read.pokerkit_detail = _pokerkit(_document_text(path, item), scrub, tournament)
             if replay:
                 read.replay_outcome, read.replay_detail = _replay(hand, scrub)
-            cases.append(read)
+            yield read
     except Exception as error:  # noqa: BLE001 - the reader itself failing is a crash, not a bad hand
         log.error("%s:%s crashed the PHH reader", corpus, name, exc_info=error)
-        cases.append(Case(corpus, name, None, REJECTED, "crash", scrub(_reason(error)), parser=parser))
-    if not cases:
-        cases.append(Case(corpus, name, None, SKIPPED, "no-hands", "the file holds no hand", parser=parser))
-    return cases
+        empty = False
+        yield Case(corpus, name, None, REJECTED, "crash", scrub(_reason(error)), parser=parser)
+    if empty:
+        yield Case(corpus, name, None, SKIPPED, "no-hands", "the file holds no hand", parser=parser)
 
 
 @contextlib.contextmanager
@@ -892,7 +896,7 @@ def import_database(repository: Path) -> Iterator[tuple[Any, Any, Path]]:
                 "db-path": "",
             }
         )
-        config.get_db_parameters = lambda: params
+        config.get_db_parameters = lambda: params  # type: ignore[method-assign]
         db = Database(config)
         db.recreate_tables()
         try:
@@ -1150,7 +1154,7 @@ def _run_file(
     pokerkit: bool = False,
     replay: bool = False,
     room_override: str = "",
-) -> list[Case]:
+) -> Iterable[Case]:
     if plan.adapter == "phh":
         return _run_phh(
             plan.corpus.id, name, path, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit, replay=replay
@@ -1171,17 +1175,16 @@ def _run_file(
     )
 
 
-def _verify_import(cursor: Any, case: Case, name: str, seen: dict[tuple[str, str], str]) -> None:
+def _verify_import(cursor: Any, case: Case, store: CaseStore) -> None:
     """Set the import outcome of one read case against the throwaway database.
 
-    *seen* maps the (site, hand id) keys already verified to the file that first
-    stored them, so a hand present in two files of the run is a duplicate.
+    The store remembers which file first stored each (site, hand id) key, so a
+    hand present in two files of the run is a duplicate.
     """
-    key = (case.site, case.store_id)
-    if key in seen:
-        case.import_outcome, case.import_detail = IMPORT_DUPLICATE, f"already stored from {seen[key]}"
+    earlier = store.first_file(case.site, case.store_id, case.file)
+    if earlier is not None:
+        case.import_outcome, case.import_detail = IMPORT_DUPLICATE, f"already stored from {earlier}"
         return
-    seen[key] = name
     store_id: Any = int(case.store_id) if case.store_id.isdigit() else case.store_id
     join = (
         "SELECT H.id, S.name FROM Hands H JOIN Gametypes G ON H.gametypeId = G.id "
@@ -1245,36 +1248,46 @@ def _open_importer(stack: contextlib.ExitStack, repository: Path) -> tuple[Any, 
     return importer, db_config, db_folder
 
 
-def _finish_import(importer: Any, db_config: Any, pending: list[tuple[str, list[Case], bool]]) -> None:
+def _parsed_cases(store: CaseStore, private: bool) -> Iterator[Case]:
+    """Each read case of the import stage, in run order; what is set on it is stored back."""
+    for row in store.parsed_cases():
+        case = Case.from_record(row.record)
+        case.site, case.store_id = row.parsed.site, row.parsed.store_id
+        case.player_count, case.action_count = row.parsed.players, row.parsed.actions
+        yield case
+        if private:
+            _redact_private_cases([case])
+        store.update(row.seq, case.record())
+
+
+def _finish_import(
+    importer: Any, db_config: Any, store: CaseStore, refused: set[tuple[str, str]], private: bool
+) -> None:
     """Run the collected files through the Importer, then verify every read case.
 
     One ``runImport`` for the whole run. The verification reads through a fresh
     Database, closed before the temporary directory goes away: Windows refuses
     to remove the SQLite file while a connection holds it open. A file the
-    Importer refused, or a run that crashed, marks its read cases as errors.
+    Importer refused (*refused*), or a run that crashed, marks its read cases
+    as errors.
     """
     from fpdb_3_legacy.Database import Database  # noqa: PLC0415
 
-    read_cases = [case for _, cases, _ in pending for case in cases if case.status == READ]
     try:
         importer.runImport()
     except Exception as error:  # noqa: BLE001 - anything escaping the Importer is a finding
         log.error("the corpus import crashed", exc_info=error)
-        for case in read_cases:
+        for case in _parsed_cases(store, private):
             case.import_outcome, case.import_detail = IMPORT_ERROR, _reason(error)
         return
     reader = Database(db_config)
     try:
         cursor = reader.get_cursor()
-        seen: dict[tuple[str, str], str] = {}
-        for name, cases, added in pending:
-            for case in cases:
-                if case.status != READ:
-                    continue
-                if not added:
-                    case.import_outcome, case.import_detail = IMPORT_ERROR, "the importer refused the file"
-                    continue
-                _verify_import(cursor, case, name, seen)
+        for case in _parsed_cases(store, private):
+            if (case.corpus, case.file) in refused:
+                case.import_outcome, case.import_detail = IMPORT_ERROR, "the importer refused the file"
+            else:
+                _verify_import(cursor, case, store)
     finally:
         reader.close_connection()
 
@@ -1457,7 +1470,9 @@ def _run_stats(importer: Any, stats: bool, repository: Path, db_folder: Path | N
 def _finish_import_and_stats(
     importer: Any,
     db_config: Any,
-    pending: list[tuple[str, list[Case], bool]],
+    store: CaseStore,
+    refused: set[tuple[str, str]],
+    private: bool,
     stats: bool,
     repository: Path,
     db_folder: Path | None,
@@ -1470,7 +1485,7 @@ def _finish_import_and_stats(
     """
     if importer is None:
         return None
-    _finish_import(importer, db_config, pending)
+    _finish_import(importer, db_config, store, refused, private)
     return _run_stats(importer, stats, repository, db_folder)
 
 
@@ -1487,34 +1502,38 @@ def _redact_private_cases(cases: Iterable[Case]) -> None:
                 setattr(case, field_name, redacted)
 
 
-def _seed_cases(resume: Resume | None) -> dict[str, Case]:
+def _store_case(store: CaseStore, case: Case, *, importing: bool = False) -> bool:
+    """Put a case in the store; False when its id is there already, the first one winning."""
+    parsed = None
+    if importing and case.status == READ:
+        parsed = Parsed(case.site, case.store_id, case.player_count, case.action_count)
+    return store.add(case.id, case.sort_key, case.record(), case.phh_diagnostics, parsed)
+
+
+def _seed_cases(store: CaseStore, resume: Resume | None) -> None:
     """Carry a partial report's cases into the run.
 
     The first object of a case wins, as in the file loop, so a file re-processed
     after a mid-write crash cannot duplicate the cases already recorded.
     """
-    cases: dict[str, Case] = {}
     if resume is not None:
         for record in resume.records:
-            case = Case.from_record(record)
-            if case.id not in cases:
-                cases[case.id] = case
-    return cases
+            _store_case(store, Case.from_record(record))
 
 
-def _unit_complete(resume: Resume, plan: _Plan, name: str) -> bool:
+def _unit_complete(resume: Resume, recorded: Collection[tuple[str, str]], plan: _Plan, name: str) -> bool:
     """Whether one (selection, file) unit is already recorded in the partial report.
 
     Completion comes from the unit's done marker, written only after all of its
     records are flushed — so a hand-specific selection never marks its sibling
     selections complete, and a file interrupted mid-write (records without a
     marker) is re-read whole, the first-wins dedupe keeping the earlier records.
-    A completed report carries no markers: every file it recorded counts as
-    complete, as before.
+    A completed report carries no markers: every file it recorded (*recorded*)
+    counts as complete, as before.
     """
     if (str(plan.selection), name) in resume.markers:
         return True
-    return resume.whole and (plan.corpus.id, name) in resume.recorded_files
+    return (plan.corpus.id, name) in recorded
 
 
 def _filter_plans(plans: Sequence[_Plan], site: str, wanted_parser: str) -> None:
@@ -1591,42 +1610,48 @@ def _process_plan_file(
     path: Path,
     scrub: _Scrubber,
     native_config: Callable[[], Any],
-    cases: dict[str, Case],
+    store: CaseStore,
     importer: Any,
     checkpoint_handle: Any,
     *,
-    directory: Path | None,
+    private: bool,
     round_trip_path: Path | None,
     pokerkit: bool,
     replay: bool,
-) -> tuple[list[Case], tuple[str, list[Case], bool] | None]:
-    """Process a planned file and return its new cases and queued import."""
-    found = _run_file(
-        plan,
-        name,
-        path,
-        scrub,
-        native_config,
-        round_trip_path=round_trip_path,
-        pokerkit=pokerkit,
-        replay=replay,
-        room_override=plan.rooms.get(name, ""),
+) -> bool:
+    """Process a planned file into the store; False when the importer refuses it."""
+    found = iter(
+        _run_file(
+            plan,
+            name,
+            path,
+            scrub,
+            native_config,
+            round_trip_path=round_trip_path,
+            pokerkit=pokerkit,
+            replay=replay,
+            room_override=plan.rooms.get(name, ""),
+        )
     )
-    if directory is not None:
-        _redact_private_cases(found)
-    if plan.selection.index is not None:
-        found = [case for case in found if case.index == plan.selection.index]
-        if not found:
-            raise fetch.CorpusError(f"{plan.selection}: the file has no hand {plan.selection.index}")
-    # Keep the first object of a case: duplicate selections are parsed twice,
-    # and the first pass is the one the import stage verifies.
-    fresh = [case for case in found if case.id not in cases]
-    cases.update((case.id, case) for case in fresh)
-    _write_checkpoint(checkpoint_handle, fresh, plan, name)
-    if importer is not None and any(case.status == READ for case in fresh):
-        added = str(path) in importer.filelist or importer.addImportFile(str(path), "auto")
-        return fresh, (name, fresh, added)
-    return fresh, None
+    wanted = plan.selection.index
+    selected = read = False
+    while batch := list(itertools.islice(found, CASE_BATCH)):
+        if private:
+            _redact_private_cases(batch)
+        if wanted is not None:
+            batch = [case for case in batch if case.index == wanted]
+        selected = selected or bool(batch)
+        # Keep the first object of a case: duplicate selections are parsed twice,
+        # and the first pass is the one the import stage verifies.
+        fresh = [case for case in batch if _store_case(store, case, importing=importer is not None)]
+        read = read or any(case.status == READ for case in fresh)
+        _write_records(checkpoint_handle, fresh)
+    if wanted is not None and not selected:
+        raise fetch.CorpusError(f"{plan.selection}: the file has no hand {wanted}")
+    _write_done(checkpoint_handle, plan, name)
+    if importer is None or not read:
+        return True
+    return bool(str(path) in importer.filelist or importer.addImportFile(str(path), "auto"))
 
 
 def _stages(*, import_db: bool, round_trip: bool, pokerkit: bool, replay: bool, stats: bool) -> list[str]:
@@ -1676,13 +1701,14 @@ def _open_checkpoint(
     stack: contextlib.ExitStack,
     checkpoint: Path | None,
     header: Mapping[str, Any],
+    store: CaseStore,
     resume: Resume | None = None,
 ) -> Any:
     """Open the incremental checkpoint file and write its header line, or None.
 
     The header line carries the static report keys, so a partial report's
     header matches the final report the completed run will rewrite. When
-    resuming, the records already loaded are written back first, so the
+    resuming, the records already stored are written back first, so the
     checkpoint always mirrors every case the run knows about — an in-place
     resume that is interrupted again still leaves the full history.
     """
@@ -1692,26 +1718,38 @@ def _open_checkpoint(
     handle = stack.enter_context(checkpoint.open("w", encoding="utf-8"))
     handle.write(json.dumps({"format": CHECKPOINT_FORMAT, "header": header}, sort_keys=True) + "\n")
     if resume is not None:
-        for record in resume.records:
-            handle.write(json.dumps(record, sort_keys=True) + "\n")
+        # From the store: resuming in place has just emptied the file they came from.
+        for _, record, diagnostics in store.rows():
+            _write_record(handle, record, diagnostics)
         for selection, name in sorted(resume.markers):
             handle.write(json.dumps({"done": selection, "file": name}, sort_keys=True) + "\n")
     handle.flush()
     return handle
 
 
-def _write_checkpoint(handle: Any, cases: list[Case], plan: _Plan, name: str) -> None:
-    """Write one (selection, file) unit's checkpoint lines and flush them.
+def _write_record(handle: Any, record: Mapping[str, Any], diagnostics: Sequence[Sequence[str]]) -> None:
+    extra = {"_phh_diagnostics": [list(item) for item in diagnostics]} if diagnostics else {}
+    handle.write(json.dumps({**record, **extra}, sort_keys=True) + "\n")
 
-    The unit's fresh case records go down first, then its done marker, then a
-    single flush: a crash leaves either everything or nothing of the unit on
-    disk, and records without a marker are re-read whole on resume, never
-    silently accepted as a completed file.
+
+def _write_records(handle: Any, cases: Iterable[Case]) -> None:
+    """Write and flush a batch of a file's cases to the checkpoint.
+
+    They count for nothing until the file's done marker follows: a file
+    interrupted between two batches is re-read whole on resume, never silently
+    accepted as completed.
     """
     if handle is None:
         return
     for case in cases:
-        handle.write(json.dumps(case.record(checkpoint=True), sort_keys=True) + "\n")
+        _write_record(handle, case.record(), case.phh_diagnostics)
+    handle.flush()
+
+
+def _write_done(handle: Any, plan: _Plan, name: str) -> None:
+    """Mark a (selection, file) unit complete, once all of its records are flushed."""
+    if handle is None:
+        return
     handle.write(json.dumps({"done": str(plan.selection), "file": name}, sort_keys=True) + "\n")
     handle.flush()
 
@@ -1738,6 +1776,7 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
     site: str = "",
     wanted_parser: str = "",
     case_ref: str = "",
+    store: CaseStore | None = None,
 ) -> dict[str, Any]:
     """Run the selected corpora and return the report (see :func:`dumps`).
 
@@ -1761,6 +1800,8 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
     into the report; units without one are re-processed whole. A ``resume``
     written by a run with another header is refused before any corpus file is
     read or anything is written.
+    With ``store``, the report's ``cases`` are that store, to read before it is
+    closed; without one they are a list, held in memory whole.
     """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
@@ -1803,9 +1844,12 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
     )
     _check_resumable(resume, header)
 
-    cases = _seed_cases(resume)
     skipped_files = 0
     with contextlib.ExitStack() as stack:
+        cases = stack.enter_context(CaseStore()) if store is None else store
+        _seed_cases(cases, resume)
+        # Read before the checkpoint opens: resuming in place empties the file it comes from.
+        recorded = resume.recorded_files if resume is not None and resume.whole else frozenset()
         # A parser exception can include a private filename or hand identifier.
         # Private-directory runs stay quiet even when --verbose was requested.
         stack.enter_context(_quiet(quiet or directory is not None))
@@ -1825,11 +1869,11 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
         importer = None
         db_config = None
         db_folder = None
-        pending: list[tuple[str, list[Case], bool]] = []
+        refused: set[tuple[str, str]] = set()
         if import_db or stats:  # --stats implies the import stage: the battery needs its database
             importer, db_config, db_folder = _open_importer(stack, repository)
 
-        checkpoint_handle = _open_checkpoint(stack, checkpoint, header, resume)
+        checkpoint_handle = _open_checkpoint(stack, checkpoint, header, cases, resume)
 
         for plan in plans:
             scrub = _Scrubber()
@@ -1840,10 +1884,10 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
             if db_folder is not None:
                 scrub.add(db_folder)
             for name, path in plan.files:
-                if resume is not None and _unit_complete(resume, plan, name):
+                if resume is not None and _unit_complete(resume, recorded, plan, name):
                     skipped_files += 1
                     continue
-                _, pending_import = _process_plan_file(
+                accepted = _process_plan_file(
                     plan,
                     name,
                     path,
@@ -1852,25 +1896,24 @@ def run(  # noqa: C901 - orchestration of selections, stages and files
                     cases,
                     importer,
                     checkpoint_handle,
-                    directory=directory,
+                    private=directory is not None,
                     round_trip_path=round_trip_path,
                     pokerkit=pokerkit,
                     replay=replay,
                 )
-                if pending_import is not None:
-                    pending.append(pending_import)
+                if not accepted:
+                    refused.add((plan.corpus.id, name))
 
-        stats_outcome = _finish_import_and_stats(importer, db_config, pending, stats, repository, db_folder)
-
-    if directory is not None:
-        _redact_private_cases(cases.values())
-
-    return _report(
-        header,
-        cases.values(),
-        resumed={"from": str(resume.source), "skipped_files": skipped_files} if resume is not None else None,
-        stats=stats_outcome,
-    )
+        stats_outcome = _finish_import_and_stats(
+            importer, db_config, cases, refused, directory is not None, stats, repository, db_folder
+        )
+        return _report(
+            header,
+            cases.rows(),
+            list(cases) if store is None else store,
+            resumed={"from": str(resume.source), "skipped_files": skipped_files} if resume is not None else None,
+            stats=stats_outcome,
+        )
 
 
 def _git(repository: Path, *arguments: str) -> bytes | None:
@@ -1977,20 +2020,37 @@ def build_report(
     stats: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     header = _static_header(selections, limit, corpora, seed=seed, commit=commit, strata=strata)
-    return _report(header, cases, resumed=resumed, stats=stats)
+    ordered = sorted(cases, key=lambda case: case.sort_key)
+    rows = (((case.corpus, case.file), case.record(), case.phh_diagnostics) for case in ordered)
+    return _report(header, rows, [case.record() for case in ordered], resumed=resumed, stats=stats)
 
 
 def _report(
     header: Mapping[str, Any],
-    cases: Iterable[Case],
+    rows: Iterable[tuple[tuple[str, str], Mapping[str, Any], Sequence[Sequence[str]]]],
+    cases: Iterable[Mapping[str, Any]],
     *,
     resumed: Mapping[str, Any] | None = None,
     stats: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """The report of *cases* under an already built header (see :func:`_static_header`)."""
-    ordered = sorted(cases, key=lambda case: case.sort_key)
-    statuses = Counter(case.status for case in ordered)
-    categories = Counter(f"{case.status}/{case.category}" for case in ordered if case.category)
+    """The report of *cases* under an already built header (see :func:`_static_header`).
+
+    *rows* are the same cases, in the same order, with their file and their PHH
+    diagnostics; they are counted in one pass.
+    """
+    statuses: Counter[str] = Counter()
+    categories: Counter[str] = Counter()
+    diagnostics: Counter[tuple[str, str]] = Counter()
+    files = warned = 0
+    previous = None
+    for file, record, found in rows:
+        files += file != previous  # the rows of a file follow each other
+        previous = file
+        statuses[record["status"]] += 1
+        if record["category"]:
+            categories[f"{record['status']}/{record['category']}"] += 1
+        warned += bool(found)
+        diagnostics.update((code, severity) for code, severity in found)
     report = dict(header)
     if resumed is not None:
         # Provenance only: a resumed report is distinguishable from an
@@ -2002,18 +2062,14 @@ def _report(
         # reports without the flag keep their exact bytes (bar the schema digit).
         report["stats"] = dict(stats)
     report["totals"] = {
-        "files": len({(case.corpus, case.file) for case in ordered}),
-        "cases": len(ordered),
+        "files": files,
+        "cases": statuses.total(),
         **{status: statuses.get(status, 0) for status in STATUS_RANK},
     }
     report["categories"] = dict(sorted(categories.items()))
-    warning_cases = [case for case in ordered if case.phh_diagnostics]
-    if warning_cases:
-        diagnostics: Counter[tuple[str, str]] = Counter(
-            diagnostic for case in warning_cases for diagnostic in case.phh_diagnostics
-        )
+    if warned:
         report["phh_validation"] = {
-            "accepted_with_warnings": len(warning_cases),
+            "accepted_with_warnings": warned,
             "diagnostics": {
                 code: {
                     severity: count
@@ -2023,38 +2079,24 @@ def _report(
                 for code in sorted({code for code, _ in diagnostics})
             },
         }
-    report["cases"] = [case.record() for case in ordered]
+    report["cases"] = cases
     return report
 
 
-def dumps(report: Mapping[str, Any]) -> str:
-    """The report as JSON with one case per line: stable bytes, readable diffs."""
-    head = [
-        f"  {json.dumps(key)}: {json.dumps(report[key], sort_keys=True, ensure_ascii=False)}"
-        for key in sorted(report)
-        if key != "cases"
-    ]
-    rows = [f"    {json.dumps(record, sort_keys=True, ensure_ascii=False)}" for record in report.get("cases", [])]
-    cases = '  "cases": [\n' + ",\n".join(rows) + "\n  ]" if rows else '  "cases": []'
-    return "{\n" + ",\n".join([*head, cases]) + "\n}\n"
+#: The report's text, as :func:`report_file.write_report` lays it out.
+dumps = report_file.dumps
 
 
 def load_report(path: Path) -> dict[str, Any]:
+    """A stored report. Its cases stay in the file (see :class:`StoredRecords`) when its layout allows it."""
     try:
-        text = path.read_text(encoding="utf-8")
+        report = report_file.read_report(path)
     except OSError as exc:
         raise fetch.CorpusError(f"Cannot read corpus report {path}: {exc}") from exc
-    try:
-        report = json.loads(text)
     except json.JSONDecodeError as exc:
         # A checkpoint file is line-delimited, not one JSON document: say so
         # instead of reporting a confusing parse error.
-        first = text.splitlines()[0] if text.splitlines() else ""
-        try:
-            marker = json.loads(first)
-        except json.JSONDecodeError:
-            marker = None
-        if isinstance(marker, dict) and marker.get("format") == CHECKPOINT_FORMAT:
+        if report_file.is_checkpoint(report_file.first_line(path)):
             raise fetch.CorpusError(
                 f"{path} is an interrupted run's checkpoint; continue it with --resume {path}"
             ) from exc
@@ -2062,33 +2104,10 @@ def load_report(path: Path) -> dict[str, Any]:
     if (
         not isinstance(report, dict)
         or report.get("schema") not in REPORT_SCHEMAS
-        or not isinstance(report.get("cases"), list)
+        or not isinstance(report.get("cases"), (list, StoredRecords))
     ):
         raise fetch.CorpusError(f"{path} is not a schema {' or '.join(map(str, REPORT_SCHEMAS))} corpus report")
     return report
-
-
-def _checkpoint_body(path: Path, lines: list[str]) -> tuple[list[Mapping[str, Any]], frozenset[tuple[str, str]]]:
-    """The record and done-marker lines of an incremental checkpoint.
-
-    ``lines`` includes the header line. A crash can tear only the line being
-    written, so a final line that does not parse is dropped; a torn line
-    anywhere else is corruption and refused.
-    """
-    records: list[Mapping[str, Any]] = []
-    markers: set[tuple[str, str]] = set()
-    for number, line in enumerate(lines[1:], start=2):
-        try:
-            item = json.loads(line)
-        except json.JSONDecodeError as exc:
-            if number == len(lines):
-                break  # the line a crash was writing when the process died
-            raise fetch.CorpusError(f"{path} checkpoint line {number} is not a case record: {exc}") from exc
-        if isinstance(item, dict) and isinstance(item.get("done"), str) and isinstance(item.get("file"), str):
-            markers.add((item["done"], item["file"]))
-        else:
-            records.append(item)
-    return records, frozenset(markers)
 
 
 def load_checkpoint(path: Path) -> Resume:
@@ -2099,37 +2118,31 @@ def load_checkpoint(path: Path) -> Resume:
     recorded counts as complete, so resuming one simply rewrites it with
     provenance). A crash can tear only the line being written, so a final line
     that does not parse is dropped; a torn line anywhere else is corruption
-    and refused.
+    and refused. The records stay in the file until the run reads them.
     """
     try:
-        text = path.read_text(encoding="utf-8")
+        first = report_file.first_line(path)
+        if not first:
+            raise fetch.CorpusError(f"{path} is empty")
+        if report_file.is_checkpoint(first):
+            header = json.loads(first).get("header")
+            if not isinstance(header, dict):
+                raise fetch.CorpusError(f"{path} checkpoint header line carries no header object")
+            records, markers = report_file.read_checkpoint(path)
+            return Resume(source=path, header=header, records=records, markers=markers)
+        whole = report_file.read_report(path)
     except OSError as exc:
         raise fetch.CorpusError(f"Cannot read checkpoint {path}: {exc}") from exc
-    try:
-        whole = json.loads(text)
-    except json.JSONDecodeError:
-        whole = None
-    if isinstance(whole, dict) and isinstance(whole.get("cases"), list):
-        header = {
-            key: whole[key]
-            for key in ("schema", "selection", "limit", "sampling", "stages", "environment", "corpora")
-            if key in whole
-        }
-        return Resume(source=path, header=header, records=list(whole["cases"]), whole=True)
-    lines = [line for line in text.splitlines() if line.strip()]
-    if not lines:
-        raise fetch.CorpusError(f"{path} is empty")
-    try:
-        first = json.loads(lines[0])
     except json.JSONDecodeError as exc:
         raise fetch.CorpusError(f"{path} is not a corpus checkpoint or report: {exc}") from exc
-    if not isinstance(first, dict) or first.get("format") != CHECKPOINT_FORMAT:
+    if not isinstance(whole, dict) or not isinstance(whole.get("cases"), (list, StoredRecords)):
         raise fetch.CorpusError(f"{path} is not a corpus checkpoint or report")
-    header = first.get("header")
-    if not isinstance(header, dict):
-        raise fetch.CorpusError(f"{path} checkpoint header line carries no header object")
-    records, markers = _checkpoint_body(path, lines)
-    return Resume(source=path, header=header, records=records, markers=markers)
+    header = {
+        key: whole[key]
+        for key in ("schema", "selection", "limit", "sampling", "stages", "environment", "corpora")
+        if key in whole
+    }
+    return Resume(source=path, header=header, records=whole["cases"], whole=True)
 
 
 # -- comparing with a baseline ----------------------------------------------------------
@@ -2148,6 +2161,20 @@ COMPARED_FIELDS = (
     "replay",
     "replay_detail",
 )
+
+
+#: How a comparison's output names each of its lists, in the order it prints them.
+COMPARISON_LABELS = {"REGRESSION": "regressions", "CHANGED": "changes", "IMPROVED": "improvements", "NEW": "new"}
+
+
+def _comparison_lines(counts: Mapping[str, int], entries: Callable[[str], Iterable[str]]) -> Iterator[str]:
+    """The printed comparison: how many differences of each label, then each of them."""
+    yield (
+        f"Baseline: {counts['REGRESSION']} regressions, {counts['CHANGED']} changes, "
+        f"{counts['IMPROVED']} improvements, {counts['NEW']} new cases"
+    )
+    for label in COMPARISON_LABELS:
+        yield from (f"{label} {entry}" for entry in entries(label))
 
 
 @dataclass
@@ -2169,18 +2196,8 @@ class Comparison:
         return bool(self.regressions or self.changes)
 
     def lines(self) -> list[str]:
-        out = [
-            f"Baseline: {len(self.regressions)} regressions, {len(self.changes)} changes, "
-            f"{len(self.improvements)} improvements, {len(self.new)} new cases"
-        ]
-        for label, entries in (
-            ("REGRESSION", self.regressions),
-            ("CHANGED", self.changes),
-            ("IMPROVED", self.improvements),
-            ("NEW", self.new),
-        ):
-            out.extend(f"{label} {entry}" for entry in entries)
-        return out
+        found = {label: getattr(self, name) for label, name in COMPARISON_LABELS.items()}
+        return list(_comparison_lines({label: len(found[label]) for label in found}, found.__getitem__))
 
 
 def _describe(record: Mapping[str, Any] | None) -> str:
@@ -2217,7 +2234,7 @@ def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> l
         regressions.append(f"stats: {new_errors} failed queries")
 
     def finding_counts(stats):
-        counts = {}
+        counts: dict[tuple[str, ...], int] = {}
         for finding in stats.get("invariants", {}).get("findings", []):
             key = tuple(finding.get(field, "") for field in ("stage", "source", "invariant", "reason"))
             counts[key] = counts.get(key, 0) + 1
@@ -2233,29 +2250,51 @@ def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> l
     return regressions
 
 
+def _difference(case_id: str, old: Mapping[str, Any] | None, new: Mapping[str, Any] | None) -> tuple[str, str] | None:
+    """The label and text of one case that is not its baseline's, or None when nothing compared differs."""
+    line = f"{case_id}: {_describe(old)} -> {_describe(new)}"
+    if new is None:
+        return "REGRESSION", line
+    if old is None:
+        return "NEW", line
+    if STATUS_RANK[new["status"]] > STATUS_RANK[old["status"]]:
+        return "REGRESSION", f"{line} ({new['reason']})" if new["reason"] else line
+    if STATUS_RANK[new["status"]] < STATUS_RANK[old["status"]]:
+        return "IMPROVED", line
+    differing = [name for name in COMPARED_FIELDS if old.get(name) != new.get(name)]
+    return ("CHANGED", f"{line}: {', '.join(differing)} differ") if differing else None
+
+
 def compare(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> Comparison:
+    """Compare two reports held in memory (:func:`_compare_stored` does it from the store)."""
     before = {record["case"]: record for record in baseline["cases"]}
     after = {record["case"]: record for record in current["cases"]}
     result = Comparison()
     for case_id in sorted(before.keys() | after.keys()):
         old, new = before.get(case_id), after.get(case_id)
-        if old == new:
-            continue
-        line = f"{case_id}: {_describe(old)} -> {_describe(new)}"
-        if new is None:
-            result.regressions.append(line)
-        elif old is None:
-            result.new.append(line)
-        elif STATUS_RANK[new["status"]] > STATUS_RANK[old["status"]]:
-            result.regressions.append(f"{line} ({new['reason']})" if new["reason"] else line)
-        elif STATUS_RANK[new["status"]] < STATUS_RANK[old["status"]]:
-            result.improvements.append(line)
-        else:
-            differing = [name for name in COMPARED_FIELDS if old.get(name) != new.get(name)]
-            if differing:
-                result.changes.append(f"{line}: {', '.join(differing)} differ")
+        found = None if old == new else _difference(case_id, old, new)
+        if found is not None:
+            getattr(result, COMPARISON_LABELS[found[0]]).append(found[1])
     result.regressions.extend(_compare_stats(baseline, current))
     return result
+
+
+def _compare_stored(store: CaseStore, baseline: Mapping[str, Any], current: Mapping[str, Any]) -> bool:
+    """Print how the store's cases differ from its baseline, as :meth:`Comparison.lines`; whether they fail it.
+
+    The differences are found again for each label rather than collected: a
+    changed parser can move every hand of a corpus.
+    """
+    stats = _compare_stats(baseline, current)
+
+    def differences() -> Iterator[tuple[str, str]]:
+        yield from filter(None, (_difference(*case) for case in store.differing()))
+        yield from (("REGRESSION", line) for line in stats)
+
+    counts = Counter(label for label, _ in differences())
+    for line in _comparison_lines(counts, lambda wanted: (text for label, text in differences() if label == wanted)):
+        print(line)
+    return bool(counts["REGRESSION"] or counts["CHANGED"])
 
 
 # -- command line ---------------------------------------------------------------------
@@ -2275,19 +2314,21 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
     if resumed:
         lines.append(f"  resumed from {resumed['from']} ({resumed['skipped_files']} files already recorded)")
     lines.extend(f"  {category}: {count}" for category, count in report["categories"].items())
-    for key, label in (
-        ("import", "import"),
-        ("roundtrip", "round-trip"),
-        ("pokerkit", "pokerkit"),
-        ("replay", "replay"),
-    ):
-        outcomes = Counter(record.get(key) for record in report["cases"] if record.get(key))
-        if outcomes:
-            lines.append(
-                f"  {label}: " + ", ".join(f"{outcome} {count}" for outcome, count in sorted(outcomes.items()))
-            )
-    rejected = [record for record in report["cases"] if record["status"] == REJECTED]
-    for record in rejected[:shown]:
+    stages = {"import": "import", "roundtrip": "round-trip", "pokerkit": "pokerkit", "replay": "replay"}
+    outcomes: dict[str, Counter[str]] = {key: Counter() for key in stages}
+    rejected: list[Mapping[str, Any]] = []
+    for record in report["cases"]:
+        for key, counter in outcomes.items():
+            if record.get(key):
+                counter[record[key]] += 1
+        if record["status"] == REJECTED and len(rejected) < shown:
+            rejected.append(record)
+    lines.extend(
+        f"  {stages[key]}: " + ", ".join(f"{outcome} {count}" for outcome, count in sorted(counter.items()))
+        for key, counter in outcomes.items()
+        if counter
+    )
+    for record in rejected:
         lines.append(f"REJECTED {record['case']} [{record['category']}] {record['reason']}")
         if str(record["case"]).startswith("local-private:"):
             lines.append(
@@ -2296,8 +2337,8 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
             )
         else:
             lines.append(f"  replay: {replay_command(record['case'])}")
-    if len(rejected) > shown:
-        lines.append(f"... and {len(rejected) - shown} more rejected cases in the report")
+    if totals[REJECTED] > shown:
+        lines.append(f"... and {totals[REJECTED] - shown} more rejected cases in the report")
     return lines
 
 
@@ -2426,8 +2467,13 @@ def _native_filtered_specs(args: argparse.Namespace) -> list[str] | None:
     return specs
 
 
-def main(argv: list[str] | None = None) -> int:  # noqa: C901
+def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    with CaseStore() as store:
+        return _main(args, store)
+
+
+def _main(args: argparse.Namespace, store: CaseStore) -> int:  # noqa: C901
     try:
         if args.directory is not None and (args.corpus or args.baseline or args.resume):
             raise fetch.CorpusError("--directory cannot be combined with --corpus, --baseline or --resume")
@@ -2481,6 +2527,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901
             raise fetch.CorpusError("--seed requires --limit (the sample size)")
         if stratified and limit is None:
             raise fetch.CorpusError("--stratified requires --limit (the sample size)")
+        if baseline is not None:
+            store.set_baseline(baseline["cases"])  # now: --output may be the very file they are read from
         started = time.monotonic()
         report = run(
             [Selection.parse(spec) for spec in specs],
@@ -2500,24 +2548,25 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901
             site=args.site or "",
             wanted_parser=args.wanted_parser or "",
             case_ref=args.case_ref or "",
+            store=store,
         )
         elapsed = time.monotonic() - started
     except fetch.CorpusError as exc:
         print(f"corpus: error: {exc}", file=sys.stderr)
         return 2
-    if args.output:
-        cases = report["totals"]["cases"]
-        rate = cases / elapsed if elapsed > 0 else 0.0
-        report["metrics"] = {
-            "elapsed_seconds": round(elapsed, 3),
-            "cases_per_second": round(rate, 3),
-            "peak_memory_bytes": _peak_memory_bytes(),
-        }
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(dumps(report), encoding="utf-8")
-    print("\n".join(summary_lines(report)))
     cases = report["totals"]["cases"]
     rate = cases / elapsed if elapsed > 0 else 0.0
+    if args.output:
+        report_file.write_report(
+            args.output,
+            report,
+            lambda: {
+                "elapsed_seconds": round(elapsed, 3),
+                "cases_per_second": round(rate, 3),
+                "peak_memory_bytes": _peak_memory_bytes(),
+            },
+        )
+    print("\n".join(summary_lines(report)))
     print(f"elapsed {elapsed:.1f}s, {cases} cases, {rate:.1f} cases/s")
     print(f"peak memory {_peak_memory_text()}")
     if baseline is None:
@@ -2526,9 +2575,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901
             print(f"stats: {len(invariant_findings)} statistical invariant findings", file=sys.stderr)
             return 1
         return 0
-    comparison = compare(baseline, report)
-    print("\n".join(comparison.lines()))
-    return 1 if comparison.failed else 0
+    return 1 if _compare_stored(store, baseline, report) else 0
 
 
 if __name__ == "__main__":
