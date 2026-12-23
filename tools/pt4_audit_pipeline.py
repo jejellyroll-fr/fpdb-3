@@ -439,6 +439,51 @@ def _write_join_results(output_dir: Path, private_manifest: dict[str, Any], summ
         os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
 
 
+def _write_join_failure(output_dir: Path, stage: str, error: BaseException, exit_code: int) -> None:
+    """Write a private, allowlisted failure summary without exception text."""
+    safe_stages = {
+        "CONNECT": "connection_failed",
+        "BEGIN_SNAPSHOT": "snapshot_gate_failed",
+        "SCHEMA_PREFLIGHT": "schema_preflight_failed",
+        "JOIN_PROBES": "join_probe_failed",
+        "FINALIZE": "finalize_failed",
+    }
+    category = safe_stages.get(stage, "guarded_join_failed")
+    sqlstate = None
+    current: BaseException | None = error
+    for _ in range(3):
+        raw_state = getattr(current, "sqlstate", None) if current is not None else None
+        if isinstance(raw_state, str) and re.fullmatch(r"[0-9A-Z]{5}", raw_state):
+            sqlstate = raw_state
+            if raw_state == "57014":
+                category = "query_timeout_or_cancelled"
+            elif raw_state.startswith("28"):
+                category = "authentication_failed"
+            elif raw_state.startswith("42"):
+                category = "sql_definition_or_permission_error"
+            else:
+                category = "database_error"
+            break
+        current = current.__cause__ if current is not None else None
+    path = output_dir / "join-validation-failure.json"
+    payload = {
+        "status": "JOIN_VALIDATION_FAILED",
+        "failure_stage": stage,
+        "failure_category": category,
+        "exit_code": int(exit_code),
+        "sqlstate": sqlstate,
+        "read_only_protection_requested": True,
+        "query_details_emitted": False,
+        "paths_or_identities_emitted": False,
+    }
+    try:
+        path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+    except OSError:
+        # Failure reporting must not replace the original safe exit status.
+        return
+
+
 def _pt4_config_for_masked_password() -> Any:
     from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
 
@@ -498,11 +543,16 @@ def verify_joins_live(
         raise PipelineExitError("private output directory could not be created", 3) from exc
 
     conn = None
+    stage = "CONNECT"
     try:
         conn = _connect_join_read_only(config)
+        stage = "BEGIN_SNAPSHOT"
         transaction_gate, default_gate, isolation_level = _begin_read_only_snapshot(conn)
+        stage = "SCHEMA_PREFLIGHT"
         live_fingerprint = _verify_live_schema_manifest(conn, manifest)
+        stage = "JOIN_PROBES"
         individual, cumulative = _run_join_probes(conn, sample_limit)
+        stage = "FINALIZE"
         status = _join_phase_status(individual, cumulative)
         summary = _join_summary(status, individual, cumulative, metrics)
         private_manifest = _private_join_manifest(
@@ -521,10 +571,14 @@ def verify_joins_live(
         )
         _write_join_results(output_dir, private_manifest, summary)
         return summary
-    except PipelineExitError:
+    except PipelineExitError as exc:
+        _write_join_failure(output_dir, stage, exc, exc.exit_code)
         raise
     except Exception as exc:
-        raise PipelineExitError("guarded join verification failed; no identities or query details emitted", 6) from exc
+        _write_join_failure(output_dir, stage, exc, 6)
+        raise PipelineExitError(
+            f"guarded join verification failed at {stage}; no identities or query details emitted", 6
+        ) from exc
     finally:
         if conn is not None:
             with contextlib.suppress(Exception):

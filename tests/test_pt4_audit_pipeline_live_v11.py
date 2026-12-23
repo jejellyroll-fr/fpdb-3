@@ -41,6 +41,12 @@ class _NoTty:
         return False
 
 
+class _Tty:
+    @staticmethod
+    def isatty() -> bool:
+        return True
+
+
 def test_v10_manifest_requires_private_mode_and_exact_catalog_version(tmp_path: Path) -> None:
     manifest_path = tmp_path / "schema-run" / "pt4-schema-manifest.json"
     _write_private_manifest(manifest_path, _manifest())
@@ -88,6 +94,57 @@ def test_no_tty_fails_before_password_prompt_or_database_connect(
         )
     assert caught.value.exit_code == 5
     assert not (tmp_path / "new-output").exists()
+
+
+def test_live_probe_failure_writes_stage_only_without_exception_details(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class _Connection:
+        @staticmethod
+        def rollback() -> None:
+            return None
+
+        @staticmethod
+        def close() -> None:
+            return None
+
+    class _QueryTimeout(Exception):
+        sqlstate = "57014"
+
+    output = tmp_path / "private-output"
+    monkeypatch.setattr(pipeline.sys, "stdin", _Tty())
+    monkeypatch.setattr(
+        pipeline,
+        "_preflight_join_run",
+        lambda *_args, **_kwargs: ("candidate", {}, "manifest-fp", ("vpip",)),
+    )
+    monkeypatch.setattr(pipeline, "_pt4_config_for_masked_password", lambda: object())
+    monkeypatch.setattr(pipeline, "_connect_join_read_only", lambda _config: _Connection())
+    monkeypatch.setattr(pipeline, "_begin_read_only_snapshot", lambda _conn: ("on", "on", "repeatable read"))
+    monkeypatch.setattr(pipeline, "_verify_live_schema_manifest", lambda _conn, _manifest: "schema-fp")
+    monkeypatch.setattr(
+        pipeline,
+        "_run_join_probes",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(_QueryTimeout("private query detail must not escape")),
+    )
+
+    with pytest.raises(pipeline.PipelineExitError, match="at JOIN_PROBES") as caught:
+        pipeline.verify_joins_live(
+            Path("AUTO_V10"),
+            output,
+            expected_manifest_sha256="0" * 64,
+            catalog_candidate_commit="a517a81d7d7277a588ff5c85cf93be2f527a5168",
+            expected_commit="b" * 40,
+        )
+    assert caught.value.exit_code == 6
+    status_path = output / "join-validation-failure.json"
+    status = json.loads(status_path.read_text(encoding="utf-8"))
+    assert status["failure_stage"] == "JOIN_PROBES"
+    assert status["failure_category"] == "query_timeout_or_cancelled"
+    assert status["sqlstate"] == "57014"
+    assert status["query_details_emitted"] is False
+    assert "private query detail" not in status_path.read_text(encoding="utf-8")
+    assert os.stat(status_path).st_mode & 0o777 == 0o600
 
 
 def test_auto_manifest_resolution_uses_exact_v10_fingerprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
