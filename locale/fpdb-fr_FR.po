@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 16:40+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -4410,12 +4410,24 @@ msgid "Bordered"
 msgstr "Bordé"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr "Carbon 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Card back"
 msgstr "Dos de carte"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr "Circuit 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Colour"
 msgstr "Couleur"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr "Eclipse 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
@@ -4424,18 +4436,6 @@ msgstr "Face cachée de secours (aucun dos utilisable)"
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
 msgstr "Goodall"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Carbon 4C"
-msgstr "Carbon 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Circuit 4C"
-msgstr "Circuit 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Eclipse 4C"
-msgstr "Eclipse 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Jumbo 4C"
@@ -10412,6 +10412,10 @@ msgid "Opponent position"
 msgstr "Position de l'adversaire"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr "Issue"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Pair detail"
 msgstr "Détail de la paire"
 
@@ -10515,6 +10519,10 @@ msgstr "Sièges servis"
 #: fpdb_3_legacy/research_labels.py
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Tapis courts, moyens, profonds ou très profonds."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Showdown seen"
+msgstr "Showdown vu"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Situation"
@@ -10768,6 +10776,14 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Si le board est non apparié, apparié ou plus."
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Si le joueur a montré ses cartes au showdown après la décision."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the player won at showdown after the decision."
+msgstr "Si le joueur a gagné au showdown après la décision."
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -10782,6 +10798,10 @@ msgstr "La paire de l'acteur : overpair, top pair, brelan, etc."
 #: fpdb_3_legacy/research_labels.py
 msgid "Which poker room the hands were played on."
 msgstr "La salle de poker où les mains ont été jouées."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Won at showdown"
+msgstr "Gagné au showdown"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

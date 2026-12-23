@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 16:40+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -4851,9 +4851,17 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "カードデッキ"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4861,23 +4869,15 @@ msgid "Colour"
 msgstr "色分け:"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Carbon 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Circuit 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Eclipse 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -11338,6 +11338,10 @@ msgid "Opponent position"
 msgstr "相手のポジション"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "ペアの詳細"
@@ -11467,6 +11471,11 @@ msgstr "配られた席数"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "ショート、ミディアム、ディープ、ベリーディープのスタック。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% ショーダウンを見た"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11778,6 +11787,16 @@ msgstr "ボードがペアなし、ペアあり、それ以上か。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "3 人以上のプレイヤーがその判断を見た。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "3 人以上のプレイヤーがその判断を見た。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11795,6 +11814,11 @@ msgstr ""
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "ハンドがプレイされたポーカールーム。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% ショーダウンで勝った"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

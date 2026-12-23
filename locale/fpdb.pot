@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 16:40+0100\n"
+"POT-Creation-Date: 2026-12-23 08:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9470,6 +9470,14 @@ msgid "Facing an all-in"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Showdown seen"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Won at showdown"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Action taken"
 msgstr ""
 
@@ -9896,6 +9904,14 @@ msgid "Whether the action in front of the actor was an all-in."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the player won at showdown after the decision."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "What the actor did, including draw-game discards and stand-pat decisions."
 msgstr ""
@@ -10145,6 +10161,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Street and pot"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
