@@ -194,7 +194,11 @@ def _verify_live_schema_manifest(connection: Any, manifest: dict[str, Any]) -> s
     """Require exact compatibility with the same v4 catalog implementation used by v10."""
     from tools.pt4_schema_discovery import discover_schema
 
-    current = discover_schema(connection, tuple(manifest.get("requested_metrics", ("vpip", "pfr", "3bet"))))
+    current = discover_schema(
+        connection,
+        tuple(manifest.get("requested_metrics", ("vpip", "pfr", "3bet"))),
+        transaction_open=True,
+    )
     if current.get("catalog_query_version") != 4 or current.get("catalog_inventory_complete") is not True:
         raise PipelineExitError("current PT4 catalog is incomplete for the verified join contract", 3)
     if current.get("schema_fingerprint") != manifest.get("schema_fingerprint"):
@@ -212,7 +216,7 @@ def _reviewed_join_contracts() -> tuple[Any, ...]:
 
     specs = (
         (
-            "cash_stats_to_summary",
+            "cash_stats_to_cash_summary",
             "cash_hand_player_statistics",
             ("id_player", "id_hand"),
             ("id_hand", "id_limit"),
@@ -262,7 +266,7 @@ def _reviewed_join_contracts() -> tuple[Any, ...]:
             False,
         ),
         (
-            "tournament_stats_to_summary",
+            "tourney_stats_to_hand_summary",
             "tourney_hand_player_statistics",
             ("id_player", "id_hand"),
             ("id_hand",),
@@ -272,7 +276,7 @@ def _reviewed_join_contracts() -> tuple[Any, ...]:
             False,
         ),
         (
-            "tournament_stats_to_action_p",
+            "tourney_stats_to_action_p",
             "tourney_hand_player_statistics",
             ("id_player", "id_hand"),
             ("id_action_p",),
@@ -496,8 +500,8 @@ def verify_joins_live(
     conn = None
     try:
         conn = _connect_join_read_only(config)
+        transaction_gate, default_gate, isolation_level = _begin_read_only_snapshot(conn)
         live_fingerprint = _verify_live_schema_manifest(conn, manifest)
-        transaction_gate, default_gate = _begin_read_only_snapshot(conn)
         individual, cumulative = _run_join_probes(conn, sample_limit)
         status = _join_phase_status(individual, cumulative)
         summary = _join_summary(status, individual, cumulative, metrics)
@@ -511,6 +515,7 @@ def verify_joins_live(
             metrics,
             transaction_gate,
             default_gate,
+            isolation_level,
             individual,
             cumulative,
         )
@@ -558,16 +563,18 @@ def _preflight_join_run(
     return current_commit, manifest, manifest_sha256, metrics
 
 
-def _begin_read_only_snapshot(connection: Any) -> tuple[str, str]:
+def _begin_read_only_snapshot(connection: Any) -> tuple[str, str, str]:
     with connection.cursor() as cursor:
         cursor.execute("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         cursor.execute("SHOW transaction_read_only")
         transaction_gate = str(cursor.fetchone()[0]).lower()
         cursor.execute("SHOW default_transaction_read_only")
         default_gate = str(cursor.fetchone()[0]).lower()
-    if transaction_gate != "on" or default_gate != "on":
-        raise PipelineExitError("read-only PostgreSQL gates are not both on", 4)
-    return transaction_gate, default_gate
+        cursor.execute("SHOW transaction_isolation")
+        isolation_level = str(cursor.fetchone()[0]).lower()
+    if transaction_gate != "on" or default_gate != "on" or isolation_level != "repeatable read":
+        raise PipelineExitError("read-only repeatable-read PostgreSQL gates failed", 4)
+    return transaction_gate, default_gate, isolation_level
 
 
 def _private_join_manifest(
@@ -580,6 +587,7 @@ def _private_join_manifest(
     metrics: Sequence[str],
     transaction_gate: str,
     default_gate: str,
+    isolation_level: str,
     individual: list[dict[str, Any]],
     cumulative: list[dict[str, Any]],
 ) -> dict[str, Any]:
@@ -622,6 +630,7 @@ def _private_join_manifest(
         "requested_metrics": list(metrics),
         "transaction_read_only": transaction_gate,
         "default_transaction_read_only": default_gate,
+        "transaction_isolation": isolation_level,
         "individual_joins": individual,
         "cumulative_joins": cumulative,
         "native_projection_status": "NOT_RUN",

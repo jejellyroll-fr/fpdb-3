@@ -112,7 +112,7 @@ def test_live_schema_must_match_exact_v10_definition_fingerprints(monkeypatch: p
     monkeypatch.setattr(
         pt4_schema_discovery,
         "discover_schema",
-        lambda _connection, _metrics: {
+        lambda _connection, _metrics, **_kwargs: {
             "catalog_query_version": 4,
             "catalog_inventory_complete": True,
             "schema_fingerprint": "schema-fp",
@@ -125,7 +125,7 @@ def test_live_schema_must_match_exact_v10_definition_fingerprints(monkeypatch: p
     monkeypatch.setattr(
         pt4_schema_discovery,
         "discover_schema",
-        lambda _connection, _metrics: {
+        lambda _connection, _metrics, **_kwargs: {
             "catalog_query_version": 4,
             "catalog_inventory_complete": True,
             "schema_fingerprint": "different",
@@ -148,6 +148,7 @@ def test_join_evidence_keeps_projection_closed_without_a_bound_cohort() -> None:
         ("vpip", "pfr"),
         "on",
         "on",
+        "repeatable read",
         [],
         [],
     )
@@ -156,6 +157,62 @@ def test_join_evidence_keeps_projection_closed_without_a_bound_cohort() -> None:
     assert result["cohort_fingerprint"] is None
     assert result["cohort_binding_status"] == "UNBOUND_PREFIX_SAMPLE"
     assert result["projection_gate"] == "CLOSED"
+
+
+def test_join_snapshot_starts_repeatable_read_only_and_verifies_it() -> None:  # noqa: C901
+    class Cursor:
+        def __init__(self) -> None:
+            self.value: tuple[str, ...] = ()
+
+        def __enter__(self) -> Cursor:
+            return self
+
+        def __exit__(self, *_args: Any) -> None:
+            return None
+
+        def execute(self, query: str) -> None:
+            if query.startswith("SHOW transaction_read_only"):
+                self.value = ("on",)
+            elif query.startswith("SHOW default_transaction_read_only"):
+                self.value = ("on",)
+            elif query.startswith("SHOW transaction_isolation"):
+                self.value = ("repeatable read",)
+
+        def fetchone(self) -> tuple[str, ...]:
+            return self.value
+
+    class Connection:
+        _cursor = Cursor()
+
+        def cursor(self) -> Cursor:
+            return self._cursor
+
+    connection = Connection()
+    assert pipeline._begin_read_only_snapshot(connection) == ("on", "on", "repeatable read")
+
+
+def test_join_snapshot_rejects_non_repeatable_isolation() -> None:
+    class Cursor:
+        def __enter__(self) -> Cursor:
+            return self
+
+        def __exit__(self, *_args: Any) -> None:
+            return None
+
+        def execute(self, query: str) -> None:
+            self.query = query
+
+        def fetchone(self) -> tuple[str, ...]:
+            if self.query.startswith("SHOW transaction_isolation"):
+                return ("read committed",)
+            return ("on",)
+
+    class Connection:
+        def cursor(self) -> Cursor:
+            return Cursor()
+
+    with pytest.raises(pipeline.PipelineExitError, match="repeatable-read"):
+        pipeline._begin_read_only_snapshot(Connection())
 
 
 def test_cli_exposes_guarded_verify_joins_subcommand() -> None:
@@ -180,3 +237,13 @@ def test_cli_exposes_guarded_verify_joins_subcommand() -> None:
     assert args.sample_limit == 25_000
     assert pipeline.LIVE_JOIN_EXIT_CODES[0] == "JOINS_VERIFIED"
     assert pipeline.LIVE_JOIN_EXIT_CODES[5] == "INTERACTIVE_AUTHENTICATION_REQUIRED"
+
+
+def test_join_contract_names_match_native_vpip_gates() -> None:
+    names = {contract.name for contract in pipeline._reviewed_join_contracts()}
+    assert {
+        "cash_stats_to_cash_summary",
+        "cash_stats_to_action_p",
+        "tourney_stats_to_hand_summary",
+        "tourney_stats_to_action_p",
+    } <= names
