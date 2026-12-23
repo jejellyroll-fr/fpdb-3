@@ -136,6 +136,7 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
         (action_type not in {"folds", "calls", "raises"}, "not_response"),
         (to_call is not None and to_call <= 0, "not_facing_bet"),
         (to_call is None or facing_action is None, "facing_action_unknown"),
+        (facing_action is not None and facing_action != "bets", "facing_action_not_opening_bet"),
         (facing_player not in context.active_opponents, "bettor_not_active"),
         (faced is None or faced < 0, "bettor_draw_unknown"),
         (faced is not None and faced != 0, "bettor_not_pat"),
@@ -145,6 +146,14 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
             != context.draw_number,
             "bettor_round_unknown_or_mismatched",
         ),
+        # A recorded call/fold is direct evidence that this response occurred.
+        # A recorded raise is counted as a non-fold response only when the
+        # decision-time rule context confirms the raise right; unknown or
+        # closed raise rights must not make the fold denominator look lower.
+        (action_type == "folds" and getattr(context, "can_fold", None) is False, "fold_not_legal"),
+        (action_type == "calls" and getattr(context, "can_call", None) is False, "call_not_legal"),
+        (action_type == "raises" and getattr(context, "can_raise", None) is False, "raise_not_legal"),
+        (action_type == "raises" and getattr(context, "can_raise", None) is None, "raise_eligibility_unknown"),
     )
     return next((reason for rejected, reason in checks if rejected), None)
 
@@ -187,6 +196,7 @@ def _record_fold_vs_pat(current: dict[str, dict[str, int]], response: DrawDecisi
         "bettor_draw_unknown",
         "bettor_round_unknown_or_mismatched",
         "facing_action_unknown",
+        "raise_eligibility_unknown",
     }:
         current["fold_vs_pat"]["unknown"] += 1
     else:

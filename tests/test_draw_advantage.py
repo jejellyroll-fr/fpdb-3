@@ -10,7 +10,17 @@ from fpdb_3_legacy.draw_advantage import (
 )
 
 
-def context(own, opponent, *, to_call=0, facing=None, active=("Villain",), bettor="Villain", variant="27_td"):
+def context(
+    own,
+    opponent,
+    *,
+    to_call=0,
+    facing=None,
+    active=("Villain",),
+    bettor="Villain",
+    variant="27_td",
+    facing_all_in=False,
+):
     return SimpleNamespace(
         cards_drawn=own,
         opponent_cards_drawn=(("Villain", opponent),),
@@ -18,6 +28,7 @@ def context(own, opponent, *, to_call=0, facing=None, active=("Villain",), betto
         to_call=to_call,
         facing_action=facing,
         facing_player=bettor,
+        facing_all_in=facing_all_in,
         can_check=to_call == 0,
         draw_number=1,
         opponent_draw_rounds=(("Villain", 1),),
@@ -130,6 +141,69 @@ def test_fold_vs_known_pat_bettor_only():
     assert fold_vs_pat(ctx, "folds").bet is True
     assert fold_vs_pat(ctx, "calls").bet is False
     assert fold_vs_pat(context(1, 2, to_call=50, facing="bets"), "folds").eligible is False
+
+
+def test_fold_vs_pat_includes_a_fold_or_call_to_a_known_pat_short_all_in_bet():
+    all_in_bet = context(1, 0, to_call=50, facing="bets", facing_all_in=True)
+
+    assert fold_vs_pat(all_in_bet, "folds").eligible is True
+    assert fold_vs_pat(all_in_bet, "calls").eligible is True
+
+
+def test_fold_vs_pat_excludes_fold_facing_a_short_all_in_raise():
+    short_all_in_raise = context(1, 0, to_call=50, facing="raises", facing_all_in=True)
+
+    result = fold_vs_pat(short_all_in_raise, "folds")
+
+    assert result.eligible is False
+    assert result.reason == "facing_action_not_opening_bet"
+
+
+@pytest.mark.parametrize(
+    ("action_type", "legal_field", "reason"),
+    [("folds", "can_fold", "fold_not_legal"), ("calls", "can_call", "call_not_legal")],
+)
+def test_fold_vs_pat_rejects_an_explicitly_illegal_fold_or_call(action_type, legal_field, reason):
+    ctx = context(1, 0, to_call=50, facing="bets")
+    ctx = SimpleNamespace(**{**ctx.__dict__, legal_field: False})
+
+    result = fold_vs_pat(ctx, action_type)
+
+    assert result.eligible is False
+    assert result.reason == reason
+
+
+@pytest.mark.parametrize(
+    ("can_raise", "eligible", "reason"),
+    [(True, True, None), (False, False, "raise_not_legal"), (None, False, "raise_eligibility_unknown")],
+)
+def test_raise_response_to_pat_bet_needs_known_raise_eligibility(can_raise, eligible, reason):
+    ctx = context(1, 0, to_call=50, facing="bets")
+    ctx = SimpleNamespace(**{**ctx.__dict__, "can_raise": can_raise})
+
+    result = fold_vs_pat(ctx, "raises")
+
+    assert result.eligible is eligible
+    assert result.reason == reason
+
+
+def test_fold_vs_pat_summary_excludes_fold_facing_a_raise():
+    # Main A: Hero calls the known pat player's opening bet. This is one
+    # eligible non-fold response. Main B: Hero folds to a raise after opening;
+    # that must not be another Fold-vs-Pat opening-bet opportunity.
+    call_to_open = context(1, 0, to_call=50, facing="bets")
+    fold_to_raise = context(1, 0, to_call=100, facing="raises")
+
+    summary = summarize_heads_up_draw_decisions(
+        [(call_to_open, "calls"), (fold_to_raise, "folds")]
+    )
+
+    assert summary["27_td"]["fold_vs_pat"] == {
+        "numerator": 0,
+        "denominator": 1,
+        "unknown": 0,
+        "unsupported": 1,
+    }
 
 
 def test_fold_vs_pat_rejects_multiway_and_inactive_bettor():
