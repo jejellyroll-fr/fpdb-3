@@ -90,6 +90,74 @@ def test_no_tty_fails_before_password_prompt_or_database_connect(
     assert not (tmp_path / "new-output").exists()
 
 
+def test_auto_manifest_resolution_uses_exact_v10_fingerprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    audit_root = tmp_path / "home" / "Documents" / "fpdb-audits"
+    manifest_path = audit_root / "schema-run-v10-test" / "pt4-schema-manifest.json"
+    fingerprint = _write_private_manifest(manifest_path, _manifest())
+    monkeypatch.setattr(pipeline.Path, "home", staticmethod(lambda: tmp_path / "home"))
+    assert pipeline._resolve_v10_manifest(Path("AUTO_V10"), fingerprint) == manifest_path
+    with pytest.raises(pipeline.PipelineExitError, match="manifest was not found"):
+        pipeline._resolve_v10_manifest(Path("AUTO_V10"), "0" * 64)
+
+
+def test_live_schema_must_match_exact_v10_definition_fingerprints(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools import pt4_schema_discovery
+
+    manifest = {
+        "requested_metrics": ["vpip", "pfr"],
+        "schema_fingerprint": "schema-fp",
+        "pt4_application_version": "4.19.1",
+        "pt4_definition_fingerprint": "definition-fp",
+    }
+    monkeypatch.setattr(
+        pt4_schema_discovery,
+        "discover_schema",
+        lambda _connection, _metrics: {
+            "catalog_query_version": 4,
+            "catalog_inventory_complete": True,
+            "schema_fingerprint": "schema-fp",
+            "pt4_application_version": "4.19.1",
+            "pt4_definition_fingerprint": "definition-fp",
+        },
+    )
+    assert pipeline._verify_live_schema_manifest(object(), manifest) == "schema-fp"
+
+    monkeypatch.setattr(
+        pt4_schema_discovery,
+        "discover_schema",
+        lambda _connection, _metrics: {
+            "catalog_query_version": 4,
+            "catalog_inventory_complete": True,
+            "schema_fingerprint": "different",
+            "pt4_application_version": "4.19.1",
+            "pt4_definition_fingerprint": "definition-fp",
+        },
+    )
+    with pytest.raises(pipeline.PipelineExitError, match="catalog fingerprint differs"):
+        pipeline._verify_live_schema_manifest(object(), manifest)
+
+
+def test_join_evidence_keeps_projection_closed_without_a_bound_cohort() -> None:
+    result = pipeline._private_join_manifest(
+        "JOINS_VERIFIED",
+        "1" * 40,
+        "a517a81d7d7277a588ff5c85cf93be2f527a5168",
+        "2" * 64,
+        "3" * 64,
+        25_000,
+        ("vpip", "pfr"),
+        "on",
+        "on",
+        [],
+        [],
+    )
+    assert result["contract_fingerprint"]
+    assert result["probe_plan_fingerprint"]
+    assert result["cohort_fingerprint"] is None
+    assert result["cohort_binding_status"] == "UNBOUND_PREFIX_SAMPLE"
+    assert result["projection_gate"] == "CLOSED"
+
+
 def test_cli_exposes_guarded_verify_joins_subcommand() -> None:
     parser = pipeline.build_parser()
     args = parser.parse_args(

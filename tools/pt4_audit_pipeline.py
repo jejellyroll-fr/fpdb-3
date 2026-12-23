@@ -140,6 +140,26 @@ def _read_v10_manifest(path: Path) -> tuple[dict[str, Any], str]:
     return manifest, hashlib.sha256(raw).hexdigest()
 
 
+def _resolve_v10_manifest(path: Path, expected_sha256: str) -> Path:
+    """Resolve the local v10 manifest without echoing any private path."""
+    if str(path) != "AUTO_V10":
+        return path
+    audit_root = Path.home() / "Documents" / "fpdb-audits"
+    matches = []
+    for candidate in audit_root.glob("schema-run-v10-*/pt4-schema-manifest.json"):
+        if candidate.is_symlink() or not candidate.is_file():
+            continue
+        try:
+            data = candidate.read_bytes()
+        except OSError:
+            continue
+        if hashlib.sha256(data).hexdigest() == expected_sha256:
+            matches.append(candidate)
+    if not matches:
+        raise PipelineExitError("verified Wave 16 v10 catalog manifest was not found", 3)
+    return max(matches, key=lambda item: item.stat().st_mtime_ns)
+
+
 def _expected_catalog_pairs() -> set[tuple[str, str]]:
     return {(table, column) for table, columns in _JOIN_REQUIRED_COLUMNS.items() for column in columns}
 
@@ -175,7 +195,7 @@ def _verify_live_schema_manifest(connection: Any, manifest: dict[str, Any]) -> s
     from tools.pt4_schema_discovery import discover_schema
 
     current = discover_schema(connection, tuple(manifest.get("requested_metrics", ("vpip", "pfr", "3bet"))))
-    if current.get("catalog_inventory_complete") is not True:
+    if current.get("catalog_query_version") != 4 or current.get("catalog_inventory_complete") is not True:
         raise PipelineExitError("current PT4 catalog is incomplete for the verified join contract", 3)
     if current.get("schema_fingerprint") != manifest.get("schema_fingerprint"):
         raise PipelineExitError("current PT4 catalog fingerprint differs from the verified v10 manifest", 3)
@@ -383,6 +403,7 @@ def _join_summary(
         "scope": "bounded_deterministic_source_prefix_samples_only",
         "cohort_binding": "UNBOUND_PREFIX_SAMPLE",
         "projection_gate": "CLOSED",
+        "projection_gate_reason": "no exact hand-identity cohort fingerprint was bound to this prefix sample",
         "exit_code": 0 if status == "JOINS_VERIFIED" else 1,
         "catalog_query_version": 4,
         "read_only_verified": True,
@@ -525,6 +546,7 @@ def _preflight_join_run(
     current_commit = _current_commit(Path(__file__).resolve().parents[1])
     if current_commit != expected_commit or not _working_tree_clean(Path(__file__).resolve().parents[1]):
         raise PipelineExitError("candidate repository revision differs from the pinned revision", 3)
+    manifest_path = _resolve_v10_manifest(manifest_path, expected_manifest_sha256)
     manifest, manifest_sha256 = _read_v10_manifest(manifest_path)
     if manifest_sha256 != expected_manifest_sha256:
         raise PipelineExitError("Wave 16 v10 manifest fingerprint differs from the verified source", 3)
