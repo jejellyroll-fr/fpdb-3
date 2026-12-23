@@ -34,6 +34,7 @@ class MetricSpec:
     semantic_compatibility: str = "UNVERIFIED"
     pt4_event_mode: str = "value"
     pt4_opportunity_mode: str = "value"
+    experimental: bool = False
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,7 @@ class DifferentialRow:
     verdict: str
     discrepancy_class: str
     statistical_discrepancy: bool | None
+    experimental: bool = False
 
     @property
     def pt4_event(self) -> int | None:
@@ -102,11 +104,25 @@ DIFFERENTIAL_FIELDS = (
     "verdict",
     "discrepancy_class",
     "statistical_discrepancy",
+    "experimental",
 )
 
 
-def _differential_dict(row: DifferentialRow) -> dict[str, Any]:
-    return {field: getattr(row, field) for field in DIFFERENTIAL_FIELDS}
+def _differential_dict(row: DifferentialRow, redact_keys: bool = False) -> dict[str, Any]:
+    values = {field: getattr(row, field) for field in DIFFERENTIAL_FIELDS}
+    if redact_keys:
+        # A mixed report must not link ordinary rows to experimental rows.
+        values["hand_anon"] = ""
+        values["player_anon"] = ""
+    return values
+
+
+def _join_finding_dict(row: JoinFinding, redact_keys: bool) -> dict[str, str]:
+    values = asdict(row)
+    if redact_keys:
+        values["hand_anon"] = ""
+        values["player_anon"] = ""
+    return values
 
 
 DEFAULT_METRICS: dict[str, MetricSpec] = {
@@ -128,7 +144,51 @@ DEFAULT_METRICS: dict[str, MetricSpec] = {
     "three_bet": MetricSpec(
         "flg_p_3bet", "street0_3BDone", "flg_p_3bet_opp", "street0_3BChance", "EQUIVALENT_WITH_FILTERS"
     ),
+    # These are explicit generic component names for future independent FPDB
+    # projections. Never substitute street0_4BDone/street0_C4BDone: those are
+    # narrower FPDB counters and do not establish PT4 4Bet+ semantics.
+    "4bet_plus": MetricSpec(
+        "flg_p_4bet",
+        "fpdb_fourbet_plus_done",
+        "flg_p_4bet_opp",
+        "fpdb_fourbet_plus_opp",
+        "UNVERIFIED",
+        experimental=True,
+    ),
 }
+
+
+def summarize_fourbet_legal_evidence(evidence_rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Summarize independent legal-state evidence without joining it to metric flags.
+
+    This helper accepts already anonymized evidence categories. An unresolved
+    native/action alignment cannot carry an inferred legal state. Its output
+    explicitly keeps PT4 statistical opportunity separate from legal rights.
+    """
+    legal_states = {"full_raise_available", "short_all_in_only", "no_responsive_opponent", "not_reopened"}
+    counts = {state: 0 for state in sorted(legal_states)}
+    aligned = unresolved = 0
+    for row in evidence_rows:
+        alignment = row.get("alignment_status")
+        legal_state = row.get("legal_state")
+        if alignment == "unresolved":
+            if legal_state is not None:
+                raise ValueError("unresolved alignment cannot carry a legal state")
+            unresolved += 1
+            continue
+        if alignment != "aligned":
+            raise ValueError("alignment_status must be aligned or unresolved")
+        if legal_state not in legal_states:
+            raise ValueError("aligned evidence must carry a supported legal state")
+        aligned += 1
+        counts[legal_state] += 1
+    return {
+        "decision_count": aligned + unresolved,
+        "numerically_aligned_count": aligned,
+        "unresolved_alignment_count": unresolved,
+        "legal_state_counts": {state: count for state, count in counts.items() if count},
+        "pt4_opportunity_is_legal_verdict": False,
+    }
 
 
 def _counter(value: Any) -> int | None:
@@ -185,6 +245,15 @@ def _discrepancy(
     statuses = {event.status, opportunity.status}
     outcomes = (
         ("INVALID_SOURCE_DATA" in statuses, ("INVALID_SOURCE_DATA", None)),
+        ("MISSING_SOURCE_DATA" in statuses, ("MISSING_SOURCE_DATA", None)),
+        (
+            event.pt4 is None
+            or event.fpdb is None
+            or (opportunity_configured and (opportunity.pt4 is None or opportunity.fpdb is None)),
+            ("MISSING_SOURCE_DATA", None),
+        ),
+        (semantic_compatibility == "UNAVAILABLE", ("UNAVAILABLE", None)),
+        (semantic_compatibility == "DIFFERENT_DEFINITION", ("LEGITIMATE_DEFINITION_DIFFERENCE", None)),
         (
             event.pt4 is not None and event.fpdb is not None and event.pt4 != event.fpdb,
             ("EVENT_COUNTER_MISMATCH", True),
@@ -194,9 +263,6 @@ def _discrepancy(
             ("OPPORTUNITY_COUNTER_MISMATCH", True),
         ),
         (not opportunity_configured, ("MISSING_NATIVE_COMPONENT_PROJECTION", None)),
-        ("MISSING_SOURCE_DATA" in statuses, ("MISSING_SOURCE_DATA", None)),
-        (semantic_compatibility == "UNAVAILABLE", ("UNAVAILABLE", None)),
-        (semantic_compatibility == "DIFFERENT_DEFINITION", ("LEGITIMATE_DEFINITION_DIFFERENCE", None)),
         (
             semantic_compatibility not in {"EXACT_EQUIVALENCE", "EQUIVALENT_WITH_FILTERS"},
             ("SEMANTICS_UNVERIFIED", None),
@@ -333,7 +399,15 @@ def compare_player_hand_rows(
                 opportunity_configured=spec.pt4_opportunity is not None and spec.fpdb_opportunity is not None,
             )
             verdict = _verdict(event_status, opportunity.status, spec.semantic_compatibility)
-            if discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION":
+            if spec.experimental and discrepancy_class in {"EVENT_COUNTER_MISMATCH", "OPPORTUNITY_COUNTER_MISMATCH"}:
+                # Surface the observed difference without calling it a
+                # statistical defect while generic semantics remain unverified.
+                discrepancy_class = "EXPERIMENTAL_COUNTER_DIFFERENCE"
+                statistical_discrepancy = None
+                verdict = "EXPERIMENTAL_UNCERTIFIED"
+            elif discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION":
+                verdict = discrepancy_class
+            elif discrepancy_class == "LEGITIMATE_DEFINITION_DIFFERENCE":
                 verdict = discrepancy_class
             elif discrepancy_class in {"EVENT_COUNTER_MISMATCH", "OPPORTUNITY_COUNTER_MISMATCH"}:
                 verdict = "COUNTER_MISMATCH"
@@ -349,6 +423,7 @@ def compare_player_hand_rows(
                     verdict,
                     discrepancy_class,
                     statistical_discrepancy,
+                    spec.experimental,
                 )
             )
     return results, findings
@@ -434,12 +509,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("comparison output and sidecars must be separate from both input snapshots")
     results, findings = compare_player_hand_rows(_read_csv(args.pt4_csv), _read_csv(args.fpdb_csv), selected)
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    redact_join_keys = any(spec.experimental for spec in selected.values())
     if args.format == "json":
         args.output.write_text(
             json.dumps(
                 {
-                    "comparisons": [_differential_dict(row) for row in results],
-                    "join_findings": [asdict(row) for row in findings],
+                    "comparisons": [_differential_dict(row, redact_join_keys) for row in results],
+                    "join_findings": [_join_finding_dict(row, redact_join_keys) for row in findings],
+                    "experimental_metrics": [name for name, spec in selected.items() if spec.experimental],
                 },
                 indent=2,
             ),
@@ -449,12 +526,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         with args.output.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=DIFFERENTIAL_FIELDS)
             writer.writeheader()
-            writer.writerows(_differential_dict(row) for row in results)
+            writer.writerows(_differential_dict(row, redact_join_keys) for row in results)
         joins_path = args.output.with_suffix(args.output.suffix + ".joins.csv")
         with joins_path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=[field.name for field in fields(JoinFinding)])
             writer.writeheader()
-            writer.writerows(asdict(row) for row in findings)
+            writer.writerows(_join_finding_dict(row, redact_join_keys) for row in findings)
     else:
         counts: dict[str, dict[str, int]] = {}
         discrepancy_counts: dict[str, dict[str, int]] = {}
@@ -475,11 +552,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             "",
             "No display player names are emitted.",
             "",
-            "| Metric | Discrepancy classes | Statistical discrepancy (true / false / unknown) |",
-            "|---|---|---|",
+            "| Metric | Experimental | Discrepancy classes | Statistical discrepancy (true / false / unknown) |",
+            "|---|---|---|---|",
         ]
         lines.extend(
-            f"| {metric} | {', '.join(f'{key}: {value}' for key, value in sorted(values.items()))} | "
+            f"| {metric} | {'yes' if any(row.metric == metric and row.experimental for row in results) else 'no'} | "
+            f"{', '.join(f'{key}: {value}' for key, value in sorted(values.items()))} | "
             f"{discrepancy_counts[metric].get('true', 0)} / {discrepancy_counts[metric].get('false', 0)} / "
             f"{discrepancy_counts[metric].get('unknown', 0)} |"
             for metric, values in sorted(counts.items())
