@@ -363,6 +363,19 @@ jobs:
           FPDB_NATIVE_WINDOWS: "1"
         run: python -m pytest -q -p no:pytest-qt tests/test_native_table_detection.py
 
+      # The whole Qt suite runs on Linux only. This is a selection of it, for what
+      # another system changes under the same code: widget geometry, the replayer
+      # at half-screen width, cards, wide hands, several boards and shortcuts.
+      # tests/helpers/desktop_qt_selection.py lists it, and fails when one of its
+      # entries had no passing test or was skipped. Bounded like the Qt steps
+      # above, and after the suites for the reason given there.
+      - name: Run the desktop Qt selection (offscreen, macOS and Windows)
+        if: ${{ !cancelled() && runner.os != 'Linux' }}
+        timeout-minutes: 10
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m tests.helpers.desktop_qt_selection --timeout=120 --timeout-method=thread --durations=10
+
       # The interposer carries a distinct #ifdef branch per platform -- dlsym
       # on POSIX, and on Windows an inline hook of ssleay32.dll installed by an
       # injected DLL. Compiling it only where CI happens to run would leave
