@@ -933,12 +933,45 @@ def test_native_draw_fixture_renders_unknown_without_a_cap_profile(browser, brow
     assert browser.result_table.rowCount(), (browser.result_note.text(), getattr(browser, "_last_result", None))
     state_column = headers.index("State")
     rate_column = headers.index("Rate")
+    measure_column = headers.index("Measure")
     advantage_row = next(
         row
         for row in range(browser.result_table.rowCount())
-        if browser.result_table.item(row, 1).text() == "bet draw advantage"
+        if browser.result_table.item(row, measure_column).text() == "bet draw advantage"
     )
     assert browser.result_table.item(advantage_row, state_column).text() == "UNKNOWN"
     assert browser.result_table.item(advantage_row, rate_column).text() == "—"
     assert "unknown" in browser.sample_label.text()
     assert "not 0%" in browser.result_note.text()
+
+
+def test_draw_decision_detail_dialog_exposes_round_and_source_hand() -> None:
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.GuiResearchBrowser import _DrawDecisionLedgerDialog
+
+    rate = SimpleNamespace(
+        variant="27_3draw", rule_version="pokerstars-cash-v1", draw_number=2,
+        metric="raise_pat_vs_draw",
+    )
+    detail = {
+        "hand_id": 81,
+        "decision_id": "81:4:player-a",
+        "draw_number": 2,
+        "player_id": "player-a",
+        "facing_player": "player-b",
+        "action_type": "raise",
+        "cards_drawn": 1,
+        "opponent_cards_drawn": 0,
+        "state": "eligible",
+        "numerator": True,
+        "reason": "pat_opponent_raised_legally",
+        "street": "DEAL3",
+    }
+    dialog = _DrawDecisionLedgerDialog(get_qapp().activeWindow(), rate, [detail])
+    headers = [dialog.table.horizontalHeaderItem(i).text() for i in range(dialog.table.columnCount())]
+    assert headers[0] == "Hand ID"
+    assert dialog.table.item(0, headers.index("Hand ID")).text() == "81"
+    assert dialog.table.item(0, headers.index("Round")).text() == "2"
+    assert dialog.table.item(0, headers.index("Decision ID")).text() == "81:4:player-a"
+    dialog.close()

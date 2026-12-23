@@ -49,6 +49,8 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QDoubleSpinBox,
     QHBoxLayout,
     QInputDialog,
@@ -99,6 +101,7 @@ _DRAW_ADVANTAGE_METRIC = "draw_advantage"
 #: Where a rendered comparison row keeps the model row it was drawn from, so a
 #: sorted table cannot hand the drill a different row than the one clicked.
 _COMPARISON_ROW_ROLE: Final = Qt.ItemDataRole.UserRole + 1
+_DRAW_RATE_ROLE: Final = Qt.ItemDataRole.UserRole + 2
 
 _ANY: Any = None
 _TRUE: Any = True
@@ -132,6 +135,57 @@ def _comparison_gap_text(value: float | None, unit: str, frequency: bool) -> str
     if unit == "cents":
         return f"{value:+,.2f} ¢"
     return _comparison_measure_text(value, unit, frequency)
+
+
+class _DrawDecisionLedgerDialog(QDialog):
+    """Auditable decision rows behind one Draw Advantage rate cell."""
+
+    def __init__(self, parent: QWidget, rate: Any, rows: list[dict[str, Any]]) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(_("Draw Advantage decision detail"))
+        self.resize(1040, 420)
+        layout = QVBoxLayout(self)
+        round_number = getattr(rate, "draw_number", None)
+        rule_version = getattr(rate, "rule_version", "unknown")
+        heading = QLabel(
+            _("{variant} · {rule} · round {round} · {metric}").format(
+                variant=rate.variant,
+                rule=rule_version,
+                round=round_number if round_number is not None else "—",
+                metric=rate.metric.replace("_", " "),
+            )
+        )
+        heading.setWordWrap(True)
+        layout.addWidget(heading)
+        self.table = QTableWidget(len(rows), 12, self)
+        self.table.setHorizontalHeaderLabels(
+            [
+                _("Hand ID"), _("Decision ID"), _("Round"), _("Player ID"),
+                _("Opponent ID"), _("Action"), _("Hero drew"), _("Opponent drew"),
+                _("State"), _("Numerator"), _("Reason"), _("Street"),
+            ]
+        )
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSortingEnabled(False)
+        for row_index, detail in enumerate(rows):
+            values = (
+                detail.get("hand_id"), detail.get("decision_id"), detail.get("draw_number"),
+                detail.get("player_id"), detail.get("facing_player"), detail.get("action_type"),
+                detail.get("cards_drawn"), detail.get("opponent_cards_drawn"),
+                detail.get("state"), detail.get("numerator"), detail.get("reason"),
+                detail.get("street"),
+            )
+            for column, value in enumerate(values):
+                text = "—" if value is None else str(value)
+                self.table.setItem(row_index, column, QTableWidgetItem(text))
+        self.table.resizeColumnsToContents()
+        layout.addWidget(self.table)
+        layout.addWidget(QLabel(_("Rows are decision-level evidence; hand IDs identify the imported hands.")))
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        buttons.rejected.connect(self.reject)
+        buttons.accepted.connect(self.accept)
+        layout.addWidget(buttons)
 
 
 def _result_header_label(column: Any) -> str:
@@ -1575,7 +1629,7 @@ texture*. The label already existed; nothing called it. Technical names
         )
         self.elapsed_label.setText("")
         headers = (
-            _("Variant"), _("Measure"), _("State"), _("Rate"),
+            _("Variant"), _("Rule version"), _("Round"), _("Measure"), _("State"), _("Rate"),
             _("Bet / opportunities"), _("Unknown"), _("Unsupported"),
         )
         self.result_table.setRowCount(len(report.rates))
@@ -1586,6 +1640,8 @@ texture*. The label already existed; nothing called it. Technical names
         for row_index, rate in enumerate(report.rates):
             cells = (
                 rate.variant,
+                getattr(rate, "rule_version", "unknown"),
+                str(getattr(rate, "draw_number", "—")),
                 rate.metric.replace("_", " "),
                 rate.state.upper(),
                 "—" if rate.rate is None else f"{rate.rate * 100:.1f}%",
@@ -1595,14 +1651,35 @@ texture*. The label already existed; nothing called it. Technical names
             )
             for column_index, value in enumerate(cells):
                 item = QTableWidgetItem(value)
-                if column_index >= 3:
+                if column_index == 0:
+                    item.setData(_DRAW_RATE_ROLE, rate)
+                if column_index >= 5:
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.result_table.setItem(row_index, column_index, item)
         self.result_table.setSortingEnabled(sorting_enabled)
         self.result_table.resizeColumnsToContents()
         self.result_note.setText(
-            _("Rates require proven legal opening opportunities. Missing room/cap rules remain UNKNOWN; an em dash is not 0%.")
+            _("Double-click a rate for its decision ledger. Rates require proven legal opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not 0%.")
         )
+
+    def _open_draw_decision_detail(self, rate: Any) -> None:
+        """Show exact counted/unknown decisions for the selected rate slice."""
+        report = self._last_result
+        if not isinstance(report, DrawAdvantageResearchReport):
+            return
+        rule_version = getattr(rate, "rule_version", "unknown")
+        draw_number = getattr(rate, "draw_number", None)
+        rows = [
+            detail for detail in getattr(report, "decision_ledger", ())
+            if detail.get("variant") == rate.variant
+            and detail.get("rule_version", "unknown") == rule_version
+            and detail.get("draw_number") == draw_number
+            and detail.get("metric") == rate.metric
+        ]
+        if self.drill_mode_combo.currentIndex() == 1:
+            rows = [detail for detail in rows if detail.get("numerator") is True]
+        dialog = _DrawDecisionLedgerDialog(self, rate, rows)
+        dialog.exec()
 
     def _render_comparison(self, comparison: Any) -> None:
         """Your number beside the field's, and the gap between them (#357).
@@ -1940,6 +2017,12 @@ texture*. The label already existed; nothing called it. Technical names
     def _on_result_clicked(self, item: QTableWidgetItem) -> None:
         """Double-click a result row: load the hands behind it."""
         row = item.row()
+        if isinstance(self._last_result, DrawAdvantageResearchReport):
+            rate_item = self.result_table.item(row, 0)
+            rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
+            if rate is not None:
+                self._open_draw_decision_detail(rate)
+            return
         group_item = self.result_table.item(row, 0)
         group: dict[str, Any] = group_item.data(Qt.ItemDataRole.UserRole) if group_item else {}
         self._current_group = dict(group or {})
@@ -1980,6 +2063,19 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _show_row_group(self, row: int, _column: int) -> None:
         """Single click: say which slice the row stands for, before the drill."""
+        if isinstance(self._last_result, DrawAdvantageResearchReport):
+            rate_item = self.result_table.item(row, 0)
+            rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
+            if rate is not None:
+                self.result_note.setText(
+                    _("{variant} · rules {rule} · round {round} · {metric}").format(
+                        variant=rate.variant,
+                        rule=getattr(rate, "rule_version", "unknown"),
+                        round=getattr(rate, "draw_number", "—"),
+                        metric=rate.metric.replace("_", " "),
+                    )
+                )
+            return
         group_item = self.result_table.item(row, 0)
         group: dict[str, Any] = group_item.data(Qt.ItemDataRole.UserRole) if group_item else {}
         if group:
