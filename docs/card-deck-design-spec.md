@@ -28,6 +28,23 @@ below y=82 (y=95, 92 and 136) to gain a larger rank. `pro` replaces the
 rotated lower index with one large pip, and `jumbo` with a pale watermark, as
 the issue asks.
 
+**Exceptions of the #1193 packs.** `riviera`, `sundae` and `tempo` also keep
+x=63 and end their corner pip lower (y=114, 116 and 118). `sundae` has a corner
+radius of 24 units, on its faces and its back. `riviera` crops its lower pip at
+the outline's inner edge; the crop is in the source path, so nothing is clipped.
+
+**Exceptions of the #1195 packs.** `orbit`, `prism` and `pop` keep x=63 and
+end their corner pip at y=121, 120 and 121. `prism` cuts its corners straight, 15
+units along each side, on its faces and its back. `orbit` has dark stock and a light
+outline, and `pop` tints its stock per suit. `pop` also prints a keyline and an
+offset copy behind its index; both stay left of x=63 and are decoration, so a small
+card draws the plain index.
+
+**Exceptions of the #1194 packs.** `kyoto`, `vitrail` and `rodeo` keep x=63 and
+end their corner pip lower (y=113, 112 and 112). `kyoto` has its second pip in a
+seal at the upper right, and `rodeo` has it there without a seal. Their
+illustration, rope and glass are all in the removable `fpdb-detail` group.
+
 ## Size variants
 
 Each face is one logical master. Compact, standard and large sizes scale the same playable geometry. A face may put decoration in one `<g id="fpdb-detail">` group, which holds no other group: `Deck` leaves it out below 36 logical pixels, counted at the size finally drawn (#1192). The rule applies to faces only, and the generator's proofs follow it by drawn width. A size-specific composition may not alter card identity, suit silhouette or the corner safe-area contract.
@@ -84,4 +101,4 @@ The generator consumes editable sources outside selectable deck directories and 
 
 Generated assets must pass `QSvgRenderer` validation and the existing deck loader without changes to runtime card identity or packaging paths. New default selection waits for a separate visual review.
 
-The initial tool accepts one JSON source manifest with `pack` (`id`, `version`, `license`, `attribution`), `palette`, `ranks`, `suits` and `courts` objects. An optional `layout` picks the composition: `classic` (the default, and the only one that draws `courts`), `pro`, `solid`, `jumbo` (which needs `watermarks`), `eclipse`, `circuit` (which needs `outline_suits`) or `carbon`. The last three also need per-suit palette tokens: `detail` for all, `rail` for `circuit` and `carbon`, `inlay` and `brush` for `carbon`. `palette.face` and `palette.rank` take one colour or one per suit. An optional `back` object is written by `--back`, which refuses to replace a back it did not generate, and `ten_as_t` is drawn instead of 10 with `--ten-as-t`. Rank and suit path data use a normalized 100×100 coordinate system. The generator currently accepts only one playable path per rank or suit; size-specific paths are rejected until runtime and proof rendering support them consistently. Rank keys match the current loader (`2`…`10`, `j`, `q`, `k`, `a`) and suit keys are `s`, `h`, `d`, `c`. `T` remains an input alias for encoded rank 10 and does not create an extra face file. Generated packs are written to a new isolated output directory with a source hash and per-face hashes. Use `--check` to compare output bytes without writing, and `--proof-four` / `--sheet` / `--proof-review` for SVG contact proofs.
+The initial tool accepts one JSON source manifest with `pack` (`id`, `version`, `license`, `attribution`), `palette`, `ranks`, `suits` and `courts` objects. `layout` selects a composition: `classic` (the default, and the only one that draws `courts`), `pro`, `solid`, `jumbo`, `eclipse`, `circuit`, `carbon`, `riviera`, `sundae`, `tempo`, `orbit`, `prism`, `pop`, `kyoto`, `vitrail` or `rodeo`. The `jumbo`, `circuit` and `riviera` layouts need `watermarks`, `outline_suits` and `cropped_suits` respectively. `orbit` and `prism` need `shades` and `lights`; `pop` needs `bursts`. The final three layouts need per-suit `scenes`: paths and colour tokens from back to front, stretched over the card inside its outline. Each layout also needs its listed per-suit palette tokens: `detail` for the decorated layouts, `rail` for `circuit` and `carbon`, `inlay` and `brush` for `carbon`, `wave` for `sundae`, `paper` for `tempo`, `shade` and `light` for `orbit` and `prism`, `shadow` and `burst` for `pop`, and `shade`, `tint`, `light`, `line` (plus `strand` for `rodeo`) for the illustrated layouts. `palette.face` and `palette.rank` take one colour or one per suit. An optional `back` object is written by `--back`, which refuses to replace a back it did not generate, and `ten_as_t` is drawn instead of 10 with `--ten-as-t`. Rank and suit path data use a normalized 100×100 coordinate system. The generator currently accepts only one playable path per rank or suit; size-specific paths are rejected until runtime and proof rendering support them consistently. Rank keys match the current loader (`2`…`10`, `j`, `q`, `k`, `a`) and suit keys are `s`, `h`, `d`, `c`. `T` remains an input alias for encoded rank 10 and does not create an extra face file. Generated packs are written to a new isolated output directory with a source hash and per-face hashes. Use `--check` to compare output bytes without writing, and `--proof-four` / `--sheet` / `--proof-review` for SVG contact proofs.

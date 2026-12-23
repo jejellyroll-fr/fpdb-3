@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 08:30+0100\n"
+"POT-Creation-Date: 2026-12-23 11:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4183,6 +4183,42 @@ msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Riviera 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Sundae 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Tempo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Orbit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Prism 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pop! 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Kyoto 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
