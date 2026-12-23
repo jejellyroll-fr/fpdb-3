@@ -23,6 +23,9 @@ from typing import Any
 
 from .connection import Pt4Config, connect_pt4
 
+_EXACT_JOIN_EVIDENCE_SEAL = object()
+_NATIVE_PROJECTION_EVIDENCE_SEAL = object()
+
 SCHEMA_VERSION = 1
 SUPPORTED_METRICS = {
     "vpip": ("flg_vpip",),
@@ -99,6 +102,59 @@ class NativePfrCounts:
     pfr_events: int
     pfr_opportunities: int
     events_without_native_opportunity: int
+
+
+@dataclass(frozen=True)
+class ExactCohortJoinEvidence:
+    """One join result bound to the exact selected cohort and transaction."""
+
+    contract_id: str
+    status: str
+    scope: str
+    schema_fingerprint: str
+    definition_fingerprint: str
+    contract_fingerprint: str
+    probe_plan_fingerprint: str
+    cohort_fingerprint: str
+    snapshot_fingerprint: str
+    transaction_read_only: bool
+    default_transaction_read_only: bool
+    same_transaction: bool
+    row_multiplication_count: int
+    unmatched_nonnull_source_rows: int
+    duplicate_destination_key_count: int
+    missing_required_source_identities: int
+    connection_ref: Any = field(repr=False, compare=False)
+    _seal: object | None = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class NativeProjectionEvidence:
+    """Immutable provenance token for one exact-cohort native projection.
+
+    Identity sets and the connection reference remain in memory only. Prefix
+    ``JoinResult`` objects deliberately cannot be converted into this token.
+    A future exact-cohort validator must construct it while the validated
+    read-only transaction is still open.
+    """
+
+    schema_fingerprint: str
+    definition_fingerprint: str
+    contract_fingerprint: str
+    probe_plan_fingerprint: str
+    cohort_fingerprint: str
+    snapshot_fingerprint: str
+    hand_ids_fingerprint: str
+    player_hand_fingerprint: str
+    selected_hand_ids: tuple[int, ...] = field(repr=False)
+    selected_player_hand_ids: tuple[tuple[int, int], ...] = field(repr=False)
+    join_evidence: tuple[ExactCohortJoinEvidence, ...] = field(repr=False)
+    transaction_read_only: bool
+    default_transaction_read_only: bool
+    same_transaction: bool
+    exact_selected_cohort: bool
+    connection_ref: Any = field(repr=False, compare=False)
+    _seal: object | None = field(default=None, repr=False, compare=False)
 
 
 def evaluate_native_component(component: Any, row: dict[str, Any]) -> int:
@@ -276,16 +332,6 @@ def _native_vpip_context(resolved: tuple[Any, ...], plan: NativeProjectionPlan) 
     if not set(plan.physical_inputs).issubset(context.allowed_leaves):
         raise ValueError("native VPIP projection contains a leaf outside the reviewed mapping")
     return context
-
-
-def _native_vpip_join_evidence_ready(join_results: tuple[Any, ...], required: frozenset[str]) -> bool:
-    statuses = {
-        getattr(result, "relation", None): getattr(
-            getattr(result, "status", None), "value", getattr(result, "status", None)
-        )
-        for result in join_results
-    }
-    return all(statuses.get(name) == "VERIFIED_EMPIRICAL" for name in required)
 
 
 def _native_vpip_sql(plan: NativeProjectionPlan, context: NativeVpipProjectionContext) -> str:
@@ -554,35 +600,233 @@ def _native_projection_context(
     kind: str,
     resolved: tuple[Any, ...],
     plan: NativeProjectionPlan,
-    connection: Any | None,
-    join_results: tuple[Any, ...],
 ) -> NativeVpipProjectionContext | NativePfrProjectionContext:
     if kind == "vpip":
-        context = _native_vpip_context(resolved, plan)
-        missing_message = "native PT4 projection unavailable until action and summary join bindings are reviewed"
-    else:
-        context = _native_pfr_context(resolved, plan)
-        missing_message = (
-            "native PT4 PFR projection unavailable until action and limit/blind join bindings are reviewed"
-        )
-    if connection is None:
-        raise RuntimeError(missing_message)
-    if not _native_vpip_join_evidence_ready(join_results, context.required_joins):
-        if kind == "vpip":
-            raise RuntimeError(
-                "native PT4 projection unavailable until action and summary join evidence is empirically verified"
-            )
-        raise RuntimeError(
-            "native PT4 PFR projection unavailable until action and limit/blind join evidence is empirically verified"
-        )
-    return context
+        return _native_vpip_context(resolved, plan)
+    return _native_pfr_context(resolved, plan)
+
+
+def _projection_fingerprint(value: Any) -> str:
+    return hashlib.sha256(_canonical_json(value)).hexdigest()
+
+
+def _hand_ids_fingerprint(hand_ids: tuple[int, ...]) -> str:
+    return _projection_fingerprint(sorted(hand_ids))
+
+
+def _player_hand_fingerprint(player_hand_ids: tuple[tuple[int, int], ...]) -> str:
+    return _projection_fingerprint(sorted(player_hand_ids))
+
+
+def _cohort_fingerprint(hand_ids: tuple[int, ...], player_hand_ids: tuple[tuple[int, int], ...]) -> str:
+    return _projection_fingerprint(
+        {"hand_ids": sorted(hand_ids), "player_hand_ids": sorted(player_hand_ids), "scope": "exact_selected_cohort"}
+    )
+
+
+def _projection_context_fingerprint(context: NativeVpipProjectionContext | NativePfrProjectionContext) -> str:
+    join_sql = context.summary_join if isinstance(context, NativeVpipProjectionContext) else context.limit_join
+    return _projection_fingerprint(
+        {
+            "source_table": context.source_table,
+            "required_joins": sorted(context.required_joins),
+            "allowed_leaves": sorted(context.allowed_leaves),
+            "join_sql": join_sql,
+        }
+    )
+
+
+def _projection_probe_plan_fingerprint(
+    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+    plan: NativeProjectionPlan,
+    hand_ids_fingerprint: str,
+    cohort_fingerprint: str,
+) -> str:
+    return _projection_fingerprint(
+        {
+            "context_fingerprint": _projection_context_fingerprint(context),
+            "hand_ids_fingerprint": hand_ids_fingerprint,
+            "cohort_fingerprint": cohort_fingerprint,
+            "physical_inputs": plan.physical_inputs,
+        }
+    )
+
+
+def _projection_schema_fingerprint(
+    connection: Any, plan: NativeProjectionPlan, context: NativeVpipProjectionContext | NativePfrProjectionContext
+) -> str:
+    relation_aliases = {"lookup_actions_p": "lookup_actions"}
+    tables = {context.source_table}
+    for leaf in plan.physical_inputs:
+        relation = leaf.split(".", maxsplit=1)[0]
+        tables.add(relation_aliases.get(relation, relation))
+    summary_relations = {
+        "cash_stats_to_cash_summary": "cash_hand_summary",
+        "tourney_stats_to_hand_summary": "tourney_hand_summary",
+    }
+    tables.update(summary_relations[name] for name in context.required_joins if name in summary_relations)
+    schema = {table: sorted(_columns(connection, table)) for table in sorted(tables)}
+    return _projection_fingerprint(schema)
+
+
+def _definition_resource_fingerprint() -> str:
+    fingerprint, _ = _installed_pt4_definitions()
+    if not fingerprint:
+        raise RuntimeError("native projection evidence lacks installed PT4 definition provenance")
+    return fingerprint
+
+
+def _snapshot_fingerprint(connection: Any) -> str:
+    with connection.cursor() as cursor:
+        cursor.execute("SHOW transaction_read_only")
+        transaction_read_only = cursor.fetchone()
+        cursor.execute("SHOW default_transaction_read_only")
+        default_transaction_read_only = cursor.fetchone()
+        cursor.execute("SHOW transaction_isolation")
+        isolation = cursor.fetchone()
+        cursor.execute("SELECT pg_backend_pid(), txid_current_snapshot()::text")
+        row = cursor.fetchone()
+    info = getattr(connection, "info", None)
+    transaction_status = getattr(info, "transaction_status", None)
+    try:
+        is_active = int(transaction_status) == 2  # psycopg.pq.TransactionStatus.INTRANS
+    except (TypeError, ValueError):
+        is_active = False
+    if not is_active:
+        raise RuntimeError("native projection evidence requires an active PostgreSQL transaction")
+    if not transaction_read_only or str(transaction_read_only[0]).lower() != "on":
+        raise RuntimeError("native projection evidence requires transaction_read_only=on")
+    if not default_transaction_read_only or str(default_transaction_read_only[0]).lower() != "on":
+        raise RuntimeError("native projection evidence requires default_transaction_read_only=on")
+    if not isolation or str(isolation[0]).lower() != "repeatable read":
+        raise RuntimeError("native projection evidence requires REPEATABLE READ isolation")
+    if not row or len(row) != 2 or row[0] is None or row[1] is None:
+        raise RuntimeError("native projection evidence cannot verify the active PostgreSQL snapshot")
+    return _projection_fingerprint({"backend_pid": int(row[0]), "snapshot": str(row[1])})
+
+
+def _validate_native_projection_evidence(
+    evidence: Any,
+    *,
+    connection: Any,
+    hand_ids: tuple[int, ...],
+    plan: NativeProjectionPlan,
+    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+) -> NativeProjectionEvidence:
+    _validate_projection_evidence_header(evidence, connection)
+    result_by_contract = _validated_exact_join_results(evidence, connection, context.required_joins)
+    selected_ids, selected_pairs = _validated_evidence_cohort(evidence, hand_ids)
+    _validate_projection_evidence_fingerprints(
+        evidence, connection, plan, context, result_by_contract, selected_ids, selected_pairs
+    )
+    return evidence
+
+
+def _validate_projection_evidence_header(evidence: Any, connection: Any) -> None:
+    if not isinstance(evidence, NativeProjectionEvidence):
+        raise RuntimeError("native projection requires typed exact-cohort evidence; prefix JoinResult is rejected")
+    if evidence._seal is not _NATIVE_PROJECTION_EVIDENCE_SEAL:
+        raise RuntimeError("native projection evidence was not issued by the exact-cohort gate")
+    if evidence.connection_ref is not connection or not evidence.same_transaction:
+        raise RuntimeError("native projection evidence does not belong to this active transaction")
+    if not evidence.transaction_read_only or not evidence.default_transaction_read_only:
+        raise RuntimeError("native projection evidence was not collected in a read-only transaction")
+    if not evidence.exact_selected_cohort:
+        raise RuntimeError("native projection evidence is not bound to an exact selected cohort")
+
+
+def _validated_exact_join_results(
+    evidence: NativeProjectionEvidence, connection: Any, required_contracts: frozenset[str]
+) -> dict[str, ExactCohortJoinEvidence]:
+    result_by_contract = {item.contract_id: item for item in evidence.join_evidence}
+    if len(result_by_contract) != len(evidence.join_evidence):
+        raise RuntimeError("native projection evidence contains duplicate join contracts")
+    if not required_contracts.issubset(result_by_contract):
+        raise RuntimeError("native projection evidence lacks a required verified join contract")
+    for contract_id in required_contracts:
+        result = result_by_contract[contract_id]
+        if result._seal is not _EXACT_JOIN_EVIDENCE_SEAL:
+            raise RuntimeError("native projection requires validator-issued exact-cohort join evidence")
+        if result.status != "VERIFIED_EMPIRICAL" or result.scope != "EXACT_SELECTED_COHORT":
+            raise RuntimeError("native projection requires exact-cohort empirical join evidence")
+        if result.connection_ref is not connection or not result.same_transaction:
+            raise RuntimeError("native projection join evidence came from a different transaction")
+        if not result.transaction_read_only or not result.default_transaction_read_only:
+            raise RuntimeError("native projection join evidence was not read-only")
+        if (
+            result.row_multiplication_count
+            or result.unmatched_nonnull_source_rows
+            or result.duplicate_destination_key_count
+            or result.missing_required_source_identities
+        ):
+            raise RuntimeError("native projection evidence contains join cardinality findings")
+    return result_by_contract
+
+
+def _validated_evidence_cohort(
+    evidence: NativeProjectionEvidence, hand_ids: tuple[int, ...]
+) -> tuple[tuple[int, ...], tuple[tuple[int, int], ...]]:
+    selected_ids = tuple(sorted(evidence.selected_hand_ids))
+    selected_pairs = tuple(sorted(evidence.selected_player_hand_ids))
+    if not selected_ids or len(selected_ids) != len(set(selected_ids)) or selected_ids != tuple(sorted(hand_ids)):
+        raise RuntimeError("native projection evidence is bound to a different hand selection")
+    if not selected_pairs or len(selected_pairs) != len(set(selected_pairs)):
+        raise RuntimeError("native projection evidence has an invalid player-hand identity set")
+    if any(hand_id not in set(selected_ids) or player_id <= 0 for hand_id, player_id in selected_pairs):
+        raise RuntimeError("native projection evidence contains an identity outside the selected cohort")
+
+    expected_hand_fp = _hand_ids_fingerprint(selected_ids)
+    expected_player_hand_fp = _player_hand_fingerprint(selected_pairs)
+    expected_cohort_fp = _cohort_fingerprint(selected_ids, selected_pairs)
+    if (
+        evidence.hand_ids_fingerprint != expected_hand_fp
+        or evidence.player_hand_fingerprint != expected_player_hand_fp
+        or evidence.cohort_fingerprint != expected_cohort_fp
+    ):
+        raise RuntimeError("native projection evidence cohort fingerprint is inconsistent")
+    return selected_ids, selected_pairs
+
+
+def _validate_projection_evidence_fingerprints(
+    evidence: NativeProjectionEvidence,
+    connection: Any,
+    plan: NativeProjectionPlan,
+    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+    result_by_contract: dict[str, ExactCohortJoinEvidence],
+    selected_ids: tuple[int, ...],
+    selected_pairs: tuple[tuple[int, int], ...],
+) -> None:
+    expected_hand_fp = _hand_ids_fingerprint(selected_ids)
+    expected_cohort_fp = _cohort_fingerprint(selected_ids, selected_pairs)
+    for contract_id in context.required_joins:
+        result = result_by_contract[contract_id]
+        if (
+            result.schema_fingerprint != evidence.schema_fingerprint
+            or result.definition_fingerprint != evidence.definition_fingerprint
+            or result.contract_fingerprint != evidence.contract_fingerprint
+            or result.probe_plan_fingerprint != evidence.probe_plan_fingerprint
+            or result.cohort_fingerprint != evidence.cohort_fingerprint
+            or result.snapshot_fingerprint != evidence.snapshot_fingerprint
+        ):
+            raise RuntimeError("native projection join evidence provenance does not match the cohort token")
+    if evidence.schema_fingerprint != _projection_schema_fingerprint(connection, plan, context):
+        raise RuntimeError("native projection evidence schema fingerprint does not match the live schema")
+    if evidence.definition_fingerprint != _definition_resource_fingerprint():
+        raise RuntimeError("native projection evidence definition fingerprint does not match installed PT4")
+    if evidence.contract_fingerprint != _projection_context_fingerprint(context):
+        raise RuntimeError("native projection evidence contract fingerprint does not match the reviewed mapping")
+    expected_plan_fp = _projection_probe_plan_fingerprint(context, plan, expected_hand_fp, expected_cohort_fp)
+    if evidence.probe_plan_fingerprint != expected_plan_fp:
+        raise RuntimeError("native projection evidence probe plan fingerprint does not match the request")
+    if evidence.snapshot_fingerprint != _snapshot_fingerprint(connection):
+        raise RuntimeError("native projection evidence snapshot does not match this transaction")
 
 
 def fetch_native_projection_rows(
     resolved: tuple[Any, ...],
     hand_ids: tuple[int, ...],
     connection: Any | None = None,
-    join_results: tuple[Any, ...] = (),
+    evidence: NativeProjectionEvidence | tuple[Any, ...] | None = None,
 ) -> tuple[NativeProjectionPlan, list[NativeProjectionRow]]:
     """Fetch native VPIP or PFR leaves only after read-only and join evidence gates.
 
@@ -594,7 +838,12 @@ def fetch_native_projection_rows(
     _validate_native_projection_selection(hand_ids)
     plan = _native_projection_plan(resolved)
     kind = _native_projection_metric_kind(resolved)
-    context = _native_projection_context(kind, resolved, plan, connection, join_results)
+    context = _native_projection_context(kind, resolved, plan)
+    if connection is None:
+        raise RuntimeError("native projection requires an active evidence-bound connection")
+    validated_evidence = _validate_native_projection_evidence(
+        evidence, connection=connection, hand_ids=hand_ids, plan=plan, context=context
+    )
     transaction_read_only, default_transaction_read_only = _gate(connection)
     if transaction_read_only.lower() != "on" or default_transaction_read_only.lower() != "on":
         raise RuntimeError("native PT4 projection rejected because a read-only gate is disabled")
@@ -603,6 +852,9 @@ def fetch_native_projection_rows(
         cursor.execute(query, (list(hand_ids),))
         projected = cursor.fetchall()
     rows = _native_vpip_rows(projected, plan) if kind == "vpip" else _native_pfr_rows(projected, plan, context)
+    observed_player_hands = tuple(sorted((row.hand_id, row.player_id) for row in rows))
+    if observed_player_hands != tuple(sorted(validated_evidence.selected_player_hand_ids)):
+        raise RuntimeError("native projection rows do not match the evidence-bound player-hand cohort")
     return plan, rows
 
 

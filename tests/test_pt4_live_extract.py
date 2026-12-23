@@ -7,6 +7,7 @@ import json
 import os
 import stat
 from contextlib import nullcontext
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,10 +33,16 @@ class FakeCursor:
 
     def execute(self, query, params=()):
         self.conn.statements.append((query, params))
-        if query.startswith("SHOW transaction_read_only"):
-            self.rows = [(self.conn.tx_gate,)]
-        elif query.startswith("SHOW default_transaction_read_only"):
-            self.rows = [(self.conn.default_gate,)]
+        show_values = {
+            "SHOW transaction_read_only": (self.conn.tx_gate,),
+            "SHOW default_transaction_read_only": (self.conn.default_gate,),
+            "SHOW transaction_isolation": (self.conn.isolation,),
+        }
+        show_prefix = next((prefix for prefix in show_values if query.startswith(prefix)), None)
+        if show_prefix:
+            self.rows = [show_values[show_prefix]]
+        elif query.startswith("SELECT pg_backend_pid(), txid_current_snapshot()"):
+            self.rows = [(self.conn.backend_pid, self.conn.snapshot_token)]
         elif "information_schema.columns" in query:
             table = params[0]
             self.rows = [(name,) for name in sorted(self.conn.columns[table])]
@@ -66,26 +73,63 @@ class FakeConn:  # pylint: disable=too-many-instance-attributes
         duplicate_reference=False,
         selected_ids=(10,),
         projection_rows=(),
+        isolation="repeatable read",
     ):
         self.tx_gate = tx_gate
         self.default_gate = default_gate
+        self.isolation = isolation
+        self.backend_pid = 4242
+        self.snapshot_token = "1:4:"
+        self.info = SimpleNamespace(transaction_status=2)
         self.closed = False
         self.statements = []
         self.selected_ids = list(selected_ids)
         self.known_sites = ("PokerStars",)
         self.columns = {
-            "cash_hand_summary": {"id_hand", "hand_no", "date_played", "id_site"},
+            "cash_hand_summary": {"id_hand", "hand_no", "date_played", "id_site", "cnt_players_f", "id_limit"},
             "cash_hand_histories": {"id_hand", "history"},
             "lookup_sites": {"id_site", "site_name"},
+            "lookup_actions": {"id_action", "action"},
+            "cash_limit": {"id_limit", "amt_bb", "id_gametype"},
+            "tourney_hand_summary": {"id_hand", "id_blinds"},
+            "tourney_blinds": {"id_blinds", "amt_bb", "id_gametype"},
             "player": {"id_player", "player_name"},
             "cash_hand_player_statistics": {
                 "id_hand",
                 "id_player",
+                "id_limit",
+                "id_action_p",
                 "position",
+                "flg_vpip",
                 "cnt_p_raise",
                 "cnt_pfr_opp",
                 "flg_p_3bet",
                 "flg_p_3bet_opp",
+                "amt_ante",
+                "amt_before",
+                "amt_blind",
+                "amt_p_raise_facing",
+                "cnt_p_face_limpers",
+                "flg_p_4bet_opp",
+                "flg_p_open_opp",
+                "id_gametype",
+            },
+            "tourney_hand_player_statistics": {
+                "id_hand",
+                "id_player",
+                "id_blinds",
+                "id_action_p",
+                "flg_vpip",
+                "cnt_p_raise",
+                "amt_ante",
+                "amt_before",
+                "amt_blind",
+                "amt_p_raise_facing",
+                "cnt_p_face_limpers",
+                "flg_p_3bet_opp",
+                "flg_p_4bet_opp",
+                "flg_p_open_opp",
+                "id_gametype",
             },
         }
         self.histories = [(10, "PokerStars", "masked", "PokerStars Hand #synthetic\nSeat 1: sample (100 in chips)")]
@@ -108,6 +152,12 @@ def _request(**kwargs):
     values = {"limit": 1, "sites": ("PokerStars",), "metrics": ("3bet",)}
     values.update(kwargs)
     return live_extract.LiveExtractRequest(**values)
+
+
+@pytest.fixture(autouse=True)
+def _stub_definition_resource_for_projection_unit_tests(request, monkeypatch):
+    if request.node.name.startswith("test_native_"):
+        monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: ("a" * 64, "4.19.1"))
 
 
 def test_request_validation_fails_closed_for_unsupported_or_unbounded_filters() -> None:
@@ -584,7 +634,7 @@ def test_native_evaluators_accept_qualified_resolver_leaf_names() -> None:
 def test_native_projection_fetch_fails_before_sql_without_reviewed_joins() -> None:
     resolved = (_vpip_resolved("Cash Player"),)
 
-    with pytest.raises(RuntimeError, match="action and summary join evidence is empirically verified"):
+    with pytest.raises(RuntimeError, match="typed exact-cohort evidence"):
         live_extract.fetch_native_projection_rows(resolved, (10,), FakeConn())
 
 
@@ -634,13 +684,66 @@ def _vpip_resolved(category: str):
     )
 
 
-def _verified_join_results(category: str):
-    names = (
-        ("cash_stats_to_action_p", "cash_stats_to_cash_summary")
-        if category == "Cash Player"
-        else ("tourney_stats_to_action_p", "tourney_stats_to_hand_summary")
+def _full_context_evidence(
+    resolved, hand_ids: tuple[int, ...], conn: FakeConn, player_hand_ids: tuple[tuple[int, int], ...]
+):
+    plan = live_extract._native_projection_plan(resolved)
+    kind = live_extract._native_projection_metric_kind(resolved)
+    context = live_extract._native_projection_context(kind, resolved, plan)
+    schema_fingerprint = live_extract._projection_schema_fingerprint(conn, plan, context)
+    definition_fingerprint = live_extract._definition_resource_fingerprint()
+    contract_fingerprint = live_extract._projection_context_fingerprint(context)
+    selected_hand_ids = tuple(sorted(hand_ids))
+    selected_player_hand_ids = tuple(sorted(player_hand_ids))
+    hand_ids_fingerprint = live_extract._hand_ids_fingerprint(selected_hand_ids)
+    player_hand_fingerprint = live_extract._player_hand_fingerprint(selected_player_hand_ids)
+    cohort_fingerprint = live_extract._cohort_fingerprint(selected_hand_ids, selected_player_hand_ids)
+    probe_plan_fingerprint = live_extract._projection_probe_plan_fingerprint(
+        context, plan, hand_ids_fingerprint, cohort_fingerprint
     )
-    return tuple(SimpleNamespace(relation=name, status=SimpleNamespace(value="VERIFIED_EMPIRICAL")) for name in names)
+    snapshot_fingerprint = live_extract._snapshot_fingerprint(conn)
+    join_evidence = tuple(
+        live_extract.ExactCohortJoinEvidence(
+            contract_id=contract_id,
+            status="VERIFIED_EMPIRICAL",
+            scope="EXACT_SELECTED_COHORT",
+            schema_fingerprint=schema_fingerprint,
+            definition_fingerprint=definition_fingerprint,
+            contract_fingerprint=contract_fingerprint,
+            probe_plan_fingerprint=probe_plan_fingerprint,
+            cohort_fingerprint=cohort_fingerprint,
+            snapshot_fingerprint=snapshot_fingerprint,
+            transaction_read_only=True,
+            default_transaction_read_only=True,
+            same_transaction=True,
+            row_multiplication_count=0,
+            unmatched_nonnull_source_rows=0,
+            duplicate_destination_key_count=0,
+            missing_required_source_identities=0,
+            connection_ref=conn,
+            _seal=live_extract._EXACT_JOIN_EVIDENCE_SEAL,
+        )
+        for contract_id in sorted(context.required_joins)
+    )
+    return live_extract.NativeProjectionEvidence(
+        schema_fingerprint=schema_fingerprint,
+        definition_fingerprint=definition_fingerprint,
+        contract_fingerprint=contract_fingerprint,
+        probe_plan_fingerprint=probe_plan_fingerprint,
+        cohort_fingerprint=cohort_fingerprint,
+        snapshot_fingerprint=snapshot_fingerprint,
+        hand_ids_fingerprint=hand_ids_fingerprint,
+        player_hand_fingerprint=player_hand_fingerprint,
+        selected_hand_ids=selected_hand_ids,
+        selected_player_hand_ids=selected_player_hand_ids,
+        join_evidence=join_evidence,
+        transaction_read_only=True,
+        default_transaction_read_only=True,
+        same_transaction=True,
+        exact_selected_cohort=True,
+        connection_ref=conn,
+        _seal=live_extract._NATIVE_PROJECTION_EVIDENCE_SEAL,
+    )
 
 
 @pytest.mark.parametrize("players_f,expected_component", [(1, "cnt_walks"), (5, "cnt_p_no_action")])
@@ -660,7 +763,7 @@ def test_native_cash_vpip_projection_requires_verified_joins_and_preserves_exclu
     conn = FakeConn(projection_rows=(projected,))
 
     plan, rows = live_extract.fetch_native_projection_rows(
-        resolved, (101,), conn, _verified_join_results("Cash Player")
+        resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
     )
     components = live_extract.evaluate_native_projection_row(resolved, plan, rows[0])
 
@@ -691,7 +794,7 @@ def test_native_cash_vpip_event_is_projected_independently_of_exclusions() -> No
     projected = (102, 9, 102, False, 4, *(values_by_leaf[name] for name in leaves))
     conn = FakeConn(projection_rows=(projected,))
     plan, rows = live_extract.fetch_native_projection_rows(
-        resolved, (102,), conn, _verified_join_results("Cash Player")
+        resolved, (102,), conn, _full_context_evidence(resolved, (102,), conn, ((102, 9),))
     )
 
     counters = live_extract.aggregate_native_vpip_components(resolved, plan, rows)
@@ -719,7 +822,7 @@ def test_native_tournament_vpip_uses_tournament_walk_definition() -> None:
     conn = FakeConn(projection_rows=(projected,))
 
     plan, rows = live_extract.fetch_native_projection_rows(
-        resolved, (201,), conn, _verified_join_results("Tournament Player")
+        resolved, (201,), conn, _full_context_evidence(resolved, (201,), conn, ((201, 12),))
     )
     components = live_extract.evaluate_native_projection_row(resolved, plan, rows[0])
 
@@ -737,28 +840,109 @@ def test_native_tournament_vpip_uses_tournament_walk_definition() -> None:
 
 def test_native_projection_rejects_join_evidence_with_unverified_status_before_query() -> None:
     resolved = (_vpip_resolved("Cash Player"),)
-    joins = tuple(
-        SimpleNamespace(
-            relation=item.relation, status=SimpleNamespace(value="AMBIGUOUS" if index == 0 else "VERIFIED_EMPIRICAL")
-        )
-        for index, item in enumerate(_verified_join_results("Cash Player"))
-    )
     conn = FakeConn(projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+    evidence = _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+    first = replace(evidence.join_evidence[0], status="AMBIGUOUS")
+    joins = replace(evidence, join_evidence=(first, *evidence.join_evidence[1:]))
 
-    with pytest.raises(RuntimeError, match="empirically verified"):
+    with pytest.raises(RuntimeError, match="exact-cohort empirical"):
         live_extract.fetch_native_projection_rows(resolved, (101,), conn, joins)
-    assert conn.statements == []
+    assert not any("SELECT stats.id_hand" in statement for statement, _ in conn.statements)
 
 
 def test_native_projection_refuses_non_read_only_session_before_projection_query() -> None:
     resolved = (_vpip_resolved("Cash Player"),)
-    conn = FakeConn(tx_gate="off", projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+    conn = FakeConn(projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+    evidence = _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+    conn.tx_gate = "off"
 
-    with pytest.raises(RuntimeError, match="read-only gate failed"):
-        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _verified_join_results("Cash Player"))
-    assert len(conn.statements) == 2
-    assert conn.statements[0][0].startswith("SHOW transaction_read_only")
-    assert conn.statements[1][0].startswith("SHOW default_transaction_read_only")
+    with pytest.raises(RuntimeError, match="transaction_read_only=on"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, evidence)
+    assert not any("SELECT stats.id_hand" in statement for statement, _ in conn.statements)
+
+
+@pytest.mark.parametrize(
+    ("field_name", "replacement", "message"),
+    [
+        ("schema_fingerprint", "b" * 64, "schema fingerprint"),
+        ("definition_fingerprint", "b" * 64, "definition fingerprint"),
+        ("contract_fingerprint", "b" * 64, "contract fingerprint does not match"),
+        ("probe_plan_fingerprint", "b" * 64, "probe plan fingerprint"),
+        ("cohort_fingerprint", "b" * 64, "cohort fingerprint"),
+        ("snapshot_fingerprint", "b" * 64, "snapshot does not match"),
+        ("same_transaction", False, "active transaction"),
+        ("exact_selected_cohort", False, "exact selected cohort"),
+        ("transaction_read_only", False, "read-only transaction"),
+        ("default_transaction_read_only", False, "read-only transaction"),
+    ],
+)
+def test_native_projection_rejects_mismatched_typed_provenance_before_projection_sql(
+    field_name, replacement, message
+) -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    conn = FakeConn(projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+    evidence = _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+    nested_changes = {field_name: replacement} if hasattr(evidence.join_evidence[0], field_name) else {}
+    join_evidence = tuple(replace(item, **nested_changes) for item in evidence.join_evidence)
+    evidence = replace(evidence, **{field_name: replacement}, join_evidence=join_evidence)
+
+    with pytest.raises(RuntimeError, match=message):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, evidence)
+    assert not any("SELECT stats.id_hand" in statement for statement, _ in conn.statements)
+
+
+def test_native_projection_rejects_different_identity_set_and_other_connection() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    conn = FakeConn(projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+    evidence = _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+    wrong_identity_evidence = replace(evidence, selected_player_hand_ids=((101, 10),))
+
+    with pytest.raises(RuntimeError, match="fingerprint is inconsistent"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, wrong_identity_evidence)
+    with pytest.raises(RuntimeError, match="different hand selection"):
+        live_extract.fetch_native_projection_rows(resolved, (102,), conn, evidence)
+    with pytest.raises(RuntimeError, match="does not belong to this active transaction"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), FakeConn(), evidence)
+
+
+def test_native_projection_rejects_projected_identity_set_drift() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    projected = (101, 10, 101, False, 4, True, 101, 5, "r")
+    conn = FakeConn(projection_rows=(projected,))
+    evidence = _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+
+    with pytest.raises(RuntimeError, match="do not match the evidence-bound player-hand cohort"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, evidence)
+
+
+def test_native_projection_rejects_ended_or_non_repeatable_transaction() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    conn = FakeConn(projection_rows=((101, 9, 101, False, 4, True, 101, 5, "r"),))
+    evidence = _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+    conn.info.transaction_status = 0
+
+    with pytest.raises(RuntimeError, match="active PostgreSQL transaction"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, evidence)
+
+    conn.info.transaction_status = 2
+    conn.isolation = "read committed"
+    with pytest.raises(RuntimeError, match="REPEATABLE READ"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, evidence)
+
+
+def test_native_projection_old_prefix_join_results_are_rejected() -> None:
+    resolved = (_vpip_resolved("Cash Player"),)
+    conn = FakeConn()
+    prefix_results = tuple(
+        SimpleNamespace(relation=name, status="VERIFIED_EMPIRICAL")
+        for name in sorted(
+            live_extract._native_vpip_context(resolved, live_extract._native_projection_plan(resolved)).required_joins
+        )
+    )
+
+    with pytest.raises(RuntimeError, match="prefix JoinResult is rejected"):
+        live_extract.fetch_native_projection_rows(resolved, (101,), conn, prefix_results)
+    assert conn.statements == []
 
 
 def test_native_projection_rejects_empty_source_result_instead_of_zero_counts() -> None:
@@ -766,7 +950,9 @@ def test_native_projection_rejects_empty_source_result_instead_of_zero_counts() 
     conn = FakeConn(projection_rows=())
 
     with pytest.raises(RuntimeError, match="returned no source rows"):
-        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _verified_join_results("Cash Player"))
+        live_extract.fetch_native_projection_rows(
+            resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+        )
 
 
 def test_native_vpip_aggregation_rejects_null_event_instead_of_substituting_zero() -> None:
@@ -784,7 +970,7 @@ def test_native_projection_rejects_invalid_or_unbounded_hand_selection(hand_ids)
     resolved = (_vpip_resolved("Cash Player"),)
 
     with pytest.raises(ValueError, match="invalid or exceeds|contains duplicates"):
-        live_extract.fetch_native_projection_rows(resolved, hand_ids, FakeConn(), _verified_join_results("Cash Player"))
+        live_extract.fetch_native_projection_rows(resolved, hand_ids, FakeConn())
 
 
 @pytest.mark.parametrize(
@@ -803,7 +989,9 @@ def test_native_projection_rejects_join_multiplication_or_unmatched_keys(project
     conn = FakeConn(projection_rows=projected)
 
     with pytest.raises(RuntimeError):
-        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _verified_join_results("Cash Player"))
+        live_extract.fetch_native_projection_rows(
+            resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+        )
 
 
 def _pfr_resolved(category: str):
@@ -843,19 +1031,6 @@ def _pfr_resolved(category: str):
     )
 
 
-def _pfr_join_results(category: str):
-    names = (
-        ("cash_stats_to_action_p", "cash_stats_to_cash_limit")
-        if category == "Cash Player"
-        else (
-            "tourney_stats_to_action_p",
-            "tourney_stats_to_hand_summary",
-            "tourney_hand_summary_to_blinds",
-        )
-    )
-    return tuple(SimpleNamespace(relation=name, status="VERIFIED_EMPIRICAL") for name in names)
-
-
 def _pfr_leaves(category: str, *, action: str = "cc", raises: int = 0):
     prefix = "cash_hand_player_statistics" if category == "Cash Player" else "tourney_hand_player_statistics"
     limit = "cash_limit.amt_bb" if category == "Cash Player" else "tourney_blinds.amt_bb"
@@ -881,7 +1056,9 @@ def test_native_cash_pfr_projection_requires_verified_action_and_cash_limit_join
     projected = (101, 9, False, 4, 2, 4, 4, *(values_by_leaf[name] for name in plan_leaves))
     conn = FakeConn(projection_rows=(projected,))
 
-    plan, rows = live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+    plan, rows = live_extract.fetch_native_projection_rows(
+        resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+    )
     counters = live_extract.aggregate_native_pfr_components(resolved, plan, rows)
 
     assert counters == live_extract.NativePfrCounts(1, 1, 1, 0)
@@ -898,7 +1075,7 @@ def test_native_pfr_projection_fails_before_sql_without_all_empirical_joins() ->
     joins = (SimpleNamespace(relation="cash_stats_to_action_p", status="VERIFIED_EMPIRICAL"),)
     conn = FakeConn(projection_rows=())
 
-    with pytest.raises(RuntimeError, match="join evidence is empirically verified"):
+    with pytest.raises(RuntimeError, match="typed exact-cohort evidence"):
         live_extract.fetch_native_projection_rows(resolved, (101,), conn, joins)
     assert conn.statements == []
 
@@ -911,7 +1088,7 @@ def test_native_tournament_pfr_uses_hand_specific_blind_relationship() -> None:
     conn = FakeConn(projection_rows=(projected,))
 
     plan, rows = live_extract.fetch_native_projection_rows(
-        resolved, (201,), conn, _pfr_join_results("Tournament Player")
+        resolved, (201,), conn, _full_context_evidence(resolved, (201,), conn, ((201, 12),))
     )
     counters = live_extract.aggregate_native_pfr_components(resolved, plan, rows)
     query = conn.statements[-1][0]
@@ -936,7 +1113,9 @@ def test_native_tournament_pfr_rejects_inconsistent_hand_blind_context(markers) 
     conn = FakeConn(projection_rows=((201, 12, *markers, *(values_by_leaf[name] for name in sorted(values_by_leaf))),))
 
     with pytest.raises(RuntimeError, match="inconsistent tournament"):
-        live_extract.fetch_native_projection_rows(resolved, (201,), conn, _pfr_join_results("Tournament Player"))
+        live_extract.fetch_native_projection_rows(
+            resolved, (201,), conn, _full_context_evidence(resolved, (201,), conn, ((201, 12),))
+        )
 
 
 def test_native_pfr_projection_keeps_null_action_unavailable_and_not_zero() -> None:
@@ -947,7 +1126,9 @@ def test_native_pfr_projection_keeps_null_action_unavailable_and_not_zero() -> N
     )
 
     with pytest.raises(RuntimeError, match="null or unmatched action key"):
-        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+        live_extract.fetch_native_projection_rows(
+            resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+        )
 
 
 def test_native_pfr_count_is_one_player_hand_event_even_with_multiple_raises() -> None:
@@ -986,7 +1167,9 @@ def test_native_cash_pfr_rejects_unmatched_limit_row() -> None:
     )
 
     with pytest.raises(RuntimeError, match="unmatched required cash limit"):
-        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+        live_extract.fetch_native_projection_rows(
+            resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+        )
 
 
 def test_native_pfr_projection_rejects_multiplication_from_composed_joins() -> None:
@@ -996,7 +1179,9 @@ def test_native_pfr_projection_rejects_multiplication_from_composed_joins() -> N
     conn = FakeConn(projection_rows=(row, row))
 
     with pytest.raises(RuntimeError, match="multiplied a player-hand identity"):
-        live_extract.fetch_native_projection_rows(resolved, (101,), conn, _pfr_join_results("Cash Player"))
+        live_extract.fetch_native_projection_rows(
+            resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
+        )
 
 
 def test_native_pfr_aggregate_keeps_null_numeric_input_unavailable() -> None:
