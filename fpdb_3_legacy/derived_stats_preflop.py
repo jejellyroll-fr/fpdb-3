@@ -333,7 +333,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                         "Preflop 3-bet uses legacy eligibility path: %s",
                         decision_timeline.unsupported_reason,
                     )
-                player_stats["street0_3BChance"] = raise_chance and can_raise
+                # An all-in call is not a new raise opportunity: the actor
+                # cannot raise beyond the call price with no chips left. Keep
+                # any earlier 3-bet opportunity already recorded for this
+                # player; a later call must not erase the earlier decision.
+                if not (act == "calls" and allin):
+                    player_stats["street0_3BChance"] = raise_chance and can_raise
                 log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance)
                 player_stats["street0_SqueezeChance"] = squeeze_chance
                 if pname == first_agressor:

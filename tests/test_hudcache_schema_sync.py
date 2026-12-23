@@ -355,10 +355,13 @@ class TestHudCacheQuerySync:
 
     def test_update_hudcache_set_count_matches_cache_keys(self) -> None:
         query = self.sql.query["update_hudcache"]
-        # Each stat column is updated as "col=col+<placeholder>", or with the
-        # placeholder in a COALESCE when a hand's count can be unknown.
-        n_set = len(re.findall(r"\+(?:COALESCE\()?(?:\?|%s)", query))
-        assert n_set == self.n_keys, f"update_hudcache updates {n_set} columns, expected {self.n_keys}"
+        # Each stat column adds its value to itself; nullable counters wrap either side in COALESCE.
+        updated = re.findall(
+            r"(\w+)\s*=\s*(?:COALESCE\(\1,\s*0\)|\1)\s*\+\s*(?:COALESCE\((?:\?|%s),\s*0\)|\?|%s)", query
+        )
+        expected = [*Database.CACHE_KEYS, *Database.HUDCACHE_EXTRA_KEYS]
+        # Values are bound by position, so the order matters as much as the count.
+        assert [column.lower() for column in updated] == [key.lower() for key in expected]
 
     def test_new_limp_opportunities_can_accumulate_after_unknown_cache_history(self) -> None:
         query = self.sql.query["update_hudcache"]
