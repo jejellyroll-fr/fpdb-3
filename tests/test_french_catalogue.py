@@ -221,7 +221,7 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "Orbit 4C": "Orbit 4C",
     "Prism 4C": "Prism 4C",
     "Pop! 4C": "Pop! 4C",
-# #1194 card packs, likewise.
+    # #1194 card packs, likewise.
     "Kyoto 4C": "Kyoto 4C",
     "Vitrail 4C": "Vitrail 4C",
     "Rodeo 4C": "Rodeo 4C",

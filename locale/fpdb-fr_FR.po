@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 16:40+0100\n"
+"POT-Creation-Date: 2026-12-22 21:16+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -4410,12 +4410,24 @@ msgid "Bordered"
 msgstr "Bordé"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr "Carbon 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Card back"
 msgstr "Dos de carte"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr "Circuit 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Colour"
 msgstr "Couleur"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr "Eclipse 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
@@ -4426,54 +4438,12 @@ msgid "Goodall"
 msgstr "Goodall"
 
 #: fpdb_3_legacy/deck_picker.py
-msgid "Pop! 4C"
-msgstr "Pop! 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Prism 4C"
-msgstr "Prism 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Orbit 4C"
-msgstr "Orbit 4C"
-msgid "Rodeo 4C"
-msgstr "Rodeo 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Vitrail 4C"
-msgstr "Vitrail 4C"
+msgid "Jumbo 4C"
+msgstr "Jumbo 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Kyoto 4C"
 msgstr "Kyoto 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Tempo 4C"
-msgstr "Tempo 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Sundae 4C"
-msgstr "Sundae 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Riviera 4C"
-msgstr "Riviera 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Carbon 4C"
-msgstr "Carbon 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Circuit 4C"
-msgstr "Circuit 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Eclipse 4C"
-msgstr "Eclipse 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Jumbo 4C"
-msgstr "Jumbo 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid ""
@@ -4497,6 +4467,14 @@ msgid "OK"
 msgstr "OK"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Orbit 4C"
+msgstr "Orbit 4C"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pop! 4C"
+msgstr "Pop! 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid ""
 "Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
 "back, and an overlapping six-card hand."
@@ -4505,12 +4483,24 @@ msgstr ""
 "carte, et une main de six cartes superposées."
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Prism 4C"
+msgstr "Prism 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Pro 4C"
 msgstr "Pro 4C"
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 msgid "Reset"
 msgstr "Réinitialiser"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Riviera 4C"
+msgstr "Riviera 4C"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
+msgstr "Rodeo 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Simple"
@@ -4529,8 +4519,20 @@ msgid "Solid 4C"
 msgstr "Solid 4C"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Sundae 4C"
+msgstr "Sundae 4C"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Tempo 4C"
+msgstr "Tempo 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Unknown (placeholder)"
 msgstr "Inconnu (secours)"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr "Vitrail 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "White"

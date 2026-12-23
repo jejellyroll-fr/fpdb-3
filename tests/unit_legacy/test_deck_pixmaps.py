@@ -228,7 +228,7 @@ class TestRealArtworkAtEveryTarget:
             "orbit_4c",
             "prism_4c",
             "pop_4c",
-"kyoto_4c",
+            "kyoto_4c",
             "vitrail_4c",
             "rodeo_4c",
         ],

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 16:40+0100\n"
+"POT-Creation-Date: 2026-12-22 21:16+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -4895,14 +4895,26 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "Kortų kaladė"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Colour"
 msgstr "Spalvinti pagal:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
@@ -4913,52 +4925,11 @@ msgid "Goodall"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid "Pop! 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Prism 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Orbit 4C"
-msgid "Rodeo 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Vitrail 4C"
+msgid "Jumbo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Kyoto 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Tempo 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Sundae 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Riviera 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Carbon 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Circuit 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Eclipse 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Jumbo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -4980,9 +4951,21 @@ msgid "OK"
 msgstr "Gerai"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Orbit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pop! 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid ""
 "Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
 "back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Prism 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -4993,6 +4976,14 @@ msgstr ""
 #, fuzzy
 msgid "Reset"
 msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Riviera 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -5013,9 +5004,21 @@ msgid "Solid 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Sundae 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Tempo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Unknown (placeholder)"
 msgstr "Nežinoma svetainė"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "White"

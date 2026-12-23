@@ -609,6 +609,7 @@ def _keyline(path: str, colour: str, transform: str, scale: float) -> str:
         f' stroke-linejoin="round" transform="{transform}"/>'
     )
 
+
 def _scene(source: dict[str, Any], suit: str) -> str:
     """The suit's illustration, flat: the removable group must not hold another one."""
     palette = source["palette"]
@@ -651,6 +652,7 @@ def _rodeo_art(source: dict[str, Any], suit: str, token: str) -> tuple[str, str,
         + _path(_suit_path(source, suit), ink, "translate(20 76) scale(.36 .36)")
         + _path(_suit_path(source, suit), ink, "translate(83 17) scale(.40 .40)"),
     )
+
 
 #: What each decorated layout from #1192 through #1195 paints: structure on the stock, removable decoration, then the marks.
 DECORATED_ART = {
