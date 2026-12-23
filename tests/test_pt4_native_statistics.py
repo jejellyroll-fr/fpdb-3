@@ -1,0 +1,206 @@
+"""Versioned PT4 statistical component resolution contracts."""
+
+from pathlib import Path
+
+from fpdb_3_legacy.pt4_adapter.native_statistics import (
+    PT4_4191_DEFINITION_SHA256,
+    ResolutionStatus,
+    resolve_native_metric,
+)
+from fpdb_3_legacy.pt4_import import DecodedStat
+
+
+def _cash_definitions() -> list[DecodedStat]:
+    return [
+        DecodedStat(
+            path=Path("StatDefinitions.pt4"),
+            category="Cash Player",
+            label="PFR",
+            value_expr="(cnt_pfr / cnt_pfr_opp) * 100",
+            columns={
+                "cnt_pfr": "sum(if[cash_hand_player_statistics.cnt_p_raise > 0, 1, 0])",
+                "cnt_pfr_opp": (
+                    "sum(if[ lookup_actions_p.action LIKE '__%' OR (lookup_actions_p.action LIKE '_' AND "
+                    "(cash_hand_player_statistics.amt_before > (cash_limit.amt_bb + "
+                    "cash_hand_player_statistics.amt_ante)) AND "
+                    "(cash_hand_player_statistics.amt_p_raise_facing < "
+                    "(cash_hand_player_statistics.amt_before - (cash_hand_player_statistics.amt_blind + "
+                    "cash_hand_player_statistics.amt_ante))) AND "
+                    "(cash_hand_player_statistics.flg_p_open_opp OR "
+                    "cash_hand_player_statistics.cnt_p_face_limpers > 0 OR "
+                    "cash_hand_player_statistics.flg_p_3bet_opp OR "
+                    "cash_hand_player_statistics.flg_p_4bet_opp) ), 1, 0])"
+                ),
+            },
+        ),
+        DecodedStat(
+            path=Path("StatDefinitions.pt4"),
+            category="Cash Player",
+            label="VPIP",
+            value_expr="(cnt_vpip / (cnt_hands - cnt_walks - cnt_p_no_action)) * 100",
+            columns={
+                "cnt_vpip": "sum(if[cash_hand_player_statistics.flg_vpip, 1, 0])",
+                "cnt_hands": "sum(if[cash_hand_player_statistics.id_hand > 0, 1, 0])",
+                "cnt_walks": ("sum(if[lookup_actions_p.action = '' AND cash_hand_summary.cnt_players_f < 2, 1, 0])"),
+                "cnt_p_no_action": (
+                    "sum(if[lookup_actions_p.action = '' AND cash_hand_summary.cnt_players_f >= 2, 1, 0])"
+                ),
+            },
+        ),
+    ]
+
+
+def test_resolver_returns_derived_components_and_reviewed_leaf_columns() -> None:
+    result = resolve_native_metric(
+        "pfr",
+        definitions=_cash_definitions(),
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.SUPPORTED
+    assert result.metric is not None
+    assert result.metric.formula == "(cnt_pfr / cnt_pfr_opp) * 100"
+    assert result.metric.component_names == ("cnt_pfr", "cnt_pfr_opp")
+    assert result.physical_inputs == (
+        "cash_hand_player_statistics.amt_ante",
+        "cash_hand_player_statistics.amt_before",
+        "cash_hand_player_statistics.amt_blind",
+        "cash_hand_player_statistics.amt_p_raise_facing",
+        "cash_hand_player_statistics.cnt_p_face_limpers",
+        "cash_hand_player_statistics.cnt_p_raise",
+        "cash_hand_player_statistics.flg_p_3bet_opp",
+        "cash_hand_player_statistics.flg_p_4bet_opp",
+        "cash_hand_player_statistics.flg_p_open_opp",
+        "cash_limit.amt_bb",
+        "lookup_actions_p.action",
+    )
+    opportunity = next(component for component in result.components if component.name == "cnt_pfr_opp")
+    assert opportunity.source_kind == "derived"
+    assert opportunity.evaluator_key == "pfr_opportunity"
+
+
+def test_resolver_exposes_vpip_walk_exclusion_dependencies() -> None:
+    result = resolve_native_metric(
+        "vpip",
+        definitions=_cash_definitions(),
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.SUPPORTED
+    assert result.metric is not None
+    assert result.metric.component_names == ("cnt_vpip", "cnt_hands", "cnt_walks", "cnt_p_no_action")
+    assert result.physical_inputs == (
+        "cash_hand_player_statistics.flg_vpip",
+        "cash_hand_player_statistics.id_hand",
+        "cash_hand_summary.cnt_players_f",
+        "lookup_actions_p.action",
+    )
+
+
+def test_resolver_fails_closed_for_an_unregistered_definition_hash() -> None:
+    result = resolve_native_metric(
+        "pfr",
+        definitions=_cash_definitions(),
+        pt4_version="4.19.1",
+        definition_sha256="0" * 64,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_DEFINITION_RESOURCE
+    assert result.metric is None
+
+
+def test_resolver_fails_closed_for_an_unregistered_pt4_version() -> None:
+    result = resolve_native_metric(
+        "pfr",
+        definitions=_cash_definitions(),
+        pt4_version="4.20.0",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_DEFINITION_RESOURCE
+
+
+def test_resolver_rejects_metric_formula_or_component_drift() -> None:
+    definitions = _cash_definitions()
+    definitions[0].columns["cnt_pfr_opp"] = "sum(if[attacker_supplied_sql,1,0])"
+
+    result = resolve_native_metric(
+        "pfr",
+        definitions=definitions,
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION
+    assert result.metric is None
+
+
+def test_signature_matching_ignores_only_case_and_whitespace() -> None:
+    definitions = _cash_definitions()
+    definitions[0].value_expr = "( CNT_PFR / CNT_PFR_OPP ) * 100"
+    definitions[0].columns["cnt_pfr"] = "SUM( IF[ cash_hand_player_statistics.cnt_p_raise > 0, 1, 0 ] )"
+
+    result = resolve_native_metric(
+        "pfr",
+        definitions=definitions,
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.SUPPORTED
+    assert "cash_hand_player_statistics.cnt_p_raise" in result.physical_inputs
+
+
+def test_signature_matching_preserves_whitespace_inside_quoted_literals() -> None:
+    definitions = _cash_definitions()
+    definitions[1].columns["cnt_walks"] = (
+        "sum(if[lookup_actions_p.action = ' ' AND cash_hand_summary.cnt_players_f < 2, 1, 0])"
+    )
+
+    result = resolve_native_metric(
+        "vpip",
+        definitions=definitions,
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION
+    assert result.metric is None
+
+
+def test_resolver_distinguishes_missing_components_from_physical_schema() -> None:
+    definitions = _cash_definitions()
+    definitions[0].columns.pop("cnt_pfr_opp")
+
+    result = resolve_native_metric(
+        "pfr",
+        definitions=definitions,
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.MISSING_DEFINITION_COMPONENT
+    assert result.metric is None
+
+
+def test_resolver_rejects_unsupported_metric_without_executing_expression() -> None:
+    result = resolve_native_metric(
+        "attacker_supplied_sql",
+        definitions=_cash_definitions(),
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_METRIC
+    assert result.metric is None

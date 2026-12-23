@@ -6,11 +6,14 @@ import csv
 import json
 import stat
 from contextlib import nullcontext
+from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from fpdb_3_legacy.pt4_adapter import Pt4Config, live_extract
+from tools import pt4_fresh_export, pt4_live_pipeline
 from tools.pt4_live_pipeline import PipelineExitError, run_live
 
 
@@ -125,6 +128,50 @@ def test_invalid_live_options_fail_before_terminal_or_output_setup(tmp_path) -> 
     assert not output_dir.exists()
 
 
+def test_live_cli_prompts_interactively_and_does_not_persist_password(tmp_path, monkeypatch, capsys) -> None:
+    password = "synthetic-only-password"
+    prompts = []
+    received = []
+
+    class InteractiveInput:
+        @staticmethod
+        def isatty():
+            return True
+
+    class StopBeforeDatabase(Exception):
+        pass
+
+    def fake_extract(config, _request, _output):
+        received.append(config.password)
+        raise StopBeforeDatabase
+
+    monkeypatch.setattr(pt4_live_pipeline.sys, "stdin", InteractiveInput())
+    monkeypatch.setattr(pt4_live_pipeline, "getpass", lambda prompt: prompts.append(prompt) or password)
+    monkeypatch.setattr(live_extract, "extract_live_bundle", fake_extract)
+    monkeypatch.setattr(pt4_fresh_export, "_ensure_private_dir", lambda *_args: None)
+
+    with pytest.raises(StopBeforeDatabase):
+        run_live(
+            tmp_path / "private-run",
+            limit=1,
+            sites=("PokerStars",),
+            variant=None,
+            stakes=None,
+            date_from=None,
+            date_to=None,
+            seed=0,
+            metrics=("3bet",),
+        )
+
+    assert prompts == ["PokerTracker 4 PostgreSQL password: "]
+    assert received == [password]
+    captured = capsys.readouterr()
+    assert password not in captured.out + captured.err
+    assert all(
+        password.encode() not in path.read_bytes() for path in (tmp_path / "private-run").rglob("*") if path.is_file()
+    )
+
+
 @pytest.mark.parametrize(("tx_gate", "default_gate"), [("off", "on"), ("on", "off")])
 def test_live_extraction_refuses_either_non_read_only_gate(tmp_path, monkeypatch, tx_gate, default_gate) -> None:
     conn = FakeConn(tx_gate=tx_gate, default_gate=default_gate)
@@ -231,7 +278,7 @@ def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_p
     assert manifest["unsupported_rooms"] == ["Unknown Room"]
 
 
-def test_missing_aggregate_pfr_opportunity_marks_pfr_unsupported(tmp_path, monkeypatch) -> None:
+def test_pfr_does_not_require_derived_counter_as_physical_column(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
     conn.columns["cash_hand_player_statistics"].remove("cnt_pfr_opp")
     conn.reference_rows = [(10, 4, "BTN", "Player1", True, False)]
@@ -244,7 +291,21 @@ def test_missing_aggregate_pfr_opportunity_marks_pfr_unsupported(tmp_path, monke
     assert not result.missing_fields
     assert result.unsupported_metrics == ("pfr",)
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
-    assert manifest["optional_missing_fields"] == ["cnt_pfr_opp"]
+    assert manifest["optional_missing_fields"] == []
+    assert manifest["native_metric_status"] == {"pfr": "unavailable_unverified_action_and_limit_joins"}
+    assert "cnt_pfr_opp" not in manifest["optional_missing_fields"]
+    assert not any("cnt_pfr_opp" in query for query, _params in conn.statements)
+
+
+def test_pfr_remains_unsupported_even_if_derived_name_appears_in_schema() -> None:
+    projection, unsupported, optional_missing, native_status = live_extract._metric_projection(
+        ("pfr",), {"cnt_p_raise", "cnt_pfr_opp"}
+    )
+
+    assert not projection
+    assert unsupported == ["pfr"]
+    assert not optional_missing
+    assert native_status["pfr"] == "unavailable_unverified_action_and_limit_joins"
 
 
 def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatch) -> None:
@@ -260,3 +321,193 @@ def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatc
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["unsupported_metrics"] == ["3bet"]
     assert manifest["optional_missing_fields"] == ["flg_p_3bet_opp"]
+
+
+def _native_plan_fixture():
+    # Test-only mock of Agent2's supported resolver result.
+    vpip = SimpleNamespace(
+        status=SimpleNamespace(value="supported"),
+        physical_inputs=(
+            "cash_hand_player_statistics.flg_vpip",
+            "cash_hand_summary.cnt_players_f",
+            "id_hand",
+            "lookup_actions_p.action",
+        ),
+    )
+    pfr = SimpleNamespace(
+        status=SimpleNamespace(value="supported"),
+        physical_inputs=(
+            "action",
+            "amt_ante",
+            "amt_before",
+            "amt_blind",
+            "amt_p_raise_facing",
+            "cash_limit.amt_bb",
+            "cnt_p_face_limpers",
+            "cnt_p_raise",
+            "flg_p_3bet_opp",
+            "flg_p_4bet_opp",
+            "flg_p_open_opp",
+        ),
+    )
+    return (vpip, pfr)
+
+
+def test_native_projection_plans_only_resolver_leaves_at_player_hand_grain() -> None:
+    plan = live_extract._native_projection_plan(_native_plan_fixture())
+
+    assert "cnt_pfr_opp" not in plan.physical_inputs
+    assert "cash_limit.amt_bb" in plan.physical_inputs
+    assert "lookup_actions_p.action" in plan.physical_inputs
+
+
+def test_native_pfr_opportunity_uses_only_whitelisted_python_predicate() -> None:
+    component = SimpleNamespace(
+        evaluator_key="pfr_opportunity",
+        physical_inputs=(
+            "cash_hand_player_statistics.amt_ante",
+            "cash_hand_player_statistics.amt_before",
+            "cash_hand_player_statistics.amt_blind",
+            "cash_hand_player_statistics.amt_p_raise_facing",
+            "cash_limit.amt_bb",
+            "cash_hand_player_statistics.cnt_p_face_limpers",
+            "cash_hand_player_statistics.flg_p_3bet_opp",
+            "cash_hand_player_statistics.flg_p_4bet_opp",
+            "cash_hand_player_statistics.flg_p_open_opp",
+            "lookup_actions_p.action",
+        ),
+    )
+    leaves = {
+        "lookup_actions_p.action": "r",
+        "cash_hand_player_statistics.amt_ante": 1,
+        "cash_hand_player_statistics.amt_before": 12,
+        "cash_hand_player_statistics.amt_blind": 1,
+        "cash_hand_player_statistics.amt_p_raise_facing": 0,
+        "cash_limit.amt_bb": 2,
+        "cash_hand_player_statistics.cnt_p_face_limpers": 0,
+        "cash_hand_player_statistics.flg_p_open_opp": True,
+        "cash_hand_player_statistics.flg_p_3bet_opp": False,
+        "cash_hand_player_statistics.flg_p_4bet_opp": False,
+    }
+
+    assert live_extract.evaluate_native_component(component, leaves) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "lookup_actions_p.action": "c"}) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "lookup_actions_p.action": "cc"}) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "lookup_actions_p.action": ""}) == 0
+    assert (
+        live_extract.evaluate_native_component(
+            component, {**leaves, "lookup_actions_p.action": "c", "cash_hand_player_statistics.flg_p_open_opp": False}
+        )
+        == 0
+    )
+
+
+def test_native_leaf_lookup_distinguishes_missing_from_sql_null() -> None:
+    with pytest.raises(KeyError, match="missing native leaf"):
+        live_extract._native_leaf_value({}, "lookup_actions_p.action")
+
+    assert live_extract._native_leaf_value({"lookup_actions_p.action": None}, "lookup_actions_p.action") is None
+
+
+def test_native_leaf_lookup_never_substitutes_another_qualified_table() -> None:
+    row = {"tourney_blinds.amt_bb": 2}
+
+    with pytest.raises(KeyError, match="cash_limit.amt_bb"):
+        live_extract._native_leaf_value(row, "cash_limit.amt_bb")
+
+
+def test_native_pfr_action_null_is_unavailable_not_empty_action() -> None:
+    component = SimpleNamespace(
+        evaluator_key="pfr_opportunity",
+        physical_inputs=("cash_limit.amt_bb",),
+    )
+
+    with pytest.raises(ValueError, match="action is SQL NULL"):
+        live_extract.evaluate_native_component(component, {"lookup_actions_p.action": None})
+
+
+@pytest.mark.parametrize("value", ["0", "1", "false", "true", None, 2, -1, 0.5])
+def test_native_boolean_sum_rejects_unreviewed_values(value) -> None:
+    component = SimpleNamespace(
+        evaluator_key="boolean_sum",
+        physical_inputs=("cash_hand_player_statistics.flg_vpip",),
+    )
+
+    with pytest.raises((TypeError, ValueError)):
+        live_extract.evaluate_native_component(component, {"cash_hand_player_statistics.flg_vpip": value})
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [(False, 0), (True, 1), (0, 0), (1, 1), (Decimal("0"), 0), (Decimal("1"), 1)]
+)
+def test_native_boolean_sum_accepts_only_reviewed_boolean_or_zero_one(value, expected) -> None:
+    component = SimpleNamespace(
+        evaluator_key="boolean_sum",
+        physical_inputs=("cash_hand_player_statistics.flg_vpip",),
+    )
+
+    assert (
+        live_extract.evaluate_native_component(component, {"cash_hand_player_statistics.flg_vpip": value}) == expected
+    )
+
+
+def test_native_numeric_components_reject_strings_and_null() -> None:
+    component = SimpleNamespace(
+        evaluator_key="positive_raise_count",
+        physical_inputs=("cash_hand_player_statistics.cnt_p_raise",),
+    )
+
+    for value, error in (("3", TypeError), (None, ValueError)):
+        with pytest.raises(error):
+            live_extract.evaluate_native_component(component, {"cash_hand_player_statistics.cnt_p_raise": value})
+
+
+def test_native_evaluators_accept_qualified_resolver_leaf_names() -> None:
+    hand_count = SimpleNamespace(
+        evaluator_key="positive_hand_id_count",
+        physical_inputs=("cash_hand_player_statistics.id_hand",),
+    )
+    walk_count = SimpleNamespace(
+        evaluator_key="cash_walk_count",
+        physical_inputs=("cash_hand_summary.cnt_players_f", "lookup_actions_p.action"),
+    )
+    pfr_opp = SimpleNamespace(
+        evaluator_key="pfr_opportunity",
+        physical_inputs=(
+            "cash_hand_player_statistics.amt_ante",
+            "cash_hand_player_statistics.amt_before",
+            "cash_hand_player_statistics.amt_blind",
+            "cash_hand_player_statistics.amt_p_raise_facing",
+            "cash_limit.amt_bb",
+            "cash_hand_player_statistics.cnt_p_face_limpers",
+            "cash_hand_player_statistics.flg_p_3bet_opp",
+            "cash_hand_player_statistics.flg_p_4bet_opp",
+            "cash_hand_player_statistics.flg_p_open_opp",
+            "lookup_actions_p.action",
+        ),
+    )
+    qualified = {
+        "cash_hand_player_statistics.id_hand": 7,
+        "cash_hand_summary.cnt_players_f": 5,
+        "lookup_actions_p.action": "",
+        "cash_hand_player_statistics.amt_ante": 1,
+        "cash_hand_player_statistics.amt_before": 12,
+        "cash_hand_player_statistics.amt_blind": 1,
+        "cash_hand_player_statistics.amt_p_raise_facing": 0,
+        "cash_limit.amt_bb": 2,
+        "cash_hand_player_statistics.cnt_p_face_limpers": 0,
+        "cash_hand_player_statistics.flg_p_3bet_opp": False,
+        "cash_hand_player_statistics.flg_p_4bet_opp": False,
+        "cash_hand_player_statistics.flg_p_open_opp": True,
+    }
+
+    assert live_extract.evaluate_native_component(hand_count, qualified) == 1
+    assert live_extract.evaluate_native_component(walk_count, qualified) == 0
+    assert live_extract.evaluate_native_component(pfr_opp, {**qualified, "lookup_actions_p.action": "r"}) == 1
+
+
+def test_native_projection_fetch_fails_before_sql_without_reviewed_joins() -> None:
+    resolved = _native_plan_fixture()
+
+    with pytest.raises(RuntimeError, match="action and limit join bindings are reviewed"):
+        live_extract.fetch_native_projection_rows(resolved, (10,))
