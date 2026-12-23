@@ -67,7 +67,11 @@ def _add_session_row(stat_dict: dict, playerid: Any, colnames: list[str], row: A
             "screen_name",
             "seats",
         ):
-            stat_dict[playerid][name.lower()] += val
+            # A counter whose eligibility is unknown is NULL: skip it as SQL's
+            # SUM does in the aggregate, staying None if never known.
+            if val is not None:
+                total = stat_dict[playerid][name.lower()]
+                stat_dict[playerid][name.lower()] = val if total is None else total + val
 
 
 class DatabaseHudStatsMixin:
