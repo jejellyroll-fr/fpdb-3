@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:25+0100\n"
+"POT-Creation-Date: 2026-12-23 22:18+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -1064,7 +1064,7 @@ msgstr "ノートを読み込む"
 msgid "Notes: 0"
 msgstr "ノート: 0"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
@@ -2123,8 +2123,8 @@ msgstr ""
 msgid "Players in hand"
 msgstr "ハンド参加人数"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
 msgid "Position"
 msgstr "ポジション"
 
@@ -2865,6 +2865,11 @@ msgstr ""
 msgid "A gap is only as good as the smaller of the two samples beside it."
 msgstr "差の信頼性は、両側の 2 つのサンプルのうち小さい方で決まります。"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Action"
+msgstr "アクション"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Add or remove one of the known values."
@@ -2916,6 +2921,10 @@ msgid "Ask your own question"
 msgstr "質問をする"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Bet / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Break down by"
 msgstr "分割"
@@ -2949,6 +2958,16 @@ msgstr "フィールドと比較"
 msgid "Count"
 msgstr "件数"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Decision ID"
+msgstr "判断"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Decision summary"
+msgstr "判断"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Decisions"
@@ -2958,6 +2977,13 @@ msgstr "判断"
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "セルをダブルクリックすると、その元になったハンドを読み込みます。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a rate for its decision ledger. Rates require proven legal "
+"opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not "
+"0%."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -2975,6 +3001,12 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Double-click a row to open its source hand in the replayer."
+msgstr ""
+"行をダブルクリックすると、あなたとフィールドのハンドを並べて表示します。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Double-click a row to see your hands and the field's, side by side."
 msgstr ""
 "行をダブルクリックすると、あなたとフィールドのハンドを並べて表示します。"
@@ -2983,6 +3015,22 @@ msgstr ""
 #, fuzzy
 msgid "Double-click the row to load its hands."
 msgstr "行をダブルクリックすると、そのハンドを読み込みます。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage (rule coverage)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage decision detail"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage does not support population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage uses per-variant rows; clear group-by."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3024,6 +3072,15 @@ msgid "Gap"
 msgstr "差"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Hand ID"
+msgstr "ハンドID"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Hero drew"
+msgstr "ヒーロープロフィール"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "How many of those decisions the metric counted."
 msgstr "それらの判断のうち、指標がカウントした数。"
@@ -3034,9 +3091,18 @@ msgid "Matching hands"
 msgstr "一致するハンド"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Measure"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Metric"
 msgstr "指標"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Multiway outcomes"
+msgstr "マルチウェイ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -3045,8 +3111,22 @@ msgstr "いいえ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "No matching Triple Draw hands were found."
+msgstr "どちらの母集団にも一致するハンドが見つかりませんでした。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"No matching Triple Draw hands. Adjust the player, game, or date filters."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "どちらの母集団にも一致するハンドが見つかりませんでした。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Numerator"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
@@ -3064,8 +3144,46 @@ msgstr "リサーチブラウザーのクイックスタートを開く"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Opponent"
+msgstr "対戦相手レポート"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Opponent ID"
+msgstr "対戦相手レポート"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Opponent drew"
+msgstr "対戦相手レポート"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Pair outcome"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Pairwise cells"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Pairwise rows retain one cell per opponent. Multiway totals count one result "
+"per player decision; double-click a row to open its hand in the replayer."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "このツールが表示できる回答のいずれかを選択します。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Player ID"
+msgstr "プレイヤー"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Player × opponent matrix"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3087,6 +3205,18 @@ msgid "Query cancelled."
 msgstr "クエリをキャンセルしました。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Rate"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Reason"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Remove this breakdown"
 msgstr "この分割を削除"
@@ -3104,6 +3234,15 @@ msgstr "リサーチブラウザー"
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
 msgid "Results"
 msgstr "結果"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Round"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Rule version"
+msgstr "FPDB バージョン"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3146,6 +3285,17 @@ msgstr "エンジン独自のフィルター名と自由入力の値を表示し
 #, fuzzy
 msgid "Size faced"
 msgstr "直面したベットサイズ"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Stat"
+msgid "State"
+msgstr "統計"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Street"
+msgstr "ストリート"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3207,9 +3357,23 @@ msgid "Try one of these:"
 msgstr "次のいずれかを試してください:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown"
+msgstr "不明なポーカーサイト"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "不明なグループ化ディメンション: {names}。既知のもの: {known}。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unsupported"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Variant"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -3247,9 +3411,25 @@ msgid "e.g. {example}"
 msgstr "例: {example}"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "equal"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "fewer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "from"
 msgstr "から"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "mixed"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "more"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3258,13 +3438,37 @@ msgstr "判断"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no opponents"
+msgstr "上位 N 人の対戦相手:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "または値を入力"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "tie + fewer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "tie + more"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
 msgid "to"
 msgstr "まで"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "unknown"
+msgstr "不明なポーカーサイト"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
@@ -3280,6 +3484,16 @@ msgstr "あなたの判断 {hero} 件、フィールドの判断 {field} 件"
 #, fuzzy, python-brace-format
 msgid "{question} — {how}"
 msgstr "{question} — {how}"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "{variant} · rules {rule} · round {round} · {metric}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "{variant} · {rule} · round {round} · {metric}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -9594,10 +9808,6 @@ msgid "Read by the {converter} converter as {site}."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Reason"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Recognised"
 msgstr "レイズ"
@@ -10818,11 +11028,6 @@ msgstr "判断が反映される従来の PT4 統計列。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Action"
-msgstr "アクション"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Action faced"
 msgstr "直面したアクション"
 
@@ -11558,11 +11763,6 @@ msgstr "ステーク (ビッグブラインド)"
 #, fuzzy
 msgid "Starting hand"
 msgstr "スターティングハンド"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Street"
-msgstr "ストリート"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13268,12 +13468,6 @@ msgstr "インポートしたファイルの移動先:"
 msgid "preset: %s"
 msgstr ""
 
-#: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-#| msgid "Unknown Site"
-msgid "unknown"
-msgstr "不明なポーカーサイト"
-
 #: fpdb_3_legacy/tracker_migration.py
 msgid ""
 "Choose that folder below: fpdb reads those files as they are, room by room."
@@ -14272,9 +14466,6 @@ msgstr ""
 
 #~ msgid "HUD_main.exe Log"
 #~ msgstr "HUD_main.exeログ"
-
-#~ msgid "Hand ID"
-#~ msgstr "ハンドID"
 
 #~ msgid "Hand processing starting."
 #~ msgstr "ハンド処理を開始。"
