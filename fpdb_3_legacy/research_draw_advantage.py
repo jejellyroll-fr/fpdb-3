@@ -1,9 +1,10 @@
 """Safe partial Research API for draw decisions backed by imported action rows.
 
-The query engine selects the same hand population as the Research browser.
-Each selected hand is reconstructed through the existing hand factory, then
-the canonical Fixed Limit timeline, DecisionContext and Draw Advantage
-classifier are run in Python. This keeps legal-action rules out of SQL.
+The query engine selects the exact Research action decisions. Each selected hand
+is reconstructed through the existing hand factory with its full action history,
+then the canonical Fixed Limit timeline, DecisionContext and Draw Advantage
+classifier are run in Python only for selected decisions. This keeps context
+available without expanding the selected denominator to every player in a hand.
 
 The Research Browser worker calls :func:`run_draw_advantage_research` with the
 same filter mapping accepted by ``analytics_query`` and renders the typed
@@ -25,7 +26,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any, Final
 
-from .analytics_query import Query, run_hand_ids
+from .analytics_query import Query, run_decision_ids
 from .draw_advantage import (
     DrawRateEstimate,
     _opening_evidence_unknown,
@@ -457,6 +458,7 @@ def _decision_ledger_rows(
 def _collect_draw_decisions(
     hands: Mapping[int, Any],
     rule_profile_for_hand: Callable[[Any], Any | None] | None,
+    selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
 ) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, Any]]:
     decisions: list[tuple[Any, str]] = []
     excluded: Counter[str] = Counter()
@@ -464,7 +466,7 @@ def _collect_draw_decisions(
     coverage: Counter[str] = Counter()
     rule_versions: set[str] = set()
 
-    for hand in hands.values():
+    for hand_id, hand in hands.items():
         if hand is None:
             excluded["hand_unavailable"] += 1
             continue
@@ -488,6 +490,13 @@ def _collect_draw_decisions(
         if not had_rows:
             excluded["no_action_context"] += 1
             continue
+        if selected_decisions is not None:
+            allowed = selected_decisions.get(hand_id, set())
+            hand_decisions = [
+                (context, action_type)
+                for context, action_type in hand_decisions
+                if (context.player_id, context.action_no) in allowed
+            ]
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -554,10 +563,13 @@ def analyze_draw_advantage_hands(
     *,
     filters: Mapping[str, Any] | None = None,
     rule_profile_for_hand: Callable[[Any], Any | None] | None = None,
+    selected_decisions: Mapping[int, set[tuple[str, int]]] | None = None,
     min_sample: int = 1,
 ) -> DrawAdvantageResearchReport:
     """Analyze reconstructed hand objects, retaining a row for every unknown.
 
+    ``selected_decisions`` optionally narrows each reconstructed hand to exact
+    `(player, actionNo)` identities. Its other action rows remain in context.
     ``rule_profile_for_hand`` must return only a profile backed by a known room
     and rule version. ``None`` intentionally yields UNKNOWN legal opportunities.
     The function is useful to direct callers and is also the pure core of the
@@ -567,7 +579,7 @@ def analyze_draw_advantage_hands(
         raise ValueError("min_sample must be non-negative")
 
     decisions, excluded, invalid_exchange_counts, base_coverage = _collect_draw_decisions(
-        hands, rule_profile_for_hand
+        hands, rule_profile_for_hand, selected_decisions
     )
 
     versions_by_generation: dict[tuple[str, str, int], list[tuple[Any, str]]] = {}
@@ -638,15 +650,19 @@ def run_draw_advantage_research(
 ) -> DrawAdvantageResearchReport:
     """Run the Research analysis over hands selected by Analytics filters.
 
-    Candidate hands come from the shared query compiler; each hand is then
-    reconstructed from persisted ``HandsActions``/``HandsPlayers`` through
-    ``hand_factory`` and passed to the existing Python rule and context models.
-    No decision or legal-right SQL is added here.
+    Candidate decisions come from the shared query compiler. Each selected hand
+    is reconstructed with its complete persisted action history, then only the
+    selected `(player, actionNo)` decisions enter the Research denominators.
+    Full history remains available to each classifier for same-hand context.
     """
     effective_filters = dict(filters)
     if "game" not in effective_filters:
         effective_filters["game"] = DRAW_GAME_CATEGORIES
-    candidate_ids = run_hand_ids(db, Query(metric="opportunities", filters=effective_filters))
+    selected_ids = run_decision_ids(db, Query(metric="opportunities", filters=effective_filters))
+    selected_decisions: dict[int, set[tuple[str, int]]] = {}
+    for hand_id, player_name, action_no in selected_ids:
+        selected_decisions.setdefault(hand_id, set()).add((player_name, action_no))
+    candidate_ids = sorted(selected_decisions)
     loader = load_hand or _default_hand_loader(db)
     effective_profile_for_hand = rule_profile_for_hand
     if effective_profile_for_hand is None:
@@ -667,11 +683,21 @@ def run_draw_advantage_research(
         hands,
         filters=effective_filters,
         rule_profile_for_hand=effective_profile_for_hand,
+        selected_decisions=selected_decisions,
         min_sample=min_sample,
     )
-    if not unavailable:
-        return report
     coverage = dict(report.coverage)
+    coverage["selected_action_ids"] = len(selected_ids)
+    coverage["selected_hands"] = len(candidate_ids)
+    if not unavailable:
+        return DrawAdvantageResearchReport(
+            filters=report.filters,
+            min_sample=report.min_sample,
+            rates=report.rates,
+            coverage=coverage,
+            decision_ledger=report.decision_ledger,
+            draw_matrix=report.draw_matrix,
+        )
     exclusions = Counter(coverage.get("exclusions", {}))
     exclusions["hand_unavailable"] += unavailable
     coverage["exclusions"] = dict(sorted(exclusions.items()))
