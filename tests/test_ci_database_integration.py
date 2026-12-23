@@ -67,7 +67,7 @@ def test_every_live_database_test_runs_in_the_job_on_both_backends() -> None:
     gated = _gated_test_files()
 
     assert {"tests/test_database_backend_integration.py", REPLAY_FILE} <= gated, "the gate pattern misses files"
-    assert _problems(_job(), gated) == []
+    assert not _problems(_job(), gated)
 
 
 def test_the_replay_file_has_one_live_test() -> None:
