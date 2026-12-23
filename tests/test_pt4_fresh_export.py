@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import sqlite3
 
 import pytest
@@ -123,6 +124,7 @@ def test_export_requires_current_import_hand_count(tmp_path):
         export_fresh_fpdb(database, tmp_path / "private", expected_hands=2)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows restricts the directory ACL instead of rejecting its mode")
 def test_export_rejects_non_private_output_directory(tmp_path):
     database = tmp_path / "fresh.sqlite3"
     _database(database)
@@ -195,8 +197,9 @@ def test_history_materializer_uses_private_opaque_paths_and_preserves_history(tm
     raw_files = list(output.glob("hand-*.txt"))
     assert len(raw_files) == 1
     assert raw_files[0].read_text(encoding="utf-8").endswith("Player: Alice\n")
-    assert raw_files[0].stat().st_mode & 0o777 == 0o600
-    assert index.stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":  # Windows files inherit the private directory's ACL; their mode bits say nothing
+        assert raw_files[0].stat().st_mode & 0o777 == 0o600
+        assert index.stat().st_mode & 0o777 == 0o600
 
 
 def test_live_bridge_uses_imported_source_file_and_player_alias(tmp_path):

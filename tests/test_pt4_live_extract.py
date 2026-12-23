@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import stat
 from contextlib import nullcontext
 from pathlib import Path
@@ -165,7 +166,8 @@ def test_bundle_uses_one_selected_population_and_writes_private_provenance(tmp_p
     assert result.pt4_version == "4.19.1"
     assert result.definition_fingerprint == "a" * 64
     assert conn.closed
-    assert stat.S_IMODE(out.stat().st_mode) == 0o700
+    if os.name != "nt":  # on Windows the run directory's ACL protects it, not mode bits
+        assert stat.S_IMODE(out.stat().st_mode) == 0o700
     assert [query for query, _params in conn.statements[:2]] == [
         "SHOW transaction_read_only;",
         "SHOW default_transaction_read_only;",
