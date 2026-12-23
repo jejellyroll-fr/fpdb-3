@@ -711,6 +711,33 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             QTableView::item:hover, QTableWidget::item:hover, QTreeView::item:hover, QTreeWidget::item:hover {{
                 background-color: {c["panel_alt"]};
             }}
+            /* Lists alternate too (apply_legacy_polish), over the system palette's
+               ground when none is set: #989898 on a dark macOS. The selection
+               comes with it: qt_material's 20 % accent tint is too dark over the
+               alternate ground for a light theme's text, and its focused pair
+               reads 2.77:1 on light_blue (#1151). */
+            QListView {{
+                alternate-background-color: {c["panel"]};
+            }}
+            QListView::item:selected, QListView::item:selected:focus {{
+                background-color: {c["selection"]};
+                color: {c["highlighted_text"]};
+                selection-background-color: {c["selection"]};
+                selection-color: {c["highlighted_text"]};
+            }}
+            /* A list's check mark keeps one ground and one icon in every state: the
+               accent does not show on the selection, nor does qt_material's inverted
+               icon on a light theme's. */
+            QListView::indicator:checked, QListView::indicator:checked:selected,
+            QListView::indicator:checked:selected:active {{
+                background-color: {c["base"]};
+                image: url(icon:/primary/checklist.svg);
+            }}
+            QListView::indicator:indeterminate, QListView::indicator:indeterminate:selected,
+            QListView::indicator:indeterminate:selected:active {{
+                background-color: {c["base"]};
+                image: url(icon:/primary/checklist_indeterminate.svg);
+            }}
             /* qt_material styles table check boxes but not tree ones, and the
                macOS style draws none under a stylesheet: a tree's boxes were
                invisible there (#662). Same icons as qt_material's tables. */
