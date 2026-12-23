@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 16:40+0100\n"
+"POT-Creation-Date: 2026-12-23 08:30+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -4869,9 +4869,17 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "Mazzo di carte"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4879,23 +4887,15 @@ msgid "Colour"
 msgstr "Colora per:"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Carbon 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Circuit 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Eclipse 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -11395,6 +11395,10 @@ msgid "Opponent position"
 msgstr "Posizione dell'avversario"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Dettaglio della coppia"
@@ -11523,6 +11527,11 @@ msgstr "Posti serviti"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Stack corti, medi, profondi o molto profondi."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% showdown visti"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11833,6 +11842,16 @@ msgstr "Se il board è non accoppiato, accoppiato o di più."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Tre o più giocatori hanno visto la decisione."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Tre o più giocatori hanno visto la decisione."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
 "actions count."
@@ -11849,6 +11868,11 @@ msgstr "Quale coppia aveva chi agiva: overpair, top pair, set e così via."
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "In quale sala da poker sono state giocate le mani."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% vinto denaro allo showdown"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

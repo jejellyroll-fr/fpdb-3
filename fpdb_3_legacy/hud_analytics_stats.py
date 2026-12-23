@@ -625,7 +625,12 @@ class AnalyticsStatProvider:
             return None
         return self.registry.get(binding.definition)
 
-    def capability(self, binding: AnalyticsStatBinding) -> str:
+    def capability(
+        self,
+        binding: AnalyticsStatBinding,
+        scope: PlayerScope | None = None,
+        context: Mapping[str, Any] | None = None,
+    ) -> str:
         """Why a binding cannot be computed, or ``""`` when it can.
 
         This is the editor's question, answered by the same code the HUD uses: a
@@ -638,19 +643,33 @@ class AnalyticsStatProvider:
         if definition is None:
             known = ", ".join(self.registry.names()) or "none installed"
             return f"no definition named {binding.definition!r} is installed (known: {known})"
-        return self._unsupported_reason(definition)
+        return self._unsupported_reason(definition, scope, context)
 
     @staticmethod
-    def _unsupported_reason(definition: StatDefinition) -> str:
+    def _unsupported_reason(
+        definition: StatDefinition,
+        scope: PlayerScope | None = None,
+        context: Mapping[str, Any] | None = None,
+    ) -> str:
         """Why one cell cannot show this definition, or ``""``.
 
-        Only one thing makes a *definition* unusable in a cell: a grouping. Its
-        filters -- ``street``, ``board_*``, ``position`` -- are its meaning, and
-        the engine evaluates them per stored decision, so a flop stat is exactly
-        as answerable in a cell as any other.
+        A grouped definition can feed a single cell when the HUD fixes every
+        grouped dimension. A seat fixes its player and, when available, site;
+        the prepared hand supplies its game category. A breakdown such as
+        sizing bucket remains unsupported because the table cannot identify
+        that one value for the cell.
         """
-        if definition.group_by:
-            return f"{definition.name} is grouped by {', '.join(definition.group_by)}, which one cell cannot show"
+        filters = dict(scope.filters()) if scope is not None else {}
+        filters.update(context or {})
+        fixed: set[str] = set()
+        if "identity" in filters:
+            fixed.update(("site", "player"))
+        if filters.get("player"):
+            fixed.add("player")
+        fixed.update(name for name in ("site", "game", "game_base", "limit") if filters.get(name))
+        unresolved = [name for name in definition.group_by if name not in fixed]
+        if unresolved:
+            return f"{definition.name} is grouped by {', '.join(unresolved)}, which this HUD context cannot identify"
         return ""
 
     @staticmethod
@@ -703,6 +722,7 @@ class AnalyticsStatProvider:
         db: Any,
         binding: AnalyticsStatBinding,
         scope: PlayerScope,
+        context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         """The same definition through the *report* API, for cross-checking.
 
@@ -716,7 +736,7 @@ class AnalyticsStatProvider:
         entries = definitions.build_report(
             db,
             [self.effective_definition(binding, definition)],
-            context=scope.filters(),
+            context={**scope.filters(), **(context or {})},
             # The registry's library, as compute() resolves with: a stat
             # pack's definition names fragments only its pack supplies (#403).
             fragments=self.registry.fragments,
@@ -867,7 +887,7 @@ class AnalyticsStatProvider:
             self.diagnose(f"unknown:{binding.definition}", "HUD analytics stat %s: %s", binding.stat_name, reason)
             state = STATE_UNKNOWN_DEFINITION if binding.definition else STATE_BAD_BINDING
             return _unavailable(binding, state, reason)
-        reason = self._unsupported_reason(definition)
+        reason = self._unsupported_reason(definition, scope, context)
         if reason:
             label = definition.display.label_for(self.locale) or binding.stat_name
             self.diagnose(f"unsupported:{definition.name}", "HUD analytics stat %s: %s", binding.stat_name, reason)

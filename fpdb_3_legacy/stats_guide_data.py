@@ -482,6 +482,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'Fold to 3-bet (preflop)',
             'description': 'How often the player folded when facing a preflop 3-bet.',
             'formula': "decisions matching the numerator {'response': 'fold'} / decisions matching the filters × 100",
+            'formula_words': '',
             'sql': "analytics engine over the action events (analytics_query): filters {'street': 'preflop', "
                    "'situation': 'facing_3bet'}",
             'note': 'Analytics definition (metric fold_frequency): a HUD cell shows it only with the data_* attributes '
@@ -491,7 +492,6 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'category': 'preflop',
             'title': 'How often the player folded when facing a preflop 3-bet.',
             'detail': 'How often the player folded when facing a preflop 3-bet.',
-            'formula_words': '',
             'alias_of': '',
             'pt4': {},
             'pt4_tests': [],
@@ -1185,6 +1185,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'How often each seat raised when it had a preflop decision.',
             'formula': "decisions matching the numerator {'response': ['raise', 'complete']} / decisions matching the "
                        'filters × 100',
+            'formula_words': '',
             'sql': "analytics engine over the action events (analytics_query): filters {'street': 'preflop'}; grouped "
                    'by position',
             'note': 'Analytics definition (metric raise_frequency): a HUD cell shows it only with the data_* '
@@ -1194,7 +1195,6 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'category': 'preflop',
             'title': 'How often each seat raised when it had a preflop decision.',
             'detail': 'How often each seat raised when it had a preflop decision.',
-            'formula_words': '',
             'alias_of': '',
             'pt4': {},
             'pt4_tests': [],
@@ -2803,6 +2803,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'Fold to flop c-bet',
             'description': 'How often the player folded when facing a continuation bet on the flop.',
             'formula': "decisions matching the numerator {'response': 'fold'} / decisions matching the filters × 100",
+            'formula_words': '',
             'sql': "analytics engine over the action events (analytics_query): filters {'street': 'flop', 'situation': "
                    "'facing_cbet'}",
             'note': 'Analytics definition (metric fold_frequency): a HUD cell shows it only with the data_* attributes '
@@ -2812,7 +2813,6 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'category': 'flop',
             'title': 'How often the player folded when facing a continuation bet on the flop.',
             'detail': 'How often the player folded when facing a continuation bet on the flop.',
-            'formula_words': '',
             'alias_of': '',
             'pt4': {},
             'pt4_tests': [],
@@ -2825,6 +2825,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'Fold to flop c-bet by bet size',
             'description': 'How often the player folded to a flop c-bet, split by the size faced.',
             'formula': "decisions matching the numerator {'response': 'fold'} / decisions matching the filters × 100",
+            'formula_words': '',
             'sql': "analytics engine over the action events (analytics_query): filters {'street': 'flop', 'situation': "
                    "'facing_cbet'}; grouped by facing_sizing_bucket",
             'note': 'Analytics definition (metric fold_frequency): a HUD cell shows it only with the data_* attributes '
@@ -2834,7 +2835,6 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'category': 'flop',
             'title': 'How often the player folded to a flop c-bet, split by the size faced.',
             'detail': 'How often the player folded to a flop c-bet, split by the size faced.',
-            'formula_words': '',
             'alias_of': '',
             'pt4': {},
             'pt4_tests': [],
@@ -6883,6 +6883,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Counts explicit stand-pat and discard decisions for every draw round present in the hand '
                            'history. Zero means stand pat; unknown discard counts remain in an unknown group.',
             'formula': 'metric opportunities over the decisions matching the filters',
+            'formula_words': '',
             'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
                    "'action_taken': ['discards', 'stands pat']}; grouped by draw_number, cards_drawn",
             'note': 'Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes '
@@ -6894,13 +6895,77 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
                      'history. Zero means stand pat; unknown discard counts remain in an unknown group.',
             'detail': 'Counts explicit stand-pat and discard decisions for every draw round present in the hand '
                       'history. Zero means stand pat; unknown discard counts remain in an unknown group.',
-            'formula_words': '',
             'alias_of': '',
             'pt4': {},
             'pt4_tests': [],
             'applies': {'games': ['Cash games',
                                   'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
-                        'variants': {'hold': '', 'stud': '', 'draw': 'yes'}}}],
+                        'variants': {'hold': '', 'stud': '', 'draw': 'yes'}}},
+           {'name': 'stud7_final_street_call_showdown_coverage_v1',
+            'origin': 'analytics',
+            'abbr': 'Seventh-street call showdown coverage',
+            'detail_label': 'Seventh-street call showdown coverage',
+            'description': 'Distinct final-street call hands with a recorded showdown outcome divided by all distinct '
+                           'final-street call hands. This reports source coverage and is not the call win frequency.',
+            'formula': "distinct player-hands matching the numerator {'showdown_seen': True} / distinct player-hands "
+                       'matching the filters × 100',
+            'formula_words': 'Distinct player-hands with a seventh-street call and recorded showdown / All distinct '
+                             'player-hands with a seventh-street call × 100',
+            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': "
+                   "['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls']}; grouped by "
+                   'site, game, player',
+            'note': 'Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes '
+                    'the editor writes.',
+            'status': 'active',
+            'xml_titles': [],
+            'category': 'other',
+            'title': 'Distinct final-street call hands with a recorded showdown outcome divided by all distinct '
+                     'final-street call hands. This reports source coverage and is not the call win frequency.',
+            'detail': 'Distinct final-street call hands with a recorded showdown outcome divided by all distinct '
+                      'final-street call hands. This reports source coverage and is not the call win frequency.',
+            'alias_of': '',
+            'pt4': {},
+            'pt4_tests': [],
+            'applies': {'games': ['Cash games',
+                                  'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
+                        'variants': {'hold': '',
+                                     'stud': 'yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or '
+                                             'Razz; excludes Five Card Stud',
+                                     'draw': ''}}},
+           {'name': 'stud7_final_street_call_win_frequency_v1',
+            'origin': 'analytics',
+            'abbr': 'Seven-card Stud final-street call win frequency',
+            'detail_label': 'Seven-card Stud final-street call win frequency',
+            'description': 'Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street '
+                           'betting round and a positive showdown share. Only hands reaching showdown have known '
+                           'outcome coverage; monetary efficiency is not measured.',
+            'formula': "distinct player-hands matching the numerator {'showdown_win': True} / distinct player-hands "
+                       'matching the filters × 100',
+            'formula_words': 'Distinct player-hands with a seventh-street call and positive showdown share / Distinct '
+                             'player-hands with a seventh-street call and a recorded showdown × 100',
+            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': "
+                   "['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls'], "
+                   "'showdown_seen': True}; grouped by site, game, player",
+            'note': 'Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes '
+                    'the editor writes.',
+            'status': 'active',
+            'xml_titles': [],
+            'category': 'other',
+            'title': 'Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street '
+                     'betting round and a positive showdown share. Only hands reaching showdown have known outcome '
+                     'coverage; monetary efficiency is not measured.',
+            'detail': 'Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street '
+                      'betting round and a positive showdown share. Only hands reaching showdown have known outcome '
+                      'coverage; monetary efficiency is not measured.',
+            'alias_of': '',
+            'pt4': {},
+            'pt4_tests': [],
+            'applies': {'games': ['Cash games',
+                                  'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
+                        'variants': {'hold': '',
+                                     'stud': 'yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or '
+                                             'Razz; excludes Five Card Stud',
+                                     'draw': ''}}}],
  'ring_columns': [{'col_name': 'game', 'xml_title': 'Game', 'sql': '', 'description': '', 'hud_stat': ''},
                   {'col_name': 'hand', 'xml_title': 'Hand', 'sql': '', 'description': '', 'hud_stat': ''},
                   {'col_name': 'plposition',
