@@ -17,22 +17,28 @@ if __package__ in (None, ""):
 
 def _status(result: Any) -> dict[str, Any]:
     """Return only aggregate, non-identifying extraction evidence."""
+    metrics = {
+        name: {
+            "aggregate_counters": result.native_projection_counts.get(name, {}),
+            "status": result.native_metric_status.get(name, "UNAVAILABLE"),
+        }
+        for name in ("vpip", "pfr")
+    }
+    complete = all(
+        item["status"] == "EXACT_COHORT_PROJECTED_CASH_ONLY" and bool(item["aggregate_counters"])
+        for item in metrics.values()
+    )
     return {
         "cohort_binding": "EXACT_SELECTED_PLAYER_HAND_COHORT",
         "comparison_executed": False,
-        "exit_code": 0,
-        "metrics": {
-            name: {
-                "aggregate_counters": result.native_projection_counts.get(name, {}),
-                "status": result.native_metric_status.get(name, "UNAVAILABLE"),
-            }
-            for name in ("vpip", "pfr")
-        },
+        "exit_code": 0 if complete else 7,
+        "metrics": metrics,
         "native_projection_executed": bool(result.native_projection_counts),
         "player_level_comparison": False,
         "read_only_verified": result.transaction_read_only == "on" and result.default_transaction_read_only == "on",
         "selected_hand_count": result.selected_hand_count,
         "selected_player_hand_count": result.pt4_player_row_count,
+        "status": "NATIVE_CASH_PROJECTION_COMPLETE" if complete else "NATIVE_CASH_PROJECTION_INCOMPLETE",
         "top20_status": "NOT_RUN",
         "tournament_projection_status": "UNAVAILABLE",
     }
@@ -87,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         if not status["read_only_verified"]:
             raise RuntimeError
         print(json.dumps(status, sort_keys=True, indent=2))
-        return 0
+        return status["exit_code"]
     except Exception:
         print(json.dumps({"exit_code": 6, "status": "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED"}, sort_keys=True))
         return 6

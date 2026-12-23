@@ -82,3 +82,20 @@ def test_extraction_failure_does_not_emit_exception_details(tmp_path: Path, monk
     assert "sensitive SQL" not in stream.getvalue()
     assert "memory-only-password" not in stream.getvalue()
     assert json.loads(stream.getvalue())["status"] == "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED"
+
+
+def test_missing_native_projection_is_incomplete_not_success() -> None:
+    result = SimpleNamespace(
+        native_projection_counts={},
+        native_metric_status={"vpip": "UNAVAILABLE", "pfr": "UNAVAILABLE"},
+        transaction_read_only="on",
+        default_transaction_read_only="on",
+        selected_hand_count=10,
+        pt4_player_row_count=22,
+    )
+
+    status = cli._status(result)
+
+    assert status["exit_code"] == 7
+    assert status["status"] == "NATIVE_CASH_PROJECTION_INCOMPLETE"
+    assert status["native_projection_executed"] is False
