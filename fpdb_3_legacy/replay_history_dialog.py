@@ -13,6 +13,7 @@ from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QKeyEvent
 from PySide6.QtWidgets import QDialog, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.replay_history import ACTION, ReplayHistoryEntry, action_style, history_row_for_index
 
@@ -60,6 +61,7 @@ class ReplayHistoryDialog(QDialog):
         self.list = QListWidget()
         self.list.setObjectName("replayHistoryList")
         self.list.setUniformItemSizes(True)
+        install_cell_colors(self.list)
         self.list.itemClicked.connect(self._item_chosen)
         self.list.itemActivated.connect(self._item_chosen)
         # The list would take A (type-ahead search) and the arrows for itself.

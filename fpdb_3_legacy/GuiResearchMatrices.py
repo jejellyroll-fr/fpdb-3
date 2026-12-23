@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.cell_colors import install_cell_colors, set_tone
 from fpdb_3_legacy.table_export import install_table_export
 
 from .research_matrices import MatrixCell, MatrixSeries
@@ -46,6 +47,7 @@ class MatrixHeatmapWidget(QWidget):
         # Matrix categories are rendered in the vertical header, not as cells.
         self.table.setProperty("fpdb_export_vertical_headers", True)
         install_table_export(self.table)
+        install_cell_colors(self.table)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
@@ -119,7 +121,7 @@ class MatrixHeatmapWidget(QWidget):
                     gap = (hero.metric_value if hero else 0) - (field.metric_value if field else 0)
                     sample_cell = hero or field
                     if gap and sample_cell is not None and sample_cell.sample_sufficient:
-                        item.setForeground(QColor("#68d391" if gap > 0 else "#fc8181"))
+                        set_tone(item, gap)
                 self.table.setItem(row_index, column_index, item)
 
         warnings = len(self._low_sample_cells())

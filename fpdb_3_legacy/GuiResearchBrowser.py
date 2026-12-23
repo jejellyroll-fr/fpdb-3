@@ -68,6 +68,7 @@ from fpdb_3_legacy import research_labels as rlabels
 from fpdb_3_legacy import research_presets as presets_lib
 from fpdb_3_legacy import research_views as rviews
 from fpdb_3_legacy.analytics_query import DIMENSIONS, KNOWN_METRICS
+from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
@@ -992,6 +993,7 @@ class GuiResearchBrowser(QWidget):
         results_layout.addWidget(self.view_note)
         self.result_table = QTableWidget()
         install_table_export(self.result_table)
+        install_cell_colors(self.result_table)
         self.result_table.setSortingEnabled(True)
         self.result_table.setAlternatingRowColors(True)
         self.result_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -1089,6 +1091,7 @@ class GuiResearchBrowser(QWidget):
         self.drill_mode_combo.addItems([_("All hands in the population"), _("Only the hands where the metric fired")])
         single_layout.addWidget(self.drill_mode_combo)
         self.drill_table = QTableWidget()
+        install_cell_colors(self.drill_table)
         self.drill_table.setSortingEnabled(True)
         self.drill_table.setAlternatingRowColors(True)
         self.drill_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
