@@ -289,6 +289,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.updates_label = CopyPanel._text()
         self.upstream = updates.load()
         self._asked = False
+        self._comparison_generation = 0
         self.quit_button = QPushButton("Close")
         self.message = CopyPanel._text()
         self._lay_out()
@@ -446,6 +447,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             # Kept for callers that supply a completed scan directly (including Qt tests).
             found = result
             discovered = tuple(result.values())
+        self._protect_replaced(found)
         self.message.setText(self._data_notice)
         self._data_notice = ""
         for copy in discovered:
@@ -480,6 +482,13 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
         self._show_found(found)
         self._compare_with_upstream()
+
+    def _protect_replaced(self, found: dict[str, installs.Installation]) -> None:
+        """A side that was never chosen follows what lies beside the launcher, which may be another build now."""
+        for slot, panel in self.panels.items():
+            shown, now = panel.installation, found.get(slot)
+            if shown is not None and now is not None and shown.root.resolve() != now.root.resolve():
+                self._leave_normal_data(slot)
 
     def _show_found(self, found: dict[str, installs.Installation]) -> None:
         for slot, panel in self.panels.items():
@@ -523,21 +532,42 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._remember(selections=dict(self.settings.selections), folders=dict(self.settings.folders))
         self._leave_normal_data(slot)
         # Until the fresh inspection returns, the previous installation is not A/B's target.
-        panel.show_installation(None)
-        self.refresh_states()
+        self._show_unread((slot,))
         self.check_folders((slot,))
+
+    def _show_unread(self, slots: Iterable[str]) -> None:
+        """Nothing can be opened, or compared with GitHub, in place of a target that is still being read."""
+        for slot in slots:
+            self.panels[slot].show_installation(None)
+        self.refresh_states()
+        self._compare_with_upstream()
 
     def _leave_normal_data(self, slot: str) -> None:
         """Another build never inherits the user's own data: they choose it again for that build."""
         panel = self.panels[slot]
         if not panel.wants_profile():
             panel.test_profile.setChecked(True)
-            self._data_notice = (
+            notice = (
                 f"{TITLES[slot]} now uses its test profile. Choose your normal data again if this build should have it."
             )
+            self._data_notice = "\n".join(filter(None, (self._data_notice, notice)))
 
     def use_folder(self, slot: str, folder: str, *, relink_identifier: str | None = None) -> None:
-        """Keep a chosen folder, and read it."""
+        """Keep a chosen folder, and read it.
+
+        A relinked installation keeps its registry entry, but only the user's word says that the
+        folder holds the same build: like any other folder, it does not inherit their own data.
+        """
+        targets = [
+            each
+            for each in SLOTS
+            if each == slot
+            or (relink_identifier is not None and self.settings.selections.get(each) == relink_identifier)
+        ]
+        for each in targets:
+            before = self.settings.folders.get(each)
+            if before is None or Path(before).resolve() != Path(folder).resolve():
+                self._leave_normal_data(each)
         interpreter = self.settings.interpreters.get(slot, "")
         interpreters = dict(self.settings.interpreters)
         if relink_identifier is not None:
@@ -551,6 +581,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         else:
             interpreters.pop(slot, None)  # it belonged to the folder before
         self._remember(folders={**self.settings.folders, slot: folder}, interpreters=interpreters)
+        # Until the fresh inspection returns, the previous build is not the target.
+        self._show_unread(targets)
         # Both slots may hold the installation that was relinked.
         self.check_folders((slot,) if relink_identifier is None else SLOTS)
 
@@ -667,6 +699,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         """What the last answer means for each copy. git reads the history: on the worker thread."""
         if not self._asked:
             return
+        self._comparison_generation += 1
+        generation = self._comparison_generation
         known = self.upstream
         copies = {slot: panel.installation for slot, panel in self.panels.items()}
 
@@ -677,9 +711,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 if found is not None and found.kind != installs.UNKNOWN
             ]
 
-        self._run(compare, lambda lines: self._show_comparison(known, lines))
+        self._run(compare, lambda lines: self._show_comparison(known, lines, generation))
 
-    def _show_comparison(self, known: updates.Upstream, lines: list[str] | Exception) -> None:
+    def _show_comparison(self, known: updates.Upstream, lines: list[str] | Exception, generation: int) -> None:
+        if generation != self._comparison_generation:
+            return  # it is about an older answer, or about a build that is no longer shown
         told = [] if isinstance(lines, Exception) else lines
         if not told:
             told = [f"Latest release: {known.release or 'not known'}."]
@@ -806,6 +842,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if isinstance(error, _BuildChangedError):
             self.panels[error.slot].show_installation(error.installation)
             self.refresh_states()
+            self._compare_with_upstream()
 
     def _why_not_both(self) -> str:
         """The reason the comparison is not offered, or "" when it is."""

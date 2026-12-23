@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -408,6 +409,92 @@ def test_another_build_does_not_inherit_the_normal_data(open_window, tmp_path: P
     assert panel.wants_profile()
     assert RELEASE in settings.load().test_profiles
     assert "Copy A now uses its test profile" in made.message.text()
+
+
+def test_a_folder_chosen_by_hand_does_not_inherit_the_normal_data(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot, monkeypatch
+) -> None:
+    source = make_source(tmp_path / "source")
+    made = open_window(release=make_packaged(tmp_path / "release", describe="v3.12.0"))
+    panel = made.panels[RELEASE]
+    panel.normal_data.setChecked(True)
+    monkeypatch.setattr(window.QFileDialog, "getExistingDirectory", lambda *_args: str(source))
+
+    qtbot.mouseClick(panel.choose_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: panel.installation is not None and panel.installation.root == source)
+
+    assert panel.wants_profile()
+    assert RELEASE in settings.load().test_profiles
+    assert "Copy A now uses its test profile" in made.message.text()
+    qtbot.mouseClick(panel.open_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: RELEASE in starter.instances)
+    assert starter.instances[RELEASE].plan.profile == profiles.profile(RELEASE)
+
+
+def test_the_previous_build_cannot_open_while_a_chosen_folder_is_read(open_window, tmp_path: Path) -> None:
+    made = open_window(release=make_packaged(tmp_path / "release", describe="v3.12.0"))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.use_folder(RELEASE, str(make_source(tmp_path / "source")))
+
+    assert made.panels[RELEASE].installation is None
+    assert not made.panels[RELEASE].open_button.isEnabled()
+    pending[0][1](pending[0][0]())
+    assert made.panels[RELEASE].open_button.isEnabled()
+
+
+def test_choosing_the_same_folder_again_keeps_the_data_choice(open_window, tmp_path: Path, qtbot) -> None:
+    release = make_packaged(tmp_path / "release", describe="v3.12.0")
+    made = open_window(release=release)
+    panel = made.panels[RELEASE]
+    panel.normal_data.setChecked(True)
+
+    made.use_folder(RELEASE, str(release))
+    qtbot.waitUntil(panel.open_button.isEnabled)
+
+    assert not panel.wants_profile()
+
+
+def test_a_relinked_folder_does_not_inherit_the_normal_data_on_either_side(open_window, tmp_path: Path, qtbot) -> None:
+    """What is offered for a lost folder is any copy of its kind, not proof of the same build."""
+    lost = tmp_path / "before" / "source"
+    moved = make_source(tmp_path / "empty" / "other")
+    made = open_window(release=lost, development=lost)
+    for panel in made.panels.values():
+        panel.normal_data.setChecked(True)
+
+    made.use_folder(DEVELOPMENT, str(moved), relink_identifier=made.settings.selections[DEVELOPMENT])
+    qtbot.waitUntil(lambda: all(panel.open_button.isEnabled() for panel in made.panels.values()))
+
+    assert all(panel.wants_profile() for panel in made.panels.values())
+    assert settings.load().test_profiles == [RELEASE, DEVELOPMENT]
+    assert "Copy A now uses" in made.message.text()
+    assert "Copy B now uses" in made.message.text()
+
+
+def test_another_copy_found_beside_the_launcher_does_not_inherit_the_normal_data(
+    open_window, tmp_path: Path, qtbot
+) -> None:
+    """A side that was never chosen shows what is nearby, which can change between two checks."""
+    first = make_source(tmp_path / "empty" / "a")
+    second = make_source(tmp_path / "empty" / "b")
+    made = open_window()
+    panel = made.panels[DEVELOPMENT]
+    assert panel.installation is not None
+    shown = panel.installation.root
+    panel.normal_data.setChecked(True)
+
+    made.check_folders()
+    qtbot.waitUntil(made.check_button.isEnabled)
+    assert not panel.wants_profile(), "the same copy keeps the choice"
+
+    shutil.rmtree(shown)
+    made.check_folders()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    assert panel.installation.root == ({first, second} - {shown}).pop()
+    assert panel.wants_profile()
 
 
 @pytest.mark.parametrize("slot", [RELEASE, DEVELOPMENT])
@@ -822,6 +909,66 @@ def test_a_click_asks_and_compares_each_copy(open_window, tmp_path: Path, qtbot,
 
     assert "Release 3.13.0 is out. This copy is 3.12.0." in made.updates_label.text()
     assert "Copy B: development is at aaaaaaa" in made.updates_label.text()
+
+
+def _asked_window(open_window, tmp_path: Path) -> tuple[window.LauncherWindow, list]:
+    """A window GitHub has answered, whose slow work waits in a list to be finished in any order."""
+    made = open_window(release=make_packaged(tmp_path / "release", describe="v3.12.0"))
+    made.upstream = updates.Upstream(release="v3.13.0", development="a" * 40)
+    made._asked = True
+    pending: list = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    return made, pending
+
+
+def test_an_older_comparison_cannot_overwrite_a_newer_one(open_window, tmp_path: Path) -> None:
+    made, pending = _asked_window(open_window, tmp_path)
+    made._compare_with_upstream()
+    made.upstream = updates.Upstream(release="v3.14.0", development="b" * 40)
+    made._compare_with_upstream()
+    old, new = pending
+
+    new[1](new[0]())
+    old[1](old[0]())
+
+    assert "Release 3.14.0 is out." in made.updates_label.text()
+
+
+@pytest.mark.parametrize("by_hand", [True, False], ids=["folder", "list"])
+def test_a_comparison_of_the_previous_build_is_not_shown(open_window, tmp_path: Path, by_hand: bool) -> None:
+    """The new folder is still being read: no newer comparison of it exists yet."""
+    made, pending = _asked_window(open_window, tmp_path)
+    source = make_source(tmp_path / "source")
+    panel = made.panels[RELEASE]
+    made._compare_with_upstream()
+    if by_hand:
+        made.use_folder(RELEASE, str(source))
+    else:
+        other = made.settings.register(source, kind=window.installs.SOURCE)
+        panel.show_installations(made.settings.installations, made.settings.selections.get(RELEASE))
+        panel.installation_choice.setCurrentIndex(panel.installation_choice.findData(other.identifier))
+
+    work, callback = pending.pop(0)
+    callback(work())
+    assert "This copy is 3.12.0" not in made.updates_label.text()
+
+    while pending:
+        work, callback = pending.pop(0)
+        callback(work())
+    assert "Copy A: development is at aaaaaaa" in made.updates_label.text()
+
+
+def test_a_build_that_changed_before_opening_is_compared_again(open_window, tmp_path: Path) -> None:
+    made, pending = _asked_window(open_window, tmp_path)
+    made._compare_with_upstream()
+    replacement = window.installs.inspect(make_source(tmp_path / "source"))
+    assert replacement is not None
+
+    made._apply_build_change(window._BuildChangedError(RELEASE, replacement))
+    for work, callback in reversed(pending):
+        callback(work())
+
+    assert "Copy A: development is at aaaaaaa" in made.updates_label.text()
 
 
 def test_a_failed_question_leaves_every_start_available(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
