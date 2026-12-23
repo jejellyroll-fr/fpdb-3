@@ -15,6 +15,7 @@ import os
 import plistlib
 import re
 import stat
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -22,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from .connection import Pt4Config, connect_pt4
+from .native_statistics import ResolutionStatus, resolve_native_metric
 
 _EXACT_JOIN_EVIDENCE_SEAL = object()
 _NATIVE_PROJECTION_EVIDENCE_SEAL = object()
@@ -1001,6 +1003,7 @@ class LiveExtractResult:  # pylint: disable=too-many-instance-attributes
     missing_fields: tuple[str, ...] = ()
     unsupported_metrics: tuple[str, ...] = ()
     native_metric_status: dict[str, str] = field(default_factory=dict)
+    native_projection_counts: dict[str, dict[str, int]] = field(default_factory=dict)
 
 
 def _sha256(data: bytes) -> str:
@@ -1091,6 +1094,159 @@ def _installed_pt4_definitions() -> tuple[str | None, str | None]:
     return None, None
 
 
+def _installed_definition_path() -> Path | None:
+    for bundle in (Path("/Applications/PokerTracker 4.app"), Path.home() / "Applications" / "PokerTracker 4.app"):
+        candidate = bundle / "Contents/Resources/Data/Stats/StatDefinitions.pt4"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _resolve_cash_projection_metrics(metrics: tuple[str, ...]) -> dict[str, Any]:
+    """Resolve only the reviewed cash VPIP/PFR registry entries."""
+    path = _installed_definition_path()
+    definition_fp, version = _installed_pt4_definitions()
+    if path is None or not definition_fp or not version:
+        return {}
+    resolved: dict[str, Any] = {}
+    for metric in ("vpip", "pfr"):
+        if metric in metrics:
+            candidate = resolve_native_metric(metric, definition_path=path, pt4_version=version, category="Cash Player")
+            if candidate.status is ResolutionStatus.SUPPORTED:
+                resolved[metric] = candidate
+    return resolved
+
+
+_EXACT_CASH_JOIN_SQL = {
+    "cash_stats_to_action_p": (
+        "LEFT JOIN public.lookup_actions AS target ON source.id_action_p = target.id_action",
+        "source.id_action_p",
+        "target.id_action",
+        "lookup_actions",
+        "id_action",
+        "id_action_p AS id_action",
+    ),
+    "cash_stats_to_cash_summary": (
+        "LEFT JOIN public.cash_hand_summary AS target "
+        "ON source.id_hand = target.id_hand AND source.id_limit = target.id_limit",
+        "source.id_hand",
+        "target.id_hand",
+        "cash_hand_summary",
+        "id_hand, id_limit",
+        "id_hand, id_limit",
+    ),
+    "cash_stats_to_cash_limit": (
+        "LEFT JOIN public.cash_limit AS target ON source.id_limit = target.id_limit",
+        "source.id_limit",
+        "target.id_limit",
+        "cash_limit",
+        "id_limit",
+        "id_limit",
+    ),
+}
+
+
+def _exact_cash_join_evidence(
+    connection: Any,
+    *,
+    hand_ids: tuple[int, ...],
+    player_hand_ids: tuple[tuple[int, int], ...],
+    plan: NativeProjectionPlan,
+    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+    schema_fingerprint: str,
+    definition_fingerprint: str,
+    snapshot_fingerprint: str,
+) -> NativeProjectionEvidence:
+    """Measure every required cash edge over the complete selected hand set."""
+    hand_fp = _hand_ids_fingerprint(hand_ids)
+    pair_fp = _player_hand_fingerprint(player_hand_ids)
+    cohort_fp = _cohort_fingerprint(hand_ids, player_hand_ids)
+    contract_fp = _projection_context_fingerprint(context)
+    probe_fp = _projection_probe_plan_fingerprint(context, plan, hand_fp, cohort_fp)
+    joins: list[ExactCohortJoinEvidence] = []
+    for contract_id in sorted(context.required_joins):
+        try:
+            join_sql, source_key, target_key, target_table, target_columns, source_columns = _EXACT_CASH_JOIN_SQL[
+                contract_id
+            ]
+        except KeyError as exc:
+            raise RuntimeError("native projection has an unreviewed exact join contract") from exc
+        duplicate_join = " AND ".join(
+            f"duplicate_target.{column.strip()} = source_keys.{column.strip()}" for column in target_columns.split(",")
+        )
+        duplicate_target_keys = ", ".join(f"duplicate_target.{column.strip()}" for column in target_columns.split(","))
+        query = (
+            f"SELECT count(*), count(DISTINCT (source.id_hand, source.id_player)), "
+            f"count(*) FILTER (WHERE {source_key} IS NOT NULL AND {target_key} IS NULL), "
+            f"count(*) FILTER (WHERE {source_key} IS NULL), "
+            "count(*) - count(DISTINCT (source.id_hand, source.id_player)), "
+            f"(SELECT count(*) FROM (SELECT {duplicate_target_keys} FROM public.{target_table} AS duplicate_target "
+            "JOIN (SELECT DISTINCT "
+            f"{source_columns} FROM public.cash_hand_player_statistics WHERE id_hand = ANY(%s)) AS source_keys ON "
+            f"{duplicate_join} GROUP BY {duplicate_target_keys} HAVING count(*) > 1) AS duplicate_groups) "
+            "FROM public.cash_hand_player_statistics AS source "
+            f"{join_sql} WHERE source.id_hand = ANY(%s)"
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(query, (list(hand_ids), list(hand_ids)))
+            row = cursor.fetchone()
+        if row is None or len(row) != 6:
+            raise RuntimeError("exact-cohort join probe returned an invalid aggregate shape")
+        source_rows, source_identities, unmatched, null_source, multiplication, duplicate_targets = (
+            int(value) for value in row
+        )
+        if source_rows != len(player_hand_ids) or source_identities != len(player_hand_ids):
+            raise RuntimeError("exact-cohort join source identities do not match selected player-hand rows")
+        if (
+            unmatched
+            or multiplication
+            or duplicate_targets
+            or (null_source and contract_id != "cash_stats_to_action_p")
+        ):
+            raise RuntimeError("exact-cohort join probe found unmatched or multiplied rows")
+        joins.append(
+            ExactCohortJoinEvidence(
+                contract_id=contract_id,
+                status="VERIFIED_EMPIRICAL",
+                scope="EXACT_SELECTED_COHORT",
+                schema_fingerprint=schema_fingerprint,
+                definition_fingerprint=definition_fingerprint,
+                contract_fingerprint=contract_fp,
+                probe_plan_fingerprint=probe_fp,
+                cohort_fingerprint=cohort_fp,
+                snapshot_fingerprint=snapshot_fingerprint,
+                transaction_read_only=True,
+                default_transaction_read_only=True,
+                same_transaction=True,
+                row_multiplication_count=multiplication,
+                unmatched_nonnull_source_rows=unmatched,
+                duplicate_destination_key_count=duplicate_targets,
+                missing_required_source_identities=0,
+                connection_ref=connection,
+                _seal=_EXACT_JOIN_EVIDENCE_SEAL,
+            )
+        )
+    return NativeProjectionEvidence(
+        schema_fingerprint=schema_fingerprint,
+        definition_fingerprint=definition_fingerprint,
+        contract_fingerprint=contract_fp,
+        probe_plan_fingerprint=probe_fp,
+        cohort_fingerprint=cohort_fp,
+        snapshot_fingerprint=snapshot_fingerprint,
+        hand_ids_fingerprint=hand_fp,
+        player_hand_fingerprint=pair_fp,
+        selected_hand_ids=hand_ids,
+        selected_player_hand_ids=player_hand_ids,
+        join_evidence=tuple(joins),
+        transaction_read_only=True,
+        default_transaction_read_only=True,
+        same_transaction=True,
+        exact_selected_cohort=True,
+        connection_ref=connection,
+        _seal=_NATIVE_PROJECTION_EVIDENCE_SEAL,
+    )
+
+
 def _select_hand_ids(cur: Any, request: LiveExtractRequest, supported_sites: tuple[str, ...]) -> list[int]:
     """Select one reproducible, bounded cohort with a single ordered scan."""
     selection_sql = (
@@ -1118,11 +1274,13 @@ def _select_hand_ids(cur: Any, request: LiveExtractRequest, supported_sites: tup
     return [int(row[0]) for row in cur.fetchall()]
 
 
-def _fetch_population(
+def _fetch_population(  # noqa: C901, PLR0915
     conn: Any,
     request: LiveExtractRequest,
     reference_columns: tuple[str, ...],
-) -> tuple[list[int], list[tuple], list[tuple], tuple[str, ...]]:
+    *,
+    transaction_open: bool = False,
+) -> tuple[list[int], list[tuple], list[tuple], tuple[str, ...], dict[str, str], dict[str, dict[str, int]]]:
     """Select one deterministic history cohort and its reference rows in one snapshot."""
     history_sql = (
         "SELECT h.id_hand, site.site_name, h.hand_no, x.history "
@@ -1135,15 +1293,29 @@ def _fetch_population(
         + ["p." + _quote_identifier("player_name")]
         + ["s." + _quote_identifier(column) for column in reference_columns[len(_BASE_REFERENCE_COLUMNS) :]]
     )
+    native_status: dict[str, str] = {}
+    native_counts: dict[str, dict[str, int]] = {}
     # Metric names come only from SUPPORTED_METRICS and every identifier is strictly quoted above.
     stats_sql = (  # nosec B608  # nosemgrep
         "SELECT " + quoted_stats + " FROM cash_hand_player_statistics s JOIN player p ON p.id_player = s.id_player "  # nosec B608  # nosemgrep
         "WHERE s.id_hand = ANY(%s) ORDER BY s.id_hand, s.id_player"
     )
-    with conn.transaction():
+    with nullcontext() if transaction_open else conn.transaction():
         with conn.cursor() as cur:
-            cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            cur.execute("SET LOCAL statement_timeout = '30s'")
+            if not transaction_open:
+                cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                cur.execute("SET LOCAL statement_timeout = '30s'")
+            native_metrics = _resolve_cash_projection_metrics(tuple(request.metrics))
+            expected = {
+                "cash_hand_summary": set(_HAND_COLUMNS) | {"id_site", "id_limit", "cnt_players_f"},
+                "cash_hand_histories": {"id_hand", "history"},
+                "lookup_sites": {"id_site", "site_name"},
+                "cash_hand_player_statistics": set(reference_columns) | {"id_limit", "id_action_p"},
+                "player": {"id_player", "player_name"},
+            }
+            for table, columns in expected.items():
+                if not columns.issubset(_columns(conn, table)):
+                    raise RuntimeError("PT4 schema changed or lacks required fields inside the extraction snapshot")
             cur.execute("SELECT DISTINCT site_name FROM lookup_sites ORDER BY site_name")
             known_sites = {str(row[0]) for row in cur.fetchall()}
             unsupported_sites = tuple(sorted(set(request.sites) - known_sites))
@@ -1159,7 +1331,44 @@ def _fetch_population(
             history_data = cur.fetchall()
             cur.execute(stats_sql, (selected,))  # nosec B608  # nosemgrep
             reference_data = cur.fetchall()
-    return selected, history_data, reference_data, unsupported_sites
+            exact_pairs = tuple(sorted((int(row[0]), int(row[1])) for row in reference_data))
+            if len(exact_pairs) != len(set(exact_pairs)) or not exact_pairs:
+                raise RuntimeError("PT4 reference extraction has duplicate player-hand keys or invalid identities")
+            cur.execute(
+                "SELECT id_hand, id_player FROM cash_hand_player_statistics "
+                "WHERE id_hand = ANY(%s) ORDER BY id_hand, id_player",
+                (selected,),
+            )
+            raw_pairs = tuple(sorted((int(row[0]), int(row[1])) for row in cur.fetchall()))
+            if raw_pairs != exact_pairs:
+                raise RuntimeError("selected player-hand identities do not exactly match the source statistics cohort")
+            for metric, resolved_metric in native_metrics.items():
+                plan = _native_projection_plan((resolved_metric,))
+                context = _native_projection_context(metric, (resolved_metric,), plan)
+                schema_fp = _projection_schema_fingerprint(conn, plan, context)
+                definition_fp = _definition_resource_fingerprint()
+                snapshot_fp = _snapshot_fingerprint(conn)
+                evidence = _exact_cash_join_evidence(
+                    conn,
+                    hand_ids=tuple(sorted(selected)),
+                    player_hand_ids=exact_pairs,
+                    plan=plan,
+                    context=context,
+                    schema_fingerprint=schema_fp,
+                    definition_fingerprint=definition_fp,
+                    snapshot_fingerprint=snapshot_fp,
+                )
+                projection_plan, projected = fetch_native_projection_rows(
+                    (resolved_metric,), tuple(sorted(selected)), conn, evidence
+                )
+                if metric == "vpip":
+                    counts = aggregate_native_vpip_components((resolved_metric,), projection_plan, projected)
+                    native_counts[metric] = asdict(counts)
+                elif metric == "pfr":
+                    counts = aggregate_native_pfr_components((resolved_metric,), projection_plan, projected)
+                    native_counts[metric] = asdict(counts)
+                native_status[metric] = "EXACT_COHORT_PROJECTED_CASH_ONLY"
+    return selected, history_data, reference_data, unsupported_sites, native_status, native_counts
 
 
 def _write_bundle_files(
@@ -1196,6 +1405,36 @@ def _metric_projection(
     return list(dict.fromkeys(projection)), unsupported, list(dict.fromkeys(optional_missing)), native_status
 
 
+def _preflight_live_schema(
+    conn: Any, metrics: tuple[str, ...]
+) -> tuple[dict[str, set[str]], list[str], list[str], dict[str, str], tuple[str, ...]]:
+    """Read and validate the extraction schema within the active snapshot."""
+    observed = {
+        "cash_hand_summary": _columns(conn, "cash_hand_summary"),
+        "cash_hand_histories": _columns(conn, "cash_hand_histories"),
+        "lookup_sites": _columns(conn, "lookup_sites"),
+        "cash_hand_player_statistics": _columns(conn, "cash_hand_player_statistics"),
+        "player": _columns(conn, "player"),
+    }
+    stat_columns, unsupported, optional_missing, native_status = _metric_projection(
+        metrics, observed["cash_hand_player_statistics"]
+    )
+    reference_columns = (*_BASE_REFERENCE_COLUMNS, *stat_columns)
+    required = {
+        "cash_hand_summary": set(_HAND_COLUMNS) | {"id_site"},
+        "cash_hand_histories": {"id_hand", "history"},
+        "lookup_sites": {"id_site", "site_name"},
+        "cash_hand_player_statistics": set(reference_columns),
+        "player": {"id_player", "player_name"},
+    }
+    missing = tuple(
+        f"{table}.{column}" for table, names in required.items() for column in sorted(names - observed[table])
+    )
+    if missing:
+        raise RuntimeError("PT4 schema does not support requested fields: " + ", ".join(missing))
+    return observed, unsupported, optional_missing, native_status, reference_columns
+
+
 def extract_live_bundle(
     config: Pt4Config,
     request: LiveExtractRequest,
@@ -1217,40 +1456,35 @@ def extract_live_bundle(
     metrics = tuple(dict.fromkeys(request.metrics))
     conn = connect_pt4(config)
     try:
-        tx_gate, default_gate = _gate(conn)
-        # Fail before any row export if the configured request does not fit the real schema.
-        summary_cols = _columns(conn, "cash_hand_summary")
-        history_cols = _columns(conn, "cash_hand_histories")
-        site_cols = _columns(conn, "lookup_sites")
-        stat_cols = _columns(conn, "cash_hand_player_statistics")
-        player_cols = _columns(conn, "player")
-        stat_columns, unsupported_metrics, optional_missing_fields, native_metric_status = _metric_projection(
-            metrics, stat_cols
-        )
-        reference_columns = (*_BASE_REFERENCE_COLUMNS, *stat_columns)
-        required = {
-            "cash_hand_summary": set(_HAND_COLUMNS) | {"id_site"},
-            "cash_hand_histories": {"id_hand", "history"},
-            "lookup_sites": {"id_site", "site_name"},
-            "cash_hand_player_statistics": set(reference_columns),
-            "player": {"id_player", "player_name"},
-        }
-        observed = {
-            "cash_hand_summary": summary_cols,
-            "cash_hand_histories": history_cols,
-            "lookup_sites": site_cols,
-            "cash_hand_player_statistics": stat_cols,
-            "player": player_cols,
-        }
-        missing = tuple(
-            f"{table}.{column}" for table, names in required.items() for column in sorted(names - observed[table])
-        )
-        if missing:
-            raise RuntimeError("PT4 schema does not support requested fields: " + ", ".join(missing))
-
         request_payload = asdict(request)
         request_fp = _sha256(_canonical_json(request_payload))
-        selected, history_data, reference_data, unsupported_rooms = _fetch_population(conn, request, reference_columns)
+        with conn.transaction():
+            with conn.cursor() as cursor:
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                cursor.execute("SET LOCAL statement_timeout = '30s'")
+            tx_gate, default_gate = _gate(conn)
+            observed, unsupported_metrics, optional_missing_fields, native_metric_status, reference_columns = (
+                _preflight_live_schema(conn, metrics)
+            )
+            stat_columns = [column for column in reference_columns[len(_BASE_REFERENCE_COLUMNS) :]]
+            (
+                selected,
+                history_data,
+                reference_data,
+                unsupported_rooms,
+                projected_native_status,
+                native_projection_counts,
+            ) = _fetch_population(conn, request, reference_columns, transaction_open=True)
+        for metric in projected_native_status:
+            if metric in unsupported_metrics:
+                unsupported_metrics.remove(metric)
+        native_metric_status.update(projected_native_status)
+        for metric in ("vpip", "pfr"):
+            if metric in metrics and metric not in projected_native_status:
+                native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
+        for metric in ("vpip", "pfr"):
+            if metric in metrics and metric not in projected_native_status:
+                native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
         history_ids = [int(row[0]) for row in history_data]
         if history_ids != sorted(selected) or len(history_ids) != len(set(history_ids)):
             raise RuntimeError("PT4 history extraction does not match the selected hand population")
@@ -1295,6 +1529,9 @@ def extract_live_bundle(
             "optional_missing_fields": optional_missing_fields,
             "unsupported_metrics": unsupported_metrics,
             "native_metric_status": native_metric_status,
+            "native_projection_counts": native_projection_counts,
+            "top20_status": "NOT_RUN",
+            "tournament_native_projection_status": "UNAVAILABLE",
             "history_file": history_path.name,
             "reference_file": reference_path.name,
         }
@@ -1321,6 +1558,7 @@ def extract_live_bundle(
             missing_fields=(),
             unsupported_metrics=tuple(unsupported_metrics),
             native_metric_status=native_metric_status,
+            native_projection_counts=native_projection_counts,
         )
     finally:
         conn.close()
