@@ -12,8 +12,10 @@ import argparse
 import contextlib
 import csv
 import hashlib
+import importlib
 import io
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -33,6 +35,91 @@ except ModuleNotFoundError:  # direct ``python tools/pt4_audit_pipeline.py`` exe
 
 class AuditPipelineError(ValueError):
     """Safe user-facing pipeline error with no embedded input values."""
+
+
+class PipelineExitError(AuditPipelineError):
+    """Safe pipeline failure with a stable documented CLI status code."""
+
+    def __init__(self, message: str, exit_code: int):
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+DEFAULT_DOCTOR_MODULES = (
+    "psycopg",
+    "PySide6",
+    "fpdb_3_legacy",
+    "fpdb_3_legacy.pt4_adapter.connection",
+    "fpdb_3_legacy.pt4_adapter.live_extract",
+    "tools.pt4_differential_audit",
+    "tools.pt4_fresh_export",
+    "tools.pt4_live_pipeline",
+)
+
+
+def doctor(modules: Sequence[str] = DEFAULT_DOCTOR_MODULES) -> dict[str, Any]:
+    """Probe live CLI imports without emitting tracebacks or filesystem paths."""
+    results = []
+    for module_name in modules:
+        try:
+            importlib.import_module(module_name)
+        except ModuleNotFoundError as exc:
+            missing = exc.name or "unknown"
+            safe_missing = (
+                missing if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", missing) else "unknown"
+            )
+            own_component = module_name == safe_missing or module_name.startswith(f"{safe_missing}.")
+            status = "TRANSITIVE_DEPENDENCY_MISSING"
+            remediation = "Run `uv sync --locked` for declared dependencies, then rerun `doctor`."
+            if safe_missing == "tools" and own_component:
+                status = "SCRIPT_MODULE_PATH_ERROR"
+                remediation = (
+                    "Run from the FPDB-3 checkout root using `uv run python -m tools.pt4_audit_pipeline doctor`."
+                )
+            elif safe_missing == "fpdb_3_legacy" and own_component:
+                status = "UNPUBLISHED_MODULE"
+                remediation = "Verify the FPDB-3 source package is present in this checkout."
+            elif own_component:
+                status = "MISSING_DECLARED_DEPENDENCY"
+            results.append(
+                {
+                    "module": module_name,
+                    "status": status,
+                    "missing_module": safe_missing,
+                    "remediation": remediation,
+                }
+            )
+        except Exception as exc:
+            results.append(
+                {
+                    "module": module_name,
+                    "status": "IMPORT_FAILED",
+                    "error_type": type(exc).__name__,
+                    "remediation": "Inspect this module in the isolated project environment; traceback omitted.",
+                }
+            )
+        else:
+            results.append({"module": module_name, "status": "AVAILABLE"})
+    return {
+        "status": "ready" if all(row["status"] == "AVAILABLE" for row in results) else "blocked",
+        "modules": results,
+    }
+
+
+def plan_live_metrics(requested: Sequence[str], unsupported: Sequence[str]) -> tuple[list[str], list[str], list[str]]:
+    """Return adapter metrics, comparator metrics and explicitly uncompared names."""
+    aliases = {"three_bet": "3bet", "3bet": "3bet", "4bet": "4bet_plus", "four_bet": "4bet_plus"}
+    adapter_metrics = [aliases.get(name, name) for name in requested]
+    unavailable = set(unsupported)
+    comparator_supported = {"vpip", "pfr", "three_bet"}
+    comparator_metrics = [
+        "three_bet" if name == "3bet" else name
+        for name in adapter_metrics
+        if name not in unavailable and ("three_bet" if name == "3bet" else name) in comparator_supported
+    ]
+    compared_request_names = {"3bet" if name == "three_bet" else name for name in comparator_metrics}
+    uncompared = sorted(set(adapter_metrics) - compared_request_names - unavailable)
+    return adapter_metrics, list(dict.fromkeys(comparator_metrics)), uncompared
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -660,7 +747,7 @@ def run_snapshot(
     return provenance
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("discover", help="create a path-free content-addressed history inventory")
@@ -706,10 +793,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fields", required=True, help="comma-separated counter fields")
     p.add_argument("--output", type=Path, required=True)
 
-    p = sub.add_parser("run", help="one-command offline reconciliation and comparison")
-    p.add_argument("--pt4-snapshot", type=Path, required=True)
-    p.add_argument("--fpdb-snapshot", type=Path, required=True)
-    p.add_argument("--bridge", type=Path, required=True)
+    p = sub.add_parser("doctor", help="safely preflight Python modules needed by the live audit")
+    p.add_argument("--modules", help="optional comma-separated import names; defaults to the live CLI module set")
+
+    p = sub.add_parser("run", help="one-command offline or guarded live reconciliation and comparison")
+    p.add_argument("--live", action="store_true", help="extract live PT4 rows and compare against a fresh FPDB DB")
+    p.add_argument("--pt4-snapshot", type=Path)
+    p.add_argument("--fpdb-snapshot", type=Path)
+    p.add_argument("--bridge", type=Path)
     p.add_argument("--output-dir", type=Path, required=True)
     p.add_argument("--metrics", default="three_bet")
     p.add_argument("--format", choices=("json", "csv", "markdown"), default="json")
@@ -721,6 +812,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--import-order", choices=("original", "reverse", "shuffle"), default="original")
     p.add_argument("--import-seed", type=int, default=20261222)
+    p.add_argument("--limit", type=int, default=1000)
+    p.add_argument("--sites", default="PokerStars,Winamax,iPoker")
+    p.add_argument("--variant")
+    p.add_argument("--stakes")
+    p.add_argument("--date-from")
+    p.add_argument("--date-to")
     return parser
 
 
@@ -729,12 +826,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         result = _dispatch(args)
+    except PipelineExitError as exc:
+        parser.exit(exc.exit_code, f"error: {exc}\n")
     except AuditPipelineError as exc:
         parser.exit(2, f"error: {exc}\n")
     except Exception as exc:
+        # Direct script mode can load this file as __main__ while the live
+        # implementation imports its package module. Preserve safe exit codes
+        # across that boundary without printing tracebacks.
+        exit_code = getattr(exc, "exit_code", None)
+        if type(exc).__name__ == "PipelineExitError" and isinstance(exit_code, int):
+            parser.exit(exit_code, f"error: {exc}\n")
         # Exceptions from import/config libraries can include full paths or
         # input filenames.  Keep the user-facing failure non-identifying.
         parser.exit(2, f"error: {type(exc).__name__}; no input path or identity emitted\n")
+    if args.command == "doctor" and isinstance(result, dict):
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 0 if result["status"] == "ready" else 1
     if isinstance(result, int):
         return result
     print(json.dumps(result, indent=2, sort_keys=True))
@@ -751,6 +859,11 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any] | int:
         "compare": lambda: compare(args.pt4_csv, args.fpdb_csv, args.output, args.format, args.metrics),
         "investigate": lambda: investigate(args.residual_csv, args.output),
         "regression": lambda: regression(args.snapshot, args.fields.split(","), args.output),
+        "doctor": lambda: doctor(
+            [item.strip() for item in args.modules.split(",") if item.strip()]
+            if args.modules
+            else DEFAULT_DOCTOR_MODULES
+        ),
         "run": lambda: _run_command(args),
     }
     if args.command == "extract" and args.live:
@@ -761,6 +874,24 @@ def _dispatch(args: argparse.Namespace) -> dict[str, Any] | int:
 
 
 def _run_command(args: argparse.Namespace) -> dict[str, Any]:
+    if args.live:
+        if any((args.pt4_snapshot, args.fpdb_snapshot, args.bridge, args.import_source, args.disposable_import_dir)):
+            raise AuditPipelineError("live mode does not accept snapshots or external import directories")
+        from tools.pt4_live_pipeline import run_live
+
+        return run_live(
+            args.output_dir,
+            limit=args.limit,
+            sites=[item.strip() for item in args.sites.split(",") if item.strip()],
+            variant=args.variant,
+            stakes=args.stakes,
+            date_from=args.date_from,
+            date_to=args.date_to,
+            seed=args.import_seed,
+            metrics=[item.strip() for item in args.metrics.split(",") if item.strip()],
+        )
+    if not all((args.pt4_snapshot, args.fpdb_snapshot, args.bridge)):
+        raise AuditPipelineError("offline mode requires --pt4-snapshot, --fpdb-snapshot, and --bridge")
     if bool(args.import_source) != bool(args.disposable_import_dir):
         raise AuditPipelineError("--import-source and --disposable-import-dir must be supplied together")
     return run_snapshot(

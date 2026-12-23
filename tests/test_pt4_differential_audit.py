@@ -24,7 +24,9 @@ def test_rows_join_by_opaque_hand_and_player_keys_not_display_names() -> None:
     assert len(rows) == 1
     assert rows[0].event_status == "VERIFIED_MATCH"
     assert rows[0].opportunity_status == "NOT_CONFIGURED"
-    assert rows[0].verdict == "VERIFIED_MATCH"
+    assert rows[0].verdict == "MISSING_NATIVE_COMPONENT_PROJECTION"
+    assert rows[0].discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION"
+    assert rows[0].statistical_discrepancy is None
 
 
 def test_missing_and_duplicate_identity_joins_are_visible() -> None:
@@ -108,7 +110,46 @@ def test_one_sided_opportunity_remains_visible_and_cannot_pass() -> None:
         assert rows[0].pt4_opportunity == expected_pt4_opp
         assert rows[0].fpdb_opportunity == expected_fpdb_opp
         assert rows[0].opportunity_status == "UNRESOLVED"
-        assert rows[0].verdict == "UNRESOLVED"
+        assert rows[0].verdict == "MISSING_NATIVE_COMPONENT_PROJECTION"
+        assert rows[0].discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION"
+        assert rows[0].statistical_discrepancy is None
+
+
+def test_present_unequal_3bet_opportunities_are_statistical_discrepancies() -> None:
+    spec = MetricSpec("event", "event", "pt4_opp", "fpdb_opp", "EQUIVALENT_WITH_FILTERS")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "pt4_opp": 0}],
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "fpdb_opp": 1}],
+        {"3bet": spec},
+    )
+    assert rows[0].opportunity_status == "UNRESOLVED"
+    assert rows[0].verdict == "COUNTER_MISMATCH"
+    assert rows[0].discrepancy_class == "OPPORTUNITY_COUNTER_MISMATCH"
+    assert rows[0].statistical_discrepancy is True
+
+
+def test_missing_configured_row_value_is_not_a_definition_gap() -> None:
+    spec = MetricSpec("event", "event", "pt4_opp", "fpdb_opp", "EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "pt4_opp": None}],
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "fpdb_opp": 1}],
+        {"m": spec},
+    )
+    assert rows[0].opportunity_status == "MISSING_SOURCE_DATA"
+    assert rows[0].discrepancy_class == "MISSING_SOURCE_DATA"
+    assert rows[0].statistical_discrepancy is None
+
+
+def test_event_mismatch_takes_precedence_over_missing_opportunity_projection() -> None:
+    spec = MetricSpec("event", "event", fpdb_opportunity="fpdb_opp", semantic_compatibility="EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h", "player_anon": "p", "event": 0}],
+        [{"hand_anon": "h", "player_anon": "p", "event": 1, "fpdb_opp": 2}],
+        {"m": spec},
+    )
+    assert rows[0].verdict == "COUNTER_MISMATCH"
+    assert rows[0].discrepancy_class == "EVENT_COUNTER_MISMATCH"
+    assert rows[0].statistical_discrepancy is True
 
 
 def test_integer_opportunities_are_compared_before_percentages() -> None:
@@ -121,7 +162,11 @@ def test_integer_opportunities_are_compared_before_percentages() -> None:
     assert result["pt4_percentage"] == result["fpdb_percentage"] == 0.1
     assert result["event_status"] == "UNRESOLVED"
     assert result["opportunity_status"] == "UNRESOLVED"
-    assert result["verdict"] == "UNRESOLVED"
+    assert result["verdict"] == "COUNTER_MISMATCH"
+    assert result["discrepancy_class"] == "EVENT_COUNTER_MISMATCH"
+    assert result["statistical_discrepancy"] is True
+    assert result["discrepancy_class"] == "EVENT_COUNTER_MISMATCH"
+    assert result["statistical_discrepancy"] is True
 
 
 def test_fractional_counters_are_rejected_and_integral_floats_are_preserved() -> None:
@@ -232,7 +277,8 @@ def test_default_metrics_use_available_fpdb_opportunity_evidence() -> None:
         {"vpip": DEFAULT_METRICS["vpip"]},
     )
     assert rows[0].opportunity_status == "UNRESOLVED"
-    assert rows[0].verdict == "UNRESOLVED"
+    assert rows[0].verdict == "MISSING_NATIVE_COMPONENT_PROJECTION"
+    assert rows[0].discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION"
 
 
 @pytest.mark.parametrize("opportunity", [-1, 0])
@@ -271,7 +317,9 @@ def test_unverified_semantics_do_not_hide_observed_counter_mismatches() -> None:
     result = compare_aggregate_counters("vpip", 1, 10, 0, 10, "UNVERIFIED")
 
     assert result["event_status"] == "UNRESOLVED"
-    assert result["verdict"] == "UNRESOLVED"
+    assert result["verdict"] == "COUNTER_MISMATCH"
+    assert result["discrepancy_class"] == "EVENT_COUNTER_MISMATCH"
+    assert result["statistical_discrepancy"] is True
 
 
 def test_duplicate_aggregate_totals_with_different_player_events_do_not_pass() -> None:
@@ -288,7 +336,8 @@ def test_duplicate_aggregate_totals_with_different_player_events_do_not_pass() -
     rows, _ = compare_player_hand_rows(pt4, fpdb, spec)
 
     assert sum(row["event"] for row in pt4) == sum(row["event"] for row in fpdb)
-    assert [row.verdict for row in rows] == ["UNRESOLVED", "UNRESOLVED"]
+    assert [row.verdict for row in rows] == ["COUNTER_MISMATCH", "COUNTER_MISMATCH"]
+    assert [row.discrepancy_class for row in rows] == ["EVENT_COUNTER_MISMATCH", "EVENT_COUNTER_MISMATCH"]
 
 
 def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
@@ -316,7 +365,10 @@ def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
         )
         == 0
     )
-    assert "hand_anon,player_anon,metric" in out_csv.read_text(encoding="utf-8")
+    csv_text = out_csv.read_text(encoding="utf-8")
+    assert "hand_anon,player_anon,metric" in csv_text
+    assert "discrepancy_class,statistical_discrepancy" in csv_text
+    assert "MISSING_NATIVE_COMPONENT_PROJECTION,MISSING_NATIVE_COMPONENT_PROJECTION," in csv_text
     assert out_csv.with_suffix(".csv.joins.csv").exists()
 
     assert (
@@ -340,6 +392,9 @@ def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
     assert "VPIP" not in summary
     assert "vpip" in summary
     assert "p," not in summary
+    assert "Discrepancy classes" in summary
+    assert "Statistical discrepancy" in summary
+    assert "MISSING_NATIVE_COMPONENT_PROJECTION: 1" in summary
 
 
 def test_cli_rejects_output_aliasing_an_input_snapshot(tmp_path) -> None:

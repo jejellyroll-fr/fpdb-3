@@ -486,6 +486,107 @@ Seat 3: C folded before Flop
     assert stats.handsplayers["A"]["street0_3BChance"] is False
 
 
+def test_preflop_consumer_does_not_count_all_in_call_as_three_bet_opportunity():
+    _, stats = _parsed_stats("""PokerStars Game #99000000012: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XII' 3-max Seat #1 is the button
+Seat 1: A ($10 in chips)
+Seat 2: B ($10 in chips)
+Seat 3: C ($0.90 in chips)
+B: posts small blind $0.05
+C: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+A: raises $0.20 to $0.30
+B: raises $0.60 to $0.90
+C: calls $0.80 and is all-in
+A: folds
+B: folds
+C collected $2.00 from pot
+*** SUMMARY ***
+Total pot $2.00 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B folded before Flop
+Seat 3: C collected ($2.00)
+""")
+    assert stats.handsplayers["C"]["street0_3BChance"] is False
+
+
+def test_preflop_all_in_call_preserves_prior_three_bet_event_and_opportunity():
+    _, stats = _parsed_stats("""PokerStars Game #99000000013: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XIII' 6-max Seat #1 is the button
+Seat 1: P1 ($200 in chips)
+Seat 2: P2 ($200 in chips)
+Seat 3: P3 ($32 in chips)
+Seat 4: P4 ($200 in chips)
+Seat 5: P5 ($200 in chips)
+Seat 6: P6 ($200 in chips)
+P5: posts small blind $0.50
+P6: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to P1 [4c 8h]
+P1: raises $2.00 to $3.00
+P2: calls $3.00
+P3: raises $10.50 to $13.50
+P4: folds
+P5: raises $34.00 to $47.50
+P6: folds
+P1: folds
+P2: folds
+P3: calls $18.50 and is all-in
+P3 collected $100.00 from pot
+*** SUMMARY ***
+Total pot $100.00 | Rake $0
+Seat 1: P1 folded before Flop
+Seat 2: P2 folded before Flop
+Seat 3: P3 collected ($100.00)
+Seat 4: P4 folded before Flop
+Seat 5: P5 folded before Flop
+Seat 6: P6 folded before Flop
+""")
+    assert stats.handsplayers["P3"]["street0_3BChance"] is True
+    assert stats.handsplayers["P3"]["street0_3BDone"] is True
+
+
+def test_preflop_later_all_in_call_preserves_earlier_three_bet_opportunity():
+    _, stats = _parsed_stats("""PokerStars Game #99000000014: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XIV' 6-max Seat #1 is the button
+Seat 1: P1 ($200 in chips)
+Seat 2: P2 ($200 in chips)
+Seat 3: P3 ($200 in chips)
+Seat 4: P4 ($200 in chips)
+Seat 5: P5 ($200 in chips)
+Seat 6: P6 ($25 in chips)
+P5: posts small blind $0.50
+P6: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to P1 [4c 8h]
+P1: calls $1.00
+P2: calls $1.00
+P3: raises $4.50 to $5.50
+P4: folds
+P5: folds
+P6: calls $4.50
+P1: calls $4.50
+P2: raises $22.50 to $28.00
+P3: raises $67.50 to $95.50
+P6: calls $19.50 and is all-in
+P1: folds
+P2: folds
+P3: folds
+P6 collected $100.00 from pot
+*** SUMMARY ***
+Total pot $100.00 | Rake $0
+Seat 1: P1 folded before Flop
+Seat 2: P2 folded before Flop
+Seat 3: P3 folded before Flop
+Seat 4: P4 folded before Flop
+Seat 5: P5 folded before Flop
+Seat 6: P6 collected ($100.00)
+""")
+    assert stats.handsplayers["P6"]["street0_3BChance"] is True
+    assert stats.handsplayers["P6"].get("street0_3BDone", False) is False
+
+
 def test_all_in_call_tuple_does_not_count_as_a_responsive_opponent():
     prior = [("Short", "calls", 25, True)]
     result = classify_raise_eligibility(prior, "Deep", ["Deep", "Short"])
@@ -805,3 +906,34 @@ Seat 6: Other collected ($0.25)
     assert timeline.decisions is not None
     assert timeline.decisions[(hand.actionStreets[1], deep_index)].reason == "raise_open"
     assert stats.handsplayers["Deep"]["street0_3BChance"] is True
+
+
+def test_preflop_all_in_call_does_not_clear_existing_three_bet_chance_at_same_level():
+    hand, stats = (
+        _parsed_stats("""PokerStars Game #99000000015: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XV' 3-max Seat #1 is the button
+Seat 1: A ($10 in chips)
+Seat 2: B ($0.30 in chips)
+Seat 3: C ($10 in chips)
+B: posts small blind $0.05
+C: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+A: raises $0.20 to $0.30
+B: calls $0.25 and is all-in
+C: folds
+B collected $0.65 from pot
+*** SUMMARY ***
+Total pot $0.65 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B collected ($0.65)
+Seat 3: C folded before Flop
+""")
+    )
+    # Model a previously recorded opportunity, then replay an all-in call at
+    # the same betting level. The all-in action must not overwrite that bit.
+    stats.handsplayers["B"]["street0_3BChance"] = True
+
+    stats.calc34BetStreet0(hand)
+
+    assert stats.handsplayers["B"]["street0_3BChance"] is True
