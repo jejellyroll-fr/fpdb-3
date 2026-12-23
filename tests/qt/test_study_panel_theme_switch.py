@@ -16,7 +16,7 @@ import pytest
 from PySide6.QtWidgets import QLabel
 
 from fpdb_3_legacy.analytics_query import QueryRow
-from fpdb_3_legacy.color_contrast import theme_ink
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, TEXT_MIN, contrast_ratio, theme_ink
 from fpdb_3_legacy.GuiDrillDown import SourceHandsPane
 from fpdb_3_legacy.GuiResearchDistributions import DistributionChartWidget
 from fpdb_3_legacy.GuiResearchHandStrength import HandStrengthChartWidget
@@ -86,16 +86,21 @@ def _assert_captions_follow(widget) -> None:
 
 
 def _bar_colours(plot) -> list[str]:
-    bars = [item for item in plot.getPlotItem().items if isinstance(item, pg.BarGraphItem)]
-    for bar in bars:
-        assert pg.mkBrush(bar.opts["brush"]).color() == pg.mkPen(bar.opts["pen"]).color()
-    return [pg.mkBrush(bar.opts["brush"]).color().name() for bar in bars]
+    drawn = [item for item in plot.getPlotItem().items if isinstance(item, pg.BarGraphItem)]
+    for bars in drawn:
+        assert pg.mkBrush(bars.opts["brush"]).color() == pg.mkPen(bars.opts["pen"]).color()
+    return [pg.mkBrush(bars.opts["brush"]).color().name() for bars in drawn]
 
 
 def _assert_plot_follows(plot, roles: list[str]) -> None:
+    """The plot paints the theme's colours, and its bars stand out from their ground."""
     palette = get_theme_palette()
-    assert plot.backgroundBrush().color().name() == palette["sidebar"].lower()
-    assert _bar_colours(plot) == [palette[role].lower() for role in roles]
+    ground = plot.backgroundBrush().color().name()
+    colours = _bar_colours(plot)
+    assert ground == palette["sidebar"].lower()
+    assert colours == [theme_ink(palette, role).lower() for role in roles]
+    ratios = {colour: round(contrast_ratio(colour, ground), 2) for colour in colours}
+    assert all(ratio >= GRAPHIC_MIN for ratio in ratios.values()), f"bars on {ground}: {ratios}"
 
 
 @DIRECTIONS
@@ -129,7 +134,7 @@ def test_the_distribution_chart_follows_and_keeps_its_data(qtbot, start, other) 
         _assert_plot_follows(chart.plot, ["accent", "graph_ev"])
         palette = get_theme_palette()
         for role in ("accent", "graph_ev"):
-            assert palette[role] in chart.summary_label.text(), "the legend names another colour than the bars"
+            assert theme_ink(palette, role) in chart.summary_label.text(), "the legend names another colour than the bars"
         assert (chart._bins, chart.plot.viewRange()) == (bins, zoom)
     assert chart.summary_label.text() == legend
 
@@ -207,4 +212,10 @@ def test_the_range_grid_is_painted_like_one_opened_under_the_theme(qtbot, start,
         switch_theme_like_the_app(target)
         for state, grid in live.items():
             assert styles(grid) == styles(opened(state)), f"{start} -> {target}: the {state} grid is stale"
+            faint = {
+                label: (cell._ink, cell._ground)
+                for label, cell in grid._cells.items()
+                if contrast_ratio(cell._ink, cell._ground) < TEXT_MIN
+            }
+            assert not faint, f"{target}: the {state} grid has labels under {TEXT_MIN}:1: {faint}"
         assert (live["drawn"]._view, live["drawn"].legend.text()) == ("profit", legend)

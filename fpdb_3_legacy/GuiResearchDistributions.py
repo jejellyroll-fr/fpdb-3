@@ -9,6 +9,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
+from .color_contrast import theme_ink
 from .research_distributions import DistributionBin, DistributionSeries
 from .responsive_layout import refresh_theme_inks, set_theme_ink
 from .ring_stats.styles import get_theme_palette
@@ -85,8 +86,12 @@ class DistributionChartWidget(QWidget):
 
     @staticmethod
     def _series_colors(palette: Mapping[str, str]) -> tuple[str, str]:
-        """The Hero (or only) bars' colour, then the Field bars'."""
-        return palette.get("accent", "#319795"), palette.get("graph_ev", "#f59e3d")
+        """The Hero (or only) bars' colour, then the Field bars'.
+
+        Held to the text floor, since the legend writes both names in them: the light
+        theme's raw accent is 2.19:1 on the plot, under what even a bar needs.
+        """
+        return theme_ink(palette, "accent"), theme_ink(palette, "graph_ev")
 
     def _render(self) -> None:
         self.plot.clear()

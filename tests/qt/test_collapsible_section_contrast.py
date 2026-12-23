@@ -127,7 +127,8 @@ def test_a_live_section_follows_the_theme_there_and_back(themed, qtbot, start) -
             assert section._summary.styleSheet() == built
 
 
-def test_an_explicit_ink_survives_a_theme_switch(themed, qtbot) -> None:
+@pytest.mark.usefixtures("themed")
+def test_an_explicit_ink_survives_a_theme_switch(qtbot) -> None:
     """A caller that names its colour owns it: the theme does not overwrite it."""
     section = CollapsibleSection("More filters", muted="#123456")
     qtbot.addWidget(section)

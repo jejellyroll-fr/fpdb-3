@@ -9,6 +9,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QComboBox, QLabel, QVBoxLayout, QWidget
 
+from .color_contrast import theme_ink
 from .hand_state_composition import DIMENSIONS
 from .research_hand_strength import HandStrengthDistribution
 from .responsive_layout import refresh_theme_inks, set_theme_ink
@@ -126,8 +127,11 @@ class HandStrengthChartWidget(QWidget):
 
     @staticmethod
     def _series_colors(palette: Mapping[str, str]) -> tuple[str, str]:
-        """The Hero (or only) bars' colour, then the Field bars'."""
-        return palette.get("accent", "#319795"), palette.get("graph_ev", "#f59e3d")
+        """The Hero (or only) bars' colour, then the Field bars', as in the distribution chart.
+
+        The light theme's raw accent is 2.19:1 on the plot, under the 3:1 a bar needs.
+        """
+        return theme_ink(palette, "accent"), theme_ink(palette, "graph_ev")
 
     def _clear_plot(self) -> None:
         self.plot.clear()
