@@ -22,6 +22,19 @@ def test_exact_d3_vs_d4_is_advantage_even_when_both_display_as_d3_plus() -> None
     assert classify_multiway(3, {"Villain": 4}) is MultiwayOutcome.STRICTLY_FEWER
 
 
+def test_matrix_count_bounds_follow_the_variant_hand_size() -> None:
+    assert compare_pair(5, 2, "badugi") is PairOutcome.UNKNOWN
+    assert compare_pair(4, 3, "badugi") is PairOutcome.HERO_MORE
+    assert display_exchange_group(5, "badugi") is None
+    assert compare_pair(5, 4, "badacey") is PairOutcome.HERO_MORE
+    assert compare_pair(5, 4, "badeucey") is PairOutcome.HERO_MORE
+    assert compare_pair(5, 4, "unsupported") is PairOutcome.UNKNOWN
+
+    assert classify_multiway(5, {"Villain": 3}, "badugi") is MultiwayOutcome.UNKNOWN
+    badugi = DecisionComparison((103, 1, "draw1", 4, 9), 5, {"Villain": 3}, "badugi")
+    assert summarize_decisions([badugi]) == {MultiwayOutcome.UNKNOWN: 1}
+
+
 @pytest.mark.parametrize(
     ("hero", "opponents", "expected"),
     [

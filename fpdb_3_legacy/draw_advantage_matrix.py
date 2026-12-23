@@ -12,7 +12,19 @@ from collections.abc import Hashable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-MAX_EXCHANGE_COUNT = 5
+MAX_EXCHANGE_COUNT = 5  # Legacy 5-card default; callers should pass the variant.
+MAX_EXCHANGE_BY_VARIANT = {
+    "27_td": 5,
+    "a5_td": 5,
+    "27_1draw": 5,
+    "27_3draw": 5,
+    "a5_1draw": 5,
+    "a5_3draw": 5,
+    "fivedraw": 5,
+    "badugi": 4,
+    "badacey": 5,
+    "badeucey": 5,
+}
 
 
 class PairOutcome(StrEnum):
@@ -50,6 +62,7 @@ class DecisionComparison:
     decision_id: Hashable
     hero_count: int | None
     opponent_counts: Mapping[str, int | None]
+    variant: str = "27_td"
 
 
 PAIR_LABELS: dict[PairOutcome, dict[str, str]] = {
@@ -80,13 +93,19 @@ MULTIWAY_LABELS: dict[MultiwayOutcome, dict[str, str]] = {
 }
 
 
-def _known_count(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= MAX_EXCHANGE_COUNT
+def _known_count(value: object, variant: str) -> bool:
+    max_count = MAX_EXCHANGE_BY_VARIANT.get(variant)
+    return (
+        max_count is not None
+        and isinstance(value, int)
+        and not isinstance(value, bool)
+        and 0 <= value <= max_count
+    )
 
 
-def display_exchange_group(count: int | None) -> str | None:
+def display_exchange_group(count: int | None, variant: str = "27_td") -> str | None:
     """Return PAT/D1/D2/D3+ for display; exact comparisons never use this bucket."""
-    if not _known_count(count):
+    if not _known_count(count, variant):
         return None
     if count == 0:
         return "PAT"
@@ -97,9 +116,9 @@ def display_exchange_group(count: int | None) -> str | None:
     return "D3+"
 
 
-def compare_pair(hero_count: int | None, opponent_count: int | None) -> PairOutcome:
+def compare_pair(hero_count: int | None, opponent_count: int | None, variant: str = "27_td") -> PairOutcome:
     """Compare exact, same-round exchange counts; missing/invalid is UNKNOWN."""
-    if not _known_count(hero_count) or not _known_count(opponent_count):
+    if not _known_count(hero_count, variant) or not _known_count(opponent_count, variant):
         return PairOutcome.UNKNOWN
     if hero_count < opponent_count:
         return PairOutcome.HERO_FEWER
@@ -109,16 +128,23 @@ def compare_pair(hero_count: int | None, opponent_count: int | None) -> PairOutc
 
 
 def pairwise_matrix_cells(
-    hero_count: int | None, opponent_counts: Mapping[str, int | None]
+    hero_count: int | None, opponent_counts: Mapping[str, int | None], variant: str = "27_td"
 ) -> tuple[PairCell, ...]:
     """Return one stable matrix cell per opponent, including UNKNOWN cells."""
     return tuple(
-        PairCell(opponent_id, hero_count, opponent_counts[opponent_id], compare_pair(hero_count, opponent_counts[opponent_id]))
+        PairCell(
+            opponent_id,
+            hero_count,
+            opponent_counts[opponent_id],
+            compare_pair(hero_count, opponent_counts[opponent_id], variant),
+        )
         for opponent_id in sorted(opponent_counts)
     )
 
 
-def classify_multiway(hero_count: int | None, opponent_counts: Mapping[str, int | None]) -> MultiwayOutcome:
+def classify_multiway(
+    hero_count: int | None, opponent_counts: Mapping[str, int | None], variant: str = "27_td"
+) -> MultiwayOutcome:
     """Classify one hero decision against all opponents using exact counts.
 
     Any unknown or malformed opponent count makes the whole comparison
@@ -127,10 +153,12 @@ def classify_multiway(hero_count: int | None, opponent_counts: Mapping[str, int 
     """
     if not opponent_counts:
         return MultiwayOutcome.NO_OPPONENTS
-    if not _known_count(hero_count) or any(not _known_count(count) for count in opponent_counts.values()):
+    if not _known_count(hero_count, variant) or any(
+        not _known_count(count, variant) for count in opponent_counts.values()
+    ):
         return MultiwayOutcome.UNKNOWN
 
-    outcomes = tuple(compare_pair(hero_count, count) for count in opponent_counts.values())
+    outcomes = tuple(compare_pair(hero_count, count, variant) for count in opponent_counts.values())
     fewer = PairOutcome.HERO_FEWER in outcomes
     more = PairOutcome.HERO_MORE in outcomes
     equal = PairOutcome.EQUAL in outcomes
@@ -162,5 +190,5 @@ def summarize_decisions(decisions: Iterable[DecisionComparison]) -> dict[Multiwa
         if decision.decision_id in seen:
             raise ValueError(f"duplicate decision_id: {decision.decision_id!r}")
         seen.add(decision.decision_id)
-        counts[classify_multiway(decision.hero_count, decision.opponent_counts)] += 1
+        counts[classify_multiway(decision.hero_count, decision.opponent_counts, decision.variant)] += 1
     return {outcome: counts[outcome] for outcome in MultiwayOutcome if counts[outcome]}
