@@ -1144,7 +1144,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
+- **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`, `test_pt4_native_statistics.py`
 
 ### Call vs Steal (deprecated) — `call_vs_steal`
 
