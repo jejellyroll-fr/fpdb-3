@@ -82,7 +82,7 @@ def test_pyinstaller_build_runs_on_pr_without_expanding_pyoxidizer_release_build
 def test_only_a_drafted_release_is_published_and_only_once_everything_passed() -> None:
     job = _job("publish-release")
 
-    assert "    needs: [ release, build, build-pyoxidizer, quality, test ]\n" in job
+    assert "    needs: [ release, build, build-pyoxidizer, quality, test, database-integration ]\n" in job
     assert "    if: needs.release.outputs.drafted == 'true'\n" in job
     assert "--draft=false" in job
 
