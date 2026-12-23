@@ -10,12 +10,14 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 import os
 import plistlib
 import re
 import stat
 from dataclasses import asdict, dataclass
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -24,8 +26,10 @@ from .connection import Pt4Config, connect_pt4
 SCHEMA_VERSION = 1
 SUPPORTED_METRICS = {
     "vpip": ("flg_vpip",),
-    # PT4's native aggregate PFR rate is cnt_p_raise / cnt_pfr_opp.
-    "pfr": ("cnt_p_raise", "cnt_pfr_opp"),
+    # PFR's exact native opportunity counter is a derived expression. Its
+    # physical leaves are resolved separately and cannot be extracted until
+    # the PT4 action/limit joins have reviewed bindings.
+    "pfr": (),
     "3bet": ("flg_p_3bet", "flg_p_3bet_opp"),
     "4bet": ("flg_p_4bet", "flg_p_4bet_opp"),
     "c4bet": ("flg_p_4bet", "flg_p_4bet_opp", "flg_p_3bet_def_opp"),
@@ -35,6 +39,175 @@ SUPPORTED_METRICS = {
 }
 _BASE_REFERENCE_COLUMNS = ("id_hand", "id_player", "position")
 _HAND_COLUMNS = ("id_hand", "hand_no", "date_played")
+
+
+@dataclass(frozen=True)
+class NativeProjectionPlan:
+    """Validated native leaf inventory, independent of any database query."""
+
+    physical_inputs: tuple[str, ...]
+    output_names: tuple[str, ...]
+
+
+def evaluate_native_component(component: Any, row: dict[str, Any]) -> int:
+    """Evaluate one resolver-approved native counter from projected leaves.
+
+    The native expression text is deliberately ignored. Only the resolver's
+    finite evaluator-key enum selects code here.
+    """
+    key = getattr(component.evaluator_key, "value", component.evaluator_key)
+    if key == "boolean_sum":
+        value = int(_native_boolean(_native_leaf_value(row, component.physical_inputs[0])))
+    elif key == "positive_hand_id_count":
+        hand_id = _native_number(_native_leaf_value(row, component.physical_inputs[0]), component.physical_inputs[0])
+        value = int(hand_id > 0)
+    elif key == "cash_walk_count":
+        action = _native_action(_native_leaf_value(row, "lookup_actions_p.action"))
+        if action != "":
+            return 0
+        players_f = _native_number(
+            _native_leaf_value(row, "cash_hand_summary.cnt_players_f"), "cash_hand_summary.cnt_players_f"
+        )
+        value = int(players_f < 2)
+    elif key == "cash_no_action_count":
+        action = _native_action(_native_leaf_value(row, "lookup_actions_p.action"))
+        if action != "":
+            return 0
+        players_f = _native_number(
+            _native_leaf_value(row, "cash_hand_summary.cnt_players_f"), "cash_hand_summary.cnt_players_f"
+        )
+        value = int(players_f >= 2)
+    elif key == "tournament_walk_count":
+        value = int(_native_action(_native_leaf_value(row, "lookup_actions_p.action")) == "")
+    elif key == "positive_raise_count":
+        amount = _native_number(_native_leaf_value(row, component.physical_inputs[0]), component.physical_inputs[0])
+        value = int(amount > 0)
+    elif key == "pfr_opportunity":
+        value = _evaluate_pfr_opportunity(row, component)
+    else:
+        raise ValueError("unsupported native component evaluator")
+    return value
+
+
+def _native_leaf_value(row: dict[str, Any], name: str) -> Any:
+    """Resolve only the exact reviewed name in a projected row.
+
+    A missing key raises KeyError. A present key whose value is SQL NULL
+    returns None, preserving the distinction for the evaluator.
+    """
+    if name in row:
+        return row[name]
+    raise KeyError(f"missing native leaf: {name}")
+
+
+def _native_action(value: Any) -> str:
+    if value is None:
+        raise ValueError("native action is SQL NULL; opportunity is unavailable")
+    if not isinstance(value, str):
+        raise TypeError("native action must be text")
+    return value
+
+
+def _native_number(value: Any, name: str) -> Decimal:
+    """One numeric type for every leaf: PostgreSQL may mix numeric and float8, which Python refuses to add."""
+    if value is None:
+        raise ValueError(f"native numeric leaf is SQL NULL: {name}")
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        raise TypeError(f"native numeric leaf has unsupported type: {name}")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError(f"native numeric leaf is not finite: {name}")
+    if isinstance(value, Decimal) and not value.is_finite():
+        raise ValueError(f"native numeric leaf is not finite: {name}")
+    return Decimal(str(value))
+
+
+def _native_boolean(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("native boolean numeric value is not finite")
+        if isinstance(value, Decimal) and not value.is_finite():
+            raise ValueError("native boolean numeric value is not finite")
+        if value == 0:
+            return False
+        if value == 1:
+            return True
+    raise TypeError("native boolean leaf must be a boolean or numeric 0/1")
+
+
+def _evaluate_pfr_opportunity(row: dict[str, Any], component: Any) -> int:
+    action = _native_action(_native_leaf_value(row, "lookup_actions_p.action"))
+    if len(action) >= 2:
+        return 1
+    if len(action) != 1:
+        return 0
+    limit_inputs = [
+        name for name in component.physical_inputs if name in {"cash_limit.amt_bb", "tourney_blinds.amt_bb"}
+    ]
+    if len(limit_inputs) != 1:
+        raise ValueError("PFR opportunity requires exactly one reviewed limit leaf")
+    limit_name = limit_inputs[0]
+    limit_bb = _native_number(_native_leaf_value(row, limit_name), limit_name)
+    prefix = limit_name.rsplit(".", 1)[0]
+    stat_prefix = "cash_hand_player_statistics" if prefix == "cash_limit" else "tourney_hand_player_statistics"
+    ante_name = f"{stat_prefix}.amt_ante"
+    amount_name = f"{stat_prefix}.amt_before"
+    blind_name = f"{stat_prefix}.amt_blind"
+    facing_name = f"{stat_prefix}.amt_p_raise_facing"
+    ante = _native_number(_native_leaf_value(row, ante_name), ante_name)
+    amount_before = _native_number(_native_leaf_value(row, amount_name), amount_name)
+    blind = _native_number(_native_leaf_value(row, blind_name), blind_name)
+    raise_facing = _native_number(_native_leaf_value(row, facing_name), facing_name)
+    open_name = f"{stat_prefix}.flg_p_open_opp"
+    threebet_name = f"{stat_prefix}.flg_p_3bet_opp"
+    fourbet_name = f"{stat_prefix}.flg_p_4bet_opp"
+    limpers_name = f"{stat_prefix}.cnt_p_face_limpers"
+    can_open = _native_boolean(_native_leaf_value(row, open_name))
+    can_threebet = _native_boolean(_native_leaf_value(row, threebet_name))
+    can_fourbet = _native_boolean(_native_leaf_value(row, fourbet_name))
+    limpers = _native_number(_native_leaf_value(row, limpers_name), limpers_name)
+    can_raise = (
+        amount_before > limit_bb + ante
+        and raise_facing < amount_before - (blind + ante)
+        and (can_open or limpers > 0 or can_threebet or can_fourbet)
+    )
+    return int(can_raise)
+
+
+def _native_projection_plan(
+    resolved: tuple[Any, ...],
+) -> NativeProjectionPlan:
+    """Collect resolver-approved physical leaves without constructing SQL."""
+    if not resolved or any(item.status.value != "supported" for item in resolved):
+        raise ValueError("native projection requires supported resolved metrics")
+    leaves = tuple(sorted({leaf for item in resolved for leaf in item.physical_inputs}))
+    return NativeProjectionPlan(leaves, tuple(f"native_leaf_{index}" for index in range(len(leaves))))
+
+
+def fetch_native_projection_rows(
+    resolved: tuple[Any, ...],
+    hand_ids: tuple[int, ...],
+) -> tuple[NativeProjectionPlan, list[tuple[Any, ...]]]:
+    """Fail closed until PT4 action and limit join bindings are reviewed."""
+    if not hand_ids:
+        raise ValueError("native projection requires selected hand ids")
+    _native_projection_plan(resolved)
+    raise RuntimeError("native PT4 projection unavailable until action and limit join bindings are reviewed")
+
+
+def evaluate_native_projection_row(
+    resolved: tuple[Any, ...], plan: NativeProjectionPlan, values: tuple[Any, ...]
+) -> dict[str, int]:
+    """Turn one projected leaf tuple into resolver-named native counters."""
+    if len(values) != len(plan.physical_inputs):
+        raise ValueError("native projection row does not match its leaf plan")
+    leaves = dict(zip(plan.physical_inputs, values, strict=True))
+    components: dict[str, int] = {}
+    for metric in resolved:
+        for component in metric.components:
+            components[component.name] = evaluate_native_component(component, leaves)
+    return components
 
 
 @dataclass(frozen=True)
@@ -264,19 +437,28 @@ def _write_bundle_files(
     return history_path, reference_path, history_path.read_bytes(), reference_path.read_bytes()
 
 
-def _metric_projection(metrics: tuple[str, ...], available_columns: set[str]) -> tuple[list[str], list[str], list[str]]:
+def _metric_projection(
+    metrics: tuple[str, ...], available_columns: set[str]
+) -> tuple[list[str], list[str], list[str], dict[str, str]]:
     projection: list[str] = []
     unsupported: list[str] = []
     optional_missing: list[str] = []
+    native_status: dict[str, str] = {}
     for metric in metrics:
         columns = SUPPORTED_METRICS[metric]
+        if metric == "pfr":
+            unsupported.append(metric)
+            native_status[metric] = "unavailable_unverified_action_and_limit_joins"
+            continue
         missing = [column for column in columns if column not in available_columns]
         if missing:
             unsupported.append(metric)
             optional_missing.extend(missing)
         else:
             projection.extend(columns)
-    return list(dict.fromkeys(projection)), unsupported, list(dict.fromkeys(optional_missing))
+            if metric == "vpip":
+                native_status[metric] = "event_numerator_only_denominator_unavailable_unverified_action_join"
+    return list(dict.fromkeys(projection)), unsupported, list(dict.fromkeys(optional_missing)), native_status
 
 
 def extract_live_bundle(
@@ -307,7 +489,9 @@ def extract_live_bundle(
         site_cols = _columns(conn, "lookup_sites")
         stat_cols = _columns(conn, "cash_hand_player_statistics")
         player_cols = _columns(conn, "player")
-        stat_columns, unsupported_metrics, optional_missing_fields = _metric_projection(metrics, stat_cols)
+        stat_columns, unsupported_metrics, optional_missing_fields, native_metric_status = _metric_projection(
+            metrics, stat_cols
+        )
         reference_columns = (*_BASE_REFERENCE_COLUMNS, *stat_columns)
         required = {
             "cash_hand_summary": set(_HAND_COLUMNS) | {"id_site"},
@@ -375,6 +559,7 @@ def extract_live_bundle(
             "missing_fields": [],
             "optional_missing_fields": optional_missing_fields,
             "unsupported_metrics": unsupported_metrics,
+            "native_metric_status": native_metric_status,
             "history_file": history_path.name,
             "reference_file": reference_path.name,
         }
