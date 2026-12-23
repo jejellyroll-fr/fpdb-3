@@ -6965,7 +6965,38 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
                         'variants': {'hold': '',
                                      'stud': 'yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or '
                                              'Razz; excludes Five Card Stud',
-                                     'draw': ''}}}],
+                                     'draw': ''}}},
+           {'name': 'stud_cfi',
+            'origin': 'analytics',
+            'abbr': 'Observed first-in Stud completions',
+            'detail_label': 'Observed first-in Stud completions',
+            'description': 'Count of recorded third-street completions before any prior voluntary call or completion. '
+                           'Forced bring-ins are excluded and earlier folds keep the first-in window open. This is an '
+                           'event count, not a frequency: legal completion opportunities cannot yet be established by '
+                           'the SQL context.',
+            'formula': 'metric opportunities over the decisions matching the filters',
+            'formula_words': '',
+            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], "
+                   "'street': ['third'], 'stud_first_in': True, 'stud_cfi_completion_event': True, 'action_taken': "
+                   "['completes', 'raises']}",
+            'note': 'Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes '
+                    'the editor writes.',
+            'status': 'active',
+            'xml_titles': [],
+            'category': 'other',
+            'title': 'Count of recorded third-street completions before any prior voluntary call or completion. Forced '
+                     'bring-ins are excluded and earlier folds keep the first-in window open. This is an event count, '
+                     'not a frequency: legal completion opportunities cannot yet be established by the SQL context.',
+            'detail': 'Count of recorded third-street completions before any prior voluntary call or completion. '
+                      'Forced bring-ins are excluded and earlier folds keep the first-in window open. This is an event '
+                      'count, not a frequency: legal completion opportunities cannot yet be established by the SQL '
+                      'context.',
+            'alias_of': '',
+            'pt4': {},
+            'pt4_tests': [],
+            'applies': {'games': ['Cash games',
+                                  'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
+                        'variants': {'hold': 'yes', 'stud': 'yes', 'draw': 'yes'}}}],
  'ring_columns': [{'col_name': 'game', 'xml_title': 'Game', 'sql': '', 'description': '', 'hud_stat': ''},
                   {'col_name': 'hand', 'xml_title': 'Hand', 'sql': '', 'description': '', 'hud_stat': ''},
                   {'col_name': 'plposition',

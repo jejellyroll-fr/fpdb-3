@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:15+0100\n"
+"POT-Creation-Date: 2026-12-23 13:20+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -11621,6 +11621,22 @@ msgstr "Utca száma"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Stud completion"
+msgstr "Leosztások ez után"
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Stud decisions nobody had voluntarily called, completed or raised before on "
+"the street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Stud first-in decision"
+msgstr "Ez a döntés"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Table size"
 msgstr "Játékváltás."
 
@@ -11820,6 +11836,10 @@ msgstr "Mivel nézett szembe a lépő."
 #, fuzzy
 msgid "What the turn or river card changed."
 msgstr "Mit változtatott a turn vagy river lap."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the action completed the Stud bring-in to the full opening bet."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

@@ -254,3 +254,25 @@ def test_native_razz_completion_raise_to_small_bet_is_recorded(importer, fresh_d
         fresh_db, analytics_definitions.load_default_registry().resolve("stud_cfi")
     )
     assert result.rows[0].opportunities == 1
+
+
+def test_first_in_filter_negates_the_whole_window() -> None:
+    """Answering No keeps every decision outside the window, not only bring-ins."""
+    import sqlite3
+    from contextlib import closing
+
+    from fpdb_3_legacy.analytics_query import compile_filters
+
+    with closing(sqlite3.connect(":memory:")) as connection:
+        connection.execute("CREATE TABLE HandsActions (handId, street, actionNo, actionType)")
+        connection.executemany(
+            "INSERT INTO HandsActions VALUES (1, 0, ?, ?)",
+            [(1, "bringin"), (2, "folds"), (3, "calls"), (4, "raises")],
+        )
+        selected = {}
+        for value in (True, False):
+            (condition,), _params, _aliases = compile_filters({"stud_first_in": value}, "?", "sqlite")
+            query = "SELECT A.actionNo FROM HandsActions A WHERE " + condition + " ORDER BY A.actionNo"
+            selected[value] = [number for (number,) in connection.execute(query)]
+
+    assert selected == {True: [2, 3], False: [1, 4]}

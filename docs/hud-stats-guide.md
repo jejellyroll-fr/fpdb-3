@@ -4216,6 +4216,18 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
+### Count of recorded third-street completions before any prior voluntary call or completion. Forced bring-ins are excluded and earlier folds keep the first-in window open. This is an event count, not a frequency: legal completion opportunities cannot yet be established by the SQL context. — `stud_cfi`
+
+- **HUD abbreviation**: `Observed first-in Stud completions`
+- **Description**: Count of recorded third-street completions before any prior voluntary call or completion. Forced bring-ins are excluded and earlier folds keep the first-in window open. This is an event count, not a frequency: legal completion opportunities cannot yet be established by the SQL context.
+- **Formula (code)**: `metric opportunities over the decisions matching the filters`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'street': ['third'], 'stud_first_in': True, 'stud_cfi_completion_event': True, 'action_taken': ['completes', 'raises']}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: yes
+- **Stud / Razz**: yes
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
+
 ## Legacy Ring Player Stats columns
 
 | Column | XML title | SQL logic |

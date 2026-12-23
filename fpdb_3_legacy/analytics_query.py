@@ -417,10 +417,10 @@ FILTERS: Final[dict[str, _Filter]] = {
     # player decisions before the first voluntary call/completion/raise; forced
     # bring-ins are posts, not choices. Prior folds do not close this window.
     "stud_first_in": _Filter(
-        "A.actionType <> 'bringin' AND NOT EXISTS (SELECT 1 FROM HandsActions prior "
+        "(A.actionType <> 'bringin' AND NOT EXISTS (SELECT 1 FROM HandsActions prior "
         "WHERE prior.handId = A.handId AND prior.street = A.street "
         "AND prior.actionNo < A.actionNo "
-        "AND lower(prior.actionType) IN ('calls', 'completes', 'raises'))",
+        "AND lower(prior.actionType) IN ('calls', 'completes', 'raises')))",
         ("A",), "bool",
     ),
     # PokerStars Stud/Razz encodes a completion as a raise-to the opening
