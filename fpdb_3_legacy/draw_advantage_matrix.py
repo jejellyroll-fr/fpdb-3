@@ -62,7 +62,7 @@ class DecisionComparison:
     decision_id: Hashable
     hero_count: int | None
     opponent_counts: Mapping[str, int | None]
-    variant: str = "27_td"
+    variant: str
 
 
 PAIR_LABELS: dict[PairOutcome, dict[str, str]] = {
@@ -103,7 +103,7 @@ def _known_count(value: object, variant: str) -> bool:
     )
 
 
-def display_exchange_group(count: int | None, variant: str = "27_td") -> str | None:
+def display_exchange_group(count: int | None, variant: str) -> str | None:
     """Return PAT/D1/D2/D3+ for display; exact comparisons never use this bucket."""
     if not _known_count(count, variant):
         return None
@@ -116,7 +116,7 @@ def display_exchange_group(count: int | None, variant: str = "27_td") -> str | N
     return "D3+"
 
 
-def compare_pair(hero_count: int | None, opponent_count: int | None, variant: str = "27_td") -> PairOutcome:
+def compare_pair(hero_count: int | None, opponent_count: int | None, variant: str) -> PairOutcome:
     """Compare exact, same-round exchange counts; missing/invalid is UNKNOWN."""
     if not _known_count(hero_count, variant) or not _known_count(opponent_count, variant):
         return PairOutcome.UNKNOWN
@@ -128,7 +128,7 @@ def compare_pair(hero_count: int | None, opponent_count: int | None, variant: st
 
 
 def pairwise_matrix_cells(
-    hero_count: int | None, opponent_counts: Mapping[str, int | None], variant: str = "27_td"
+    hero_count: int | None, opponent_counts: Mapping[str, int | None], variant: str
 ) -> tuple[PairCell, ...]:
     """Return one stable matrix cell per opponent, including UNKNOWN cells."""
     return tuple(
@@ -143,7 +143,7 @@ def pairwise_matrix_cells(
 
 
 def classify_multiway(
-    hero_count: int | None, opponent_counts: Mapping[str, int | None], variant: str = "27_td"
+    hero_count: int | None, opponent_counts: Mapping[str, int | None], variant: str
 ) -> MultiwayOutcome:
     """Classify one hero decision against all opponents using exact counts.
 

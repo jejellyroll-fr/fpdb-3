@@ -17,9 +17,9 @@ from fpdb_3_legacy.draw_advantage_matrix import (
 
 
 def test_exact_d3_vs_d4_is_advantage_even_when_both_display_as_d3_plus() -> None:
-    assert display_exchange_group(3) == display_exchange_group(4) == "D3+"
-    assert compare_pair(3, 4) is PairOutcome.HERO_FEWER
-    assert classify_multiway(3, {"Villain": 4}) is MultiwayOutcome.STRICTLY_FEWER
+    assert display_exchange_group(3, "27_td") == display_exchange_group(4, "27_td") == "D3+"
+    assert compare_pair(3, 4, "27_td") is PairOutcome.HERO_FEWER
+    assert classify_multiway(3, {"Villain": 4}, "27_td") is MultiwayOutcome.STRICTLY_FEWER
 
 
 def test_matrix_count_bounds_follow_the_variant_hand_size() -> None:
@@ -51,11 +51,11 @@ def test_matrix_count_bounds_follow_the_variant_hand_size() -> None:
     ],
 )
 def test_multiway_categories_are_exclusive_and_require_complete_counts(hero, opponents, expected) -> None:
-    assert classify_multiway(hero, opponents) is expected
+    assert classify_multiway(hero, opponents, "27_td") is expected
 
 
 def test_pairwise_cells_keep_each_opponent_and_unknown_observation() -> None:
-    cells = pairwise_matrix_cells(2, {"B": None, "A": 4})
+    cells = pairwise_matrix_cells(2, {"B": None, "A": 4}, "27_td")
 
     assert [(cell.opponent_id, cell.outcome) for cell in cells] == [
         ("A", PairOutcome.HERO_FEWER),
@@ -65,8 +65,8 @@ def test_pairwise_cells_keep_each_opponent_and_unknown_observation() -> None:
 
 def test_global_summary_counts_one_category_per_decision_not_per_pair() -> None:
     decisions = [
-        DecisionComparison((101, 1, "draw1", 4, 9), 2, {"A": 1, "B": 4, "C": 2}),
-        DecisionComparison((102, 1, "draw2", 3, 8), 3, {"A": 4}),
+        DecisionComparison((101, 1, "draw1", 4, 9), 2, {"A": 1, "B": 4, "C": 2}, "27_td"),
+        DecisionComparison((102, 1, "draw2", 3, 8), 3, {"A": 4}, "27_td"),
     ]
 
     assert summarize_decisions(decisions) == {
@@ -74,12 +74,12 @@ def test_global_summary_counts_one_category_per_decision_not_per_pair() -> None:
         MultiwayOutcome.STRICTLY_FEWER: 1,
     }
     assert sum(summarize_decisions(decisions).values()) == len(decisions)
-    assert len(pairwise_matrix_cells(2, decisions[0].opponent_counts)) == 3
+    assert len(pairwise_matrix_cells(2, decisions[0].opponent_counts, decisions[0].variant)) == 3
 
 
 def test_duplicate_decision_identity_is_rejected_to_prevent_join_fanout() -> None:
-    first = DecisionComparison((101, 1, "draw1", 4, 9), 2, {"A": 4})
-    duplicate = DecisionComparison((101, 1, "draw1", 4, 9), 2, {"B": 3})
+    first = DecisionComparison((101, 1, "draw1", 4, 9), 2, {"A": 4}, "27_td")
+    duplicate = DecisionComparison((101, 1, "draw1", 4, 9), 2, {"B": 3}, "27_td")
 
     with pytest.raises(ValueError, match="duplicate decision_id"):
         summarize_decisions([first, duplicate])
