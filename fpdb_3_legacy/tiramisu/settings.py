@@ -150,6 +150,7 @@ class Settings:
         *,
         kind: str | None = None,
         interpreter: str | Path | None = None,
+        source_metadata: dict[str, str] | None = None,
     ) -> RegisteredInstallation:
         """Keep the installation ID when its folder moves; do not touch the folder itself."""
         old = self.installations.get(identifier)
@@ -177,7 +178,11 @@ class Settings:
             if interpreter is not None
             else (old.interpreter or (collision.interpreter if collision else "")),
             alias=old.alias or (collision.alias if collision else ""),
-            source_metadata={**(collision.source_metadata if collision else {}), **old.source_metadata},
+            source_metadata={
+                **(collision.source_metadata if collision else {}),
+                **old.source_metadata,
+                **(source_metadata or {}),
+            },
         )
         self.installations[identifier] = updated
         for slot, selected_id in self.selections.items():

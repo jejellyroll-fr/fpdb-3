@@ -809,7 +809,13 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if active:
             self.manager.status.setText(f"Close {' and '.join(active)} before relinking this installation.")
             return
-        self.settings.relink(identifier, selected.root, kind=selected.kind, interpreter=interpreter)
+        self.settings.relink(
+            identifier,
+            selected.root,
+            kind=selected.kind,
+            interpreter=interpreter,
+            source_metadata=_source_metadata(selected),
+        )
         if destination is not None and destination.identifier != identifier:
             self._manager_inspections.pop(destination.identifier, None)
         self._manager_inspections[identifier] = selected

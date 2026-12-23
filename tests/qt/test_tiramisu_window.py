@@ -1317,6 +1317,37 @@ def test_manager_relink_preserves_a_valid_custom_python(open_window, tmp_path: P
     assert made._manager_inspections[record.identifier].interpreter == custom_python
 
 
+def test_manager_relink_names_the_build_after_what_is_in_its_new_folder(
+    open_window, tmp_path: Path, monkeypatch
+) -> None:
+    """The build is on neither side, so no later check of the two sides would correct its record."""
+    moved = make_packaged(tmp_path / "elsewhere" / "moved", describe="v3.12.0")
+    made = open_window()
+    record = made.settings.register(
+        tmp_path / "old-release",
+        kind=window.installs.PACKAGED,
+        source_metadata={"version": "3.10.0", "revision": "0123456789abcdef"},
+    )
+    made._refresh_manager()
+    item = made.manager._items[record.identifier]
+    item.listWidget().setCurrentItem(item)
+    monkeypatch.setattr(window.installs, "relink", lambda *_args, **_kwargs: [window.installs.inspect(moved)])
+    monkeypatch.setattr(
+        window.QInputDialog, "getItem", lambda _parent, _title, _label, choices, *_args: (choices[0], True)
+    )
+    monkeypatch.setattr(made, "_run", lambda work, callback: callback(work()))
+
+    made._relink_manager_installation(record.identifier)
+
+    for shown in (made.settings.installations, settings.load().installations):
+        assert shown[record.identifier].location == str(moved)
+        assert shown[record.identifier].source_metadata["version"] == "3.12.0"
+        assert not shown[record.identifier].source_metadata["revision"], "the old build's revision must not stay"
+    row = made.manager._items[record.identifier].text()
+    assert "3.12.0" in row
+    assert "0123456" not in row
+
+
 def test_manager_relink_does_not_restore_python_changed_during_inspection(
     open_window, tmp_path: Path, monkeypatch
 ) -> None:
