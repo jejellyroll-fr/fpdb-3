@@ -472,9 +472,12 @@ def _matrix_generation_row(
     for context, _action_type in decisions:
         if _action_type not in DRAW_BETTING_ACTIONS:
             continue
-        observations = dict(getattr(context, "opponent_cards_drawn", ()))
+        evidence = _opponent_evidence(context)
+        unique_counts = {
+            row["opponent_id"]: row["count"] for row in evidence["opponent_evidence"]
+        }
         opponent_counts = {
-            opponent: observations.get(opponent) for opponent in getattr(context, "active_opponents", ())
+            opponent: unique_counts.get(opponent) for opponent in evidence["active_opponents"]
         }
         decision_id = (
             context.hand_id,

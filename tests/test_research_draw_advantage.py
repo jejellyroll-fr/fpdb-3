@@ -14,6 +14,7 @@ from fpdb_3_legacy.research_draw_advantage import (
     DRAW_METRICS,
     DrawRuleProfile,
     _hand_decisions,
+    _matrix_generation_row,
     _opponent_evidence,
     _variant_validated_context,
     analyze_draw_advantage_hands,
@@ -214,6 +215,29 @@ def test_opponent_evidence_keeps_multiway_and_duplicate_rows(legacy_config) -> N
     assert duplicate_evidence["opponent_evidence"][0]["count_evidence"] == [3, 0]
 
 
+def test_matrix_duplicate_opponent_counts_are_unknown_not_overwritten(legacy_config) -> None:
+    hand = PokerStars(config=legacy_config, in_path=str(FIXTURE), autostart=True).getProcessedHands()[0]
+    decisions, _had_rows, _invalid = _hand_decisions(hand, _profile(hand))
+    versioned, _action_type = decisions[0]
+    duplicated_context = replace(
+        versioned.context,
+        active_opponents=("Player2",),
+        opponent_cards_drawn=(("Player2", 3), ("Player2", 0)),
+        opponent_draw_rounds=(("Player2", 1),),
+    )
+    duplicate_decision = replace(versioned, context=duplicated_context)
+
+    matrix = _matrix_generation_row(
+        [(duplicate_decision, "bets")], "fivedraw", "native-fixture-cap-v1", 1, -1
+    )
+
+    assert matrix["pairwise_cell_count"] == 1
+    assert matrix["pairwise_cells"][0]["opponent_id"] == "Player2"
+    assert matrix["pairwise_cells"][0]["opponent_count"] is None
+    assert matrix["pairwise_cells"][0]["outcome"] == "unknown"
+    assert matrix["multiway_counts"] == {"unknown": 1}
+
+
 def test_missing_native_draw_event_is_counted_unknown(tmp_path, legacy_config) -> None:
     incomplete = tmp_path / "missing_draw_event.txt"
     incomplete.write_text(FIXTURE.read_text().replace("Player2: discards 3 cards\n", ""))
@@ -329,3 +353,79 @@ def test_database_adapter_resolves_production_partial_profile_by_default(
         row["facing_action"] == "bets" and row["can_raise"] is None
         for row in report.decision_ledger
     )
+
+
+def test_persisted_synthetic_raise_checkraise_and_fold_metrics_are_positive(
+    importer, fresh_db, legacy_config, tmp_path
+) -> None:
+    scenarios = {
+        "raise_pat": (
+            "Player1: stands pat\n"
+            "Player2: discards 3 cards\n"
+            "Player2: bets $1.00\n"
+            "Player1: raises $1.00 to $2.00\n"
+            "Player2: calls $1.00"
+        ),
+        "check_raise_disadvantage": (
+            "Player1: discards 3 cards\n"
+            "Player2: stands pat\n"
+            "Player1: checks\n"
+            "Player2: bets $1.00\n"
+            "Player1: raises $1.00 to $2.00\n"
+            "Player2: calls $1.00"
+        ),
+        "fold_vs_pat": (
+            "Player1: stands pat\n"
+            "Player2: discards 3 cards\n"
+            "Player2: checks\n"
+            "Player1: bets $1.00\n"
+            "Player2: folds"
+        ),
+    }
+    source = FIXTURE.read_text()
+    prefix, after_draw = source.split("*** DRAW ***\n", maxsplit=1)
+    _old_draw, tail = after_draw.split("*** SHOW DOWN ***", maxsplit=1)
+    profile = DrawRuleProfile(
+        "wave6-synthetic-fivedraw-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4
+    )
+
+    for index, actions in enumerate(scenarios.values(), start=1):
+        content = prefix.replace("4234567890", str(4234567890 + index))
+        content += "*** DRAW ***\n" + actions + "\n*** SHOW DOWN ***" + tail
+        path = tmp_path / f"synthetic_{index}.txt"
+        path.write_text(content)
+        importer.addImportFile(str(path), "PokerStars")
+    assert importer.runImport()[0] == len(scenarios)
+
+    report = run_draw_advantage_research(
+        fresh_db,
+        {},
+        load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
+        rule_profile_for_hand=lambda _hand: profile,
+    )
+
+    expected = {
+        "raise_pat_vs_draw": (1, 1, "Player1", "Player2", 3),
+        # The folds-vs-pat fixture also contains a legal check-raise
+        # opportunity, so this is one raise in two eligible decisions.
+        "check_raise_draw_disadvantage": (1, 2, "Player1", "Player2", 0),
+        # The raise-pat fixture also contains a legal non-fold response to a
+        # pat opening bettor, so the Fold-vs-Pat denominator is two.
+        "fold_vs_pat": (1, 2, "Player2", "Player1", 0),
+    }
+    for metric, (numerator, denominator, hero, opponent, opponent_count) in expected.items():
+        rate = _rate(report, metric)
+        assert (rate.numerator, rate.denominator) == (numerator, denominator), (
+            rate.as_dict(),
+            [row for row in report.decision_ledger if row["metric"] == metric],
+        )
+        assert rate.rule_version == profile.version
+        assert any(
+            row["metric"] == metric
+            and row["player_id"] == hero
+            and row["numerator"] is True
+            and row["state"] == "eligible"
+            and row["opponent_id"] == opponent
+            and row["opponent_count"] == opponent_count
+            for row in report.decision_ledger
+        )
