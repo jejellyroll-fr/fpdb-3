@@ -172,7 +172,7 @@ class LinuxTableDetector:
         except Exception as e:
             # A closed table answers with xcffib's WindowError, which derives
             # from Exception alone.
-            logger.debug(f"Error getting visibility for window {window_id}: {e}")
+            logger.debug("Error getting visibility for window %s: %s", window_id, e)
             return False
 
     def get_window_title(self, window_id: int | str) -> str | None:

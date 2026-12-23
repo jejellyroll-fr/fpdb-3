@@ -118,6 +118,8 @@ def main() -> int:
 
     first.showMinimized()
     pump(1.0)
+    seen["minimized_visible"] = settled(lambda: detector.is_window_visible(table))
+    seen["minimized_ids"] = settled(lambda: find(FIRST))
     first.showNormal()
     seen["restored_visible"] = settled(lambda: detector.is_window_visible(table), unlike=False)
     seen["restored"] = settled(lambda: geometry(table))

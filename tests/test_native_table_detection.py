@@ -82,6 +82,14 @@ def test_the_geometry_follows_a_move_and_a_resize(seen: dict[str, Any]) -> None:
 
 
 @opens_windows
+def test_a_minimized_table_is_reported_as_its_system_reports_it(seen: dict[str, Any]) -> None:
+    # Win32 calls a minimized window visible, X11 unmaps it, Quartz takes it off the screen's list.
+    assert seen["minimized_visible"] is (sys.platform == "win32")
+    # A window manager and Win32 still list it; Quartz is asked for on-screen windows only.
+    assert seen["minimized_ids"] == ([] if sys.platform == "darwin" else seen["first"])
+
+
+@opens_windows
 def test_a_restored_table_is_the_same_window_in_the_same_place(seen: dict[str, Any]) -> None:
     assert seen["restored_visible"] is True
     assert seen["restored_ids"] == seen["first"]
