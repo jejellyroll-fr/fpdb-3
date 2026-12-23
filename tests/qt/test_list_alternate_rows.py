@@ -155,6 +155,7 @@ def plain_list(palette, qtbot) -> QListWidget:
     view.resize(420, 320)
     _show(view, qtbot)
     assert view.alternatingRowColors(), "the polish no longer alternates lists: this test measures nothing"
+    assert ThemeManager().get_legacy_palette() == palette, "the theme changed before the list was measured"
     return view
 
 
