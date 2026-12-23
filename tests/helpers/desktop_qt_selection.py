@@ -35,6 +35,11 @@ SELECTION: dict[str, tuple[str, ...]] = {
         "tests/qt/test_filter_sidebar_layout_regression.py",
     ),
     "replayer at half-screen width": ("tests/qt/test_replayer_control_rows_fit.py",),
+    "change of game beside the viewer": (
+        "tests/qt/test_replayer_game_change.py",
+        "tests/qt/test_replayer_autoplay.py::test_the_row_of_the_replayed_hand_is_selected_and_shown",
+        "tests/qt/test_replayer_autoplay.py::test_the_replayer_gets_the_hands_as_the_table_shows_them",
+    ),
     # One four-colour deck at the smallest and the replayer's size. Every deck at every
     # size is for Linux, and certifying the packs on each system is #1190.
     "decks and four-colour cards": (
