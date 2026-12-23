@@ -1061,7 +1061,7 @@ def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(bro
     assert browser.draw_matrix_table.item(0, headers.index("Position")).text() == "SB"
     assert browser.draw_matrix_table.item(0, headers.index("Pair outcome")).text() == "hero more"
     opened = []
-    monkeypatch.setattr(browser, "_open_in_replayer", lambda hand_ids: opened.append(hand_ids))
+    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
     browser.draw_matrix_table.itemDoubleClicked.emit(browser.draw_matrix_table.item(0, 5))
     assert opened == [[81]]
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import cast
 
 _MAX_DRAW_BY_VARIANT = {
     # Test/API aliases retained alongside normalized hand-category values.
@@ -72,8 +73,7 @@ def _decision_identity(context) -> tuple[str, str, int] | DrawResponseResult:
     reason = next((result for invalid, result in checks if invalid), None)
     if reason is not None:
         return reason
-    assert isinstance(hero_id, str) and isinstance(bettor, str) and isinstance(draw_round, int)
-    return hero_id, bettor, draw_round
+    return cast(tuple[str, str, int], (hero_id, bettor, draw_round))
 
 
 def _unique_evidence(rows, player: str, reason: str):
@@ -89,7 +89,7 @@ def _draw_pair(context) -> tuple[str, int, int] | DrawResponseResult:
     identity = _decision_identity(context)
     if isinstance(identity, DrawResponseResult):
         return identity
-    hero_id, bettor, draw_round = identity
+    _hero_id, bettor, draw_round = identity
 
     hero_count = getattr(context, "cards_drawn", None)
     max_draw = _MAX_DRAW_BY_VARIANT[context.variant]

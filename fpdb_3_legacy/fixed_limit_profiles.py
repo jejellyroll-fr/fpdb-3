@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, cast
 
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 
@@ -96,7 +96,7 @@ def resolve_fixed_limit_profile(hand: Any) -> FixedLimitProfile | None:
     )
     if not supported:
         return None
-    assert isinstance(gametype, dict)
+    gametype = cast(dict[str, Any], gametype)
     try:
         small_bet = Decimal(str(gametype.get("bb")))
     except (InvalidOperation, TypeError, ValueError):
