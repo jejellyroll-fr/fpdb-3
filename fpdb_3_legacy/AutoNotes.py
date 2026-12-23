@@ -1467,8 +1467,26 @@ def _mixed_game_variant(hand) -> str:
 
 
 def _stud_door_card(hand, player: str) -> str | None:
-    cards = _visible_player_cards(hand, player)
-    return cards[-1] if cards else None
+    """Return the first exposed card from the native first Stud street.
+
+    ``join_holecards`` flattens every street, so its final card changes as a
+    hand progresses. Door card evidence must instead come from THIRD (or
+    SECOND in Five Card Stud) and must remain unknown if that street/card is
+    absent.
+    """
+    category = _mixed_game_variant(hand)
+    street = "SECOND" if category == "5_studhi" else "THIRD"
+    holecards = getattr(hand, "holecards", None)
+    if not isinstance(holecards, dict):
+        return None
+    dealt = holecards.get(street, {}).get(player)
+    if not dealt or not isinstance(dealt, (tuple, list)):
+        return None
+    exposed = dealt[0]
+    if not isinstance(exposed, (tuple, list)) or not exposed:
+        return None
+    card = exposed[0]
+    return card if isinstance(card, str) and card and card != "0x" else None
 
 
 def _draw_hand(hand, player: str) -> str | None:
