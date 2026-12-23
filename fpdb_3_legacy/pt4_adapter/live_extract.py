@@ -354,6 +354,8 @@ def extract_live_bundle(
         schema_doc = {table: sorted(cols) for table, cols in observed.items()}
         schema_fp = _sha256(_canonical_json(schema_doc))
         source_fp = _sha256(_canonical_json({"schema": schema_fp, "hand_ids": ids_fp, "request": request_fp}))
+        history_fp = _sha256(history_bytes)
+        reference_fp = _sha256(reference_bytes)
         definition_fp, pt4_version = _installed_pt4_definitions()
         metadata = {
             "schema_version": SCHEMA_VERSION,
@@ -364,8 +366,8 @@ def extract_live_bundle(
             "pt4_version": pt4_version,
             "schema_fingerprint": schema_fp,
             "source_fingerprint": source_fp,
-            "history_fingerprint": _sha256(history_bytes),
-            "reference_fingerprint": _sha256(reference_bytes),
+            "history_fingerprint": history_fp,
+            "reference_fingerprint": reference_fp,
             "definition_fingerprint": definition_fp,
             "transaction_read_only": tx_gate,
             "default_transaction_read_only": default_gate,
@@ -389,8 +391,8 @@ def extract_live_bundle(
             pt4_version=pt4_version,
             schema_fingerprint=schema_fp,
             source_fingerprint=source_fp,
-            history_fingerprint=metadata["history_fingerprint"],
-            reference_fingerprint=metadata["reference_fingerprint"],
+            history_fingerprint=history_fp,
+            reference_fingerprint=reference_fp,
             definition_fingerprint=definition_fp,
             request_fingerprint=request_fp,
             transaction_read_only=tx_gate,
