@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:34+0100\n"
+"POT-Creation-Date: 2026-12-23 08:32+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -4863,9 +4863,17 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "Kártyapakli"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4873,11 +4881,19 @@ msgid "Colour"
 msgstr "Színezés:"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Jumbo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -4904,6 +4920,10 @@ msgid ""
 "back, and an overlapping six-card hand."
 msgstr ""
 
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pro 4C"
+msgstr ""
+
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
@@ -4922,6 +4942,10 @@ msgstr ""
 #, fuzzy
 msgid "Simple four-colour"
 msgstr "Mintaoszlop"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Solid 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -11052,6 +11076,12 @@ msgstr "Húzó (egyik sem)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+#| msgid "Unknown Site"
+msgid "Draw count known"
+msgstr "Ismeretlen terem"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Draw number"
 msgstr "Csere száma"
 
@@ -11366,6 +11396,10 @@ msgid "Opponent position"
 msgstr "Az ellenfél pozíciója"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Pár részletei"
@@ -11494,6 +11528,11 @@ msgstr "Lapot kapott helyek"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Rövid, közepes, mély vagy nagyon mély zsetonkészletek."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% látott leterítés"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11803,6 +11842,22 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Párosítatlan, párosított vagy több."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Három vagy több játékos látta a döntést."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Három vagy több játékos látta a döntést."
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
@@ -11820,6 +11875,11 @@ msgstr "Milyen pár volt a lépőnél: overpair, top pair, szett és így továb
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "Melyik pókerteremben játszották a leosztásokat."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% pénzt nyert leterítéskor"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
@@ -11883,6 +11943,10 @@ msgstr "átlagos tétméret (a kassza bázispontjában)"
 #, fuzzy
 msgid "average bet size faced (basis points of the pot)"
 msgstr "átlagos vele szembeni tétméret (a kassza bázispontjában)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

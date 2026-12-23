@@ -33,10 +33,10 @@ class Pt4Config:
 
 
 def connect_pt4(config: Pt4Config) -> psycopg.Connection:
-    """Read-only connection to PT4 PostgreSQL database: the server refuses any write on it."""
+    """Connect to PT4 and verify both session and transaction read-only gates."""
     import psycopg  # deferred: only needed to actually connect, not to import the adapter
 
-    return psycopg.connect(
+    conn = psycopg.connect(
         host=config.host,
         port=config.port,
         user=config.user,
@@ -45,3 +45,18 @@ def connect_pt4(config: Pt4Config) -> psycopg.Connection:
         autocommit=True,
         options="-c default_transaction_read_only=on",
     )
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SHOW transaction_read_only;")
+            transaction_read_only = cur.fetchone()
+            if not transaction_read_only or str(transaction_read_only[0]).lower() != "on":
+                raise RuntimeError("PT4 connection rejected: transaction_read_only is not on")
+
+            cur.execute("SHOW default_transaction_read_only;")
+            default_transaction_read_only = cur.fetchone()
+            if not default_transaction_read_only or str(default_transaction_read_only[0]).lower() != "on":
+                raise RuntimeError("PT4 connection rejected: default_transaction_read_only is not on")
+    except Exception:
+        conn.close()
+        raise
+    return conn

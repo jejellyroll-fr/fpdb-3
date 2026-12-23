@@ -380,12 +380,24 @@ def _analytics_entries() -> list[dict[str, Any]]:
         numerator = dict(analytics_query.IMPLIED_NUMERATORS.get(definition.metric, {}))
         numerator.update(definition.numerator)
         label = definition.display.label_for("en") or definition.name
+        unit = "distinct player-hands" if definition.metric == "hand_frequency" and "player" in definition.group_by else "decisions"
         if numerator:
-            formula = f"decisions matching the numerator {numerator} / decisions matching the filters"
+            formula = f"{unit} matching the numerator {numerator} / {unit} matching the filters"
             if definition.display.fmt == "percentage":
                 formula += " × 100"
         else:
-            formula = f"metric {definition.metric} over the decisions matching the filters"
+            formula = f"metric {definition.metric} over the {unit} matching the filters"
+        formula_words = ""
+        if definition.name == "stud7_final_street_call_win_frequency_v1":
+            formula_words = (
+                "Distinct player-hands with a seventh-street call and positive showdown share / "
+                "Distinct player-hands with a seventh-street call and a recorded showdown × 100"
+            )
+        elif definition.name == "stud7_final_street_call_showdown_coverage_v1":
+            formula_words = (
+                "Distinct player-hands with a seventh-street call and recorded showdown / "
+                "All distinct player-hands with a seventh-street call × 100"
+            )
         group = f"; grouped by {', '.join(definition.group_by)}" if definition.group_by else ""
         entries.append(
             {
@@ -395,6 +407,7 @@ def _analytics_entries() -> list[dict[str, Any]]:
                 "detail_label": label,
                 "description": definition.display.description_for("en") or label,
                 "formula": formula,
+                "formula_words": formula_words,
                 "sql": f"analytics engine over the action events (analytics_query): filters {filters}{group}",
                 "note": f"Analytics definition (metric {definition.metric}): a HUD cell shows it only with the data_* attributes the editor writes.",
                 "status": "active",

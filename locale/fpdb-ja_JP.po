@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:34+0100\n"
+"POT-Creation-Date: 2026-12-23 08:32+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -4851,9 +4851,17 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "カードデッキ"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4861,11 +4869,19 @@ msgid "Colour"
 msgstr "色分け:"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Jumbo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -4892,6 +4908,10 @@ msgid ""
 "back, and an overlapping six-card hand."
 msgstr ""
 
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pro 4C"
+msgstr ""
+
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
@@ -4910,6 +4930,10 @@ msgstr ""
 #, fuzzy
 msgid "Simple four-colour"
 msgstr "サンプル列"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Solid 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -11003,6 +11027,12 @@ msgstr "ドロー (いずれもなし)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+#| msgid "Unknown Site"
+msgid "Draw count known"
+msgstr "不明なポーカーサイト"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Draw number"
 msgstr "ドロー回数"
 
@@ -11314,6 +11344,10 @@ msgid "Opponent position"
 msgstr "相手のポジション"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "ペアの詳細"
@@ -11443,6 +11477,11 @@ msgstr "配られた席数"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "ショート、ミディアム、ディープ、ベリーディープのスタック。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% ショーダウンを見た"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11753,6 +11792,22 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "ボードがペアなし、ペアあり、それ以上か。"
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "3 人以上のプレイヤーがその判断を見た。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "3 人以上のプレイヤーがその判断を見た。"
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
@@ -11771,6 +11826,11 @@ msgstr ""
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "ハンドがプレイされたポーカールーム。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% ショーダウンで勝った"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
@@ -11834,6 +11894,10 @@ msgstr "平均ベットサイズ (ポットに対するベーシスポイント)
 #, fuzzy
 msgid "average bet size faced (basis points of the pot)"
 msgstr "直面した平均ベットサイズ (ポットに対するベーシスポイント)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

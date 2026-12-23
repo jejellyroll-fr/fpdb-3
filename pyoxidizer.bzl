@@ -227,6 +227,8 @@ def make_install(exe):
             # A replayer skin declares its table in skin.json, and its README carries its credit and licence (#1354).
             CWD + "/gfx/replay-skins/**/*.json",
             CWD + "/gfx/replay-skins/**/*.md",
+            # A generated card pack carries its version, credit and licence in its manifest (#1191).
+            CWD + "/gfx/cards/**/generated-manifest.json",
             CWD + "/icons/**/*.png",
             CWD + "/icons/**/*.svg",
             CWD + "/icons/**/*.jpg",

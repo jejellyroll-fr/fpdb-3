@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 190">
+<rect x="3" y="3" width="134" height="184" rx="12" fill="#0F1216" stroke="#8C99A8" stroke-width="3"/>
+<g id="fpdb-detail"><path d="M 117.5 185.5 A 18 18 0 0 1 135.5 167.5 M 105.5 185.5 A 30 30 0 0 1 135.5 155.5 M 93.5 185.5 A 42 42 0 0 1 135.5 143.5 M 81.5 185.5 A 54 54 0 0 1 135.5 131.5" fill="none" stroke="#262D36" stroke-width="4"/></g>
+<g aria-label="2 of h" role="img"><path d="M 8 34 A 34 34 0 0 1 42 0 L 42 17 A 14 17 0 0 0 28 34 Z M 58 0 A 34 34 0 0 1 92 34 L 72 34 A 14 17 0 0 0 58 17 Z M 42 0 L 58 0 L 58 17 L 42 17 Z M 72 33 L 92 33 L 92 39 L 33 83 L 8 83 L 72 34 Z M 8 83 L 92 83 L 92 100 L 8 100 Z" fill="#FF7D6E" transform="translate(10 11) scale(.52 .56)"/><path d="M50 95 C40 82 6 62 6 34 C6 16 19 7 31 7 C41 7 47 13 50 22 C53 13 59 7 69 7 C81 7 94 16 94 34 C94 62 60 82 50 95 Z" fill="#FF7D6E" transform="translate(15 73) scale(.42 .42)"/></g>
+</svg>

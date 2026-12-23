@@ -198,6 +198,23 @@ def test_draw_scalar_guide_picker_uses_compact_titles() -> None:
     assert exchange["title"] == "Exchange 3+, draw 2"
 
 
+def test_stud_final_street_analytics_are_seven_card_only_and_use_player_hand_units() -> None:
+    for name in (
+        "stud7_final_street_call_win_frequency_v1",
+        "stud7_final_street_call_showdown_coverage_v1",
+    ):
+        entry = BY_NAME[("analytics", name)]
+        variants = entry["applies"]["variants"]
+        assert variants["hold"] == ""
+        assert variants["draw"] == ""
+        assert "Seven Card Stud High" in variants["stud"]
+        assert "Seven Card Stud Hi/Lo" in variants["stud"]
+        assert "Razz" in variants["stud"]
+        assert "excludes Five Card Stud" in variants["stud"]
+        assert "Distinct player-hands" in entry["formula_words"]
+        assert "decisions matching" not in entry["formula"]
+
+
 def test_corpus_covers_every_game_family() -> None:
     hands = GUIDE["corpus"]["hands"]
     for base in ("hold", "stud", "draw"):

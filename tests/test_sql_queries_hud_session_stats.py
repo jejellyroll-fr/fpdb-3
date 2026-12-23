@@ -26,6 +26,15 @@ def test_hud_session_stats_keeps_backend_casts() -> None:
     assert "cast(hp2.street0VPIChance as <signed>integer)" in sqlite
 
 
+def test_hud_session_check_raise_stats_use_v2_legal_opportunities() -> None:
+    for backend in ("mysql", "postgresql", "sqlite"):
+        query = hud_session_stats_queries(backend)["get_stats_from_hand_session"]
+        for street in range(1, 5):
+            assert f"street{street}CheckRaiseChanceV2" in query
+            assert f"street{street}CheckRaiseDoneV2" in query
+            assert f"street{street}CheckCallRaiseChance" not in query
+
+
 def test_hud_session_stats_keeps_order_and_session_scope() -> None:
     for backend in ("mysql", "postgresql", "sqlite"):
         query = hud_session_stats_queries(backend)["get_stats_from_hand_session"]

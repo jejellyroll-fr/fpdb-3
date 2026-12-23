@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:34+0100\n"
+"POT-Creation-Date: 2026-12-23 08:32+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -4898,9 +4898,17 @@ msgid "Bordered"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Carbon 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card back"
 msgstr "Baralho"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Circuit 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -4908,11 +4916,19 @@ msgid "Colour"
 msgstr "Colorir por:"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Eclipse 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Jumbo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -4939,6 +4955,10 @@ msgid ""
 "back, and an overlapping six-card hand."
 msgstr ""
 
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pro 4C"
+msgstr ""
+
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
@@ -4957,6 +4977,10 @@ msgstr ""
 #, fuzzy
 msgid "Simple four-colour"
 msgstr "Coluna de amostra"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Solid 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -11017,6 +11041,11 @@ msgstr "Projeto (nenhum de)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Draw count known"
+msgstr "Sala desconhecida"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Draw number"
 msgstr "Número da troca"
 
@@ -11328,6 +11357,10 @@ msgid "Opponent position"
 msgstr "Posição do adversário"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Pair detail"
 msgstr "Detalhe do par"
@@ -11456,6 +11489,11 @@ msgstr "Assentos com cartas"
 #, fuzzy
 msgid "Short, medium, deep or very deep stacks."
 msgstr "Stacks curtos, médios, profundos ou muito profundos."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Showdown seen"
+msgstr "% showdowns vistos"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11767,6 +11805,22 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Se o board é não pareado, pareado ou mais."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player showed cards at showdown after the decision."
+msgstr "Três ou mais jogadores viram a decisão."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the player won at showdown after the decision."
+msgstr "Três ou mais jogadores viram a decisão."
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid ""
 "Which draw round the player reached; only recorded discard or stand-pat "
@@ -11784,6 +11838,11 @@ msgstr "Qual par quem agiu tinha: overpair, top pair, set e assim por diante."
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "Em qual sala de pôquer as mãos foram jogadas."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Won at showdown"
+msgstr "% ganhou dinheiro no showdown"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
@@ -11847,6 +11906,10 @@ msgstr "tamanho médio de aposta (pontos-base do pote)"
 #, fuzzy
 msgid "average bet size faced (basis points of the pot)"
 msgstr "tamanho médio de aposta enfrentada (pontos-base do pote)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
