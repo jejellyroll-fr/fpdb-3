@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:15+0100\n"
+"POT-Creation-Date: 2026-12-23 13:12+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -11078,6 +11078,11 @@ msgstr "Dro (nė vieno)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Draw count known"
+msgstr "Nežinoma svetainė"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Draw number"
 msgstr "Keitimo numeris"
 
@@ -11833,6 +11838,12 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Ar bordas be poros, su pora ar daugiau."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Whether the player showed cards at showdown after the decision."
 msgstr "Sprendimą matė trys ar daugiau žaidėjų."
@@ -11929,6 +11940,10 @@ msgstr "vidutinis statymo dydis (banko baziniais punktais)"
 msgid "average bet size faced (basis points of the pot)"
 msgstr ""
 "vidutinis statymo, su kuriuo susidurta, dydis (banko baziniais punktais)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

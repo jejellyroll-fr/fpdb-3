@@ -887,7 +887,30 @@ def describe(name: str, origin: str, fallback: str) -> tuple[str, str]:
         family = _family(name)
         if family:
             return family
+    elif origin == "analytics":
+        short = _draw_analytics_title(name)
+        if short:
+            return short, fallback
     return fallback, fallback
+
+
+def _draw_analytics_title(name: str) -> str:
+    """Compact picker title for draw scalars; keep the full definition label in details."""
+    prefix, separator, round_number = name.rpartition("_")
+    labels = {
+        "pat": "Stand pat",
+        "d1": "Exchange 1",
+        "d2": "Exchange 2",
+        "d3p": "Exchange 3+",
+        "d3": "Exchange 3",
+        "d4": "Exchange 4",
+        "d5": "Exchange 5",
+        "avg_draw": "Mean exchange",
+        "unknown_draw": "Unknown count",
+    }
+    if separator and round_number in {"1", "2", "3"} and prefix in labels:
+        return f"{labels[prefix]}, draw {round_number}"
+    return ""
 
 
 # Formula in words for the stats whose formula is written by hand in the generator.

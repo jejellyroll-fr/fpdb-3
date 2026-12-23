@@ -78,6 +78,43 @@ def test_the_analytics_stats_are_offered_with_their_data_attributes(catalog) -> 
         assert dict(entry.attributes) == {k: v for k, v in expected.items() if k.startswith("data_")}
 
 
+def test_hud_analytics_selector_hides_incompatible_draw_rounds_and_exchange_caps() -> None:
+    single = {choice.name for choice in hud_panel_editor.stat_choices(game="27_1draw") if choice.source == "analytics"}
+    triple = {choice.name for choice in hud_panel_editor.stat_choices(game="27_3draw") if choice.source == "analytics"}
+    badugi = {choice.name for choice in hud_panel_editor.stat_choices(game="badugi") if choice.source == "analytics"}
+    holdem = {choice.name for choice in hud_panel_editor.stat_choices(game="holdem") if choice.source == "analytics"}
+
+    assert {"pat_1", "d5_1"} <= single
+    assert not {"pat_2", "pat_3", "d5_2", "d5_3"} & single
+    assert {"pat_2", "d5_2", "d5_3"} <= triple
+    assert {"pat_2", "pat_3", "d4_1", "d4_2", "d4_3"} <= badugi
+    assert not {"d5_1", "d5_2", "d5_3"} & badugi
+    assert not any(name.startswith(("pat_", "d1_", "d2_", "d3", "d4_", "d5_", "avg_draw_", "unknown_draw_")) for name in holdem)
+
+
+def test_shared_hud_profile_gets_only_definitions_legal_for_all_mapped_games() -> None:
+    config = SimpleNamespace(
+        supported_games={
+            "27_1draw": SimpleNamespace(
+                game_name="27_1draw",
+                game_stat_set={"all": SimpleNamespace(stat_set="draw_shared")},
+            ),
+            "badugi": SimpleNamespace(
+                game_name="badugi",
+                game_stat_set={"all": SimpleNamespace(stat_set="draw_shared")},
+            ),
+        }
+    )
+    games = hud_panel_editor.profile_game_categories(config, "draw_shared")
+    names = {choice.name for choice in hud_panel_editor.stat_choices(game=games) if choice.source == "analytics"}
+
+    assert games == ("27_1draw", "badugi")
+    assert "pat_1" in names
+    assert "d4_1" in names
+    assert "pat_2" not in names
+    assert "d5_1" not in names
+
+
 def test_no_shipped_classic_stat_falls_into_other(catalog) -> None:
     other = [entry.name for entry in catalog if entry.category == sc.OTHER and entry.origin == sc.ORIGIN_CLASSIC]
     assert other == []

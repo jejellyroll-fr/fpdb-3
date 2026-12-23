@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:15+0100\n"
+"POT-Creation-Date: 2026-12-23 13:12+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -10181,6 +10181,10 @@ msgid "Draw (none of)"
 msgstr "Tirage (aucun de)"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Draw count known"
+msgstr "Nombre de cartes échangées connu"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Draw number"
 msgstr "Numéro du tirage"
 
@@ -10812,6 +10816,14 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Si le board est non apparié, apparié ou plus."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+"Si le nombre de cartes échangées est connu ; zéro correspond à une décision "
+"connue de rester."
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Whether the player showed cards at showdown after the decision."
 msgstr "Si le joueur a montré ses cartes à l'abattage après la décision."
 
@@ -10900,6 +10912,10 @@ msgstr "taille de mise moyenne (points de base du pot)"
 #: fpdb_3_legacy/research_labels.py
 msgid "average bet size faced (basis points of the pot)"
 msgstr "taille de mise subie moyenne (points de base du pot)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr "moyenne de cartes échangées"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "average pot size"

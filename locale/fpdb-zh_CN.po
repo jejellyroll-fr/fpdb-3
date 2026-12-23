@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:15+0100\n"
+"POT-Creation-Date: 2026-12-23 13:12+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -10997,6 +10997,11 @@ msgstr "听牌（均无）"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Draw count known"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Draw number"
 msgstr "换牌轮次"
 
@@ -11747,6 +11752,12 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "公共牌是否无对子、有对子或更多。"
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Whether the player showed cards at showdown after the decision."
 msgstr "三名或更多玩家参与了该决策。"
@@ -11840,6 +11851,10 @@ msgstr "平均下注尺度（底池基点）"
 #, fuzzy
 msgid "average bet size faced (basis points of the pot)"
 msgstr "面对的平均下注尺度（底池基点）"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

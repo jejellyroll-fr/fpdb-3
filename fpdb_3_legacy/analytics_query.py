@@ -351,12 +351,75 @@ def _to_bp(values: Any) -> list[int]:
     return out
 
 
+_SINGLE_DRAW_CATEGORIES: Final = ("27_1draw", "a5_1draw", "fivedraw")
+_TRIPLE_DRAW_CATEGORIES: Final = (
+    "27_3draw",
+    "a5_3draw",
+    "badugi",
+    "badacey",
+    "badeucey",
+)
+_FOUR_CARD_DRAW_CATEGORIES: Final = ("badugi",)
+_FIVE_CARD_DRAW_CATEGORIES: Final = tuple(
+    category
+    for category in _SINGLE_DRAW_CATEGORIES + _TRIPLE_DRAW_CATEGORIES
+    if category not in _FOUR_CARD_DRAW_CATEGORIES
+) + ("drawmaha", "drawmaha_high")
+
+
+def _sql_values(values: tuple[str, ...]) -> str:
+    """Render the fixed game-category constants used by draw capability guards."""
+    return ", ".join("'" + value.replace("'", "''") + "'" for value in values)
+
+
+# HandActions.street preserves the structural draw round for supported draw
+# parsers (DRAWONE=1, DRAWTWO=2, DRAWTHREE=3). Counting prior player events
+# silently renumbers a later round when an intermediate round is missing.
+# Drawmaha parsers currently persist draw decisions without a reliable distinct
+# street index, so those rows deliberately remain UNKNOWN in this SQL catalog.
+_DRAW_ORDINAL: Final = "A.street"
+_DRAW_LEGAL_ROUND_PREDICATE: Final = (
+    f"((G.category IN ({_sql_values(_SINGLE_DRAW_CATEGORIES)}) AND {_DRAW_ORDINAL} = 1) OR "
+    f"(G.category IN ({_sql_values(_TRIPLE_DRAW_CATEGORIES)}) AND {_DRAW_ORDINAL} BETWEEN 1 AND 3))"
+)
 _DRAW_NUMBER_CASE: Final = (
     "CASE WHEN G.base = 'draw' AND A.actionType IN ('discards', 'stands pat') "
-    "THEN (SELECT COUNT(*) + 1 FROM HandsActions AS prior_draw "
-    "WHERE prior_draw.handId = A.handId AND prior_draw.playerId = A.playerId "
-    "AND prior_draw.actionNo < A.actionNo "
-    "AND prior_draw.actionType IN ('discards', 'stands pat')) ELSE NULL END"
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN {_DRAW_ORDINAL} ELSE NULL END"
+)
+
+_DRAW_LEGAL_EXCHANGE_PREDICATE: Final = (
+    f"((G.category IN ({_sql_values(_FOUR_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 1 AND 4) OR "
+    f"(G.category IN ({_sql_values(_FIVE_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 1 AND 5))"
+)
+_DRAW_RECORDED_EXCHANGE_PREDICATE: Final = (
+    f"((G.category IN ({_sql_values(_FOUR_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 0 AND 4) OR "
+    f"(G.category IN ({_sql_values(_FIVE_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 0 AND 5))"
+)
+
+# The grouped dimension remains backward compatible. Scalar rates and means
+# use this stricter companion so a zero-valued discard is UNKNOWN, not PAT.
+_DRAW_CARDS_DRAWN_CASE: Final = (
+    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
+    "WHEN G.base = 'draw' AND A.actionType = 'discards' "
+    f"AND {_DRAW_RECORDED_EXCHANGE_PREDICATE} "
+    "THEN A.numDiscarded ELSE NULL END"
+)
+_DRAW_COUNT_KNOWN_CASE: Final = (
+    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN 1 "
+    "WHEN G.base = 'draw' AND A.actionType = 'discards' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} AND {_DRAW_LEGAL_EXCHANGE_PREDICATE} "
+    "THEN 1 ELSE 0 END"
+)
+_DRAW_COUNT_KNOWN_PREDICATE: Final = (
+    "(G.base = 'draw' AND A.actionType = 'stands pat' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE}) OR "
+    "(G.base = 'draw' AND A.actionType = 'discards' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} AND {_DRAW_LEGAL_EXCHANGE_PREDICATE})"
 )
 
 
@@ -489,10 +552,14 @@ FILTERS: Final[dict[str, _Filter]] = {
     # A stored zero is a known stand-pat; an absent/invalid discard count is
     # unknown (not zero). Do not impose a game-wide maximum discard count.
     "cards_drawn": _Filter(
-        "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
-        "THEN A.numDiscarded ELSE NULL END",
+        _DRAW_CARDS_DRAWN_CASE,
         ("A", "G"), "range",
+    ),
+    # Boolean companion used by scalar draw definitions: unknown discard counts
+    # stay outside the known-rate denominator and can be counted separately.
+    "draw_count_known": _Filter(
+        _DRAW_COUNT_KNOWN_CASE,
+        ("A", "G"), "bool",
     ),
     "pot_type": _Filter("SI.potType", ("SI",), "set"),
     "pot_before": _Filter("A.potBefore", ("A",), "range"),
@@ -1037,9 +1104,7 @@ DIMENSIONS: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
         ("A", "G"),
     ),
     "cards_drawn": (
-        "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
-        "THEN A.numDiscarded ELSE NULL END",
+        _DRAW_CARDS_DRAWN_CASE,
         ("A", "G"),
     ),
     "position": ("A.position", ("A",)),
@@ -1174,6 +1239,18 @@ class _Metric:
 
 METRICS: Final[dict[str, _Metric]] = {
     "opportunities": _Metric("opportunities", "count", value_sql="COUNT(*)"),
+    "average_draw_count": _Metric(
+        "average_draw_count",
+        "cards",
+        value_sql=(
+            # The predicate of ``_opportunities_sql``, so the mean and its sample
+            # always describe the same decisions, stands pat included.
+            f"AVG(CASE WHEN {_DRAW_COUNT_KNOWN_PREDICATE} THEN "
+            "CASE WHEN A.actionType = 'stands pat' THEN 0 ELSE A.numDiscarded END "
+            "ELSE NULL END)"
+        ),
+        aliases=("G",),
+    ),
     # The population spread of a filtered set (#307): the decision count is the
     # engine's native denominator, but a population is also described by how
     # many hands and how many distinct players those decisions came from. Both
@@ -1377,6 +1454,15 @@ def _apply_cutoff(
     aliases.add("H")
 
 
+def _opportunities_sql(spec: _Metric) -> str:
+    if spec.name == "average_draw_count":
+        # A mean's denominator is valid draw decisions, not all draw rows.
+        return f"SUM(CASE WHEN {_DRAW_COUNT_KNOWN_PREDICATE} THEN 1 ELSE 0 END) AS opportunities"
+    if spec.distinct_hands:
+        return "COUNT(DISTINCT A.handId) AS opportunities"
+    return "COUNT(*) AS opportunities"
+
+
 def compile_query(
     query: Query,
     placeholder: str = "%s",
@@ -1411,9 +1497,8 @@ def compile_query(
         select.append(f"{expression} AS {_dimension_alias(dimension)}")
         group_expressions.append(expression)
 
-    select.append(
-        "COUNT(DISTINCT A.handId) AS opportunities" if spec.distinct_hands else "COUNT(*) AS opportunities",
-    )
+    # This stays correct for direct Research queries lacking a known-count filter.
+    select.append(_opportunities_sql(spec))
 
     case_conditions = [f"({condition})" for condition in numerator_conditions]
     case_condition = " AND ".join(case_conditions) if case_conditions else "1=1"

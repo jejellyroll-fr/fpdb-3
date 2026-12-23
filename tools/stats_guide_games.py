@@ -29,6 +29,14 @@ _STREET_NAMES = {
 
 TOURNAMENTS = "Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)"
 CASH = "Cash games"
+_DRAW_ANALYTIC_NAMES = frozenset(
+    {"draw_decision_distribution"}
+    | {
+        f"{name}_{round_number}"
+        for name in ("pat", "d1", "d2", "d3p", "d3", "d4", "d5", "unknown_draw", "avg_draw")
+        for round_number in range(1, 4)
+    }
+)
 
 
 def street_label(base: str, street: int | None) -> str:
@@ -129,7 +137,7 @@ def applies_override(name: str, origin: str) -> dict | None:
     """Applicability of the stats that do not read HudCache columns; None for the measured ones."""
     rules: tuple[_Rule, ...] = ()
     if origin == "analytics":
-        if name == "draw_decision_distribution":
+        if name in _DRAW_ANALYTIC_NAMES:
             rules = ((lambda _n: True, [CASH, TOURNAMENTS], {"hold": "", "stud": "", "draw": "yes"}),)
         elif name in {
             "stud7_final_street_call_win_frequency_v1",

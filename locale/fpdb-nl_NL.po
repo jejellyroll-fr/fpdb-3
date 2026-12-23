@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:15+0100\n"
+"POT-Creation-Date: 2026-12-23 13:12+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -11081,6 +11081,11 @@ msgstr "Draw (geen van)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Draw count known"
+msgstr "Onbekende site"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Draw number"
 msgstr "Drawnummer"
 
@@ -11842,6 +11847,12 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Of het board ongepaard, gepaard of meer is."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Whether the player showed cards at showdown after the decision."
 msgstr "Drie of meer spelers zagen de beslissing."
@@ -11937,6 +11948,10 @@ msgstr "gemiddelde betgrootte (basispunten van de pot)"
 #, fuzzy
 msgid "average bet size faced (basis points of the pot)"
 msgstr "gemiddelde betgrootte waar tegenover (basispunten van de pot)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

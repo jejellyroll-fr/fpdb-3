@@ -692,13 +692,24 @@ def registry_choices(registry: Any = None) -> tuple[StatChoice, ...]:
     return tuple(choices)
 
 
-def analytics_choices(registry: Any = None) -> tuple[StatChoice, ...]:
-    """The declarative stats of #306, with the query each one applies."""
+def analytics_choices(registry: Any = None, *, game: str | Iterable[str] | None = None) -> tuple[StatChoice, ...]:
+    """The declarative stats for a profile's games, with each applied query.
+
+    ``game`` is the exact ``G.category`` identity used by the query DSL. A
+    multi-game HUD profile receives only definitions whose game filters cover
+    every category mapped to that profile. Omitted or unresolved game context
+    keeps the complete catalog.
+    """
     from fpdb_3_legacy import analytics_definitions, stat_packs  # noqa: PLC0415
 
     registry = registry if registry is not None else analytics_definitions.get_registry()
+    game_scope = _game_scope(game)
+    game_bases = _game_bases(game_scope)
     choices = []
     for definition in registry.all():
+        filters = _definition_filters(definition, registry)
+        if game_scope and game_bases is not None and not _definition_applies_to_games(filters, game_scope, game_bases):
+            continue
         display = definition.display
         choices.append(
             StatChoice(
@@ -707,13 +718,63 @@ def analytics_choices(registry: Any = None) -> tuple[StatChoice, ...]:
                 label=_label(display.label) or definition.name,
                 fmt=display.fmt,
                 sample="opportunities",
-                filters=_definition_filters(definition, registry),
+                filters=filters,
                 min_sample=display.min_sample,
                 category=display.category,
                 pack=stat_packs.pack_of(definition),
             )
         )
     return tuple(choices)
+
+
+def profile_game_categories(config: Any, profile_name: str) -> tuple[str, ...]:
+    """The exact game categories whose configured HUD mapping uses a profile."""
+    if not profile_name or profile_name == "all":
+        return ()
+    categories: set[str] = set()
+    for key, supported in (getattr(config, "supported_games", {}) or {}).items():
+        mappings = getattr(supported, "game_stat_set", {}) or {}
+        if any(str(getattr(mapping, "stat_set", "")) == profile_name for mapping in mappings.values()):
+            category = str(getattr(supported, "game_name", "") or key).strip()
+            if category:
+                categories.add(category)
+    return tuple(sorted(categories))
+
+
+def _game_scope(game: str | Iterable[str] | None) -> frozenset[str]:
+    if game is None:
+        return frozenset()
+    values = (game,) if isinstance(game, str) else game
+    return frozenset(str(value).strip() for value in values if str(value).strip())
+
+
+def _game_bases(game_scope: frozenset[str]) -> dict[str, str] | None:
+    """Resolve known exact game identities through Card's canonical table."""
+    if not game_scope:
+        return {}
+    from fpdb_3_legacy.Card import games  # noqa: PLC0415 - profile resolution is an editor-only path
+
+    if not game_scope.issubset(games):
+        return None
+    return {category: str(games[category][0]) for category in game_scope}
+
+
+def _definition_applies_to_games(
+    filters: Mapping[str, Any],
+    game_scope: frozenset[str],
+    game_bases: Mapping[str, str],
+) -> bool:
+    exact_games = filters.get("game")
+    if exact_games is not None:
+        allowed = {str(value) for value in exact_games} if isinstance(exact_games, (list, tuple, set)) else {str(exact_games)}
+        if not game_scope.issubset(allowed):
+            return False
+    base = filters.get("game_base")
+    if base is not None:
+        allowed_bases = {str(value) for value in base} if isinstance(base, (list, tuple, set)) else {str(base)}
+        if not set(game_bases.values()).issubset(allowed_bases):
+            return False
+    return True
 
 
 def _definition_filters(definition: Any, registry: Any) -> dict[str, Any]:
@@ -749,6 +810,7 @@ def stat_choices(
     packs: Any = None,
     registry: Any = None,
     analytics: Any = None,
+    game: str | Iterable[str] | None = None,
 ) -> tuple[StatChoice, ...]:
     """Every stat a block can hold: the column-backed ones, then the analytics.
 
@@ -756,7 +818,7 @@ def stat_choices(
     configuration; together they answer "where does a popup already bind this",
     which is the question a user asks before adding a second copy of it.
     """
-    choices = list(registry_choices(registry)) + list(analytics_choices(analytics))
+    choices = list(registry_choices(registry)) + list(analytics_choices(analytics, game=game))
     bound = _popup_bindings(packs) if packs is not None else {}
     blocks = _block_bindings(config) if config is not None else {}
     return tuple(

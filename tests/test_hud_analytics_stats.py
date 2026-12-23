@@ -479,6 +479,40 @@ class TestSession:
         session = stats.AnalyticsStatSession.from_config(config)
         assert session.binding_for("c") is not None
 
+    def test_saved_pack_binding_and_minimum_reach_the_hud_session(self, query_db: Database) -> None:
+        """A saved pack cell uses its namespaced definition and sample threshold."""
+        registry = dsl.load_default_registry(include_packs=False)
+        registry.add_fragment("example.flop.facing_cbet", {"street": "flop", "situation": "facing_cbet"})
+        registry.add(
+            dsl.parse_definition(
+                {
+                    "name": "example.flop.fold_to_cbet",
+                    "metric": "fold_frequency",
+                    "fragments": ["example.flop.facing_cbet"],
+                },
+                "pack:example.flop/stats.json",
+            )
+        )
+        config = MagicMock()
+        config.doc = minidom.parseString(
+            '<stat_sets><ss name="ring"><stat _stat_name="custom_fold" data_source="analytics" '
+            'data_definition="example.flop.fold_to_cbet" data_min_sample="10000"/></ss></stat_sets>'
+        )
+        provider = _provider(registry=registry)
+        session = stats.AnalyticsStatSession.from_config(config, provider, stat_set="ring")
+        binding = session.binding_for("custom_fold")
+        assert binding is not None
+        assert binding.definition == "example.flop.fold_to_cbet"
+        assert binding.min_sample == 10_000
+
+        value = provider.compute(query_db, binding, stats.PlayerScope(alias="Cara", player_id=7))
+        session.publish({7: {binding.stat_name: value}})
+
+        assert value.state == stats.STATE_BELOW_SAMPLE
+        assert session.text_for("custom_fold", 7) == dsl.NO_DATA
+        assert session.text_for("custom_fold", 8) == dsl.NO_DATA
+        assert session.text_for("native_stat", 7) is None
+
     def test_from_config_can_scope_to_one_profile(self) -> None:
         config = MagicMock()
         config.doc = minidom.parseString(
