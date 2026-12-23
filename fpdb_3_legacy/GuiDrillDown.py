@@ -66,6 +66,8 @@ _SIGNED_MEASURE_PARTS = (
 )
 #: The columns a row's unit speaks for. The counts beside them carry the same unit.
 _MEASURE_COLUMNS = frozenset({"value", "metric_value", "comparison_value", "total", "average"})
+#: Amounts of money nobody wins or loses: they are shown in a measure column too.
+_UNSIGNED_METRICS = frozenset({"average_pot", "total_rake"})
 
 
 class _CardImagesDelegate(QStyledItemDelegate):
@@ -145,9 +147,17 @@ def install_card_image_delegates(table: QTableWidget, columns: Any) -> None:
             table.setItemDelegateForColumn(index, _CardImagesDelegate(count, table))
 
 
-def style_signed_measure(item: QTableWidgetItem, key: str, value: Any, *, unit: str | None = None) -> None:
-    """Color signed poker outcomes without implying counts or rates are good/bad."""
+def style_signed_measure(
+    item: QTableWidgetItem, key: str, value: Any, *, unit: str | None = None, metric: str | None = None
+) -> None:
+    """Color signed poker outcomes without implying counts or rates are good/bad.
+
+    ``metric`` names what a generic column such as ``value`` holds: its key does not say
+    whether the amount is a profit or the size of a pot.
+    """
     normalized = key.lower()
+    if metric in _UNSIGNED_METRICS and normalized in _MEASURE_COLUMNS:
+        return
     if normalized.startswith("rake"):
         return  # always paid, never won
     is_money = unit == "cents" and normalized in _MEASURE_COLUMNS

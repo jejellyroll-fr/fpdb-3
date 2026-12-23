@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.analytics_query import QueryRow
+from fpdb_3_legacy.cell_colors import TONE_ROLE, install_cell_colors, set_tone
 from fpdb_3_legacy.GuiDrillDown import SIDE_DRILL_COLUMNS, SourceHandsPane, style_signed_measure
 from fpdb_3_legacy.GuiResearchMatrices import MatrixHeatmapWidget
 from fpdb_3_legacy.GuiResearchViews import MoneyWidget
@@ -112,8 +113,13 @@ def _hover(view: QAbstractItemView, position: QPointF | None) -> None:
     QApplication.sendEvent(view.viewport(), QHoverEvent(kind, point, point, QPointF(0, 0)))
 
 
-def _pixels(view: QAbstractItemView, index, *, left: int = 4) -> Counter[str]:
-    image = view.viewport().grab().toImage()
+def _pixels(view: QAbstractItemView, index, *, left: int = 4, ratio: float | None = None) -> Counter[str]:
+    if ratio is None:
+        image = view.viewport().grab().toImage()
+    else:
+        image = QImage(view.viewport().size() * ratio, QImage.Format.Format_RGB32)
+        image.setDevicePixelRatio(ratio)
+        view.viewport().render(image)
     scale = image.devicePixelRatio()
     rect = view.visualRect(index).adjusted(left, 4, -4, -4).intersected(view.viewport().rect())
     return Counter(
@@ -123,7 +129,9 @@ def _pixels(view: QAbstractItemView, index, *, left: int = 4) -> Counter[str]:
     )
 
 
-def _cell(view: QAbstractItemView, row: int, column: int = 0, state: str = "normal", *, left: int = 4) -> Cell:
+def _cell(
+    view: QAbstractItemView, row: int, column: int = 0, state: str = "normal", *, ratio: float | None = None
+) -> Cell:
     """Put one cell in ``state`` and read its ground and ink off the pixels."""
     index = view.model().index(row, column)
     view.selectionModel().clear()
@@ -139,7 +147,7 @@ def _cell(view: QAbstractItemView, row: int, column: int = 0, state: str = "norm
         view.setFocus()
         assert view.hasFocus()
     QApplication.processEvents()
-    counts = _pixels(view, index, left=left)
+    counts = _pixels(view, index, ratio=ratio)
     assert len(counts) > 1, f"row {row}, column {column} painted no text: {counts}"
     (ground, _), (ink, _) = counts.most_common(2)
     return Cell(ground, ink)
@@ -278,31 +286,33 @@ def test_an_amount_that_cannot_be_lost_keeps_the_text_colour(palette, qtbot) -> 
 
 
 @pytest.mark.parametrize(
-    ("key", "unit", "toned"),
+    ("key", "unit", "metric", "toned"),
     [
-        ("value", "cents", True),
-        ("comparison_value", "cents", True),
-        ("realized_cents", None, True),
-        ("value", "bp", False),
+        ("value", "cents", None, True),
+        ("value", "cents", "total_profit", True),
+        ("comparison_value", "cents", "all_in_ev", True),
+        ("realized_cents", None, None, True),
+        ("value", "bp", None, False),
         # The unit is the row's: its counts are not money.
-        ("opportunities", "cents", False),
-        ("hands", "cents", False),
-        ("rake_cents", None, False),
-        ("rake.attributed", "cents", False),
+        ("opportunities", "cents", None, False),
+        ("hands", "cents", None, False),
+        # Money that is neither won nor lost, under its own name or in a measure column.
+        ("rake_cents", None, None, False),
+        ("rake.attributed", "cents", None, False),
+        ("value", "cents", "average_pot", False),
+        ("comparison_value", "cents", "average_pot", False),
+        ("value", "cents", "total_rake", False),
+        ("comparison_value", "cents", "total_rake", False),
     ],
 )
-def test_only_results_are_toned(key, unit, toned) -> None:
-    from fpdb_3_legacy.cell_colors import TONE_ROLE
-
+def test_only_results_are_toned(key, unit, metric, toned) -> None:
     item = QTableWidgetItem("77")
-    style_signed_measure(item, key, 77, unit=unit)
+    style_signed_measure(item, key, 77, unit=unit, metric=metric)
     assert (item.data(TONE_ROLE) is not None) is toned
 
 
 @pytest.mark.usefixtures("palette")
 def test_a_toned_cell_draws_its_text_where_a_plain_one_does(qtbot) -> None:
-    from fpdb_3_legacy.cell_colors import install_cell_colors, set_tone
-
     texts = ("12,345 ¢", "H 84% · F 20%\nΔ +64 pp", "a text much too long for the width of its column")
     table = QTableWidget(len(texts), 2)
     qtbot.addWidget(table)
@@ -458,6 +468,66 @@ def test_a_selected_row_is_painted_in_the_theme_s_selection_pair(palette, kind, 
         cell = _cell(view, row, 0, state)
         assert cell == (palette["selection"].lower(), palette["highlighted_text"].lower()), f"row {row}: {cell}"
         assert cell.ratio >= color_contrast.TEXT_MIN, f"row {row}: {cell}"
+
+
+def _results_view(kind: str) -> QTableWidget | QTreeWidget:
+    """A gain on a plain and an alternate row, then a loss on each."""
+    if kind == "table":
+        table = QTableWidget(4, 1)
+        for row in range(4):
+            table.setItem(row, 0, QTableWidgetItem("HHHH"))
+            set_tone(table.item(row, 0), 1 if row < 2 else -1)
+        _enlarge(table, 300)
+        install_cell_colors(table)
+        return table
+    tree = _plain_view(kind)
+    assert isinstance(tree, QTreeWidget)
+    return tree
+
+
+def _unreadable(view: QTableWidget | QTreeWidget, states: tuple[str, ...], ratio: float | None = None) -> list[str]:
+    cells = {
+        (state, row): _cell(view, row, 0, state, ratio=ratio)
+        for state in states
+        for row in range(view.model().rowCount())
+    }
+    return [f"{state}, row {row}: {cell}" for (state, row), cell in cells.items() if cell.ratio < color_contrast.TEXT_MIN]
+
+
+ALL_STATES = ("normal", "hover", "selected", "selected hover", "selected focus")
+
+
+@pytest.mark.parametrize("kind", ["table", "tree"])
+def test_every_shipped_theme_reads(kind, qtbot, monkeypatch) -> None:
+    """The other tests look closely at two themes; this one takes every theme fpdb offers."""
+    manager = ThemeManager()
+    themes = sorted({*manager._get_builtin_qt_themes(), *manager._get_bundled_themes()})
+    assert set(THEMES) < set(themes)
+    failures = []
+    with application_state():
+        view = _results_view(kind)
+        qtbot.addWidget(view)
+        view.resize(420, 360)
+        view.show()
+        qtbot.waitExposed(view)
+        for theme in themes:
+            monkeypatch.setattr(manager, "_qt_material_theme", theme)
+            assert manager._apply_theme_to_application(theme), theme
+            failures += [f"{theme}, {failure}" for failure in _unreadable(view, ALL_STATES)]
+    assert not failures, "\n".join(failures)
+
+
+@pytest.mark.parametrize("ratio", [1.25, 1.5, 2.0])
+@pytest.mark.parametrize("kind", ["table", "tree"])
+@pytest.mark.usefixtures("palette")
+def test_a_scaled_screen_reads_too(kind, ratio, qtbot) -> None:
+    view = _results_view(kind)
+    qtbot.addWidget(view)
+    view.resize(420, 360)
+    _show(view, qtbot)
+    if kind == "table":
+        assert _is_gain(_cell(view, 0, ratio=ratio).ink) and _is_loss(_cell(view, 3, ratio=ratio).ink)
+    assert not _unreadable(view, ALL_STATES, ratio)
 
 
 CHECKS = (Qt.CheckState.Checked, Qt.CheckState.Unchecked, Qt.CheckState.PartiallyChecked)

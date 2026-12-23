@@ -1607,9 +1607,13 @@ texture*. The label already existed; nothing called it. Technical names
                 if c >= len(comparison.group_by):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                     if c == len(comparison.group_by):
-                        style_signed_measure(item, "comparison_value", row.hero_measure, unit=comparison.unit)
+                        style_signed_measure(
+                            item, "comparison_value", row.hero_measure, unit=comparison.unit, metric=comparison.metric
+                        )
                     elif c == len(comparison.group_by) + 2:
-                        style_signed_measure(item, "comparison_value", row.field_measure, unit=comparison.unit)
+                        style_signed_measure(
+                            item, "comparison_value", row.field_measure, unit=comparison.unit, metric=comparison.metric
+                        )
                     elif c == len(comparison.group_by) + 4:
                         style_signed_measure(item, "gap", row.gap)
                 else:
@@ -1823,7 +1827,7 @@ texture*. The label already existed; nothing called it. Technical names
                     item.setData(Qt.ItemDataRole.UserRole, group)
                 else:
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                    style_signed_measure(item, col.key, value, unit=row.get("unit"))
+                    style_signed_measure(item, col.key, value, unit=row.get("unit"), metric=result.query.metric)
                 self.result_table.setItem(r, c, item)
         self.result_table.resizeColumnsToContents()
         self.result_note.setText(
