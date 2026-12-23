@@ -975,3 +975,24 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand() -> None:
     assert dialog.table.item(0, headers.index("Round")).text() == "2"
     assert dialog.table.item(0, headers.index("Decision ID")).text() == "81:4:player-a"
     dialog.close()
+
+
+def test_draw_advantage_table_displays_rule_version_and_round(browser) -> None:
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport
+
+    rate = SimpleNamespace(
+        variant="a5_3draw", rule_version="room-rules-v3", draw_number=3,
+        metric="check_raise_draw_disadvantage", state="known", rate=0.25,
+        numerator=1, denominator=4, unknown=0, unsupported=0,
+    )
+    report = DrawAdvantageResearchReport(
+        filters={}, min_sample=1, rates=(rate,), coverage={"candidate_hands": 4},
+    )
+    browser._render_draw_advantage(report)
+    headers = [browser.result_table.horizontalHeaderItem(i).text() for i in range(browser.result_table.columnCount())]
+    row = browser.result_table.item(0, 0).row()
+    assert browser.result_table.item(row, headers.index("Rule version")).text() == "room-rules-v3"
+    assert browser.result_table.item(row, headers.index("Round")).text() == "3"
+    assert browser.result_table.item(row, headers.index("Measure")).text() == "check raise draw disadvantage"
