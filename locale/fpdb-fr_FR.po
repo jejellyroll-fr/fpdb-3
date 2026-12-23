@@ -10417,7 +10417,7 @@ msgstr "Position de l'adversaire"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Outcome"
-msgstr ""
+msgstr "Résultat"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Pair detail"
@@ -10525,10 +10525,8 @@ msgid "Short, medium, deep or very deep stacks."
 msgstr "Tapis courts, moyens, profonds ou très profonds."
 
 #: fpdb_3_legacy/research_labels.py
-#, fuzzy
-#| msgid "% Showdowns seen"
 msgid "Showdown seen"
-msgstr "% showdowns vus"
+msgstr "Showdown vu"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Situation"
@@ -10790,16 +10788,12 @@ msgstr ""
 "connue de rester."
 
 #: fpdb_3_legacy/research_labels.py
-#, fuzzy
-#| msgid "Three or more players saw the decision."
 msgid "Whether the player showed cards at showdown after the decision."
-msgstr "Trois joueurs ou plus ont vu la décision."
+msgstr "Si le joueur a montré ses cartes au showdown après la décision."
 
 #: fpdb_3_legacy/research_labels.py
-#, fuzzy
-#| msgid "Three or more players saw the decision."
 msgid "Whether the player won at showdown after the decision."
-msgstr "Trois joueurs ou plus ont vu la décision."
+msgstr "Si le joueur a gagné au showdown après la décision."
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
@@ -10818,10 +10812,8 @@ msgid "Which poker room the hands were played on."
 msgstr "La salle de poker où les mains ont été jouées."
 
 #: fpdb_3_legacy/research_labels.py
-#, fuzzy
-#| msgid "% Won money at showdown"
 msgid "Won at showdown"
-msgstr "% gagné de l'argent au showdown"
+msgstr "Gagné au showdown"
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
