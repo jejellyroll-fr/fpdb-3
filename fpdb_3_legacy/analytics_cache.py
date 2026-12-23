@@ -50,11 +50,13 @@ log = get_logger("analytics_cache")
 
 # The cache's own version. Bumping it invalidates every database's cache on the
 # next read; that is the point, so a semantics change is never served stale.
-ANALYTICS_CACHE_VERSION: Final = 1
+# 2: draw rounds come from the stored street and draw counts respect the variant's
+#    hand size, so groups stored by ``draw_number``/``cards_drawn`` changed meaning.
+ANALYTICS_CACHE_VERSION: Final = 2
 
 # Metrics that cannot be combined from group means, and so are never cached.
 # They still run -- just not through here.
-NON_CACHEABLE_METRICS: Final[frozenset[str]] = frozenset({"average_sizing", "average_facing_sizing", "average_spr", "average_pot"})
+NON_CACHEABLE_METRICS: Final[frozenset[str]] = frozenset({"average_sizing", "average_facing_sizing", "average_spr", "average_pot", "average_draw_count"})
 
 # A per-opportunity metric is the paired *total* divided by the decision count.
 # The cache must store the raw total and divide on read, so a refresh sums the

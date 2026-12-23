@@ -2026,6 +2026,8 @@ class ModernHudPreferences(QDialog):
             log.exception("HUD group list rebuild failed")
         self.update_status()
         self._refresh_history_buttons()
+        if hasattr(self, "panel_stat_combo"):
+            self._refresh_panel_stat_choices()
 
     def _rebuild_design_canvas(self, profile) -> None:
         """Render the design canvas for the *currently selected* panel only.
@@ -4517,7 +4519,9 @@ class ModernHudPreferences(QDialog):
         except Exception:  # intentional broad catch: a missing pack library must not break the tab
             log.debug("popup packs unavailable", exc_info=True)
             packs = None
-        self.panel_stat_choices = editor.stat_choices(config=self.config, packs=packs)
+        profile_name = str(self.profile_combo.currentText() or "") if hasattr(self, "profile_combo") else ""
+        game_scope = editor.profile_game_categories(self.config, profile_name)
+        self.panel_stat_choices = editor.stat_choices(config=self.config, packs=packs, game=game_scope or None)
         self.panel_stat_combo.clear()
         for choice in self.panel_stat_choices:
             # The source is part of the key: a registry stat and a declarative one

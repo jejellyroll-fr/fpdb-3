@@ -137,6 +137,7 @@ _GROUP_OF: Final = {
     "situation_group": "action", "enum_key": "action", "enum_response": "action",
     "raisers_before": "action", "stud_cfi_completion_event": "action",
     "starting_hand": "cards", "hole_cards_known": "cards", "cards_drawn": "cards",
+    "draw_count_known": "cards",
     "sizing_bp": "sizing", "facing_sizing_bp": "sizing",
     "sizing_bucket": "sizing", "facing_sizing_bucket": "sizing",
     "bet_sizing_pct": "sizing", "facing_sizing_pct": "sizing",

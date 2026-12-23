@@ -156,6 +156,46 @@ def test_tournament_only_and_variant_only_stats() -> None:
     assert starthands["hold"] and not starthands["stud"] and not starthands["draw"]
     analytics_draw = BY_NAME[("analytics", "draw_decision_distribution")]["applies"]["variants"]
     assert analytics_draw == {"hold": "", "stud": "", "draw": "yes"}
+    for entry in GUIDE["stats"]:
+        if entry["origin"] == "analytics" and entry["name"] in {
+            "pat_1",
+            "pat_2",
+            "pat_3",
+            "avg_draw_1",
+            "avg_draw_2",
+            "avg_draw_3",
+            "d1_1",
+            "d1_2",
+            "d1_3",
+            "d2_1",
+            "d2_2",
+            "d2_3",
+            "d3p_1",
+            "d3p_2",
+            "d3p_3",
+            "d3_1",
+            "d3_2",
+            "d3_3",
+            "d4_1",
+            "d4_2",
+            "d4_3",
+            "d5_1",
+            "d5_2",
+            "d5_3",
+            "unknown_draw_1",
+            "unknown_draw_2",
+            "unknown_draw_3",
+        }:
+            assert entry["applies"]["variants"] == {"hold": "", "stud": "", "draw": "yes"}, entry["name"]
+
+
+def test_draw_scalar_guide_picker_uses_compact_titles() -> None:
+    average = BY_NAME[("analytics", "avg_draw_1")]
+    exchange = BY_NAME[("analytics", "d3p_2")]
+
+    assert average["title"] == "Mean exchange, draw 1"
+    assert average["detail"] == "Mean known number of cards exchanged at the first draw."
+    assert exchange["title"] == "Exchange 3+, draw 2"
 
 
 def test_stud_final_street_analytics_are_seven_card_only_and_use_player_hand_units() -> None:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:20+0100\n"
+"POT-Creation-Date: 2026-12-23 14:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9474,6 +9474,10 @@ msgid "Stud completion"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Draw count known"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Pot type"
 msgstr ""
 
@@ -9904,6 +9908,12 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "The shape of the pot: unopened, limped, single-raised, 3-bet, 4-bet."
 msgstr ""
 
@@ -10311,6 +10321,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "average pot size"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "average cards discarded"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

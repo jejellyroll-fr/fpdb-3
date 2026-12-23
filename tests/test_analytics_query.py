@@ -138,11 +138,15 @@ class TestFilters:
         assert params == [1, 3, 0, 5]
         sql = " AND ".join(fragments)
         assert "G.base = 'draw'" in sql
-        assert "SELECT COUNT(*) + 1 FROM HandsActions AS prior_draw" in sql
-        assert "prior_draw.actionNo < A.actionNo" in sql
+        # The round is the stored street, bounded by the variant's draws, never a
+        # count of the player's earlier draws.
+        assert "prior_draw" not in sql
+        assert "THEN A.street ELSE NULL END" in sql
+        assert "A.street BETWEEN 1 AND 3" in sql
         assert "A.actionType IN ('discards', 'stands pat')" in sql
         assert "A.actionType = 'stands pat' THEN 0" in sql
-        assert "A.numDiscarded >= 0" in sql
+        assert "G.category IN ('badugi') AND A.numDiscarded BETWEEN 0 AND 4" in sql
+        assert "A.numDiscarded BETWEEN 0 AND 5" in sql
 
     def test_draw_dimensions_are_available_for_grouping(self) -> None:
         compiled = compile_query(
@@ -152,7 +156,8 @@ class TestFilters:
         )
         assert "AS draw_number" in compiled.sql
         assert "AS cards_drawn" in compiled.sql
-        assert "A.numDiscarded >= 0" in compiled.sql
+        assert "THEN A.street ELSE NULL END" in compiled.sql
+        assert "A.numDiscarded BETWEEN 0 AND 5" in compiled.sql
 
     def test_range_is_open_ended(self, query_db: Database) -> None:
         lower_only = (
