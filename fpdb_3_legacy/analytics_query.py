@@ -510,6 +510,12 @@ FILTERS: Final[dict[str, _Filter]] = {
     "facing_all_in": _Filter("SI.facingAllIn", ("SI",), "bool"),
     # -- actions -----------------------------------------------------------
     "action_taken": _Filter("A.actionType", ("A",), "set"),
+    # Hand-player outcomes are joined by the same (hand, player) key as the
+    # action row. These filters support distinct-hand decision frequencies;
+    # do not count one result once per action when a player called more than
+    # once on the final street.
+    "showdown_seen": _Filter("HP.sawShowdown", ("HP",), "bool"),
+    "showdown_win": _Filter("HP.wonAtSD", ("HP",), "bool"),
     "action_faced": _Filter("A.facingActionType", ("A",), "set"),
     "response": _Filter("SI.response", ("SI",), "set"),
     "all_in": _Filter("A.allIn", ("A",), "bool"),
