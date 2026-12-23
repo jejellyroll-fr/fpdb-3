@@ -80,7 +80,6 @@ class FixedLimitRound:
         self.reopened = set(self.reopened)
 
     def decision(self, player: str, rules: FixedLimitRules) -> FixedLimitDecision:
-        due = max(Decimal(0), self.live_price - self.commitments[player])
         actor_can_act = player not in self.folded and player not in self.all_in
         responders = tuple(
             sorted(
@@ -89,6 +88,13 @@ class FixedLimitRound:
                 if p != player and p not in self.folded and p not in self.all_in and chips > 0
             )
         )
+        price = self.live_price
+        if not responders:
+            # Nobody is left to pay the nominal price of a short big blind: only
+            # the chips actually posted by the others can be matched.
+            matched = max((chips for p, chips in self.commitments.items() if p != player), default=Decimal(0))
+            price = min(price, matched)
+        due = max(Decimal(0), price - self.commitments[player])
         last_price = self.last_action_price.get(player)
         reopened = (
             last_price is None
@@ -414,6 +420,10 @@ def _apply_forced_post(
         live_amount=live_amount,
         rules=rules,
     )
+    if kind in {"big blind", "both"} and player in state.all_in:
+        # An all-in for less still sets the nominal price for the players behind,
+        # while the poster stays committed only for the chips posted.
+        state.live_price = max(state.live_price, rules.bet_size)
     # The opening level is one full bet however many players post it.
     if kind in {"big blind", "both"} and 0 < rules.bet_size and previous_price < rules.bet_size <= state.live_price:
         state.full_bets_used += 1

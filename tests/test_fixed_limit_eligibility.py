@@ -492,3 +492,41 @@ def test_big_blind_option_is_a_raise_and_not_an_opening_bet():
     assert (option.can_check, option.can_bet, option.can_raise) == (True, False, True)
     # The next street starts unopened, so the same player may bet again.
     assert timeline[(1, 4)].can_bet is True
+
+
+@pytest.mark.parametrize("kind", ["big blind", "both"])
+def test_short_all_in_big_blind_keeps_the_nominal_opening_price(kind):
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [("SB", "small blind", Decimal("0.5")), ("BB", kind, Decimal("0.4"))],
+            "PREFLOP": [
+                ("A", "raises", Decimal("1"), Decimal("2"), Decimal("1"), False),
+                ("SB", "calls", Decimal("1.5"), False),
+            ],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {"A": Decimal("20"), "SB": Decimal("20"), "BB": Decimal("0.4")},
+        {0: Decimal("1")},
+        2,
+    )
+    opening = timeline[(0, 3)]
+    assert (opening.to_call, opening.live_price, opening.full_bets_used) == (Decimal("1"), Decimal("1"), 1)
+    assert opening.can_raise is True
+    # The big blind and the raise are the two bets that the cap allows.
+    assert timeline[(0, 4)].to_call == Decimal("1.5")
+    assert timeline[(0, 4)].reason == "fixed_limit_cap"
+
+
+def test_last_player_only_matches_the_chips_of_a_short_big_blind():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [("SB", "small blind", Decimal("0.2")), ("BB", "big blind", Decimal("0.4"))],
+            "PREFLOP": [("SB", "calls", Decimal("0.2"), False)],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {"SB": Decimal("20"), "BB": Decimal("0.4")},
+        {0: Decimal("1")},
+        4,
+    )
+    assert timeline[(0, 3)].to_call == Decimal("0.2")
+    assert timeline[(0, 3)].reason == "no_responsive_opponent"
