@@ -21,26 +21,58 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any, Final
 
 from .analytics_query import Query, run_hand_ids
-from .draw_advantage import DrawRateEstimate, estimate_draw_rate, summarize_heads_up_draw_decisions
+from .draw_advantage import (
+    DrawRateEstimate,
+    _opening_evidence_unknown,
+    classify_heads_up_draw_bet,
+    estimate_draw_rate,
+    fold_vs_pat,
+    summarize_heads_up_draw_decisions,
+)
+from .draw_advantage_matrix import (
+    DecisionComparison,
+    PairOutcome,
+    pairwise_matrix_cells,
+    summarize_decisions,
+)
+from .draw_response_advantage import (
+    DrawBettingAction,
+    classify_check_raise_draw_disadvantage,
+    classify_raise_pat_vs_draw,
+    summarize_draw_raise_responses,
+)
 
 RESEARCH_SCHEMA: Final = "fpdb-3.research.draw-advantage"
-RESEARCH_SCHEMA_VERSION: Final = 1
+RESEARCH_SCHEMA_VERSION: Final = 2
 DRAW_METRICS: Final = (
     "bet_draw_advantage",
     "bet_draw_disadvantage",
     "bet_equal_draw",
     "bet_pat_vs_draw",
     "fold_vs_pat",
+    "raise_pat_vs_draw",
+    "check_raise_draw_disadvantage",
 )
 DRAW_GAME_CATEGORIES: Final = (
     "27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw",
     "badugi", "badacey", "badeucey",
 )
+DRAW_EXCHANGE_LIMITS: Final = {
+    "27_1draw": 5,
+    "a5_1draw": 5,
+    "fivedraw": 5,
+    "27_3draw": 5,
+    "a5_3draw": 5,
+    "badugi": 4,
+    "badacey": 5,
+    "badeucey": 5,
+}
+DRAW_BETTING_ACTIONS: Final = frozenset({"bets", "checks", "calls", "folds", "raises"})
 
 
 @dataclass(frozen=True)
@@ -55,12 +87,12 @@ class DrawRuleProfile:
 
     version: str
     bet_sizes_by_street: Mapping[int, Decimal]
-    max_full_bets: int
+    max_full_bets: int | None
 
     def __post_init__(self) -> None:
         if not self.version.strip():
             raise ValueError("a draw rule profile needs a non-empty version")
-        if (
+        if self.max_full_bets is not None and (
             isinstance(self.max_full_bets, bool)
             or not isinstance(self.max_full_bets, int)
             or self.max_full_bets < 1
@@ -77,6 +109,8 @@ class DrawResearchRate:
     """A Research-friendly rate with unknown and unsupported coverage intact."""
 
     variant: str
+    rule_version: str
+    draw_number: int
     metric: str
     state: str
     rate: float | None
@@ -86,10 +120,15 @@ class DrawResearchRate:
     unsupported: int
 
     @classmethod
-    def from_counts(cls, variant: str, metric: str, counts: Mapping[str, int], min_sample: int) -> DrawResearchRate:
+    def from_counts(
+        cls, variant: str, rule_version: str, draw_number: int, metric: str,
+        counts: Mapping[str, int], min_sample: int
+    ) -> DrawResearchRate:
         estimate: DrawRateEstimate = estimate_draw_rate(counts, min_sample=min_sample)
         return cls(
             variant=variant,
+            rule_version=rule_version,
+            draw_number=draw_number,
             metric=metric,
             state=estimate.state,
             rate=estimate.rate,
@@ -102,6 +141,8 @@ class DrawResearchRate:
     def as_dict(self) -> dict[str, Any]:
         return {
             "variant": self.variant,
+            "rule_version": self.rule_version,
+            "draw_number": self.draw_number,
             "metric": self.metric,
             "state": self.state,
             "rate": self.rate,
@@ -120,6 +161,8 @@ class DrawAdvantageResearchReport:
     min_sample: int
     rates: tuple[DrawResearchRate, ...]
     coverage: Mapping[str, Any]
+    decision_ledger: tuple[Mapping[str, Any], ...] = ()
+    draw_matrix: tuple[Mapping[str, Any], ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -129,9 +172,12 @@ class DrawAdvantageResearchReport:
             "min_sample": self.min_sample,
             "rates": [rate.as_dict() for rate in self.rates],
             "coverage": dict(self.coverage),
+            "decision_ledger": [dict(row) for row in self.decision_ledger],
+            "draw_matrix": [dict(row) for row in self.draw_matrix],
             "limitations": [
                 "Rates use only heads-up draw decisions with known counts and known legal opening rights.",
                 "Missing room/cap rule profiles remain UNKNOWN and never produce 0%.",
+                "Rates are reconstructed from persisted hand/action rows on demand; large-history throughput remains unbenchmarked.",
             ],
         }
 
@@ -147,17 +193,51 @@ def _default_hand_loader(db: Any) -> Callable[[int], Any]:
     return load
 
 
+@dataclass(frozen=True)
+class _VersionedDecision:
+    """Add stable profile identity and a strict current-round action prefix."""
+
+    context: Any
+    rule_version: str
+    prior_actions: tuple[DrawBettingAction, ...]
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.context, name)
+
+
+def _variant_validated_context(context: Any) -> tuple[Any, tuple[str, ...]]:
+    """Turn impossible exact counts into UNKNOWN using the parsed variant limit."""
+    max_count = DRAW_EXCHANGE_LIMITS.get(str(getattr(context, "variant", "")))
+    if max_count is None:
+        return context, ()
+    invalid: list[str] = []
+    own = getattr(context, "cards_drawn", None)
+    if own is not None and (type(own) is not int or not 0 <= own <= max_count):
+        invalid.append("hero")
+        context = replace(context, cards_drawn=None)
+    observations = tuple(getattr(context, "opponent_cards_drawn", ()))
+    normalized = []
+    for player_id, count in observations:
+        if count is not None and (type(count) is not int or not 0 <= count <= max_count):
+            invalid.append("opponent")
+            count = None
+        normalized.append((player_id, count))
+    if tuple(normalized) != observations:
+        context = replace(context, opponent_cards_drawn=tuple(normalized))
+    return context, tuple(invalid)
+
+
 def _hand_decisions(
     hand: Any,
     profile: DrawRuleProfile | None,
-) -> tuple[list[tuple[Any, str]], bool]:
+) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
     from .player_situations import decision_contexts
 
     stats = getattr(hand, "stats", None)
     if stats is None:
-        return [], False
+        return [], False, Counter()
     # ``hand_factory`` can restore an absent bounty as the string "None";
     # derived situations require only a numeric zero for that unrelated field.
     # Normalize the in-memory replayer row before asking it for action/player
@@ -169,27 +249,221 @@ def _hand_decisions(
     players = stats.getHandsPlayers()
     actions = stats.getHandsActions()
     if not players or not actions:
-        return [], False
+        return [], False, Counter()
 
     legal: dict[tuple[int, int], Any] | None = None
     if profile is not None:
         starting_stacks = {str(player[1]): Decimal(str(player[2])) for player in hand.players}
+        bet_sizes = profile.bet_sizes_by_street
+        if not isinstance(bet_sizes, Mapping):
+            bet_sizes = dict(bet_sizes)
         legal = fixed_limit_timeline(
             hand.actions,
             hand.actionStreets,
             starting_stacks,
-            profile.bet_sizes_by_street,
+            bet_sizes,
             profile.max_full_bets,
         )
 
     contexts = decision_contexts(hand, players, actions, legal)
     action_by_no = {int(row["actionNo"]): str(row.get("actionType") or "") for row in actions.values()}
-    draw_decisions = [
-        (context, action_by_no[context.action_no])
-        for context in contexts
-        if context.draw_number is not None and context.action_no in action_by_no
-    ]
-    return draw_decisions, True
+    draw_decisions = []
+    invalid_counts: Counter[str] = Counter()
+    for context in contexts:
+        if context.draw_number is None or context.action_no not in action_by_no:
+            continue
+        validated, invalid_roles = _variant_validated_context(context)
+        for role in invalid_roles:
+            invalid_counts[f"{context.variant}:{role}_count_exceeds_variant_limit"] += 1
+        prior_actions = tuple(
+            DrawBettingAction(
+                action_no=int(row["actionNo"]),
+                player_id=str(row.get("playerId") or ""),
+                action_type=str(row.get("actionType") or "").casefold(),
+            )
+            for row in sorted(actions.values(), key=lambda value: int(value["actionNo"]))
+            if int(row["actionNo"]) < validated.action_no
+            and int(row.get("street") or 0) == validated.street
+        )
+        version = profile.version if profile is not None else "UNKNOWN"
+        versioned = _VersionedDecision(validated, version, prior_actions)
+        draw_decisions.append((versioned, action_by_no[validated.action_no]))
+    return draw_decisions, True, invalid_counts
+
+
+def _ledger_metric_fact(metric: str, opening: Any, fold: Any, responses: Mapping[str, Any]) -> tuple[str, bool, str | None]:
+    if metric in {"bet_draw_advantage", "bet_draw_disadvantage", "bet_equal_draw"}:
+        cell = {
+            "bet_draw_advantage": "advantage",
+            "bet_draw_disadvantage": "disadvantage",
+            "bet_equal_draw": "equal",
+        }[metric]
+        if opening.eligible and opening.cell == cell:
+            return "eligible", opening.bet, None
+        if opening.eligible:
+            return "out_of_scope", False, "different_draw_comparison_cell"
+        reason = opening.reason
+        state = "unknown" if _opening_evidence_unknown(reason) else "unsupported"
+        return state, False, reason
+    if metric == "bet_pat_vs_draw":
+        if opening.eligible and opening.pat_vs_draw:
+            return "eligible", opening.bet, None
+        if opening.eligible:
+            return "out_of_scope", False, "not_pat_versus_draw"
+        reason = opening.reason
+        state = "unknown" if _opening_evidence_unknown(reason) else "unsupported"
+        return state, False, reason
+    if metric == "fold_vs_pat":
+        if fold.eligible:
+            return "eligible", fold.bet, None
+        reason = fold.reason
+        state = "unknown" if reason in {
+            "bettor_draw_unknown", "bettor_round_unknown_or_mismatched",
+            "facing_action_unknown", "raise_eligibility_unknown",
+        } else "unsupported"
+        return state, False, reason
+    result = responses[metric]
+    if result.eligible:
+        return "eligible", result.numerator, None
+    reason = result.reason
+    state = "unknown" if str(reason or "").startswith("unknown_") else "unsupported"
+    return state, False, reason
+
+
+def _decision_ledger_rows(
+    decisions: list[tuple[Any, str]], variant: str, rule_version: str, draw_number: int
+) -> list[dict[str, Any]]:
+    """Expose one auditable record per decision and metric, without opponent fanout."""
+    rows: list[dict[str, Any]] = []
+    for context, action_type in decisions:
+        opening = classify_heads_up_draw_bet(context, action_type)
+        fold = fold_vs_pat(context, action_type)
+        response_results = {
+            "raise_pat_vs_draw": classify_raise_pat_vs_draw(context, action_type),
+            "check_raise_draw_disadvantage": classify_check_raise_draw_disadvantage(context, action_type),
+        }
+        for metric in DRAW_METRICS:
+            state, numerator, reason = _ledger_metric_fact(metric, opening, fold, response_results)
+            decision_key = getattr(context, "decision_key", None)
+            if decision_key is None:
+                decision_key = (
+                    getattr(context, "hand_id", None),
+                    getattr(context, "player_id", None),
+                    getattr(context, "street", None),
+                    getattr(context, "street_action_index", None),
+                    getattr(context, "action_no", None),
+                )
+            rows.append({
+                "decision_id": list(decision_key),
+                "hand_id": getattr(context, "hand_id", None),
+                "player_id": getattr(context, "player_id", None),
+                "variant": variant,
+                "rule_version": rule_version,
+                "draw_number": draw_number,
+                "metric": metric,
+                "action_no": getattr(context, "action_no", None),
+                "street": getattr(context, "street", None),
+                "cards_drawn": getattr(context, "cards_drawn", None),
+                "facing_player": getattr(context, "facing_player", None),
+                "facing_action": getattr(context, "facing_action", None),
+                "can_bet": getattr(context, "can_bet", None),
+                "can_raise": getattr(context, "can_raise", None),
+                "eligibility_reason": getattr(context, "eligibility_reason", None),
+                "rule_provenance": getattr(context, "rule_provenance", None),
+                "action_type": action_type,
+                "state": state,
+                "numerator": numerator,
+                "reason": reason,
+            })
+    return rows
+
+
+def _collect_draw_decisions(
+    hands: Mapping[int, Any],
+    rule_profile_for_hand: Callable[[Any], DrawRuleProfile | None] | None,
+) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, int]]:
+    decisions: list[tuple[Any, str]] = []
+    excluded = Counter()
+    invalid_exchange_counts = Counter()
+    coverage = Counter()
+    rule_versions: set[str] = set()
+
+    for hand in hands.values():
+        if hand is None:
+            excluded["hand_unavailable"] += 1
+            continue
+        coverage["loaded_hands"] += 1
+        gametype = getattr(hand, "gametype", {}) or {}
+        if str(gametype.get("base") or "").lower() != "draw":
+            excluded["not_draw_game"] += 1
+            continue
+        coverage["draw_hands"] += 1
+        profile = rule_profile_for_hand(hand) if rule_profile_for_hand is not None else None
+        if profile is None:
+            coverage["hands_without_rule_profile"] += 1
+        else:
+            coverage["hands_with_rule_profile"] += 1
+            rule_versions.add(profile.version)
+        try:
+            hand_decisions, had_rows, invalid_counts = _hand_decisions(hand, profile)
+        except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError):
+            excluded["reconstruction_failed"] += 1
+            continue
+        if not had_rows:
+            excluded["no_action_context"] += 1
+            continue
+        coverage["decision_contexts"] += len(hand_decisions)
+        decisions.extend(hand_decisions)
+        invalid_exchange_counts.update(invalid_counts)
+    coverage["rule_versions"] = sorted(rule_versions)
+    return decisions, excluded, invalid_exchange_counts, dict(coverage)
+
+
+def _matrix_generation_row(
+    decisions: list[tuple[Any, str]], variant: str, rule_version: str, draw_number: int
+) -> dict[str, Any]:
+    comparisons: list[DecisionComparison] = []
+    pairwise_counts = Counter({outcome.value: 0 for outcome in PairOutcome})
+    pairwise_details: list[dict[str, Any]] = []
+    for context, _action_type in decisions:
+        if _action_type not in DRAW_BETTING_ACTIONS:
+            continue
+        observations = dict(getattr(context, "opponent_cards_drawn", ()))
+        opponent_counts = {
+            opponent: observations.get(opponent) for opponent in getattr(context, "active_opponents", ())
+        }
+        decision_id = (
+            context.hand_id,
+            context.player_id,
+            context.street,
+            context.street_action_index,
+            context.action_no,
+            draw_number,
+        )
+        comparison = DecisionComparison(decision_id, context.cards_drawn, opponent_counts, variant=variant)
+        comparisons.append(comparison)
+        cells = pairwise_matrix_cells(context.cards_drawn, opponent_counts, variant)
+        pairwise_counts.update(cell.outcome.value for cell in cells)
+        pairwise_details.extend({
+            "decision_id": list(decision_id),
+            "hand_id": context.hand_id,
+            "player_id": context.player_id,
+            "opponent_id": cell.opponent_id,
+            "hero_count": cell.hero_count,
+            "opponent_count": cell.opponent_count,
+            "outcome": cell.outcome.value,
+        } for cell in cells)
+    multiway = summarize_decisions(comparisons)
+    return {
+        "variant": variant,
+        "rule_version": rule_version,
+        "draw_number": draw_number,
+        "decision_count": len(comparisons),
+        "multiway_counts": {outcome.value: count for outcome, count in multiway.items()},
+        "pairwise_cell_counts": dict(pairwise_counts),
+        "pairwise_cell_count": sum(pairwise_counts.values()),
+        "pairwise_cells": pairwise_details,
+    }
 
 
 def analyze_draw_advantage_hands(
@@ -209,48 +483,35 @@ def analyze_draw_advantage_hands(
     if min_sample < 0:
         raise ValueError("min_sample must be non-negative")
 
-    decisions: list[tuple[Any, str]] = []
-    excluded = Counter()
-    profiled_hands = 0
-    unprofiled_hands = 0
-    loaded_hands = 0
-    draw_hands = 0
-    decision_count = 0
-    rule_versions: set[str] = set()
-
-    for hand_id, hand in hands.items():
-        if hand is None:
-            excluded["hand_unavailable"] += 1
-            continue
-        loaded_hands += 1
-        gametype = getattr(hand, "gametype", {}) or {}
-        if str(gametype.get("base") or "").lower() != "draw":
-            excluded["not_draw_game"] += 1
-            continue
-        draw_hands += 1
-        profile = rule_profile_for_hand(hand) if rule_profile_for_hand is not None else None
-        if profile is None:
-            unprofiled_hands += 1
-        else:
-            profiled_hands += 1
-            rule_versions.add(profile.version)
-        try:
-            hand_decisions, had_rows = _hand_decisions(hand, profile)
-        except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError):
-            excluded["reconstruction_failed"] += 1
-            continue
-        if not had_rows:
-            excluded["no_action_context"] += 1
-            continue
-        decision_count += len(hand_decisions)
-        decisions.extend(hand_decisions)
-
-    summary = summarize_heads_up_draw_decisions(decisions)
-    rates = tuple(
-        DrawResearchRate.from_counts(variant, metric, summary[variant][metric], min_sample)
-        for variant in sorted(summary)
-        for metric in DRAW_METRICS
+    decisions, excluded, invalid_exchange_counts, base_coverage = _collect_draw_decisions(
+        hands, rule_profile_for_hand
     )
+
+    versions_by_generation: dict[tuple[str, str, int], list[tuple[Any, str]]] = {}
+    for decision, action_type in decisions:
+        generation = (str(decision.variant), str(decision.rule_version), int(decision.draw_number))
+        versions_by_generation.setdefault(generation, []).append((decision, action_type))
+
+    rate_rows: list[DrawResearchRate] = []
+    decision_ledger: list[dict[str, Any]] = []
+    matrix_rows: list[dict[str, Any]] = []
+    for (variant, rule_version, draw_number), generation_decisions in sorted(versions_by_generation.items()):
+        opening = summarize_heads_up_draw_decisions(generation_decisions).get(variant, {})
+        response = summarize_draw_raise_responses(generation_decisions).get(variant, {}).get(
+            rule_version, {}
+        )
+        for metric in DRAW_METRICS:
+            counts = opening.get(metric) or response.get(metric) or {
+                "numerator": 0, "denominator": 0, "unknown": 0, "unsupported": 0
+            }
+            rate_rows.append(
+                DrawResearchRate.from_counts(variant, rule_version, draw_number, metric, counts, min_sample)
+            )
+        decision_ledger.extend(
+            _decision_ledger_rows(generation_decisions, variant, rule_version, draw_number)
+        )
+        matrix_rows.append(_matrix_generation_row(generation_decisions, variant, rule_version, draw_number))
+    rates = tuple(rate_rows)
     known = sum(rate.denominator for rate in rates if rate.metric == "bet_draw_advantage")
     unknown = sum(rate.unknown for rate in rates if rate.metric == "bet_draw_advantage")
     unsupported = sum(rate.unsupported for rate in rates if rate.metric == "bet_draw_advantage")
@@ -260,17 +521,15 @@ def analyze_draw_advantage_hands(
         rates=rates,
         coverage={
             "candidate_hands": len(hands),
-            "loaded_hands": loaded_hands,
-            "draw_hands": draw_hands,
-            "hands_with_rule_profile": profiled_hands,
-            "hands_without_rule_profile": unprofiled_hands,
-            "decision_contexts": decision_count,
+            **base_coverage,
             "opening_advantage_known": known,
             "opening_advantage_unknown": unknown,
             "opening_advantage_unsupported": unsupported,
-            "rule_versions": sorted(rule_versions),
+            "invalid_exchange_counts": dict(sorted(invalid_exchange_counts.items())),
             "exclusions": dict(sorted(excluded.items())),
         },
+        decision_ledger=tuple(decision_ledger),
+        draw_matrix=tuple(matrix_rows),
     )
 
 
@@ -294,6 +553,11 @@ def run_draw_advantage_research(
         effective_filters["game"] = DRAW_GAME_CATEGORIES
     candidate_ids = run_hand_ids(db, Query(metric="opportunities", filters=effective_filters))
     loader = load_hand or _default_hand_loader(db)
+    effective_profile_for_hand = rule_profile_for_hand
+    if effective_profile_for_hand is None:
+        from .fixed_limit_profiles import resolve_fixed_limit_profile
+
+        effective_profile_for_hand = resolve_fixed_limit_profile
     hands: dict[int, Any] = {}
     unavailable = 0
     for hand_id in candidate_ids:
@@ -307,7 +571,7 @@ def run_draw_advantage_research(
     report = analyze_draw_advantage_hands(
         hands,
         filters=effective_filters,
-        rule_profile_for_hand=rule_profile_for_hand,
+        rule_profile_for_hand=effective_profile_for_hand,
         min_sample=min_sample,
     )
     if not unavailable:
@@ -321,6 +585,8 @@ def run_draw_advantage_research(
         min_sample=report.min_sample,
         rates=report.rates,
         coverage=coverage,
+        decision_ledger=report.decision_ledger,
+        draw_matrix=report.draw_matrix,
     )
 
 

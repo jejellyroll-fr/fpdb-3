@@ -3,18 +3,27 @@
 from __future__ import annotations
 
 import shutil
+from copy import deepcopy
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.research_draw_advantage import (
+    DRAW_METRICS,
     DrawRuleProfile,
+    _hand_decisions,
+    _variant_validated_context,
     analyze_draw_advantage_hands,
     run_draw_advantage_research,
 )
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
+STARS_TRIPLE_DRAW = (
+    Path(__file__).parents[1]
+    / "regression-test-files/cash/Stars/Draw/3-Draw-Limit-USD-0.10-0.20-200911.txt"
+)
 
 
 def _profile(_hand):
@@ -48,6 +57,8 @@ def test_native_fixture_uses_explicit_profile_and_keeps_conditional_ledger(legac
 
     assert _rate(report, "bet_draw_advantage").as_dict() == {
         "variant": "fivedraw",
+        "rule_version": "native-fixture-cap-v1",
+        "draw_number": 1,
         "metric": "bet_draw_advantage",
         "state": "ok",
         "rate": 1.0,
@@ -60,6 +71,99 @@ def test_native_fixture_uses_explicit_profile_and_keeps_conditional_ledger(legac
     }
     assert (_rate(report, "bet_draw_disadvantage").numerator, _rate(report, "bet_draw_disadvantage").denominator) == (0, 1)
     assert report.coverage["rule_versions"] == ["native-fixture-cap-v1"]
+    matrix = report.draw_matrix[0]
+    assert {key: value for key, value in matrix.items() if key != "pairwise_cells"} == {
+        "variant": "fivedraw",
+        "rule_version": "native-fixture-cap-v1",
+        "draw_number": 1,
+        "decision_count": 3,
+        "multiway_counts": {"strictly_fewer_than_all": 1, "strictly_more_than_all": 2},
+        "pairwise_cell_counts": {
+            "hero_fewer": 1,
+            "equal": 0,
+            "hero_more": 2,
+            "unknown": 0,
+        },
+        "pairwise_cell_count": 3,
+    }
+    assert sorted(cell["outcome"] for cell in matrix["pairwise_cells"]) == [
+        "hero_fewer", "hero_more", "hero_more"
+    ]
+    assert len({tuple(cell["decision_id"]) for cell in matrix["pairwise_cells"]}) == 3
+    assert len({cell["opponent_id"] for cell in matrix["pairwise_cells"]}) == 2
+    for rate in report.rates:
+        ledger = [
+            row for row in report.decision_ledger
+            if (row["variant"], row["rule_version"], row["draw_number"], row["metric"])
+            == (rate.variant, rate.rule_version, rate.draw_number, rate.metric)
+        ]
+        assert sum(row["state"] == "eligible" for row in ledger) == rate.denominator
+        assert sum(row["state"] == "unknown" for row in ledger) == rate.unknown
+        assert sum(row["state"] == "unsupported" for row in ledger) == rate.unsupported
+        assert sum(row["numerator"] is True for row in ledger) == rate.numerator
+        assert len({tuple(row["decision_id"]) for row in ledger}) <= len(ledger)
+
+
+def test_catalog_exposes_all_seven_decision_metrics_and_partial_cap_profile() -> None:
+    assert DRAW_METRICS == (
+        "bet_draw_advantage",
+        "bet_draw_disadvantage",
+        "bet_equal_draw",
+        "bet_pat_vs_draw",
+        "fold_vs_pat",
+        "raise_pat_vs_draw",
+        "check_raise_draw_disadvantage",
+    )
+    profile = DrawRuleProfile("partial-cap-v1", {0: Decimal("1")}, None)
+    assert profile.max_full_bets is None
+
+
+def test_same_variant_is_partitioned_by_rule_generation(legacy_config) -> None:
+    hand = PokerStars(config=legacy_config, in_path=str(FIXTURE), autostart=True).getProcessedHands()[0]
+    second_hand = deepcopy(hand)
+
+    def profile_for_hand(value):
+        version = "fixture-cap-v1" if value is hand else "fixture-cap-v2"
+        return DrawRuleProfile(version, {0: Decimal("1"), 1: Decimal("1")}, 4)
+
+    report = analyze_draw_advantage_hands(
+        {1: hand, 2: second_hand}, rule_profile_for_hand=profile_for_hand
+    )
+
+    versions = {
+        rate.rule_version
+        for rate in report.rates
+        if rate.variant == "fivedraw" and rate.metric == "bet_draw_advantage"
+    }
+    assert versions == {"fixture-cap-v1", "fixture-cap-v2"}
+    assert all(
+        rate.denominator == 1
+        for rate in report.rates
+        if rate.variant == "fivedraw"
+        and rate.metric == "bet_draw_advantage"
+        and rate.rule_version in versions
+    )
+
+
+def test_variant_limit_marks_badugi_five_card_observation_unknown(legacy_config) -> None:
+    hand = PokerStars(config=legacy_config, in_path=str(FIXTURE), autostart=True).getProcessedHands()[0]
+    report = analyze_draw_advantage_hands({1: hand}, rule_profile_for_hand=_profile)
+    source = next(row for row in report.decision_ledger if row["metric"] == "bet_draw_advantage")
+    decisions, _had_rows, _invalid = _hand_decisions(hand, _profile(hand))
+    context = decisions[0][0]
+
+    badugi, invalid = _variant_validated_context(
+        replace(context.context, variant="badugi", cards_drawn=5)
+    )
+    badacey, valid = _variant_validated_context(
+        replace(context.context, variant="badacey", cards_drawn=5)
+    )
+
+    assert badugi.cards_drawn is None
+    assert invalid == ("hero",)
+    assert badacey.cards_drawn == 5
+    assert valid == ()
+    assert source["decision_id"][-1] == source["action_no"]
 
 
 def test_missing_native_draw_event_is_counted_unknown(tmp_path, legacy_config) -> None:
@@ -99,6 +203,50 @@ def test_database_research_adapter_reconstructs_imported_action_rows(
     assert _rate(report, "bet_draw_advantage").numerator == 1
     assert hand_id > 0
 
+    repeated = run_draw_advantage_research(
+        fresh_db,
+        {},
+        load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
+        rule_profile_for_hand=_profile,
+    )
+    assert repeated.rates == report.rates
+    assert repeated.decision_ledger == report.decision_ledger
+
+    # Incrementally importing a second variant adds its rows. The new
+    # PokerStars 2-7 triple draw hands use the exact production profile; the
+    # original five-card draw history stays explicitly UNKNOWN without a
+    # profile. These generations must never pool.
+    triple_copy = tmp_path / STARS_TRIPLE_DRAW.name
+    shutil.copy(STARS_TRIPLE_DRAW, triple_copy)
+    importer.addImportFile(str(triple_copy), "PokerStars")
+    assert importer.runImport()[0] > 0
+    incremental = run_draw_advantage_research(
+        fresh_db,
+        {},
+        load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
+    )
+    assert incremental.coverage["candidate_hands"] > report.coverage["candidate_hands"]
+    assert set(incremental.coverage["rule_versions"]) == {
+        "pokerstars-com-27-3draw-fixed-limit-ring-v1"
+    }
+    assert {rate.rule_version for rate in incremental.rates} == {
+        "UNKNOWN", "pokerstars-com-27-3draw-fixed-limit-ring-v1"
+    }
+
+    # The report is rebuilt from HandsActions on each request. Reimport and a
+    # derived cache rebuild must not add decisions or change this raw-history
+    # analysis.
+    importer.addImportFile(str(triple_copy), "PokerStars")
+    importer.runImport()
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    rebuilt = run_draw_advantage_research(
+        fresh_db,
+        {},
+        load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
+    )
+    assert rebuilt.rates == incremental.rates
+    assert rebuilt.decision_ledger == incremental.decision_ledger
+
     unprofiled = run_draw_advantage_research(
         fresh_db,
         {},
@@ -108,3 +256,28 @@ def test_database_research_adapter_reconstructs_imported_action_rows(
     assert _rate(unprofiled, "bet_draw_advantage").rate is None
     assert _rate(unprofiled, "bet_draw_advantage").denominator == 0
     assert _rate(unprofiled, "bet_draw_advantage").unknown == 2
+
+
+def test_database_adapter_resolves_production_partial_profile_by_default(
+    importer, fresh_db, legacy_config, tmp_path
+) -> None:
+    copy = tmp_path / STARS_TRIPLE_DRAW.name
+    shutil.copy(STARS_TRIPLE_DRAW, copy)
+    importer.addImportFile(str(copy), "PokerStars")
+    assert importer.runImport()[0] >= 1
+
+    report = run_draw_advantage_research(
+        fresh_db,
+        {},
+        load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
+    )
+
+    assert report.coverage["hands_with_rule_profile"] == report.coverage["draw_hands"]
+    assert report.coverage["rule_versions"] == ["pokerstars-com-27-3draw-fixed-limit-ring-v1"]
+    assert all(rate.rule_version == report.coverage["rule_versions"][0] for rate in report.rates)
+    assert report.decision_ledger, report.as_dict()
+    assert any(row["can_bet"] is True for row in report.decision_ledger), report.decision_ledger
+    assert any(
+        row["facing_action"] == "bets" and row["can_raise"] is None
+        for row in report.decision_ledger
+    )
