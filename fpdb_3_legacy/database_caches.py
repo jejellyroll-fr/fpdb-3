@@ -551,8 +551,11 @@ class DatabaseCachesMixin:
                 hud = self.hcbulk.get(k)
                 # Add line to the old line in the hudcache.
                 if hud is not None:
+                    # A counter whose eligibility is unknown is None: skip it as
+                    # SQL's SUM does in the rebuild, staying None if never known.
                     for idx, val in enumerate(line):
-                        hud[idx] += val
+                        if val is not None:
+                            hud[idx] = val if hud[idx] is None else hud[idx] + val
                 else:
                     self.hcbulk[k] = line
 
