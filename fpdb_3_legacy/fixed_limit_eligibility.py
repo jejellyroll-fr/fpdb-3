@@ -149,9 +149,17 @@ class FixedLimitRound:
         # a big blind with the option owes nothing and still cannot open.
         if not actor_can_act or self.stacks[player] <= 0 or self.live_price > 0 or not responders:
             return False
+        if rules.bet_size <= 0:
+            return None
+        # A known-size first bet in an unopened round cannot be prevented by
+        # the round cap: a valid fixed-limit round must allow that first bet.
+        # Once a full bet has already been counted, an unknown cap still makes
+        # any later aggressive action unknown.
+        if self.full_bets_used == 0:
+            return True
         if self.cap_accounting_unknown:
             return None
-        if rules.bet_size <= 0 or rules.max_full_bets is None or rules.max_full_bets <= 0:
+        if rules.max_full_bets is None or rules.max_full_bets <= 0:
             return None
         return self.full_bets_used < rules.max_full_bets
 

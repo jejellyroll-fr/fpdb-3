@@ -25,14 +25,14 @@ def test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in():
     assert result.reason == "no_responsive_opponent"
 
 
-def test_opening_bet_requires_a_responder_and_known_fixed_limit_rules():
+def test_opening_bet_requires_a_responder_and_known_bet_size():
     state = FixedLimitRound(
         stacks={"Hero": Decimal("10"), "Villain": Decimal("10")},
         commitments={},
     )
     assert state.decision("Hero", FixedLimitRules(Decimal("1"), 4)).can_bet is True
     assert state.decision("Hero", FixedLimitRules(Decimal("0"), 4)).can_bet is None
-    assert state.decision("Hero", FixedLimitRules(Decimal("1"), None)).can_bet is None
+    assert state.decision("Hero", FixedLimitRules(Decimal("1"), None)).can_bet is True
 
     no_responder = FixedLimitRound(
         stacks={"Hero": Decimal("10"), "Villain": Decimal("0")},
@@ -90,6 +90,18 @@ def test_fixed_limit_unknown_cap_preserves_non_raise_choices_and_marks_raise_unk
     assert result.can_fold is True
     assert result.can_raise is None
     assert result.reason == "fixed_limit_rule_unknown"
+
+
+def test_unknown_cap_does_not_hide_unopened_first_bet_with_a_live_responder():
+    state = FixedLimitRound(
+        stacks={"A": Decimal("10"), "B": Decimal("10")}, commitments={}
+    )
+    result = state.decision("A", FixedLimitRules(Decimal("1"), max_full_bets=None))
+
+    assert result.can_check is True
+    assert result.can_bet is True
+    assert result.can_raise is None
+    assert result.responders == ("B",)
 
 
 def test_full_bet_reopens_prior_checker_until_fixed_limit_cap():
