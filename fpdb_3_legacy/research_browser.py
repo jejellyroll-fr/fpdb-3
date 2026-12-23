@@ -128,6 +128,7 @@ _GROUP_OF: Final = {
     "draw_number": "street",
     "pot_type": "street", "pot_before": "street", "to_call": "street",
     "pot_odds_bp": "street", "role": "street", "is_aggressor": "street",
+    "showdown_seen": "outcome", "showdown_win": "outcome",
     "is_preflop_aggressor": "street", "is_previous_aggressor": "street",
     "in_position_vs_previous_aggressor": "street", "in_position_vs_facing": "street",
     "facing_all_in": "street",

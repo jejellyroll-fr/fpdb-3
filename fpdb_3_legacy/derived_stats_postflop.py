@@ -183,15 +183,24 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not hasattr(self, "handsplayers"):
             return
 
+        decision_timeline = hand_decision_timeline(hand)
+        decisions = decision_timeline.decisions
+
         for i in range(1, min(5, len(hand.actionStreets) - 1)):
             street_name = hand.actionStreets[i + 1]
             street_actions = hand.actions.get(street_name, [])
 
             for player in self.handsplayers:
+                # Draw actions share the street action list with betting
+                # actions.  They are not betting decisions: in draw games a
+                # discard or stand-pat may precede the player's first check.
+                # Keep the original ordered list for response attribution,
+                # while finding the first betting action independently.
                 player_actions = [act for act in street_actions if act[0] == player]
+                betting_actions = [act for act in player_actions if act[1] not in ("discards", "stands pat")]
 
-                if len(player_actions) >= MIN_ACTIONS_FOR_CHECK_CALL_RAISE:
-                    first_action = player_actions[0]
+                if len(betting_actions) >= MIN_ACTIONS_FOR_CHECK_CALL_RAISE:
+                    first_action = betting_actions[0]
                     if first_action[1] == "checks":
                         # Initialize street stats if they don't exist (for run-it-twice scenarios)
                         if f"street{i}CheckCallRaiseChance" not in self.handsplayers[player]:
@@ -204,13 +213,55 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         self.handsplayers[player][f"street{i}CheckCallRaiseChance"] = True
 
                         # Look for subsequent action
-                        for subsequent_action in player_actions[1:]:
+                        for subsequent_action in betting_actions[1:]:
                             if subsequent_action[1] == "calls":
                                 self.handsplayers[player][f"street{i}CheckCallDone"] = True
                                 break
                             if subsequent_action[1] == "raises":
                                 self.handsplayers[player][f"street{i}CheckRaiseDone"] = True
                                 break
+
+                # V2 counts only a check followed by a wager and a legal raise
+                # decision. A recorded raise proves that right; calls/folds
+                # need a supported pre-action decision timeline.
+                chance_key = f"street{i}CheckRaiseChanceV2"
+                done_key = f"street{i}CheckRaiseDoneV2"
+                self.handsplayers[player].setdefault(chance_key, False)
+                self.handsplayers[player].setdefault(done_key, False)
+                if not betting_actions or betting_actions[0][1] != "checks":
+                    continue
+
+                first_check_index = next(
+                    index
+                    for index, action in enumerate(street_actions)
+                    if action[0] == player and action[1] == "checks"
+                )
+                wager_seen = False
+                for action_index in range(first_check_index + 1, len(street_actions)):
+                    action = street_actions[action_index]
+                    action_player, action_type = action[0], action[1]
+                    if action_player == player:
+                        if not wager_seen:
+                            continue
+                        decision = decisions.get((street_name, action_index)) if decisions else None
+                        if decision is None:
+                            # Eligibility is unknown for this response. Keep it
+                            # NULL so an observed raise cannot selectively prove
+                            # its own denominator, and calls/folds do not become
+                            # measured non-opportunities.
+                            self.handsplayers[player][chance_key] = None
+                            self.handsplayers[player][done_key] = None
+                        elif decision.can_raise:
+                            self.handsplayers[player][chance_key] = True
+                            self.handsplayers[player][done_key] = action_type == "raises"
+                        elif action_type == "raises":
+                            # Contradictory action history and legal state is not
+                            # a certifiable opportunity either.
+                            self.handsplayers[player][chance_key] = None
+                            self.handsplayers[player][done_key] = None
+                        break
+                    if action_type in ("bets", "raises", "completes"):
+                        wager_seen = True
 
     def calc3BetPostflop(self, hand: Any) -> None:
         """Per-street postflop 3-bet (re-raise) chance/done and fold-to-3bet.

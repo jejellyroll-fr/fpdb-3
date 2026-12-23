@@ -26,6 +26,7 @@ from fpdb_3_legacy.derived_stats_preflop import _positive_preflop_call_decisions
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.sql_schema_hand_player import hand_player_schema_queries
+from fpdb_3_legacy.sql_schema_hud_cache import hud_cache_schema_queries
 
 KEY_COLUMNS = 6  # gametypeId, playerId, seats, position, tourneyTypeId, styleKey
 
@@ -206,6 +207,18 @@ class TestDerivedStatsOpenLimpChance:
         for player, pdata in hp.items():
             assert "street0OpenLimpChance" in pdata, f"{player} missing street0OpenLimpChance"
 
+    @pytest.mark.parametrize("backend", ("mysql", "postgresql", "sqlite"))
+    def test_check_raise_v2_fields_exist_in_both_persistent_schemas(self, backend: str) -> None:
+        v2_columns = [
+            f"street{street}CheckRaise{suffix}V2"
+            for street in range(1, 5)
+            for suffix in ("Chance", "Done")
+        ]
+        hand_player_ddl = hand_player_schema_queries(backend)["createHandsPlayersTable"]
+        hud_cache_ddl = hud_cache_schema_queries(backend)["createHudCacheTable"]
+        assert all(column in hand_player_ddl for column in v2_columns)
+        assert all(column in hud_cache_ddl for column in v2_columns)
+
     def test_open_limper_has_chance_and_done(self) -> None:
         """UTG open-limps an unraised pot: both chance and done are True."""
         hp = self._stats()
@@ -342,9 +355,13 @@ class TestHudCacheQuerySync:
 
     def test_update_hudcache_set_count_matches_cache_keys(self) -> None:
         query = self.sql.query["update_hudcache"]
-        # Each stat column is updated as "col=col+<placeholder>".
-        n_set = query.count("+?") + query.count("+%s")
-        assert n_set == self.n_keys, f"update_hudcache updates {n_set} columns, expected {self.n_keys}"
+        # Each stat column adds its value to itself; nullable counters wrap either side in COALESCE.
+        updated = re.findall(
+            r"(\w+)\s*=\s*(?:COALESCE\(\1,\s*0\)|\1)\s*\+\s*(?:COALESCE\((?:\?|%s),\s*0\)|\?|%s)", query
+        )
+        expected = [*Database.CACHE_KEYS, *Database.HUDCACHE_EXTRA_KEYS]
+        # Values are bound by position, so the order matters as much as the count.
+        assert [column.lower() for column in updated] == [key.lower() for key in expected]
 
     def test_new_limp_opportunities_can_accumulate_after_unknown_cache_history(self) -> None:
         query = self.sql.query["update_hudcache"]
@@ -573,6 +590,41 @@ class TestHudCacheQuerySync:
         )
 
         db.ensure_handsplayers_columns()
+
+    def test_check_raise_v2_columns_migrate_idempotently_without_rewriting_old_rows(self) -> None:
+        """The versioned counters are additive and old rows start at zero."""
+        from fpdb_3_legacy.database_caches import CACHE_KEYS
+        from fpdb_3_legacy.database_migrations import HANDS_PLAYERS_KEYS
+
+        v2_columns = [
+            f"street{street}CheckRaise{suffix}V2"
+            for street in range(1, 5)
+            for suffix in ("Chance", "Done")
+        ]
+        with closing(sqlite3.connect(":memory:")) as conn:
+            conn.execute("CREATE TABLE HandsPlayers (id INTEGER PRIMARY KEY, handId INT, playerId INT)")
+            conn.execute("INSERT INTO HandsPlayers (handId, playerId) VALUES (10, 20)")
+            conn.execute("CREATE TABLE HudCache (id INTEGER PRIMARY KEY, playerId INT)")
+            conn.execute("INSERT INTO HudCache (playerId) VALUES (20)")
+            db = Database.Database.__new__(Database.Database)
+            db.backend = Database.Database.SQLITE
+            db.connection = conn
+            db._in_transaction = 0
+
+            for _ in range(2):
+                db.ensure_hudcache_columns()
+                db.ensure_handsplayers_columns()
+
+            hp_columns = {row[1] for row in conn.execute("PRAGMA table_info(HandsPlayers)")}
+            hud_columns = {row[1] for row in conn.execute("PRAGMA table_info(HudCache)")}
+            assert set(v2_columns) <= set(HANDS_PLAYERS_KEYS) <= hp_columns
+            assert set(v2_columns) <= set(CACHE_KEYS) <= hud_columns
+            assert conn.execute(
+                "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HandsPlayers WHERE handId = 10",
+            ).fetchone() == (0, 0)
+            assert conn.execute(
+                "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HudCache WHERE playerId = 20",
+            ).fetchone() == (0, 0)
 
 
 if __name__ == "__main__":

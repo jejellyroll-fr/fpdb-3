@@ -193,6 +193,12 @@ def _initPerStreetCounters(init: dict[str, Any]) -> None:
         init["street%dCheckCallRaiseChance" % i] = False
         init["street%dCheckCallDone" % i] = False
         init["street%dCheckRaiseDone" % i] = False
+        # Version 2 uses an actual wager followed by a legal raise decision as
+        # its denominator. Keep it separate from the legacy combined counter,
+        # whose historic meaning remains available to existing callers.
+        # Booleans like the columns they fill: PostgreSQL rejects an integer there.
+        init[f"street{i}CheckRaiseChanceV2"] = False
+        init[f"street{i}CheckRaiseDoneV2"] = False
         init["otherRaisedStreet%d" % i] = False
         init["foldToOtherRaisedStreet%d" % i] = False
         init["foldToStreet%dCBChance" % i] = False

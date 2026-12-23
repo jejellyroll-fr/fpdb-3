@@ -65,10 +65,13 @@ def test_nothing_past_the_selected_decision_reaches_the_document(config: Any) ->
     model = replay_model(hand)
     cutoff = cutoff_at(hand, model, "FLOP")  # the hand continues to turn and river
     document = render_spot_html(hand, cutoff.frame_index, SMALL, model=model)
-    assert "Turn" not in document.html
-    assert "River" not in document.html
-    assert "shows" not in document.html
-    assert "wins" not in document.html  # no ending data rides along
+    # Encoded images can spell any short word by chance, so only the rest is searched.
+    text, images = re.subn(r"base64,[A-Za-z0-9+/=]+", "base64,", document.html)
+    assert images
+    assert "Turn" not in text
+    assert "River" not in text
+    assert "shows" not in text
+    assert "wins" not in text  # no ending data rides along
 
 
 def test_private_sentinels_leave_the_export_byte_identical(config: Any) -> None:

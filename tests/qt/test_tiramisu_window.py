@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from fpdb_3_legacy.tiramisu import launch, profiles, settings, updates, window
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE
@@ -98,6 +98,60 @@ def test_what_lies_beside_the_launcher_is_offered_but_not_saved(open_window, tmp
     assert made.panels[RELEASE].build_label.text() == "3.12.0"
     assert "commit unknown" in made.panels[DEVELOPMENT].build_label.text()
     assert made.settings.folders == {}
+    assert {copy.kind for copy in made.settings.installations.values()} == {
+        window.installs.PACKAGED,
+        window.installs.SOURCE,
+    }
+    assert made.settings.selections == {}
+
+
+def test_every_nearby_copy_is_saved_without_changing_the_two_selections(open_window, tmp_path: Path) -> None:
+    for number in range(5):
+        make_source(tmp_path / "empty" / f"source-{number}")
+    make_packaged(tmp_path / "empty" / "release", describe="v3.12.0")
+
+    made = open_window()
+    restored = settings.load()
+
+    assert len(made.settings.installations) == 6
+    assert len(restored.installations) == 6
+    assert sum(copy.kind == window.installs.SOURCE for copy in restored.installations.values()) == 5
+    assert sum(copy.kind == window.installs.PACKAGED for copy in restored.installations.values()) == 1
+    assert made.settings.selections == restored.selections == {}
+
+
+def test_selecting_an_outer_archive_folder_saves_the_inspected_install_root(open_window, tmp_path: Path) -> None:
+    root = make_packaged(tmp_path / "archive" / "fpdb-3", describe="v3.12.0")
+
+    open_window(release=root.parent)
+    restored = settings.load()
+
+    assert restored.folders[RELEASE] == str(root)
+    assert restored.installations[restored.selections[RELEASE]].location == str(root)
+    assert len(restored.installations) == 1
+
+
+def test_selecting_an_outer_archive_folder_restores_known_python(qtbot, starter, tmp_path: Path) -> None:
+    root = make_source(tmp_path / "archive" / "fpdb-3")
+    custom_python = Path(sys.executable)
+    registry = settings.Settings()
+    record = registry.register(root, kind=window.installs.SOURCE, interpreter=custom_python)
+    chosen = settings.Settings(
+        folders={DEVELOPMENT: str(root.parent)},
+        installations=registry.installations,
+        selections={DEVELOPMENT: record.identifier},
+    )
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    restored = settings.load()
+    assert restored.folders[DEVELOPMENT] == str(root)
+    assert restored.installations[record.identifier].interpreter == str(custom_python)
+    assert restored.interpreters[DEVELOPMENT] == str(custom_python)
+    assert made.panels[DEVELOPMENT].installation is not None
+    assert made.panels[DEVELOPMENT].installation.interpreter == custom_python
 
 
 def test_the_data_is_named_before_the_click(open_window, tmp_path: Path) -> None:
@@ -178,6 +232,7 @@ def test_a_folder_that_is_gone_can_be_found_again(open_window, tmp_path: Path, q
     moved = make_source(tmp_path / "empty" / "source")
     made = open_window(development=tmp_path / "before" / "source")
     panel = made.panels[DEVELOPMENT]
+    identifier = made.settings.selections[DEVELOPMENT]
     assert panel.build_label.text() == "Not found"
     assert not panel.open_button.isEnabled()
     monkeypatch.setattr(window.QInputDialog, "getItem", lambda *args: (args[3][0], True))
@@ -186,7 +241,60 @@ def test_a_folder_that_is_gone_can_be_found_again(open_window, tmp_path: Path, q
     qtbot.waitUntil(panel.open_button.isEnabled)
 
     assert settings.load().folders == {DEVELOPMENT: str(moved)}
+    assert settings.load().selections[DEVELOPMENT] == identifier
     assert panel.find_button.isHidden()
+
+
+def test_relink_keeps_a_custom_python_outside_the_moved_install(
+    qtbot, starter: launch.Starter, tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv(profiles.HOME_ENV, str(tmp_path / "launcher"))
+    monkeypatch.delenv("FPDB_DATA_DIR", raising=False)
+    monkeypatch.setattr(window, "nearby_folders", lambda: [tmp_path / "empty", tmp_path / "empty"])
+    moved = make_source(tmp_path / "empty" / "source")
+    custom_python = tmp_path / "custom-python"
+    custom_python.write_text("python", encoding="utf-8")
+    chosen = settings.Settings()
+    record = chosen.register(
+        tmp_path / "before" / "source",
+        kind=window.installs.SOURCE,
+        interpreter=custom_python,
+        slot=DEVELOPMENT,
+    )
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    made.use_folder(DEVELOPMENT, str(moved), relink_identifier=record.identifier)
+    qtbot.waitUntil(made.panels[DEVELOPMENT].open_button.isEnabled)
+
+    restored = settings.load()
+    assert restored.selections[DEVELOPMENT] == record.identifier
+    assert restored.installations[record.identifier].location == str(moved)
+    assert restored.installations[record.identifier].interpreter == str(custom_python)
+    assert restored.interpreters[DEVELOPMENT] == str(custom_python)
+
+
+def test_scanning_an_unselected_copy_keeps_its_custom_python(qtbot, starter: launch.Starter, tmp_path: Path) -> None:
+    original = make_source(tmp_path / "empty" / "original")
+    replacement = make_source(tmp_path / "empty" / "replacement")
+    custom_python = tmp_path / "custom-python"
+    custom_python.write_text("python", encoding="utf-8")
+    chosen = settings.Settings(folders={DEVELOPMENT: str(original)}, interpreters={DEVELOPMENT: str(custom_python)})
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+    original_id = made.settings.selections[DEVELOPMENT]
+
+    made.use_folder(DEVELOPMENT, str(replacement))
+    qtbot.waitUntil(made.panels[DEVELOPMENT].open_button.isEnabled)
+
+    restored = settings.load()
+    assert restored.selections[DEVELOPMENT] != original_id
+    assert restored.installations[original_id].interpreter == str(custom_python)
 
 
 def test_a_folder_check_result_from_an_older_selection_is_ignored(open_window, tmp_path: Path, monkeypatch) -> None:
@@ -248,6 +356,8 @@ def test_emptying_the_profiles_asks_first(open_window, monkeypatch, qtbot) -> No
 def test_the_menu_numbers_still_work(open_window, starter: launch.Starter, tmp_path, qtbot, key, slot) -> None:
     made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
     made.activateWindow()
+    made.raise_()
+    QApplication.setActiveWindow(made)
     qtbot.waitUntil(made.isActiveWindow)
 
     QTest.keyClick(made, key)
