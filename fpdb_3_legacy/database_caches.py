@@ -34,11 +34,11 @@ log = get_logger("db")
 HUDCACHE_LOOKUP_CHUNK = 150
 
 
-def _add_measured(total: Any, value: Any) -> Any:
-    """Add two HudCache counts, where None is a hand whose count is unknown.
+def add_measured(total: Any, value: Any) -> Any:
+    """Add two stored counts, where None is a hand whose count is unknown.
 
     An unknown hand adds nothing, and a total stays None until one hand is
-    measured: the same rule as the COALESCE of update_hudcache.
+    measured: the same rule as SUM in SQL and the COALESCE of update_hudcache.
     """
     if value is None:
         return total
@@ -563,7 +563,7 @@ class DatabaseCachesMixin:
                 hud = self.hcbulk.get(k)
                 # Add line to the old line in the hudcache.
                 if hud is not None:
-                    self.hcbulk[k] = [_add_measured(old, new) for old, new in zip(hud, line, strict=True)]
+                    self.hcbulk[k] = [add_measured(old, new) for old, new in zip(hud, line, strict=True)]
                 else:
                     self.hcbulk[k] = line
 

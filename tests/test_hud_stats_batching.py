@@ -20,6 +20,8 @@ from unittest.mock import patch
 
 import pytest
 
+from fpdb_3_legacy.database_hud_stats import _add_session_row
+
 REPO = Path(__file__).resolve().parent.parent
 HANDS_DIR = REPO / "regression-test-files" / "cash" / "Stars" / "Flop"
 SITE = "PokerStars.COM"
@@ -254,6 +256,21 @@ def test_the_session_range_falls_back_to_asking_per_hand(imported_db) -> None:
 
     for hand in hands:
         assert batched[hand] == db.get_stats_from_hand(hand, "ring", session_params, -1, 6)
+
+
+@pytest.mark.parametrize(
+    ("chances", "total"),
+    [((None, 1), 1), ((1, None), 1), ((None, None), None), ((1, None, 1), 2)],
+)
+def test_the_session_totals_skip_a_hand_whose_count_is_unknown(chances, total) -> None:
+    """A check-raise chance is None when the raise rights of the hand are unknown."""
+    totals: dict = {}
+
+    for chance in chances:
+        _add_session_row(totals, 11, ["player_id", "n", "ccr_opp_1"], (11, 1, chance))
+
+    assert totals[11]["ccr_opp_1"] == total
+    assert totals[11]["n"] == len(chances)
 
 
 def test_a_query_that_can_no_longer_be_rewritten_falls_back(imported_db) -> None:
