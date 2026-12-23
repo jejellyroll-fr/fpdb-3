@@ -151,6 +151,8 @@ class FixedLimitRound:
             return False
         if rules.bet_size <= 0:
             return None
+        if rules.max_full_bets is not None and rules.max_full_bets <= 0:
+            return None
         # A known-size first bet in an unopened round cannot be prevented by
         # the round cap: a valid fixed-limit round must allow that first bet.
         # Once a full bet has already been counted, an unknown cap still makes

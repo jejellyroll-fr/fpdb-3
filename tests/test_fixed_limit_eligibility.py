@@ -58,6 +58,16 @@ def test_bet_is_not_available_when_facing_a_price_or_after_cap():
     assert capped.decision("Hero", FixedLimitRules(Decimal("1"), 4)).can_bet is False
 
 
+def test_invalid_nonpositive_fixed_limit_cap_does_not_allow_an_opening_bet():
+    round_state = FixedLimitRound(
+        stacks={"Hero": Decimal("10"), "Villain": Decimal("10")},
+        commitments={},
+    )
+
+    assert round_state.decision("Hero", FixedLimitRules(Decimal("1"), 0)).can_bet is None
+    assert round_state.decision("Hero", FixedLimitRules(Decimal("1"), -1)).can_bet is None
+
+
 def test_inactive_or_broke_actor_cannot_bet():
     inactive = FixedLimitRound(
         stacks={"Hero": Decimal("0"), "Villain": Decimal("10")},

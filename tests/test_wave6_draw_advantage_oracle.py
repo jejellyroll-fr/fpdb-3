@@ -20,7 +20,6 @@ from fpdb_3_legacy.draw_advantage import (
 from fpdb_3_legacy.draw_advantage_matrix import (
     DecisionComparison,
     MultiwayOutcome,
-    PairOutcome,
     classify_multiway,
     pairwise_matrix_cells,
     summarize_decisions,
@@ -135,8 +134,7 @@ def test_opening_classifier_rejects_variant_overdraw_as_unknown() -> None:
     result = classify_heads_up_draw_bet(_context(row), row["action"])
 
     # 2-7 Triple Draw deals five cards; an exchange count of six is corrupt.
-    # The current opening classifier is intentionally expected to fail here
-    # until the owner wires variant-specific validation into this path.
+    # The shared opening classifier rejects this impossible count as UNKNOWN.
     assert result.eligible is False
     assert result.reason == "own_draw_invalid"
 
