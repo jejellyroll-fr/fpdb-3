@@ -22,10 +22,17 @@ folder…** for any other: an unpacked release, `fpdb.app`, a git checkout, or t
 a development ZIP. A source copy also needs its Python packages: run `uv sync` in it once,
 or point **Choose its Python…** at a Python that has them.
 
+The window has two places, **Copy A** and **Copy B**. The list at the top of each offers
+every copy the launcher knows, so you can compare a release with a development copy, two
+releases, two checkouts, or the same copy with itself. A copy is read again when you choose
+it and just before it opens: if it changed in between, it does not open and the window
+shows what it is now. Choosing another copy also moves that side to its test profile, so that a
+build never opens on your own data because the one before it did.
+
 | Key | Does |
 | --- | --- |
-| `1` | opens the release |
-| `2` | opens the development copy |
+| `1` | opens Copy A |
+| `2` | opens Copy B |
 | `3` | opens both, each in its own test profile |
 | `4` | checks the folders |
 | `5` | turns the check at the start on or off |

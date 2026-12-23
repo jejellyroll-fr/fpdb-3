@@ -425,9 +425,10 @@ def relink(missing: str | Path, kind: str, folders: Iterable[str | Path]) -> lis
     """Copies that may be the one that used to be at ``missing``: offered, never chosen alone.
 
     The same folder name comes first, since a folder is usually moved rather than renamed.
+    ``UNKNOWN`` as the kind accepts any: the registry may never have learnt what was there.
     """
     name = Path(missing).name
-    candidates = [found for found in discover(folders) if found.kind == kind]
+    candidates = [found for found in discover(folders) if kind in (UNKNOWN, found.kind)]
     return sorted(candidates, key=lambda found: found.root.name != name)
 
 
