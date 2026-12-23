@@ -109,7 +109,7 @@ def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
     # discard is normalized to UNKNOWN. Keep this canonical contract explicit.
     pat_vs_draw = own == 0 and opponent_count > 0
     if own < opponent_count:
-        cell = "advantage"
+        cell: DrawCell = "advantage"
     elif own > opponent_count:
         cell = "disadvantage"
     else:
