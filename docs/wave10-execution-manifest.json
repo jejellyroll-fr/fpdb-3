@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-24T14:47:25+00:00",
+  "snapshot_utc": "2026-12-24T15:20:15+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
-  "development_at_snapshot": "562441914280c0db88ce4713af32ebc53e8c74b5",
-  "cumulative_code_reference": "aaa959f907c119cc6482a18fe35a59486f916868",
+  "development_at_snapshot": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+  "cumulative_code_reference": "1b2ca7e92925f86bffe641bd24462c2ff3e16ae2",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -50,7 +50,7 @@
     {
       "number": 1560,
       "title": "Resolve draw evidence consistently across Research and response metrics",
-      "headRefOid": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+      "headRefOid": "924b4165e949fcca8bc4a74d8b80222f164b23eb",
       "headRefName": "codex/wave9-draw-evidence",
       "baseRefName": "development",
       "state": "OPEN",
@@ -61,69 +61,25 @@
       "mergeCommit": null,
       "checks": [
         {
-          "name": "config-version",
-          "result": "SUCCESS"
-        },
-        {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "Analyze (python)",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "quality",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "test (ubuntu-latest, 3.11)",
-          "result": "FAILURE"
-        },
-        {
-          "name": "test (macos-latest, 3.11)",
           "result": "QUEUED"
         },
         {
-          "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "database-integration",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "Draft the GitHub release",
-          "result": "SKIPPED"
-        },
-        {
-          "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "name": "Analyze (python)",
+          "result": "QUEUED"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
-        },
-        {
-          "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "IN_PROGRESS"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
           "result": "SUCCESS"
         }
       ],
-      "review_count": 3,
-      "comment_count": 5,
-      "unresolved_threads": 1,
+      "review_count": 4,
+      "comment_count": 7,
+      "unresolved_threads": 0,
       "thread_pagination": false
     },
     {
@@ -132,12 +88,14 @@
       "headRefOid": "7b154b8072eb79fe00300924552958c9742ec6b4",
       "headRefName": "codex/wave9-rule-evidence",
       "baseRefName": "development",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "UNSTABLE",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
-      "mergeCommit": null,
+      "mergeCommit": {
+        "oid": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3"
+      },
       "checks": [
         {
           "name": "config-version",
@@ -161,7 +119,7 @@
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "test (windows-latest, 3.11)",
@@ -176,6 +134,10 @@
           "result": "SKIPPED"
         },
         {
+          "name": "coverage-badge",
+          "result": "SKIPPED"
+        },
+        {
           "name": "Build with PyInstaller (Linux x64)",
           "result": "SUCCESS"
         },
@@ -185,6 +147,10 @@
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Publish the GitHub release",
           "result": "SKIPPED"
         },
         {
@@ -386,43 +352,43 @@
     {
       "number": 1569,
       "title": "feat(import): support evidenced Phenom 2-7 fixed-limit cash histories",
-      "headRefOid": "9ebdc7f91d0bb24f99d0000b0304a3e7ec354297",
+      "headRefOid": "713b0808a6ed156748ea282308fd8cf4719e3d1c",
       "headRefName": "codex/wave10-phenom-pr",
       "baseRefName": "development",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "UNSTABLE",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "QUEUED"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "QUEUED"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "QUEUED"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "QUEUED"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "QUEUED"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "QUEUED"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "IN_PROGRESS"
         },
         {
           "name": "database-integration",
@@ -434,11 +400,11 @@
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "QUEUED"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "QUEUED"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
@@ -449,15 +415,11 @@
           "result": "SUCCESS"
         },
         {
-          "name": "CodeQL",
-          "result": "SUCCESS"
-        },
-        {
           "name": "security/snyk (jejellyroll-fr)",
           "result": "SUCCESS"
         }
       ],
-      "review_count": 12,
+      "review_count": 17,
       "comment_count": 5,
       "unresolved_threads": 0,
       "thread_pagination": false
@@ -465,19 +427,67 @@
     {
       "number": 1570,
       "title": "Model fixed-limit cap and reopening policies",
-      "headRefOid": "0129598c924a76ab0cb9adb67e4afdf11de3db26",
+      "headRefOid": "b944293e457293d486a8a589f65d1809895bb0b1",
       "headRefName": "codex/wave10-fixed-limit-pr",
-      "baseRefName": "codex/wave9-rule-evidence",
+      "baseRefName": "development",
       "state": "OPEN",
       "isDraft": false,
       "mergeable": "MERGEABLE",
-      "mergeStateStatus": "CLEAN",
+      "mergeStateStatus": "UNSTABLE",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
         {
+          "name": "config-version",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "quality",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "database-integration",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "IN_PROGRESS"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
@@ -485,7 +495,7 @@
         }
       ],
       "review_count": 7,
-      "comment_count": 4,
+      "comment_count": 6,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -524,8 +534,8 @@
       "baseRefName": "codex/wave10-fixed-limit-pr",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "CLEAN",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -573,7 +583,7 @@
     {
       "number": 1575,
       "title": "test(draw): add independent statistical certification evidence",
-      "headRefOid": "8541b26d1fb97e3d890ab37463df2942d19ca9cb",
+      "headRefOid": "57a0c45420de924e225e763c0f75eff3a51bfa4a",
       "headRefName": "codex/wave10-1500-certification",
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
@@ -585,33 +595,65 @@
       "checks": [
         {
           "name": "Codacy Static Code Analysis",
-          "result": "IN_PROGRESS"
+          "result": "ACTION_REQUIRED"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
           "result": "SUCCESS"
         }
       ],
-      "review_count": 10,
-      "comment_count": 6,
-      "unresolved_threads": 0,
+      "review_count": 11,
+      "comment_count": 8,
+      "unresolved_threads": 3,
       "thread_pagination": false
     }
   ],
   "post_merge_ci": [
     {
       "conclusion": "",
-      "databaseId": 51599595358,
-      "headSha": "562441914280c0db88ce4713af32ebc53e8c74b5",
+      "databaseId": 51612744348,
+      "headSha": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
       "status": "queued",
-      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51599595358",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612744348",
       "workflowName": "CI"
     },
     {
       "conclusion": "",
+      "databaseId": 51612743469,
+      "headSha": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+      "status": "queued",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612743469",
+      "workflowName": "CodeQL"
+    },
+    {
+      "conclusion": "cancelled",
+      "databaseId": 51610602266,
+      "headSha": "940cb18d54b4133bae98696f4597a1fc77dd613d",
+      "status": "completed",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51610602266",
+      "workflowName": "CI"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51610601546,
+      "headSha": "940cb18d54b4133bae98696f4597a1fc77dd613d",
+      "status": "completed",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51610601546",
+      "workflowName": "CodeQL"
+    },
+    {
+      "conclusion": "cancelled",
+      "databaseId": 51599595358,
+      "headSha": "562441914280c0db88ce4713af32ebc53e8c74b5",
+      "status": "completed",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51599595358",
+      "workflowName": "CI"
+    },
+    {
+      "conclusion": "success",
       "databaseId": 51599594825,
       "headSha": "562441914280c0db88ce4713af32ebc53e8c74b5",
-      "status": "queued",
+      "status": "completed",
       "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51599594825",
       "workflowName": "CodeQL"
     },
@@ -624,10 +666,10 @@
       "workflowName": "CI"
     },
     {
-      "conclusion": "",
+      "conclusion": "success",
       "databaseId": 51598599561,
       "headSha": "b6020fe8bbfa41374e5d94a6386b8fe8d27776b0",
-      "status": "queued",
+      "status": "completed",
       "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51598599561",
       "workflowName": "CodeQL"
     }
@@ -635,16 +677,16 @@
   "merge_tree_validation": [
     {
       "pr": 1560,
-      "head": "cf9428df4512e3860cba08c2899e3c8b802a8355",
-      "base": "562441914280c0db88ce4713af32ebc53e8c74b5",
+      "head": "de2fdf1a7b6f74424e39cdca9095398b96c8e722",
+      "base": "940cb18d54b4133bae98696f4597a1fc77dd613d",
       "base_name": "development",
-      "merge_tree": "6a00df3119db55b3edf3832e64008051642bf308",
+      "merge_tree": "ac41f13b3e0f11bcd836cf6946de4e5d42068291",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "============================= 218 passed in 0.52s =============================="
+            "============================= 239 passed in 0.71s =============================="
           ]
         }
       ]
@@ -652,15 +694,15 @@
     {
       "pr": 1561,
       "head": "7b154b8072eb79fe00300924552958c9742ec6b4",
-      "base": "562441914280c0db88ce4713af32ebc53e8c74b5",
+      "base": "940cb18d54b4133bae98696f4597a1fc77dd613d",
       "base_name": "development",
-      "merge_tree": "fe965a828eb1ef8272a86762579c868cb1a2c1a5",
+      "merge_tree": "c2bdeb1235378819ca12da10754e3b395aa985ff",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 60 passed, 30 warnings in 1.15s ========================"
+            "======================= 60 passed, 30 warnings in 1.22s ========================"
           ]
         }
       ]
@@ -699,32 +741,32 @@
     },
     {
       "pr": 1569,
-      "head": "9ebdc7f91d0bb24f99d0000b0304a3e7ec354297",
-      "base": "562441914280c0db88ce4713af32ebc53e8c74b5",
+      "head": "713b0808a6ed156748ea282308fd8cf4719e3d1c",
+      "base": "940cb18d54b4133bae98696f4597a1fc77dd613d",
       "base_name": "development",
-      "merge_tree": "039a318ac5b02ff3e786b280a3772ef90f49d8b9",
+      "merge_tree": "935df632a4ae740873f98706e529fbea8e8c71ef",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "================= 175 passed, 2 skipped, 102 warnings in 4.82s ================="
+            "================= 188 passed, 2 skipped, 102 warnings in 5.54s ================="
           ]
         }
       ]
     },
     {
       "pr": 1570,
-      "head": "0129598c924a76ab0cb9adb67e4afdf11de3db26",
-      "base": "7b154b8072eb79fe00300924552958c9742ec6b4",
-      "base_name": "codex/wave9-rule-evidence",
-      "merge_tree": "cea88ca2ed1b1778871693a8e1e28244d5e09e81",
+      "head": "b944293e457293d486a8a589f65d1809895bb0b1",
+      "base": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+      "base_name": "development",
+      "merge_tree": "a3be0cc2442a6430ab476cd8544f4a2d24342bcb",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "============================== 94 passed in 0.72s =============================="
+            "============================== 94 passed in 0.57s =============================="
           ]
         }
       ]
@@ -785,40 +827,40 @@
     },
     {
       "pr": 1575,
-      "head": "8541b26d1fb97e3d890ab37463df2942d19ca9cb",
-      "base": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+      "head": "57a0c45420de924e225e763c0f75eff3a51bfa4a",
+      "base": "de2fdf1a7b6f74424e39cdca9095398b96c8e722",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "d7090a1164b1d25669e530e9abaf973dbd43c0a5",
+      "merge_tree": "404d26ccaa2aa0bcd09acb70db95627dd75951fa",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================== 31 passed, 1 skipped in 0.43s ========================="
+            "======================== 31 passed, 1 skipped in 0.38s ========================="
           ]
         }
       ]
     }
   ],
   "isolation": {
-    "development": "562441914280c0db88ce4713af32ebc53e8c74b5",
+    "development": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
     "original_workspace_status_unchanged": true,
     "initial_worktree_count": 330,
     "initial_worktrees_changed_or_missing": 6,
     "changed_existing_worktrees": [
       {
         "initial_head": "b1758e26c85050d88c8f3f76111c28520f0e764e",
-        "current_head": "11b39dff50d0f0f7099a90993661c503b541b37e",
+        "current_head": "89599145dbb82b514421d9930edb8125e75cef51",
         "branch": "refs/heads/codex/wave9-certification"
       },
       {
         "initial_head": "03eda36f382b33eb12799b3ccc0979ace445185c",
-        "current_head": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+        "current_head": "de2fdf1a7b6f74424e39cdca9095398b96c8e722",
         "branch": "refs/heads/codex/wave9-draw-evidence"
       },
       {
         "initial_head": "305b96e74ff731161e68d586e1645fbeeb92826e",
-        "current_head": "075171eb55a21ccecb8f6dd1d9b6b9f76abcfcde",
+        "current_head": "9f4395a8fed092b1cd7fdd3a69dad6c8b392f73f",
         "branch": "refs/heads/codex/wave9-draw-batch"
       },
       {
@@ -920,6 +962,10 @@
       "passed": 612,
       "skipped": 4
     },
+    "latest_cumulative_focused_pytest": {
+      "passed": 253,
+      "skipped": 0
+    },
     "stable_revision_focused_qt": {
       "passed": 242,
       "skipped": 1
@@ -946,19 +992,31 @@
     "visual_audit": "global audit failed, targeted Research audit passed",
     "full_non_pt4_pytest": {
       "status": "passed",
-      "revision": "23ad3f766692f68e42c8b9da53c9136046fa71b4",
-      "passed": 20478,
+      "revision": "40fb616c1cc6f48e3b5e857dd892e3bab83a4331",
+      "passed": 20504,
       "failed": 0,
       "skipped": 102,
       "xfailed": 1,
       "deselected": 3835,
-      "seconds": 1007.09,
+      "seconds": 966.66,
       "scope": "non-PT4, non-Qt, non-perf, non-manual",
-      "previous_run": {
-        "passed": 20468,
-        "failed": 1,
-        "failure_reason": "Git HEAD changed during provenance determinism test"
-      }
+      "previous_stable_run": {
+        "status": "passed",
+        "revision": "23ad3f766692f68e42c8b9da53c9136046fa71b4",
+        "passed": 20478,
+        "failed": 0,
+        "skipped": 102,
+        "xfailed": 1,
+        "deselected": 3835,
+        "seconds": 1007.09,
+        "scope": "non-PT4, non-Qt, non-perf, non-manual",
+        "previous_run": {
+          "passed": 20468,
+          "failed": 1,
+          "failure_reason": "Git HEAD changed during provenance determinism test"
+        }
+      },
+      "later_changes": "Phenom card conservation, test formatting and upstream 940cb18 corpus changes checked by focused tests; full suite not repeated on latest cumulative HEAD"
     }
   },
   "limitations": [
