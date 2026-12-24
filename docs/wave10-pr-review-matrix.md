@@ -6,7 +6,7 @@ fusionnée puis reciblée avant une nouvelle validation.
 
 | PR | HEAD | Base | Actions et autres checks | Codacy | Snyk | Reviews ouvertes | Décision |
 |---|---|---|---|---|---|---:|---|
-| [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560) | `cf9428df4512e3860cba08c2899e3c8b802a8355` | `development` | 1 IN_PROGRESS, 1 QUEUED | SUCCESS | SUCCESS | 0 | bloquée par checks ou reviews |
+| [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560) | `cf9428df4512e3860cba08c2899e3c8b802a8355` | `development` | 1 FAILURE, 1 QUEUED | SUCCESS | SUCCESS | 1 | bloquée par checks ou reviews |
 | [#1561](https://github.com/jejellyroll-fr/fpdb-3/pull/1561) | `7b154b8072eb79fe00300924552958c9742ec6b4` | `development` | 1 QUEUED | SUCCESS | SUCCESS | 0 | bloquée par checks ou reviews |
 | [#1567](https://github.com/jejellyroll-fr/fpdb-3/pull/1567) | `49193f26b33900e442013b24e6bbf35e8f6caf12` | `development` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | fusionnée `b6020fe8bbfa41374e5d94a6386b8fe8d27776b0` |
 | [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568) | `f689f5f43079aa21c61f873345f00c96dde52dd3` | `development` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | fusionnée `562441914280c0db88ce4713af32ebc53e8c74b5` |
@@ -15,7 +15,7 @@ fusionnée puis reciblée avant une nouvelle validation.
 | [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) | `f1ebbbb49ef5811cf94bd65d1763b6ab48db8c7a` | `codex/wave9-draw-evidence` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | bloquée par checks ou reviews |
 | [#1572](https://github.com/jejellyroll-fr/fpdb-3/pull/1572) | `eb787eb4f0a9b0f137397793b076dc0b25baf49b` | `codex/wave10-fixed-limit-pr` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | bloquée par checks ou reviews |
 | [#1573](https://github.com/jejellyroll-fr/fpdb-3/pull/1573) | `ebe0635eddedd295ac9a4b919d2c25c96cba8e2b` | `codex/wave9-draw-evidence` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | bloquée par checks ou reviews |
-| [#1575](https://github.com/jejellyroll-fr/fpdb-3/pull/1575) | `94fad711dad02d3a4d621eed119b7da393bbe765` | `codex/wave9-draw-evidence` | réussis ou ignorés | IN_PROGRESS | SUCCESS | 9 | bloquée par checks ou reviews |
+| [#1575](https://github.com/jejellyroll-fr/fpdb-3/pull/1575) | `8541b26d1fb97e3d890ab37463df2942d19ca9cb` | `codex/wave9-draw-evidence` | réussis ou ignorés | IN_PROGRESS | SUCCESS | 0 | bloquée par checks ou reviews |
 
 Les détails des checks, la décision GitHub et la capacité de fusion
 figurent dans le [manifeste](wave10-execution-manifest.json).

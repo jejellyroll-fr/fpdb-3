@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-24T14:37:14+00:00",
+  "snapshot_utc": "2026-12-24T14:47:25+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
   "development_at_snapshot": "562441914280c0db88ce4713af32ebc53e8c74b5",
-  "cumulative_code_reference": "3a09df72b9cbfeab502a74b695eafcc101738916",
+  "cumulative_code_reference": "aaa959f907c119cc6482a18fe35a59486f916868",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -78,7 +78,7 @@
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "FAILURE"
         },
         {
           "name": "test (macos-latest, 3.11)",
@@ -121,9 +121,9 @@
           "result": "SUCCESS"
         }
       ],
-      "review_count": 2,
-      "comment_count": 4,
-      "unresolved_threads": 0,
+      "review_count": 3,
+      "comment_count": 5,
+      "unresolved_threads": 1,
       "thread_pagination": false
     },
     {
@@ -201,7 +201,7 @@
         }
       ],
       "review_count": 0,
-      "comment_count": 4,
+      "comment_count": 6,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -458,7 +458,7 @@
         }
       ],
       "review_count": 12,
-      "comment_count": 4,
+      "comment_count": 5,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -573,7 +573,7 @@
     {
       "number": 1575,
       "title": "test(draw): add independent statistical certification evidence",
-      "headRefOid": "94fad711dad02d3a4d621eed119b7da393bbe765",
+      "headRefOid": "8541b26d1fb97e3d890ab37463df2942d19ca9cb",
       "headRefName": "codex/wave10-1500-certification",
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
@@ -592,9 +592,9 @@
           "result": "SUCCESS"
         }
       ],
-      "review_count": 1,
-      "comment_count": 5,
-      "unresolved_threads": 9,
+      "review_count": 10,
+      "comment_count": 6,
+      "unresolved_threads": 0,
       "thread_pagination": false
     }
   ],
@@ -785,16 +785,16 @@
     },
     {
       "pr": 1575,
-      "head": "94fad711dad02d3a4d621eed119b7da393bbe765",
+      "head": "8541b26d1fb97e3d890ab37463df2942d19ca9cb",
       "base": "cf9428df4512e3860cba08c2899e3c8b802a8355",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "d91a39b6d2193068835997270fdcfc2b8682862f",
+      "merge_tree": "d7090a1164b1d25669e530e9abaf973dbd43c0a5",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================== 27 passed, 1 skipped in 0.47s ========================="
+            "======================== 31 passed, 1 skipped in 0.43s ========================="
           ]
         }
       ]
