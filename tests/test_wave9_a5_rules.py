@@ -99,10 +99,11 @@ def test_native_a5_persistence_keeps_unproven_raise_rights_unknown(tmp_path, sit
     if site == "Fulltilt":
         # Register the existing historical parser explicitly in the isolated
         # config. The distributed example has no Fulltilt converter binding.
-        xml = config_path.read_text()
+        xml = config_path.read_text(encoding="utf-8")
         assert "<hhcs>" in xml
         config_path.write_text(
-            xml.replace("<hhcs>", '<hhcs>\n        <hhc site="Fulltilt" converter="FulltiltToFpdb"/>', 1)
+            xml.replace("<hhcs>", '<hhcs>\n        <hhc site="Fulltilt" converter="FulltiltToFpdb"/>', 1),
+            encoding="utf-8",
         )
     config = Config(file=str(config_path))
     db_file = str(tmp_path / "a5.sqlite3")
