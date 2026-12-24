@@ -6,12 +6,39 @@ synchronisées avec le ThemeManager de FPDB.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
+
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.ThemeManager import ThemeManager
+
+if TYPE_CHECKING:
+    import pyqtgraph as pg
 
 
 def get_theme_palette() -> dict[str, str]:
     """Récupère la palette de couleurs normalisée du thème actif."""
     return ThemeManager().get_legacy_palette()
+
+
+def apply_plot_theme(plot: pg.PlotWidget, palette: Mapping[str, str]) -> None:
+    """Paint a plot's ground and its left and bottom axes from the theme (#1151).
+
+    Left alone, pyqtgraph draws ticks, labels and lines in a fixed ``#969696``:
+    2.69:1 on ``light_blue``. The text takes the graph viewers' foreground
+    (``ThemeManager.get_theme_colors``). The line is held to 3:1 because the
+    gridlines are drawn from it at a fraction of its alpha: the raw border tone,
+    as low as 1.16:1 on this ground, would make them disappear.
+    """
+    ground = palette.get("sidebar", "#1a202c")
+    text = readable_on(palette.get("window_text", "#edf2f7"), ground)
+    line = readable_on(palette.get("border", "#4a5568"), ground, GRAPHIC_MIN)
+    plot.setBackground(ground)
+    for name in ("left", "bottom"):
+        axis = plot.getAxis(name)
+        # Both setters write the label's colour too: the text pen has to come last.
+        axis.setPen(line)
+        axis.setTextPen(text)
 
 
 def get_modern_qss() -> str:
