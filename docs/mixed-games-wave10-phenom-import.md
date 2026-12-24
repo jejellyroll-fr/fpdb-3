@@ -6,8 +6,10 @@ The importer accepts the observed fixed-limit 2-7 Triple Draw cash text
 format in USD, with a 12-character lowercase hexadecimal hand ID, explicit
 matching small and big blind posts, a summary and a supported pot collection.
 It preserves draw outcomes without assigning voluntary or automatic intent.
-It rejects unrecognized games, incomplete hands, conflicting draw counts and
-other ID widths. No Phenom rule profile is activated.
+It rejects unrecognized games, incomplete hands, conflicting draw counts,
+malformed amounts or cards, extra blind posts and other ID widths. A malformed
+record is isolated from adjacent hands. Visible replacements are preserved
+with unknown placeholders when the discarded cards are not identified. No Phenom rule profile is activated.
 
 The hexadecimal ID is stored as its integer value in the existing BIGINT
 column. Within this strictly fixed-width format the mapping is one-to-one,
@@ -30,7 +32,11 @@ An isolated SQLite import of that sample stored one hand, a repeat import
 stored zero, and a HudCache rebuild preserved the Research rates, ledger and
 matrix. The observed Fold vs Pat result was 1/1. Opening and raise rights
 remained unknown without a rule profile. This is partial evidence for one
-cash hand, with no cross-backend production certification.
+cash hand, with no cross-backend production certification. The committed
+synthetic tests also cover multiway all-in draws and split payouts. Walks,
+short blinds, other export versions, native replay navigation and dedicated
+PostgreSQL/MySQL parity for Phenom remain unverified. The public sample does
+not establish an approved license or an identified client version.
 
 The [A-5 tournament sample](https://github.com/PokeitCo/fpdb-chaz/blob/b26d859a0643281f64bc751b51f21138864df16a/pyfpdb/regression-test-files/tour/Phenom/Draw/A5-3-Draw-6max-MTT-202605.txt)
 has SHA-256 `f7be25a4f9e567994c036553a1c2bd98071525ee8c2147d6217eed288a54e7df`.

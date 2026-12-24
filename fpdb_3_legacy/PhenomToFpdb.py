@@ -49,7 +49,7 @@ class Phenom(HandHistoryConverter):
     siteId = 154
     codepage = ("utf8", "cp1252")
     re_identify = _HEADER
-    re_SplitHands = re.compile(r"\n(?=Phenom Poker Hand #[0-9a-f]{12}:)")
+    re_SplitHands = re.compile(r"\n(?=Phenom Poker Hand #)")
     _players: re.Pattern[str] | None = None
 
     def readSupportedGames(self):
@@ -65,13 +65,16 @@ class Phenom(HandHistoryConverter):
         summary = list(_SUMMARY_MONEY.finditer(handText))
         if len(summary) != 1:
             raise FpdbHandPartial("Phenom hand lacks a unique pot and rake summary")
-        total = Decimal(summary[0]["total"].replace(",", ""))
-        rake = Decimal(summary[0]["rake"].replace(",", ""))
+        total = self._decimal(summary[0]["total"])
+        rake = self._decimal(summary[0]["rake"])
         committed = sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) + hand.pot.stp
         returned = sum(hand.pot.returned.values())
         # The observed export includes the uncalled wager in its summary.
         if total != committed + returned or hand.totalcollected + rake != committed:
-            raise FpdbHandPartial("Phenom pot, payout and rake do not reconcile")
+            raise FpdbHandPartial(
+                f"Phenom pot, payout and rake do not reconcile: summary={total}, committed={committed}, "
+                f"returned={returned}, collected={hand.totalcollected}, rake={rake}"
+            )
         return hand
 
     def determineGameType(self, handText):
@@ -87,8 +90,8 @@ class Phenom(HandHistoryConverter):
         # Header amounts describe the betting limits. Use the actual posted
         # blinds only to validate this evidenced format, not to infer raise caps.
         raw_posts = list(_POST.finditer(handText))
-        posts = {m["blind"]: Decimal(m["amount"].replace(",", "")) for m in raw_posts}
-        stakes = {side: Decimal(match[side]) for side in ("small", "big")}
+        posts = {m["blind"]: self._decimal(m["amount"]) for m in raw_posts}
+        stakes = {side: self._decimal(match[side]) for side in ("small", "big")}
         if len(raw_posts) != 2 or posts != stakes or any(amount <= 0 for amount in posts.values()):
             raise FpdbHandPartial("Phenom hand lacks complete blind posts")
         return {
@@ -112,7 +115,11 @@ class Phenom(HandHistoryConverter):
         # The site emits fixed-width 12-digit hexadecimal IDs. BIGINT storage
         # is reversible with format(id, "012x"), including leading zeroes.
         hand.handid = str(int(header["id"], 16))
-        hand.startTime = self.changeTimezone(datetime.datetime.strptime(date["date"], "%Y/%m/%d %H:%M:%S"), "ET", "UTC")
+        try:
+            parsed_date = datetime.datetime.strptime(date["date"], "%Y/%m/%d %H:%M:%S")
+        except ValueError as exc:
+            raise FpdbHandPartial("Invalid Phenom hand date") from exc
+        hand.startTime = self.changeTimezone(parsed_date, "ET", "UTC")
         hand.tablename = table["table"]
         self.maxseats = int(table["max"])
         hand.maxseats = self.maxseats
@@ -123,8 +130,14 @@ class Phenom(HandHistoryConverter):
             hand.level = int(tour["level"])
 
     @staticmethod
-    def _money(hand, amount):
-        value = Decimal(amount.replace(",", ""))
+    def _decimal(amount):
+        if not re.fullmatch(r"[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?", amount):
+            raise FpdbHandPartial("Invalid Phenom monetary amount")
+        return Decimal(amount.replace(",", ""))
+
+    @classmethod
+    def _money(cls, hand, amount):
+        value = cls._decimal(amount)
         return str(value * 100 if hand.tourNo is not None else value)
 
     def readPlayerStacks(self, hand):
@@ -169,7 +182,11 @@ class Phenom(HandHistoryConverter):
         pass
 
     def readHoleCards(self, hand):
-        for dealt in re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.handText, re.MULTILINE):
+        deals = list(re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.handText, re.MULTILINE))
+        first_draw = _MARKER.search(hand.handText)
+        if len(deals) > 1 or (deals and first_draw and deals[0].start() > first_draw.start()):
+            raise FpdbHandPartial("Duplicate or late Phenom deal")
+        for dealt in deals:
             cards = _CARDS.fullmatch(dealt[2])
             if not cards or len(cards[1].split()) != 5 or len(set(cards[1].split())) != 5:
                 raise FpdbHandPartial("Invalid Phenom dealt cards")
@@ -188,6 +205,10 @@ class Phenom(HandHistoryConverter):
                     raise FpdbHandPartial("Unknown Phenom player")
                 continue
             player, action = player_line["name"], player_line["action"]
+            if ("[" in action or "]" in action) and (
+                action.count("[") != 1 or action.count("]") != 1 or len(_CARDS.findall(action)) != 1
+            ):
+                raise FpdbHandPartial("Invalid Phenom action cards")
             match = _ACTION.fullmatch(action)
             if match is None:
                 if _POST.fullmatch(line) or action.startswith(("shows ", "mucks ")):
@@ -207,7 +228,7 @@ class Phenom(HandHistoryConverter):
             drawn.add(player)
             hand.addStandsPat(street, player)
         elif verb in {"discards", "draws"}:
-            self._read_draw(hand, street, player, verb, amount, line, drawn, discarded)
+            self._read_draw(hand, street, player, verb, amount, match.string, drawn, discarded)
         else:
             self._read_wager(hand, street, player, verb, amount, to)
 
@@ -247,16 +268,24 @@ class Phenom(HandHistoryConverter):
             cards and len(cards[0].split()) != count
         ):
             raise FpdbHandPartial("Phenom replacement count differs from discard")
-        if cards and prior_cards:
-            previous = self._previous_cards(hand, street, player)
-            if previous is not None:
-                if not set(prior_cards) <= set(previous):
-                    raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
-                kept = [card for card in previous if card not in prior_cards]
-                updated = kept + cards[0].split()
-                if len(updated) != 5 or len(set(updated)) != 5:
-                    raise FpdbHandPartial("Duplicate Phenom replacement cards")
-                hand.addHoleCards(street, player, closed=updated, dealt=False)
+        if cards:
+            self._record_replacement(hand, street, player, cards[0].split(), prior_cards)
+
+    def _record_replacement(self, hand, street, player, replacement, prior_cards):
+        if len(set(replacement)) != len(replacement):
+            raise FpdbHandPartial("Duplicate Phenom replacement cards")
+        previous = self._previous_cards(hand, street, player) if prior_cards else None
+        if previous is not None:
+            if len(set(prior_cards)) != len(prior_cards) or not set(prior_cards) <= set(previous):
+                raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
+            kept = [card for card in previous if card not in prior_cards]
+            updated = kept + replacement
+        else:
+            updated = ["0x"] * (5 - len(replacement)) + replacement
+        known = [card for card in updated if card != "0x"]
+        if len(updated) != 5 or len(set(known)) != len(known):
+            raise FpdbHandPartial("Duplicate Phenom replacement cards")
+        hand.addHoleCards(street, player, closed=updated, dealt=False)
 
     @staticmethod
     def _read_discard(hand, street, player, amount, cards, drawn, discarded):
