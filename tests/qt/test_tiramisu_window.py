@@ -9,9 +9,9 @@ from pathlib import Path
 from threading import Event, current_thread, main_thread
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from fpdb_3_legacy.tiramisu import launch, profiles, settings, updates, window
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE
@@ -324,16 +324,18 @@ def test_manager_explains_unavailable_and_missing_files_and_unreadable_roots(
     assert "cannot be read" in inspections[private_record.identifier].problems[0].message
 
 
-def test_manager_restarts_with_registered_rows_and_visibility(tmp_path: Path, starter: launch.Starter) -> None:
+def test_manager_restarts_with_registered_rows_and_visibility(qtbot, tmp_path: Path, starter: launch.Starter) -> None:
     source = make_source(tmp_path / "source")
     chosen = settings.Settings(manager_visible=True)
     record = chosen.register(source, kind=window.installs.SOURCE)
     settings.save(chosen)
 
     first = window.LauncherWindow(settings.load(), starter)
+    qtbot.addWidget(first)
     first.show()
     first.close()
     reopened = window.LauncherWindow(settings.load(), starter)
+    qtbot.addWidget(reopened)
     reopened.show()
 
     assert reopened.settings.manager_visible
@@ -690,6 +692,107 @@ def test_long_texts_are_not_cut(open_window, tmp_path: Path, qtbot) -> None:
     for panel in made.panels.values():
         for label in (panel.path_label, panel.checks_label, panel.data_label):
             assert label.height() >= label.heightForWidth(label.width()), label.text()
+
+
+def _in_sight(made: window.LauncherWindow, widget: QWidget) -> bool:
+    """All of it is inside the part of the page that shows."""
+    viewport = made.scroll.viewport()
+    return viewport.rect().contains(QRect(widget.mapTo(viewport, QPoint(0, 0)), widget.size()))
+
+
+def _with_both_copies(open_window, tmp_path: Path, qtbot) -> window.LauncherWindow:
+    made = open_window(
+        release=make_packaged(tmp_path / "release", describe="v3.12.0"), development=make_source(tmp_path / "source")
+    )
+    made.resize(920, 700)
+    qtbot.wait(50)
+    return made
+
+
+def test_opening_the_manager_does_not_squeeze_the_two_copies(open_window, tmp_path: Path, qtbot) -> None:
+    made = _with_both_copies(open_window, tmp_path, qtbot)
+    shown = made.scroll.viewport().height()
+
+    made.manager.toggle.click()
+    qtbot.waitUntil(lambda: made.scroll.verticalScrollBar().value() > 0)
+
+    assert (made.width(), made.height()) == (920, 700)
+    assert made.scroll.viewport().height() == shown
+    assert _in_sight(made, made.manager.filter)
+    assert _in_sight(made, made.manager.use_a_button)
+    made.scroll.verticalScrollBar().setValue(0)
+    for panel in made.panels.values():
+        assert panel.height() >= panel.heightForWidth(panel.width())
+        assert _in_sight(made, panel.open_button)
+
+    opened = made.scroll.verticalScrollBar().maximum()
+    made.manager.toggle.click()
+    # Not the exact height of before: Qt may keep a scroll bar that the page only just needs beside it.
+    qtbot.waitUntil(lambda: made.scroll.verticalScrollBar().maximum() < opened - made.manager.source_list.height())
+
+
+def test_the_managers_button_never_scrolls_out_of_sight(open_window, tmp_path: Path, qtbot) -> None:
+    """On macOS the page is taller than the first window, and nothing there says that it scrolls."""
+    made = _with_both_copies(open_window, tmp_path, qtbot)
+    made.resize(920, 480)
+    qtbot.wait(50)
+    toggle = made.manager.toggle
+    assert made.scroll.verticalScrollBar().maximum() > 0
+
+    for _ in range(3):
+        assert toggle.visibleRegion().boundingRect() == toggle.rect()
+        toggle.click()
+        qtbot.wait(50)
+
+
+def test_a_manager_left_open_starts_with_the_two_copies_in_sight(qtbot, starter: launch.Starter, tmp_path) -> None:
+    source = make_source(tmp_path / "source")
+    chosen = settings.Settings(folders={RELEASE: str(source), DEVELOPMENT: str(source)}, manager_visible=True)
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+    qtbot.wait(50)
+
+    assert all(_in_sight(made, panel.open_button) for panel in made.panels.values())
+
+
+def test_the_managers_buttons_stay_in_place_when_a_copy_is_chosen(open_window, tmp_path: Path, qtbot) -> None:
+    made = _with_both_copies(open_window, tmp_path, qtbot)
+    made.manager.toggle.click()
+    qtbot.waitUntil(lambda: made.scroll.verticalScrollBar().value() > 0)
+    before = made.manager.use_a_button.mapTo(made, QPoint(0, 0))
+    opened = made.scroll.verticalScrollBar().maximum()
+
+    made.manager.source_list.setCurrentRow(0)
+    # Qt lays the page out in several passes: the longer details are in place once the page has grown.
+    qtbot.waitUntil(lambda: made.scroll.verticalScrollBar().maximum() > opened)
+
+    assert made.manager.use_a_button.isEnabled()
+    assert made.manager.use_a_button.mapTo(made, QPoint(0, 0)) == before
+
+
+def test_the_manager_does_not_change_the_size_of_the_window(open_window, tmp_path: Path, qtbot) -> None:
+    made = _with_both_copies(open_window, tmp_path, qtbot)
+    made.resize(700, 700)
+    made.manager.toggle.click()
+    made.manager.filter.setText("nothing has this name")
+    qtbot.wait(50)
+
+    assert (made.width(), made.height()) == (700, 700)
+    assert made.scroll.horizontalScrollBar().maximum() == 0
+
+
+def test_an_empty_list_says_so_in_the_colour_of_the_other_texts(qtbot) -> None:
+    made = window.BuildManager(visible=True)
+    qtbot.addWidget(made)
+    made.show()
+    made.filter.setText("zzz")
+
+    readable = made.details.palette().color(made.details.foregroundRole())
+    for label in (made.source_empty, made.packaged_empty):
+        assert "No installations match" in label.text()
+        assert label.palette().color(label.foregroundRole()) == readable
 
 
 def test_opening_both_uses_two_test_profiles(open_window, starter: launch.Starter, tmp_path: Path, qtbot) -> None:
