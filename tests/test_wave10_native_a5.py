@@ -6,6 +6,7 @@ These historical samples do not establish current room betting rights.
 
 import hashlib
 import shutil
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -35,8 +36,12 @@ SOURCES = (
 
 
 def _hand(parser, path):
-    config = Configuration.Config(file="HUD_config.xml")
-    (hand,) = parser(config=config, in_path=str(path), autostart=True).getProcessedHands()
+    # Use the shipped template in a disposable location, never the runtime config.
+    with tempfile.TemporaryDirectory(prefix="wave10-native-config-") as temporary:
+        config_path = Path(temporary) / "HUD_config.xml"
+        shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
+        config = Configuration.Config(file=str(config_path))
+        (hand,) = parser(config=config, in_path=str(path), autostart=True).getProcessedHands()
     hand.stats.getStats(hand)
     return hand
 
