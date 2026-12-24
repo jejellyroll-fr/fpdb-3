@@ -40,6 +40,32 @@ def test_native_five_card_draw_check_and_bet_share_legal_opportunity() -> None:
         (("Player1", 0),),
         1,
     )
+    raw_draw_rows = [
+        row
+        for row in sorted(actions.values(), key=lambda item: int(item["actionNo"]))
+        if int(row["actionNo"]) < check.action_no
+        and str(row.get("actionType")) in {"discards", "stands pat"}
+    ]
+    expected_source = tuple(
+        (
+            str(row["player"]),
+            int(row["actionNo"]),
+            str(row["actionType"]) == "stands pat",
+            row.get("numDiscarded"),
+        )
+        for row in raw_draw_rows
+    )
+    actual_source = tuple(
+        (
+            observation.player_id,
+            observation.source_action_no,
+            observation.explicit_pat,
+            observation.reported_num_discarded,
+        )
+        for observation in check.draw_observations
+    )
+    assert actual_source == expected_source
+    assert bet.draw_observations == check.draw_observations
     assert (bet.cards_drawn, bet.opponent_cards_drawn, bet.draw_number) == (
         0,
         (("Player2", 3),),
