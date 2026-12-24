@@ -38,11 +38,17 @@ check stored actions and site/database identities, reconstruct through the
 hand factory, reconcile Research ledger counts and pairwise matrices, reimport,
 and rebuild the HUD cache. Tests also cover missing events, wrong rounds,
 opponents, duplicate evidence, invalid counts and Single Draw. Existing
-2-7 and non-Draw regression tests remain separate controls. PostgreSQL and
-MySQL and interactive Replayer navigation require separate verification.
+2-7 and non-Draw regression tests remain separate controls. The separate replay test reconstructs each hand from SQLite, computes its
+stats and builds the corpus replay timeline. It also checks null, zero and
+positive bounty values. A pre-existing SQL NULL conversion in Hand.select
+was corrected for reconstructed hands. The replay builder reports
+`draw_action_not_modelled` and `variant_not_positional:a5_3draw` for these
+fixtures, so draw animation and positional replay remain unverified.
+PostgreSQL and MariaDB parity is tested separately on the broader corpus.
+Interactive navigation requires separate visual verification.
 
 ## Reproduction
 
-Run `uv run --frozen --extra test pytest -q tests/test_wave10_native_a5.py`.
+Run `uv run --frozen --extra test pytest -q tests/test_wave10_native_a5.py tests/test_wave10_replay_bounty.py`.
 The historical examples provide native decision evidence, not proof of
 current room caps, reopen policies, or production certification.
