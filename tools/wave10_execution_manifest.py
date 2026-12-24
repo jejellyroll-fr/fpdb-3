@@ -39,7 +39,6 @@ def review_matrix(prs: list[dict]) -> str:
             "1571": "1560",
             "1572": "1570",
             "1573": "1560",
-            "1568": "1560",
             "1575": "1560, #1568, #1570, #1571",
         }
         dependency = deps.get(str(pr["number"]))
@@ -120,7 +119,7 @@ def main() -> None:
             "1560": [],
             "1561": [],
             "1567": [],
-            "1568": [1560],
+            "1568": [],
             "1569": [],
             "1570": [1561],
             "1571": [1560],
@@ -138,8 +137,9 @@ def main() -> None:
             "pt4_initial_open_pr_heads": {str(pr["number"]): pr["head"]["sha"] for pr in initial["pt4_open_prs"]},
         },
         "tests": {
-            "focused_cumulative_and_current_base_pytest": {"passed": 977, "skipped": 10},
-            "focused_cumulative_qt": {"passed": 135},
+            "earlier_focused_cumulative_pytest": {"passed": 977, "skipped": 10},
+            "stable_revision_focused_pytest": {"passed": 612, "skipped": 4},
+            "stable_revision_focused_qt": {"passed": 242, "skipped": 1},
             "packaging": "24 tests passed, wheel built, shell syntax checked",
             "targeted_mutations": {"killed": 25, "survived": 0, "equivalent": 0, "blocked": 0},
             "ruff_ci_scope": "passed",

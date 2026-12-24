@@ -13,6 +13,11 @@ créées et deux PR existantes corrigées. Les fusions réalisées et les décis
 figurent dans le [rapport de fusion](wave10-merge-report.md). Aucune issue
 globale n’est clôturée sur la seule base de ces travaux.
 
+La révision stable `23ad3f766692f68e42c8b9da53c9136046fa71b4` intègre
+development `807f38534fb2417790a3a42173d463cee8aa49c6`. Les contrôles ciblés
+sur cette révision ont réussi 612 tests non graphiques et 242 tests Qt, avec
+respectivement quatre et un tests ignorés. Les suites se recouvrent.
+
 ## B. Missions
 
 Le [bilan des dix agents](wave10-agent-status.md) donne les résultats, tests,

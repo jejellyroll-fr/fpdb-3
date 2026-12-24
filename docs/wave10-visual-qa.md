@@ -5,6 +5,8 @@ des données anonymisées. Les essais couvrent les thèmes clair et sombre,
 l’anglais et le français, les largeurs de 640 et 1 280 pixels et le passage
 de 1 600 à 640 pixels. La sélection cumulative ciblée a réussi 13 tests.
 La sélection plus large Research/HUD avait réussi 89 tests sur la branche QA.
+Sur la révision stable `23ad3f766`, une sélection élargie a réussi 242 tests
+Qt et en a ignoré un. Elle comprend également les tests Tiramisu de development.
 
 | Écran et scénario | Preuve | Résultat |
 |---|---|---|

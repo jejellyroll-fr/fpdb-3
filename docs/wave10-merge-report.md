@@ -6,7 +6,8 @@ Les checks applicables doivent réussir sur le HEAD courant. Une annulation,
 une erreur, un état en attente ou un résultat neutre inexpliqué bloque la fusion.
 
 Les dépendances empilées sont #1570 sur #1561, #1572 sur #1570, et #1568,
-#1571 et #1573 sur #1560. Après fusion d’une dépendance, recibler la PR sur
+#1571 et #1573 sur #1560. #1568 fournit un contrat générique autonome validé
+sur development. Après fusion d’une dépendance, recibler la PR sur
 development, vérifier le diff et attendre les nouveaux checks. #1567 et
 #1569 visent directement development.
 
