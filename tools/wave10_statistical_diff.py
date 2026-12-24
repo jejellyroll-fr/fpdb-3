@@ -28,55 +28,96 @@ SOURCES = (
     ("KingsClub", KingsClub, "regression-test-files/cash/KingsClub/Draw/A5-3-Draw-Limit-USD-44-88-202010.txt"),
     ("Merge", Merge, "regression-test-files/cash/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt"),
 )
-# Each tuple gives opening unknown, opening excluded, observed folds,
-# other fold exclusions, check-raise unknown, check-raise exclusions.
-# The opening rights are unknown in the absence of an approved room profile.
-ROUND_COUNTS = {
-    "KingsClub": ((2, 2, 0, 4, 3, 1), (2, 3, 0, 5, 2, 3), (2, 1, 1, 2, 3, 0)),
-    "Merge": ((2, 0, 0, 2, 2, 0), (2, 1, 0, 3, 2, 1), (2, 1, 0, 3, 2, 1)),
-}
+LEDGER = ROOT / "docs/wave10-decision-ledger.csv"
 
 
 def expected(site, draw, metric):
-    opening_unknown, opening_excluded, folds, fold_excluded, check_unknown, check_excluded = ROUND_COUNTS[site][
-        draw - 1
-    ]
-    if metric == "fold_vs_pat":
-        return folds, folds, 0, fold_excluded
-    if metric == "check_raise_draw_disadvantage":
-        if site == "Merge" and draw == 3:
-            return 0, 0, 3, 0
-        return 0, 0, check_unknown, check_excluded
-    if metric == "raise_pat_vs_draw" and site == "Merge" and draw == 3:
-        return 0, 0, 3, 0
-    return 0, 0, opening_unknown, opening_excluded
+    """Sum independently annotated decision contributions, never production output."""
+    with LEDGER.open(newline="", encoding="utf-8") as source:
+        rows = [row for row in csv.DictReader(source) if row["site"] == site and int(row["round"]) == draw]
+    if not rows:
+        raise ValueError(f"No native ledger rows for {site} round {draw}")
+    numerator = denominator = unknown = unsupported = 0
+    for row in rows:
+        state = row[metric + "_state"]
+        n, d = int(row[metric + "_numerator"]), int(row[metric + "_denominator"])
+        if state not in {"eligible", "unknown", "unsupported"} or not 0 <= n <= d <= 1:
+            raise ValueError("Invalid native metric annotation")
+        if (state == "eligible") != (d == 1):
+            raise ValueError("Inconsistent native metric eligibility")
+        numerator += n
+        denominator += d
+        unknown += state == "unknown"
+        unsupported += state == "unsupported"
+    return numerator, denominator, unknown, unsupported
+
+
+def expected_metadata(counts):
+    numerator, denominator, unknown, unsupported = counts
+    state = "ok" if denominator else "unknown" if unknown else "unsupported" if unsupported else "no_data"
+    return state, numerator / denominator if denominator else None, "UNKNOWN"
+
+
+def rate_matches(rate, counts):
+    actual = tuple(getattr(rate, field) for field in ("numerator", "denominator", "unknown", "unsupported"))
+    return actual == counts and (rate.state, rate.rate, rate.rule_version) == expected_metadata(counts)
+
+
+def reconcile_decisions(site, report):
+    """Match every actual decision and metric to the independent annotations."""
+    with LEDGER.open(newline="", encoding="utf-8") as source:
+        rows = [row for row in csv.DictReader(source) if row["site"] == site]
+    actual = {(row["action_no"], row["metric"]): row for row in report.decision_ledger}
+    expected_keys = {(int(row["action_index"]), metric) for row in rows for metric in METRICS}
+    if set(actual) != expected_keys or len(actual) != len(report.decision_ledger):
+        raise ValueError(f"Native decision identities differ for {site}")
+    for row in rows:
+        for metric in METRICS:
+            result = actual[int(row["action_index"]), metric]
+            row[metric + "_actual_state"] = result["state"]
+            row[metric + "_actual_numerator"] = int(result["numerator"])
+            row[metric + "_actual_denominator"] = int(result["state"] == "eligible")
+            if (
+                row[metric + "_actual_state"],
+                row[metric + "_actual_numerator"],
+                row[metric + "_actual_denominator"],
+            ) != (row[metric + "_state"], int(row[metric + "_numerator"]), int(row[metric + "_denominator"])):
+                raise ValueError(f"Native decision mismatch for {site} action {row['action_index']} {metric}")
+    return rows
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--ledger-output", type=Path)
     args = parser.parse_args()
     fields = ("numerator", "denominator", "unknown", "unsupported")
     rows = []
+    decisions = []
     for site, hand_parser, source in SOURCES:
         config = Configuration.Config(file=str(ROOT / "HUD_config.xml.example"))
         (hand,) = hand_parser(config=config, in_path=str(ROOT / source), autostart=True).getProcessedHands()
         report = analyze_draw_advantage_hands({1: hand})
+        decisions.extend(reconcile_decisions(site, report))
         actual = {(rate.draw_number, rate.metric): rate for rate in report.rates}
         for draw in (1, 2, 3):
             for metric in METRICS:
                 rate = actual[draw, metric]
                 want = expected(site, draw, metric)
                 got = tuple(getattr(rate, field) for field in fields)
+                want_state, want_rate, want_version = expected_metadata(want)
                 row = {
                     "site": site,
                     "variant": "a5_3draw",
                     "draw": draw,
                     "metric": metric,
+                    "expected_rule_version": want_version,
                     "rule_version": rate.rule_version,
+                    "expected_state": want_state,
+                    "expected_rate": "" if want_rate is None else want_rate,
                     "state": rate.state,
                     "rate": "" if rate.rate is None else rate.rate,
-                    "result": "PASS" if want == got else "FAIL",
+                    "result": "PASS" if rate_matches(rate, want) else "FAIL",
                 }
                 row.update({"expected_" + field: value for field, value in zip(fields, want)})
                 row.update({"actual_" + field: value for field, value in zip(fields, got)})
@@ -85,6 +126,11 @@ def main():
         writer = csv.DictWriter(out, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+    if args.ledger_output:
+        with args.ledger_output.open("w", newline="", encoding="utf-8") as out:
+            writer = csv.DictWriter(out, fieldnames=decisions[0].keys(), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(decisions)
     return int(any(row["result"] != "PASS" for row in rows))
 
 
