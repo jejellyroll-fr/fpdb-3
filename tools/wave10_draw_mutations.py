@@ -12,17 +12,17 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = "4831cef9f49b1bf97b93922d878f25cce666d237"
+REFERENCE = "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9"
 # Source fingerprints allow replay after a temporary integration branch is removed.
 SOURCE_SHA256 = {
-    "draw_advantage": "1198908014b3beb5abd53920d00af4b804c64fa60d515ec29c74783980c6d2dd",
+    "draw_advantage": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "draw_advantage_matrix": "e49f78c4c996b5a38de0dca75d8be4d9d4a6ad0b11e77ebd111920e9bae303b6",
-    "draw_choice_origin": "f7e7197b9398581d25272e14a868ca6358ab43bf69150ec680768d1dff763cf7",
+    "draw_choice_origin": "e6b757e231e00b76abbc1dd36d6535d02e385ff6b7dcdab235c52877589fc42d",
     "draw_evidence": "4d31f28785a9021343f289234a7c6b0b78d7b1707a5bfb9411f45d339c2f4203",
     "draw_response_advantage": "167d5faf2b9fc71354d7f25f2d19c661322e2eec3a4c83412bfa29c26e5e1d25",
     "fixed_limit_eligibility": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
     "fixed_limit_profiles": "b2720c5457def1528c4328ee375c5c4b8e0b523ef6f9401181809c162f396c90",
-    "research_draw_advantage": "6740d34a333ffd210939701f28583dca99030c6a2726a5e6f851b86a6a3d3557",
+    "research_draw_advantage": "312893cecf298bdc3bc74fc27d18ae8cbad45ae973a4aaf33fefbd3c37715b5e",
 }
 S = "tests/test_wave10_statistical_contract.py::"
 D = "tests/test_wave9_draw_evidence.py::"
