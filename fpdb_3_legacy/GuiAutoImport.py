@@ -23,7 +23,7 @@ try:
     import interlocks
 except ImportError:
     from fpdb_3_legacy import interlocks
-from PySide6.QtCore import QDateTime, QThread, QTimer, Signal
+from PySide6.QtCore import QDateTime, QSignalBlocker, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QPalette, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -966,7 +966,7 @@ class GuiAutoImport(QWidget):
             if self.pipe_to_hud:
                 self.pipe_to_hud.terminate()
                 log.debug(f"pipe_to_hud stdin: {self.pipe_to_hud.stdin}")
-            self.pipe_to_hud = None
+        self.pipe_to_hud = None
         self.intervalEntry.setEnabled(True)
         self.startButton.setEnabled(True)
 
@@ -1504,6 +1504,16 @@ class GuiAutoImport(QWidget):
         log.error(msg)
         self.addText(f"\n*** {msg}", "error")
         self.pipe_to_hud = None
+        if not self.cli and self.doAutoImportBool and self.startButton.isChecked():
+            self.startButton.setChecked(False)
+
+    def _reset_failed_start(self) -> None:
+        """Restore the checkbox without running the stop handler for an unstarted session."""
+        with QSignalBlocker(self.startButton):
+            self.startButton.setChecked(False)
+        self.intervalEntry.setEnabled(True)
+        self.progressBar.setVisible(False)
+        self.statusLabel.setText(_("Ready"))
 
     def startClicked(self) -> None:
         """Runs when user clicks start on auto import tab."""
@@ -1512,9 +1522,27 @@ class GuiAutoImport(QWidget):
         # We need to close this file handle sometime.
 
         if self.startButton.isChecked():
+            if self.doAutoImportBool:
+                return
             # - Ideally we want to release the lock if the auto-import is killed by some
             # kind of exception - is this possible?
             if self.settings["global_lock"].acquire(wait=False, source="AutoImport"):
+                if self.pipe_to_hud is None:
+                    log.debug("start hud - pipe_to_hud is none:")
+                    try:
+                        self._launch_hud()
+                    except (OSError, ValueError):
+                        error_msg = f"GuiAutoImport Error opening pipe: {traceback.format_exc()}"
+                        log.warning(error_msg)
+                        self.addText(f"\n*** {error_msg}", "error")
+                        self.settings["global_lock"].release()
+                        self._reset_failed_start()
+                        return
+                    process = self.pipe_to_hud
+                    QTimer.singleShot(
+                        1500, lambda: self._check_hud_process_started() if self.pipe_to_hud is process else None
+                    )
+
                 self.addText("\nGlobal lock taken ... Auto Import Started.\n", "lock")
                 # Starting again is the user's word that the database is back (#969).
                 self._storage_fault_shown = False
@@ -1526,32 +1554,30 @@ class GuiAutoImport(QWidget):
                 self.progressBar.setVisible(True)
                 self.statusLabel.setText(_("Auto Import Running..."))
 
-                if self.pipe_to_hud is None:
-                    log.debug("start hud - pipe_to_hud is none:")
-                    try:
-                        self._launch_hud()
-                    except (OSError, ValueError):
-                        error_msg = f"GuiAutoImport Error opening pipe: {traceback.format_exc()}"
-                        log.warning(error_msg)
-                        self.addText(f"\n*** {error_msg}", "error")
-                    else:
-                        QTimer.singleShot(1500, self._check_hud_process_started)
-                        # ------------------------------------------------------------------
-                        # path config, timer, etc.
-                        # ------------------------------------------------------------------
-                        self.updatePaths()
-
-                        self.do_import()
-                        self.start_swc_native_capture()
-                        interval = self.intervalEntry.value()
-                        self.importtimer = QTimer()
-                        self.importtimer.timeout.connect(self.do_import)
-                        self.importtimer.start(interval * 1000)
+                try:
+                    self.updatePaths()
+                    self.do_import()
+                    self.start_swc_native_capture()
+                    interval = self.intervalEntry.value()
+                    self.importtimer = QTimer(self)
+                    self.importtimer.timeout.connect(self.do_import)
+                    self.importtimer.start(interval * 1000)
+                except Exception:
+                    log.exception("Could not start Auto Import")
+                    self.addText(_("\nCould not start Auto Import. See the log for details."), "error")
+                    self.startButton.setChecked(False)
 
             else:
                 self.addText("\nAuto Import aborted. Global lock not available.", "error")
+                self._reset_failed_start()
 
         else:  # bouton « Start » décoché → arrêt
+            if (
+                not self.doAutoImportBool
+                and self.importtimer is None
+                and (self.import_thread is None or not self.import_thread.isRunning())
+            ):
+                return
             self.doAutoImportBool = False
             # First, before anything here can wait on a worker: the tap has no
             # unload path, so the only thing that can still be taken back is an
@@ -1559,6 +1585,7 @@ class GuiAutoImport(QWidget):
             self._cancel_swc_attach()
             if self.importtimer:
                 self.importtimer.stop()
+                self.importtimer.deleteLater()
                 self.importtimer = None
             if self._stop_cleanup_pending:
                 return
@@ -1639,6 +1666,7 @@ class GuiAutoImport(QWidget):
         self._cancel_swc_attach()
         if self.importtimer:
             self.importtimer.stop()
+            self.importtimer.deleteLater()
             self.importtimer = None
         if not self._stop_import_worker():
             # It outlives the tab, so the cleanup has to as well: the global
