@@ -33,13 +33,18 @@ with tempfile.TemporaryDirectory(prefix="fpdb-wave9-common-") as temporary:
                  "draw/5card_draw.txt", "draw/badugi.txt", "draw/triple_draw.txt")
         for path in paths:
             importer.addImportFile(str(root / path), "PokerStars")
-        assert importer.runImport()[0] >= len(paths)
+        if importer.runImport()[0] != len(paths):
+            raise AssertionError("Family fixture import was incomplete")
         cursor = db.get_cursor()
         hands = golden._read_hands(cursor)
         corpus = SimpleNamespace(hand_count=len(hands), hands=hands, players=golden._read_players(cursor, hands),
                                  hud_cache=golden._read_hud_cache(cursor))
     else:
         corpus = golden.import_golden_corpus(Path(temporary))
+    expected = (7, 10, 21) if len(sys.argv) > 2 and sys.argv[2] == "families" else (31, 6, 186)
+    observed = (corpus.hand_count, len(corpus.hud_cache), sum(len(rows) for rows in corpus.players.values()))
+    if observed != expected:
+        raise AssertionError(f"Incomplete fixture import {observed!r}, expected {expected!r}")
     output = {"hands": corpus.hand_count, "players": {}, "hand_flags": {}}
     concepts = (
         "vpip", "vpip_opportunity", "pfr", "pfr_opportunity", "rfi", "rfi_opportunity", "open_limp",

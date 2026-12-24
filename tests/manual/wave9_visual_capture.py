@@ -67,8 +67,12 @@ def exercise_views(ctx, db, report, config):
         time.sleep(0.01)
     assert browser._worker is None
     assert isinstance(browser._last_result, ctx.DrawAdvantageResearchReport), type(browser._last_result)
+    worker_report = browser._last_result
+    for field in ("rates", "draw_matrix", "decision_ledger", "coverage"):
+        if getattr(worker_report, field) != getattr(report, field):
+            raise AssertionError(f"Worker result differs in {field}")
+    report = worker_report
     browser.pane_switcher.set_active(1)
-    browser._render_draw_advantage(report)
     ctx.app.processEvents()
     capture(
         ctx,
@@ -142,9 +146,13 @@ def exercise_filters(ctx, browser, report):
         ("below", {"numerator": 1, "denominator": 2}),
         ("no_data", {}),
     )
-    rates = tuple(
-        (ctx.DrawResearchRate.from_counts("27_3draw", name, 1, "fold_vs_pat", counts, 5) for name, counts in states)
-    )
+    rates = tuple(ctx.DrawResearchRate.from_counts("27_3draw", name, 1, "fold_vs_pat", counts, 5)
+                  for name, counts in states)
+    expected = (("ok", 0.0), ("unknown", None), ("unsupported", None),
+                ("below_sample", None), ("no_data", None))
+    actual = tuple((rate.state, rate.rate) for rate in rates)
+    if actual != expected:
+        raise AssertionError(f"Unexpected boundary rates {actual!r}")
     boundary = ctx.DrawAdvantageResearchReport(filters={}, min_sample=5, rates=rates, coverage={"candidate_hands": 1})
     browser._render_draw_advantage(boundary)
     capture(ctx, browser, "boundary-900", {"states": [r.state for r in rates], "rates": [r.rate for r in rates]})

@@ -16,3 +16,5 @@ The hand-annotated fixture `tests/fixtures/draw_advantage_wave9_oracle.csv` prov
 Matrix rows represent one hero decision each. Pairwise cells can exceed the number of decisions. Do not combine their counts with rate denominators.
 
 All 34 ledger rows match their annotations. Run `python -m pytest -q tests/test_wave9_statistical_oracle.py tests/test_wave9_native_draw_oracle.py tests/test_wave9_research_reconciliation.py`. The decision ledger is in `tests/fixtures/draw_advantage_wave9_decision_ledger.csv`. Regenerate it with `PYTHONPATH=. python tests/manual/export_wave9_oracle.py --output /tmp/wave9-ledger.csv`.
+
+Native examples use stable player aliases and a synthetic hand number. The source hash identifies the repository fixture. Export fails if the native exclusion reason differs from its annotation.

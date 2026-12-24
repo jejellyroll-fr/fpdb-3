@@ -13,3 +13,10 @@ The benchmark compares the individual and automatic loaders on the same cumulati
 The table uses five separate repetitions and two warmups on macOS, Python 3.12.14 and SQLite 3.53.1. Allocation tracing is separate. The cold counts include the first game-information read. An interleaved comparison on the same database used nine repetitions and two warmups. At 100 hands median individual / automatic was 253.965 / 248.658 ms and p95 was 279.233 / 261.576 ms. At 1,000 hands the median was 2,524.697 / 2,509.418 ms and p95 was 2,679.767 / 2,575.446 ms. Report hashes matched. Separate runs showed host-load variability. Small selections retain the individual loader. Network latency is not represented by these SQLite timings.
 
 Run both modes with `tools/benchmark_wave9_draw_research.py` using `--loader individual` and `--loader automatic`. Use `--hands 1 10 40 100 --runs 5 --warmups 2 --memory` and `--hands 1000 --runs 5 --warmups 2`. The script emits full report hashes, statement counts and separately instrumented stage timings. Use `--paired --hands 100 1000 --runs 9 --warmups 2` for the interleaved comparison. A 10,000-hand run was not attempted because the full ledger is materialized in memory.
+
+The batch holds at most 128 hands of raw rows. The separate traced peaks rose
+by 520,835 bytes at 40 hands and 1,220,259 bytes at 100 hands. This bounded
+allocation trades memory for fewer SQL round trips. The paired 100-hand p95
+was 279.233 ms individually and 261.576 ms automatically. The 40-hand
+threshold retains the individual path for smaller selections. Network latency
+and large production ledgers remain outside this benchmark.

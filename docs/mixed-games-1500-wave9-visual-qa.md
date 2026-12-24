@@ -36,3 +36,5 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH=. "$CAMPAIGN/venv/bin/python" \
 ```
 
 Set `CAMPAIGN` to the isolated campaign directory. The script imports the repository's 2-7 triple-draw fixture after replacing player names, table name and hand numbers. It uses the actual widgets, worker, SQL reconstruction and Qt mouse events. The output contains captures and a manifest with dimensions, selected hand IDs and boundary values. The script also asserts that the Replayer hand and player identities match the selected source.
+
+The visual capture compares the asynchronous worker result with the independently calculated report before using the worker-rendered view. Boundary states and rates are checked against explicit expected values.

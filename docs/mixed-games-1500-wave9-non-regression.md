@@ -50,3 +50,5 @@ The earlier development comparison passed 225 tests. The current development and
 - **E — GO WITH DOCUMENTED LIMITATIONS pending final mutation review.** Independent fixture comparisons and targeted batch tests passed. Engine and mutation verdicts must be taken from the database parity and mutation reports at the final SHA. No PT4 comparison was run.
 
 The original Hand reconstruction, Stats and DerivedStats are unchanged by this campaign relative to the development baseline. The fixed-limit eligibility change is deliberately conservative where a rule is unproven. Native visual checks cover macOS Qt offscreen only. No exhaustive live database or cross-platform GUI claim is made.
+
+Snapshot export checks fixture completeness before writing results. The NLHE corpus contains 31 hands, 6 players and 186 player-hand rows. The family corpus contains 7 hands, 10 players and 21 player-hand rows.

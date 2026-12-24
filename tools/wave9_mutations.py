@@ -332,25 +332,6 @@ def _pytest(tree, env, tests):
     )
 
 
-def _apply_overlays(repo, tree, overlays):
-    for patch in overlays:
-        if not re.fullmatch(r"[0-9a-f]{40}", patch):
-            raise ValueError("Overlay must be a full Git commit SHA")
-        diff = subprocess.run(  # nosec B603  # nosemgrep
-            [_git_executable(), "diff", patch + "^", patch, "--"], cwd=repo, stdout=subprocess.PIPE, check=True
-        ).stdout
-        applied = subprocess.run(  # nosec B603  # nosemgrep
-            [_git_executable(), "apply", "-"],
-            cwd=tree,
-            input=diff,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
-        if applied.returncode:
-            raise RuntimeError(applied.stdout.decode())
-
-
 def _mutate(tree, env, spec):
     id_, description, file, old, new, selector = spec
     path = tree / file
@@ -379,7 +360,6 @@ def _mutate(tree, env, spec):
 
 
 def _campaign(repo, tree, args, selected, env, revision):
-    _apply_overlays(repo, tree, args.overlay)
     tests = sorted(set(test for spec in selected for test in spec[-1].split()))
     for test in tests:
         if not (tree / test.split("::")[0]).exists():
@@ -396,7 +376,7 @@ def _campaign(repo, tree, args, selected, env, revision):
             json.dumps(
                 {
                     "revision": revision,
-                    "overlays": args.overlay,
+                    "overlays": [],
                     "baseline": baseline.stdout[-3500:],
                     "results": results,
                 },
@@ -411,7 +391,6 @@ def main():
     parser.add_argument("--revision", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--only", default="")
-    parser.add_argument("--overlay", action="append", default=[])
     args = parser.parse_args()
     repo = Path(args.repo).resolve()
     revision = cmd(
