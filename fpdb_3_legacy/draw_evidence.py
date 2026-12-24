@@ -40,15 +40,25 @@ class EvidenceState(StrEnum):
 
 
 @dataclass(frozen=True)
+class DrawSource:
+    site_hand_id: int | None
+    database_hand_id: int | None
+    variant: str | None
+    action_no: int | None
+
+
+@dataclass(frozen=True)
 class DrawEvidence:
     state: EvidenceState
     count: int | None
     reason: str | None
     draw_number: int | None
     player: str | None
-    source_action_no: int | None = None
-    hand_id: int | None = None
-    variant: str | None = None
+    source: DrawSource
+
+    @property
+    def source_action_no(self) -> int | None:
+        return self.source.action_no
 
 
 def _integer(value: object) -> TypeGuard[int]:
@@ -73,24 +83,23 @@ def _unknown_fact(state: EvidenceState, reason: str) -> _Fact:
 def _source_fact(event: Any, context: Any) -> _Fact:
     source = getattr(event, "source_action_no", None)
     decision_action = getattr(context, "action_no", None)
-    if not _integer(source) or source < 0:
-        return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
-    if decision_action is not None and (not _integer(decision_action) or source >= decision_action):
-        return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
     explicit_pat = getattr(event, "explicit_pat", None)
     count = getattr(event, "cards_drawn", None)
     reported = getattr(event, "reported_num_discarded", None)
-    if not isinstance(explicit_pat, bool):
+    valid_source = _integer(source) and source >= 0 and (
+        decision_action is None or (_integer(decision_action) and source < decision_action)
+    )
+    if not valid_source or not isinstance(explicit_pat, bool):
         return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
     if explicit_pat:
         valid_report = reported is None or (_integer(reported) and reported == 0)
-        if not _integer(count) or count != 0 or not valid_report:
-            return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
+        valid_count = _integer(count) and count == 0 and valid_report
     else:
-        if count is not None and (not _integer(count) or count <= 0):
-            return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
-        if reported is not None and (not _integer(reported) or reported != count):
-            return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
+        valid_count = (count is None or (_integer(count) and count > 0)) and (
+            reported is None or (_integer(reported) and reported == count)
+        )
+    if not valid_count:
+        return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
     return EvidenceState.KNOWN, None, count, source
 
 
@@ -148,18 +157,37 @@ def _projection_issue(context: Any, player: str | None, round_no: int, count: in
     return None
 
 
+def _validated_fact(context: Any, player: str | None, round_no: int, maximum: int, *, hero: bool) -> _Fact:
+    has_sources = bool(getattr(context, "draw_observations", ()))
+    fact = _read_sources(context, player, round_no) if has_sources else _read_projection(
+        context, player, round_no, hero=hero
+    )
+    state, _reason, count, _source = fact
+    if state != EvidenceState.KNOWN:
+        return fact
+    if count is None:
+        return _unknown_fact(EvidenceState.MISSING, "draw_missing")
+    if not _integer(count) or not 0 <= count <= maximum:
+        return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
+    issue = _projection_issue(context, player, round_no, count, hero=hero) if has_sources else None
+    return issue or fact
+
+
 def _resolve(context: Any, player: str | None, *, hero: bool) -> DrawEvidence:
     round_no = getattr(context, "draw_number", None)
     variant = getattr(context, "variant", None)
     hand_id = getattr(context, "hand_id", None)
+    database_hand_id = getattr(context, "database_hand_id", None)
 
     def result(fact: _Fact) -> DrawEvidence:
         state, reason, count, source = fact
-        return DrawEvidence(
-            state, count, reason, round_no if _integer(round_no) else None,
-            player, source, hand_id if _integer(hand_id) else None,
+        origin = DrawSource(
+            hand_id if _integer(hand_id) else None,
+            database_hand_id if _integer(database_hand_id) else None,
             variant if isinstance(variant, str) else None,
+            source,
         )
+        return DrawEvidence(state, count, reason, round_no if _integer(round_no) else None, player, origin)
 
     maximum = MAX_DRAW_BY_VARIANT.get(variant) if isinstance(variant, str) else None
     if maximum is None:
@@ -169,22 +197,7 @@ def _resolve(context: Any, player: str | None, *, hero: bool) -> DrawEvidence:
     if not hero and (not player or tuple(getattr(context, "active_opponents", ()) or ()).count(player) != 1):
         return result(_unknown_fact(EvidenceState.UNKNOWN, "draw_player_not_active"))
 
-    has_sources = bool(getattr(context, "draw_observations", ()))
-    fact = _read_sources(context, player, round_no) if has_sources else _read_projection(
-        context, player, round_no, hero=hero
-    )
-    state, _reason, count, _source = fact
-    if state != EvidenceState.KNOWN:
-        return result(fact)
-    if count is None:
-        return result(_unknown_fact(EvidenceState.MISSING, "draw_missing"))
-    if not _integer(count) or not 0 <= count <= maximum:
-        return result(_unknown_fact(EvidenceState.INVALID, "draw_invalid"))
-    if has_sources:
-        issue = _projection_issue(context, player, round_no, count, hero=hero)
-        if issue is not None:
-            return result(issue)
-    return result(fact)
+    return result(_validated_fact(context, player, round_no, maximum, hero=hero))
 
 
 def resolve_hero_draw(context: Any) -> DrawEvidence:

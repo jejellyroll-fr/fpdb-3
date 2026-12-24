@@ -37,6 +37,14 @@ def test_source_events_are_selected_by_player_and_round_in_any_order():
         assert (result.state, result.count, result.source_action_no) == (EvidenceState.KNOWN, 2, 8)
 
 
+def test_source_keeps_database_and_site_hand_identifiers_separate():
+    result = resolve_opponent_draw(context(events=(event("B", 2, 2, 8),), database_hand_id=90001), "B")
+    assert result.source.site_hand_id == 81
+    assert result.source.database_hand_id == 90001
+    assert result.source.variant == "27_td"
+    assert result.source.action_no == 8
+
+
 @pytest.mark.parametrize("counts", [(1, 2), (2, 1), (2, 2)])
 def test_distinct_events_for_same_player_and_round_are_ambiguous(counts):
     events = tuple(event("B", 2, count, index + 10) for index, count in enumerate(counts))
