@@ -25,8 +25,7 @@ def test_native_stud_deals_keep_door_and_private_seventh():
     for hand, text in zip(hands, native, strict=True):
         street = None
         for line in text.splitlines():
-            if line in markers:
-                street = markers[line]
+            street = markers.get(line, street)
             match = re.fullmatch(r"Dealt to (.+?) \[ (.*?) \]\.", line)
             if not match:
                 continue
