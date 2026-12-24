@@ -202,6 +202,16 @@ def test_invalid_profile_and_unknown_cap_are_conservative():
     assert state.decision("A", FixedLimitRules(D("1"), 4, all_in_full_bet_fraction=D("0"))).can_raise is None
 
 
+@pytest.mark.parametrize(("uncapped", "timing"), [(False, "round_start"), (True, "never"), (True, "unknown")])
+def test_contradictory_heads_up_policies_do_not_grant_raise_rights(uncapped, timing):
+    state = FixedLimitRound({"A": D("10"), "B": D("10")}, {}, live_price=D("2"), full_bets_used=2)
+    policy = FixedLimitRules(D("1"), 2, heads_up_uncapped=uncapped, heads_up_timing=timing)
+    result = state.decision("A", policy)
+    assert result.can_raise is None
+    assert result.reason == "fixed_limit_rule_unknown"
+    assert result.can_call is True
+
+
 @pytest.mark.parametrize(("seats", "expected"), [(2, True), (6, False), (None, None)])
 def test_table_capacity_is_distinct_from_players_dealt(seats, expected):
     state = FixedLimitRound({"A": D("10"), "B": D("10")}, {}, live_price=D("2"), full_bets_used=2)

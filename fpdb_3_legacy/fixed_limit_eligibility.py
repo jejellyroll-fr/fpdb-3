@@ -26,7 +26,7 @@ class FixedLimitRules:
     # Existing callers that pass an explicit max_full_bets retain the
     # previously capped behavior. Evidence-backed profiles pass None when a
     # room's heads-up exception has not been established.
-    heads_up_uncapped: bool | None = False
+    heads_up_uncapped: bool | None | Literal["unspecified"] = "unspecified"
     # None preserves the older heads_up_uncapped API. New profiles should
     # specify the evaluation instant and population explicitly.
     heads_up_timing: HeadsUpTiming | None = None
@@ -327,7 +327,7 @@ class FixedLimitRound:
         # A legacy boolean does not specify how an all-in third player counts.
         if rules.heads_up_uncapped is True:
             return "unknown" if self._legacy_mixed_population() else "decision"
-        return "never" if rules.heads_up_uncapped is False else "unknown"
+        return "unknown" if rules.heads_up_uncapped is None else "never"
 
     def _legacy_mixed_population(self) -> bool:
         nonfolded = len(self.stacks.keys() - self.folded)
@@ -552,7 +552,17 @@ def _valid_rule_values(rules: FixedLimitRules) -> bool:
         rules.bet_size > 0
         and (cap is None or (type(cap) is int and cap > 0))
         and (fraction is None or Decimal(0) < fraction <= Decimal(1))
+        and _consistent_heads_up_policy(rules)
     )
+
+
+def _consistent_heads_up_policy(rules: FixedLimitRules) -> bool:
+    timing, uncapped = rules.heads_up_timing, rules.heads_up_uncapped
+    if timing is None or uncapped in (None, "unspecified"):
+        return True
+    if uncapped is False:
+        return timing == "never"
+    return timing in {"hand_start", "round_start", "decision", "tournament_field", "table_2max"}
 
 
 def _timeline_rules(
