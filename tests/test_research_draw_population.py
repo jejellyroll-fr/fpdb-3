@@ -102,7 +102,8 @@ def test_combined_filters_select_one_decision_and_empty_population_is_empty(
 ) -> None:
     _import_fixture(importer, FIVEDRAW, tmp_path)
     assert importer.runImport()[0] == 1
-    loader = lambda hand_id: _load(fresh_db, legacy_config, hand_id)
+    def loader(hand_id):
+        return _load(fresh_db, legacy_config, hand_id)
     fixture_profile = DrawRuleProfile("population-fixture-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
     filters = {
         "player": ["Player1"],
