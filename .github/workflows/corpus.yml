@@ -11,9 +11,10 @@ name: Corpus regression
 #   also runs tier 2 against a seeded sample of the external PHH corpus.
 # - schedule, weekly: tier 3 of the #384 CI strategy, a full run over the
 #   whole committed corpora with the import, round-trip, replay and stats
-#   stages. No baseline covers the full selection yet, so the run gates on
-#   completing without a crash and keeps the report as an artifact for trend
-#   inspection; a full-corpus baseline can be layered on in phase 2.
+#   stages. No baseline covers the full selection yet, so the run fails only on
+#   a parser crash (rejected/crash) or a broken statistical invariant (#1537),
+#   and keeps the report as an artifact either way; a full-corpus baseline can
+#   be layered on in phase 2.
 on:
   workflow_dispatch:
     inputs:

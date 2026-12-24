@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import io
 import json
 import shutil
@@ -1000,6 +1001,88 @@ def test_comparison_tells_regressions_from_changes_and_improvements():
     assert comparison.new == ["c:f#7: absent -> read"]
     assert comparison.failed
     assert not runner.compare(baseline, baseline).failed
+
+
+# -- without a baseline ---------------------------------------------------------------
+
+
+@pytest.fixture
+def two_corpora(tmp_path, registry, monkeypatch):
+    """main() on a PHH file and a native one of the test's own; the PHH one holds refused hands too."""
+    entries = _local(_local(registry, "fpdb-phh-fixtures", "phh"), "fpdb-native-fixtures", "native")
+    monkeypatch.setattr(fetch, "load_registry", lambda: entries)
+    monkeypatch.setattr(runner, "run", functools.partial(runner.run, repository=tmp_path))
+    unsupported = GOOD_HAND.replace('variant = "NT"', 'variant = "XX"')
+    partial = GOOD_HAND.replace('"p2 f",', "")
+    shutil.copy(ROOT / "HUD_config.xml", tmp_path)
+    (tmp_path / "phh").mkdir()
+    (tmp_path / "phh" / "a.phhs").write_text(_phhs(GOOD_HAND, "variant = ", unsupported, partial), encoding="utf-8")
+    (tmp_path / "native" / "pokerstars").mkdir(parents=True)
+    shutil.copy(ROOT / WALK, tmp_path / "native" / "pokerstars" / "walk.txt")
+    output = tmp_path / "report.json"
+    return ["--corpus", "fpdb-phh-fixtures", "--corpus", "fpdb-native-fixtures", "--output", str(output)], output
+
+
+def test_refused_hands_do_not_fail_a_run_without_a_baseline(two_corpora, capsys):
+    arguments, output = two_corpora
+
+    assert runner.main(arguments) == 0
+
+    categories = runner.load_report(output)["categories"]
+    assert {"rejected/malformed", "rejected/partial", "skipped/unsupported"} <= set(categories)
+    assert "rejected/crash" not in categories
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize("where", ["phh", "phh-build", "native"])
+def test_a_parser_crash_fails_a_run_without_a_baseline(two_corpora, monkeypatch, capsys, where):
+    """The weekly run has no baseline and stayed green (#1537)."""
+    arguments, output = two_corpora
+
+    def crashing(*_args, **_kwargs):
+        raise RuntimeError("injected")
+
+    if where == "phh":
+        monkeypatch.setattr("fpdb_3_legacy.phh_import.iter_documents", crashing)
+    elif where == "phh-build":  # every hand that reaches the builder crashes on its own
+        monkeypatch.setattr("fpdb_3_legacy.phh_import._Builder.build", crashing)
+    else:
+        monkeypatch.setattr(PokerStars, "readHandInfo", crashing)
+
+    assert runner.main(arguments) == 1
+
+    report = runner.load_report(output)  # written before the run fails
+    crashes = [case for case in report["cases"] if case["category"] == "crash"]
+    assert len(crashes) > 1 if where == "phh-build" else len(crashes) == 1
+    assert capsys.readouterr().err == f"parsers: {len(crashes)} crashes\n"
+    for crash in crashes:
+        assert (crash["status"], crash["reason"]) == (runner.REJECTED, "injected")
+        assert crash["case"].startswith(f"fpdb-{where.partition('-')[0]}-fixtures:")
+
+
+def test_a_crash_the_baseline_already_has_does_not_fail_the_comparison(two_corpora, monkeypatch, capsys):
+    arguments, output = two_corpora
+
+    def crashing(*_args, **_kwargs):
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(PokerStars, "readHandInfo", crashing)
+    assert runner.main(arguments) == 1
+    assert runner.main(["--baseline", str(output)]) == 0
+    capsys.readouterr()
+
+
+def test_the_summary_lists_the_crashes_before_the_refused_hands():
+    refused = [
+        runner.Case("fpdb-phh-fixtures", "a.phhs", index, runner.REJECTED, "malformed", "bad") for index in range(1, 30)
+    ]
+    crash = runner.Case("fpdb-phh-fixtures", "z.phhs", 1, runner.REJECTED, "crash", "injected")
+    report = runner.build_report([], None, fetch.load_registry(), [*refused, crash])
+
+    listed = [line for line in runner.summary_lines(report) if line.startswith("REJECTED ")]
+
+    assert len(listed) == 20
+    assert listed[0] == "REJECTED fpdb-phh-fixtures:z.phhs#1 [crash] injected"
 
 
 # -- end to end, on fixtures the repository already has --------------------------------
