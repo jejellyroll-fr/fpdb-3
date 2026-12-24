@@ -36,6 +36,10 @@ protection n’est utilisé.
 
 La CI précédente de #1560 a dépassé la limite de 40 minutes sur la suite Qt Linux. Le passage sans interface avait réussi 20 749 tests. Les tests ciblés reproduisent aussi le correctif de préfixe et les preuves natives manquantes. La CI du HEAD courant doit réussir avant fusion. Une exécution ancienne de macOS a été annulée faute de runner et seul ce job a été relancé pour #1561.
 
-La revue Qodo de #1575 a conduit à une réconciliation décisionnelle et à une validation du test non muté avant chaque mutation. Les 25 mutants ciblés sont tués sur le cumul. Codacy signale encore des appels subprocess dans les outils de génération. Les exécutables sont validés, les arguments sont fixes et le shell est désactivé. Les alertes restent bloquantes tant que le check Codacy échoue. La PR demeure en brouillon.
+La revue Qodo de #1575 a conduit à une réconciliation décisionnelle et à une validation du test non muté avant chaque mutation. Les 25 mutants ciblés sont tués sur le cumul. Codacy signale encore des appels subprocess dans les outils de génération. Les exécutables sont validés, les arguments sont fixes et le shell est désactivé. Les sept alertes statiques concernent l’import et les appels subprocess. Elles restent bloquantes tant que le check Codacy échoue. La PR demeure en brouillon.
 
-Une ancienne exécution CI propre à #1560, restée en file après remplacement, a été annulée pour libérer les ressources. Aucun workflow PT4 n’a été lancé ou annulé.
+Des exécutions CI propres aux PR #1560 et #1569, restées en file après remplacement, ont été annulées pour libérer les ressources. Aucun workflow PT4 n’a été lancé ou annulé.
+
+#1560 a été actualisée à `15712303a5f7581d284255aaafc8a81904ad8a9a`. Son arbre correspond au résultat local de la fusion du HEAD précédent avec development. Les 239 tests ont réussi sur cet arbre. Les bases réelles de #1571, #1573 et #1575 ont été revérifiées.
+
+Sur #1569, la fabrique de configuration partagée remplace un import de fixture signalé inutilisé par Codacy. Les noms des méthodes de conversion suivent l’interface historique. Les résultats des checks du nouveau HEAD restent à obtenir.
