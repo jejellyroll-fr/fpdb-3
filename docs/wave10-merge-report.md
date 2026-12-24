@@ -3,13 +3,11 @@
 [#1567](https://github.com/jejellyroll-fr/fpdb-3/pull/1567) a été fusionnée
 par squash à `b6020fe8bbfa41374e5d94a6386b8fe8d27776b0`. Tous ses checks
 applicables ont réussi sur `49193f26b`, sans fil ouvert. Le contrôle des liens
-sur le SHA intégré a réussi avec 150 documents. La CI post-fusion est suivie
-sur [ce run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51598600794).
+sur le SHA intégré a réussi avec 150 documents. La CI post-fusion [a été remplacée](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51598600794) par une exécution sur un SHA ultérieur.
 [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568) a été fusionnée
 par squash à `562441914280c0db88ce4713af32ebc53e8c74b5` après réussite des
 checks applicables sur `f689f5f43`. Le contrat générique est autonome sur
-development. Le run de #1567 peut être remplacé par la CI de ce nouveau SHA
-de development, selon la concurrence configurée dans le dépôt.
+development. Les 30 tests du contrat ont réussi après fusion. La [CI de ce SHA](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51599595358) a été remplacée après la fusion indépendante de #1574 à `940cb18d54b4133bae98696f4597a1fc77dd613d`. La [CI de development](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51610602266) reste suivie.
 Les décisions et SHA exacts figurent dans le [tableau des reviews](wave10-pr-review-matrix.md).
 Les checks applicables doivent réussir sur le HEAD courant. Une annulation,
 une erreur, un état en attente ou un résultat neutre inexpliqué bloque la fusion.
@@ -29,3 +27,9 @@ les reviews, les checks et le SHA attendu. Après fusion, enregistrer le SHA
 de fusion, vérifier les modifications intégrées et les tests critiques,
 puis surveiller la CI post-fusion. Aucun auto-merge ni contournement de
 protection n’est utilisé.
+
+## Reprises des contrôles
+
+La CI précédente de #1560 a dépassé la limite de 40 minutes sur la suite Qt Linux. Le passage sans interface avait réussi 20 749 tests. Les tests ciblés reproduisent aussi le correctif de préfixe et les preuves natives manquantes. La CI du HEAD courant doit réussir avant fusion. Une exécution ancienne de macOS a été annulée faute de runner et seul ce job a été relancé pour #1561.
+
+La revue Qodo de #1575 a conduit à une réconciliation décisionnelle et à une validation du test non muté avant chaque mutation. Les 25 mutants ciblés sont tués sur le cumul. Codacy signale encore des appels subprocess dans les outils de génération. Les exécutables sont validés, les arguments sont fixes et le shell est désactivé. Les alertes restent bloquantes tant que le check Codacy échoue. La PR demeure en brouillon.

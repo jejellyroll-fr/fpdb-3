@@ -17,6 +17,8 @@ Deux PR ont été fusionnées par squash, #1567 à
 `b6020fe8bbfa41374e5d94a6386b8fe8d27776b0` et #1568 à
 `562441914280c0db88ce4713af32ebc53e8c74b5`. La CI post-fusion reste suivie.
 
+La suite complète hors PT4, Qt, performance et manuel a réussi 20 504 tests sur la révision stable `40fb616c1cc6f48e3b5e857dd892e3bab83a4331`, avec 102 ignorés, un échec attendu et 3 835 désélectionnés. Les corrections ultérieures du parseur Phenom et du formatage ont été vérifiées par 253 tests ciblés sur le cumul actualisé. La suite complète n’a pas été répétée après ces derniers changements.
+
 La révision stable `23ad3f766692f68e42c8b9da53c9136046fa71b4` intègre
 development `807f38534fb2417790a3a42173d463cee8aa49c6`. Les contrôles ciblés
 sur cette révision ont réussi 612 tests non graphiques et 242 tests Qt, avec
@@ -68,7 +70,7 @@ des décisions joueur, même en présence de plusieurs adversaires.
 | Bet Draw Disadvantage | Mises / ouvertures légales avec plus de cartes | 1/2 | Droits inconnus, L2 |
 | Bet Equal Draw | Mises / ouvertures légales à égalité exacte | 1/2 | Droits inconnus, L2 |
 | Bet Pat vs Draw | Mises / ouvertures légales PAT contre tirage positif | 1/2 | Droits inconnus, L2 |
-| Fold vs Pat | Folds / réponses observées face à une mise PAT | 40/100 | KingsClub round 3, 1/1 L3 observationnel |
+| Fold vs Pat | Folds / réponses observées face à une mise PAT | 40/100 | KingsClub round 3, observation 1/1 |
 | Raise Pat vs Draw | Raises légaux / réponses avec droit prouvé | 1/3 | Droits inconnus, L2 |
 | Check-Raise Draw Disadvantage | Check-raises légaux / situations avec droit prouvé | 1/3 | Droits inconnus, L2 |
 
