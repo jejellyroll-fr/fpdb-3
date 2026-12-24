@@ -165,7 +165,7 @@ class Phenom(HandHistoryConverter):
     def readHoleCards(self, hand):
         for dealt in re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.handText, re.MULTILINE):
             cards = _CARDS.fullmatch(dealt[2])
-            if not cards or len(cards[1].split()) != 5:
+            if not cards or len(cards[1].split()) != 5 or len(set(cards[1].split())) != 5:
                 raise FpdbHandPartial("Invalid Phenom dealt cards")
             hand.hero = dealt[1]
             hand.addHoleCards("DEAL", dealt[1], closed=cards[1].split(), dealt=True)
@@ -209,7 +209,11 @@ class Phenom(HandHistoryConverter):
         if verb == "calls":
             hand.addCall(street, player, self._money(hand, amount))
         elif verb == "raises" and to is not None:
-            hand.addRaiseTo(street, player, self._money(hand, to))
+            total = self._money(hand, to)
+            increment = Decimal(self._money(hand, amount))
+            if increment <= 0 or Decimal(total) - hand.lastBet[street] != increment:
+                raise FpdbHandPartial("Phenom raise increment differs from total")
+            hand.addRaiseTo(street, player, total)
         elif verb == "raises":
             raise FpdbHandPartial("Phenom raise lacks a total")
         elif verb == "bets":
@@ -241,7 +245,10 @@ class Phenom(HandHistoryConverter):
                 if not set(prior_cards) <= set(previous):
                     raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
                 kept = [card for card in previous if card not in prior_cards]
-                hand.addHoleCards(street, player, closed=kept + cards[0].split(), dealt=False)
+                updated = kept + cards[0].split()
+                if len(updated) != 5 or len(set(updated)) != 5:
+                    raise FpdbHandPartial("Duplicate Phenom replacement cards")
+                hand.addHoleCards(street, player, closed=updated, dealt=False)
 
     @staticmethod
     def _read_discard(hand, street, player, amount, cards, drawn, discarded):
