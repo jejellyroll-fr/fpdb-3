@@ -663,7 +663,11 @@ def _matches_draw_evidence(context: Any, filters: Mapping[str, Any]) -> bool:
             return False
     elif known_filter is not None and known != bool(known_filter):
         return False
-    count_filter = filters.get("cards_drawn")
+    return _matches_draw_count(evidence.count, filters.get("cards_drawn"))
+
+
+def _matches_draw_count(count: int | None, count_filter: Any) -> bool:
+    known = count is not None
     if isinstance(count_filter, Mapping) and set(count_filter) == {"is_null"}:
         return (not known) == bool(count_filter["is_null"])
     if count_filter is None:
@@ -672,7 +676,7 @@ def _matches_draw_evidence(context: Any, filters: Mapping[str, Any]) -> bool:
         return True
     if isinstance(count_filter, Mapping) and count_filter.get("min") is None and count_filter.get("max") is None:
         return True
-    return known and _matches_draw_number(evidence.count, count_filter)
+    return known and _matches_draw_number(count, count_filter)
 
 
 def _filter_draw_evidence(decisions: list[tuple[Any, str]], filters: Mapping[str, Any]) -> list[tuple[Any, str]]:

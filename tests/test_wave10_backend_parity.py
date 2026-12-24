@@ -71,8 +71,12 @@ def _normalized(report):
 
 def _require_empty_live_database(database, backend):
     cursor = database.get_cursor()
-    schema = "current_schema()" if backend == "postgresql" else "DATABASE()"
-    cursor.execute(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = {schema}")
+    query = (
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema()"
+        if backend == "postgresql"
+        else "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
+    )
+    cursor.execute(query)
     if cursor.fetchone()[0]:
         raise RuntimeError("Refusing a nonempty Wave 10 scratch database")
 

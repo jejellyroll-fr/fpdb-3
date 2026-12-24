@@ -116,7 +116,7 @@ def _check_resize(browser, qtbot):
     browser.resize(1600, 720)
     qtbot.waitUntil(lambda: not browser.pane_switcher.is_switching(), timeout=3000)
     browser.resize(640, 720)
-    qtbot.waitUntil(lambda: browser.pane_switcher.is_switching(), timeout=3000)
+    qtbot.waitUntil(browser.pane_switcher.is_switching, timeout=3000)
     assert browser.width() == 640
 
 
@@ -175,7 +175,7 @@ def _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, langua
     assert browser.draw_matrix_table.rowCount() == 0
     assert browser.result_table.rowCount() == 0
     if capture:
-            assert browser.grab().save(str(output / f"empty-{language}-{browser.width()}x{browser.height()}.png"))
+        assert browser.grab().save(str(output / f"empty-{language}-{browser.width()}x{browser.height()}.png"))
 
     game.value_edit.clear()
     run_query()

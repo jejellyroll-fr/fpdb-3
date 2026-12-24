@@ -9,10 +9,12 @@ import hashlib
 import json
 import math
 import resource
+import shutil
 import statistics
 import sys
 import tempfile
 import time
+from functools import partial
 from pathlib import Path
 
 from fpdb_3_legacy.Database import Database
@@ -37,61 +39,6 @@ FIXTURES = (
     "regression-test-files/cash/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt",
 )
 
-# Existing per-player, per-hand counters used by the HUD. The action stream is
-# compared separately at decision granularity.
-COUNTERS = (
-    "street0VPIChance",
-    "street0VPI",
-    "street0AggrChance",
-    "street0Aggr",
-    "street0_3BChance",
-    "street0_3BDone",
-    "street0_4BChance",
-    "street0_4BDone",
-    "street0_FoldTo3BChance",
-    "street0_FoldTo3BDone",
-    "street0_FoldTo4BChance",
-    "street0_FoldTo4BDone",
-    "stealChance",
-    "stealDone",
-    "street0_SqueezeChance",
-    "street0_SqueezeDone",
-    "street1CBChance",
-    "street1CBDone",
-    "foldToStreet1CBChance",
-    "foldToStreet1CBDone",
-    "street1CheckCallRaiseChance",
-    "street1CheckCallDone",
-    "street1CheckRaiseDone",
-    "street1Calls",
-    "street1Bets",
-    "street1Raises",
-    "street2Calls",
-    "street2Bets",
-    "street2Raises",
-    "street3Calls",
-    "street3Bets",
-    "street3Raises",
-    "sawShowdown",
-    "wonAtSD",
-    "wonWhenSeenStreet1",
-    "street1Aggr",
-    "street2Aggr",
-    "street3Aggr",
-    "street4Aggr",
-    "street1Discards",
-    "street2Discards",
-    "street3Discards",
-    "street1CheckCallDone",
-    "street2CheckCallDone",
-    "street3CheckCallDone",
-    "street4CheckCallDone",
-    "street1CheckRaiseDone",
-    "street2CheckRaiseDone",
-    "street3CheckRaiseDone",
-    "street4CheckRaiseDone",
-)
-
 
 def summary(values):
     ordered = sorted(values)
@@ -110,8 +57,24 @@ def snapshot(db):
     cursor = db.connection.cursor()
     cursor.execute(
         "SELECT H.siteHandNo, G.category, G.mix, P.name, "
-        + ", ".join("HP." + col for col in COUNTERS)
-        + " FROM HandsPlayers HP JOIN Hands H ON H.id=HP.handId"
+        "HP.street0VPIChance, HP.street0VPI, HP.street0AggrChance, "
+        "HP.street0Aggr, HP.street0_3BChance, HP.street0_3BDone, "
+        "HP.street0_4BChance, HP.street0_4BDone, HP.street0_FoldTo3BChance, "
+        "HP.street0_FoldTo3BDone, HP.street0_FoldTo4BChance, HP.street0_FoldTo4BDone, "
+        "HP.stealChance, HP.stealDone, HP.street0_SqueezeChance, "
+        "HP.street0_SqueezeDone, HP.street1CBChance, HP.street1CBDone, "
+        "HP.foldToStreet1CBChance, HP.foldToStreet1CBDone, HP.street1CheckCallRaiseChance, "
+        "HP.street1CheckCallDone, HP.street1CheckRaiseDone, HP.street1Calls, "
+        "HP.street1Bets, HP.street1Raises, HP.street2Calls, "
+        "HP.street2Bets, HP.street2Raises, HP.street3Calls, "
+        "HP.street3Bets, HP.street3Raises, HP.sawShowdown, "
+        "HP.wonAtSD, HP.wonWhenSeenStreet1, HP.street1Aggr, "
+        "HP.street2Aggr, HP.street3Aggr, HP.street4Aggr, "
+        "HP.street1Discards, HP.street2Discards, HP.street3Discards, "
+        "HP.street1CheckCallDone, HP.street2CheckCallDone, HP.street3CheckCallDone, "
+        "HP.street4CheckCallDone, HP.street1CheckRaiseDone, HP.street2CheckRaiseDone, "
+        "HP.street3CheckRaiseDone, HP.street4CheckRaiseDone"
+        " FROM HandsPlayers HP JOIN Hands H ON H.id=HP.handId"
         " JOIN Gametypes G ON G.id=H.gametypeId JOIN Players P ON P.id=HP.playerId"
         " ORDER BY H.siteHandNo, P.name"
     )
@@ -202,10 +165,36 @@ def measure(db, operation):
         db.connection = original
 
 
+def add_files(importer, root, copy_dir=None):
+    if copy_dir is not None:
+        copy_dir.mkdir()
+    for index, path in enumerate(FIXTURES):
+        site = "KingsClub" if "/KingsClub/" in path else "Merge" if "/Merge/" in path else "PokerStars"
+        source = root / path
+        if copy_dir is not None:
+            source = Path(shutil.copyfile(source, copy_dir / f"reimport-{index}.txt"))
+        if not importer.addImportFile(str(source), site):
+            raise RuntimeError(f"Could not add fixture {index}")
+
+
+def reimport_files(db, config, root, directory, imported):
+    second = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    second.database = db
+    try:
+        add_files(second, root, directory / "reimport")
+        result = second.runImport()
+        if result[0] != 0 or result[1] != imported:
+            raise RuntimeError("Duplicate pass did not reread all imported hands")
+        return result[0], result[1]
+    finally:
+        second.database = None  # The benchmark still owns this connection.
+        second.close()
+
+
 def run(root, repeats):
     times = {key: [] for key in ("import", "rebuild", "research_cold", "research_warm", "hud")}
     counts = {key: [] for key in ("import", "research_cold", "research_warm", "hud", "rebuild")}
-    snapshots, sizes, hand_counts, duplicates = [], [], [], []
+    snapshots, sizes, hand_counts, duplicates, reparsed = [], [], [], [], []
     for _ in range(repeats):
         with tempfile.TemporaryDirectory(prefix="fpdb-wave10-bench-") as directory:
             config = build_config(Path(directory))
@@ -214,30 +203,27 @@ def run(root, repeats):
             importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
             importer.database = db
             try:
-
-                def add_files():
-                    for path in FIXTURES:
-                        site = "KingsClub" if "/KingsClub/" in path else "Merge" if "/Merge/" in path else "PokerStars"
-                        importer.addImportFile(str(root / path), site)
-
-                add_files()
+                add_files(importer, root)
                 result, elapsed, count = measure(db, importer.runImport)
                 imported = result[0]
                 times["import"].append(elapsed)
                 counts["import"].append(count)
                 hand_counts.append(imported)
                 snapshots.append(snapshot(db))
-                add_files()
-                duplicates.append(importer.runImport()[0])
+                # A fresh importer and different paths force a real reread.
+                inserted, reread = reimport_files(db, config, root, Path(directory), imported)
+                duplicates.append(inserted)
+                reparsed.append(reread)
                 for i in range(6):
-                    _, elapsed, count = measure(db, lambda: run_draw_advantage_research(db, {}))
+                    _, elapsed, count = measure(db, partial(run_draw_advantage_research, db, {}))
                     key = "research_cold" if i == 0 else "research_warm"
                     times[key].append(elapsed)
                     counts[key].append(count)
-                _, elapsed, count = measure(db, lambda: db.rebuild_cache(None, None, "HudCache"))
+                _, elapsed, count = measure(db, partial(db.rebuild_cache, None, None, "HudCache"))
                 times["rebuild"].append(elapsed)
                 counts["rebuild"].append(count)
-                assert snapshot(db) == snapshots[-1], "duplicate import or rebuild changed stored facts"
+                if snapshot(db) != snapshots[-1]:
+                    raise RuntimeError("Duplicate import or rebuild changed stored facts")
                 cursor = db.connection.cursor()
                 cursor.execute("SELECT gametypeId FROM Hands ORDER BY id LIMIT 1")
                 gametype = cursor.fetchone()[0]
@@ -248,7 +234,7 @@ def run(root, repeats):
                 )
                 players = [row[0] for row in cursor.fetchall()]
                 for _ in range(5):
-                    _, elapsed, count = measure(db, lambda: db.get_stats_for_players(players, gametype))
+                    _, elapsed, count = measure(db, partial(db.get_stats_for_players, players, gametype))
                     times["hud"].append(elapsed)
                     counts["hud"].append(count)
                 sizes.append((Path(directory) / "golden.sqlite3").stat().st_size)
@@ -259,6 +245,7 @@ def run(root, repeats):
     return {
         "hands": hand_counts,
         "duplicate_imports": duplicates,
+        "reparsed_duplicates": reparsed,
         "timings": {key: summary(value) for key, value in times.items()},
         "sql_execute_counts": counts,
         "sqlite_bytes": sizes,

@@ -15,6 +15,7 @@ def _theme_state():
 
 @pytest.mark.parametrize("fail", [False, True])
 def test_theme_switch_restores_manager_and_application(qtbot, fail):
+    qtbot.wait(0)  # Ensure the Qt application is initialized before capturing its state.
     with application_state():
         before = _theme_state()
         stylesheet = application().styleSheet()

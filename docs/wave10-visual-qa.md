@@ -20,8 +20,28 @@ Research and HUD Qt selection passed 94 tests before the final filter fix.
 The captures are retained in the private campaign artifacts and are excluded
 from Git. The review inspected the full frames. The tests cover deterministic
 layout and interaction, while the screenshots cover only the states shown.
-The broader visual audit and replay contract are reported separately when
-available. No live poker client or personal database was used.
+No live poker client or personal database was used.
+
+## Audit and contract
+
+The bounded `qa.py audit` did not pass globally. It opened 839 surface variants
+and reached 764 interaction states. 76 variants remained unopened, including
+timeouts, launch failures and unreachable states. The audit reported 1,227 new
+findings and 4,831 known findings. `qa.py coverage --audit` classified 67
+surfaces, including two with no audit or behavioral coverage. The live HUD, native fonts and
+other operating systems remain unverified. Offscreen results do not certify
+physical displays.
+
+The replay contract passed 36 cases with no violations. The related behavior
+suite passed 84 tests. No reference mockup was available for that contract.
+
+The Research table initially clipped the elapsed-time label at desktop width.
+The apparent low contrast came from the clipped, antialiased edge of the label.
+The results pane now reserves more width and permits horizontal scrolling.
+A focused Qt test covers the label bounds in both themes. A subsequent targeted
+audit opened four English and French theme variants, reached eight states and
+reported no new widget defects. The audit does not establish contrast for every
+screen or theme.
 
 ## Reproduction
 
