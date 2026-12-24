@@ -162,6 +162,27 @@ def test_late_summary_relinks_unknown_fee_to_zero(store_path):
         ).fetchone() == (0,)
 
 
+@pytest.mark.parametrize(("fee", "expected"), [(None, None), ("$0.00", 0), ("$3.00", 300)])
+def test_party_poker_preserves_missing_and_explicit_fees(store_path, fee, expected):
+    from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
+
+    hand = tournament(101, 4200, handid="101")
+    parser = PartyPoker.__new__(PartyPoker)
+    parser._processTournamentBuyin(hand, {"BUYIN": "$42.00", "FEE": fee})
+    assert (hand.buyin, hand.fee, hand.buyinCurrency) == (4200, expected, "USD")
+    if fee is None:
+        with closing(TournamentStore(store_path)) as store:
+            unknown_id = store.createOrUpdateTourneyType(hand)
+            store.link(101, unknown_id)
+            parser._processTournamentBuyin(hand, {"BUYIN": "$42.00", "FEE": "$3.00"})
+            known_id = store.createOrUpdateTourneyType(hand)
+            assert known_id != unknown_id
+            assert store.connection.execute(
+                "SELECT tt.fee FROM Tourneys t JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId "
+                "WHERE t.siteTourneyNo = 101"
+            ).fetchone() == (300,)
+
+
 def test_every_nullable_identity_dimension_matches_null(store_path):
     with closing(TournamentStore(store_path)) as store:
         type_id = store.createOrUpdateTourneyType(tournament(101, 4200))
