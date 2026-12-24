@@ -109,16 +109,20 @@ def game_type_queries(db_server: str) -> dict[str, str]:
     # Keep this order in sync with insertTourneyType and the persistence row.
     # Most dimensions are nullable in at least one supported schema. SQL '='
     # cannot find a previously inserted row when any of them is NULL.
-    type_dimensions = (
-        "currency buyin fee category limitType maxSeats sng knockout koBounty "
-        "progressive rebuy rebuyCost addOn addOnCost speed shootout matrix fast "
-        "stack step stepNo chance chanceCount multiEntry reEntry homeGame newToGame "
-        "split fifty50 time timeAmt satellite doubleOrNothing cashOut onDemand "
-        "flighted guarantee guaranteeAmt lottery multiplier"
-    ).split()
-    null_safe = {"sqlite": "IS", "postgresql": "IS NOT DISTINCT FROM", "mysql": "<=>"}[db_server]
-    comparisons = " AND ".join(f"{column} {null_safe} %s" for column in type_dimensions)
-    query["getTourneyTypeId"] = f"SELECT id FROM TourneyTypes WHERE siteId=%s AND {comparisons}"
+    type_lookup = """SELECT id FROM TourneyTypes WHERE siteId=%s
+        AND currency IS %s AND buyin IS %s AND fee IS %s AND category IS %s
+        AND limitType IS %s AND maxSeats IS %s AND sng IS %s AND knockout IS %s
+        AND koBounty IS %s AND progressive IS %s AND rebuy IS %s AND rebuyCost IS %s
+        AND addOn IS %s AND addOnCost IS %s AND speed IS %s AND shootout IS %s
+        AND matrix IS %s AND fast IS %s AND stack IS %s AND step IS %s
+        AND stepNo IS %s AND chance IS %s AND chanceCount IS %s AND multiEntry IS %s
+        AND reEntry IS %s AND homeGame IS %s AND newToGame IS %s AND split IS %s
+        AND fifty50 IS %s AND time IS %s AND timeAmt IS %s AND satellite IS %s
+        AND doubleOrNothing IS %s AND cashOut IS %s AND onDemand IS %s AND flighted IS %s
+        AND guarantee IS %s AND guaranteeAmt IS %s AND lottery IS %s AND multiplier IS %s
+    """
+    operator = {"sqlite": "IS", "postgresql": "IS NOT DISTINCT FROM", "mysql": "<=>"}[db_server]
+    query["getTourneyTypeId"] = type_lookup.replace(" IS %s", f" {operator} %s")
 
     query["insertTourneyType"] = """insert into TourneyTypes (
                                                siteId, currency, buyin, fee, category, limitType, maxSeats, sng, knockout, koBounty, progressive,

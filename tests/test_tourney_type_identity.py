@@ -21,7 +21,7 @@ class TournamentStore(DatabaseTournamentsMixin):
         self.ttold, self.ttnew = set(), set()
         self.printdata = False
 
-    def get_cursor(self):
+    def get_cursor(self, connect=False):
         return self.connection.cursor()
 
     def close(self):
@@ -189,19 +189,19 @@ def test_every_nullable_identity_dimension_matches_null(store_path):
         insert = store.sql.query["insertTourneyType"]
         columns = [column.strip() for column in re.search(r"\((.*?)\)\s*values", insert, re.S).group(1).split(",")]
         assert columns[0] == "siteId" and len(columns) == 41
-        values = store.connection.execute(
-            f"SELECT {', '.join(columns)} FROM TourneyTypes WHERE id = ?", (type_id,)
-        ).fetchone()
+        cursor = store.connection.execute("SELECT * FROM TourneyTypes WHERE id = ?", (type_id,))
+        row = dict(zip((item[0] for item in cursor.description), cursor.fetchone(), strict=True))
+        values = tuple(row[column] for column in columns)
         assert all(value is not None for value in values)
         for index, column in enumerate(columns[1:], 1):
-            store.connection.execute(f"UPDATE TourneyTypes SET {column} = NULL WHERE id = ?", (type_id,))
             arguments = list(values)
             arguments[index] = None
+            store.connection.execute("DELETE FROM TourneyTypes WHERE id = ?", (type_id,))
+            type_id = store.connection.execute(insert, arguments).lastrowid
             assert store.connection.execute(store.sql.query["getTourneyTypeId"], arguments).fetchone() == (type_id,), (
                 column
             )
             assert store.connection.execute(store.sql.query["getTourneyTypeId"], values).fetchone() is None, column
-            store.connection.execute(f"UPDATE TourneyTypes SET {column} = ? WHERE id = ?", (values[index], type_id))
 
 
 @pytest.mark.parametrize(
