@@ -262,28 +262,28 @@ class FixedLimitRound:
         rules: FixedLimitRules,
         reopened: bool | None,
     ) -> tuple[bool | None, str]:
-        result: tuple[bool | None, str]
+        actor_block = self._actor_raise_block(player, responders, due, actor_can_act)
+        if actor_block is not None:
+            return False, actor_block
+        if not _valid_rule_values(rules):
+            return None, "fixed_limit_rule_unknown"
+        if reopened is None:
+            return None, self.cap_accounting_reason or "reopening_rule_unknown"
+        if not reopened:
+            return False, "action_not_reopened"
+        cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
+        return cap_allowed, cap_reason or ("raise_open" if cap_allowed is True else "fixed_limit_rule_unknown")
+
+    def _actor_raise_block(
+        self, player: str, responders: tuple[str, ...], due: Decimal, actor_can_act: bool
+    ) -> str | None:
         if not actor_can_act:
-            result = (False, "actor_cannot_act")
-        elif not responders:
-            result = (False, "no_responsive_opponent")
-        elif self.stacks[player] <= due:
-            result = (False, "stack_cannot_raise")
-        elif not _valid_rule_values(rules):
-            result = (None, "fixed_limit_rule_unknown")
-        elif rules.bet_size <= 0:
-            result = (None, "fixed_limit_rule_unknown")
-        elif reopened is None:
-            result = (None, self.cap_accounting_reason or "reopening_rule_unknown")
-        elif not reopened:
-            result = (False, "action_not_reopened")
-        else:
-            cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
-            if cap_allowed is not True:
-                result = (cap_allowed, cap_reason or "fixed_limit_rule_unknown")
-            else:
-                result = (True, cap_reason or "raise_open")
-        return result
+            return "actor_cannot_act"
+        if not responders:
+            return "no_responsive_opponent"
+        if self.stacks[player] <= due:
+            return "stack_cannot_raise"
+        return None
 
     def _cap_allows_raise(self, responders: tuple[str, ...], rules: FixedLimitRules) -> tuple[bool | None, str | None]:
         if self.unbounded_cap_uncertainty:
