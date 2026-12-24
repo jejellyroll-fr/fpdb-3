@@ -1002,6 +1002,12 @@ msgstr "SwC 实时捕获无法连接: {reason}。SwC 手牌历史导入仍然可
 msgid "Time between imports (seconds):"
 msgstr "导入间隔（秒）:"
 
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
