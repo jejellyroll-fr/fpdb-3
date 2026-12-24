@@ -114,6 +114,11 @@ def test_draw_filter_and_replay_at_small_window(qtbot, monkeypatch, tmp_path, fr
     run_query()
     assert browser.draw_matrix_table.rowCount() > 0
     table = browser.draw_matrix_table
+    header = table.horizontalHeader()
+    for column in range(table.columnCount()):
+        assert table.columnWidth(column) >= header.sectionSizeHint(column)
+    for column in (4, 6, 7, 8):
+        assert table.columnWidth(column) >= table.sizeHintForColumn(column)
     for row in range(table.rowCount()):
         item = table.item(row, 6)
         assert table.columnWidth(6) >= table.fontMetrics().horizontalAdvance(item.text()) + 8
