@@ -511,6 +511,98 @@ Seat 3: C collected ($2.00)
     assert stats.handsplayers["C"]["street0_3BChance"] is False
 
 
+def _short_stack_facing_open_shove(stack: int) -> str:
+    return f"""PokerStars Game #99000000021: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XXI' 4-max Seat #1 is the button
+Seat 1: A (${stack} in chips)
+Seat 2: B ($100 in chips)
+Seat 3: C ($100 in chips)
+Seat 4: D ($8 in chips)
+B: posts small blind $0.50
+C: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+D: raises $7.00 to $8.00 and is all-in
+A: folds
+B: folds
+C: folds
+D collected $2.50 from pot
+*** SUMMARY ***
+Total pot $2.50 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B folded before Flop
+Seat 3: C folded before Flop
+Seat 4: D collected ($2.50)
+"""
+
+
+def test_preflop_pfr_opportunity_requires_chips_beyond_the_call():
+    _, short = _parsed_stats(_short_stack_facing_open_shove(5))
+    _, equal = _parsed_stats(_short_stack_facing_open_shove(8))
+    _, deep = _parsed_stats(_short_stack_facing_open_shove(9))
+    for stats in (short, equal, deep):
+        assert stats.handsplayers["A"]["street0VPIChance"] is True
+        assert stats.handsplayers["A"]["street0Aggr"] is False
+    assert short.handsplayers["A"]["street0AggrChance"] is False
+    assert equal.handsplayers["A"]["street0AggrChance"] is False
+    assert deep.handsplayers["A"]["street0AggrChance"] is True
+
+
+def test_preflop_pfr_opportunity_survives_later_stack_limited_call():
+    _, stats = _parsed_stats("""PokerStars Game #99000000022: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XXII' 3-max Seat #1 is the button
+Seat 1: A ($8 in chips)
+Seat 2: B ($8 in chips)
+Seat 3: C ($100 in chips)
+B: posts small blind $0.50
+C: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+A: raises $2.00 to $3.00
+B: raises $5.00 to $8.00 and is all-in
+C: folds
+A: calls $5.00 and is all-in
+A collected $17.00 from pot
+*** SUMMARY ***
+Total pot $17.00 | Rake $0
+Seat 1: A collected ($17.00)
+Seat 2: B showed [2c 3c] and lost
+Seat 3: C folded before Flop
+""")
+    assert stats.handsplayers["A"]["street0AggrChance"] is True
+    assert stats.handsplayers["A"]["street0Aggr"] is True
+
+
+def test_stack_limited_pfr_opportunity_persists_through_cache_rebuild(tmp_path):
+    hand_path = tmp_path / "short_stack_pfr.txt"
+    hand_path.write_text(_short_stack_facing_open_shove(5), encoding="utf-8")
+    database_dir = tmp_path / "db"
+    database_dir.mkdir()
+    config = golden.build_config(database_dir)
+    database = Database(config)
+    database.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = database
+    importer.addImportFile(str(hand_path), "PokerStars")
+    importer.runImport()
+    cursor = database.get_cursor()
+
+    def counters():
+        return cursor.execute(
+            """SELECT hp.street0VPIChance, hp.street0AggrChance, hp.street0Aggr,
+                      hc.street0AggrChance, hc.street0Aggr
+               FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId
+               JOIN HudCache hc ON hc.playerId=hp.playerId WHERE p.name=?""",
+            ("A",),
+        ).fetchone()
+
+    expected = (1, 0, 0, 0, 0)
+    assert counters() == expected
+    database.rebuild_cache(None, None, "HudCache")
+    assert counters() == expected
+    database.disconnect()
+
+
 def test_preflop_all_in_call_preserves_prior_three_bet_event_and_opportunity():
     _, stats = _parsed_stats("""PokerStars Game #99000000013: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
 Table 'Test XIII' 6-max Seat #1 is the button
