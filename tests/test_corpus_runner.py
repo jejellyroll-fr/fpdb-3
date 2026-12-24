@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import subprocess
@@ -362,9 +363,10 @@ def test_case_from_record_round_trips():
     )
     assert runner.Case.from_record(case.record()) == case
     case.phh_diagnostics = [("STUD_OPEN_PAIR_UNVERIFIABLE", "warning")]
-    checkpoint_case = runner.Case.from_record(case.record(checkpoint=True))
-    assert checkpoint_case.phh_diagnostics == case.phh_diagnostics
     assert "_phh_diagnostics" not in case.record()
+    line = io.StringIO()
+    runner._write_records(line, [case])
+    assert runner.Case.from_record(json.loads(line.getvalue())) == case
 
     minimal = runner.Case("c", "f.phh", None, runner.SKIPPED, "unsupported", "variant 'X'")
     assert runner.Case.from_record(minimal.record()).record() == minimal.record()
@@ -503,20 +505,17 @@ def test_resume_rereads_a_file_interrupted_mid_write(tmp_path, registry, monkeyp
     assert len(whole["cases"]) == 3
 
     checkpoint = tmp_path / "partial.json"
-    original = runner._write_checkpoint
-    calls = {"n": 0}
+    original = runner._write_records
+    written = []
 
-    def crashing(handle, cases, plan, name):
-        calls["n"] += 1
-        if calls["n"] == 1:
-            # A prefix of the file's records reaches disk, but no done marker.
-            for case in cases[:1]:
-                handle.write(json.dumps(case.record(), sort_keys=True) + "\n")
-            handle.flush()
+    def crashing(handle, cases):
+        if written:
             raise RuntimeError("simulated crash")
-        return original(handle, cases, plan, name)
+        written.extend(cases)
+        original(handle, cases)
 
-    monkeypatch.setattr(runner, "_write_checkpoint", crashing)
+    monkeypatch.setattr(runner, "CASE_BATCH", 1)
+    monkeypatch.setattr(runner, "_write_records", crashing)
     with pytest.raises(RuntimeError, match="simulated crash"):
         runner.run(selections, registry=entries, repository=tmp_path, checkpoint=checkpoint)
     monkeypatch.undo()

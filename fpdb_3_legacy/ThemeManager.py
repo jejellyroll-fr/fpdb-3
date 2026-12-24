@@ -711,6 +711,33 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             QTableView::item:hover, QTableWidget::item:hover, QTreeView::item:hover, QTreeWidget::item:hover {{
                 background-color: {c["panel_alt"]};
             }}
+            /* Lists alternate too (apply_legacy_polish), over the system palette's
+               ground when none is set: #989898 on a dark macOS. The selection
+               comes with it: qt_material's 20 % accent tint is too dark over the
+               alternate ground for a light theme's text, and its focused pair
+               reads 2.77:1 on light_blue (#1151). */
+            QListView {{
+                alternate-background-color: {c["panel"]};
+            }}
+            QListView::item:selected, QListView::item:selected:focus {{
+                background-color: {c["selection"]};
+                color: {c["highlighted_text"]};
+                selection-background-color: {c["selection"]};
+                selection-color: {c["highlighted_text"]};
+            }}
+            /* A list's check mark keeps one ground and one icon in every state: the
+               accent does not show on the selection, nor does qt_material's inverted
+               icon on a light theme's. */
+            QListView::indicator:checked, QListView::indicator:checked:selected,
+            QListView::indicator:checked:selected:active {{
+                background-color: {c["base"]};
+                image: url(icon:/primary/checklist.svg);
+            }}
+            QListView::indicator:indeterminate, QListView::indicator:indeterminate:selected,
+            QListView::indicator:indeterminate:selected:active {{
+                background-color: {c["base"]};
+                image: url(icon:/primary/checklist_indeterminate.svg);
+            }}
             /* qt_material styles table check boxes but not tree ones, and the
                macOS style draws none under a stylesheet: a tree's boxes were
                invisible there (#662). Same icons as qt_material's tables. */
@@ -725,6 +752,31 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 image: url(icon:/primary/checkbox_checked.svg);
             }}
             QTreeView::indicator:indeterminate {{
+                image: url(icon:/primary/checkbox_indeterminate.svg);
+            }}
+            /* A selected row, focused or not, in the theme's selection pair: qt_material
+               lays 20 % of the accent under the ordinary text, 1.33:1 on dark_teal, and
+               its focused pair reads 2.77:1 on light_blue (#1151). After the hover rule,
+               which would otherwise take the ground and leave the ink. */
+            QTableView::item:selected, QTableView::item:selected:focus,
+            QTreeView::item:selected, QTreeView::item:selected:focus {{
+                background-color: {c["selection"]};
+                color: {c["highlighted_text"]};
+                selection-background-color: {c["selection"]};
+                selection-color: {c["highlighted_text"]};
+            }}
+            /* The check boxes are drawn in the accent, which is the selection: there they
+               keep the ground of a plain row, and the icon that shows on it. */
+            QTableView::indicator:selected, QTreeView::indicator:selected {{
+                background-color: {c["base"]};
+            }}
+            QTableView::indicator:enabled:checked:selected:active {{
+                image: url(icon:/primary/checkbox_checked.svg);
+            }}
+            QTableView::indicator:enabled:unchecked:selected:active {{
+                image: url(icon:/primary/checkbox_unchecked.svg);
+            }}
+            QTableView::indicator:enabled:indeterminate:selected:active {{
                 image: url(icon:/primary/checkbox_indeterminate.svg);
             }}
             QHeaderView::section {{

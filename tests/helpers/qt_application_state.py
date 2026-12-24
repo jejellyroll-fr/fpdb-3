@@ -113,3 +113,23 @@ def application_state() -> Iterator[None]:
         raise
     else:
         _restore(app, stylesheet, palette, font, style, factory_key, style_name, properties)
+
+
+def switch_theme_like_the_app(target: str) -> None:
+    """Replicate ``fpdb.pyw::change_theme``'s call sequence, without persistence.
+
+    change_theme calls ``set_qt_material_theme(..., apply_to_ui=False)``, then
+    ``_apply_theme_to_application``, then ``apply_legacy_polish`` -- which re-applies
+    the application stylesheet and invokes ``refresh_theme(colors, theme_colors)`` on
+    every live widget. The widgets themselves are never rebuilt. Call it inside
+    :func:`application_state`, which undoes it.
+    """
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    app = application()
+    manager = ThemeManager()
+    assert manager.set_qt_material_theme(target, save=False, apply_to_ui=False), f"could not set {target}"
+    manager._apply_theme_to_application(target)
+    assert manager.apply_legacy_polish(), "apply_legacy_polish failed"
+    app.processEvents()
+    app.processEvents()

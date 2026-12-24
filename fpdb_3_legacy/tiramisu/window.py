@@ -309,6 +309,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.updates_label = CopyPanel._text()
         self.upstream = updates.load()
         self._asked = False
+        self._comparison_generation = 0
         self.quit_button = QPushButton("Close")
         self.message = CopyPanel._text()
         self.manager = BuildManager(self.settings.manager_visible)
@@ -317,11 +318,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         # Before the signals: the first panel restored would save the choices without the second.
         self._restore_data_choices()
         self._connect()
-
-        self._timer = QTimer(self)
-        self._timer.setInterval(_POLL_MILLISECONDS)
-        self._timer.timeout.connect(self.refresh_states)
-        self._timer.start()
+        self._watch_copies()
         self.open_folders()
         if self.settings.updates_on_start:
             self.look_for_updates(automatic=True)
@@ -333,6 +330,12 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
             chosen.setChecked(True)
             self._show_data(panel)
+
+    def _watch_copies(self) -> None:
+        self._timer = QTimer(self)
+        self._timer.setInterval(_POLL_MILLISECONDS)
+        self._timer.timeout.connect(self.refresh_states)
+        self._timer.start()
 
     def _lay_out(self) -> None:
         inner = QWidget()
@@ -484,8 +487,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             # Kept for callers that supply a completed scan directly (including Qt tests).
             found = result
             discovered = tuple(result.values())
-        self.message.setText(self._data_notice)
-        self._data_notice = ""
+        for slot, now in found.items():
+            self._protect_replaced(slot, now)
+        self.message.setText(self._take_data_notice())
         inspections = dict(self._manager_inspections)
         for copy in discovered:
             known = self.settings.find(copy.root)
@@ -527,6 +531,37 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._refresh_manager()
         self._show_found(found)
         self._compare_with_upstream()
+
+    def _protect_replaced(self, slot: str, now: installs.Installation) -> None:
+        """Leave the user's data when a read finds another build where nobody chose one.
+
+        A side that was never chosen follows what lies beside the launcher, and a folder can be
+        given a build of another kind or channel. A release upgraded in place, or a checkout with
+        new commits, is still the installation the user chose their data for.
+        """
+        shown, known = self.panels[slot].installation, self.settings.find(now.root)
+        moved = shown is not None and shown.root.resolve() != now.root.resolve()
+        channel = now.identity.channel
+        # The registry outlives the window; what is shown outlives a record the other side has refreshed.
+        before = []
+        if known is not None:
+            before.append((known.kind, known.source_metadata.get("channel", channel)))
+        if shown is not None:
+            before.append((shown.kind, shown.identity.channel))
+        swapped = now.kind != installs.UNKNOWN and any(
+            kind != installs.UNKNOWN and (kind, was) != (now.kind, channel) for kind, was in before
+        )
+        if moved or swapped:
+            self._leave_normal_data(slot)
+
+    def _protect_users(self, now: installs.Installation) -> None:
+        """Before the record of a folder is refreshed: both sides may use it, and compare with it."""
+        root = now.root.resolve()
+        for slot, panel in self.panels.items():
+            shown, folder = panel.installation, self.settings.folders.get(slot)
+            uses = {path.resolve() for path in (shown and shown.root, folder and Path(folder)) if path}
+            if root in uses:
+                self._protect_replaced(slot, now)
 
     def _show_found(self, found: dict[str, installs.Installation]) -> None:
         for slot, panel in self.panels.items():
@@ -633,6 +668,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         }
         # A build updated in place is named after its registry record, even outside the scanned folders.
         for identifier, found in current.items():
+            self._protect_users(found)
             self.settings.register(
                 self.settings.installations[identifier].location,
                 kind=found.kind,
@@ -641,6 +677,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         for copy in result.discovered:
             known = self.settings.find(copy.root)
             found = current.get(known.identifier, copy) if known is not None else copy
+            self._protect_users(found)
             record = self.settings.register(
                 copy.root,
                 kind=found.kind,
@@ -650,6 +687,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if known is None:
                 self._manager_inspections[record.identifier] = copy
         self._manager_inspections.update(current)
+        if self._data_notice:
+            self.message.setText(self._take_data_notice())
         try:
             store.save(self.settings)
         except OSError as exc:
@@ -673,7 +712,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._remember(selections=dict(self.settings.selections), folders=dict(self.settings.folders))
         if another:
             self._leave_normal_data(slot)
-        self.panels[slot].show_installation(None)
+        self._show_unread((slot,))
         self._refresh_manager()
         self.message.setText(f"{TITLES[slot]} is checking {record.location}. Nothing has been launched.")
         self.check_folders((slot,))
@@ -809,6 +848,10 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if active:
             self.manager.status.setText(f"Close {' and '.join(active)} before relinking this installation.")
             return
+        targets = [slot for slot in SLOTS if self.settings.selections.get(slot) in affected]
+        for slot in targets:
+            self._protect_replaced(slot, selected)
+        self._leave_for_folder(targets, selected.root)
         self.settings.relink(
             identifier,
             selected.root,
@@ -824,6 +867,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         except OSError as exc:
             self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
         self._refresh_manager()
+        self._show_unread(targets)
         self.check_folders()
 
     def _restore_selected_interpreter(
@@ -860,21 +904,49 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._remember(selections=dict(self.settings.selections), folders=dict(self.settings.folders))
         self._leave_normal_data(slot)
         # Until the fresh inspection returns, the previous installation is not A/B's target.
-        panel.show_installation(None)
-        self.refresh_states()
+        self._show_unread((slot,))
         self.check_folders((slot,))
+
+    def _show_unread(self, slots: Iterable[str]) -> None:
+        """Nothing can be opened, or compared with GitHub, in place of a target that is still being read."""
+        for slot in slots:
+            self.panels[slot].show_installation(None)
+        self.refresh_states()
+        self._compare_with_upstream()
 
     def _leave_normal_data(self, slot: str) -> None:
         """Another build never inherits the user's own data: they choose it again for that build."""
         panel = self.panels[slot]
         if not panel.wants_profile():
             panel.test_profile.setChecked(True)
-            self._data_notice = (
+            notice = (
                 f"{TITLES[slot]} now uses its test profile. Choose your normal data again if this build should have it."
             )
+            self._data_notice = "\n".join(filter(None, (self._data_notice, notice)))
+
+    def _leave_for_folder(self, slots: Iterable[str], folder: Path) -> None:
+        for slot in slots:
+            before = self.settings.folders.get(slot)
+            if before is None or Path(before).resolve() != folder.resolve():
+                self._leave_normal_data(slot)
+
+    def _take_data_notice(self) -> str:
+        notice, self._data_notice = self._data_notice, ""
+        return notice
 
     def use_folder(self, slot: str, folder: str, *, relink_identifier: str | None = None) -> None:
-        """Keep a chosen folder, and read it."""
+        """Keep a chosen folder, and read it.
+
+        A relinked installation keeps its registry entry, but only the user's word says that the
+        folder holds the same build: like any other folder, it does not inherit their own data.
+        """
+        targets = [
+            each
+            for each in SLOTS
+            if each == slot
+            or (relink_identifier is not None and self.settings.selections.get(each) == relink_identifier)
+        ]
+        self._leave_for_folder(targets, Path(folder))
         interpreter = self.settings.interpreters.get(slot, "")
         interpreters = dict(self.settings.interpreters)
         if relink_identifier is not None:
@@ -888,6 +960,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         else:
             interpreters.pop(slot, None)  # it belonged to the folder before
         self._remember(folders={**self.settings.folders, slot: folder}, interpreters=interpreters)
+        # Until the fresh inspection returns, the previous build is not the target.
+        self._show_unread(targets)
         # Both slots may hold the installation that was relinked.
         self.check_folders((slot,) if relink_identifier is None else SLOTS)
 
@@ -1004,8 +1078,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         """What the last answer means for each copy. git reads the history: on the worker thread."""
         if not self._asked:
             return
+        self._comparison_generation += 1
+        generation = self._comparison_generation
         known = self.upstream
         copies = {slot: panel.installation for slot, panel in self.panels.items()}
+        self.updates_label.setText("Comparing with the last answer from GitHub…")
 
         def compare() -> list[str]:
             return [
@@ -1014,9 +1091,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 if found is not None and found.kind != installs.UNKNOWN
             ]
 
-        self._run(compare, lambda lines: self._show_comparison(known, lines))
+        self._run(compare, lambda lines: self._show_comparison(known, lines, generation))
 
-    def _show_comparison(self, known: updates.Upstream, lines: list[str] | Exception) -> None:
+    def _show_comparison(self, known: updates.Upstream, lines: list[str] | Exception, generation: int) -> None:
+        if generation != self._comparison_generation:
+            return  # it is about an older answer, or about a build that is no longer shown
         told = [] if isinstance(lines, Exception) else lines
         if not told:
             told = [f"Latest release: {known.release or 'not known'}."]
@@ -1112,7 +1191,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if isinstance(plans, Exception):
                 self._apply_build_change(plans)
                 reasons = self._launch_reasons(plans)
-                self.message.setText("\n".join(["Neither copy was opened.", *reasons]))
+                told = ["Neither copy was opened.", *reasons, self._take_data_notice()]
+                self.message.setText("\n".join(filter(None, told)))
                 self.refresh_states()
                 return
             try:
@@ -1136,13 +1216,21 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         return [f"Could not inspect the selected build: {type(error).__name__}."]
 
     def _show_launch_error(self, error: Exception) -> None:
-        self.message.setText("\n".join(self._launch_reasons(error)))
+        self.message.setText("\n".join(filter(None, [*self._launch_reasons(error), self._take_data_notice()])))
         self.refresh_states()
 
     def _apply_build_change(self, error: Exception) -> None:
         if isinstance(error, _BuildChangedError):
-            self.panels[error.slot].show_installation(error.installation)
+            now = error.installation
+            self._protect_replaced(error.slot, now)
+            self._protect_users(now)
+            record = self.settings.register(now.root, kind=now.kind, source_metadata=_source_metadata(now))
+            self._remember()
+            self._manager_inspections[record.identifier] = now
+            self._refresh_manager()
+            self.panels[error.slot].show_installation(now)
             self.refresh_states()
+            self._compare_with_upstream()
 
     def _why_not_both(self) -> str:
         """The reason the comparison is not offered, or "" when it is."""

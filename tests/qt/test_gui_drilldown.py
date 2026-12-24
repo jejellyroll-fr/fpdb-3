@@ -6,6 +6,7 @@ import pytest
 from PySide6.QtWidgets import QTableWidgetItem
 
 from fpdb_3_legacy.analytics_query import Query
+from fpdb_3_legacy.cell_colors import TONE_ROLE
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
@@ -159,8 +160,8 @@ def test_signed_financial_values_use_semantic_colors() -> None:
     style_signed_measure(loss, "playerProfit", -7)
     style_signed_measure(gain, "hero_profit", 70)
 
-    assert loss.foreground().color().name() == "#fc8181"
-    assert gain.foreground().color().name() == "#68d391"
+    assert loss.data(TONE_ROLE) == "graph_down"
+    assert gain.data(TONE_ROLE) == "graph_up"
 
 
 def test_a_double_click_hands_the_hand_id_to_the_replayer(qtbot, drill_db: Database) -> None:

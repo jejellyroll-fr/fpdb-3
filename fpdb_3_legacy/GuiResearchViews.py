@@ -19,10 +19,10 @@ widgets can be checked offscreen against the same golden corpus the models are.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import holdem_ranges
+from fpdb_3_legacy.cell_colors import install_cell_colors, set_tone
 from fpdb_3_legacy.hand_state_composition import Composition
 from fpdb_3_legacy.holdem_classes import grid_labels
 from fpdb_3_legacy.i18n import gettext as _
@@ -68,6 +69,9 @@ class RangeGridWidget(QWidget):
         super().__init__(parent)
         self._matrix: holdem_ranges.RangeMatrix | None = None
         self._view = holdem_ranges.DEFAULT_VIEW
+        # The palette ground of the cells while no matrix colours them: the one a new
+        # HoldemGridCell paints itself with, until set_matrix_clear changes it.
+        self._bare_ground = ("window", "#2d3748")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -142,12 +146,28 @@ class RangeGridWidget(QWidget):
     def set_matrix_clear(self) -> None:
         """Clear the grid when its dashboard panel is waiting for a result."""
         self._matrix = None
-        palette = get_theme_palette()
+        self._bare_ground = ("sidebar", "#1a202c")
         for cell in self._cells.values():
             cell.setToolTip("")
-            cell.set_color(palette.get("sidebar", "#1a202c"), palette)
+        self._paint_bare(get_theme_palette())
         self.legend.setText("")
         self.unknown.setText("")
+
+    def _paint_bare(self, palette: Mapping[str, str]) -> None:
+        role, fallback = self._bare_ground
+        for cell in self._cells.values():
+            cell.set_color(palette.get(role, fallback), palette)
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Repaint the cells on a theme switch; apply_legacy_polish calls this (#1335).
+
+        Every cell bakes its ground and its ink into its own stylesheet, so without
+        this the grid keeps the old theme's colours until the next query.
+        """
+        if self._matrix is not None:
+            self._paint(self._matrix)
+        else:
+            self._paint_bare(colors or get_theme_palette())
 
     def _paint(self, matrix: holdem_ranges.RangeMatrix) -> None:
         spec = holdem_ranges.metric(self._view)
@@ -252,6 +272,7 @@ class MoneyWidget(QWidget):
         layout.addWidget(self.headline)
         self.table = QTableWidget()
         install_table_export(self.table)
+        install_cell_colors(self.table)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setColumnCount(len(self.COLUMNS))
@@ -300,7 +321,7 @@ class MoneyWidget(QWidget):
                         "luck": entry.all_in_luck_cents,
                     }[key]
                     if amount:
-                        item.setForeground(QColor("#68d391" if amount > 0 else "#fc8181"))
+                        set_tone(item, amount)
                 self.table.setItem(row, column, item)
         self.table.resizeColumnsToContents()
         self.notes.setText("\n".join(report.notes))

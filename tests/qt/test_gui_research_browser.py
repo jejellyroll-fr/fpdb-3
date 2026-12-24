@@ -306,6 +306,27 @@ def test_draw_matrix_without_database_source_does_not_open_external_number(brows
     assert not opened
     assert "equal: 0" in browser.draw_matrix_summary.item(0, 5).text()
 
+@pytest.mark.parametrize("compared", [False, True], ids=["result", "comparison"])
+@pytest.mark.parametrize(("metric", "signed"), [("total_profit", True), ("average_pot", False)])
+def test_only_a_metric_that_can_be_lost_is_marked_as_a_gain(browser, qtbot, metric, signed, compared) -> None:
+    """A profit and the size of a pot come under the same column (#1151). No rake in this corpus to look at."""
+    from fpdb_3_legacy.cell_colors import TONE_ROLE
+
+    index = browser.metric_combo.findData(metric)
+    assert index >= 0
+    browser.metric_combo.setCurrentIndex(index)
+    browser.group_edit.setText("street")
+    browser.compare_check.setChecked(compared)
+    _run_and_wait(qtbot, browser)
+
+    table = browser.result_table
+    # Street, then the hero's measure, their sample and the field's; or street, decisions, numerator, value.
+    columns = (1, 3) if compared else (3,)
+    cells = [table.item(row, column) for row in range(table.rowCount()) for column in columns]
+    texts = [cell.text() for cell in cells]
+    assert any(digit in text for text in texts for digit in "123456789"), f"no amount to look at: {texts}"
+    assert any(cell.data(TONE_ROLE) is not None for cell in cells) is signed
+
 
 def test_editing_a_loaded_preset_discards_its_hidden_numerator(browser) -> None:
     browser._fill_builder(
