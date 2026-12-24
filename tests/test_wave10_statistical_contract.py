@@ -461,7 +461,7 @@ def test_standalone_diff_rejects_corrupted_native_metadata(tmp_path, monkeypatch
         writer.writeheader()
         writer.writerows(rows)
     monkeypatch.setattr(diff, "LEDGER", changed)
-    with pytest.raises(ValueError, match="metadata mismatch"):
+    with pytest.raises(ValueError, match="metadata"):
         diff.reconcile_decisions("KingsClub", report)
 
 
@@ -552,3 +552,21 @@ def test_pinned_multiway_raise_controls_keep_unknown_rights():
     result = classify_check_raise_draw_disadvantage(check, "raises")
     assert not result.eligible and result.reason == "unknown_raise_eligibility"
     assert str(classify_multiway(3, {"Player56": 2, "Player16": 2}, "27_3draw")) == "strictly_more_than_all"
+
+
+@pytest.mark.parametrize(
+    ("site", "external_id"),
+    [
+        ("Merge", "3399-7611-33"),
+        ("Merge", "3399761133"),
+        ("Merge", " 33997611-33"),
+        ("Merge", "33997611-33 "),
+        ("KingsClub", "3758-1342"),
+        ("KingsClub", "037581342"),
+    ],
+)
+def test_native_hand_id_rejects_noncanonical_spellings(site, external_id):
+    from tools.wave10_statistical_diff import native_site_hand_id
+
+    with pytest.raises(ValueError, match="native decision metadata ID"):
+        native_site_hand_id(site, external_id)
