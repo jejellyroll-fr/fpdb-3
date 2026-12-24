@@ -10,6 +10,7 @@ have not been established. The repository's [LICENSE](../../LICENSE) is
 AGPL-3.0; it does not independently establish the acquisition terms of each
 history. This audit uses the already tracked fixtures in place. No new external
 history is redistributed here. Separate fixture permissions remain unverified.
+External-source redistribution approval remains open under [#386](https://github.com/jejellyroll-fr/fpdb-3/issues/386).
 The upstream PokeitCo examples below are reported as anonymised native
 examples by their author, and their redistribution terms have not been
 verified. Only their URLs, hashes and non-expressive counts are recorded.
