@@ -5,7 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
-from fpdb_3_legacy.iPoker.money import parse_entry
+from fpdb_3_legacy.iPoker.money import amount_currency, parse_amount, parse_entry
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -117,13 +117,6 @@ class IPokerTournamentResultsMixin:
             except (ValueError, decimal.InvalidOperation):
                 log.warning("Invalid iPoker totalbuyin: %r", totalbuyin_str)
         try:
-            # Parse hero winnings
-            win_str = tourney_info.get("win", "0")
-            if win_str and win_str != "0":
-                win_clean = self._clean_currency_amount(win_str)
-                tournament_data["hero_winnings"] = Decimal(win_clean)
-            else:
-                tournament_data["hero_winnings"] = Decimal(0)
 
             # Parse reward drawn (Twister prize pool)
             rewarddrawn_str = tourney_info.get("rewarddrawn", "0")
@@ -163,6 +156,19 @@ class IPokerTournamentResultsMixin:
         except (ValueError, TypeError, decimal.InvalidOperation) as e:
             log.warning("Error parsing tournament buyin amounts: %s", e)
 
+        # A missing or malformed prize is unknown. A literal zero is evidence
+        # of a zero prize and must survive the summary write as such.
+        win_str = tourney_info.get("win")
+        try:
+            tournament_data["hero_winnings"] = parse_amount(win_str) if win_str else None
+        except ValueError:
+            log.warning("Invalid iPoker tournament prize: %r", win_str)
+            tournament_data["hero_winnings"] = None
+        tournament_data["hero_winnings_currency"] = (
+            amount_currency(win_str, tournament_data.get("currency_symbol"))
+            if tournament_data["hero_winnings"] is not None
+            else None
+        )
         self._validate_tournament_data(tournament_data)
         return tournament_data
 
@@ -273,7 +279,9 @@ class IPokerTournamentResultsMixin:
         hand.chipsout = tournament_data.get("chipsout", "0")
 
         # Hero winnings (in cents)
-        hand.hero_winnings = int(tournament_data.get("hero_winnings", Decimal(0)) * 100)
+        prize = tournament_data.get("hero_winnings")
+        hand.hero_winnings = int(prize * 100) if prize is not None else None
+        hand.hero_winnings_currency = tournament_data.get("hero_winnings_currency")
 
         # Reward drawn (Twister prize pool) in cents
         hand.rewarddrawn = int(tournament_data.get("rewarddrawn", Decimal(0)) * 100)
@@ -303,7 +311,7 @@ class IPokerTournamentResultsMixin:
             player_name = player[1]
             hand.playersIn.append(player_name)
             hand.ranks[player_name] = 0
-            hand.winnings[player_name] = 0
+            hand.winnings[player_name] = None
 
         # Set rank for specific player if available
         if tournament_data["rank"] and tournament_data["rank"] != "N/A":
@@ -317,25 +325,15 @@ class IPokerTournamentResultsMixin:
 
         # Set hero winnings from tournament data
         if hasattr(self, "hero") and self.hero and self.hero in hand.winnings:
-            hero_winnings_cents = int(tournament_data.get("hero_winnings", Decimal(0)) * 100)
+            hero_winnings_cents = hand.hero_winnings
             hand.winnings[self.hero] = hero_winnings_cents
             log.debug("Set winnings for hero %s: %s cents", self.hero, hero_winnings_cents)
         else:
             log.error("Hero %s not found in hand.winnings: %s", getattr(self, "hero", "None"), hand.winnings)
 
-        # For Twister tournaments, calculate other players' winnings based on Twister rules
-        if tournament_data.get("multiplier", Decimal(0)) > 1:
-            # In Twister, only the winner gets the prize pool, others get 0
-            if hasattr(self, "hero") and self.hero and self.hero in hand.ranks and hand.ranks[self.hero] == 1:
-                # Hero is the winner, already set above
-                pass
-            elif hasattr(self, "hero") and self.hero and self.hero in hand.winnings:
-                hand.winnings[self.hero] = 0
-                log.debug("Set winnings for hero %s to 0 (non-winner in Twister)", self.hero)
-
         # Set hand statistics
         hand.entries = len(hand.playersIn)
-        hand.prizepool = sum(hand.winnings.values())
+        hand.prizepool = sum(value for value in hand.winnings.values() if value is not None)
 
         # Tournament summary will be handled by iPokerSummary parser automatically
         # when summary_in_file = True and summaryImporter="iPokerSummary" in config
