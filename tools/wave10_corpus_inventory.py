@@ -59,8 +59,7 @@ def fixture_paths():
     if not git or not os.path.isabs(git) or not os.path.isfile(git) or not os.access(git, os.X_OK):
         raise RuntimeError("An absolute executable Git installation is required")
     result = subprocess.run(
-        ["git", "ls-files", "-z", "--", "regression-test-files", "tests/fixtures/hands"],
-        executable=str(Path(git).resolve()),
+        [str(Path(git).resolve()), "ls-files", "-z", "--", "regression-test-files", "tests/fixtures/hands"],
         cwd=ROOT,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
