@@ -289,4 +289,8 @@ def test_hud_launch_preserves_argument_boundaries(tmp_path, monkeypatch):
         _hud_base_path=lambda: str(Path(GuiAutoImport.__file__).parent),
     )
     GuiAutoImport.GuiAutoImport._launch_hud(tab)
-    assert commands[0][1:] == ["--autoimport", "--data-dir", str(tmp_path / "profile with spaces")]
+    command = commands[0]
+    assert command[-3:] == ["--autoimport", "--data-dir", str(tmp_path / "profile with spaces")]
+    assert command[-4] == str(Path(GuiAutoImport.__file__).parent / "HUD_main.pyw")
+    # Windows invokes the interpreter explicitly before the script.
+    assert len(command) == (5 if sys.platform == "win32" else 4)
