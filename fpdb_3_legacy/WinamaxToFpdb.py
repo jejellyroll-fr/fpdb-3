@@ -98,7 +98,9 @@ class Winamax(HandHistoryConverter):
         "Omaha": ("hold", "omahahi"),
         "Omaha5": ("hold", "5_omahahi"),
         "5 Card Omaha": ("hold", "5_omahahi"),
-        "5 Card Omaha Hi/Lo": ("hold", "5_omahahi"),  # incorrect in file
+        # The 2016 Winamax client labelled five-card High as Hi/Lo. Preserve
+        # compatibility described in PokeitCo 5c2ba37 and FPDB-3 #1576.
+        "5 Card Omaha Hi/Lo": ("hold", "5_omahahi"),
         "Omaha Hi/Lo": ("hold", "omahahilo"),
         "Omaha8": ("hold", "omahahilo"),
         "7-Card Stud": ("stud", "studhi"),
