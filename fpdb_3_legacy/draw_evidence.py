@@ -83,7 +83,7 @@ def _source_precedes_decision(source: object, decision: object) -> bool:
 def _future_source(event: Any, context: Any) -> bool:
     source = getattr(event, "source_action_no", None)
     decision = getattr(context, "action_no", None)
-    return _integer(source) and _integer(decision) and source >= decision
+    return _integer(source) and _integer(decision) and decision >= 0 and source >= decision
 
 
 def _source_fact(event: Any, context: Any) -> _Fact:
@@ -167,7 +167,12 @@ def _projection_issue(context: Any, player: str | None, round_no: int, count: in
 
 
 def _validated_fact(context: Any, player: str | None, round_no: int, maximum: int, *, hero: bool) -> _Fact:
-    has_sources = bool(getattr(context, "draw_observations", ()))
+    # Select the evidence mode using only this player's decision prefix.
+    # Future or unrelated observations cannot disable a valid projection.
+    has_sources = any(
+        getattr(event, "player_id", None) == player and not _future_source(event, context)
+        for event in (getattr(context, "draw_observations", ()) or ())
+    )
     fact = (
         _read_sources(context, player, round_no)
         if has_sources
