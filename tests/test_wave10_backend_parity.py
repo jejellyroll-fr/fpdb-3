@@ -1,10 +1,12 @@
 """Disposable-backend parity for the two historical A-5 decision ledgers.
 
-Live backends require an explicitly named Wave 10 scratch database. This test
-recreates its tables, so ordinary database names are rejected.
+Live backends require an explicitly named, empty Wave 10 scratch database.
+Existing schemas are never dropped by this test.
 """
 
 import os
+import shutil
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -67,9 +69,51 @@ def _normalized(report):
     return rates, ledger
 
 
-def _exercise(config):
-    database = Database(config)
-    database.recreate_tables()
+def _require_empty_live_database(database, backend):
+    cursor = database.get_cursor()
+    schema = "current_schema()" if backend == "postgresql" else "DATABASE()"
+    cursor.execute(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = {schema}")
+    if cursor.fetchone()[0]:
+        raise RuntimeError("Refusing a nonempty Wave 10 scratch database")
+
+
+def _open_scratch_database(config):
+    params = config.get_db_parameters()
+    backend = params["db-server"]
+    if backend == "sqlite":
+        if Path(params["db-databaseName"]).exists():
+            raise RuntimeError("Refusing an existing SQLite database")
+        return Database(config)
+
+    # Connect without the application startup migrations. Never call
+    # recreate_tables on a server database, even after the emptiness check.
+    database = Database(config, autoconnect=False)
+    try:
+        database.connect(
+            backend=params["db-backend"],
+            host=params["db-host"],
+            port=params["db-port"],
+            database=params["db-databaseName"],
+            user=params["db-user"],
+            password=params["db-password"],
+            create=False,
+        )
+        # A missing Settings table can leave a PostgreSQL transaction failed.
+        database.rollback()
+        _require_empty_live_database(database, backend)
+        database.create_tables()
+        database.createAllIndexes()
+        database.commit()
+        from fpdb_3_legacy import analytics_lifecycle
+
+        analytics_lifecycle.bootstrap_meta(database)
+    finally:
+        database.disconnect()
+    return Database(config)
+
+
+def _exercise(config, tmp_path):
+    database = _open_scratch_database(config)
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
     try:
@@ -90,9 +134,21 @@ def _exercise(config):
             assert rates == [row for row in expected[0] if row[1] == draw_number]
             assert ledger == [row for row in expected[1] if row[2] == draw_number]
         _check_draw_evidence_filters(database, initial)
-        for site, path in SOURCES:
-            importer.addImportFile(str(path), site)
-        assert importer.runImport()[0] == 0
+        # A new importer and new filenames force a full second parse. Reusing
+        # the importer would retain file offsets and could skip the hands.
+        duplicate_importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        duplicate_importer.database = database
+        try:
+            for index, (site, path) in enumerate(SOURCES):
+                copy = tmp_path / f"reimport-{index}.txt"
+                shutil.copyfile(path, copy)
+                assert duplicate_importer.addImportFile(str(copy), site)
+                result = duplicate_importer.runImport()
+                assert result[:5] == (0, 1, 0, 0, 0)
+        finally:
+            # The test owns the shared database until the rebuild finishes.
+            duplicate_importer.database = None
+            duplicate_importer.close()
         database.rebuild_cache(None, None, "HudCache")
         database._run_feature_migrations()
         database._run_feature_migrations()
@@ -120,12 +176,37 @@ def _check_draw_evidence_filters(database, initial):
 
 @pytest.fixture(scope="module")
 def sqlite_reference(tmp_path_factory):
-    return _exercise(_config(tmp_path_factory.mktemp("wave10-reference"), "sqlite"))
+    tmp_path = tmp_path_factory.mktemp("wave10-reference")
+    return _exercise(_config(tmp_path, "sqlite"), tmp_path)
 
 
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql"])
 def test_native_a5_parity_after_reimport_and_rebuild(tmp_path, backend, sqlite_reference):
-    assert _exercise(_config(tmp_path, backend)) == sqlite_reference
+    assert _exercise(_config(tmp_path, backend), tmp_path) == sqlite_reference
+
+
+def test_existing_sqlite_database_is_preserved(tmp_path):
+    config = _config(tmp_path, "sqlite")
+    path = Path(config.get_db_parameters()["db-databaseName"])
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE sentinel (value TEXT)")
+        connection.execute("INSERT INTO sentinel VALUES ('keep')")
+    with pytest.raises(RuntimeError, match="Refusing an existing SQLite database"):
+        _open_scratch_database(config)
+    with sqlite3.connect(path) as connection:
+        assert connection.execute("SELECT value FROM sentinel").fetchall() == [("keep",)]
+
+
+@pytest.mark.parametrize("backend", ["postgresql", "mysql"])
+def test_nonempty_server_database_is_rejected(backend):
+    from unittest.mock import Mock
+
+    database = Mock()
+    database.get_cursor.return_value.fetchone.return_value = (1,)
+    with pytest.raises(RuntimeError, match="nonempty"):
+        _require_empty_live_database(database, backend)
+    database.create_tables.assert_not_called()
+    database.recreate_tables.assert_not_called()
 
 
 @pytest.mark.parametrize(
