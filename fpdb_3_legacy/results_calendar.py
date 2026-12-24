@@ -23,7 +23,7 @@ from typing import Any
 
 import pyqtgraph as pg
 from PySide6.QtCore import QDate, QModelIndex, QSignalBlocker, QSortFilterProxyModel, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import Database, Filters, GuiHandViewer, gui_empty_state
 from fpdb_3_legacy import period_results as pr
+from fpdb_3_legacy.cell_colors import install_cell_colors, set_muted, set_tint
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import _locale_copy, format_currency, format_date, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -56,6 +57,9 @@ log = get_logger("results_calendar")
 SORT_ROLE = Qt.ItemDataRole.UserRole + 1
 #: Role holding the period (granularity, start) a calendar cell or table row stands for.
 PERIOD_ROLE = Qt.ItemDataRole.UserRole + 2
+
+#: How much of the theme's gain or loss colour a period's cell takes, out of 1.
+PERIOD_TINT = 0.27
 
 
 class _ResultsSortProxyModel(QSortFilterProxyModel):
@@ -203,6 +207,7 @@ def period_tooltip(period: pr.PeriodResult) -> str:
 def make_calendar() -> QTableWidget:
     """A month grid: seven days and the week's result."""
     calendar = QTableWidget(6, 8)
+    install_cell_colors(calendar)
     locale = _locale_copy()
     weekdays = [locale.standaloneDayName(day, locale.FormatType.ShortFormat) for day in range(1, 8)]
     calendar.setHorizontalHeaderLabels([*weekdays, _("Week")])
@@ -235,6 +240,7 @@ def make_period_table(model: QStandardItemModel, proxy: QSortFilterProxyModel) -
     proxy.setSourceModel(model)
     proxy.setSortRole(SORT_ROLE)
     table = QTableView()
+    install_cell_colors(table)
     table.setModel(proxy)
     table.setSortingEnabled(True)
     table.sortByColumn(0, Qt.SortOrder.DescendingOrder)  # the latest period first
@@ -585,26 +591,13 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
             return
         self.summary_label.setText(summary_text(self.results.periods[pr.DAY], self.unit))
 
-    def _tint(self, value: Decimal | float | None) -> QBrush | None:
-        """A pale green for a win, a pale red for a loss, nothing for zero."""
-        if not value:
-            return None
-        key, fallback = ("line_up", "#22c55e") if value > 0 else ("line_down", "#f43f5e")
-        color = QColor(self.colors.get(key, fallback))
-        if not color.isValid():
-            color = QColor(fallback)
-        color.setAlpha(70)
-        return QBrush(color)
-
     def _calendar_item(self, text: str, period: pr.PeriodResult | None, key: tuple[str, date]) -> QTableWidgetItem:
         """A calendar cell for ``key``, tinted by its result when ``period`` was played."""
         value = pr.period_value(period, self.unit) if period is not None else None
         item = QTableWidgetItem(text if period is None else f"{text}\n{optional_number(value)}".strip())
         item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
         item.setData(PERIOD_ROLE, key)
-        brush = self._tint(value)
-        if brush is not None:
-            item.setBackground(brush)
+        set_tint(item, value or 0, PERIOD_TINT)
         if period is not None:
             item.setToolTip(period_tooltip(period))
         return item
@@ -632,12 +625,15 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         self.calendar.clearSelection()
         grid = pr.month_weeks(year, month)
         self.calendar.setRowCount(len(grid))
-        outside = QBrush(QColor(self.colors.get("grid", "#888888")))
         for row, week in enumerate(grid):
             for column, day in enumerate(week):
                 item = self._calendar_item(str(day.day), days.get(day), (pr.DAY, day))
                 if day.month != month:
-                    item.setForeground(outside)
+                    # Italic too: some themes' secondary ink is next to their text's.
+                    font = item.font()
+                    font.setItalic(True)
+                    item.setFont(font)
+                    set_muted(item)
                 self.calendar.setItem(row, column, item)
             item = self._calendar_item("", weeks.get(week[0]), (pr.WEEK, week[0]))
             font = item.font()
@@ -653,10 +649,9 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         periods = self.results.periods[self.granularity] if self.results is not None else ()
         for period in periods:
             row = period_row(period)
-            brush = self._tint(pr.period_value(period, self.unit))
-            if brush is not None:
-                row[2].setBackground(brush)
-                row[4].setBackground(brush)
+            value = pr.period_value(period, self.unit) or 0
+            set_tint(row[2], value, PERIOD_TINT)
+            set_tint(row[4], value, PERIOD_TINT)
             self.model.appendRow(row)
         self.table.setSortingEnabled(True)
         self.table.resizeColumnsToContents()

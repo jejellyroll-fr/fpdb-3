@@ -52,7 +52,7 @@ from collections.abc import Sequence
 from time import time
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -66,6 +66,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import Database, Filters, LeakDetector, gui_empty_state
+from fpdb_3_legacy.cell_colors import install_cell_colors, set_tone
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -474,6 +475,7 @@ class GuiOpponentsReport(QSplitter):
         self.report_layout = ReportLayout(self.stats_frame, self.active_filters)
 
         self.view = QTableView()
+        install_cell_colors(self.view)
         self.view.verticalHeader().hide()
         self.model = QStandardItemModel(0, 9, self.view)
         self.model.setSortRole(Qt.ItemDataRole.UserRole)
@@ -630,12 +632,12 @@ class GuiOpponentsReport(QSplitter):
 
             net = m["hero_net_bb"]
             net_item = self._make_item(format_number(net, 0, show_plus=True), net)
-            net_item.setForeground(QBrush(QColor("#2e7d32") if net >= 0 else QColor("#c62828")))
+            set_tone(net_item, net)
             row_items.append(net_item)
 
             bb100 = m["hero_bb_per_100"]
             bb100_item = self._make_item(format_number(bb100, 1, show_plus=True), bb100)
-            bb100_item.setForeground(QBrush(QColor("#2e7d32") if bb100 >= 0 else QColor("#c62828")))
+            set_tone(bb100_item, bb100)
             row_items.append(bb100_item)
 
             vpr = format_preflop_rates(m["vpip"], m["pfr"], m["three_bet"])

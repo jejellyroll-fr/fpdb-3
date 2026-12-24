@@ -42,6 +42,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import Configuration, log_view_model
+from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -156,6 +157,7 @@ class GuiLogView(QWidget):
         self.proxy_model.setSourceModel(self.model)
 
         self.listview = QTableView()
+        install_cell_colors(self.listview)
         self.listview.setModel(self.proxy_model)
         self.listview.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.listview.setShowGrid(False)
