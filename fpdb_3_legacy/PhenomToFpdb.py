@@ -377,7 +377,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     def _shown_constraints(hand, street, player):
         """Track minimum retained cards across draws with unknown identities."""
         streets = hand.holeStreets[: hand.holeStreets.index(street) + 1]
-        constraints = []
+        constraints: list[tuple[set[str], int]] = []
         discarded = set()
         for prior in streets:
             for action in hand.actions.get(prior, []):
