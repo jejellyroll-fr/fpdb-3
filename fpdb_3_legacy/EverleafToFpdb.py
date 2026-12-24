@@ -369,6 +369,9 @@ class Everleaf(HandHistoryConverter):
         hand.buttonpos = int(button_match.group("BUTTON"))
 
     def readHoleCards(self, hand):
+        if hand.gametype["base"] == "stud":
+            self._readStudDeals(hand)
+            return
         m = self.re_HeroCards.search(hand.handText)
         if m:
             hand.hero = m.group("PNAME")
@@ -381,6 +384,32 @@ class Everleaf(HandHistoryConverter):
 
         else:
             # Not involved in hand
+            hand.involved = False
+
+    def _readStudDeals(self, hand):
+        """Keep each observed Stud deal on its own street and visibility slot."""
+        private_holders = set()
+        deal = re.compile(r"^Dealt to (?P<PNAME>.+?) \[ (?P<CARDS>.*?) \]\.?[ \t\r]*$", re.MULTILINE)
+        for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
+            for match in deal.finditer(hand.streets.get(street) or ""):
+                player = match.group("PNAME")
+                cards = [card.strip() for card in match.group("CARDS").split(",")]
+                if not all(re.fullmatch(r"[2-9TJQKA][cdhs]", card) for card in cards):
+                    raise FpdbParseError("Invalid Everleaf Stud deal")
+                if street == "THIRD" and len(cards) == 3:
+                    # The native format lists the two downcards before the door card.
+                    private_holders.add(player)
+                    hand.addHoleCards(street, player, open=cards[2:], closed=cards[:2], dealt=True)
+                elif len(cards) == 1:
+                    if street == "SEVENTH":
+                        hand.addHoleCards(street, player, closed=cards)
+                    else:
+                        hand.addHoleCards(street, player, open=cards)
+                else:
+                    raise FpdbParseError("Invalid Everleaf Stud deal length")
+        if len(private_holders) == 1:
+            hand.hero = next(iter(private_holders))
+        else:
             hand.involved = False
 
     def readStudPlayerCards(self, hand, street):
