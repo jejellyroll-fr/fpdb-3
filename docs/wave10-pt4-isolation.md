@@ -19,10 +19,7 @@ pas été modifiée.
 Les métadonnées des 330 worktrees préexistants ont été comparées. Six
 références locales ont évolué sur des branches Wave 9 ou de correction
 indépendante. Le manifeste conserve les SHA observés. Aucun changement de
-fichiers n’a été effectué dans ces worktrees. La référence de suivi locale
-de la branche PT4 de #1553 a avancé depuis une valeur périmée. Le SHA distant
-de cette PR, `bbc232000927ba937e13abe51e08eed557189b09`, est resté identique
-au relevé initial. Les PR #1479, #1493 et #1555 étaient déjà fusionnées.
+fichiers n’a été effectué dans ces worktrees. La PR PT4 #1553 a évolué pendant la campagne, de `bbc232000927ba937e13abe51e08eed557189b09` à `9e7654f41439a28a794cfa7e27eb199d8e0e465a`. Le commit distant est daté du 24 décembre à 14 h 13 UTC. La campagne Mixed Games n’a effectué aucune écriture sur cette branche. Le suivi local de cette référence a également avancé. Les PR #1479, #1493 et #1555 étaient déjà fusionnées.
 
 La vérification de fraîcheur du Stats Guide a réussi. Le générateur officiel
 calcule ses comparaisons synthétiques en mémoire. Aucun script d’audit PT4

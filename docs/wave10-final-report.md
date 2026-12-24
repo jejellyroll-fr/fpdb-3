@@ -145,9 +145,7 @@ validation finale. Voir [le rapport de fusion](wave10-merge-report.md).
 ## L. Isolation PT4
 
 Les 27 chemins protégés ont été comparés au diff cumulatif. Aucun n’a été
-modifié par la campagne. La PR PT4 ouverte #1553 conserve son SHA distant
-initial. Des références locales concurrentes ont évolué, détaillées dans le
-manifeste. Aucun audit privé, script de comparaison ou service PT4 n’a été
+modifié par la campagne. La PR PT4 ouverte #1553 a évolué de `bbc232000` à `9e7654f41` pendant les travaux. La campagne n’a effectué aucune écriture sur cette branche. Des références locales concurrentes ont évolué, détaillées dans le manifeste. Aucun audit privé, script de comparaison ou service PT4 n’a été
 utilisé. Voir [le contrôle d’isolation](wave10-pt4-isolation.md).
 
 ## M. Suite nécessaire
