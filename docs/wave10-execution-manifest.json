@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-24T19:51:02+00:00",
+  "snapshot_utc": "2026-12-24T21:10:43+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
-  "development_at_snapshot": "bcb170c0d14893ad6455eadb0a3565e692cc854b",
-  "cumulative_code_reference": "319fe774a6bdd48fcc6399e31a8dcad71b802054",
+  "development_at_snapshot": "5bed88973070762bca93ab5d4c7aa7dff7b6bb95",
+  "cumulative_code_reference": "71c3c2a15e11e77180552ff669b7d0e317b2f387",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -86,7 +86,7 @@
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
@@ -122,7 +122,7 @@
         }
       ],
       "review_count": 4,
-      "comment_count": 8,
+      "comment_count": 9,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -547,7 +547,7 @@
         }
       ],
       "review_count": 7,
-      "comment_count": 6,
+      "comment_count": 7,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -895,14 +895,14 @@
     }
   ],
   "isolation": {
-    "development": "bcb170c0d14893ad6455eadb0a3565e692cc854b",
+    "development": "5bed88973070762bca93ab5d4c7aa7dff7b6bb95",
     "original_workspace_status_unchanged": true,
     "initial_worktree_count": 330,
     "initial_worktrees_changed_or_missing": 6,
     "changed_existing_worktrees": [
       {
         "initial_head": "b1758e26c85050d88c8f3f76111c28520f0e764e",
-        "current_head": "183c74e24b7cd24a5a899c573cbe4165b039f83a",
+        "current_head": "cd47e29bfc22a758a5562779f59ff4d93648be77",
         "branch": "refs/heads/codex/wave9-certification"
       },
       {

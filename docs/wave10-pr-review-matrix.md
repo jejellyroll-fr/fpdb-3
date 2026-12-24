@@ -6,7 +6,7 @@ fusionnée puis reciblée avant une nouvelle validation.
 
 | PR | HEAD | Base | Actions et autres checks | Codacy | Snyk | Reviews ouvertes | Décision |
 |---|---|---|---|---|---|---:|---|
-| [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560) | `6f808d5524de58f1d8e9a3d57bd84e36e33a1594` | `development` | 2 IN_PROGRESS, 1 QUEUED | SUCCESS | SUCCESS | 0 | bloquée par checks ou reviews |
+| [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560) | `6f808d5524de58f1d8e9a3d57bd84e36e33a1594` | `development` | 1 IN_PROGRESS, 1 QUEUED | SUCCESS | SUCCESS | 0 | bloquée par checks ou reviews |
 | [#1561](https://github.com/jejellyroll-fr/fpdb-3/pull/1561) | `7b154b8072eb79fe00300924552958c9742ec6b4` | `development` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | fusionnée `11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3` |
 | [#1567](https://github.com/jejellyroll-fr/fpdb-3/pull/1567) | `49193f26b33900e442013b24e6bbf35e8f6caf12` | `development` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | fusionnée `b6020fe8bbfa41374e5d94a6386b8fe8d27776b0` |
 | [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568) | `f689f5f43079aa21c61f873345f00c96dde52dd3` | `development` | réussis ou ignorés | SUCCESS | SUCCESS | 0 | fusionnée `562441914280c0db88ce4713af32ebc53e8c74b5` |
