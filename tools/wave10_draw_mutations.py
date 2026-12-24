@@ -285,8 +285,7 @@ def executable_paths():
 
 def revision(git):
     result = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        executable=git,
+        [git, "rev-parse", "HEAD"],
         cwd=ROOT,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -306,7 +305,7 @@ def execute_mutant(python, overlay, module, test):
     try:
         proc = subprocess.run(
             [
-                "python",
+                python,
                 "-c",
                 BOOTSTRAP,
                 str(overlay),
@@ -316,7 +315,6 @@ def execute_mutant(python, overlay, module, test):
                 "--disable-warnings",
                 test,
             ],
-            executable=python,
             cwd=ROOT,
             stdin=subprocess.DEVNULL,
             shell=False,
