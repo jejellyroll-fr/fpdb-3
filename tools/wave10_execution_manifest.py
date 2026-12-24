@@ -34,7 +34,14 @@ def review_matrix(prs: list[dict]) -> str:
         )
         codacy = ", ".join(c["result"] for c in checks if "Codacy" in c["name"]) or "absent"
         snyk = ", ".join(c["result"] for c in checks if "snyk" in c["name"].lower()) or "absent"
-        deps = {"1570": "1561", "1571": "1560", "1572": "1570", "1573": "1560", "1568": "1560", "1575": "1560, #1568, #1570, #1571"}
+        deps = {
+            "1570": "1561",
+            "1571": "1560",
+            "1572": "1570",
+            "1573": "1560",
+            "1568": "1560",
+            "1575": "1560, #1568, #1570, #1571",
+        }
         dependency = deps.get(str(pr["number"]))
         gate = f"attendre #{dependency}" if dependency else "contrôle final"
         names = {c["name"] for c in checks}
@@ -83,6 +90,7 @@ def main() -> None:
     parser.add_argument("--status", type=Path, required=True)
     parser.add_argument("--isolation", type=Path, required=True)
     parser.add_argument("--validation", type=Path, required=True)
+    parser.add_argument("--suite-summary", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--matrix", type=Path, required=True)
     args = parser.parse_args()
@@ -141,7 +149,7 @@ def main() -> None:
             "database_parity": ["SQLite", "PostgreSQL 16.16", "MariaDB 13.1.2"],
             "unverified_backends": ["Oracle MySQL"],
             "visual_audit": "global audit failed, targeted Research audit passed",
-            "full_non_pt4_pytest": isolation.get("full_non_pt4_pytest", "in progress"),
+            "full_non_pt4_pytest": json.loads(args.suite_summary.read_text()) if args.suite_summary else "in progress",
         },
         "limitations": [
             "No L5 production certification or newly activated room profile",

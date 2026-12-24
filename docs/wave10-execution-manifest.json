@@ -1,0 +1,897 @@
+{
+  "snapshot_utc": "2026-12-24T13:34:49+00:00",
+  "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
+  "development_at_snapshot": "807f38534fb2417790a3a42173d463cee8aa49c6",
+  "cumulative_code_reference": "a75fc5ee8bc96664457b703fcce6babcc007be62",
+  "agents_launched": 10,
+  "maximum_concurrent_children": 3,
+  "maximum_concurrent_including_orchestrator": 4,
+  "shared_file_ownership": {
+    "fpdb_3_legacy/fixed_limit_eligibility.py": "fixedlimit, after pr1561",
+    "fpdb_3_legacy/fixed_limit_profiles.py": "a5profile",
+    "fpdb_3_legacy/PhenomToFpdb.py": "phenom, with orchestrator and native_review sequential reviews",
+    "fpdb_3_legacy/Hand.py": "native_review",
+    "fpdb_3_legacy/research_draw_advantage.py": "nonregression",
+    "tools/wave10_draw_mutations.py": "orchestrator and statcert",
+    "docs/wave10-*": "orchestrator, with scoped agent contributions"
+  },
+  "dependencies": {
+    "1560": [],
+    "1561": [],
+    "1567": [],
+    "1568": [
+      1560
+    ],
+    "1569": [],
+    "1570": [
+      1561
+    ],
+    "1571": [
+      1560
+    ],
+    "1572": [
+      1570
+    ],
+    "1573": [
+      1560
+    ],
+    "1575": [
+      1560,
+      1568,
+      1570,
+      1571
+    ],
+    "statistical_certification": [
+      1560,
+      1568,
+      1570,
+      1571
+    ]
+  },
+  "pull_requests": [
+    {
+      "number": 1560,
+      "title": "Resolve draw evidence consistently across Research and response metrics",
+      "headRefOid": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+      "headRefName": "codex/wave9-draw-evidence",
+      "baseRefName": "development",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "config-version",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "quality",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "database-integration",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "CodeQL",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 2,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1561,
+      "title": "Document draw room rules and preserve unknown heads-up rights",
+      "headRefOid": "7b154b8072eb79fe00300924552958c9742ec6b4",
+      "headRefName": "codex/wave9-rule-evidence",
+      "baseRefName": "development",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "config-version",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "quality",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "database-integration",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "CodeQL",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 0,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1567,
+      "title": "docs(draw): record Wave 10 room rule evidence",
+      "headRefOid": "49193f26b33900e442013b24e6bbf35e8f6caf12",
+      "headRefName": "codex/wave10-rule-evidence-pr",
+      "baseRefName": "development",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "config-version",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "quality",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "database-integration",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "CodeQL",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 0,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1568,
+      "title": "feat(draw): model evidenced voluntary and automatic draw choices",
+      "headRefOid": "f689f5f43079aa21c61f873345f00c96dde52dd3",
+      "headRefName": "codex/wave10-pat-origin-pr",
+      "baseRefName": "development",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "config-version",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "quality",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "database-integration",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "CodeQL",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 4,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1569,
+      "title": "feat(import): support evidenced Phenom 2-7 fixed-limit cash histories",
+      "headRefOid": "9ebdc7f91d0bb24f99d0000b0304a3e7ec354297",
+      "headRefName": "codex/wave10-phenom-pr",
+      "baseRefName": "development",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "config-version",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "quality",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "database-integration",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "CodeQL",
+          "result": "NEUTRAL"
+        },
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 12,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1570,
+      "title": "Model fixed-limit cap and reopening policies",
+      "headRefOid": "0129598c924a76ab0cb9adb67e4afdf11de3db26",
+      "headRefName": "codex/wave10-fixed-limit-pr",
+      "baseRefName": "codex/wave9-rule-evidence",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 7,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1571,
+      "title": "Certify historical native A-5 draw decisions",
+      "headRefOid": "f1ebbbb49ef5811cf94bd65d1763b6ab48db8c7a",
+      "headRefName": "codex/wave10-native-a5-pr",
+      "baseRefName": "codex/wave9-draw-evidence",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 4,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1572,
+      "title": "Register scoped Phenom A-5 rule evidence",
+      "headRefOid": "eb787eb4f0a9b0f137397793b076dc0b25baf49b",
+      "headRefName": "codex/wave10-a5-profile-pr",
+      "baseRefName": "codex/wave10-fixed-limit-pr",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 0,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1573,
+      "title": "Fix Research draw filters and compact layouts",
+      "headRefOid": "ebe0635eddedd295ac9a4b919d2c25c96cba8e2b",
+      "headRefName": "codex/wave10-research-qa-pr",
+      "baseRefName": "codex/wave9-draw-evidence",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 4,
+      "comment_count": 4,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1575,
+      "title": "test(draw): add independent statistical certification evidence",
+      "headRefOid": "3b5a002a39a8543d6b2203ed1b760bf0b9d14b73",
+      "headRefName": "codex/wave10-1500-certification",
+      "baseRefName": "codex/wave9-draw-evidence",
+      "state": "OPEN",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 0,
+      "comment_count": 0,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    }
+  ],
+  "merge_tree_validation": [
+    {
+      "pr": 1560,
+      "head": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+      "base": "807f38534fb2417790a3a42173d463cee8aa49c6",
+      "base_name": "development",
+      "merge_tree": "8ceaa60d4af59c9547427bac9f4681a56e431389",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "============================= 218 passed in 0.54s =============================="
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1561,
+      "head": "7b154b8072eb79fe00300924552958c9742ec6b4",
+      "base": "807f38534fb2417790a3a42173d463cee8aa49c6",
+      "base_name": "development",
+      "merge_tree": "037c569122e93acce7665ef77855e0ec2a6c4ca6",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "======================= 60 passed, 30 warnings in 1.19s ========================"
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1567,
+      "head": "49193f26b33900e442013b24e6bbf35e8f6caf12",
+      "base": "807f38534fb2417790a3a42173d463cee8aa49c6",
+      "base_name": "development",
+      "merge_tree": "7fddbe1050939bd4c647894100ed68e2726c1235",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "150 Markdown file(s), 0 broken reference(s)."
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1568,
+      "head": "f689f5f43079aa21c61f873345f00c96dde52dd3",
+      "base": "807f38534fb2417790a3a42173d463cee8aa49c6",
+      "base_name": "development",
+      "merge_tree": "eef82b9f65db210fd5a96b02ff9baa13a185b86b",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "======================= 30 passed, 15 warnings in 0.63s ========================"
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1569,
+      "head": "9ebdc7f91d0bb24f99d0000b0304a3e7ec354297",
+      "base": "807f38534fb2417790a3a42173d463cee8aa49c6",
+      "base_name": "development",
+      "merge_tree": "3b7809dcf7e91ef442a037f22f689b4f4df8cecc",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "================= 175 passed, 2 skipped, 102 warnings in 5.07s ================="
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1570,
+      "head": "0129598c924a76ab0cb9adb67e4afdf11de3db26",
+      "base": "7b154b8072eb79fe00300924552958c9742ec6b4",
+      "base_name": "codex/wave9-rule-evidence",
+      "merge_tree": "cea88ca2ed1b1778871693a8e1e28244d5e09e81",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "============================== 94 passed in 0.72s =============================="
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1571,
+      "head": "f1ebbbb49ef5811cf94bd65d1763b6ab48db8c7a",
+      "base": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+      "base_name": "codex/wave9-draw-evidence",
+      "merge_tree": "909b58f90c83a3c186a08a89b0a0687f9a7c3564",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "======================= 24 passed, 102 warnings in 4.49s ======================="
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1572,
+      "head": "eb787eb4f0a9b0f137397793b076dc0b25baf49b",
+      "base": "0129598c924a76ab0cb9adb67e4afdf11de3db26",
+      "base_name": "codex/wave10-fixed-limit-pr",
+      "merge_tree": "f30007a00b335abc6694739d66316cad9289f6a0",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "============================== 52 passed in 0.71s =============================="
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1573,
+      "head": "ebe0635eddedd295ac9a4b919d2c25c96cba8e2b",
+      "base": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+      "base_name": "codex/wave9-draw-evidence",
+      "merge_tree": "e1a7a37f7790836920c921931a91b480a4535b30",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "================= 24 passed, 2 skipped, 148 warnings in 4.66s =================="
+          ]
+        },
+        {
+          "exit_code": 0,
+          "summary": [
+            "====================== 13 passed, 1152 warnings in 25.12s ======================"
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 1575,
+      "head": "3b5a002a39a8543d6b2203ed1b760bf0b9d14b73",
+      "base": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+      "base_name": "codex/wave9-draw-evidence",
+      "merge_tree": "d1d91e321ea18596b92bb1ea307b2d66843335f2",
+      "protected_changes": [],
+      "tests": [
+        {
+          "exit_code": 0,
+          "summary": [
+            "======================== 27 passed, 1 skipped in 0.32s ========================="
+          ]
+        }
+      ]
+    }
+  ],
+  "isolation": {
+    "development": "807f38534fb2417790a3a42173d463cee8aa49c6",
+    "original_workspace_status_unchanged": true,
+    "initial_worktree_count": 330,
+    "initial_worktrees_changed_or_missing": 6,
+    "changed_existing_worktrees": [
+      {
+        "initial_head": "b1758e26c85050d88c8f3f76111c28520f0e764e",
+        "current_head": "d2aa7c6bc78d81b35f01c1afa84a4808af852119",
+        "branch": "refs/heads/codex/wave9-certification"
+      },
+      {
+        "initial_head": "03eda36f382b33eb12799b3ccc0979ace445185c",
+        "current_head": "cf9428df4512e3860cba08c2899e3c8b802a8355",
+        "branch": "refs/heads/codex/wave9-draw-evidence"
+      },
+      {
+        "initial_head": "305b96e74ff731161e68d586e1645fbeeb92826e",
+        "current_head": "075171eb55a21ccecb8f6dd1d9b6b9f76abcfcde",
+        "branch": "refs/heads/codex/wave9-draw-batch"
+      },
+      {
+        "initial_head": "ea564691c8697771cf49f32663a8759e13a605de",
+        "current_head": "7b154b8072eb79fe00300924552958c9742ec6b4",
+        "branch": "refs/heads/codex/wave9-rule-evidence"
+      },
+      {
+        "initial_head": "9daaf55d8969f68173590e804d16a586f1ef20d6",
+        "current_head": "8ad9f9ac9a791b642d88ea2cf81705ba401f9137",
+        "branch": "refs/heads/codex/wave9-validation"
+      },
+      {
+        "initial_head": "0b9218a6f969d19cfb4cbcc36be14cb172da30c4",
+        "current_head": "617aa7a0ea57d65a75e76d55d4fe3661e316a58e",
+        "branch": "refs/heads/fix/issues-1537"
+      }
+    ],
+    "pt4_reference_count": 7,
+    "pt4_changed_reference_names": [
+      "refs/remotes/origin/codex/pt4-wave17-top20-live"
+    ],
+    "pt4_pull_requests_read_only": [
+      {
+        "number": 1479,
+        "head": "c4aeea8873f01eba9fbb9608a7a3c5ee0cb4aeb0",
+        "initial_local_ref": "c4aeea8873f01eba9fbb9608a7a3c5ee0cb4aeb0",
+        "initial_remote_pr_head": null,
+        "state": "MERGED",
+        "remote_pr_unchanged": null
+      },
+      {
+        "number": 1493,
+        "head": "d46a29e14ad73984f9f9f99b2e9465287ff043d5",
+        "initial_local_ref": "957e93ca84440572eb44ad068aab58a0e01ba7c0",
+        "initial_remote_pr_head": null,
+        "state": "MERGED",
+        "remote_pr_unchanged": null
+      },
+      {
+        "number": 1553,
+        "head": "bbc232000927ba937e13abe51e08eed557189b09",
+        "initial_local_ref": "d2910876807d8cf1bfc9d5463d030c813c7524a3",
+        "initial_remote_pr_head": "bbc232000927ba937e13abe51e08eed557189b09",
+        "state": "OPEN",
+        "remote_pr_unchanged": true
+      },
+      {
+        "number": 1555,
+        "head": "eed09a0556a23a81db85e48a68123da633668099",
+        "initial_local_ref": "eed09a0556a23a81db85e48a68123da633668099",
+        "initial_remote_pr_head": null,
+        "state": "MERGED",
+        "remote_pr_unchanged": null
+      }
+    ],
+    "pt4_private_audit_or_database_access": false,
+    "existing_services_stopped_or_restarted": false,
+    "protected_paths": [
+      "docs/hud-stats-guide.md",
+      "docs/pt4-database-spike.md",
+      "docs/pt4-differential-audit-pipeline.md",
+      "fpdb_3_legacy/DerivedStats.py",
+      "fpdb_3_legacy/Stats.py",
+      "fpdb_3_legacy/derived_stats_postflop.py",
+      "fpdb_3_legacy/derived_stats_preflop.py",
+      "fpdb_3_legacy/pt4_adapter/__init__.py",
+      "fpdb_3_legacy/pt4_adapter/connection.py",
+      "fpdb_3_legacy/pt4_adapter/live_extract.py",
+      "fpdb_3_legacy/pt4_adapter/native_statistics.py",
+      "fpdb_3_legacy/stats_guide_data.py",
+      "tests/test_pt4_adapter.py",
+      "tests/test_pt4_audit_pipeline.py",
+      "tests/test_pt4_differential_audit.py",
+      "tests/test_pt4_fresh_export.py",
+      "tests/test_pt4_live_extract.py",
+      "tests/test_pt4_native_statistics.py",
+      "tests/test_pt4_top20_live.py",
+      "tests/test_pt4_top20_report.py",
+      "tests/test_raise_eligibility.py",
+      "tools/pt4_audit_pipeline.py",
+      "tools/pt4_differential_audit.py",
+      "tools/pt4_fresh_export.py",
+      "tools/pt4_live_pipeline.py",
+      "tools/pt4_top20_live.py",
+      "tools/pt4_top20_report.py"
+    ],
+    "changed_protected_paths": [],
+    "pt4_initial_open_pr_heads": {
+      "1553": "bbc232000927ba937e13abe51e08eed557189b09"
+    }
+  },
+  "tests": {
+    "focused_cumulative_and_current_base_pytest": {
+      "passed": 977,
+      "skipped": 10
+    },
+    "focused_cumulative_qt": {
+      "passed": 135
+    },
+    "packaging": "24 tests passed, wheel built, shell syntax checked",
+    "targeted_mutations": {
+      "killed": 25,
+      "survived": 0,
+      "equivalent": 0,
+      "blocked": 0
+    },
+    "ruff_ci_scope": "passed",
+    "repository_format_check": "427 legacy files would be reformatted; new files formatted",
+    "stats_guide_check": "passed",
+    "type_checks": "mypy and pyright passed in the CI-like environment",
+    "database_parity": [
+      "SQLite",
+      "PostgreSQL 16.16",
+      "MariaDB 13.1.2"
+    ],
+    "unverified_backends": [
+      "Oracle MySQL"
+    ],
+    "visual_audit": "global audit failed, targeted Research audit passed",
+    "full_non_pt4_pytest": {
+      "status": "stable detached rerun in progress",
+      "previous_run": {
+        "passed": 20468,
+        "failed": 1,
+        "skipped": 102,
+        "xfailed": 1,
+        "failure_reason": "Git HEAD changed during provenance determinism test"
+      },
+      "scope": "non-PT4, non-Qt, non-perf, non-manual"
+    }
+  },
+  "limitations": [
+    "No L5 production certification or newly activated room profile",
+    "No authorized redistributable Phenom native fixture",
+    "Draw animation and positional replay of the native A-5 hands remain unverified",
+    "No live HUD or physical display certification",
+    "Historical inventories of exactly 118 and 214 paths were unavailable"
+  ]
+}

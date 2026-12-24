@@ -1,47 +1,47 @@
 # Wave 10 — campagne ciblée de mutations
 
-Référence cumulative `ece67b840` pour les modules testés. Chaque mutation est appliquée à une copie temporaire du module, chargée dans un processus indépendant. Le script vérifie les empreintes SHA-256 des modules de référence, intégrées au script. Les copies sont supprimées à la fin de chaque essai.
+Révision de départ de cette exécution `a75fc5ee8bc96664457b703fcce6babcc007be62`. Les empreintes attendues correspondent au cumul local `ece67b840b8c047a4a1e93f2d630cc59f55db196`. Les modules différents ou absents et les tests non disponibles sont marqués BLOCKED.
 
-Résultat final, 25 KILLED, 0 SURVIVED, 0 EQUIVALENT et 0 BLOCKED. Les 25 injections couvrent les défauts demandés. Cette campagne ciblée ne mesure pas une couverture exhaustive.
+Résultat de cette exécution, 25 KILLED, 0 BLOCKED, 0 SURVIVED et 0 EQUIVALENT.
 
-La première exécution a révélé trois cas insuffisamment testés (05, 15, 24) et une injection invalide (10). Des tests explicites ont été ajoutés pour les trois cas. L’injection 10 a été corrigée. La seconde exécution complète a tué les 25 mutants.
+Seule une assertion échouant dans un test compte comme mutation tuée. Les erreurs de collecte, de préparation, de nettoyage et les exceptions inattendues bloquent le résultat. Cette campagne ciblée ne mesure pas une couverture exhaustive.
 
-Les changements exacts, fonctions, tests en échec, empreintes et durées figurent dans les [résultats JSON](wave10-mutation-results.json). Les noms de tests ci-dessous renvoient aux fichiers indiqués dans ce JSON.
+Les changements et empreintes figurent dans les [résultats JSON](wave10-mutation-results.json).
 
-| ID | Mutation | Fonction | Test responsable | Résultat | Durée (s) |
-|---|---|---|---|---|---:|
-| 01 | Inverser avantage et désavantage | `classify_heads_up_draw_bet` | `test_opening_populations_are_hand_counted` | KILLED | 0.505 |
-| 02 | Remplacer < par <= | `classify_heads_up_draw_bet` | `test_opening_populations_are_hand_counted` | KILLED | 0.416 |
-| 03 | Confondre D3 et D4 | `compare_pair` | `test_multiway_decisions_and_pairs_have_different_grains` | KILLED | 0.444 |
-| 04 | Convertir UNKNOWN en zéro | `estimate_draw_rate` | `test_unknown_unsupported_and_low_sample_rates_are_not_zero` | KILLED | 0.446 |
-| 05 | Convertir un tirage absent en PAT | `_source_fact` | `test_zero_discard_without_pat_evidence_is_invalid` | KILLED | 0.45 |
-| 06 | Convertir un PAT automatique en volontaire | `_origin_for_evidence` | `test_explicit_cause_requires_a_matching_observed_exchange` | KILLED | 0.409 |
-| 07 | Supprimer la vérification du round | `_valid_round` | `test_native_fold_rejects_mismatched_evidence` | KILLED | 0.975 |
-| 08 | Utiliser le mauvais adversaire | `_read_sources` | `test_source_events_are_selected_by_player_and_round_in_any_order` | KILLED | 0.408 |
-| 09 | Dupliquer le dénominateur multiway | `summarize_decisions` | `test_multiway_decisions_and_pairs_have_different_grains` | KILLED | 0.391 |
-| 10 | Compter deux fois la big blind | `_apply_forced_post` | `test_live_big_blind_is_counted_once_only_when_policy_requires` | KILLED | 0.411 |
-| 11 | Supprimer la big blind du profil | `_apply_forced_post` | `test_live_big_blind_is_counted_once_only_when_policy_requires` | KILLED | 0.441 |
-| 12 | Utiliser la population courante | `_heads_up_population_matches` | `test_heads_up_transition_uses_configured_population_instant` | KILLED | 0.521 |
-| 13 | Assimiler un seul répondant à un heads-up | `_heads_up_population_matches` | `test_third_all_in_is_not_a_two_player_hand` | KILLED | 0.524 |
-| 14 | Présumer un plafond par défaut | `_cap_boundary` | `test_invalid_profile_and_unknown_cap_are_conservative` | KILLED | 0.544 |
-| 15 | Présumer une réouverture à 50 % | `_action_reopened` | `test_unknown_short_all_in_threshold_cannot_grant_raise` | KILLED | 0.474 |
-| 16 | Cumuler automatiquement les short all-ins | `_action_reopened` | `test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy` | KILLED | 0.631 |
-| 17 | Supprimer la vérification des droits individuels | `_raise_eligibility` | `test_reopening_threshold_is_inclusive_and_independent_of_cap` | KILLED | 0.488 |
-| 18 | Inclure une action future dans le contexte | `_future_source` | `test_future_source_cannot_change_a_past_decision` | KILLED | 0.433 |
-| 19 | Appliquer le profil 2-7 à A-5 | `resolve_fixed_limit_profile` | `test_a5_never_inherits_pokerstars_27_rules` | KILLED | 0.472 |
-| 20 | Supprimer les raises observés du dénominateur Fold vs Pat | `_fold_vs_pat_rejection_reason` | `test_observed_responses_keep_unknown_raise_rights_in_denominator` | KILLED | 0.459 |
-| 21 | Confondre variante non supportée et observation inconnue | `_fold_vs_pat_rejection_reason` | `test_unsupported_variant_is_not_missing_bettor_evidence` | KILLED | 0.413 |
-| 22 | Utiliser l’identifiant externe comme clé DB | `_decision_ledger_rows` | `test_native_triple_draw_persisted_decisions` | KILLED | 1.243 |
-| 23 | Créer une opportunité sans répondant | `_actor_raise_block` | `test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in` | KILLED | 0.5 |
-| 24 | Déduire la légalité d’une relance observée | `_raise_rights_gate` | `test_observed_raise_does_not_prove_raise_eligibility` | KILLED | 0.466 |
-| 25 | Altérer le compte observé selon l’origine du PAT | `_resolve_observation` | `test_observed_pat_is_unchanged_when_only_cause_changes` | KILLED | 0.503 |
+| ID | Test prévu | Résultat | Durée (s) | Motif du blocage |
+|---|---|---|---:|---|
+| 01 | test_opening_populations_are_hand_counted | KILLED | 0.58 |  |
+| 02 | test_opening_populations_are_hand_counted | KILLED | 0.392 |  |
+| 03 | test_multiway_decisions_and_pairs_have_different_grains | KILLED | 0.365 |  |
+| 04 | test_unknown_unsupported_and_low_sample_rates_are_not_zero | KILLED | 0.381 |  |
+| 05 | test_zero_discard_without_pat_evidence_is_invalid | KILLED | 0.367 |  |
+| 06 | test_explicit_cause_requires_a_matching_observed_exchange | KILLED | 0.691 |  |
+| 07 | test_native_fold_rejects_mismatched_evidence | KILLED | 0.874 |  |
+| 08 | test_source_events_are_selected_by_player_and_round_in_any_order | KILLED | 0.424 |  |
+| 09 | test_multiway_decisions_and_pairs_have_different_grains | KILLED | 0.394 |  |
+| 10 | test_live_big_blind_is_counted_once_only_when_policy_requires | KILLED | 0.394 |  |
+| 11 | test_live_big_blind_is_counted_once_only_when_policy_requires | KILLED | 0.379 |  |
+| 12 | test_heads_up_transition_uses_configured_population_instant | KILLED | 0.406 |  |
+| 13 | test_third_all_in_is_not_a_two_player_hand | KILLED | 0.381 |  |
+| 14 | test_invalid_profile_and_unknown_cap_are_conservative | KILLED | 0.374 |  |
+| 15 | test_unknown_short_all_in_threshold_cannot_grant_raise | KILLED | 0.383 |  |
+| 16 | test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy | KILLED | 0.366 |  |
+| 17 | test_reopening_threshold_is_inclusive_and_independent_of_cap | KILLED | 0.364 |  |
+| 18 | test_future_source_cannot_change_a_past_decision | KILLED | 0.384 |  |
+| 19 | test_a5_never_inherits_pokerstars_27_rules | KILLED | 0.37 |  |
+| 20 | test_observed_responses_keep_unknown_raise_rights_in_denominator | KILLED | 0.494 |  |
+| 21 | test_unsupported_variant_is_not_missing_bettor_evidence | KILLED | 0.378 |  |
+| 22 | test_native_triple_draw_persisted_decisions | KILLED | 2.847 |  |
+| 23 | test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in | KILLED | 0.437 |  |
+| 24 | test_observed_raise_does_not_prove_raise_eligibility | KILLED | 0.392 |  |
+| 25 | test_observed_pat_is_unchanged_when_only_cause_changes | KILLED | 0.368 |  |
 
-## Reproduction
+## Dépendances et reproduction
 
-Depuis la racine du dépôt, avec l’environnement uv de test et les modules aux empreintes indiquées
+Les politiques de plafonds et de blindes dépendent de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Les contrôles natifs dépendent de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571). Les mutations d’origine du PAT dépendent de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568). Après intégration, vérifier les sources avant de renouveler les empreintes et les résultats.
 
 ~~~sh
-uv run --no-sync python tools/wave10_draw_mutations.py --output /tmp/wave10-mutation-results.json
+uv run --no-sync python tools/wave10_draw_mutations.py --output /tmp/wave10-mutation-results.json --report /tmp/wave10-mutation-report.md
 ~~~
 
-Les durées varient selon la machine. Un échec de collecte ou d’import est BLOCKED et ne compte pas comme un mutant tué. Le script retourne un code non nul si une mutation survit ou reste bloquée.
+Un code de sortie non nul signale un mutant bloqué ou survivant.
