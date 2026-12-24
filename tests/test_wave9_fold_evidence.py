@@ -73,3 +73,9 @@ def test_observed_responses_keep_unknown_raise_rights_in_denominator(variant):
     }
     assert estimate_draw_rate(counts).rate == 0.4
     assert not fold_vs_pat(_context(can_raise=False), "raises").eligible
+
+
+def test_unsupported_variant_is_not_missing_bettor_evidence():
+    context = _context(variant="unlisted_draw")
+    counts = summarize_heads_up_draw_decisions([(context, "folds")])["unlisted_draw"]["fold_vs_pat"]
+    assert counts == {"numerator": 0, "denominator": 0, "unknown": 0, "unsupported": 1}

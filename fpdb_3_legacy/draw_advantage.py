@@ -178,6 +178,7 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
         return {
             "draw_ambiguous": "bettor_draw_ambiguous",
             "draw_round_unknown_or_mismatched": "bettor_round_unknown_or_mismatched",
+            "draw_variant_unsupported": "variant_unsupported",
         }.get(evidence.reason or "", "bettor_draw_unknown")
     if evidence.count != 0:
         return "bettor_not_pat"
