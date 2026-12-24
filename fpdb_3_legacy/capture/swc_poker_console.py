@@ -92,18 +92,21 @@ class SwCPokerConsoleDialog(QDialog):
             }
             QListWidget {
                 background-color: #1e1e1e;
+                alternate-background-color: #181818;
                 border: 1px solid #333333;
                 border-radius: 6px;
                 color: #e0e0e0;
                 padding: 4px;
             }
             QListWidget::item {
+                color: #e0e0e0;
                 padding: 6px;
                 border-bottom: 1px solid #262626;
             }
             QListWidget::item:selected {
                 background-color: #2e7d32;
                 color: white;
+                selection-color: white;
                 border-radius: 4px;
             }
             QTextEdit {

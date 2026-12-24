@@ -597,7 +597,8 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
             #inspectorToggle {{ color: {accent}; border: 1px solid {border}; border-radius: 4px; padding: 2px 7px; }}
             /* The timeline lines are painted by TimelineDelegate: their colours come from
                replay_history.action_style, the selection frame is drawn there too. */
-            #inspectorTimeline {{ border: none; font-size: 12px; background: transparent; }}
+            #inspectorTimeline {{ border: none; font-size: 12px; background: transparent;
+                alternate-background-color: transparent; }}
             QSplitter::handle {{ background: {border}; }}
             """
         )

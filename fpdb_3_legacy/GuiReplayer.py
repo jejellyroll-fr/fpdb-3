@@ -2001,7 +2001,9 @@ class GuiReplayer(QWidget):
         input_bg = colors.get("input", panel)
         border = "#46505a" if dark else colors.get("border", "#c7cfd8")
         text = "#eef3f7" if dark else colors.get("text", "#17202a")
-        muted = colors.get("muted_text", "#9aa5ad")
+        # The theme's muted ink is not held to read on ``panel``, where the hand panel and
+        # its timeline draw it: 4.42:1 on qt_material's light themes (#1151).
+        muted = color_contrast.readable_on(colors.get("muted_text", "#9aa5ad"), (panel, background))
         accent = colors.get("accent", "#5fa8ff")
         accent_hover = colors.get("accent_hover", accent)
         active_bg = colors.get("accent_soft", "#24364a")
