@@ -1112,6 +1112,18 @@ class Hand:
         rows = c.fetchall()
         col_names = [col[0].lower() for col in c.description]
         action_rows = [dict(zip(col_names, row, strict=False)) for row in rows]
+        # Research must reconcile against the original rows. Some stored action
+        # types cannot be replayed and the in-memory statistics renumber the
+        # remaining actions. Retain the source identities without changing
+        # the actions exposed to existing Hand.select consumers.
+        self._persisted_action_identities = tuple(
+            (
+                row["actionno"], row["streetactionno"], row["street"], row["name"], row["playerid"],
+                row["actionid"], row["amount_cents"], row["raise_to_cents"], row["numdiscarded"],
+                bool(row["allin"]) if row["allin"] is not None else None,
+            )
+            for row in action_rows
+        )
         for row in action_rows:
             name = row["name"]
             street = row["street"]

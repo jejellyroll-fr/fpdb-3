@@ -320,10 +320,54 @@ def _profile_rules_by_street(profile: Any, bet_sizes: Mapping[int, Decimal]) -> 
     return rules
 
 
+class _DecisionIdentityError(ValueError):
+    """The reconstructed action stream cannot be matched to the stored one."""
+
+
+def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required: bool) -> None:
+    """Require the entire reconstructed stream to match the stored identities.
+
+    A missing or normalized action can shift every later action number. Compare
+    both sequence numbers, street, player, action and monetary evidence before
+    using any reconstructed number as a persisted decision identity.
+    """
+    source = getattr(hand, "_persisted_action_identities", None)
+    if source is None:
+        if required:
+            raise _DecisionIdentityError("missing_persisted_action_identity")
+        return
+    player_ids: dict[str, int] = {}
+    player_names: dict[int, str] = {}
+    for row in source:
+        name, player_id = row[3:5]
+        if (
+            not isinstance(name, str) or not name
+            or not isinstance(player_id, int) or isinstance(player_id, bool) or player_id <= 0
+            or name in player_ids and player_ids[name] != player_id
+            or player_id in player_names and player_names[player_id] != name
+        ):
+            raise _DecisionIdentityError("ambiguous_persisted_player")
+        player_ids[name] = player_id
+        player_names[player_id] = name
+    reconstructed = tuple(
+        (
+            row.get("actionNo"), row.get("streetActionNo"), row.get("street"), row.get("player"),
+            player_ids.get(row.get("player")),
+            row.get("actionId"), row.get("amount"), row.get("raiseTo"), row.get("numDiscarded"),
+            row.get("allIn"),
+        )
+        for row in sorted(actions.values(), key=lambda row: row["actionNo"])
+    )
+    if tuple(source) != reconstructed:
+        raise _DecisionIdentityError("action_sequence_mismatch")
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
     database_hand_id: int | None = None,
+    *,
+    require_persisted_identity: bool = False,
 ) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
@@ -342,6 +386,7 @@ def _hand_decisions(
     stats.getStats(hand)
     players = stats.getHandsPlayers()
     actions = stats.getHandsActions()
+    _verify_persisted_actions(hand, actions, required=require_persisted_identity)
     if not players or not actions:
         return [], False, Counter()
 
@@ -545,6 +590,25 @@ def _decision_ledger_rows(
     return rows
 
 
+def _selected_database_hand_id(hand: Any, hand_id: int, *, required: bool) -> int | None:
+    selected = getattr(hand, "handid_selected", None)
+    valid = isinstance(selected, int) and not isinstance(selected, bool)
+    if required and (not valid or selected != hand_id):
+        raise _DecisionIdentityError("loaded_hand_key_mismatch")
+    if valid:
+        return selected
+    return hand_id if isinstance(hand_id, int) and not isinstance(hand_id, bool) else None
+
+
+def _unreconciled_decision_rows(
+    hand_id: int, selected: Mapping[int, set[tuple[str, int]]] | None, reason: str
+) -> list[dict[str, Any]]:
+    return [
+        {"database_hand_id": hand_id, "player_id": player, "action_no": action_no, "reason": reason}
+        for player, action_no in sorted((selected or {}).get(hand_id, ()))
+    ]
+
+
 def _collect_draw_decisions(
     hands: Mapping[int, Any],
     rule_profile_for_hand: Callable[[Any], Any | None] | None,
@@ -555,6 +619,7 @@ def _collect_draw_decisions(
     invalid_exchange_counts: Counter[str] = Counter()
     coverage: Counter[str] = Counter()
     rule_versions: set[str] = set()
+    unreconciled: list[dict[str, Any]] = []
 
     for hand_id, hand in hands.items():
         if hand is None:
@@ -573,12 +638,17 @@ def _collect_draw_decisions(
             coverage["hands_with_rule_profile"] += 1
             rule_versions.add(profile.version)
         try:
-            selected_hand_id = getattr(hand, "handid_selected", None)
-            if isinstance(selected_hand_id, bool) or not isinstance(selected_hand_id, int):
-                selected_hand_id = hand_id if isinstance(hand_id, int) and not isinstance(hand_id, bool) else None
+            selected_hand_id = _selected_database_hand_id(hand, hand_id, required=selected_decisions is not None)
             hand_decisions, had_rows, invalid_counts = _hand_decisions(
-                hand, profile, database_hand_id=selected_hand_id
+                hand, profile, database_hand_id=selected_hand_id,
+                require_persisted_identity=selected_decisions is not None,
             )
+        except _DecisionIdentityError as exc:
+            excluded["decision_identity_unreconciled"] += 1
+            rejected = _unreconciled_decision_rows(hand_id, selected_decisions, str(exc))
+            coverage["unreconciled_selected_actions"] += len(rejected)
+            unreconciled.extend(rejected)
+            continue
         except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError):
             excluded["reconstruction_failed"] += 1
             continue
@@ -597,6 +667,8 @@ def _collect_draw_decisions(
         invalid_exchange_counts.update(invalid_counts)
     coverage_report: dict[str, Any] = dict(coverage)
     coverage_report["rule_versions"] = sorted(rule_versions)
+    if unreconciled:
+        coverage_report["unreconciled_decisions"] = unreconciled
     return decisions, excluded, invalid_exchange_counts, coverage_report
 
 
