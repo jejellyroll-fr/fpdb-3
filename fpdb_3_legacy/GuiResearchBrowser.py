@@ -49,6 +49,8 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QDoubleSpinBox,
     QHBoxLayout,
     QInputDialog,
@@ -58,6 +60,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -79,6 +82,7 @@ from fpdb_3_legacy.GuiDrillDown import (
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport, run_draw_advantage_research
 from fpdb_3_legacy.research_worker_db import WorkerDatabase, worker_database
 from fpdb_3_legacy.responsive_layout import (
     PaneSwitcher,
@@ -92,16 +96,29 @@ from fpdb_3_legacy.table_export import install_table_export
 from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_research_browser")
+_DRAW_ADVANTAGE_METRIC = "draw_advantage"
 
 # The three values a boolean filter can hold. ``None`` is *Any* -- the value the
 # engine skips -- and it is the default, which is the whole point of #329.
 #: Where a rendered comparison row keeps the model row it was drawn from, so a
 #: sorted table cannot hand the drill a different row than the one clicked.
 _COMPARISON_ROW_ROLE: Final = Qt.ItemDataRole.UserRole + 1
+_DRAW_RATE_ROLE: Final = Qt.ItemDataRole.UserRole + 2
+_DRAW_SOURCE_ROLE: Final = Qt.ItemDataRole.UserRole + 3
 
 _ANY: Any = None
 _TRUE: Any = True
 _FALSE: Any = False
+
+
+def _draw_source_hand_id(table: QTableWidget, item: QTableWidgetItem, hand_column: int) -> int | None:
+    """Return the persisted hand key attached to the clicked row, if valid."""
+    hand_item = table.item(item.row(), hand_column)
+    source = hand_item.data(_DRAW_SOURCE_ROLE) if hand_item is not None else None
+    hand_id = source.get("database_hand_id") if isinstance(source, dict) else None
+    if isinstance(hand_id, bool) or not isinstance(hand_id, int) or hand_id <= 0:
+        return None
+    return hand_id
 
 
 def _comparison_measure_text(value: float | None, unit: str, frequency: bool) -> str:
@@ -131,6 +148,70 @@ def _comparison_gap_text(value: float | None, unit: str, frequency: bool) -> str
     if unit == "cents":
         return f"{value:+,.2f} ¢"
     return _comparison_measure_text(value, unit, frequency)
+
+
+class _DrawDecisionLedgerDialog(QDialog):
+    """Auditable decision rows behind one Draw Advantage rate cell."""
+
+    def __init__(self, parent: QWidget, rate: Any, rows: list[dict[str, Any]]) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(_("Draw Advantage decision detail"))
+        self.resize(1040, 420)
+        layout = QVBoxLayout(self)
+        round_number = getattr(rate, "draw_number", None)
+        rule_version = getattr(rate, "rule_version", "unknown")
+        heading = QLabel(
+            _("{variant} · {rule} · round {round} · {metric}").format(
+                variant=rate.variant,
+                rule=rule_version,
+                round=round_number if round_number is not None else "—",
+                metric=rate.metric.replace("_", " "),
+            )
+        )
+        heading.setWordWrap(True)
+        layout.addWidget(heading)
+        self.table = QTableWidget(len(rows), 12, self)
+        self.table.setHorizontalHeaderLabels(
+            [
+                _("Hand ID"), _("Decision ID"), _("Round"), _("Player ID"),
+                _("Opponent ID"), _("Action"), _("Hero drew"), _("Opponent drew"),
+                _("State"), _("Numerator"), _("Reason"), _("Street"),
+            ]
+        )
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSortingEnabled(False)
+        self.table.itemDoubleClicked.connect(self._open_source_hand)
+        for row_index, detail in enumerate(rows):
+            values = (
+                detail.get("hand_id"), detail.get("decision_id"), detail.get("draw_number"),
+                detail.get("player_id"), detail.get("opponent_id", detail.get("facing_player")),
+                detail.get("action_type"), detail.get("cards_drawn"),
+                detail.get("opponent_count", detail.get("opponent_cards_drawn")),
+                detail.get("state"), detail.get("numerator"), detail.get("reason"),
+                detail.get("street"),
+            )
+            for column, value in enumerate(values):
+                text = "—" if value is None else str(value)
+                item = QTableWidgetItem(text)
+                if column == 0:
+                    item.setData(_DRAW_SOURCE_ROLE, dict(detail))
+                self.table.setItem(row_index, column, item)
+        self.table.resizeColumnsToContents()
+        layout.addWidget(self.table)
+        layout.addWidget(QLabel(_("Double-click a row to open its source hand in the replayer.")))
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        buttons.rejected.connect(self.reject)
+        buttons.accepted.connect(self.accept)
+        layout.addWidget(buttons)
+
+    def _open_source_hand(self, item: QTableWidgetItem) -> None:
+        hand_id = _draw_source_hand_id(self.table, item, 0)
+        if hand_id is None:
+            return
+        browser = self.parent()
+        if hasattr(browser, "_open_in_replayer"):
+            browser._open_in_replayer([hand_id])
 
 
 def _result_header_label(column: Any) -> str:
@@ -1009,7 +1090,8 @@ class GuiResearchBrowser(QWidget):
         table_page = QWidget()
         table_layout = QVBoxLayout(table_page)
         table_layout.setContentsMargins(0, 0, 0, 0)
-        table_layout.addWidget(self.result_table)
+        self.draw_result_tabs = self._build_draw_result_tabs()
+        table_layout.addWidget(self.draw_result_tabs)
         self.result_stack = QStackedWidget()
         self.result_stack.addWidget(table_page)
         self.range_grid = RangeGridWidget()
@@ -1025,6 +1107,50 @@ class GuiResearchBrowser(QWidget):
         self.result_note.setWordWrap(True)
         results_layout.addWidget(self.result_note)
         return results_pane
+
+    def _build_draw_result_tabs(self) -> QTabWidget:
+        """Keep Draw Advantage rates and the pairwise matrix together."""
+        tabs = QTabWidget()
+        tabs.addTab(self.result_table, _("Rates"))
+        matrix_page = QWidget()
+        matrix_layout = QVBoxLayout(matrix_page)
+        matrix_layout.setContentsMargins(0, 0, 0, 0)
+        self.draw_matrix_detail_tabs = QTabWidget()
+        pair_page = QWidget()
+        pair_layout = QVBoxLayout(pair_page)
+        pair_layout.setContentsMargins(0, 0, 0, 0)
+        self.draw_matrix_table = QTableWidget()
+        self.draw_matrix_table.setSortingEnabled(False)
+        self.draw_matrix_table.setAlternatingRowColors(True)
+        self.draw_matrix_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.draw_matrix_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.draw_matrix_table.itemDoubleClicked.connect(self._open_draw_matrix_hand)
+        self.draw_matrix_table.verticalHeader().hide()
+        install_table_export(self.draw_matrix_table)
+        pair_layout.addWidget(self.draw_matrix_table)
+        self.draw_matrix_detail_tabs.addTab(pair_page, _("Pairwise cells"))
+        summary_page = QWidget()
+        summary_layout = QVBoxLayout(summary_page)
+        summary_layout.setContentsMargins(0, 0, 0, 0)
+        self.draw_matrix_summary = QTableWidget()
+        self.draw_matrix_summary.setColumnCount(6)
+        self.draw_matrix_summary.setHorizontalHeaderLabels(
+            [_("Variant"), _("Rule version"), _("Round"), _("Position"), _("Decisions"), _("Multiway outcomes")]
+        )
+        self.draw_matrix_summary.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.draw_matrix_summary.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.draw_matrix_summary.setAlternatingRowColors(True)
+        self.draw_matrix_summary.setWordWrap(False)
+        self.draw_matrix_summary.horizontalHeader().setStretchLastSection(True)
+        self.draw_matrix_summary.verticalHeader().hide()
+        install_table_export(self.draw_matrix_summary)
+        summary_layout.addWidget(self.draw_matrix_summary)
+        self.draw_matrix_detail_tabs.addTab(summary_page, _("Decision summary"))
+        matrix_layout.addWidget(self.draw_matrix_detail_tabs)
+        tabs.addTab(matrix_page, _("Player × opponent matrix"))
+        tabs.setTabVisible(1, False)
+        tabs.currentChanged.connect(self._on_draw_result_tab_changed)
+        return tabs
 
     def _build_empty_state(self, muted: str) -> QWidget:
         """The first-open screen: what this is, and what to do next (#329)."""
@@ -1243,6 +1369,7 @@ texture*. The label already existed; nothing called it. Technical names
             self.metric_combo.clear()
             for name in KNOWN_METRICS:
                 self.metric_combo.addItem(name if self._expert else rlabels.metric_label(name), name)
+            self.metric_combo.addItem(_("Draw Advantage (rule coverage)"), _DRAW_ADVANTAGE_METRIC)
             if current is not None:
                 self.set_metric(current)
         finally:
@@ -1333,6 +1460,7 @@ texture*. The label already existed; nothing called it. Technical names
 
     def run_query(self) -> None:
         preset = self.current_preset()
+        is_draw_advantage = preset["metric"] == _DRAW_ADVANTAGE_METRIC
         group_by = preset["group_by"]
         unknown = [name for name in group_by if name not in DIMENSIONS]
         if unknown:
@@ -1345,7 +1473,13 @@ texture*. The label already existed; nothing called it. Technical names
             )
             return
         try:
-            rb.validate_preset(preset)
+            rb.validate_preset(
+                {**preset, "metric": "opportunities", "numerator": {}} if is_draw_advantage else preset
+            )
+            if is_draw_advantage and group_by:
+                raise ValueError(_("Draw Advantage uses per-variant rows; clear group-by."))
+            if is_draw_advantage and self.compare_check.isChecked():
+                raise ValueError(_("Draw Advantage does not support population comparison."))
         except ValueError as exc:
             QMessageBox.warning(self, _("Research browser"), str(exc))
             return
@@ -1354,7 +1488,11 @@ texture*. The label already existed; nothing called it. Technical names
         # decide the population they run over. Remembering the population here
         # -- once, off the event loop's critical path -- is what lets a grid
         # cell or a result row drill into the same hands the answer counted.
-        if spec is None or spec.kind == rviews.TABLE:
+        if is_draw_advantage:
+            self._current_query = rb.preset_to_query(
+                {**preset, "metric": "opportunities", "group_by": (), "numerator": {}}
+            )
+        elif spec is None or spec.kind == rviews.TABLE:
             self._current_query = rb.preset_to_query(preset)
         else:
             # ``replace_filters``: the builder was filled from the view and is
@@ -1373,6 +1511,8 @@ texture*. The label already existed; nothing called it. Technical names
         """The work the active view needs, as one callable for the worker."""
         spec = self._active_view
         filters = dict(preset["filters"])
+        if preset["metric"] == _DRAW_ADVANTAGE_METRIC:
+            return lambda db: run_draw_advantage_research(db, filters)
         if self.compare_check.isChecked():
             # A comparison is the same question asked of two populations, so it
             # replaces the view rather than decorating one: the grid, the
@@ -1526,6 +1666,11 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _render(self, result: Any) -> None:
         """Draw a finished task in the presentation its view asks for."""
+        if isinstance(result, DrawAdvantageResearchReport):
+            self._render_draw_advantage(result)
+            return
+        self.draw_result_tabs.setTabVisible(1, False)
+        self.draw_result_tabs.setCurrentIndex(0)
         if isinstance(result, rb.Comparison):
             self._render_comparison(result)
             return
@@ -1543,6 +1688,189 @@ texture*. The label already existed; nothing called it. Technical names
             self._render_result(result)
             if spec is not None:
                 self._show_view_summary(spec)
+
+    def _render_draw_advantage(self, report: DrawAdvantageResearchReport) -> None:
+        """Render draw rates with their eligibility and evidence coverage."""
+        self.result_stack.setCurrentIndex(0)
+        candidate_hands = report.coverage.get("candidate_hands", 0)
+        self.draw_result_tabs.setTabVisible(1, candidate_hands > 0)
+        self.draw_result_tabs.setCurrentIndex(0)
+        self._last_result = report
+        self._has_run = True
+        self.empty_state.setVisible(False)
+        self.sample_label.setText(
+            _("No matching Triple Draw hands. Adjust the player, game, or date filters.")
+            if candidate_hands == 0
+            else _("{count} candidate hands; {known} known opportunities; {unknown} unknown").format(
+                count=candidate_hands,
+                known=report.coverage.get("opening_advantage_known", 0),
+                unknown=report.coverage.get("opening_advantage_unknown", 0),
+            )
+        )
+        self.elapsed_label.setText("")
+        headers = (
+            _("Variant"), _("Rule version"), _("Round"), _("Measure"), _("State"), _("Rate"),
+            _("Bet / opportunities"), _("Unknown"), _("Unsupported"),
+        )
+        self.result_table.setRowCount(len(report.rates))
+        self.result_table.setColumnCount(len(headers))
+        self.result_table.setHorizontalHeaderLabels(headers)
+        sorting_enabled = self.result_table.isSortingEnabled()
+        self.result_table.setSortingEnabled(False)
+        for row_index, rate in enumerate(report.rates):
+            cells = (
+                rate.variant,
+                getattr(rate, "rule_version", "unknown"),
+                str(getattr(rate, "draw_number", "—")),
+                rate.metric.replace("_", " "),
+                rate.state.upper(),
+                "—" if rate.rate is None else f"{rate.rate * 100:.1f}%",
+                f"{rate.numerator} / {rate.denominator}",
+                str(rate.unknown),
+                str(rate.unsupported),
+            )
+            for column_index, value in enumerate(cells):
+                item = QTableWidgetItem(value)
+                if column_index == 0:
+                    item.setData(_DRAW_RATE_ROLE, rate)
+                if column_index >= 5:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.result_table.setItem(row_index, column_index, item)
+        self.result_table.setSortingEnabled(sorting_enabled)
+        self.result_table.resizeColumnsToContents()
+        self._render_draw_matrix(report)
+        self.result_note.setText(
+            _("No matching Triple Draw hands were found.")
+            if candidate_hands == 0
+            else _("Double-click a rate for its decision ledger. Rates require proven legal opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not 0%.")
+        )
+
+    def _render_draw_matrix(self, report: DrawAdvantageResearchReport) -> None:
+        """Render exact pair cells and one-per-decision multiway summaries."""
+        columns = (
+            _("Variant"), _("Rule version"), _("Round"), _("Position"), _("Decision ID"),
+            _("Site"), _("Hand ID"), _("Player"), _("Opponent"), _("Hero drew"), _("Opponent drew"),
+            _("Pair outcome"),
+        )
+        matrix_rows = tuple(getattr(report, "draw_matrix", ()))
+        pair_cells = [
+            (matrix_row, cell)
+            for matrix_row in matrix_rows
+            for cell in matrix_row.get("pairwise_cells", ())
+        ]
+        self.draw_matrix_table.setColumnCount(len(columns))
+        self.draw_matrix_table.setHorizontalHeaderLabels(columns)
+        self.draw_matrix_table.setRowCount(len(pair_cells))
+        for row_index, (matrix_row, cell) in enumerate(pair_cells):
+            decision_id = cell.get("decision_id") or ()
+            values = (
+                matrix_row.get("variant", ""),
+                matrix_row.get("rule_version", "unknown"),
+                str(matrix_row.get("draw_number", "—")),
+                (
+                    rlabels.value_label("position", matrix_row["position"])
+                    if matrix_row.get("position") is not None
+                    else _("unknown")
+                ),
+                str(tuple(decision_id)),
+                str(cell.get("site_name", cell.get("site_id", ""))),
+                str(cell.get("hand_id", "")),
+                str(cell.get("player_id", "")),
+                str(cell.get("opponent_id", "")),
+                str(cell.get("hero_count", "unknown")),
+                str(cell.get("opponent_count", "unknown")),
+                str(cell.get("outcome", "unknown")).replace("_", " "),
+            )
+            for column_index, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setToolTip(value)
+                if column_index == 6:
+                    # The visible site hand number is not a Hands primary key.
+                    # Keep source identity attached to the row for replay and
+                    # retain all attribution fields for inspection.
+                    item.setData(_DRAW_SOURCE_ROLE, dict(cell))
+                self.draw_matrix_table.setItem(row_index, column_index, item)
+        widths = (90, 200, 50, 65, 200, 110, 100, 80, 110, 80, 100, 120)
+        header = self.draw_matrix_table.horizontalHeader()
+        for column, width in enumerate(widths):
+            # Translated headers can be wider than their English counterparts.
+            width = max(width, header.sectionSizeHint(column) + 8)
+            if column in (4, 6, 7, 8):
+                # Keep decision, hand and player identities readable.
+                width = max(width, self.draw_matrix_table.sizeHintForColumn(column) + 8)
+            self.draw_matrix_table.setColumnWidth(column, width)
+
+        self.draw_matrix_summary.setRowCount(len(matrix_rows))
+        for row_index, matrix_row in enumerate(matrix_rows):
+            categories = matrix_row.get("multiway_counts", {})
+            category_labels = {
+                "equal_to_all": _("equal"),
+                "mixed_better_and_worse": _("mixed"),
+                "partial_tie_and_fewer_than_rest": _("tie + fewer"),
+                "partial_tie_and_more_than_rest": _("tie + more"),
+                "strictly_fewer_than_all": _("fewer"),
+                "strictly_more_than_all": _("more"),
+            }
+            counts = ", ".join(
+                f"{category_labels.get(name, name)}: {count}"
+                for name, count in sorted(categories.items())
+            ) or _("no opponents")
+            rule_version = matrix_row.get("rule_version", "unknown")
+            short_rule_version = (
+                f"PokerStars {matrix_row.get('variant', '')} FL ring {rule_version.rsplit('-', 1)[-1]}"
+                if rule_version.startswith("pokerstars-com-")
+                else rule_version
+            )
+            summary_values = (
+                matrix_row.get("variant", ""),
+                short_rule_version,
+                str(matrix_row.get("draw_number", "—")),
+                (
+                    rlabels.value_label("position", matrix_row["position"])
+                    if matrix_row.get("position") is not None
+                    else _("unknown")
+                ),
+                str(matrix_row.get("decision_count", 0)),
+                counts,
+            )
+            for column_index, value in enumerate(summary_values):
+                item = QTableWidgetItem(str(value))
+                if column_index == 1:
+                    item.setToolTip(rule_version)
+                elif column_index == 5:
+                    item.setToolTip(", ".join(f"{name}: {count}" for name, count in sorted(categories.items())))
+                self.draw_matrix_summary.setItem(row_index, column_index, item)
+
+    def _on_draw_result_tab_changed(self, index: int) -> None:
+        if index == 1:
+            self.result_note.setText(
+                _("Pairwise rows retain one cell per opponent. Multiway totals count one result per player decision; double-click a row to open its hand in the replayer.")
+            )
+
+    def _open_draw_matrix_hand(self, item: QTableWidgetItem) -> None:
+        hand_id = _draw_source_hand_id(self.draw_matrix_table, item, 6)
+        if hand_id is None:
+            return
+        self._open_in_replayer([hand_id])
+
+    def _open_draw_decision_detail(self, rate: Any) -> None:
+        """Show exact counted/unknown decisions for the selected rate slice."""
+        report = self._last_result
+        if not isinstance(report, DrawAdvantageResearchReport):
+            return
+        rule_version = getattr(rate, "rule_version", "unknown")
+        draw_number = getattr(rate, "draw_number", None)
+        rows = [
+            detail for detail in getattr(report, "decision_ledger", ())
+            if detail.get("variant") == rate.variant
+            and detail.get("rule_version", "unknown") == rule_version
+            and detail.get("draw_number") == draw_number
+            and detail.get("metric") == rate.metric
+        ]
+        if self.drill_mode_combo.currentIndex() == 1:
+            rows = [detail for detail in rows if detail.get("numerator") is True]
+        dialog = _DrawDecisionLedgerDialog(self, rate, rows)
+        dialog.exec()
 
     def _render_comparison(self, comparison: Any) -> None:
         """Your number beside the field's, and the gap between them (#357).
@@ -1884,6 +2212,12 @@ texture*. The label already existed; nothing called it. Technical names
     def _on_result_clicked(self, item: QTableWidgetItem) -> None:
         """Double-click a result row: load the hands behind it."""
         row = item.row()
+        if isinstance(self._last_result, DrawAdvantageResearchReport):
+            rate_item = self.result_table.item(row, 0)
+            rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
+            if rate is not None:
+                self._open_draw_decision_detail(rate)
+            return
         group_item = self.result_table.item(row, 0)
         group: dict[str, Any] = group_item.data(Qt.ItemDataRole.UserRole) if group_item else {}
         self._current_group = dict(group or {})
@@ -1924,6 +2258,19 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _show_row_group(self, row: int, _column: int) -> None:
         """Single click: say which slice the row stands for, before the drill."""
+        if isinstance(self._last_result, DrawAdvantageResearchReport):
+            rate_item = self.result_table.item(row, 0)
+            rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
+            if rate is not None:
+                self.result_note.setText(
+                    _("{variant} · rules {rule} · round {round} · {metric}").format(
+                        variant=rate.variant,
+                        rule=getattr(rate, "rule_version", "unknown"),
+                        round=getattr(rate, "draw_number", "—"),
+                        metric=rate.metric.replace("_", " "),
+                    )
+                )
+            return
         group_item = self.result_table.item(row, 0)
         group: dict[str, Any] = group_item.data(Qt.ItemDataRole.UserRole) if group_item else {}
         if group:

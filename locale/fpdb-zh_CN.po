@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:25+0100\n"
+"POT-Creation-Date: 2026-12-23 22:18+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -1096,7 +1096,7 @@ msgstr "加载笔记"
 msgid "Notes: 0"
 msgstr "笔记: 0"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
@@ -2155,8 +2155,8 @@ msgstr ""
 msgid "Players in hand"
 msgstr "文件名：%s"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Position"
 msgstr "位置"
@@ -2910,6 +2910,11 @@ msgstr ""
 msgid "A gap is only as good as the smaller of the two samples beside it."
 msgstr "差距的可信度取决于两侧样本中较小的那个。"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Action"
+msgstr "行动"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Add or remove one of the known values."
@@ -2961,6 +2966,10 @@ msgid "Ask your own question"
 msgstr "提出你的问题"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Bet / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Break down by"
 msgstr "拆分依据"
@@ -2994,6 +3003,16 @@ msgstr "与对手池比较"
 msgid "Count"
 msgstr "数量"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Decision ID"
+msgstr "决策"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Decision summary"
+msgstr "决策"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Decisions"
@@ -3003,6 +3022,13 @@ msgstr "决策"
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "双击单元格以加载其背后的手牌。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a rate for its decision ledger. Rates require proven legal "
+"opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not "
+"0%."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3018,6 +3044,11 @@ msgstr "双击一行以加载其手牌。每行显示分子/分母。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Double-click a row to open its source hand in the replayer."
+msgstr "双击一行以并排查看你的手牌和对手池的手牌。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Double-click a row to see your hands and the field's, side by side."
 msgstr "双击一行以并排查看你的手牌和对手池的手牌。"
 
@@ -3025,6 +3056,22 @@ msgstr "双击一行以并排查看你的手牌和对手池的手牌。"
 #, fuzzy
 msgid "Double-click the row to load its hands."
 msgstr "双击该行以加载其手牌。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage (rule coverage)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage decision detail"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage does not support population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Draw Advantage uses per-variant rows; clear group-by."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3068,6 +3115,16 @@ msgstr "差距"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Hand ID"
+msgstr "手牌"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Hero drew"
+msgstr "主角档案"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "How many of those decisions the metric counted."
 msgstr "这些决策中被指标计入的数量。"
 
@@ -3077,9 +3134,18 @@ msgid "Matching hands"
 msgstr "匹配的手牌"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Measure"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Metric"
 msgstr "指标"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Multiway outcomes"
+msgstr "多人底池"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -3089,8 +3155,22 @@ msgstr "否"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "No matching Triple Draw hands were found."
+msgstr "两个样本群体都没有找到匹配的手牌。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"No matching Triple Draw hands. Adjust the player, game, or date filters."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "两个样本群体都没有找到匹配的手牌。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Numerator"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
@@ -3108,8 +3188,46 @@ msgstr "打开研究浏览器快速入门"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Opponent"
+msgstr "对手报告"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Opponent ID"
+msgstr "对手报告"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Opponent drew"
+msgstr "对手报告"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Pair outcome"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Pairwise cells"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Pairwise rows retain one cell per opponent. Multiway totals count one result "
+"per player decision; double-click a row to open its hand in the replayer."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "选择此工具可以显示的答案之一。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Player ID"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Player × opponent matrix"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3131,6 +3249,18 @@ msgid "Query cancelled."
 msgstr "查询已取消。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Rate"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Reason"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Remove this breakdown"
 msgstr "删除此拆分"
@@ -3149,6 +3279,15 @@ msgstr "研究浏览器"
 #, fuzzy
 msgid "Results"
 msgstr "结果"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Round"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Rule version"
+msgstr "FPDB 版本"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3190,6 +3329,16 @@ msgstr "显示引擎自身的筛选名称和自由文本值。"
 #, fuzzy
 msgid "Size faced"
 msgstr "面对的下注尺度"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "State"
+msgstr "统计"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Street"
+msgstr "街"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3251,9 +3400,22 @@ msgid "Try one of these:"
 msgstr "试试这些:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Unknown"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "未知的分组维度: {names}。已知: {known}。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unsupported"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Variant"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -3292,9 +3454,25 @@ msgid "e.g. {example}"
 msgstr "例如 {example}"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "equal"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "fewer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "from"
 msgstr "从"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "mixed"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "more"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3303,13 +3481,36 @@ msgstr "决策"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no opponents"
+msgstr "前 N 名对手:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "或输入一个值"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "tie + fewer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "tie + more"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
 msgid "to"
 msgstr "到"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+msgid "unknown"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
@@ -3325,6 +3526,16 @@ msgstr "你的决策 {hero} 个，对手池的 {field} 个"
 #, fuzzy, python-brace-format
 msgid "{question} — {how}"
 msgstr "{question} — {how}"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "{variant} · rules {rule} · round {round} · {metric}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "{variant} · {rule} · round {round} · {metric}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -9549,10 +9760,6 @@ msgid "Read by the {converter} converter as {site}."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Reason"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Recognised"
 msgstr "加注"
@@ -10753,11 +10960,6 @@ msgstr "该决策所对应的旧版 PT4 统计列。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Action"
-msgstr "行动"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Action faced"
 msgstr "面对的行动"
 
@@ -11484,11 +11686,6 @@ msgstr "级别（大盲注）"
 #, fuzzy
 msgid "Starting hand"
 msgstr "起手牌"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Street"
-msgstr "街"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13177,11 +13374,6 @@ msgstr "将已导入文件移动到:"
 #, python-format
 msgid "preset: %s"
 msgstr ""
-
-#: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-msgid "unknown"
-msgstr "未知站点"
 
 #: fpdb_3_legacy/tracker_migration.py
 msgid ""

@@ -1,0 +1,12 @@
+case_id,metric,source_rows,numerator,denominator,unknown,unsupported,rate,state,notes
+opening_equal,bet_equal_draw,O01,1,1,0,0,1.0,ok,Equal exact draw counts at a legal opening decision.
+opening_advantage,bet_draw_advantage,O02,1,1,0,0,1.0,ok,Hero drew fewer cards than the sole responder.
+opening_disadvantage,bet_draw_disadvantage,O03,1,1,0,0,1.0,ok,Hero drew more cards than the sole responder.
+pat_vs_draw,bet_pat_vs_draw,O02,1,1,0,0,1.0,ok,Hero is explicit PAT against a known positive draw.
+fold_pat_mix_40_40_20,fold_vs_pat,F02x40|F01x40|F05x20,40,100,0,0,0.4,ok,40 folds plus 40 calls plus 20 observed raises; unknown raise rights do not erase a response.
+fold_raise_unknown,fold_vs_pat,F05,0,1,0,0,0.0,ok,One recorded raise is a valid non-fold response when raise rights are unknown.
+raise_pat_vs_draw,raise_pat_vs_draw,R01,1,1,0,0,1.0,ok,Raise is counted only where rights are explicitly proven.
+check_raise_disadvantage,check_raise_draw_disadvantage,C01,1,1,0,0,1.0,ok,Returned action after check with proven raise rights.
+missing_variant,bet_draw_advantage,O02,0,0,1,0,,unknown,Missing variant metadata is evidence-unknown.
+unsupported_variant,bet_draw_advantage,O02,0,0,0,1,,unsupported,Explicit known variant outside supported domain is unsupported.
+below_sample,bet_equal_draw,O01x2,1,2,0,0,,below_sample,Two observations remain below a minimum of three.

@@ -10,6 +10,8 @@ stale results dropped, presets applied and saved, and empty states explained.
 
 from __future__ import annotations
 
+import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -235,6 +237,74 @@ def test_non_frequency_comparison_shows_sample_counts_without_a_fake_ratio(brows
     ].index("Your sample (decisions)")
     assert "/" not in browser.result_table.item(0, sample_column).text()
 
+
+def test_draw_matrix_replay_uses_database_pk_and_displays_site_hand_identity(browser, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    opened: list[list[int]] = []
+
+    def record_open(ids: list[int]) -> None:
+        opened.append(ids)
+
+    monkeypatch.setattr(browser, "_open_in_replayer", record_open)
+    shared_site_number = 9_876_543_210_123
+    rows = []
+    for site, database_id in (("Site A", 41), ("Site B", 42)):
+        rows.append({
+            "variant": "2-7 Triple Draw",
+            "rule_version": "room-rules-v3",
+            "draw_number": 2,
+            "position": "BTN",
+            "decision_count": 1,
+            "multiway_counts": {"strictly_fewer_than_all": 1},
+            "pairwise_cells": [{
+                "database_hand_id": database_id,
+                "site_hand_id": shared_site_number,
+                "hand_id": shared_site_number,
+                "site_name": site,
+                "decision_id": [database_id, "Hero", 2, 1, 8, 2],
+                "player_id": "Hero",
+                "opponent_id": "Bettor",
+                "hero_count": 0,
+                "opponent_count": 2,
+                "outcome": "strictly_fewer_than_all",
+            }],
+        })
+
+    browser._render_draw_matrix(SimpleNamespace(draw_matrix=rows))
+
+    assert browser.draw_matrix_table.rowCount() == 2
+    assert browser.draw_matrix_table.item(0, 5).text() == "Site A"
+    assert browser.draw_matrix_table.item(1, 5).text() == "Site B"
+    assert browser.draw_matrix_table.item(0, 6).text() == str(shared_site_number)
+    assert browser.draw_matrix_table.item(0, 7).text() == "Hero"
+    assert browser.draw_matrix_table.item(0, 8).text() == "Bettor"
+    assert browser.draw_matrix_table.item(0, 9).text() == "0"
+    assert browser.draw_matrix_table.item(0, 0).text() == "2-7 Triple Draw"
+    assert browser.draw_matrix_table.item(0, 1).text() == "room-rules-v3"
+    assert browser.draw_matrix_table.item(0, 2).text() == "2"
+    browser._open_draw_matrix_hand(browser.draw_matrix_table.item(0, 6))
+    browser._open_draw_matrix_hand(browser.draw_matrix_table.item(1, 6))
+    assert opened == [[41], [42]]
+
+
+def test_draw_matrix_without_database_source_does_not_open_external_number(browser, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    opened: list[list[int]] = []
+
+    def record_open(ids: list[int]) -> None:
+        opened.append(ids)
+
+    monkeypatch.setattr(browser, "_open_in_replayer", record_open)
+    browser._render_draw_matrix(SimpleNamespace(draw_matrix=[{
+        "pairwise_cells": [{"hand_id": 9_876_543_210_123, "player_id": "Hero"}],
+        "multiway_counts": {"equal_to_all": 0},
+    }]))
+    browser._open_draw_matrix_hand(browser.draw_matrix_table.item(0, 6))
+
+    assert not opened
+    assert "equal: 0" in browser.draw_matrix_summary.item(0, 5).text()
 
 @pytest.mark.parametrize("compared", [False, True], ids=["result", "comparison"])
 @pytest.mark.parametrize(("metric", "signed"), [("total_profit", True), ("average_pot", False)])
@@ -925,3 +995,354 @@ def test_the_sizing_reference_view_shows_the_measured_rate_and_the_arithmetic(br
         for row in range(browser.result_table.rowCount())
     ]
     assert any(cell for cell in reference_cells)
+
+
+def test_native_draw_fixture_renders_unknown_without_a_cap_profile(browser, browser_db, qtbot, tmp_path) -> None:
+    """The normal Research worker and table show UNKNOWN, never a fake 0%."""
+    import shutil
+
+    fixture = Path(__file__).parents[1] / "fixtures/hands/pokerstars/draw/5card_draw.txt"
+    copied = tmp_path / fixture.name
+    shutil.copy(fixture, copied)
+    importer = Importer(
+        caller=None,
+        settings={"testData": False, "threads": 1},
+        config=browser_db.config,
+        sql=None,
+    )
+    importer.database = browser_db
+    importer.addImportFile(str(copied), "PokerStars")
+    assert importer.runImport()[0] == 1
+
+    browser.set_metric("draw_advantage")
+    browser.run_query()
+    qtbot.waitUntil(lambda: browser._worker is None, timeout=15000)
+    get_qapp().processEvents()
+
+    headers = [browser.result_table.horizontalHeaderItem(i).text() for i in range(browser.result_table.columnCount())]
+    assert browser.result_table.rowCount(), (browser.result_note.text(), getattr(browser, "_last_result", None))
+    state_column = headers.index("State")
+    rate_column = headers.index("Rate")
+    measure_column = headers.index("Measure")
+    advantage_row = next(
+        row
+        for row in range(browser.result_table.rowCount())
+        if browser.result_table.item(row, measure_column).text() == "bet draw advantage"
+    )
+    assert browser.result_table.item(advantage_row, state_column).text() == "UNKNOWN"
+    assert browser.result_table.item(advantage_row, rate_column).text() == "—"
+    assert "unknown" in browser.sample_label.text()
+    assert "not 0%" in browser.result_note.text()
+
+
+def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.GuiResearchBrowser import _DrawDecisionLedgerDialog
+
+    rate = SimpleNamespace(
+        variant="27_3draw", rule_version="pokerstars-cash-v1", draw_number=2,
+        metric="raise_pat_vs_draw",
+    )
+    detail = {
+        "hand_id": 90001,
+        "database_hand_id": 81,
+        "decision_id": "81:4:player-a",
+        "draw_number": 2,
+        "player_id": "player-a",
+        "opponent_id": "player-b",
+        "action_type": "raise",
+        "cards_drawn": 1,
+        "opponent_count": 0,
+        "state": "eligible",
+        "numerator": True,
+        "reason": "pat_opponent_raised_legally",
+        "street": "DEAL3",
+    }
+    opened = []
+    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
+    dialog = _DrawDecisionLedgerDialog(browser, rate, [detail])
+    headers = [dialog.table.horizontalHeaderItem(i).text() for i in range(dialog.table.columnCount())]
+    assert headers[0] == "Hand ID"
+    assert dialog.table.item(0, headers.index("Hand ID")).text() == "90001"
+    assert dialog.table.item(0, headers.index("Round")).text() == "2"
+    assert dialog.table.item(0, headers.index("Decision ID")).text() == "81:4:player-a"
+    assert dialog.table.item(0, headers.index("Opponent ID")).text() == "player-b"
+    assert dialog.table.item(0, headers.index("Opponent drew")).text() == "0"
+    dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
+    assert opened == [[81]]
+    dialog.close()
+
+
+def _draw_replay_table(browser, rows, route):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.GuiResearchBrowser import _DrawDecisionLedgerDialog
+    from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport
+
+    if route == "ledger":
+        rate = SimpleNamespace(variant="27_3draw", rule_version="test", draw_number=1, metric="fold_vs_pat")
+        dialog = _DrawDecisionLedgerDialog(browser, rate, rows)
+        return dialog.table, dialog
+    report = DrawAdvantageResearchReport(
+        filters={}, min_sample=1, rates=(), coverage={},
+        draw_matrix=({"variant": "27_3draw", "rule_version": "test", "draw_number": 1,
+                      "pairwise_cells": rows},),
+    )
+    browser._render_draw_matrix(report)
+    return browser.draw_matrix_table, None
+
+
+@pytest.mark.parametrize("route", ["ledger", "matrix"])
+@pytest.mark.parametrize("database_id", [None, 0, -1, True, "81", 81.0])
+def test_draw_replay_rejects_missing_or_invalid_database_key(browser, monkeypatch, route, database_id) -> None:
+    row = {"hand_id": 90001, "database_hand_id": database_id, "player_id": "P1"}
+    table, dialog = _draw_replay_table(browser, [row], route)
+    opened = []
+    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
+    table.itemDoubleClicked.emit(table.item(0, 0))
+    assert not opened
+    if dialog:
+        dialog.close()
+
+
+@pytest.mark.parametrize("route", ["ledger", "matrix"])
+def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fresh_db, importer) -> None:
+    from unittest.mock import MagicMock
+
+    browser.db = fresh_db
+    for path in golden.golden_files()[:2]:
+        importer.addImportFile(str(path), "PokerStars")
+    importer.runImport()
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY id LIMIT 2")
+    hands = cursor.fetchall()
+    assert len(hands) == 2
+    # Both rooms may display the same external number, including a number
+    # matching another hand's internal key. Only the stored key can identify it.
+    rows = [
+        {"hand_id": hands[1][0], "database_hand_id": hands[0][0], "site_name": "Room A", "player_id": "P1"},
+        {"hand_id": hands[1][0], "database_hand_id": hands[1][0], "site_name": "Room B", "player_id": "P2"},
+    ]
+    table, dialog = _draw_replay_table(browser, rows, route)
+    browser.conf = browser.db.config
+    browser.sql = browser.db.sql
+    browser.main_window = MagicMock()
+    # Sort on distinct player labels so both row movement and source roles are exercised.
+    player_column = 3 if route == "ledger" else 7
+    table.setSortingEnabled(True)
+    table.sortItems(player_column, Qt.SortOrder.DescendingOrder)
+    for row_index, expected_index in ((0, 1), (1, 0)):
+        table.itemDoubleClicked.emit(table.item(row_index, player_column))
+        replayer = browser.replayers[-1]
+        assert replayer.shared_hand_id == hands[expected_index][0]
+        assert str(replayer.shared_hand.handid) == str(hands[expected_index][1])
+        expected_players = {
+            player["screen_name"] for player in browser.db.get_seat_players(hands[expected_index][0]).values()
+        }
+        assert expected_players
+        assert {player[1] for player in replayer.shared_hand.players} == expected_players
+        replayer.close()
+    if dialog:
+        dialog.close()
+
+
+@pytest.mark.parametrize("route", ["ledger", "matrix"])
+def test_draw_replay_large_external_id_and_unavailable_hand(browser, route, fresh_db) -> None:
+    from unittest.mock import MagicMock
+
+    row = {"hand_id": 900010000000, "database_hand_id": 999999999, "player_id": "P1"}
+    table, dialog = _draw_replay_table(browser, [row], route)
+    browser.db = fresh_db
+    browser.conf = browser.db.config
+    browser.sql = browser.db.sql
+    browser.main_window = MagicMock()
+    table.itemDoubleClicked.emit(table.item(0, 0))
+    replayer = browser.replayers[-1]
+    assert replayer.shared_hand is None
+    assert replayer.shared_hand_id is None
+    assert not replayer.handlist
+    replayer.close()
+    if dialog:
+        dialog.close()
+
+
+def test_draw_advantage_table_displays_rule_version_and_round(browser) -> None:
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport
+
+    rate = SimpleNamespace(
+        variant="a5_3draw", rule_version="room-rules-v3", draw_number=3,
+        metric="check_raise_draw_disadvantage", state="known", rate=0.25,
+        numerator=1, denominator=4, unknown=0, unsupported=0,
+    )
+    report = DrawAdvantageResearchReport(
+        filters={}, min_sample=1, rates=(rate,), coverage={"candidate_hands": 4},
+    )
+    browser._render_draw_advantage(report)
+    headers = [browser.result_table.horizontalHeaderItem(i).text() for i in range(browser.result_table.columnCount())]
+    row = browser.result_table.item(0, 0).row()
+    assert browser.result_table.item(row, headers.index("Rule version")).text() == "room-rules-v3"
+    assert browser.result_table.item(row, headers.index("Round")).text() == "3"
+    assert browser.result_table.item(row, headers.index("Measure")).text() == "check raise draw disadvantage"
+
+
+def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(browser, tmp_path, monkeypatch) -> None:  # noqa: PLR0915
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport
+
+    report = DrawAdvantageResearchReport(
+        filters={},
+        min_sample=1,
+        rates=(
+            SimpleNamespace(
+                variant="27_3draw", rule_version="room-rules-v3", draw_number=2,
+                metric="bet_draw_advantage", state="known", rate=0.25,
+                numerator=1, denominator=4, unknown=0, unsupported=0,
+            ),
+        ),
+        coverage={"candidate_hands": 2, "opening_advantage_known": 4},
+        draw_matrix=(
+            {
+                "variant": "27_3draw",
+                "rule_version": "room-rules-v3",
+                "draw_number": 2,
+                "position": -1,
+                "decision_count": 2,
+                "multiway_counts": {"mixed": 1, "strictly_fewer_than_all": 1},
+                "pairwise_cell_count": 3,
+                "pairwise_cells": [
+                    {
+                        "decision_id": [81, 1, "DEAL3", 2, 8, 2],
+                        "database_hand_id": 81,
+                        "hand_id": 81,
+                        "player_id": 1,
+                        "opponent_id": 2,
+                        "hero_count": 3,
+                        "opponent_count": 2,
+                        "outcome": "hero_more",
+                    },
+                ],
+            },
+        ),
+    )
+    browser._render_draw_advantage(report)
+
+    assert browser.draw_result_tabs.isTabVisible(1)
+    assert browser.draw_result_tabs.tabText(1) == "Player × opponent matrix"
+    summary_headers = [browser.draw_matrix_summary.horizontalHeaderItem(i).text() for i in range(browser.draw_matrix_summary.columnCount())]
+    summary = [browser.draw_matrix_summary.item(0, i).text() for i in range(browser.draw_matrix_summary.columnCount())]
+    assert summary[summary_headers.index("Decisions")] == "2"
+    assert summary[summary_headers.index("Position")] == "SB"
+    assert "mixed: 1" in summary[summary_headers.index("Multiway outcomes")]
+    headers = [
+        browser.draw_matrix_table.horizontalHeaderItem(i).text()
+        for i in range(browser.draw_matrix_table.columnCount())
+    ]
+    assert browser.draw_matrix_table.item(0, headers.index("Hand ID")).text() == "81"
+    assert browser.draw_matrix_table.item(0, headers.index("Round")).text() == "2"
+    assert browser.draw_matrix_table.item(0, headers.index("Position")).text() == "SB"
+    assert browser.draw_matrix_table.item(0, headers.index("Pair outcome")).text() == "hero more"
+    opened = []
+    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
+    browser.draw_matrix_table.itemDoubleClicked.emit(browser.draw_matrix_table.item(0, headers.index("Hand ID")))
+    assert opened == [[81]]
+
+    capture_dir = os.environ.get("FPDB_WAVE6_CAPTURE_DIR")
+    if capture_dir:
+        from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+
+        fixture_source = (
+            Path(__file__).parents[2]
+            / "regression-test-files/cash/Stars/Draw/3-Draw-Limit-USD-0.10-0.20-200911.txt"
+        )
+        visual_db_dir = tmp_path / "wave6-draw-visual-db"
+        visual_db_dir.mkdir()
+        config = golden.build_config(visual_db_dir)
+        fixture = visual_db_dir / "wave6-anonymized-triple-draw.txt"
+        anonymized_hand = fixture_source.read_text(encoding="utf-8")
+        source_players = sorted(
+            set(re.findall(r"(?m)^Seat \d+: (.*?) \(", anonymized_hand)),
+            key=len,
+            reverse=True,
+        )
+        player_aliases = {name: f"P{index}" for index, name in enumerate(source_players, 1)}
+        for source_name, alias in player_aliases.items():
+            anonymized_hand = re.sub(
+                rf"(?<![\w]){re.escape(source_name)}(?![\w])", alias, anonymized_hand,
+            )
+        anonymized_hand = re.sub(r"(?m)^Table '[^']+'", "Table 'Synthetic W6'", anonymized_hand)
+        anonymized_hand = anonymized_hand.replace("35839001292", "999000000001")
+        assert all(name not in anonymized_hand for name in player_aliases)
+        hand_sequence = iter(range(990000000001, 990000000100))
+        anonymized_hand = re.sub(
+            r"(PokerStars Game #)\d+",
+            lambda match: f"{match.group(1)}{next(hand_sequence)}",
+            anonymized_hand,
+        )
+        fixture.write_text(anonymized_hand, encoding="utf-8")
+        database = Database(config)
+        database.recreate_tables()
+        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        importer.database = database
+        importer.addImportFile(str(fixture), "PokerStars")
+        assert importer.runImport()[0] >= 1
+        native_report = run_draw_advantage_research(database, {})
+        assert native_report.draw_matrix
+        assert any(rate.rule_version == "pokerstars-com-27-3draw-fixed-limit-ring-v1" for rate in native_report.rates)
+        browser._render_draw_advantage(native_report)
+
+        output = Path(capture_dir)
+        output.mkdir(parents=True, exist_ok=True)
+        browser.resize(1280, 720)
+        browser.pane_switcher.set_active(1)
+        browser.show()
+        get_qapp().processEvents()
+        assert browser.grab().save(str(output / "rates-1280x720.png"))
+        from fpdb_3_legacy.GuiResearchBrowser import _DrawDecisionLedgerDialog
+
+        detail_rate = next(rate for rate in native_report.rates if rate.denominator > 0)
+        detail_rows = [
+            row for row in native_report.decision_ledger
+            if row.get("variant") == detail_rate.variant
+            and row.get("rule_version") == detail_rate.rule_version
+            and row.get("draw_number") == detail_rate.draw_number
+            and row.get("metric") == detail_rate.metric
+        ]
+        ledger_dialog = _DrawDecisionLedgerDialog(browser, detail_rate, detail_rows[:8])
+        ledger_dialog.show()
+        get_qapp().processEvents()
+        assert ledger_dialog.table.rowCount() > 0
+        assert ledger_dialog.grab().save(str(output / "ledger-1280x720.png"))
+        ledger_dialog.close()
+        browser.draw_result_tabs.setCurrentIndex(1)
+        get_qapp().processEvents()
+        assert browser.draw_matrix_table.rowCount() > 0
+        assert browser.grab().save(str(output / "matrix-1280x720.png"))
+        browser.draw_matrix_detail_tabs.setCurrentIndex(1)
+        get_qapp().processEvents()
+        assert browser.draw_matrix_summary.rowCount() > 0
+        assert browser.grab().save(str(output / "multiway-1280x720.png"))
+
+        empty_report = DrawAdvantageResearchReport(
+            filters={}, min_sample=1, rates=(), coverage={"candidate_hands": 0}, draw_matrix=(),
+        )
+        browser._render_draw_advantage(empty_report)
+        browser.draw_result_tabs.setCurrentIndex(0)
+        get_qapp().processEvents()
+        assert not browser.draw_result_tabs.isTabVisible(1)
+        assert "No matching Triple Draw hands" in browser.sample_label.text()
+        assert browser.grab().save(str(output / "empty-1280x720.png"))
+
+    browser._render(SimpleNamespace(
+        sample_text="",
+        elapsed_ms=0,
+        columns=(),
+        empty_reason="no matching hands",
+        rows=(),
+        query=SimpleNamespace(group_by=()),
+    ))
+    assert not browser.draw_result_tabs.isTabVisible(1)
+    assert browser.draw_result_tabs.currentIndex() == 0

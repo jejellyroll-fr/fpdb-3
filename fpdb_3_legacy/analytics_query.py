@@ -1673,6 +1673,48 @@ def compile_hand_ids(
     )
 
 
+def compile_decision_ids(
+    query: Query,
+    placeholder: str = "%s",
+    backend: str = "mysql",
+) -> CompiledQuery:
+    """Compile the exact action decisions that match a Research population.
+
+    Unlike :func:`compile_hand_ids`, this query retains player and ActionNo so
+    a Research consumer can select decisions without discarding the rest of a
+    hand's history when it later reconstructs context.
+    """
+    if backend not in ("mysql", "postgresql", "sqlite"):
+        raise ValueError(f"Unknown backend {backend!r}")
+    spec, filters, _numerator = query.resolved()
+    where, params, aliases = compile_filters(filters, placeholder, backend)
+    aliases.update(set(spec.aliases) | {"P"})
+    _apply_cutoff(query, where, params, aliases, placeholder)
+    needed = _expand_sources(aliases | {"A"})
+    sql_parts = [
+        "SELECT DISTINCT A.handId AS handId, P.name AS playerName, A.actionNo AS actionNo",
+        _from_clause(needed),
+    ]
+    if where:
+        sql_parts.append("WHERE " + " AND ".join(f"({condition})" for condition in where))
+    sql_parts.append("ORDER BY handId, playerName, actionNo")
+    query_params = list(params)
+    if query.limit is not None:
+        sql_parts.append(f"LIMIT {placeholder}")
+        query_params.append(int(query.limit))
+        sql_parts.append(f"OFFSET {placeholder}")
+        query_params.append(int(query.offset))
+    return CompiledQuery(
+        sql=escape_literal_percent("\n".join(sql_parts), placeholder),
+        params=tuple(query_params),
+        group_by=(),
+        metric=f"{query.metric} (decision ids)",
+        description=_describe(
+            f"{query.metric} (decision ids)", filters, {}, (), query.limit, query.offset
+        ) + ("\n" + _describe_cutoff(query.cutoff) if query.cutoff is not None else ""),
+    )
+
+
 # ---------------------------------------------------------------------------
 # Execution.
 # ---------------------------------------------------------------------------
@@ -1791,6 +1833,14 @@ def run_hand_ids(db: Any, query: Query, include_numerator: bool = False) -> list
     return [int(row[0]) for row in cursor.fetchall()]
 
 
+def run_decision_ids(db: Any, query: Query) -> list[tuple[int, str, int]]:
+    """Return unique `(handId, playerName, actionNo)` rows matching filters."""
+    compiled = compile_decision_ids(query, _placeholder(db), _backend_name(db))
+    cursor = db.get_cursor()
+    cursor.execute(compiled.sql, compiled.params)
+    return [(int(hand_id), str(player_name), int(action_no)) for hand_id, player_name, action_no in cursor.fetchall()]
+
+
 __all__ = [
     "BASE_ALIAS",
     "BLOCKER_PROFILES",
@@ -1809,11 +1859,13 @@ __all__ = [
     "QueryRow",
     "bound_value",
     "compile_filters",
+    "compile_decision_ids",
     "compile_hand_ids",
     "cutoff_condition",
     "escape_literal_percent",
     "compile_query",
     "filter_sources",
     "run_hand_ids",
+    "run_decision_ids",
     "run_query",
 ]
