@@ -1,0 +1,176 @@
+"""Versioned room evidence for Draw rules, including inactive candidates.
+
+A published rule, a parser for another variant, and a synthetic test do not
+establish a production profile. The exact site, variant, format and limit
+must match the independently verified parser capability.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any, Literal
+
+from .fixed_limit_eligibility import HeadsUpPopulation, HeadsUpTiming
+
+CapabilityStatus = Literal["verified", "unverified", "unsupported"]
+EvidenceLevel = Literal["official", "historical", "unknown"]
+
+
+@dataclass(frozen=True)
+class PropertyEvidence:
+    """Evidence applies only to the named property and candidate scope."""
+
+    property_name: str
+    level: EvidenceLevel
+    source_url: str | None
+    accessed_on: str
+    detail: str
+
+
+@dataclass(frozen=True)
+class ParserCapability:
+    """Exact scope of a native parser verification."""
+
+    site: str
+    variant: str
+    structure: str
+    limit_type: str
+    status: CapabilityStatus
+    evidence: str
+
+    def matches(self, candidate: DrawRoomEvidence) -> bool:
+        return (self.site, self.variant, self.structure, self.limit_type) == (
+            candidate.site,
+            candidate.variant,
+            candidate.structure,
+            candidate.limit_type,
+        )
+
+
+@dataclass(frozen=True)
+class DrawRoomEvidence:
+    """A rule candidate and its independently tracked activation prerequisites."""
+
+    site: str
+    operator: str
+    license_jurisdiction: str | None
+    operator_source_url: str
+    hand_jurisdiction: str | None
+    variant: str
+    structure: str
+    limit_type: str
+    version: str
+    effective_date: str | None
+    sizing_multipliers: tuple[int, ...]
+    max_full_bets: int | None
+    blind_counts_toward_cap: bool | None
+    opening_bet_counts_toward_cap: bool | None
+    heads_up_uncapped: bool | None
+    cash_heads_up_timing: HeadsUpTiming
+    tournament_heads_up_timing: HeadsUpTiming
+    heads_up_population: HeadsUpPopulation
+    all_in_full_bet_fraction: Decimal | None
+    cumulative_short_all_ins: bool | None
+    partial_all_in_counts_toward_cap: bool | None
+    evidence: tuple[PropertyEvidence, ...]
+    parser_capability: ParserCapability
+    sizing_verified: bool = False
+    decision_verified: bool = False
+    production_enabled: bool = False
+
+    @property
+    def activation_blockers(self) -> tuple[str, ...]:
+        """Return all missing gates, including an exact parser-scope check."""
+        blockers = []
+        if (
+            not self.parser_capability.matches(self)
+            or self.parser_capability.status != "verified"
+            or not self.parser_capability.evidence.strip()
+        ):
+            blockers.append("native_parser_unverified")
+        if not self.sizing_verified:
+            blockers.append("parser_sizing_unverified")
+        if not self.decision_verified:
+            blockers.append("native_decisions_unverified")
+        if not self.hand_jurisdiction:
+            blockers.append("hand_jurisdiction_unverified")
+        if not self.effective_date:
+            blockers.append("effective_date_unverified")
+        if not self.production_enabled:
+            blockers.append("production_activation_not_approved")
+        return tuple(blockers)
+
+
+_PHENOM_RULES = "https://phenompoker.com/rules/draw/"
+
+
+def _phenom_evidence(name: str, level: EvidenceLevel, detail: str) -> PropertyEvidence:
+    return PropertyEvidence(name, level, _PHENOM_RULES if level == "official" else None, "2026-12-24", detail)
+
+
+PHENOM_A5_3DRAW_RING_FL = DrawRoomEvidence(
+    site="Phenom",
+    operator="Phenom Poker S.A.",
+    license_jurisdiction="Anjouan, Union of Comoros",
+    operator_source_url="https://phenompoker.com/terms-of-service",
+    # The operator license does not establish a particular hand jurisdiction.
+    hand_jurisdiction=None,
+    variant="a5_3draw",
+    structure="ring",
+    limit_type="fl",
+    version="phenom-a5-3draw-fl-ring-evidence-v1",
+    effective_date=None,
+    sizing_multipliers=(1, 1, 2, 2),
+    max_full_bets=4,
+    blind_counts_toward_cap=False,
+    opening_bet_counts_toward_cap=True,
+    heads_up_uncapped=True,
+    cash_heads_up_timing="round_start",
+    tournament_heads_up_timing="tournament_field",
+    heads_up_population="unknown",
+    all_in_full_bet_fraction=None,
+    cumulative_short_all_ins=None,
+    partial_all_in_counts_toward_cap=None,
+    evidence=(
+        _phenom_evidence("variant", "official", "Five cards, three draws, ace-to-five low only."),
+        _phenom_evidence("sizing", "official", "Small bet twice, big bet twice."),
+        _phenom_evidence("cap", "official", "Up to four bets and raises per round."),
+        _phenom_evidence("blind_accounting", "official", "The big blind does not consume a cap unit."),
+        _phenom_evidence("heads_up_cash", "official", "Exception applies when a cash round starts with two players."),
+        _phenom_evidence("heads_up_tournament", "official", "Tournament exception applies with two left in the field."),
+        _phenom_evidence(
+            "all_in_population", "unknown", "Treatment of an already all-in player in the count is unspecified."
+        ),
+        _phenom_evidence("reopening", "unknown", "No applicable short all-in threshold established."),
+        _phenom_evidence("accumulation", "unknown", "No applicable cumulative short-all-in rule established."),
+        _phenom_evidence("partial_cap", "unknown", "No applicable partial raise cap accounting established."),
+        _phenom_evidence("timeout", "official", "Draw timeout results in a stand pat; export cause is unverified."),
+    ),
+    parser_capability=ParserCapability(
+        "Phenom",
+        "a5_3draw",
+        "ring",
+        "fl",
+        "unverified",
+        "No verified native A-5 fixed-limit cash export; 2-7 cash support cannot be transferred.",
+    ),
+)
+
+_CANDIDATES = (PHENOM_A5_3DRAW_RING_FL,)
+
+
+def resolve_draw_room_evidence(hand: Any) -> DrawRoomEvidence | None:
+    """Find an exact evidence candidate without activating a production rule."""
+    game = getattr(hand, "gametype", None)
+    if not isinstance(game, dict) or game.get("base") != "draw":
+        return None
+    scope = (getattr(hand, "sitename", None), game.get("category"), game.get("type"), game.get("limitType"))
+    return next(
+        (
+            candidate
+            for candidate in _CANDIDATES
+            if (candidate.site, candidate.variant, candidate.structure, candidate.limit_type) == scope
+        ),
+        None,
+    )
