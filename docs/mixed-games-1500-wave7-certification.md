@@ -30,7 +30,7 @@ A-5 remains a separate variant. No verified room, jurisdiction, format and appli
 
 The hand-authored Wave 7 oracle covers independent expected outcomes for all seven metrics, UNKNOWN versus UNSUPPORTED, minimum-sample behavior and the Fold-vs-Pat response denominator. Mutation probes detected changes to strict comparison boundaries, PAT handling, bet-versus-raise classification, unknown-right recorded raises, population filtering, multiway counting, unknown-to-zero conversion, round matching, Fixed Limit all-in thresholds, future information, duplicate provenance and database-versus-site Replay identity.
 
-The integrated targeted suite and full local CI, platform, translation, package, and database evidence are recorded in the final PR update. SQLite is the local persisted integration backend. PostgreSQL/MySQL were not run locally because a disposable isolated server namespace was not established; no existing database service was inspected or used. Remote CI must be checked on the exact final commit before merge.
+The focused integrated and Qt test suites, typing, lint, and translation evidence are recorded in the final PR update. The complete local non-Qt suite was started but interrupted early after it entered unrelated campaign tests; it is not claimed as passed. SQLite is the local persisted integration backend. PostgreSQL/MySQL were not run locally because a disposable isolated server namespace was not established; no existing database service was inspected or used. Remote CI must be checked on the exact final commit before merge.
 
 ## Follow-up
 

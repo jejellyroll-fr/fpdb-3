@@ -2,7 +2,7 @@
 
 ## Scope and isolation
 
-Wave 7 changes in this branch are new tests, a benchmark script, and this report. The test and benchmark use the repository's non-PT4 PokerStars draw fixtures. Each run creates a dedicated temporary SQLite database and overrides every Database connection parameter to that temporary path and the SQLite backend.
+The Wave 7 database-validation addition consists of new tests, a benchmark script, and this report. Those tests and measurements use the repository's non-PT4 PokerStars draw fixtures. Each run creates a dedicated temporary SQLite database and overrides every Database connection parameter to that temporary path and the SQLite backend. The integrated PR candidate also contains production correctness fixes; their service, oracle and UI evidence is recorded in [the Wave 7 certification](mixed-games-1500-wave7-certification.md).
 
 No PT4 files, databases, branches, or worktrees were read or accessed. No existing database service was started or stopped. PostgreSQL/MySQL runtime tests were skipped because no disposable isolated instance with verifiable namespace, user, port, and resource limits was available. Existing analytics query compiler tests still exercise SQLite, MySQL, and PostgreSQL placeholder dialects; that is SQL-generation evidence, not live database evidence.
 
