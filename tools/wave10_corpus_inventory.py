@@ -38,6 +38,7 @@ NATIVE = {
         6,
         8,
         12,
+        20,
     ),
     "regression-test-files/cash/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt": (
         "Merge",
@@ -46,6 +47,7 @@ NATIVE = {
         4,
         6,
         8,
+        5,
     ),
 }
 
@@ -85,7 +87,7 @@ def inventory():
         row["status"] = "INSUFFICIENT_EVIDENCE"
         row["exclusions"] = "Not independently parsed and decision-verified in Wave 10"
         if path in NATIVE:
-            site, fmt, expected, players, draws, decisions = NATIVE[path]
+            site, fmt, expected, players, draws, decisions, comparisons = NATIVE[path]
             if digest != expected:
                 raise ValueError(f"Native source changed: {path}")
             row.update(
@@ -97,6 +99,7 @@ def inventory():
                 dealt_players=players,
                 draw_events=draws,
                 verified_decisions=decisions,
+                verified_comparisons=comparisons,
                 statistics="seven draw metrics; see decision ledger",
                 status="NATIVE_PARTIAL",
                 exclusions="Room betting rights unknown; see statistical certification",

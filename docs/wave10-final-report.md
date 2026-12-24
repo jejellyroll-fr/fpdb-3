@@ -83,8 +83,10 @@ Il contient 142 entrées à preuve insuffisante, deux doublons et deux mains
 natives partiellement vérifiées. Ces deux mains représentent dix joueurs
 distribués, 14 événements de tirage et 20 décisions de mise post-tirage.
 Le [registre](wave10-decision-ledger.csv) contient 28 références de comparaison
-adverse. Les opportunités légales inconnues ne sont pas comptées comme
-vérifiées. Les 118 chemins et 214 entrées historiques exacts n’ont pas été
+adverse, dont 25 avec deux nombres de cartes connus. Les sources contiennent
+32 actions volontaires d’enchère et 10 mises forcées, comptées séparément des
+tirages. Les opportunités légales inconnues ne sont pas comptées comme vérifiées.
+Les 118 chemins et 214 entrées historiques exacts n’ont pas été
 retrouvés. L’inventaire courant ne les reconstitue pas.
 
 ## G. Mutations

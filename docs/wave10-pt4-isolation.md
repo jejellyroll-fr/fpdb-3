@@ -11,6 +11,10 @@ Les 27 chemins protégés sont listés dans le [manifeste](wave10-execution-mani
 Le contrôle du diff cumulatif ne relève aucun changement sur ces chemins.
 Les modifications partagées de `Hand.py` et de la configuration du site
 Phenom sont couvertes par les tests de reconstruction et de migration.
+Le modèle racine versionné `HUD_config.xml` passe de 106 à 107 et ajoute le site
+Phenom désactivé. Ses autres paramètres sont inchangés. Le contrôle officiel
+des versions de modèles passe. La configuration de l’espace utilisateur n’a
+pas été modifiée.
 
 Les métadonnées des 330 worktrees préexistants ont été comparées. Six
 références locales ont évolué sur des branches Wave 9 ou de correction

@@ -23,3 +23,7 @@ séparément une main synthétique, son réimport, la reconstruction et la
 navigation Research vers le Replayer sur les trois backends disponibles.
 Le test crée sa base dédiée et refuse de remplacer une base existante.
 Il ne certifie pas les historiques natifs Phenom.
+
+La tâche CI crée désormais des bases de test séparées sur ses services
+PostgreSQL et MySQL. Le passage sur MySQL 8.4 reste à confirmer par la CI de
+la PR. Le test vérifie que les bases sont vides avant de créer les tables.
