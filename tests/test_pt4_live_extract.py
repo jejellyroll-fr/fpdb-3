@@ -56,7 +56,8 @@ class FakeCursor:
         elif query.startswith("SELECT id_hand, id_player FROM cash_hand_player_statistics"):
             self.rows = self.conn.raw_pairs or [(row[0], row[1]) for row in self.conn.reference_rows]
         elif query.startswith("SELECT stats.id_hand, stats.id_player,"):
-            self.rows = list(self.conn.projection_rows)
+            metric = "pfr" if "__limit_match" in query else "vpip"
+            self.rows = list(self.conn.projection_by_metric.get(metric, self.conn.projection_rows))
         elif query.startswith("SELECT count(*), count(DISTINCT (source.id_hand, source.id_player))"):
             self.rows = [(1, 1, 0, 0, 0, 0)]
 
@@ -84,6 +85,7 @@ class FakeConn:  # pylint: disable=too-many-instance-attributes
         self.backend_pid = 4242
         self.snapshot_token = "1:4:"
         self.info = SimpleNamespace(transaction_status=2)
+        self.transaction_depth = 0
         self.closed = False
         self.statements = []
         self.selected_ids = list(selected_ids)
@@ -139,6 +141,7 @@ class FakeConn:  # pylint: disable=too-many-instance-attributes
         self.reference_rows = [(10, 4, "BTN", "Player1", True, False)]
         self.raw_pairs = None
         self.projection_rows = list(projection_rows)
+        self.projection_by_metric = {}
         if duplicate_reference:
             self.reference_rows.append((10, 4, "BTN", "Player1", True, False))
 
@@ -157,11 +160,13 @@ class _FakeTransaction:
         self.conn = conn
 
     def __enter__(self):
+        self.conn.transaction_depth += 1
         self.conn.info.transaction_status = 2
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
-        self.conn.info.transaction_status = 0
+        self.conn.transaction_depth -= 1
+        self.conn.info.transaction_status = 2 if self.conn.transaction_depth else 0
         return False
 
 
@@ -291,6 +296,7 @@ def test_bundle_uses_one_selected_population_and_writes_private_provenance(tmp_p
     assert result.transaction_read_only == result.default_transaction_read_only == "on"
     assert result.pt4_version == "4.19.1"
     assert result.definition_fingerprint == "a" * 64
+    assert result.native_player_projection is None
     assert conn.closed
     if os.name != "nt":  # on Windows the run directory's ACL protects it, not mode bits
         assert stat.S_IMODE(out.stat().st_mode) == 0o700
@@ -1132,6 +1138,62 @@ def _pfr_resolved(category: str):
             physical_inputs=leaves,
         ),
     )
+
+
+@pytest.mark.parametrize("mismatched_pfr", [False, True])
+@pytest.mark.parametrize("with_bundle", [False, True])
+def test_native_cash_player_projection_is_private_exact_and_all_or_nothing(
+    monkeypatch, tmp_path, mismatched_pfr, with_bundle
+) -> None:
+    conn = FakeConn(selected_ids=(10,))
+    conn.reference_rows = [(10, 4, "BTN", "Player1", True)]
+    vpip = _vpip_resolved("Cash Player")
+    pfr = _pfr_resolved("Cash Player")[0]
+    pfr_plan = live_extract._native_projection_plan((pfr,))
+    pfr_values = _pfr_leaves("Cash Player")
+    conn.projection_by_metric = {
+        "vpip": [(10, 4, 10, False, 1, True, 10, 2, "c")],
+        "pfr": [
+            (11 if mismatched_pfr else 10, 4, False, 7, 9, 1, 1, *(pfr_values[n] for n in pfr_plan.physical_inputs))
+        ],
+    }
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: ("a" * 64, "4.19.1"))
+    monkeypatch.setattr(live_extract, "_resolve_cash_projection_metrics", lambda _metrics: {"vpip": vpip, "pfr": pfr})
+
+    request = _request(metrics=("vpip", "pfr"))
+    if with_bundle:
+        bundle = live_extract.extract_live_bundle(
+            Pt4Config(), request, tmp_path / "private", include_native_player_projections=True
+        )
+        result = bundle.native_player_projection
+        assert result is not None
+        manifest = Path(bundle.manifest_path).read_text(encoding="utf-8")
+        assert "player_hand_counters" not in manifest
+        assert "(10, 4)" not in manifest
+        assert any("x.history" in query for query, _params in conn.statements)
+    else:
+        result = live_extract.extract_native_cash_player_projections(Pt4Config(), request)
+
+    assert result.selected_hand_count == result.selected_player_hand_count == 1
+    assert result.projection_complete is not mismatched_pfr
+    assert result.transaction_read_only == result.default_transaction_read_only == "on"
+    assert conn.closed
+    assert "(10, 4)" not in repr(result)
+    assert sum(query.startswith("SET TRANSACTION ISOLATION LEVEL") for query, _params in conn.statements) == 1
+    assert sum(query.startswith("SELECT h.id_hand, md5") for query, _params in conn.statements) == 1
+    if not with_bundle:
+        assert not any("x.history" in query for query, _params in conn.statements)
+    if mismatched_pfr:
+        assert result.player_hand_counters == {}
+        assert result.native_metric_status["pfr"] == "UNAVAILABLE_EXACT_COHORT_PROJECTION_FAILED"
+    else:
+        assert set(result.player_hand_counters) == {"vpip", "pfr"}
+        assert all(set(rows) == {(10, 4)} for rows in result.player_hand_counters.values())
+        assert result.player_hand_counters["vpip"][(10, 4)].events == 1
+        assert result.player_hand_counters["vpip"][(10, 4)].opportunities == 1
+        assert result.player_hand_counters["pfr"][(10, 4)].events == 0
+        assert result.player_hand_counters["pfr"][(10, 4)].opportunities == 1
 
 
 def test_exact_cash_pfr_producer_uses_action_and_limit_evidence(monkeypatch) -> None:

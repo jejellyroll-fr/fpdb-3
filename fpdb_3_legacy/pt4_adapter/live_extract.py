@@ -956,6 +956,39 @@ def _accumulate_vpip_contributions(
     return overlap
 
 
+def _cash_player_hand_counters(
+    metric: str, resolved: tuple[Any, ...], plan: NativeProjectionPlan, rows: list[NativeProjectionRow]
+) -> dict[tuple[int, int], NativeCashPlayerHandCounters]:
+    """Convert verified cash leaves to integer counters without losing identity."""
+    if metric not in {"vpip", "pfr"} or len(resolved) != 1:
+        raise ValueError("unsupported native cash player projection")
+    spec = resolved[0].metric
+    if spec is None or spec.name != metric or spec.category != "Cash Player":
+        raise ValueError("native player projection requires a resolved cash metric")
+    if not rows:
+        raise ValueError("native player projection requires player-hand rows")
+    counters: dict[tuple[int, int], NativeCashPlayerHandCounters] = {}
+    expected = (
+        {"cnt_vpip", "cnt_hands", "cnt_walks", "cnt_p_no_action"} if metric == "vpip" else {"cnt_pfr", "cnt_pfr_opp"}
+    )
+    for row in rows:
+        identity = (row.hand_id, row.player_id)
+        if identity in counters:
+            raise ValueError("native player projection contains duplicate player-hand identities")
+        components = evaluate_native_projection_row(resolved, plan, row)
+        if set(components) != expected or any(value not in (0, 1) for value in components.values()):
+            raise ValueError("native player projection has invalid component indicators")
+        if metric == "vpip":
+            events = components["cnt_vpip"]
+            opportunities = components["cnt_hands"] - components["cnt_walks"] - components["cnt_p_no_action"]
+            if events > components["cnt_hands"] or opportunities not in (0, 1):
+                raise ValueError("native VPIP player-hand counters violate bounds")
+        else:
+            events, opportunities = components["cnt_pfr"], components["cnt_pfr_opp"]
+        counters[identity] = NativeCashPlayerHandCounters(events, opportunities, tuple(sorted(components.items())))
+    return counters
+
+
 @dataclass(frozen=True)
 class LiveExtractRequest:  # pylint: disable=too-many-instance-attributes
     """Validated selection parameters for one bounded extraction."""
@@ -1014,6 +1047,7 @@ class LiveExtractResult:  # pylint: disable=too-many-instance-attributes
     unsupported_metrics: tuple[str, ...] = ()
     native_metric_status: dict[str, str] = field(default_factory=dict)
     native_projection_counts: dict[str, dict[str, int]] = field(default_factory=dict)
+    native_player_projection: NativeCashPlayerProjectionResult | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -1026,6 +1060,34 @@ class NativeCashAggregateResult:
     default_transaction_read_only: str
     native_metric_status: dict[str, str]
     native_projection_counts: dict[str, dict[str, int]]
+
+
+@dataclass(frozen=True)
+class NativeCashPlayerHandCounters:
+    """Native integer event and opportunity counters for one player-hand."""
+
+    events: int
+    opportunities: int
+    components: tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
+class NativeCashPlayerProjectionResult:
+    """Private in-memory projection. Identity keys must never be serialized or logged."""
+
+    selected_hand_count: int
+    selected_player_hand_count: int
+    transaction_read_only: str
+    default_transaction_read_only: str
+    native_metric_status: dict[str, str]
+    projection_complete: bool
+    player_hand_counters: dict[str, dict[tuple[int, int], NativeCashPlayerHandCounters]] = field(repr=False)
+
+
+@dataclass
+class _NativeCashPlayerProjectionCapture:
+    identities: tuple[tuple[int, int], ...] = field(default=(), repr=False)
+    counters: dict[str, dict[tuple[int, int], NativeCashPlayerHandCounters]] = field(default_factory=dict, repr=False)
 
 
 class NativeCashAggregateError(RuntimeError):
@@ -1314,6 +1376,7 @@ def _fetch_population(  # noqa: C901, PLR0912, PLR0915
     *,
     transaction_open: bool = False,
     include_raw_rows: bool = True,
+    player_capture: _NativeCashPlayerProjectionCapture | None = None,
 ) -> tuple[list[int], list[tuple], list[tuple], tuple[str, ...], dict[str, str], dict[str, dict[str, int]]]:
     """Select one deterministic history cohort and its reference rows in one snapshot."""
     history_sql = (
@@ -1382,6 +1445,8 @@ def _fetch_population(  # noqa: C901, PLR0912, PLR0915
                 exact_pairs = tuple(sorted((int(row[0]), int(row[1])) for row in cur.fetchall()))
             if len(exact_pairs) != len(set(exact_pairs)) or not exact_pairs:
                 raise RuntimeError("PT4 reference extraction has duplicate player-hand keys or invalid identities")
+            if player_capture is not None:
+                player_capture.identities = exact_pairs
             if include_raw_rows:
                 cur.execute(
                     "SELECT id_hand, id_player FROM cash_hand_player_statistics "
@@ -1422,9 +1487,19 @@ def _fetch_population(  # noqa: C901, PLR0912, PLR0915
                             native_counts[metric] = asdict(
                                 aggregate_native_pfr_components((resolved_metric,), projection_plan, projected)
                             )
+                        if player_capture is not None:
+                            metric_counters = _cash_player_hand_counters(
+                                metric, (resolved_metric,), projection_plan, projected
+                            )
+                            if tuple(sorted(metric_counters)) != exact_pairs:
+                                raise RuntimeError("native player counters do not match the selected cohort")
+                    if player_capture is not None:
+                        player_capture.counters[metric] = metric_counters
                     native_status[metric] = "EXACT_COHORT_PROJECTED_CASH_ONLY"
                 except Exception:
                     native_counts.pop(metric, None)
+                    if player_capture is not None:
+                        player_capture.counters.pop(metric, None)
                     native_status[metric] = "UNAVAILABLE_EXACT_COHORT_PROJECTION_FAILED"
     return selected, history_data, reference_data, unsupported_sites, native_status, native_counts
 
@@ -1441,6 +1516,62 @@ def _write_bundle_files(
 
 def extract_native_cash_aggregates(config: Pt4Config, request: LiveExtractRequest) -> NativeCashAggregateResult:
     """Project exact-cohort cash VPIP/PFR without reading or writing raw histories."""
+    return _extract_native_cash_aggregates(config, request)
+
+
+def extract_native_cash_player_projections(
+    config: Pt4Config, request: LiveExtractRequest
+) -> NativeCashPlayerProjectionResult:
+    """Return verified cash counters keyed by (hand_id, player_id), in memory only.
+
+    A partial metric projection exposes no identity-bearing counters. Callers must
+    check ``projection_complete`` before using the private mapping.
+    """
+    capture = _NativeCashPlayerProjectionCapture()
+    result = _extract_native_cash_aggregates(config, request, player_capture=capture)
+    return _native_cash_player_projection_result(
+        capture,
+        metrics=request.metrics,
+        selected_hand_count=result.selected_hand_count,
+        transaction_read_only=result.transaction_read_only,
+        default_transaction_read_only=result.default_transaction_read_only,
+        native_metric_status=result.native_metric_status,
+    )
+
+
+def _native_cash_player_projection_result(
+    capture: _NativeCashPlayerProjectionCapture,
+    *,
+    metrics: tuple[str, ...],
+    selected_hand_count: int,
+    transaction_read_only: str,
+    default_transaction_read_only: str,
+    native_metric_status: dict[str, str],
+) -> NativeCashPlayerProjectionResult:
+    expected_metrics = set(metrics)
+    complete = (
+        bool(capture.identities)
+        and bool(expected_metrics)
+        and set(capture.counters) == expected_metrics
+        and all(tuple(sorted(counters)) == capture.identities for counters in capture.counters.values())
+    )
+    return NativeCashPlayerProjectionResult(
+        selected_hand_count=selected_hand_count,
+        selected_player_hand_count=len(capture.identities),
+        transaction_read_only=transaction_read_only,
+        default_transaction_read_only=default_transaction_read_only,
+        native_metric_status={metric: native_metric_status[metric] for metric in expected_metrics},
+        projection_complete=complete,
+        player_hand_counters=capture.counters if complete else {},
+    )
+
+
+def _extract_native_cash_aggregates(
+    config: Pt4Config,
+    request: LiveExtractRequest,
+    *,
+    player_capture: _NativeCashPlayerProjectionCapture | None = None,
+) -> NativeCashAggregateResult:
     request.validate()
     if not request.metrics or any(metric not in {"vpip", "pfr"} for metric in request.metrics):
         raise ValueError("native cash aggregate extraction only supports VPIP and PFR")
@@ -1465,6 +1596,7 @@ def extract_native_cash_aggregates(config: Pt4Config, request: LiveExtractReques
                 reference_columns,
                 transaction_open=True,
                 include_raw_rows=False,
+                **({"player_capture": player_capture} if player_capture is not None else {}),
             )
         if unsupported_metrics:
             for metric in unsupported_metrics:
@@ -1551,12 +1683,15 @@ def extract_live_bundle(  # noqa: C901, PLR0915
     config: Pt4Config,
     request: LiveExtractRequest,
     output_dir: str | os.PathLike[str],
+    *,
+    include_native_player_projections: bool = False,
 ) -> LiveExtractResult:
     """Extract one bounded cash population and its PT4 rows under one read-only snapshot.
 
     `output_dir` is required to be a private run directory. The only history and
     identity-bearing outputs are `pt4-histories.csv` and `pt4-reference.csv`;
-    callers must not publish these files.
+    callers must not publish these files. Opt-in native player counters remain
+    in memory on the result and share the histories' and reference rows' snapshot.
     """
     request.validate()
     root = Path(output_dir)
@@ -1566,6 +1701,10 @@ def extract_live_bundle(  # noqa: C901, PLR0915
         raise FileExistsError("live extraction output directory must be empty")
 
     metrics = tuple(dict.fromkeys(request.metrics))
+    player_metrics = tuple(metric for metric in metrics if metric in {"vpip", "pfr"})
+    if include_native_player_projections and not player_metrics:
+        raise ValueError("native player projections require requested VPIP or PFR")
+    player_capture = _NativeCashPlayerProjectionCapture() if include_native_player_projections else None
     conn = connect_pt4(config)
     try:
         request_payload = asdict(request)
@@ -1586,7 +1725,13 @@ def extract_live_bundle(  # noqa: C901, PLR0915
                 unsupported_rooms,
                 projected_native_status,
                 native_projection_counts,
-            ) = _fetch_population(conn, request, reference_columns, transaction_open=True)
+            ) = _fetch_population(
+                conn,
+                request,
+                reference_columns,
+                transaction_open=True,
+                **({"player_capture": player_capture} if player_capture is not None else {}),
+            )
         for metric in projected_native_status:
             if metric == "vpip" and metric in unsupported_metrics:
                 unsupported_metrics.remove(metric)
@@ -1604,6 +1749,21 @@ def extract_live_bundle(  # noqa: C901, PLR0915
                 native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
             elif metric == "pfr" and metric in metrics and metric not in projected_native_status:
                 native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
+        player_projection = None
+        if player_capture is not None:
+            player_projection = _native_cash_player_projection_result(
+                player_capture,
+                metrics=player_metrics,
+                selected_hand_count=len(selected),
+                transaction_read_only=tx_gate,
+                default_transaction_read_only=default_gate,
+                native_metric_status={
+                    metric: projected_native_status.get(
+                        metric, "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
+                    )
+                    for metric in player_metrics
+                },
+            )
         history_ids = [int(row[0]) for row in history_data]
         if history_ids != sorted(selected) or len(history_ids) != len(set(history_ids)):
             raise RuntimeError("PT4 history extraction does not match the selected hand population")
@@ -1678,6 +1838,7 @@ def extract_live_bundle(  # noqa: C901, PLR0915
             unsupported_metrics=tuple(unsupported_metrics),
             native_metric_status=native_metric_status,
             native_projection_counts=native_projection_counts,
+            native_player_projection=player_projection,
         )
     finally:
         conn.close()
