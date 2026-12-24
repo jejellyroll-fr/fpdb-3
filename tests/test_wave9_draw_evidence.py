@@ -167,3 +167,19 @@ def test_unidentified_source_for_requested_player_remains_invalid(hero):
     ctx = context(events=(row,))
     result = resolve_hero_draw(ctx) if hero else resolve_opponent_draw(ctx, "B")
     assert result.state == EvidenceState.INVALID
+
+
+@pytest.mark.parametrize("hero", [True, False])
+@pytest.mark.parametrize(
+    "events",
+    [
+        (),
+        (event("C", 2, 2, 5),),
+        (event("B", 2, 2, 21), event("Hero", 2, 1, 21)),
+    ],
+)
+def test_authoritative_context_never_substitutes_projection_for_missing_source(hero, events):
+    ctx = context(events=events, draw_observations_authoritative=True)
+    result = resolve_hero_draw(ctx) if hero else resolve_opponent_draw(ctx, "B")
+    assert result.state == EvidenceState.MISSING
+    assert result.count is None
