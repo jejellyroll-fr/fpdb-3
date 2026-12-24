@@ -36,8 +36,25 @@ def review_matrix(prs: list[dict]) -> str:
         snyk = ", ".join(c["result"] for c in checks if "snyk" in c["name"].lower()) or "absent"
         deps = {"1570": "1561", "1571": "1560", "1572": "1570", "1573": "1560", "1568": "1560"}
         dependency = deps.get(str(pr["number"]))
-        gate = f"attendre #{dependency}" if dependency else "revue finale"
-        if not checks or pending or codacy != "SUCCESS" or snyk != "SUCCESS" or pr["unresolved_threads"]:
+        gate = f"attendre #{dependency}" if dependency else "contrôle final"
+        names = {c["name"] for c in checks}
+        required_ci = {
+            "quality",
+            "database-integration",
+            "test (ubuntu-latest, 3.11)",
+            "test (macos-latest, 3.11)",
+            "test (windows-latest, 3.11)",
+        }
+        if (
+            not required_ci <= names
+            or pending
+            or codacy != "SUCCESS"
+            or snyk != "SUCCESS"
+            or pr["unresolved_threads"]
+            or pr["mergeable"] != "MERGEABLE"
+            or pr["mergeStateStatus"] != "CLEAN"
+            or pr["reviewDecision"] == "CHANGES_REQUESTED"
+        ):
             gate = "bloquée par checks ou reviews"
         if pr["number"] == 1569:
             gate = "preuve native autorisée manquante"
@@ -114,7 +131,8 @@ def main() -> None:
             "focused_cumulative_qt": {"passed": 135},
             "packaging": "24 tests passed, wheel built, shell syntax checked",
             "targeted_mutations": {"killed": 25, "survived": 0, "equivalent": 0, "blocked": 0},
-            "repository_ruff": "passed",
+            "ruff_ci_scope": "passed",
+            "repository_format_check": "427 legacy files would be reformatted; new files formatted",
             "stats_guide_check": "passed",
             "type_checks": "mypy and pyright passed in the CI-like environment",
             "database_parity": ["SQLite", "PostgreSQL 16.16", "MariaDB 13.1.2"],

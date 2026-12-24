@@ -7,6 +7,16 @@ l’intégration `522f7fcbeb1be53138c1160d55bcd9d00c14f02b`. Les corrections
 d’interface et de filtrage décrites plus bas ont été testées séparément.
 Les historiques PT4 et les bases utilisateur n’ont pas servi à ces essais.
 
+## Sources externes
+
+Le dépôt contient déjà des comparaisons avec
+[PokerKit](https://github.com/uoftcprg/pokerkit), décrites dans
+[la documentation PHH](phh-import.md). La documentation de référence de
+[PokerKit sur les historiques](https://pokerkit.readthedocs.io/en/stable/notation.html)
+décrit son format et ses conventions. Les mesures Wave 10 ci-dessous utilisent
+les historiques du dépôt FPDB et les contrats de test cités. Elles ne prennent
+pas PokerKit comme preuve des règles de mise propres aux rooms.
+
 Les empreintes des compteurs par joueur et main, des actions et des situations
 sont identiques sur ce corpus. Cela vérifie la conservation des données
 observées et des compteurs sélectionnés, sans constituer un oracle indépendant
