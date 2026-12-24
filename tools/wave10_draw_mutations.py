@@ -153,7 +153,7 @@ MUTATIONS = [
     (
         "18",
         "draw_evidence",
-        "return _integer(source) and _integer(decision) and source >= decision",
+        "return _integer(source) and _integer(decision) and decision >= 0 and source >= decision",
         "return False",
         D + "test_future_source_cannot_change_a_past_decision",
     ),
