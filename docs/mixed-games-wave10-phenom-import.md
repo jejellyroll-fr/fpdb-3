@@ -7,7 +7,8 @@ format in USD, with a 12-character lowercase hexadecimal hand ID, explicit
 matching small and big blind posts, a summary and a supported pot collection.
 It preserves draw outcomes without assigning voluntary or automatic intent.
 It rejects unrecognized games, incomplete hands, conflicting draw counts,
-malformed amounts or cards, extra blind posts and other ID widths. A malformed
+malformed amounts or cards and other ID widths. A third nominal big blind is
+accepted only when its poster checks before the first aggression. A malformed
 record is isolated from adjacent hands. Visible replacements are preserved
 with unknown placeholders when the discarded cards are not identified. No Phenom rule profile is activated.
 

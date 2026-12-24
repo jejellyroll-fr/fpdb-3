@@ -117,6 +117,13 @@ def test_header_hook_and_uncompiled_player_patterns(tmp_path, legacy_config):
         converter.readAction(None, "DEAL")
 
 
+def test_reconciliation_error_identifies_hand_and_amounts(tmp_path, legacy_config):
+    source = HISTORY.replace("Total pot $12.00", "Total pot $13.00")
+    converter = Phenom(config=legacy_config, in_path=str(tmp_path / "unused.txt"), autostart=False)
+    with pytest.raises(FpdbHandPartial, match=r"0000000000ab.*summary=13.00.*committed=10.00"):
+        converter.processHand(source)
+
+
 @pytest.mark.parametrize(
     "source",
     [
