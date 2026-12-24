@@ -26,8 +26,11 @@ The window has two places, **Copy A** and **Copy B**. The list at the top of eac
 every copy the launcher knows, so you can compare a release with a development copy, two
 releases, two checkouts, or the same copy with itself. A copy is read again when you choose
 it and just before it opens: if it changed in between, it does not open and the window
-shows what it is now. Choosing another copy also moves that side to its test profile, so that a
-build never opens on your own data because the one before it did.
+shows what it is now. Choosing another copy, from the list or with **Choose the folder…**, also
+moves that side to its test profile, so that a build never opens on your own data because the
+one before it did. So does finding a lost copy in another folder, or a development build where
+there was a release. A release upgraded in its folder, or a checkout with new commits, keeps
+your choice.
 
 | Key | Does |
 | --- | --- |
