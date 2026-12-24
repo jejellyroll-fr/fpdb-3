@@ -27,7 +27,7 @@ def test_selected_action_number_cannot_select_another_player(monkeypatch):
 
 def test_multiway_matrix_counts_the_hero_decision_once():
     context = SimpleNamespace(
-        database_hand_id=81, hand_id=90001, site_name="Fixture", player_id="Hero",
+        database_hand_id=81, hand_id=90001, site_name="Fixture", player_id="Hero", variant="27_td", draw_number=1,
         action_no=5, street="DRAW", street_action_index=2, cards_drawn=1,
         active_opponents=("B", "C"), opponent_cards_drawn=(("B", 2), ("C", 3)),
         opponent_draw_rounds=(("B", 1), ("C", 1)),

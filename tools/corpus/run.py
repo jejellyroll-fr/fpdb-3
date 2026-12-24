@@ -37,7 +37,7 @@ With ``--pokerkit``, every read hand is also played by PokerKit, the independent
 reference engine, through :mod:`fpdb_3_legacy.pokerkit_diff`: a native hand reaches
 it through its own PHH export (an export refusal records ``unsupported``), a PHH
 record through its own text. The case records the differential outcome (``match``,
-``divergence``, ``fpdb-refused``, ``pokerkit-error``, ``pokerkit-missing``) and its
+``divergence``, ``fpdb-refused``, ``fpdb-error``, ``pokerkit-error``, ``pokerkit-missing``) and its
 first difference. PokerKit is not a dependency; without it every case records
 ``pokerkit-missing``.
 
@@ -623,6 +623,7 @@ def _reimport_export(exported: str, path: Path, scrub: _Scrubber) -> tuple[Any, 
     except phh_import.PHHImportError as error:
         return None, RT_REFUSED, scrub(f"{error.kind}: {error.reason}")
     except Exception as error:  # noqa: BLE001 - a re-importer crash is a finding
+        log.error("the PHH re-import crashed", exc_info=error)
         return None, RT_ERROR, scrub(_reason(error))
 
 
@@ -640,6 +641,7 @@ def _round_trip(hand: Any, adapter: str, path: Path, scrub: _Scrubber) -> tuple[
     except phh_import.PHHImportError as error:
         return RT_UNSUPPORTED, scrub(error.reason)
     except Exception as error:  # noqa: BLE001 - an exporter crash is a finding
+        log.error("the PHH export crashed", exc_info=error)
         return RT_ERROR, scrub(_reason(error))
     rebuilt, outcome, detail = _reimport_export(exported, path, scrub)
     if rebuilt is None:
@@ -730,6 +732,9 @@ def _pokerkit_native(hand: Any, scrub: _Scrubber) -> tuple[str, str]:
         exported = phh_export.export_hand_to_phh(hand)
     except phh_import.PHHImportError as error:
         return "unsupported", scrub(error.reason)
+    except Exception as error:  # noqa: BLE001 - an exporter crash is a finding
+        log.error("the PHH export crashed", exc_info=error)
+        return "fpdb-error", scrub(_reason(error))
     return _pokerkit(exported, scrub)
 
 
@@ -799,6 +804,37 @@ def _document_text(path: Path, item: Any) -> str:
     return path.read_bytes().decode("utf-8")
 
 
+def _read_phh_hand(
+    corpus: str,
+    name: str,
+    path: Path,
+    index: int,
+    item: Any,
+    tournament: Any,
+    scrub: _Scrubber,
+    round_trip_path: Path | None,
+    pokerkit: bool,
+    replay: bool,
+) -> Case:
+    """Build one PHH hand and run the stages on it; raises when it is refused or fpdb crashes."""
+    from fpdb_3_legacy import phh_import  # noqa: PLC0415
+
+    hand = phh_import.build_hand(item, None, None, tournament)
+    read = Case(corpus, name, index, READ, hand=item.label, parser="PHH", digest=hand_digest(hand))
+    read.phh_diagnostics = [
+        (str(diagnostic.get("code", "unknown")), str(diagnostic.get("severity", "unknown")))
+        for diagnostic in getattr(hand, "_phh_diagnostics", [])
+    ]
+    _capture(read, hand)
+    if round_trip_path is not None:
+        read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "phh", round_trip_path, scrub)
+    if pokerkit:
+        read.pokerkit_outcome, read.pokerkit_detail = _pokerkit(_document_text(path, item), scrub, tournament)
+    if replay:
+        read.replay_outcome, read.replay_detail = _replay(hand, scrub)
+    return read
+
+
 def _run_phh(
     corpus: str,
     name: str,
@@ -827,24 +863,15 @@ def _run_phh(
                 yield Case(corpus, name, index, status_of[item.kind], item.kind, scrub(item.reason), item.hand, parser)
                 continue
             try:
-                hand = phh_import.build_hand(item, None, None, tournament)
+                yield _read_phh_hand(
+                    corpus, name, path, index, item, tournament, scrub, round_trip_path, pokerkit, replay
+                )
             except phh_import.PHHImportError as error:
                 status = status_of[error.kind]
                 yield Case(corpus, name, index, status, error.kind, scrub(error.reason), item.label, parser)
-                continue
-            read = Case(corpus, name, index, READ, hand=item.label, parser=parser, digest=hand_digest(hand))
-            read.phh_diagnostics = [
-                (str(diagnostic.get("code", "unknown")), str(diagnostic.get("severity", "unknown")))
-                for diagnostic in getattr(hand, "_phh_diagnostics", [])
-            ]
-            _capture(read, hand)
-            if round_trip_path is not None:
-                read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "phh", round_trip_path, scrub)
-            if pokerkit:
-                read.pokerkit_outcome, read.pokerkit_detail = _pokerkit(_document_text(path, item), scrub, tournament)
-            if replay:
-                read.replay_outcome, read.replay_detail = _replay(hand, scrub)
-            yield read
+            except Exception as error:  # noqa: BLE001 - a crash on one hand leaves the others to read
+                log.error("%s:%s#%d crashed the PHH adapter", corpus, name, index, exc_info=error)
+                yield Case(corpus, name, index, REJECTED, "crash", scrub(_reason(error)), item.label, parser)
     except Exception as error:  # noqa: BLE001 - the reader itself failing is a crash, not a bad hand
         log.error("%s:%s crashed the PHH reader", corpus, name, exc_info=error)
         empty = False

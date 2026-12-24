@@ -91,6 +91,11 @@ refusal with its file, line and hand. In the generic totals, partial hands
 count as *partial*, unsupported hands as *skipped* and malformed hands as
 *errors*.
 
+A hand lost to a failure of fpdb or of its database is none of these: nothing
+says its source is wrong. It is counted apart, as **failed in fpdb or its
+database**, and among the *errors* of the totals; the log has the traceback, and
+the import goes on with the next hand.
+
 A hand is a duplicate when the same hand was imported before: its fpdb hand
 number is a hash of its PHH content and of where it sits (the file's path and,
 in a `.phhs`, its table), not the optional `hand` field. Two datasets that both

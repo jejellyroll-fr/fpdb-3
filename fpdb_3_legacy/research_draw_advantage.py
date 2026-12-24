@@ -21,14 +21,16 @@ observations as UNKNOWN and returns no frequency.
 from __future__ import annotations
 
 import traceback
+from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any, Final
 
 from .analytics_query import Query, run_decision_ids
 from .draw_advantage import (
+    FOLD_UNKNOWN_REASONS,
     DrawRateEstimate,
     _opening_evidence_unknown,
     classify_heads_up_draw_bet,
@@ -42,6 +44,7 @@ from .draw_advantage_matrix import (
     pairwise_matrix_cells,
     summarize_decisions,
 )
+from .draw_evidence import resolve_hero_draw, resolve_opponent_draw
 from .draw_response_advantage import (
     DrawBettingAction,
     classify_check_raise_draw_disadvantage,
@@ -204,22 +207,55 @@ class DrawAdvantageResearchReport:
             "decision_ledger": [dict(row) for row in self.decision_ledger],
             "draw_matrix": [dict(row) for row in self.draw_matrix],
             "limitations": [
-                "Rates use only heads-up draw decisions with known counts and known legal opening rights.",
-                "Missing room/cap rule profiles remain UNKNOWN and never produce 0%.",
+                "Opening-bet rates require known draw counts and proven betting rights.",
+                "Fold vs Pat counts observed responses to a same-round PAT opening bet, including raises with unknown rights.",
+                "Raise and check-raise rates require proven legal raise rights. Missing rules remain UNKNOWN.",
+                "A-5 never inherits a 2-7 room profile. Missing evidence does not produce 0%.",
                 "Rates are reconstructed from persisted hand/action rows on demand; large-history throughput remains unbenchmarked.",
             ],
         }
 
 
-def _default_hand_loader(db: Any) -> Callable[[int], Any]:
+def _default_hand_loader(db: Any, hand_ids: tuple[int, ...]) -> Callable[[int], Any]:
+    from .research_draw_batch import MIN_BATCH_HANDS, BatchHandLoader
+
+    if len(hand_ids) >= MIN_BATCH_HANDS:
+        return BatchHandLoader(db, hand_ids)
+
     from .Hand import hand_factory
 
-    config = getattr(db, "config", None)
+    return lambda hand_id: hand_factory(hand_id, getattr(db, "config", None), db)
 
-    def load(hand_id: int) -> Any:
-        return hand_factory(hand_id, config, db)
 
-    return load
+class _LoadedHands(Mapping[int, Any]):
+    """Load hands as the analysis consumes them, without retaining hand objects."""
+
+    def __init__(self, hand_ids: tuple[int, ...], loader: Callable[[int], Any]):
+        self.ids = hand_ids
+        self.known_ids = frozenset(hand_ids)
+        self.loader = loader
+
+    def __len__(self) -> int:
+        return len(self.ids)
+
+    def __iter__(self) -> Iterator[int]:
+        return iter(self.ids)
+
+    def __getitem__(self, hand_id: int) -> Any:
+        if hand_id not in self.known_ids:
+            raise KeyError(hand_id)
+        try:
+            return self.loader(hand_id)
+        except Exception as exc:  # noqa: BLE001 - unavailable source rows stay visible in coverage.
+            frames = traceback.extract_tb(exc.__traceback__, limit=8)
+            locations = " > ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
+            # Importer exceptions may contain raw source text or player names.
+            log.warning(
+                "Draw hand loader failed; candidate marked unavailable "
+                "(exception_type=%s, traceback=%s)",
+                type(exc).__name__, locations[:512],
+            )
+            return None
 
 
 @dataclass(frozen=True)
@@ -361,6 +397,23 @@ def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required
         raise _DecisionIdentityError("action_sequence_mismatch")
 
 
+def _draw_action_prefixes(actions: Mapping[Any, Any]) -> dict[int, tuple[tuple[int, ...], tuple[DrawBettingAction, ...]]]:
+    """Index actions once per street. Each decision takes only its strict prefix."""
+    by_street: dict[int, list[DrawBettingAction]] = {}
+    for row in sorted(actions.values(), key=lambda value: int(value["actionNo"])):
+        street = int(row.get("street") or 0)
+        action = DrawBettingAction(
+            action_no=int(row["actionNo"]),
+            player_id=str(row.get("player") or row.get("playerId") or ""),
+            action_type=str(row.get("actionType") or "").casefold(),
+        )
+        by_street.setdefault(street, []).append(action)
+    return {
+        street: (tuple(action.action_no for action in rows), tuple(rows))
+        for street, rows in by_street.items()
+    }
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
@@ -407,6 +460,7 @@ def _hand_decisions(
 
     contexts = decision_contexts(hand, players, actions, legal)
     action_by_no = {int(row["actionNo"]): str(row.get("actionType") or "") for row in actions.values()}
+    action_prefixes = _draw_action_prefixes(actions)
     draw_decisions = []
     invalid_counts: Counter[str] = Counter()
     for context in contexts:
@@ -416,16 +470,8 @@ def _hand_decisions(
         validated, invalid_roles = _variant_validated_context(context)
         for role in invalid_roles:
             invalid_counts[f"{context.variant}:{role}_count_exceeds_variant_limit"] += 1
-        prior_actions = tuple(
-            DrawBettingAction(
-                action_no=int(row["actionNo"]),
-                player_id=str(row.get("player") or row.get("playerId") or ""),
-                action_type=str(row.get("actionType") or "").casefold(),
-            )
-            for row in sorted(actions.values(), key=lambda value: int(value["actionNo"]))
-            if int(row["actionNo"]) < validated.action_no
-            and int(row.get("street") or 0) == validated.street
-        )
+        numbers, actions_on_street = action_prefixes.get(validated.street, ((), ()))
+        prior_actions = actions_on_street[:bisect_left(numbers, validated.action_no)]
         version = profile.version if profile is not None else "UNKNOWN"
         player_stats = players.get(validated.player_id, {})
         position = _position_code(player_stats.get("position"))
@@ -466,11 +512,7 @@ def _fold_metric_fact(fold: Any) -> tuple[str, bool, str | None]:
     if fold.eligible:
         return "eligible", fold.bet, None
     reason = fold.reason
-    state = "unknown" if reason in {
-        "bettor_draw_unknown", "bettor_draw_ambiguous",
-        "bettor_round_unknown_or_mismatched", "facing_action_unknown",
-        "fold_not_legal", "call_not_legal", "raise_not_legal",
-    } else "unsupported"
+    state = "unknown" if reason in FOLD_UNKNOWN_REASONS else "unsupported"
     return state, False, reason
 
 
@@ -490,20 +532,39 @@ def _ledger_metric_fact(metric: str, opening: Any, fold: Any, responses: Mapping
 
 
 def _opponent_evidence(context: Any) -> dict[str, Any]:
-    """Return unique opponent facts and retain duplicate/missing evidence visibly."""
+    """Expose validated counts alongside the original evidence for audit."""
     raw_active = getattr(context, "active_opponents", ()) or ()
     active_values = (raw_active,) if isinstance(raw_active, str) else tuple(raw_active)
     active = tuple(sorted(str(player) for player in active_values))
     count_rows = tuple(getattr(context, "opponent_cards_drawn", ()) or ())
     round_rows = tuple(getattr(context, "opponent_draw_rounds", ()) or ())
+    source_rows = tuple(getattr(context, "draw_observations", ()) or ())
     observed = {str(player) for player, _count in count_rows} | {str(player) for player, _round in round_rows}
     identities = sorted(set(active) | observed)
     details = []
+    statuses = []
     for opponent_id in identities:
         counts = [count for player, count in count_rows if str(player) == opponent_id]
         rounds = [draw_round for player, draw_round in round_rows if str(player) == opponent_id]
-        count = counts[0] if len(counts) == 1 else None
-        draw_round = rounds[0] if len(rounds) == 1 else None
+        evidence = resolve_opponent_draw(context, opponent_id)
+        count = evidence.count
+        draw_round = evidence.draw_number if count is not None else None
+        statuses.append({
+            "opponent_id": opponent_id,
+            "state": str(evidence.state),
+            "reason": evidence.reason,
+            "source_action_no": evidence.source_action_no,
+            "source_observations": [
+                {
+                    "draw_number": row.draw_number,
+                    "source_action_no": row.source_action_no,
+                    "explicit_pat": row.explicit_pat,
+                    "cards_drawn": row.cards_drawn,
+                    "reported_num_discarded": row.reported_num_discarded,
+                }
+                for row in source_rows if str(row.player_id) == opponent_id
+            ],
+        })
         details.append({
             "opponent_id": opponent_id,
             "active": opponent_id in active,
@@ -511,7 +572,7 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
             "draw_number": draw_round,
             "count_evidence": counts,
             "round_evidence": rounds,
-            "ambiguous": len(counts) > 1 or len(rounds) > 1,
+            "ambiguous": str(evidence.state) == "ambiguous" or len(counts) > 1 or len(rounds) > 1,
         })
 
     sole_opponent = active[0] if len(active) == 1 else None
@@ -523,6 +584,7 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
         "opponent_draw_number": sole_detail["draw_number"] if sole_detail is not None else None,
         "opponent_evidence_ambiguous": any(detail["ambiguous"] for detail in details),
         "opponent_evidence": details,
+        "opponent_evidence_status": statuses,
     }
 
 
@@ -539,6 +601,7 @@ def _decision_ledger_rows(
             "check_raise_draw_disadvantage": classify_check_raise_draw_disadvantage(context, action_type),
         }
         opponents = _opponent_evidence(context)
+        hero_evidence = resolve_hero_draw(context)
         for metric in DRAW_METRICS:
             state, numerator, reason = _ledger_metric_fact(metric, opening, fold, response_results)
             decision_key = getattr(context, "decision_key", None)
@@ -573,7 +636,10 @@ def _decision_ledger_rows(
                 "metric": metric,
                 "action_no": getattr(context, "action_no", None),
                 "street": getattr(context, "street", None),
-                "cards_drawn": getattr(context, "cards_drawn", None),
+                "cards_drawn": hero_evidence.count,
+                "hero_draw_state": str(hero_evidence.state),
+                "hero_draw_reason": hero_evidence.reason,
+                "hero_draw_source_action_no": hero_evidence.source_action_no,
                 "facing_player": getattr(context, "facing_player", None),
                 **opponents,
                 "facing_action": getattr(context, "facing_action", None),
@@ -682,12 +748,11 @@ def _matrix_generation_row(
         if _action_type not in DRAW_BETTING_ACTIONS:
             continue
         evidence = _opponent_evidence(context)
-        unique_counts = {
-            row["opponent_id"]: row["count"] for row in evidence["opponent_evidence"]
-        }
+        validated_counts = {row["opponent_id"]: row["count"] for row in evidence["opponent_evidence"]}
         opponent_counts = {
-            opponent: unique_counts.get(opponent) for opponent in evidence["active_opponents"]
+            opponent: validated_counts.get(opponent) for opponent in evidence["active_opponents"]
         }
+        hero_count = resolve_hero_draw(context).count
         database_hand_id = getattr(context, "database_hand_id", None)
         site_hand_id = getattr(context, "hand_id", None)
         decision_id = (
@@ -699,9 +764,9 @@ def _matrix_generation_row(
             context.action_no,
             draw_number,
         )
-        comparison = DecisionComparison(decision_id, context.cards_drawn, opponent_counts, variant=variant)
+        comparison = DecisionComparison(decision_id, hero_count, opponent_counts, variant=variant)
         comparisons.append(comparison)
-        cells = pairwise_matrix_cells(context.cards_drawn, opponent_counts, variant)
+        cells = pairwise_matrix_cells(hero_count, opponent_counts, variant)
         pairwise_counts.update(cell.outcome.value for cell in cells)
         pairwise_details.extend({
             "decision_id": list(decision_id),
@@ -711,6 +776,7 @@ def _matrix_generation_row(
             "site_name": getattr(context, "site_name", None),
             "player_id": context.player_id,
             "position": position,
+            "draw_number": draw_number,
             "opponent_id": cell.opponent_id,
             "hero_count": cell.hero_count,
             "opponent_count": cell.opponent_count,
@@ -835,29 +901,13 @@ def run_draw_advantage_research(
     for hand_id, player_name, action_no in selected_ids:
         selected_decisions.setdefault(hand_id, set()).add((player_name, action_no))
     candidate_ids = sorted(selected_decisions)
-    loader = load_hand or _default_hand_loader(db)
+    loader = load_hand or _default_hand_loader(db, tuple(candidate_ids))
     effective_profile_for_hand = rule_profile_for_hand
     if effective_profile_for_hand is None:
         from .fixed_limit_profiles import resolve_fixed_limit_profile
 
         effective_profile_for_hand = resolve_fixed_limit_profile
-    hands: dict[int, Any] = {}
-    for hand_id in candidate_ids:
-        try:
-            hand = loader(hand_id)
-        except Exception as exc:  # noqa: BLE001 - unavailable source rows stay visible in coverage.
-            frames = traceback.extract_tb(exc.__traceback__, limit=8)
-            locations = " > ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
-            # Do not log the candidate hand id, exception text, or stack locals;
-            # importer errors can include raw source text and player names.
-            log.warning(
-                "Draw hand loader failed; candidate marked unavailable "
-                "(exception_type=%s, traceback=%s)",
-                type(exc).__name__,
-                locations[:512],
-            )
-            hand = None
-        hands[hand_id] = hand
+    hands = _LoadedHands(tuple(candidate_ids), loader)
     report = analyze_draw_advantage_hands(
         hands,
         filters=effective_filters,
