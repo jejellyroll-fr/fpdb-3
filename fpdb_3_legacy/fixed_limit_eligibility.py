@@ -290,6 +290,9 @@ class FixedLimitRound:
             return None, self.cap_accounting_reason
         if rules.max_full_bets is not None and rules.max_full_bets > self.full_bets_used + self.uncertain_cap_units:
             return True, None
+        return self._cap_boundary(rules)
+
+    def _cap_boundary(self, rules: FixedLimitRules) -> tuple[bool | None, str | None]:
         heads_up = self._heads_up_exception(rules)
         if heads_up is True:
             return True, "heads_up_uncapped"
@@ -578,7 +581,7 @@ def _valid_rule_values(rules: FixedLimitRules) -> bool:
     cap = rules.max_full_bets
     return (
         rules.bet_size > 0
-        and (cap is None or (type(cap) is int and cap > 0))
+        and (cap is None or (isinstance(cap, int) and not isinstance(cap, bool) and cap > 0))
         and (fraction is None or Decimal(0) < fraction <= Decimal(1))
         and _consistent_heads_up_policy(rules)
     )
