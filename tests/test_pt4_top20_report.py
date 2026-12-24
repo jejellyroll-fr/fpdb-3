@@ -26,8 +26,11 @@ def test_ranking_and_positions_are_deterministic_and_anonymous() -> None:
     cohort = [(f"hand-{i}", f"private-{i:02d}") for i in range(21)] + [("extra", "private-20")]
     rows = [_row(*identity) for identity in cohort]
     positions = {identity: "SB" for identity in cohort}
-    report = build_top20_report(cohort, rows, positions, ("vpip",))
-    assert report == build_top20_report(list(reversed(cohort)), list(reversed(rows)), positions, ("vpip",))
+    keys = {player: ("site", int(player[-2:])) for _hand, player in cohort}
+    report = build_top20_report(cohort, rows, positions, ("vpip",), rank_keys=keys)
+    assert report == build_top20_report(
+        list(reversed(cohort)), list(reversed(rows)), positions, ("vpip",), rank_keys=keys
+    )
     assert report["selected_player_count"] == 20
     assert report["players"][0]["player_hands"] == 2
     assert report["players"][0]["positions"]["SB"]["vpip"]["pt4_numerator"] == 2
