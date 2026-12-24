@@ -73,6 +73,7 @@ class DrawObservationScope:
     hand_id: int
     variant: str
     observations: tuple[DrawObservation, ...]
+    round_reached: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -218,6 +219,12 @@ def resolve_draw_choice(
         return result(reason=error)
     maximum = MAX_EXCHANGE_BY_VARIANT[variant]
     observation, error = _matching_observation(observations.observations, player_id, draw_number)
+    if observations.round_reached is False:
+        return result(reason="round_not_reached" if error == "missing_observation" else "conflicting_round_reach")
+    if error == "missing_observation":
+        if observations.round_reached is None:
+            return result(reason="round_reach_unknown")
+        return result(reason=error)
     if error or observation is None:
         return result(reason=error)
     count = _observed_count(observation, maximum)
@@ -239,6 +246,8 @@ class VoluntaryPatCounts:
     automatic: int
     unknown: int
     unsupported: int
+    not_reached: int = 0
+    reach_unknown: int = 0
     version: str = VOLUNTARY_PAT_VERSION
 
     @property
@@ -265,10 +274,20 @@ def summarize_voluntary_pat(choices: Iterable[DrawChoice]) -> VoluntaryPatCounts
             counts["pat"] += choice.cards_drawn == 0
         elif choice.origin == ChoiceOrigin.AUTOMATIC:
             counts["automatic"] += 1
-        elif choice.reason == "unsupported_variant":
+        elif choice.reason in {"unsupported_variant", "unsupported_round"}:
             counts["unsupported"] += 1
+        elif choice.reason == "round_not_reached":
+            counts["not_reached"] += 1
+        elif choice.reason == "round_reach_unknown":
+            counts["reach_unknown"] += 1
         else:
             counts["unknown"] += 1
     return VoluntaryPatCounts(
-        counts["pat"], counts["voluntary"], counts["automatic"], counts["unknown"], counts["unsupported"]
+        counts["pat"],
+        counts["voluntary"],
+        counts["automatic"],
+        counts["unknown"],
+        counts["unsupported"],
+        counts["not_reached"],
+        counts["reach_unknown"],
     )
