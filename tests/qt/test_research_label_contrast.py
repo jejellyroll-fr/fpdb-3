@@ -40,6 +40,7 @@ from PySide6.QtGui import QImage, QPalette
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel
 
 from fpdb_3_legacy import color_contrast
+from fpdb_3_legacy.GuiDrillDown import live_workers
 from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser, _FilterRow
 from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
 from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
@@ -48,7 +49,7 @@ from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from fpdb_3_legacy.ThemeManager import ThemeManager
 from tests.helpers import analytics_golden as golden
-from tests.helpers.qt_application_state import application_state
+from tests.helpers.qt_application_state import application_state, switch_theme_like_the_app
 from tests.helpers.qt_visual_diagnostics import record_visual_detail
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
@@ -371,22 +372,6 @@ def test_every_visible_label_in_the_owner_groups_reads_on_its_ground(browser_sur
     print(f"{theme}: worst of {measured} walked labels: {text[:40]!r} declared {ink} on {ground} = {ratio:.2f}:1")
 
 
-def _switch_theme_like_the_app(target: str) -> None:
-    """Replicate fpdb.pyw::change_theme's call sequence, without persistence.
-
-    change_theme calls set_qt_material_theme(..., apply_to_ui=False), then
-    _apply_theme_to_application, then apply_legacy_polish -- which re-applies the
-    application stylesheet and invokes refresh_theme(colors, theme_colors) on
-    every live widget. The widgets themselves are never rebuilt.
-    """
-    manager = ThemeManager()
-    assert manager.set_qt_material_theme(target, save=False, apply_to_ui=False), f"could not set {target}"
-    manager._apply_theme_to_application(target)
-    assert manager.apply_legacy_polish(), "apply_legacy_polish failed"
-    QApplication.processEvents()
-    QApplication.processEvents()
-
-
 @pytest.mark.parametrize("browser_surface", THEMES, indirect=True)
 def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
     browser_surface, research_db, qtbot, tmp_path
@@ -469,7 +454,7 @@ def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
     # Chips and example links exist under the start theme; the switch must re-ink them.
     browser.breakdown_picker.set_dimensions(["position", "street"])
     run_ink_before = _declared_ink(browser.run_button)
-    _switch_theme_like_the_app(target)
+    switch_theme_like_the_app(target)
 
     palette = get_theme_palette()
     for role, expected in PALETTE_IDENTITY[target].items():
@@ -500,3 +485,134 @@ def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
         f"run_button kept its build-time ink {run_ink_before}: no refresh happened on the switch to {target}"
     )
     assert not failures, f"{start} -> {target}: {len(failures)} stale ink(s): " + "; ".join(failures)
+
+
+def _self_inked(root) -> list[tuple[str, QLabel | QAbstractButton]]:
+    """Every descendant whose own stylesheet writes a colour, hidden ones included.
+
+    Found by walking the tree, not from the ``_ink_sites`` registries: a label that
+    nobody registered is exactly the defect (#1335), and a registry cannot report it.
+    """
+    widgets = root.findChildren(QLabel) + root.findChildren(QAbstractButton)
+    return [
+        (f"{_owner_name(widget)} {widget.text()[:40]!r}", widget)
+        for widget in widgets
+        if _OWN_COLOR.search(widget.styleSheet())
+    ]
+
+
+def _assert_inks_read_on(target: str, roots) -> None:
+    """No self-inked descendant of ``roots`` is under the text floor on ``target``."""
+    palette = get_theme_palette()
+    for role, expected in PALETTE_IDENTITY[target].items():
+        assert palette.get(role, "").lower() == expected, f"the switch did not apply {target}"
+    failures = []
+    for root in roots:
+        for name, widget in _self_inked(root):
+            ink = _declared_ink(widget)
+            ratio, ground = min((color_contrast.contrast_ratio(ink, g), g) for g in _pane_grounds(palette))
+            if ratio < CONTRAST_TEXT:
+                failures.append(f"{type(root).__name__} > {name}: {ink} on {ground} = {ratio:.2f}:1")
+    assert not failures, f"{target}: {len(failures)} stale ink(s): " + "; ".join(failures)
+
+
+def _table_text(table) -> list[list[str]]:
+    return [
+        [table.item(row, column).text() if table.item(row, column) else "" for column in range(table.columnCount())]
+        for row in range(table.rowCount())
+    ]
+
+
+@pytest.fixture
+def populated_screens(browser_surface, research_db, qtbot, tmp_path):
+    """The three screens with a question asked, a row drilled and a variable set."""
+    browser = browser_surface.browser
+    browser.metric_combo.setCurrentIndex(browser.metric_combo.findData("fold_frequency"))
+    browser.group_edit.setText("street")
+    browser.compare_check.setChecked(True)
+    browser.run_query()
+    qtbot.waitUntil(lambda: browser._worker is None, timeout=15000)
+    row = next(i for i, entry in enumerate(browser._last_result.rows) if entry.hero_opportunities)
+    browser.result_table.selectRow(row)
+    browser._on_result_clicked(browser.result_table.item(row, 0))
+    qtbot.waitUntil(lambda: browser.source_hands.table.rowCount() > 0, timeout=15000)
+
+    explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
+    qtbot.addWidget(explorer)
+    explorer.study_list.setCurrentRow(1)
+    explorer.player_edit.setText("alice")
+    explorer.stake_min_edit.setText("2")
+
+    model = StudyExplorerModel(builtin_studies(), tmp_path / "dashboard.json")
+    dashboard = GuiStudyDashboard(db=research_db, selection=model.open_study("srp_pfr_ip_flop", remember=False))
+    qtbot.addWidget(dashboard)
+    dashboard._variable_edits["stake_bb"].setText("2")
+    dashboard.variables_section.set_expanded(False)
+    qtbot.waitUntil(lambda: "Hero:" in dashboard.sample_label.text(), timeout=15000)
+    qtbot.waitUntil(lambda: not any(w.isRunning() for w in live_workers(dashboard._workers)), timeout=15000)
+    QApplication.processEvents()
+    return SimpleNamespace(theme=browser_surface.theme, browser=browser, explorer=explorer, dashboard=dashboard)
+
+
+def _functional_state(screens) -> dict[str, object]:
+    """What the reader set and what the screens answered: a theme owns none of it."""
+    browser, explorer, dashboard = screens.browser, screens.explorer, screens.dashboard
+    return {
+        "browser preset": browser.current_preset(),
+        "browser view": (browser.view_combo.currentIndex(), browser.result_stack.currentIndex()),
+        "browser pane": browser.pane_switcher.active(),
+        "browser compare": browser.compare_check.isChecked(),
+        "browser results": _table_text(browser.result_table),
+        "browser selection": sorted({index.row() for index in browser.result_table.selectedIndexes()}),
+        "browser hands": _table_text(browser.source_hands.table),
+        "browser hand set": browser.source_hands.current_target,
+        "explorer study": (explorer.study_list.currentRow(), explorer._selected.id),
+        "explorer context": explorer._context_filters(),
+        "explorer fold": (explorer.advanced_fields.is_expanded(), explorer.advanced_fields.summary()),
+        "dashboard variables": {name: edit.text() for name, edit in dashboard._variable_edits.items()},
+        "dashboard fold": (dashboard.variables_section.is_expanded(), dashboard.variables_section.summary()),
+        "dashboard panel": (dashboard.model.state.active_panel, dashboard.panel_stack.currentIndex()),
+        "dashboard results": _table_text(dashboard._pages["overview"][1]),
+        "dashboard sample": dashboard.sample_label.text(),
+    }
+
+
+@pytest.mark.parametrize("browser_surface", THEMES, indirect=True)
+def test_every_self_inked_label_follows_a_there_and_back_theme_switch(populated_screens) -> None:
+    """#1335: A -> B -> A -> A on the same widgets, sweeping every ink in the tree.
+
+    The registries only know the labels someone registered. The folded sections'
+    summaries, the source-hands pane and the study's chart captions were not, and
+    kept the old theme's muted grey: 2.03:1 after light -> dark, 1.31:1 after
+    dark -> light. The sweep also covers what is hidden at the time of the switch.
+    """
+    screens = populated_screens
+    start = screens.theme
+    other = next(theme for theme in THEMES if theme != start)
+    roots = (screens.browser, screens.explorer, screens.dashboard)
+
+    # The sweep must see the captions this issue is about, or its silence proves nothing.
+    for section in (screens.explorer.advanced_fields, screens.dashboard.variables_section):
+        assert section.summary(), "a folded section with nothing to say does not exercise its summary"
+        assert any(widget is section._summary for root in roots for _name, widget in _self_inked(root))
+
+    state = _functional_state(screens)
+    assert state["browser results"] and state["browser hands"] and state["dashboard results"]
+    _assert_inks_read_on(start, roots)
+    switch_theme_like_the_app(start)
+    styles = [widget.styleSheet() for root in roots for _name, widget in _self_inked(root)]
+
+    switch_theme_like_the_app(other)
+    _assert_inks_read_on(other, roots)
+    assert _functional_state(screens) == state
+
+    switch_theme_like_the_app(start)
+    _assert_inks_read_on(start, roots)
+    assert [widget.styleSheet() for root in roots for _name, widget in _self_inked(root)] == styles
+
+    # The same theme again changes nothing, and registers nothing twice.
+    registered = [len(root._ink_sites) for root in roots]
+    switch_theme_like_the_app(start)
+    assert [widget.styleSheet() for root in roots for _name, widget in _self_inked(root)] == styles
+    assert [len(root._ink_sites) for root in roots] == registered
+    assert _functional_state(screens) == state
