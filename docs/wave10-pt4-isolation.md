@@ -1,23 +1,25 @@
-# Wave 10 PT4 isolation
+# Isolation PT4
 
-The initial development revision was `468d6683b1bcf8c81cd861b2ee5cef947df723b9`.
-The original workspace was clean. All campaign edits were made in newly
-created temporary worktrees. Existing worktrees and PT4 branches were never
-checked out or modified by this campaign. No PT4 comparison script, workflow,
-connection, extraction or private audit directory was used. No service was
-stopped or restarted. Database parity used newly provisioned temporary
-instances and dedicated ports. User credentials were not read.
+La référence initiale de development est
+`468d6683b1bcf8c81cd861b2ee5cef947df723b9`. Les travaux Mixed Games ont été
+réalisés dans de nouveaux worktrees. Le statut de l’espace utilisateur initial
+est resté identique. Aucun audit privé, script de comparaison, accès à une
+base PokerTracker ou service PT4 n’a été utilisé. Aucun service existant n’a
+été arrêté ou redémarré.
 
-The protected paths include `Stats.py`, `DerivedStats.py`,
-`derived_stats_postflop.py`, `derived_stats_preflop.py`, `stats_guide_data.py`,
-`docs/hud-stats-guide.md`, PT4 adapters, PT4 tests and PT4 audit tools. The
-full path list was recorded at campaign start. The campaign diff was checked
-against that list. Shared `Hand.py` preserves SQL NULL bounties on reload,
-with separate native and existing bounty tests. The new importer adds a site
-through the normal configuration and schema migrations. Neither change
-modifies the PT4 comparison logic.
+Les 27 chemins protégés sont listés dans le [manifeste](wave10-execution-manifest.json).
+Le contrôle du diff cumulatif ne relève aucun changement sur ces chemins.
+Les modifications partagées de `Hand.py` et de la configuration du site
+Phenom sont couvertes par les tests de reconstruction et de migration.
 
-The read-only `gen_stats_guide.py --check` reported the guide up to date.
-The generator computes its documented synthetic formula comparisons in memory.
-No PT4 audit tool was invoked. Final reference and worktree comparisons are
-recorded in the execution manifest.
+Les métadonnées des 330 worktrees préexistants ont été comparées. Six
+références locales ont évolué sur des branches Wave 9 ou de correction
+indépendante. Le manifeste conserve les SHA observés. Aucun changement de
+fichiers n’a été effectué dans ces worktrees. La référence de suivi locale
+de la branche PT4 de #1553 a avancé depuis une valeur périmée. Le SHA distant
+de cette PR, `bbc232000927ba937e13abe51e08eed557189b09`, est resté identique
+au relevé initial. Les PR #1479, #1493 et #1555 étaient déjà fusionnées.
+
+La vérification de fraîcheur du Stats Guide a réussi. Le générateur officiel
+calcule ses comparaisons synthétiques en mémoire. Aucun script d’audit PT4
+n’a été lancé.

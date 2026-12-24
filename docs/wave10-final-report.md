@@ -1,41 +1,142 @@
-# Wave 10 execution report
+# Mixed Games Wave 10 — rapport de campagne
 
-## Verdict
+## A. Synthèse
 
-The cumulative branch contains tested Mixed Games changes. Production room
-rules and several native and visual claims remain unverified. The campaign is
-not production certified. See the [execution manifest](wave10-execution-manifest.json)
-for the exact revisions and [merge report](wave10-merge-report.md) for merge status.
+Verdict partiel. Les contrats génériques et les preuves ciblées sont disponibles
+dans l’intégration cumulative. La certification de production reste ouverte.
+Dix agents ont été lancés en vagues, avec trois enfants et l’orchestrateur au
+maximum. La référence initiale de development est
+`468d6683b1bcf8c81cd861b2ee5cef947df723b9`. Le
+[manifeste](wave10-execution-manifest.json) indique la référence cumulative,
+la révision de development et les résultats des contrôles. Sept PR ont été
+créées et deux PR existantes corrigées. Les fusions réalisées et les décisions
+figurent dans le [rapport de fusion](wave10-merge-report.md). Aucune issue
+globale n’est clôturée sur la seule base de ces travaux.
 
-## Evidence
+## B. Missions
 
-- [Agent results](wave10-agent-status.md) describe the ten missions and limits.
-- [Rule evidence](wave10-rule-evidence.md) and [room capabilities](wave10-room-capabilities.csv)
-  distinguish official claims from unknown rules and disabled candidates.
-- [Native corpus](wave10-native-corpus.csv) inventories tracked Draw and Stud
-  candidates. It records only two independently verified native hands.
-- [Decision ledger](wave10-decision-ledger.csv) and [statistical diff](wave10-statistical-diff.csv)
-  reconcile 20 post-draw decisions and 42 metric/round comparisons.
-- [Statistical certification](wave10-statistical-certification.md) and
-  [mutation report](wave10-mutation-report.md) document L2 synthetic and scoped
-  L3 native results, with 25 targeted mutations killed.
-- [Database parity](wave10-database-parity.md), [performance](wave10-performance-report.md),
-  [visual QA](wave10-visual-qa.md) and [non-regression](wave10-nonregression.md)
-  describe the tested environments and gaps.
-- [PT4 isolation](wave10-pt4-isolation.md) records the non-interference controls.
+Le [bilan des dix agents](wave10-agent-status.md) donne les résultats, tests,
+preuves et limites de chaque mission. Les suites ciblées se recouvrent.
 
-## Corpus limits
+## C. Issues
 
-The prior Wave 4 issue comment reports 214 rows, including 118 Wave 1 paths.
-The exact historical path list was not available in the checked-in documents.
-The current reproducible inventory selects tracked Draw, Stud, Mixed and Badugi
-paths and records file hashes. It is not a reconstruction of those exact 214
-rows. Blank decision and opportunity counts mean unverified. Counts of files
-do not establish counts of hands or decisions.
+Toutes les issues ci-dessous étaient ouvertes au départ et restent ouvertes
+tant que leurs critères complets ne sont pas démontrés.
 
-## Remaining work
+| Issue | Résultat Wave 10 | Reste et décision |
+|---|---|---|
+| #1494 | Contrats et preuves Mixed Games enrichis | Épic ouvert, périmètre global incomplet |
+| #1457 | Compatibilité et tests ciblés conservés | Certification globale du versionnement à poursuivre |
+| #1459 | Parité, non-régression et QA ciblées | Audit visuel global en échec, couverture et MySQL incomplets |
+| #1495 | Réconciliation des décisions et droits testée | Preuves natives des droits encore partielles |
+| #1498 | Contexte pré-action et droits individuels testés | Règles des rooms incomplètes |
+| #1499 | Distributions et conservation des comptes testées | Couverture native supplémentaire nécessaire |
+| #1500 | Sept contrats synthétiques, deux mains natives partielles | Pas de L5, droits non établis |
+| #1548 | Sources officielles et historiques distinguées dans [le registre](mixed-games-wave10-rule-evidence.md) | Règles cash .COM de cap et réouverture inconnues |
+| #1549 | Candidat A-5 Phenom versionné | Activation bloquée par les preuves de format, date et droits |
+| #1556 | Moteur générique de cap, timing et réouverture testé | Politiques de room inconnues conservées |
+| #1557 | Deux mains A-5 annotées, import et replay ciblés | Animation et positions du replay non vérifiées |
+| #1558 | Parseur FL borné, tests synthétiques et navigation | Exports natifs autorisés et formats complémentaires requis |
+| #1559 | Origine volontaire, automatique et inconnue séparées | Adaptateur natif de cause non vérifié |
+| #1504, #1508 | Contrats existants conservés dans les tests | Aucun nouveau critère global de clôture démontré |
 
-Complete applicable CI and reviews, merge only eligible PRs and verify the
-merged revisions. Obtain applicable native rule and cause evidence before
-activating room profiles or voluntary PAT rates. Verify MySQL, live HUD,
-replay draw animation and production-scale performance separately.
+Les PR et leurs bases sont indiquées dans le [tableau des reviews](wave10-pr-review-matrix.md).
+
+## D. Sept statistiques
+
+Les résultats synthétiques L2 sont identiques dans les variantes A-5 et 2-7
+Triple Draw sous le profil `synthetic-wave10-v1`. Les dénominateurs comptent
+des décisions joueur, même en présence de plusieurs adversaires.
+
+| Statistique | Numérateur et dénominateur | Résultat L2 | Preuve native |
+|---|---|---:|---|
+| Bet Draw Advantage | Mises / ouvertures légales avec moins de cartes | 2/4 | Droits inconnus, L2 |
+| Bet Draw Disadvantage | Mises / ouvertures légales avec plus de cartes | 1/2 | Droits inconnus, L2 |
+| Bet Equal Draw | Mises / ouvertures légales à égalité exacte | 1/2 | Droits inconnus, L2 |
+| Bet Pat vs Draw | Mises / ouvertures légales PAT contre tirage positif | 1/2 | Droits inconnus, L2 |
+| Fold vs Pat | Folds / réponses observées face à une mise PAT | 40/100 | KingsClub round 3, 1/1 L3 observationnel |
+| Raise Pat vs Draw | Raises légaux / réponses avec droit prouvé | 1/3 | Droits inconnus, L2 |
+| Check-Raise Draw Disadvantage | Check-raises légaux / situations avec droit prouvé | 1/3 | Droits inconnus, L2 |
+
+Pour Merge, le zéro XML ne démontre pas un PAT explicite. Les droits inconnus
+restent UNKNOWN, et aucun taux ne résulte d’un dénominateur nul. Les actions
+observées, notamment les raises, ne prouvent pas à elles seules la légalité.
+Voir [la certification détaillée](wave10-statistical-certification.md) et
+[les 42 comparaisons](wave10-statistical-diff.csv).
+
+## E. Règles
+
+| Room | Source consultée le 24 décembre 2026 | Preuve et décision |
+|---|---|---|
+| PokerStars.COM | [Règles 2-7](https://www.pokerstars.com/poker/games/draw/2-7/) et [Learn](https://www.pokerstars.com/poker/learn/strategies/intro-2-7-triple-draw/) | Variante établie, cap et réouverture cash actuels inconnus |
+| PokerStars DE et tournois | [École DE](https://www.pokerstars.de/poker/learn/lesson/deuce-to-seven-triple-draw-regeln/) et [règles tournoi](https://www.pokerstars.com/poker/tournaments/rules/) | Sources de comparaison, portée distincte |
+| Phenom | [Règles Draw](https://phenompoker.com/rules/draw/) et [conditions](https://phenompoker.com/terms-of-service) | Cap et timing documentés, réouverture et date d’effet inconnues, candidat inactif |
+
+La [matrice des règles](mixed-games-wave10-rule-evidence.md) précise les
+observations historiques, les juridictions et les propriétés non établies.
+Aucun opérateur n’a été contacté.
+
+## F. Corpus
+
+L’[inventaire](wave10-native-corpus.csv) recense 146 fichiers candidats.
+Il contient 142 entrées à preuve insuffisante, deux doublons et deux mains
+natives partiellement vérifiées. Ces deux mains représentent dix joueurs
+distribués, 14 événements de tirage et 20 décisions de mise post-tirage.
+Le [registre](wave10-decision-ledger.csv) contient 28 références de comparaison
+adverse. Les opportunités légales inconnues ne sont pas comptées comme
+vérifiées. Les 118 chemins et 214 entrées historiques exacts n’ont pas été
+retrouvés. L’inventaire courant ne les reconstitue pas.
+
+## G. Mutations
+
+25 mutations ciblées tuées, zéro survivante, équivalente ou bloquée. Des
+contrôles ont été renforcés après la première campagne. Les tests responsables,
+durées et empreintes figurent dans [le rapport](wave10-mutation-report.md)
+et son JSON. Cette sélection ne couvre pas toutes les mutations possibles.
+
+## H. Bases
+
+SQLite, PostgreSQL 16.16 et MariaDB 13.1.2 ont donné des résultats normalisés
+identiques sur les deux mains A-5. Les tests Phenom synthétiques ont aussi
+vérifié import, doublons, reconstruction et navigation sur ces backends.
+MySQL Oracle reste non vérifié. Voir [la parité](wave10-database-parity.md).
+
+## I. Performances
+
+Sur 20 mains et dix répétitions, l’import médian passe de 143,889 à
+144,204 ms, Research à chaud de 11,502 à 12,463 ms. Les requêtes SQL
+comptées restent stables. Les médianes, p95, autres mesures et limites sont
+dans [le rapport de performance](wave10-performance-report.md). Le corpus
+reste trop petit pour une conclusion de production.
+
+## J. Interface
+
+Les fenêtres Research ont été testées en anglais et français, avec les thèmes
+clair et sombre et des tailles compactes. Les captures avant/après restent
+privées. Le contrôle ciblé a corrigé une troncature. L’audit global reste
+en échec, avec 1 227 nouveaux constats dans son référentiel. Le HUD en direct
+et les écrans physiques restent à vérifier. Voir [la QA visuelle](wave10-visual-qa.md).
+
+## K. Reviews et merges
+
+Le [tableau des reviews](wave10-pr-review-matrix.md) conserve les HEAD, bases,
+checks et décisions. Les checks d’un ancien SHA ne valident pas un nouveau
+HEAD. Les dépendances empilées doivent être fusionnées et reciblées avant
+validation finale. Voir [le rapport de fusion](wave10-merge-report.md).
+
+## L. Isolation PT4
+
+Les 27 chemins protégés ont été comparés au diff cumulatif. Aucun n’a été
+modifié par la campagne. La PR PT4 ouverte #1553 conserve son SHA distant
+initial. Des références locales concurrentes ont évolué, détaillées dans le
+manifeste. Aucun audit privé, script de comparaison ou service PT4 n’a été
+utilisé. Voir [le contrôle d’isolation](wave10-pt4-isolation.md).
+
+## M. Suite nécessaire
+
+Terminer les checks applicables sur les SHA courants, traiter les alertes
+restantes, puis fusionner les PR admissibles dans l’ordre des dépendances.
+Obtenir des exports Phenom autorisés et des règles cash datées avant toute
+activation. Étendre l’audit visuel, vérifier MySQL Oracle et les parcours
+Replayer/HUD restants. Refaire les mesures sur un corpus représentatif avant
+une certification de production.

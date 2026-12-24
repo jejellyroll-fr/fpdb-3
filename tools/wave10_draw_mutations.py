@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = "3aca41ba165835d78afc6757f016b574780af098"
+REFERENCE = "ece67b840b8c047a4a1e93f2d630cc59f55db196"
 # Source fingerprints allow replay after a temporary integration branch is removed.
 SOURCE_SHA256 = {
     "draw_advantage": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
@@ -22,7 +22,7 @@ SOURCE_SHA256 = {
     "draw_response_advantage": "167d5faf2b9fc71354d7f25f2d19c661322e2eec3a4c83412bfa29c26e5e1d25",
     "fixed_limit_eligibility": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "fixed_limit_profiles": "3b96dedd041bcf57195b11cf3b43ccf57bab64bbd85563a7c5a6bca7c443dc4c",
-    "research_draw_advantage": "93234f0402a94e802f6bbcf82a8bafc4e2c5d2a9fe14d115872ce75550d7d7d4",
+    "research_draw_advantage": "288bdadacdbf86a3211438a8d8809aa2d4573d0a6adfb0aec17615ba59455870",
 }
 S = "tests/test_wave10_statistical_contract.py::"
 D = "tests/test_wave9_draw_evidence.py::"

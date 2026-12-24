@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,12 +12,57 @@ def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
+def review_matrix(prs: list[dict]) -> str:
+    lines = [
+        "# Tableau des reviews et des fusions Wave 10",
+        "",
+        "État relevé à la date du manifeste. Les checks ignorés doivent rester",
+        "justifiés par le périmètre du workflow. Une base empilée doit être",
+        "fusionnée puis reciblée avant une nouvelle validation.",
+        "",
+        "| PR | HEAD | Base | Actions et autres checks | Codacy | Snyk | Reviews ouvertes | Décision |",
+        "|---|---|---|---|---|---|---:|---|",
+    ]
+    for pr in prs:
+        checks = pr["checks"]
+        other = [c for c in checks if "Codacy" not in c["name"] and "snyk" not in c["name"].lower()]
+        pending = Counter(c["result"] for c in other if c["result"] not in {"SUCCESS", "SKIPPED"})
+        actions = (
+            ", ".join(f"{count} {state}" for state, count in sorted(pending.items()))
+            if pending
+            else "réussis ou ignorés"
+        )
+        codacy = ", ".join(c["result"] for c in checks if "Codacy" in c["name"]) or "absent"
+        snyk = ", ".join(c["result"] for c in checks if "snyk" in c["name"].lower()) or "absent"
+        deps = {"1570": "1561", "1571": "1560", "1572": "1570", "1573": "1560", "1568": "1560"}
+        dependency = deps.get(str(pr["number"]))
+        gate = f"attendre #{dependency}" if dependency else "revue finale"
+        if not checks or pending or codacy != "SUCCESS" or snyk != "SUCCESS" or pr["unresolved_threads"]:
+            gate = "bloquée par checks ou reviews"
+        lines.append(
+            f"| [#{pr['number']}](https://github.com/jejellyroll-fr/fpdb-3/pull/{pr['number']}) "
+            f"| `{pr['headRefOid']}` | `{pr['baseRefName']}` | {actions} | {codacy} | {snyk} "
+            f"| {pr['unresolved_threads']} | {gate} |"
+        )
+    lines.extend(
+        [
+            "",
+            "Les détails des checks, la décision GitHub et la capacité de fusion",
+            "figurent dans le [manifeste](wave10-execution-manifest.json).",
+            "Aucune fusion ne doit utiliser un résultat obtenu sur un ancien SHA.",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--initial", type=Path, required=True)
     parser.add_argument("--status", type=Path, required=True)
     parser.add_argument("--isolation", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--matrix", type=Path, required=True)
     args = parser.parse_args()
     initial = json.loads(args.initial.read_text())
     prs = json.loads(args.status.read_text())
@@ -60,7 +106,7 @@ def main() -> None:
             "pt4_initial_open_pr_heads": {str(pr["number"]): pr["head"]["sha"] for pr in initial["pt4_open_prs"]},
         },
         "tests": {
-            "focused_cumulative_pytest": {"passed": 509, "skipped": 4},
+            "focused_cumulative_and_current_base_pytest": {"passed": 977, "skipped": 10},
             "focused_cumulative_qt": {"passed": 13},
             "targeted_mutations": {"killed": 25, "survived": 0, "equivalent": 0, "blocked": 0},
             "repository_ruff": "passed",
@@ -82,6 +128,7 @@ def main() -> None:
     if manifest["isolation"]["changed_protected_paths"]:
         raise RuntimeError("The cumulative diff changes protected paths")
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    args.matrix.write_text(review_matrix(prs))
 
 
 if __name__ == "__main__":
