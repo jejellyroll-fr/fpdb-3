@@ -141,6 +141,8 @@ def test_showdown_preserves_final_draw_exchange(tmp_path, legacy_config):
         ("Aster: discards 1 card\nAster: draws 1 card", "2c 4d 7h 3c 9d", True),
         ("Aster: discards 1 card [8d]\nAster: draws 1 card", "2c 4d 7h 3c 9d", True),
         ("Aster: discards 1 card [8d]\nAster: draws 1 card", "2c 4d 7h 5c 9d", False),
+        ("Aster: discards 1 card [8d]\nAster: draws 1 card", "2c 4d 7h 3c 8d", True),
+        ("Aster: discards 1 card\nAster: draws [8d]", "2c 4d 7h 3c 8d", True),
     ],
 )
 def test_showdown_respects_pat_and_hidden_draws(tmp_path, legacy_config, last_draw, shown, accepted):
@@ -163,7 +165,6 @@ def test_showdown_respects_pat_and_hidden_draws(tmp_path, legacy_config, last_dr
         ("Aster: discards 1 card\nAster: draws [6d]", "2c 4d 7h 9s 6d"),
         ("Aster: discards 1 card\nAster: draws 1 card", "2c 4d 7h 9s 9d"),
         ("Aster: stands pat", "2c 4d 7h 3c nonsense"),
-        ("Aster: discards 1 card [8d]\nAster: draws 1 card", "2c 4d 7h 3c 8d"),
     ],
 )
 def test_showdown_rejects_impossible_or_invalid_cards(tmp_path, legacy_config, last_draw, shown):
@@ -173,6 +174,18 @@ def test_showdown_rejects_impossible_or_invalid_cards(tmp_path, legacy_config, l
     path.write_text(source)
     converter = Phenom(config=legacy_config, in_path=str(path), autostart=False)
     with pytest.raises(FpdbHandPartial, match="shown cards conflict"):
+        converter.processHand(source)
+
+
+@pytest.mark.parametrize("replacement", ["Aster: draws 1 card", "Aster: draws [6d]"])
+def test_discard_must_belong_to_known_holding(tmp_path, legacy_config, replacement):
+    source = HISTORY.replace(
+        "Aster: discards 1 card [8d]\nAster: draws [6d]", f"Aster: discards 1 card [As]\n{replacement}"
+    )
+    path = tmp_path / "invalid-discard.txt"
+    path.write_text(source)
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=False)
+    with pytest.raises(FpdbHandPartial, match="discarded cards were not in the previous hand"):
         converter.processHand(source)
 
 

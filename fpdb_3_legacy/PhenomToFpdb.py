@@ -271,6 +271,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
 
     def _read_draw(self, hand, street, player, verb, amount, line, drawn, discarded):
         cards = _CARDS.findall(line)
+        if "[" in line and not cards:
+            raise FpdbHandPartial("Invalid Phenom draw cards")
         if verb == "discards":
             self._read_discard(hand, street, player, amount, cards, drawn, discarded)
             return
@@ -308,14 +310,17 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             raise FpdbHandPartial("Duplicate Phenom replacement cards")
         hand.addHoleCards(street, player, closed=kept, open=replacement, dealt=False)
 
-    @staticmethod
-    def _read_discard(hand, street, player, amount, cards, drawn, discarded):
+    def _read_discard(self, hand, street, player, amount, cards, drawn, discarded):
         if player in drawn or amount is None or not amount.isdigit() or not 1 <= int(amount) <= 5:
             raise FpdbHandPartial("Invalid Phenom discard")
         drawn.add(player)
         visible = cards[0].split() if cards else []
-        if visible and len(visible) != int(amount):
+        if visible and (len(visible) != int(amount) or len(set(visible)) != len(visible)):
             raise FpdbHandPartial("Phenom discard count differs from cards")
+        if visible:
+            constraints = self._shown_constraints(hand, street, player)
+            if any(len(set(visible) - known) > 5 - minimum for known, minimum in constraints):
+                raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
         discarded[player] = (int(amount), visible)
         hand.addDiscard(street, player, amount, cards[0] if cards else None)
 
@@ -345,12 +350,11 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
             player, cards = match[1], match[2].split()
             street = next((s for s in reversed(hand.actionStreets) if hand.actions.get(s)), "DEAL")
-            constraints, discarded = self._shown_constraints(hand, street, player)
+            constraints = self._shown_constraints(hand, street, player)
             if (
                 not _CARDS.fullmatch(f"[{match[2]}]")
                 or len(cards) != 5
                 or len(set(cards)) != 5
-                or discarded.intersection(cards)
                 or any(len(known.intersection(cards)) < minimum for known, minimum in constraints)
             ):
                 raise FpdbHandPartial("Phenom shown cards conflict with the recorded draw")
@@ -386,7 +390,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 known = {card for group in existing for card in group if card != "0x"}
                 if known:
                     constraints.append((known, len(known)))
-        return constraints, discarded
+        return constraints
 
     def readShowdownActions(self, hand):
         pass
