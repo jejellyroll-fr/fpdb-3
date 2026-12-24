@@ -64,7 +64,8 @@ def _capture_views(browser, output, language, qtbot):
 
     output.mkdir(parents=True, exist_ok=True)
     qtbot.wait(100)
-    assert browser.grab().save(str(output / f"rates-{language}-1280x720.png"))
+    size = f"{browser.width()}x{browser.height()}"
+    assert browser.grab().save(str(output / f"rates-{language}-{size}.png"))
     report = browser._last_result
     rate = next(rate for rate in report.rates if rate.denominator > 0)
     rows = [
@@ -79,15 +80,27 @@ def _capture_views(browser, output, language, qtbot):
     dialog.close()
     browser.draw_result_tabs.setCurrentIndex(1)
     qtbot.wait(100)
-    assert browser.grab().save(str(output / f"matrix-{language}-1280x720.png"))
+    assert browser.grab().save(str(output / f"matrix-{language}-{size}.png"))
     browser.draw_matrix_detail_tabs.setCurrentIndex(1)
     qtbot.wait(100)
-    assert browser.grab().save(str(output / f"summary-{language}-1280x720.png"))
+    assert browser.grab().save(str(output / f"summary-{language}-{size}.png"))
     browser.draw_result_tabs.setCurrentIndex(0)
 
 
 @pytest.mark.parametrize("language", ["en", "fr_FR"])
-def test_draw_filter_and_replay_at_small_window(qtbot, monkeypatch, tmp_path, fresh_db, importer, language):
+@pytest.mark.parametrize("draw_theme", ["dark_teal.xml", "light_blue.xml"])
+@pytest.mark.parametrize("draw_width", [640, 1280])
+def test_draw_filter_and_replay_at_small_window(
+    qtbot, monkeypatch, tmp_path, fresh_db, importer, language, draw_theme, draw_width
+):
+    from tests.helpers.qt_application_state import application_state, switch_theme_like_the_app
+
+    with application_state():
+        switch_theme_like_the_app(draw_theme)
+        _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, language, draw_theme, draw_width)
+
+
+def _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, language, draw_theme, draw_width):
     from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser
 
     if language == "fr_FR":
@@ -101,8 +114,9 @@ def test_draw_filter_and_replay_at_small_window(qtbot, monkeypatch, tmp_path, fr
 
     browser = GuiResearchBrowser(None, None, None, db=fresh_db)
     qtbot.addWidget(browser)
-    browser.resize(1280, 720)
+    browser.resize(draw_width, 720)
     browser.show()
+    assert browser.width() == draw_width
     browser.pane_switcher.set_active(1)
     browser.set_metric("draw_advantage")
     browser.group_edit.clear()
@@ -117,7 +131,7 @@ def test_draw_filter_and_replay_at_small_window(qtbot, monkeypatch, tmp_path, fr
     header = table.horizontalHeader()
     for column in range(table.columnCount()):
         assert table.columnWidth(column) >= header.sectionSizeHint(column)
-    for column in (4, 6, 7, 8):
+    for column in (1, 4, 6, 7, 8):
         assert table.columnWidth(column) >= table.sizeHintForColumn(column)
     for row in range(table.rowCount()):
         item = table.item(row, 6)
@@ -130,7 +144,7 @@ def test_draw_filter_and_replay_at_small_window(qtbot, monkeypatch, tmp_path, fr
     assert browser.draw_matrix_table.horizontalHeaderItem(6).text() == expected_header
     capture = os.environ.get("FPDB_WAVE8_CAPTURE_DIR")
     if capture:
-        output = Path(capture)
+        output = Path(capture) / draw_theme.removesuffix(".xml")
         _capture_views(browser, output, language, qtbot)
 
     game = next(row for row in browser._filter_rows if row.spec.name == "game")
@@ -139,11 +153,16 @@ def test_draw_filter_and_replay_at_small_window(qtbot, monkeypatch, tmp_path, fr
     assert browser.draw_matrix_table.rowCount() == 0
     assert browser.result_table.rowCount() == 0
     if capture:
-        assert browser.grab().save(str(output / f"empty-{language}-1280x720.png"))
+            assert browser.grab().save(str(output / f"empty-{language}-{browser.width()}x{browser.height()}.png"))
 
     game.value_edit.clear()
     run_query()
     _open_sorted_replay(browser, fresh_db, qtbot)
+    browser.resize(1600, 720)
+    qtbot.waitUntil(lambda: not browser.pane_switcher.is_switching(), timeout=3000)
+    browser.resize(640, 720)
+    qtbot.waitUntil(lambda: browser.pane_switcher.is_switching(), timeout=3000)
+    assert browser.width() == 640
 
 
 def test_matrix_hand_column_fits_long_site_numbers(qtbot, fresh_db):
