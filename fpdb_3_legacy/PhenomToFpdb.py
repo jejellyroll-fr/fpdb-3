@@ -42,7 +42,20 @@ _ACTION = re.compile(
 )
 
 
-class Phenom(HandHistoryConverter):
+class _DrawForcedBetHooks:
+    """The supported draw format has no antes, bring-in or stud pot."""
+
+    def readSTP(self, hand):
+        pass
+
+    def readAntes(self, hand):
+        pass
+
+    def readBringIn(self, hand):
+        pass
+
+
+class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     """Fixed-limit 2-7 Triple Draw cash text with fixed-width hand IDs."""
 
     sitename = "Phenom"
@@ -169,15 +182,6 @@ class Phenom(HandHistoryConverter):
         for post in _POST.finditer(hand.handText):
             hand.addBlind(post["name"], post["blind"] + " blind", self._money(hand, post["amount"]))
 
-    def readSTP(self, hand):
-        pass
-
-    def readAntes(self, hand):
-        pass
-
-    def readBringIn(self, hand):
-        pass
-
     def readButton(self, hand):
         pass
 
@@ -214,9 +218,9 @@ class Phenom(HandHistoryConverter):
                 if _POST.fullmatch(line) or action.startswith(("shows ", "mucks ")):
                     continue
                 raise FpdbHandPartial("Unrecognized Phenom action")
-            self._apply_action(hand, street, player, match, line, drawn, discarded)
+            self._apply_action(hand, street, player, match, drawn, discarded)
 
-    def _apply_action(self, hand, street, player, match, line, drawn, discarded):
+    def _apply_action(self, hand, street, player, match, drawn, discarded):
         verb, amount, to = match["verb"], match["amount"], match["to"]
         if verb == "checks":
             hand.addCheck(street, player)
