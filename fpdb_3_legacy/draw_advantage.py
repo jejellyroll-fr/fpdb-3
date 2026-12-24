@@ -69,14 +69,18 @@ def estimate_draw_rate(counts: Mapping[str, int], *, min_sample: int = 1) -> Dra
     return DrawRateEstimate(state, None, numerator, denominator, unknown, unsupported)
 
 
-def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None:
+def _heads_up_draw_bet_evidence(context, action_type: str) -> tuple[str | None, int | None]:
+    """Return the rejection reason and the unique active opponent's draw count."""
     own_round = context.draw_number
-    opponent_rounds = dict(getattr(context, "opponent_draw_rounds", ()))
     active_opponents = tuple(getattr(context, "active_opponents", ()))
     opponent = active_opponents[0] if len(active_opponents) == 1 else None
     observations = tuple(getattr(context, "opponent_cards_drawn", ()))
     matching_counts = [count for player, count in observations if player == opponent]
     opponent_count = matching_counts[0] if len(matching_counts) == 1 else None
+    matching_rounds = [
+        draw_round for player, draw_round in getattr(context, "opponent_draw_rounds", ()) if player == opponent
+    ]
+    responders = getattr(context, "opponents_able_to_respond", None)
     variant = getattr(context, "variant", None)
     max_draw = _MAX_DRAW_BY_VARIANT.get(variant) if isinstance(variant, str) else None
     to_call = getattr(context, "to_call", None)
@@ -88,8 +92,9 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
         (can_check is None, "check_eligibility_unknown"),
         (can_check is False, "cannot_check"),
         (len(context.active_opponents) != 1, "not_heads_up"),
-        (getattr(context, "opponents_able_to_respond", None) is None, "response_eligibility_unknown"),
-        (len(getattr(context, "opponents_able_to_respond", ()) or ()) != 1, "no_single_responder"),
+        (responders is None, "response_eligibility_unknown"),
+        (len(responders or ()) != 1, "no_single_responder"),
+        (responders is not None and tuple(responders) != active_opponents, "response_eligibility_unknown"),
         (not isinstance(variant, str) or not variant.strip(), "draw_variant_unknown"),
         (max_draw is None, "variant_unsupported"),
         (context.cards_drawn is None, "own_draw_unknown"),
@@ -116,7 +121,7 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
             ),
             "opponent_draw_invalid",
         ),
-        (opponent_rounds.get(opponent) != own_round, "opponent_round_unknown_or_mismatched"),
+        (matching_rounds != [own_round], "opponent_round_unknown_or_mismatched"),
         (action_type not in {"bets", "checks"}, "not_open_bet_choice"),
         # A check and an opening bet are the two outcomes of one pre-action
         # choice. Apply the same legal opening-bet gate to both outcomes so a
@@ -124,7 +129,8 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
         (getattr(context, "can_bet", None) is None, "bet_eligibility_unknown"),
         (getattr(context, "can_bet", None) is False, "cannot_bet"),
     )
-    return next((reason for rejected, reason in checks if rejected), None)
+    reason = next((reason for rejected, reason in checks if rejected), None)
+    return reason, opponent_count
 
 
 def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
@@ -134,11 +140,10 @@ def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
     facing a wager. Missing counts remain unknown; a multiway relation is not
     collapsed into a heads-up result.
     """
-    reason = _heads_up_draw_bet_rejection_reason(context, action_type)
+    reason, opponent_count = _heads_up_draw_bet_evidence(context, action_type)
     if reason is not None:
         return DrawDecisionResult(False, None, False, reason=reason)
     own_round = context.draw_number
-    _, opponent_count = context.opponent_cards_drawn[0]
     own = context.cards_drawn
     if own is None or own_round is None or opponent_count is None:
         return DrawDecisionResult(False, None, False, reason="draw_evidence_incomplete")
