@@ -11,6 +11,7 @@ import platform
 import shutil
 import sqlite3
 import statistics
+import sys
 import time
 import tracemalloc
 from collections import Counter
@@ -18,6 +19,9 @@ from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+
+# Always benchmark this checkout, even when another FPDB is installed.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fpdb_3_legacy import Hand
 from fpdb_3_legacy import research_draw_advantage as research
