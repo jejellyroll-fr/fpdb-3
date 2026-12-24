@@ -95,6 +95,7 @@ def assemble_top20(  # noqa: C901
     cohort: list[tuple[str, str]] = []
     positions: dict[tuple[str, str], str] = {}
     rank_keys: dict[str, tuple[str, int]] = {}
+    hand_rank_keys: dict[str, int] = {}
     native_rows, fresh_rows = [], []
     seen_pairs = set()
     for key, row in bridge.items():
@@ -107,6 +108,9 @@ def assemble_top20(  # noqa: C901
             raise ValueError("player identity is ambiguous across sites")
         seen_pairs.add(pair)
         rank_keys[pair[1]] = rank_key
+        if pair[0] in hand_rank_keys and hand_rank_keys[pair[0]] != source[0]:
+            raise ValueError("anonymous hand identity is ambiguous")
+        hand_rank_keys[pair[0]] = source[0]
         cohort.append(pair)
         positions[pair] = _position(pt4[key].get("position", ""), fpdb[key].get("position", ""))
         native = {"hand_anon": pair[0], "player_anon": pair[1]}
@@ -128,7 +132,7 @@ def assemble_top20(  # noqa: C901
         else row
         for row in comparisons
     ]
-    report = build_top20_report(cohort, comparisons, positions, rank_keys=rank_keys)
+    report = build_top20_report(cohort, comparisons, positions, rank_keys=rank_keys, hand_rank_keys=hand_rank_keys)
     report["position_mapping"] = {
         "matched_code_rows": sum(position != "UNMAPPED" for position in positions.values()),
         "unmapped_rows": sum(position == "UNMAPPED" for position in positions.values()),

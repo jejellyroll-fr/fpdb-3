@@ -94,13 +94,46 @@ def _decision_class(row: DifferentialRow) -> str:
     return row.discrepancy_class if row.discrepancy_class in CLASSES else "UNVERIFIED"
 
 
-def build_top20_report(  # noqa: C901
+def _decision_difference(
+    row: DifferentialRow | None, player: str, hand: str, position: str, metric: str
+) -> dict[str, Any] | None:
+    invalid = False
+    if row:
+        invalid = any(
+            event is not None and opportunity is not None and not 0 <= event <= opportunity
+            for event, opportunity in ((row.event.pt4, row.opportunity.pt4), (row.event.fpdb, row.opportunity.fpdb))
+        )
+    if row and row.event.pt4 == row.event.fpdb and row.opportunity.pt4 == row.opportunity.fpdb:
+        if (
+            row.event.pt4 is not None
+            and row.opportunity.pt4 is not None
+            and 0 <= row.event.pt4 <= row.opportunity.pt4
+            and not invalid
+        ):
+            return None
+    return {
+        "player": player,
+        "hand": hand,
+        "position": position if position in POSITIONS else "UNMAPPED",
+        "metric": metric,
+        "pt4_events": row.event.pt4 if row else None,
+        "fpdb_events": row.event.fpdb if row else None,
+        "pt4_opportunities": row.opportunity.pt4 if row else None,
+        "fpdb_opportunities": row.opportunity.fpdb if row else None,
+        "classification": "INVALID_SOURCE_DATA" if invalid else _decision_class(row) if row else "MISSING_SOURCE_DATA",
+        "semantic_compatibility": row.semantic_compatibility if row else "UNVERIFIED",
+        "action_context": "NOT_CAPTURED",
+    }
+
+
+def build_top20_report(  # noqa: C901, PLR0912
     cohort: Sequence[Identity],
     comparisons: Sequence[DifferentialRow],
     positions: Mapping[Identity, str],
     metrics: Sequence[str] = DEFAULT_METRICS,
     *,
     rank_keys: Mapping[str, tuple[str, int]] | None = None,
+    hand_rank_keys: Mapping[str, int] | None = None,
 ) -> dict[str, Any]:
     """Rank matched players by hand count and summarize verified position labels.
 
@@ -129,13 +162,28 @@ def build_top20_report(  # noqa: C901
         ranked = sorted(by_player, key=lambda player: (-len(by_player[player]), rank_keys[player]))[:20]
     else:
         ranked = sorted(by_player, key=lambda player: (-len(by_player[player]), player))[:20]
+    hands = {hand for hand, _player in cohort}
+    if hand_rank_keys is not None:
+        if set(hand_rank_keys) != hands or len(set(hand_rank_keys.values())) != len(hands):
+            raise ValueError("hand ranking keys must uniquely identify every matched hand")
+        ordered_hands = sorted(hands, key=hand_rank_keys.__getitem__)
+    else:
+        ordered_hands = sorted(hands)
+    hand_labels = {hand: f"H{rank:04d}" for rank, hand in enumerate(ordered_hands, 1)}
     players = []
+    decision_differences = []
     for rank, player in enumerate(ranked, 1):
         identities = by_player[player]
         by_position: dict[str, list[Identity]] = defaultdict(list)
         for identity in identities:
             position = positions.get(identity, "UNMAPPED")
             by_position[position if position in POSITIONS else "UNMAPPED"].append(identity)
+            for metric in metrics:
+                difference = _decision_difference(
+                    indexed.get((identity, metric)), f"P{rank:02d}", hand_labels[identity[0]], position, metric
+                )
+                if difference is not None:
+                    decision_differences.append(difference)
 
         def summarize(group: Sequence[Identity]) -> dict[str, Any]:
             return {
@@ -161,6 +209,9 @@ def build_top20_report(  # noqa: C901
         "selected_player_count": len(players),
         "metrics": list(metrics),
         "players": players,
+        "decision_differences": sorted(
+            decision_differences, key=lambda row: (row["player"], row["hand"], row["metric"])
+        ),
     }
 
 
@@ -206,6 +257,12 @@ def render_top20_dashboard(report: Mapping[str, Any]) -> str:
     options = "".join(
         f'<option value="{label(p)}">{label(p)}</option>' for p in ["Overall", *sorted(position_names - {"Overall"})]
     )
+    differences = "".join(
+        f"<tr><td>{label(d['player'])}</td><td>{label(d['hand'])}</td><td>{label(d['position'])}</td>"
+        f"<td>{label(d['metric'])}</td><td>{counter(d['pt4_events'], d['pt4_opportunities'])}</td>"
+        f"<td>{counter(d['fpdb_events'], d['fpdb_opportunities'])}</td><td>{label(d['classification'])}</td></tr>"
+        for d in report["decision_differences"]
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PT4 and FPDB player comparison</title><style>
@@ -218,9 +275,13 @@ select{{padding:.4rem}}[hidden]{{display:none}}
 <p>{label(report["selected_player_count"])} selected of {label(report["matched_player_count"])} matched players.</p>
 <p>{label(report["selection_method"])}. Raw counter matches require decision review.</p>
 <div class="cards">{"".join(cards)}</div><p><label>Position <select id="position">{options}</select></label></p>
-<div class="scroll"><table><thead><tr><th>Player</th><th>Position</th><th>Metric</th><th>PT4 events/opportunities</th>
+<div class="scroll"><table id="summary"><thead><tr><th>Player</th><th>Position</th><th>Metric</th><th>PT4 events/opportunities</th>
 <th>FPDB events/opportunities</th><th>PT4 rate</th><th>FPDB rate</th><th>Difference</th><th>Classification</th>
 <th>Exact fraction</th><th>Rounded only</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<details><summary>Raw decision differences and missing data</summary><p>Action context was not captured. Differences require review.</p>
+<div class="scroll"><table><thead><tr><th>Player</th><th>Hand</th><th>Position</th><th>Metric</th>
+<th>PT4 events/opportunities</th><th>FPDB events/opportunities</th><th>Classification</th></tr></thead>
+<tbody>{differences}</tbody></table></div></details>
 <script>const position = document.getElementById('position');
-function filter() {{ document.querySelectorAll('tbody tr').forEach(row => {{ row.hidden = row.dataset.position !== position.value; }}); }}
+function filter() {{ document.querySelectorAll('#summary tbody tr').forEach(row => {{ row.hidden = row.dataset.position !== position.value; }}); }}
 position.addEventListener('change', filter); filter();</script></main></body></html>"""

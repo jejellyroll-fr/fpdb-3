@@ -85,11 +85,15 @@ def test_position_disagreement_is_unmapped() -> None:
 def test_unverified_semantics_do_not_certify_raw_differences() -> None:
     bridge, pt4, fpdb, projection = _fixture()
     fpdb[0]["street0VPI"] = "0"
-    result = live.assemble_top20(bridge, pt4, fpdb, projection)["players"][0]["overall"]["vpip"]
+    report = live.assemble_top20(bridge, pt4, fpdb, projection)
+    result = report["players"][0]["overall"]["vpip"]
     assert result["event_status"] == "UNRESOLVED"
     assert result["statistical_discrepancy"] is None
     assert result["discrepancy_class"] == "RAW_EVENT_DIFFERENCE_UNVERIFIED"
     assert result["decision_classes"]["RAW_EVENT_DIFFERENCE_UNVERIFIED"] == 1
+    assert report["decision_differences"][0]["hand"] == "H0001"
+    assert report["decision_differences"][0]["position"] == "SB"
+    assert report["decision_differences"][0]["action_context"] == "NOT_CAPTURED"
 
 
 def test_no_tty_never_prompts(monkeypatch, tmp_path) -> None:
