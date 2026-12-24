@@ -182,6 +182,11 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
     # conflicting rows and can silently attach a PAT to the wrong draw.
     evidence = resolve_opponent_draw(context, facing_player)
     if evidence.state != EvidenceState.KNOWN:
+        # Legacy projections use a present None for an unknown count.
+        # Preserve its public exclusion reason while keeping absent rows distinct.
+        if evidence.reason == "draw_missing" and not getattr(context, "draw_observations", ()):
+            if any(name == facing_player and count is None for name, count in (getattr(context, "opponent_cards_drawn", ()) or ())):
+                return "bettor_draw_unknown"
         return {
             "draw_ambiguous": "bettor_draw_ambiguous",
             "draw_missing": "bettor_draw_missing",
