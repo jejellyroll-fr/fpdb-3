@@ -28,6 +28,49 @@ import pytest
 from fpdb_3_legacy import interlocks
 
 
+def test_posix_descriptor_lifecycle_with_platform_independent_bindings(tmp_path, monkeypatch):
+    """Exercise all flock error paths even on Windows, where fcntl is absent."""
+    flock = MagicMock()
+    bindings = types.SimpleNamespace(LOCK_EX=1, LOCK_NB=2, LOCK_UN=4, flock=flock)
+    monkeypatch.setattr(interlocks, "fcntl", bindings)
+    monkeypatch.setattr(interlocks, "LOCK_FILE_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(interlocks, "owner_file_path", lambda name: str(tmp_path / f"{name}.owner"))
+    lock = interlocks.InterProcessLockFcntl("portable-test")
+    original_open = os.open
+    flags_seen = []
+
+    def deny_create(filename, flags, *args, **kwargs):
+        if os.fspath(filename) == lock.lock_file_name:
+            flags_seen.append(flags)
+            if flags & os.O_CREAT:
+                raise PermissionError(errno.EACCES, "shared file")
+        return original_open(filename, flags, *args, **kwargs)
+
+    # Create the shared inode before simulating a denied O_CREAT.
+    with open(lock.lock_file_name, "w", encoding="utf-8"):
+        pass
+    monkeypatch.setattr(interlocks.os, "open", deny_create)
+    lock.release()
+    lock.release_impl()
+    assert lock.acquire("owner")
+    assert flags_seen[0] & os.O_CREAT
+    assert flags_seen[1] == os.O_RDONLY
+    flock.assert_called_with(lock.lockfd, bindings.LOCK_EX | bindings.LOCK_NB)
+    lock.release()
+    assert flock.call_args.args[1] == bindings.LOCK_UN
+    assert lock.acquire("waiting", wait=True)
+    flock.assert_called_with(lock.lockfd, bindings.LOCK_EX)
+    lock.release()
+
+    flock.side_effect = OSError(errno.EAGAIN, "busy")
+    assert not lock.acquire("contender")
+    assert lock.lockfd is None
+    flock.side_effect = OSError(errno.EIO, "I/O error")
+    with pytest.raises(interlocks.LockUndeterminedError, match="I/O error"):
+        lock.acquire("failed")
+    assert lock.lockfd is None
+
+
 @pytest.fixture
 def restore_bindings():
     """Put the real platform bindings back.
