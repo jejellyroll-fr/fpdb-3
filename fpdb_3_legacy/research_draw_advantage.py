@@ -42,6 +42,7 @@ from .draw_advantage_matrix import (
     pairwise_matrix_cells,
     summarize_decisions,
 )
+from .draw_evidence import resolve_hero_draw, resolve_opponent_draw
 from .draw_response_advantage import (
     DrawBettingAction,
     classify_check_raise_draw_disadvantage,
@@ -490,20 +491,39 @@ def _ledger_metric_fact(metric: str, opening: Any, fold: Any, responses: Mapping
 
 
 def _opponent_evidence(context: Any) -> dict[str, Any]:
-    """Return unique opponent facts and retain duplicate/missing evidence visibly."""
+    """Expose validated counts alongside the original evidence for audit."""
     raw_active = getattr(context, "active_opponents", ()) or ()
     active_values = (raw_active,) if isinstance(raw_active, str) else tuple(raw_active)
     active = tuple(sorted(str(player) for player in active_values))
     count_rows = tuple(getattr(context, "opponent_cards_drawn", ()) or ())
     round_rows = tuple(getattr(context, "opponent_draw_rounds", ()) or ())
+    source_rows = tuple(getattr(context, "draw_observations", ()) or ())
     observed = {str(player) for player, _count in count_rows} | {str(player) for player, _round in round_rows}
     identities = sorted(set(active) | observed)
     details = []
+    statuses = []
     for opponent_id in identities:
         counts = [count for player, count in count_rows if str(player) == opponent_id]
         rounds = [draw_round for player, draw_round in round_rows if str(player) == opponent_id]
-        count = counts[0] if len(counts) == 1 else None
-        draw_round = rounds[0] if len(rounds) == 1 else None
+        evidence = resolve_opponent_draw(context, opponent_id)
+        count = evidence.count
+        draw_round = evidence.draw_number if count is not None else None
+        statuses.append({
+            "opponent_id": opponent_id,
+            "state": str(evidence.state),
+            "reason": evidence.reason,
+            "source_action_id": evidence.source_action_id,
+            "source_observations": [
+                {
+                    "draw_number": row.draw_number,
+                    "source_action_no": row.source_action_no,
+                    "explicit_pat": row.explicit_pat,
+                    "cards_drawn": row.cards_drawn,
+                    "reported_num_discarded": row.reported_num_discarded,
+                }
+                for row in source_rows if str(row.player_id) == opponent_id
+            ],
+        })
         details.append({
             "opponent_id": opponent_id,
             "active": opponent_id in active,
@@ -511,7 +531,7 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
             "draw_number": draw_round,
             "count_evidence": counts,
             "round_evidence": rounds,
-            "ambiguous": len(counts) > 1 or len(rounds) > 1,
+            "ambiguous": str(evidence.state) == "ambiguous" or len(counts) > 1 or len(rounds) > 1,
         })
 
     sole_opponent = active[0] if len(active) == 1 else None
@@ -523,6 +543,7 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
         "opponent_draw_number": sole_detail["draw_number"] if sole_detail is not None else None,
         "opponent_evidence_ambiguous": any(detail["ambiguous"] for detail in details),
         "opponent_evidence": details,
+        "opponent_evidence_status": statuses,
     }
 
 
@@ -539,6 +560,7 @@ def _decision_ledger_rows(
             "check_raise_draw_disadvantage": classify_check_raise_draw_disadvantage(context, action_type),
         }
         opponents = _opponent_evidence(context)
+        hero_evidence = resolve_hero_draw(context)
         for metric in DRAW_METRICS:
             state, numerator, reason = _ledger_metric_fact(metric, opening, fold, response_results)
             decision_key = getattr(context, "decision_key", None)
@@ -573,7 +595,10 @@ def _decision_ledger_rows(
                 "metric": metric,
                 "action_no": getattr(context, "action_no", None),
                 "street": getattr(context, "street", None),
-                "cards_drawn": getattr(context, "cards_drawn", None),
+                "cards_drawn": hero_evidence.count,
+                "hero_draw_state": str(hero_evidence.state),
+                "hero_draw_reason": hero_evidence.reason,
+                "hero_draw_source_action_id": hero_evidence.source_action_id,
                 "facing_player": getattr(context, "facing_player", None),
                 **opponents,
                 "facing_action": getattr(context, "facing_action", None),
@@ -682,12 +707,11 @@ def _matrix_generation_row(
         if _action_type not in DRAW_BETTING_ACTIONS:
             continue
         evidence = _opponent_evidence(context)
-        unique_counts = {
-            row["opponent_id"]: row["count"] for row in evidence["opponent_evidence"]
-        }
+        validated_counts = {row["opponent_id"]: row["count"] for row in evidence["opponent_evidence"]}
         opponent_counts = {
-            opponent: unique_counts.get(opponent) for opponent in evidence["active_opponents"]
+            opponent: validated_counts.get(opponent) for opponent in evidence["active_opponents"]
         }
+        hero_count = resolve_hero_draw(context).count
         database_hand_id = getattr(context, "database_hand_id", None)
         site_hand_id = getattr(context, "hand_id", None)
         decision_id = (
@@ -699,9 +723,9 @@ def _matrix_generation_row(
             context.action_no,
             draw_number,
         )
-        comparison = DecisionComparison(decision_id, context.cards_drawn, opponent_counts, variant=variant)
+        comparison = DecisionComparison(decision_id, hero_count, opponent_counts, variant=variant)
         comparisons.append(comparison)
-        cells = pairwise_matrix_cells(context.cards_drawn, opponent_counts, variant)
+        cells = pairwise_matrix_cells(hero_count, opponent_counts, variant)
         pairwise_counts.update(cell.outcome.value for cell in cells)
         pairwise_details.extend({
             "decision_id": list(decision_id),
@@ -711,6 +735,7 @@ def _matrix_generation_row(
             "site_name": getattr(context, "site_name", None),
             "player_id": context.player_id,
             "position": position,
+            "draw_number": draw_number,
             "opponent_id": cell.opponent_id,
             "hero_count": cell.hero_count,
             "opponent_count": cell.opponent_count,
