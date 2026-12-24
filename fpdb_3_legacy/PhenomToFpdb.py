@@ -85,7 +85,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         # The observed export includes the uncalled wager in its summary.
         if total != committed + returned or hand.totalcollected + rake != committed:
             raise FpdbHandPartial(
-                f"Phenom pot, payout and rake do not reconcile: summary={total}, committed={committed}, "
+                f"Phenom hand {int(hand.handid):012x} pot, payout and rake do not reconcile: "
+                f"summary={total}, committed={committed}, "
                 f"returned={returned}, collected={hand.totalcollected}, rake={rake}"
             )
         return hand
