@@ -59,6 +59,7 @@ from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy import Database, ipoker_rooms
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError, HandHistoryConverter
+from fpdb_3_legacy.iPoker.accounting import validate_cashout_accounting
 from fpdb_3_legacy.iPoker.dispatcher import detect_skin, resolve_site_id
 from fpdb_3_legacy.iPoker.gametype_text import GAMES, GAMETYPE_VALUE, LIMITS, SUBSTITUTIONS, soko_gametype
 from fpdb_3_legacy.iPoker.hand_info import IPokerHandInfoMixin
@@ -85,6 +86,7 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         attributes from posts that are both present.
         """
         hand = super().processHand(handText)
+        validate_cashout_accounting(hand)
         self._derive_stakes_from_blind_posts(hand)
         return hand
 
