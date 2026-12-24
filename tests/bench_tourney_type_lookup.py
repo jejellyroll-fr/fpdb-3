@@ -16,9 +16,8 @@ import time
 from contextlib import closing, contextmanager
 
 from fpdb_3_legacy.SQL import Sql
-from tests.test_database_backend_integration import _connection, _create_schema
+from tests.test_database_backend_integration import LiveTournamentStore, _connection, _create_schema
 from tests.test_tourney_type_identity import tournament
-from tests.test_tourney_type_live_backends import LiveTournamentStore
 
 
 @contextmanager
