@@ -138,22 +138,26 @@ class FixedLimitRound:
         rules: FixedLimitRules,
         reopened: bool,
     ) -> tuple[bool | None, str]:
+        result: tuple[bool | None, str]
         if not actor_can_act:
-            return False, "actor_cannot_act"
-        if not responders:
-            return False, "no_responsive_opponent"
-        if self.stacks[player] <= due:
-            return False, "stack_cannot_raise"
-        if self.cap_accounting_unknown:
-            return None, "partial_all_in_rule_unknown"
-        if rules.bet_size <= 0:
-            return None, "fixed_limit_rule_unknown"
-        if not reopened:
-            return False, "action_not_reopened"
-        cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
-        if cap_allowed is not True:
-            return cap_allowed, cap_reason or "fixed_limit_rule_unknown"
-        return True, cap_reason or "raise_open"
+            result = (False, "actor_cannot_act")
+        elif not responders:
+            result = (False, "no_responsive_opponent")
+        elif self.stacks[player] <= due:
+            result = (False, "stack_cannot_raise")
+        elif self.cap_accounting_unknown:
+            result = (None, "partial_all_in_rule_unknown")
+        elif rules.bet_size <= 0:
+            result = (None, "fixed_limit_rule_unknown")
+        elif not reopened:
+            result = (False, "action_not_reopened")
+        else:
+            cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
+            if cap_allowed is not True:
+                result = (cap_allowed, cap_reason or "fixed_limit_rule_unknown")
+            else:
+                result = (True, cap_reason or "raise_open")
+        return result
 
     def _cap_allows_raise(
         self, responders: tuple[str, ...], rules: FixedLimitRules

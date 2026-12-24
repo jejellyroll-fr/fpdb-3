@@ -379,7 +379,6 @@ def decision_contexts(
             draw_number,
             draw_round_by_name,
             street_names,
-            draw_streets,
         )
         raw_street = rows[decision_position].get("street")
         street_action_index = sum(
@@ -456,7 +455,6 @@ def _draw_context_facts(
     draw_number: int | None,
     draw_round_by_name: dict[str, int],
     street_names: tuple[str, ...],
-    draw_streets: list[str],
 ) -> tuple[
     int | None,
     int | None,

@@ -1,6 +1,6 @@
 # Wave 7 review resolution map
 
-This map records how the twelve review findings on PR #1544 were addressed. Replies and thread resolution are applied on GitHub after publication of the final candidate. Review threads about unavailable room evidence are answered with the explicit UNKNOWN boundary and tracked follow-ups rather than invented rule values.
+This map records how the twelve review findings on PR #1544 were addressed. All twelve threads have a reply and are resolved on the published candidate head `60ad4741c3a0699e91c3d4d9c28e162ea0b43036`. Review threads about unavailable room evidence are answered with the explicit UNKNOWN boundary and tracked follow-ups rather than invented rule values.
 
 | Review comment | Finding | Resolution evidence | Commit / follow-up |
 | ---: | --- | --- | --- |

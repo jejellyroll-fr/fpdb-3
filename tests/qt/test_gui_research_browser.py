@@ -242,7 +242,11 @@ def test_draw_matrix_replay_uses_database_pk_and_displays_site_hand_identity(bro
     from types import SimpleNamespace
 
     opened: list[list[int]] = []
-    monkeypatch.setattr(browser, "_open_in_replayer", lambda ids: opened.append(ids))
+
+    def record_open(ids: list[int]) -> None:
+        opened.append(ids)
+
+    monkeypatch.setattr(browser, "_open_in_replayer", record_open)
     shared_site_number = 9_876_543_210_123
     rows = []
     for site, database_id in (("Site A", 41), ("Site B", 42)):
@@ -288,14 +292,18 @@ def test_draw_matrix_without_database_source_does_not_open_external_number(brows
     from types import SimpleNamespace
 
     opened: list[list[int]] = []
-    monkeypatch.setattr(browser, "_open_in_replayer", lambda ids: opened.append(ids))
+
+    def record_open(ids: list[int]) -> None:
+        opened.append(ids)
+
+    monkeypatch.setattr(browser, "_open_in_replayer", record_open)
     browser._render_draw_matrix(SimpleNamespace(draw_matrix=[{
         "pairwise_cells": [{"hand_id": 9_876_543_210_123, "player_id": "Hero"}],
         "multiway_counts": {"equal_to_all": 0},
     }]))
     browser._open_draw_matrix_hand(browser.draw_matrix_table.item(0, 6))
 
-    assert opened == []
+    assert not opened
     assert "equal: 0" in browser.draw_matrix_summary.item(0, 5).text()
 
 

@@ -35,7 +35,7 @@ The benchmark imports 40 unique copies of the non-PT4 5-card draw fixture into a
 | Wave 6/base | `be068cf1411db8768ec83dd4cb7eac019aada023` | 28.326 ms | 37.392 ms |
 | Wave 7 | `codex/wave7-agent9` (tests/benchmark/docs only) | 27.002 ms | 35.203 ms |
 
-The measured Wave 7 delta is -4.7% median and -5.9% p95. Since Wave 7 changes no production code, this is local run noise rather than evidence of a throughput improvement. The 40-hand synthetic corpus is useful for repeatable comparison but does not estimate a user's full-history runtime or memory footprint.
+The measured Wave 7 delta is -4.7% median and -5.9% p95. The benchmark-only database-validation addition makes no production changes; this small difference is local run noise rather than evidence of a throughput improvement. The 40-hand synthetic corpus is useful for repeatable comparison but does not estimate a user's full-history runtime or memory footprint.
 
 Reproduce the candidate measurement from the Wave 7 repository root:
 

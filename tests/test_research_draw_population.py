@@ -52,7 +52,8 @@ def test_player_filter_keeps_selected_decisions_and_full_hand_context(
 ) -> None:
     _import_fixture(importer, FIVEDRAW, tmp_path)
     assert importer.runImport()[0] == 1
-    loader = lambda hand_id: _load(fresh_db, legacy_config, hand_id)
+    def loader(hand_id):
+        return _load(fresh_db, legacy_config, hand_id)
 
     whole_hand = run_draw_advantage_research(fresh_db, {}, load_hand=loader)
     player_a = run_draw_advantage_research(

@@ -422,7 +422,6 @@ def test_unavailable_loader_candidate_is_counted_once_and_logged_safely(
     def loader(_hand_id):
         if loader_mode == "raise":
             raise RuntimeError(f"private hand history for {hand_id} PlayerSecret")
-        return None
 
     caplog.set_level(logging.WARNING, logger="research_draw_advantage")
     report = run_draw_advantage_research(object(), {}, load_hand=loader)

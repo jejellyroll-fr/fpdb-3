@@ -83,7 +83,8 @@ def main() -> None:
             {0: Decimal("1"), 1: Decimal("1")},
             4,
         )
-        profile_for_hand = lambda _hand: profile
+        def profile_for_hand(_hand):
+            return profile
 
         def analyze():
             return run_draw_advantage_research(

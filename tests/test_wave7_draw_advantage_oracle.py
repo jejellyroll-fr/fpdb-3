@@ -233,4 +233,3 @@ def test_minimum_sample_applies_after_count_aggregation_without_erasing_rate() -
     assert rate.rate is None
     assert rate.numerator == 1
     assert rate.denominator == 2
-
