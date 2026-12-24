@@ -55,3 +55,9 @@ Le HEAD `e72cb1a43` de #1569 corrige une erreur mypy détectée par la CI sur le
 Pour #1570, la seule tâche restante de la première tentative était macOS en file depuis plus de deux heures. La tentative a été annulée puis ce seul job relancé. Les autres checks applicables réussis sont conservés par GitHub. Les tâches de publication et de badge sont réservées aux tags ou à development.
 
 Après l’évolution de development, les 94 tests de #1570 passent sur son arbre de fusion avec `bcb170c0d`. Les checks de son HEAD restent ceux de `b944293e4`. Le job macOS relancé demeure en file.
+
+## Échecs CI analysés et reprises ciblées
+
+Sur `6f808d552`, le passage Linux hors interface a réussi 20 836 tests. L’étape Qt a atteint sa limite existante de 40 minutes à 95 %. Après annulation de cette exécution propre à #1560, seuls les jobs Linux en échec et macOS en file ont été relancés. Les autres résultats applicables sont conservés par GitHub.
+
+Sur `b944293e4`, le job macOS de #1570 a compté 9 battements Qt pour un minimum de 15 dans un test FastHUD. Dix répétitions locales ciblées ont réussi. Cette observation suggère une sensibilité au temps d’exécution, sans établir sa cause exacte. Seul le job macOS a été relancé. Aucun seuil ni test n’a été modifié.
