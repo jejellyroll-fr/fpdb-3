@@ -107,6 +107,31 @@ def test_resolver_exposes_vpip_walk_exclusion_dependencies() -> None:
     )
 
 
+def test_cash_three_bet_requires_pinned_definition_and_both_boolean_components() -> None:
+    definition = DecodedStat(
+        path=Path("StatDefinitions.pt4"),
+        category="Cash Player",
+        label="3Bet Preflop",
+        value_expr="(cnt_p_3bet / cnt_p_3bet_opp) * 100",
+        columns={
+            "cnt_p_3bet": "sum(if[cash_hand_player_statistics.flg_p_3bet, 1, 0])",
+            "cnt_p_3bet_opp": "sum(if[cash_hand_player_statistics.flg_p_3bet_opp, 1, 0])",
+        },
+    )
+    arguments = {"definitions": [definition], "pt4_version": "4.19.1", "category": "Cash Player"}
+    resolved = _resolve_native_metric_definitions("3bet", definition_sha256=PT4_4191_DEFINITION_SHA256, **arguments)
+    assert resolved.status is ResolutionStatus.SUPPORTED
+    assert resolved.physical_inputs == (
+        "cash_hand_player_statistics.flg_p_3bet",
+        "cash_hand_player_statistics.flg_p_3bet_opp",
+    )
+    rejected = _resolve_native_metric_definitions("3bet", definition_sha256="0" * 64, **arguments)
+    assert rejected.status is ResolutionStatus.UNSUPPORTED_DEFINITION_RESOURCE
+    definition.columns["cnt_p_3bet_opp"] = "sum(if[true, 1, 0])"
+    rejected = _resolve_native_metric_definitions("3bet", definition_sha256=PT4_4191_DEFINITION_SHA256, **arguments)
+    assert rejected.status is ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION
+
+
 def test_resolver_fails_closed_for_an_unregistered_definition_hash() -> None:
     result = _resolve_native_metric_definitions(
         "pfr",
