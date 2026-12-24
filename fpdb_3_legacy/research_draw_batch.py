@@ -50,7 +50,7 @@ class _BatchCursor:
         hand_id = int(hero.group(1)) if hero else (params[0] if len(params) == 1 else None)
         if hero:
             key = "hero_seat"
-        if key and hand_id in self.owner.hand_ids and key not in self.owner.disabled:
+        if key and hand_id in self.owner.ordered_ids and key not in self.owner.disabled:
             try:
                 description, rows = self.owner.rows_for(key, hand_id)
                 self.description, self._rows, self._offset = description, rows, 0
@@ -60,7 +60,7 @@ class _BatchCursor:
                 self.owner.disabled.add(key)
                 log.warning("Draw batch read unavailable for %s (%s); using individual reads", key, type(exc).__name__)
         self._cursor = self.owner.source.get_cursor()
-        self._cursor.execute(sql, params)
+        self._cursor.execute(sql, params)  # nosec B608 - original SQL and bound parameters
         self.description = self._cursor.description
         return self
 
@@ -98,7 +98,6 @@ class _BatchDatabase:
 
     def __init__(self, source: Any, hand_ids: Sequence[int]):
         self.source = source
-        self.hand_ids = frozenset(hand_ids)
         self.ordered_ids = tuple(hand_ids)
         self._gameinfo_cache: dict[int, Any] = {}
         self.connection = _BatchConnection(self)
@@ -114,16 +113,19 @@ class _BatchDatabase:
 
     def _query(self, key: str) -> str:
         placeholder = self.sql.query["placeholder"]
+        if placeholder not in ("?", "%s"):
+            raise ValueError("unrecognized SQL parameter marker")
         if key == "hero_seat":
             marks = ",".join([placeholder] * len(self.ordered_ids))
-            return f"SELECT id, heroseat FROM Hands WHERE id IN ({marks})"
+            return f"SELECT id, heroseat FROM Hands WHERE id IN ({marks})"  # nosec B608 - bound markers only
         column, predicate = _QUERIES[key]
         sql = self.sql.query[key]
         # Templates are finalized for the backend, so match their actual marker.
         marker = re.escape(placeholder)
         predicate = predicate.replace("%s", marker)
         marks = ",".join([placeholder] * len(self.ordered_ids))
-        sql, replacements = re.subn(predicate, f"{column} IN ({marks})", sql, count=1, flags=re.I)
+        # Columns and templates come from repository SQL definitions. IDs remain bound parameters.
+        sql, replacements = re.subn(predicate, f"{column} IN ({marks})", sql, count=1, flags=re.I)  # nosec B608
         if replacements != 1:
             raise ValueError("unrecognized hand read predicate")
         sql, replacements = re.subn(r"\bselect\b", f"SELECT {column} AS wave9_hand_id,", sql, count=1, flags=re.I)
@@ -142,7 +144,7 @@ class _BatchDatabase:
         if savepoint:
             cursor.execute("SAVEPOINT wave9_draw_batch")
         try:
-            cursor.execute(sql, self.ordered_ids)
+            cursor.execute(sql, self.ordered_ids)  # nosec B608 - repository template with bound IDs
             description = cursor.description[1:]
             grouped: dict[int, list[Any]] = defaultdict(list)
             for row in cursor.fetchall():

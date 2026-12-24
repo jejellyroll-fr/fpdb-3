@@ -76,7 +76,8 @@ def _database(root: Path, folder: Path, count: int):
 
 
 def _measure(db, runs: int, warmups: int, memory: bool):
-    assert db.connection is not None, "benchmark database disconnected before measurement"
+    if db.connection is None:
+        raise RuntimeError("benchmark database disconnected before measurement")
     # Test-only rules do not certify a room's cap or reopening policy.
     profile = research.DrawRuleProfile("wave9-benchmark-fixture-v1", {0: Decimal("0.10"),
         1: Decimal("0.10"), 2: Decimal("0.20"), 3: Decimal("0.20")}, 4)
@@ -88,7 +89,8 @@ def _measure(db, runs: int, warmups: int, memory: bool):
 
     for _ in range(warmups):
         analyze()
-    assert db.connection is not None, "benchmark database disconnected during warmup"
+    if db.connection is None:
+        raise RuntimeError("benchmark database disconnected during warmup")
     def counted_run():
         statements = Counter()
 
@@ -107,7 +109,8 @@ def _measure(db, runs: int, warmups: int, memory: bool):
     del report
     db._gameinfo_cache.clear()
     cold_report, cold_statements = counted_run()
-    assert hashlib.sha256(json.dumps(cold_report.as_dict(), sort_keys=True, default=str).encode()).hexdigest() == digest
+    if hashlib.sha256(json.dumps(cold_report.as_dict(), sort_keys=True, default=str).encode()).hexdigest() != digest:
+        raise RuntimeError("cold and warm report digests differ")
     del cold_report
     durations = []
     for _ in range(runs):

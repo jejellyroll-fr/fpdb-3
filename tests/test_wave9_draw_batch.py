@@ -30,7 +30,7 @@ def _import_hands(importer, db, tmp_path):
     return tuple(int(row[0]) for row in cursor.fetchall())
 
 
-def _run(db, config, loader=None, filters=None):
+def _run(db, _config, loader=None, filters=None):
     return run_draw_advantage_research(
         db, filters or {"game": ["27_3draw"]}, rule_profile_for_hand=_profile, load_hand=loader,
     )
