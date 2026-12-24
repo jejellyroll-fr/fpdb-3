@@ -18,7 +18,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtCore import QModelIndex, Qt
-from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QColor, QFont, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QApplication, QTableView, QTableWidget, QTableWidgetItem, QWidget
 
 from fpdb_3_legacy import color_contrast
@@ -47,6 +47,16 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows, pytest.mark.usefixtu
 def palette(request, monkeypatch):
     with application_state():
         yield _apply(request.param, monkeypatch)
+
+
+def _without_antialiasing(font: QFont) -> QFont:
+    """For the tests that compare the shape of a text written in two inks.
+
+    A smoothed edge can be a single unit off the ground: FreeType leaves such pixels, which
+    one ink shows and another rounds away. Without smoothing, a pixel is ink or ground.
+    """
+    font.setStyleStrategy(QFont.StyleStrategy.NoAntialias)
+    return font
 
 
 class Report(NamedTuple):
@@ -345,14 +355,14 @@ def test_every_shipped_theme_reads_the_tints_and_the_secondary_inks(qtbot, monke
     qtbot.addWidget(table)
     install_cell_colors(table)
     for row in range(2):
-        table.setRowHeight(row, 60)
+        table.setRowHeight(row, 50)
         for column, paint in enumerate(paints):
-            item = QTableWidgetItem("HH")
+            item = QTableWidgetItem("H")  # small cells: each one is read pixel by pixel
             item.setFont(_solid_font())
             paint(item)
             table.setItem(row, column, item)
-            table.setColumnWidth(column, 90)
-    table.resize(1100, 240)
+            table.setColumnWidth(column, 50)
+    table.resize(700, 240)
 
     manager, failures = ThemeManager(), []
     with application_state():
@@ -386,6 +396,7 @@ def test_a_coloured_cell_of_a_low_row_shows_its_text_whole(qtbot, height) -> Non
         for column in (0, 1):
             item = QTableWidgetItem(text)
             item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            item.setFont(_without_antialiasing(QFont()))
             table.setItem(row, column, item)
             table.setColumnWidth(column, 90)
         set_tone(table.item(row, 1), 1)
@@ -508,7 +519,9 @@ def log_view(qtbot, tmp_path, monkeypatch):
     data = LogTableModel.data
 
     def large(self, index, role=Qt.ItemDataRole.DisplayRole):
-        return _solid_font() if role == Qt.ItemDataRole.FontRole else data(self, index, role)
+        if role == Qt.ItemDataRole.FontRole:
+            return _without_antialiasing(_solid_font())
+        return data(self, index, role)
 
     monkeypatch.setattr(LogTableModel, "data", large)
     records = [
