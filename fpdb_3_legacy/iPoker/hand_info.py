@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
+from fpdb_3_legacy.iPoker.players import iter_player_records, player_money
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -37,7 +38,6 @@ class IPokerHandInfoMixin:
     re_date_time1: ClassVar[re.Pattern[str]]
     re_date_time2: ClassVar[re.Pattern[str]]
     re_date_time3: ClassVar[re.Pattern[str]]
-    re_player_info: ClassVar[re.Pattern[str]]
     months: ClassVar[dict[str, int]]
     info: dict[str, Any]
     tinfo: dict[str, Any]
@@ -338,54 +338,17 @@ class IPokerHandInfoMixin:
         plist: dict[str, list[Any]] = {}
         original_seats: list[int] = []
 
-        m = self.re_player_info.finditer(hand.handText)
-        log.debug("Running regex to find player information in hand text.")
-
-        for a in m:
-            # Handle players with empty names (sitting out or invalid entries)
-            player_name = a.group("PNAME").strip()
-            seat_number = int(a.group("SEAT"))
-
-            if not player_name:
-                # Generate unique name for unknown player based on seat
-                player_name = f"UnknownPlayerSeat{seat_number}"
-                log.info("🎯 SEAT DETECTION: Empty player name at seat %s, using %s", seat_number, player_name)
-            else:
-                log.info("🎯 SEAT DETECTION: Player %s detected at seat %s", player_name, seat_number)
-
-            log.debug("Matched player info: %s", a.groupdict())
-
-            # Extract rake amount, defaulting to '0' if not present
-            rake_amount = self.clearMoneyString(a.group("RAKEAMOUNT") or "0")
-            hand.rake += Decimal(rake_amount)
-            log.debug("Added rake amount %s for player %s. Total rake: %s", rake_amount, player_name, hand.rake)
-
-            # Store original seat number
-            original_seat = seat_number
-            original_seats.append(original_seat)
-
-            # Create a dictionary entry for the player
-            win_amount = a.group("WIN")
-            win_cleaned = self.clearMoneyString(win_amount) if win_amount else "0"
-
-            plist[player_name] = [
-                original_seat,
-                self.clearMoneyString(a.group("CASH")),
-                win_cleaned,
-                False,
-            ]
-            log.info(
-                "🎯 PLAYER ADDED: %s at seat %s, stack %s, winnings %s.",
-                player_name,
-                original_seat,
-                plist[player_name][1],
-                plist[player_name][2],
-            )
-
-            # If the player is the button, set the button position
-            if a.group("BUTTONPOS") == "1":
-                hand.buttonpos = original_seat
-                log.debug("Set button position to seat %s for player %s.", hand.buttonpos, player_name)
+        for attrs in iter_player_records(hand.handText):
+            player_name = attrs["name"]
+            seat_number = int(attrs["seat"])
+            cash = player_money(attrs["chips"], "chips", seat_number)
+            win = player_money(attrs["win"], "win", seat_number) if "win" in attrs else "0"
+            if "rakeamount" in attrs:
+                hand.rake += Decimal(player_money(attrs["rakeamount"], "rakeamount", seat_number))
+            original_seats.append(seat_number)
+            plist[player_name] = [seat_number, cash, win, False]
+            if attrs.get("dealer") == "1":
+                hand.buttonpos = seat_number
 
         return plist, original_seats
 

@@ -241,30 +241,6 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         r'gamecode="(?P<HID>[0-9]+)".*?<general>(.*?<startdate>(?P<DATETIME>[\.a-zA-Z-/: 0-9]+)</startdate>)?',
         re.MULTILINE | re.DOTALL,
     )
-    re_player_info = re.compile(
-        r"<player( "
-        r'(seat="(?P<SEAT>[0-9]+)"'
-        r'|name="{PLYR}"'
-        r'|chips="({LS})?(?P<CASH>[\d.,\s]+)({LS})?"'
-        r'|dealer="(?P<BUTTONPOS>(0|1))"'
-        r'|win="({LS})?(?P<WIN>[\d.,\s]+)({LS})?"'
-        # Run-it-twice hands split the winnings across one boardNwin attribute
-        # per board. They are matched but not captured: WIN already carries the
-        # player's total, and the per-board split is only meaningful alongside
-        # the second board, which readCommunityCards does not yet read. Leaving
-        # them out of the alternation makes the whole <player> tag fail to
-        # match, so every run-it-twice hand is discarded as a partial hand.
-        r'|board\d+win="({LS})?[\d.,\s]+({LS})?"'
-        r'|bet="({LS})?(?P<BET>[^"]+)({LS})?"'
-        r'|rakeamount="({LS})?(?P<RAKEAMOUNT>[\d.,\s]+)({LS})?"'
-        r'|addon="\d*"'
-        r'|rebuy="\d*"'
-        r'|merge="\d*"'
-        r'|reg_code="[\d-]*"'
-        r"))+\s*/>".format(**substitutions),
-        re.MULTILINE,
-    )
-
     # A run-it-twice street carries one <cards board="boardN"> tag per board.
     # search() returns the first, so such a hand is read as a single-board hand
     # running out board 1; the second board is not modelled yet. Without board

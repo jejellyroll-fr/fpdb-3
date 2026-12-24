@@ -4,6 +4,7 @@ import re
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from fpdb_3_legacy.iPoker.players import iter_player_records, player_money
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -15,7 +16,6 @@ class IPokerStreetsActionsMixin:
     re_board: ClassVar[re.Pattern[str]]
     re_action: ClassVar[re.Pattern[str]]
     re_hero_cards: ClassVar[re.Pattern[str]]
-    re_player_info: ClassVar[re.Pattern[str]]
     THIRD_STREET_CARDS_COUNT: ClassVar[int]
     SECOND_STREET_CARDS_COUNT: ClassVar[int]
 
@@ -646,9 +646,9 @@ class IPokerStreetsActionsMixin:
         total_pot = Decimal("0.00")
 
         # Go through player information to identify collected pots
-        for m in self.re_player_info.finditer(hand.handText):
-            player = m.group("PNAME")
-            pot = m.group("WIN")
+        for attrs in iter_player_records(hand.handText):
+            player = attrs["name"]
+            pot = player_money(attrs["win"], "win", int(attrs["seat"])) if "win" in attrs else None
             if pot:  # Check if win amount is present
                 pot_value = self.clearMoneyString(pot)
                 total_pot += Decimal(pot_value)  # Add the amount to the total pot
