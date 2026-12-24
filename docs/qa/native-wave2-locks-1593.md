@@ -1,0 +1,19 @@
+# POSIX interprocess lock lifecycle
+
+## Root cause and reproduction
+
+An unconditional release could operate on an absent descriptor or remove another owner's note. The POSIX path acquired with `flock` and released with `lockf`. A synchronized three-process test reproduced the ownership failure.
+
+## Changes and regression coverage
+
+Release only owned locks, remove the owner note before unlocking, and use matching `flock` operations. Keep the lock file inode stable for waiting processes. Tests cover repeated release, failed acquisition, OS errors, reacquisition and contention among three processes.
+
+## Validation and limitations
+
+70 focused tests passed on macOS, including real multiprocess contention and Windows/socket contract tests using stand-ins. Native Windows and Linux execution remains subject to CI. Older running versions can still unlink their lock files, so mixed-version concurrent operation is not fully covered. No causal link to SQLite corruption has been established.
+
+## Compatibility and credits
+
+The shared release guard preserves the platform implementations. [bagage](https://github.com/bagage) identified repeated cleanup in [PokeitCo/fpdb-chaz#24](https://github.com/PokeitCo/fpdb-chaz/pull/24). The ownership race and stable-inode correction were independently developed for fpdb-3. No PT4 data or code is changed.
+
+Related issue [#1593](https://github.com/jejellyroll-fr/fpdb-3/issues/1593).
