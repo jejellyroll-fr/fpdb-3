@@ -314,6 +314,7 @@ class DecisionContext:
     opponent_draw_rounds: tuple[tuple[str, int | None], ...]
     unknown_opponent_draws: tuple[str, ...]
     draw_observations: tuple[DrawObservation, ...] = ()
+    fixed_limit_facts: dict[str, object] | None = None
 
     @property
     def decision_key(self) -> tuple[int, str, int, int, int]:
@@ -324,6 +325,11 @@ class DecisionContext:
         reconstructed global numbers; consumers should still verify both.
         """
         return (self.hand_id, self.player_id, self.street, self.street_action_index, self.action_no)
+
+
+def _fixed_limit_facts(legal: Any) -> dict[str, object] | None:
+    facts = getattr(legal, "ledger_facts", None)
+    return facts() if callable(facts) else None
 
 
 def decision_contexts(
@@ -436,6 +442,7 @@ def decision_contexts(
                 last_full_raise=getattr(legal, "last_full_raise", None) if legal is not None else None,
                 full_bets_used=getattr(legal, "full_bets_used", None) if legal is not None else None,
                 cap=getattr(legal, "cap", None) if legal is not None else None,
+                fixed_limit_facts=_fixed_limit_facts(legal),
                 draw_number=draw_number,
                 cards_drawn=mine,
                 previous_cards_drawn=previous_count,
