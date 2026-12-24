@@ -28,7 +28,8 @@ order the parser splits the file), and doubles as the selection that replays it:
 
 The same input gives a byte-identical report: cases are sorted, and the report holds
 neither timestamps nor absolute paths. A stored report is a baseline; ``--baseline``
-compares a run with one and exits 1 on any regression.
+compares a run with one and exits 1 on any regression. Without a baseline, a run exits 1
+when a parser crashed (``rejected/crash``) or a statistical invariant is broken.
 
 The cases of a run are kept on disk rather than in memory, so a corpus may hold more
 hands than memory could (see :mod:`tools.corpus.case_store`).
@@ -2343,19 +2344,22 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
     lines.extend(f"  {category}: {count}" for category, count in report["categories"].items())
     stages = {"import": "import", "roundtrip": "round-trip", "pokerkit": "pokerkit", "replay": "replay"}
     outcomes: dict[str, Counter[str]] = {key: Counter() for key in stages}
+    crashed: list[Mapping[str, Any]] = []
     rejected: list[Mapping[str, Any]] = []
     for record in report["cases"]:
         for key, counter in outcomes.items():
             if record.get(key):
                 counter[record[key]] += 1
-        if record["status"] == REJECTED and len(rejected) < shown:
-            rejected.append(record)
+        if record["status"] == REJECTED:
+            listed = crashed if record["category"] == "crash" else rejected
+            if len(listed) < shown:
+                listed.append(record)
     lines.extend(
         f"  {stages[key]}: " + ", ".join(f"{outcome} {count}" for outcome, count in sorted(counter.items()))
         for key, counter in outcomes.items()
         if counter
     )
-    for record in rejected:
+    for record in (crashed + rejected)[:shown]:  # the crashes first: they are fpdb's own
         lines.append(f"REJECTED {record['case']} [{record['category']}] {record['reason']}")
         if str(record["case"]).startswith("local-private:"):
             lines.append(
@@ -2367,6 +2371,21 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
     if totals[REJECTED] > shown:
         lines.append(f"... and {totals[REJECTED] - shown} more rejected cases in the report")
     return lines
+
+
+def _failures(report: Mapping[str, Any]) -> list[str]:
+    """What is wrong with a run whatever its corpus, so with no baseline to compare it with.
+
+    A hand the parser refuses is not: only a baseline tells whether it was read before.
+    """
+    failures = []
+    crashes = report.get("categories", {}).get(f"{REJECTED}/crash", 0)
+    if crashes:
+        failures.append(f"parsers: {crashes} crashes")
+    findings = (report.get("stats") or {}).get("invariants", {}).get("findings", [])
+    if findings:
+        failures.append(f"stats: {len(findings)} statistical invariant findings")
+    return failures
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -2597,11 +2616,10 @@ def _main(args: argparse.Namespace, store: CaseStore) -> int:  # noqa: C901
     print(f"elapsed {elapsed:.1f}s, {cases} cases, {rate:.1f} cases/s")
     print(f"peak memory {_peak_memory_text()}")
     if baseline is None:
-        invariant_findings = (report.get("stats") or {}).get("invariants", {}).get("findings", [])
-        if invariant_findings:
-            print(f"stats: {len(invariant_findings)} statistical invariant findings", file=sys.stderr)
-            return 1
-        return 0
+        failures = _failures(report)
+        for failure in failures:
+            print(failure, file=sys.stderr)
+        return 1 if failures else 0
     return 1 if _compare_stored(store, baseline, report) else 0
 
 

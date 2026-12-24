@@ -14,14 +14,14 @@ import sys
 from typing import Any
 
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 
 from fpdb_3_legacy import Card, gui_empty_state
+from fpdb_3_legacy.cell_colors import set_tone
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.ring_stats.base import DbWorker
 from fpdb_3_legacy.ring_stats.money import add_by_currency, single_currency
-from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 log = get_logger("ring_stats_controller")
 
@@ -591,10 +591,6 @@ class RingStatsController(QObject):
     def _populate_model(self, model: QStandardItemModel, result: list, colnames: list, cols_to_show: list, holecards: bool) -> None:
         """Remplit le QStandardItemModel en conservant le formatage et les tooltips d'origine."""
         hgametypeid_idx = colnames.index("hgametypeid") if "hgametypeid" in colnames else -1
-        c_palette = get_theme_palette()
-        color_up = QColor(c_palette.get("graph_up", "#48bb78"))
-        color_down = QColor(c_palette.get("graph_down", "#f56565"))
-        color_neutral = QColor(c_palette.get("text", "#edf2f7"))
 
         model.blockSignals(True)
         try:
@@ -650,8 +646,7 @@ class RingStatsController(QObject):
                     # Appliquer la couleur vert/rouge sur les profits
                     if column[colalias] in _WINNINGS_ALIASES and value is not None and value != -999:
                         try:
-                            v = float(value)
-                            item.setForeground(QBrush(color_up if v > 0 else color_down if v < 0 else color_neutral))
+                            set_tone(item, float(value))
                         except (TypeError, ValueError):
                             pass
 
