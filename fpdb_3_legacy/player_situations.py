@@ -247,6 +247,26 @@ class PlayerSituation:
 
 
 @dataclass(frozen=True)
+class DrawObservation:
+    """One normalized draw event preserved from the strict action prefix.
+
+    ``cards_drawn`` is zero only when ``explicit_pat`` is true; otherwise it
+    carries the source ``numDiscarded`` value, including invalid values, so a
+    downstream validator can distinguish bad evidence from a missing row.
+    ``reported_num_discarded`` preserves the raw field even for an explicit
+    PAT event, where a conflicting non-zero value is itself useful evidence.
+    Multiple records for the same player and round are intentionally retained.
+    """
+
+    player_id: str
+    draw_number: int
+    cards_drawn: Any
+    explicit_pat: bool
+    source_action_no: int
+    reported_num_discarded: Any
+
+
+@dataclass(frozen=True)
 # This immutable record is a flat public API consumed by research and UI code.
 # pylint: disable=too-many-instance-attributes
 class DecisionContext:
@@ -293,6 +313,7 @@ class DecisionContext:
     opponent_cards_drawn: tuple[tuple[str, int | None], ...]
     opponent_draw_rounds: tuple[tuple[str, int | None], ...]
     unknown_opponent_draws: tuple[str, ...]
+    draw_observations: tuple[DrawObservation, ...] = ()
 
     @property
     def decision_key(self) -> tuple[int, str, int, int, int]:
@@ -351,7 +372,14 @@ def decision_contexts(
         folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)
-        mine, previous_count, opp, opp_rounds = _draw_context_facts(prefix, situation.player, active, draw_number, draw_round_by_name, street_names, draw_streets)
+        mine, previous_count, opp, opp_rounds, draw_observations = _draw_context_facts(
+            prefix,
+            situation.player,
+            active,
+            draw_number,
+            draw_round_by_name,
+            street_names,
+        )
         raw_street = rows[decision_position].get("street")
         street_action_index = sum(
             1 for row in rows[:decision_position] if row.get("street") == raw_street
@@ -414,14 +442,28 @@ def decision_contexts(
                 opponent_cards_drawn=opp,
                 opponent_draw_rounds=opp_rounds,
                 unknown_opponent_draws=tuple(name for name, count in opp if count is None),
+                draw_observations=draw_observations,
             )
         )
     return tuple(contexts)
 
 
-def _draw_context_facts(prefix: list[dict[str, Any]], player: str, active: tuple[str, ...], draw_number: int | None, draw_round_by_name: dict[str, int], street_names: tuple[str, ...], draw_streets: list[str]) -> tuple[int | None, int | None, tuple[tuple[str, int | None], ...], tuple[tuple[str, int | None], ...]]:
-    draws: dict[str, int | None] = {}
-    rounds: dict[str, int | None] = {}
+def _draw_context_facts(
+    prefix: list[dict[str, Any]],
+    player: str,
+    active: tuple[str, ...],
+    draw_number: int | None,
+    draw_round_by_name: dict[str, int],
+    street_names: tuple[str, ...],
+) -> tuple[
+    int | None,
+    int | None,
+    tuple[tuple[str, int | None], ...],
+    tuple[tuple[str, int | None], ...],
+    tuple[DrawObservation, ...],
+]:
+    observations: list[DrawObservation] = []
+    by_player_round: dict[tuple[str, int], list[DrawObservation]] = {}
     for row in prefix:
         word = _word(row)
         if word not in ("discards", "stands pat"):
@@ -432,20 +474,43 @@ def _draw_context_facts(prefix: list[dict[str, Any]], player: str, active: tuple
         street_name = street_names[row_street] if row_street < len(street_names) else None
         round_no = draw_round_by_name.get(street_name or "")
         if round_no is not None:
-            draws[name] = 0 if word == "stands pat" else (value if isinstance(value, int) and value > 0 else None)
-            rounds[name] = round_no
-    mine = draws.get(player) if rounds.get(player) == draw_number else None
-    previous = None
-    if draw_number is not None and draw_number > 1:
-        previous_index = street_names.index(draw_streets[draw_number - 2])
-        candidates = [r for r in prefix if _round_street(r.get("street")) == previous_index and str(r.get("player") or "") == player and _word(r) in ("discards", "stands pat")]
-        if candidates:
-            row = candidates[-1]
-            value = row.get("numDiscarded")
-            previous = 0 if _word(row) == "stands pat" else (value if isinstance(value, int) and value > 0 else None)
-    opponent_counts = tuple((name, draws.get(name) if rounds.get(name) == draw_number else None) for name in active)
-    opponent_rounds = tuple((name, rounds.get(name)) for name in active)
-    return mine, previous, opponent_counts, opponent_rounds
+            explicit_pat = word == "stands pat"
+            observation = DrawObservation(
+                player_id=name,
+                draw_number=round_no,
+                cards_drawn=0 if explicit_pat else value,
+                explicit_pat=explicit_pat,
+                source_action_no=int(row["actionNo"]),
+                reported_num_discarded=value,
+            )
+            observations.append(observation)
+            by_player_round.setdefault((name, round_no), []).append(observation)
+
+    def single_count(name: str, round_no: int) -> int | None:
+        matching = by_player_round.get((name, round_no), [])
+        if len(matching) != 1:
+            return None
+        observation = matching[0]
+        if observation.explicit_pat:
+            reported = observation.reported_num_discarded
+            return 0 if reported is None or reported == 0 else None
+        count = observation.cards_drawn
+        if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
+            return None
+        return count
+
+    mine = single_count(player, draw_number) if draw_number is not None else None
+    previous = single_count(player, draw_number - 1) if draw_number is not None and draw_number > 1 else None
+    latest_round = {
+        name: max(round_no for observed_name, round_no in by_player_round if observed_name == name)
+        for name in {observed_name for observed_name, _round_no in by_player_round}
+    }
+    opponent_counts = tuple(
+        (name, single_count(name, draw_number) if draw_number is not None else None)
+        for name in active
+    )
+    opponent_rounds = tuple((name, latest_round.get(name)) for name in active)
+    return mine, previous, opponent_counts, opponent_rounds, tuple(observations)
 
 
 def _exposed_upcards_at_prefix(

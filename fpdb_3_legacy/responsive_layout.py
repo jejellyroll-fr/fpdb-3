@@ -487,19 +487,6 @@ class PaneSwitcher:
         self._splitter.setVisible(self._splitter.indexOf(self._panes[current]) >= 0)
 
 
-def _muted_ink() -> str:
-    """The active theme's caption colour, or the dark theme's when it names none.
-
-    Read here rather than passed in by every caller: a landing page folds its
-    advanced fields whether or not whoever built it remembered to hand its
-    palette down, and the caption is the one thing a folded section must keep
-    readable. The fallback is the same literal :mod:`fpdb_3_legacy.ring_stats.styles`
-    and the research views use, and every shipped theme names the key, so it is a
-    last resort rather than the value a light theme gets.
-    """
-    return ThemeManager().get_legacy_palette().get("muted_text", "#a0aec0")
-
-
 def apply_theme_ink(label: QLabel, palette: dict[str, str], key: str, extra: str = "", derived: bool = True) -> None:
     """Write one theme-derived ink into a label's widget-local stylesheet (Review P2, #1316).
 
@@ -587,8 +574,13 @@ class CollapsibleSection(QWidget):
         # The theme's muted ink, not a literal: "#a0aec0" is the dark theme's caption
         # colour, and a section header drawn with it on the light theme measured 2.0:1
         # against that theme's surface -- a caption nobody can read, on every landing
-        # page that folds its advanced fields.
-        self._summary.setStyleSheet(f"color: {muted or _muted_ink()}; font-size: 11px;")
+        # page that folds its advanced fields. Registered, so a section already open
+        # follows a theme switch (#1335); a colour the caller names stays the caller's.
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
+        if muted:
+            self._summary.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        else:
+            set_theme_ink(self._ink_sites, self._summary, "muted_text", "font-size: 11px;")
         self._summary.setVisible(False)
 
         header = QHBoxLayout()
@@ -627,6 +619,10 @@ class CollapsibleSection(QWidget):
 
     def summary(self) -> str:
         return self._summary.text()
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive the summary's ink on a theme switch; apply_legacy_polish calls this (#1335)."""
+        refresh_theme_inks(self._ink_sites, colors)
 
     def _on_toggled(self, expanded: bool) -> None:
         self._toggle.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)

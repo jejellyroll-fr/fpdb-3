@@ -153,6 +153,8 @@ def replayer_queries() -> dict[str, str]:
     query["handActions"] = """
         SELECT
                   ha.actionNo,
+                  ha.streetActionNo,
+                  ha.playerId,
                   p.name,
                   ha.street,
                   ha.actionId,
@@ -160,7 +162,9 @@ def replayer_queries() -> dict[str, str]:
                   round(ha.amount / 100.0,2) as bet,
                   round(ha.raiseTo / 100.0,2) as raiseto,
                   ha.numDiscarded,
-                  ha.cardsDiscarded
+                  ha.cardsDiscarded,
+                  ha.amount AS amount_cents,
+                  ha.raiseTo AS raise_to_cents
             FROM
                   HandsActions as ha,
                   Players as p,

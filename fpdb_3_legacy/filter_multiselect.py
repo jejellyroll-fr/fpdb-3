@@ -51,6 +51,7 @@ from fpdb_3_legacy.filter_model import Selection
 from fpdb_3_legacy.filter_model.state import Mode, reconcile
 from fpdb_3_legacy.filter_presentation import ALL, Summary, summarize
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.ThemeManager import ThemeManager
 
 __all__ = ["MultiSelect", "Option"]
 
@@ -187,16 +188,25 @@ class _Popup(QFrame):
         layout.addLayout(row2)
         self.search.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setTabOrder(self.search, self.list)
-        # The popup is a window of its own, outside the sidebar's stylesheet: it carries
-        # its own, from the palette, so a dark theme reads as one (#1089).
+        self.refresh_theme(ThemeManager().get_legacy_palette())
+
+    def refresh_theme(self, colors: dict[str, str], _theme_colors: dict[str, str] | None = None) -> None:
+        """Draw the popup; ``ThemeManager.apply_legacy_polish`` calls this on a theme switch.
+
+        The popup is a window of its own, outside the sidebar's stylesheet: it carries
+        its own (#1089). The list takes the theme's roles: its text is the theme's, and
+        the system palette's ground left it white on white under a dark theme (#1151).
+        """
         self.setStyleSheet(
             "QFrame#filterMultiSelectPopup { border: 1px solid palette(mid); background: palette(window); }"
             "QLineEdit { background: palette(base); border: 1px solid palette(mid);"
             " border-radius: 3px; padding: 2px 4px; }"
             "QLineEdit:focus { border-color: palette(highlight); }"
-            "QListView { background: palette(base); border: 1px solid palette(mid); }"
-            "QListView::item { padding: 2px 4px; }"
-            "QListView::item:hover { background: palette(highlight); color: palette(highlighted-text); }"
+            f"QListView {{ background: {colors['base']}; alternate-background-color: {colors['panel']};"
+            " border: 1px solid palette(mid); }"
+            f"QListView::item {{ color: {colors['text']}; padding: 2px 4px; }}"
+            f"QListView::item:hover, QListView::item:selected {{ background: {colors['selection']};"
+            f" color: {colors['highlighted_text']}; selection-color: {colors['highlighted_text']}; }}"
             "QPushButton { background: palette(base); border: 1px solid palette(mid);"
             " border-radius: 3px; padding: 2px 6px; }"
             "QPushButton:hover, QPushButton:focus { border-color: palette(highlight); }",

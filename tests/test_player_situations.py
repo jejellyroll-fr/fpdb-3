@@ -398,6 +398,173 @@ def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() 
     assert not decision_contexts(hand, players, duplicate_action_no_rows)
 
 
+def _triple_draw_contexts(
+    rows: list[dict[str, Any]], *, variant: str = "27_3draw"
+) -> tuple[Any, ...]:
+    hand = SimpleNamespace(
+        handid=77,
+        sitename="test",
+        gametype={"category": variant, "limitType": "fl"},
+        maxseats=3,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", "DRAWONE", "DRAWTWO", "DRAWTHREE"],
+    )
+    players = {name: {"position": index} for index, name in enumerate(("Hero", "Villain"))}
+    return decision_contexts(hand, players, rows)
+
+
+@pytest.mark.parametrize("second_count", [1, 2], ids=["duplicate-identical", "duplicate-conflicting"])
+def test_same_player_same_round_draw_duplicates_are_preserved_and_unknown(second_count: int) -> None:
+    contexts = _triple_draw_contexts(
+        [
+            {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": 1},
+            {"actionNo": 2, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": second_count},
+            {"actionNo": 3, "street": 0, "player": "Villain", "actionType": "stands pat", "numDiscarded": 0},
+            {"actionNo": 4, "street": 0, "player": "Hero", "actionType": "checks", "toCall": 0},
+        ]
+    )
+
+    context = next(context for context in contexts if context.action_no == 4)
+
+    assert context.cards_drawn is None
+    hero_observations = [observation for observation in context.draw_observations if observation.player_id == "Hero"]
+    assert [(item.draw_number, item.cards_drawn, item.explicit_pat, item.source_action_no) for item in hero_observations] == [
+        (1, 1, False, 1),
+        (1, second_count, False, 2),
+    ]
+    assert context.opponent_cards_drawn == (("Villain", 0),)
+
+
+@pytest.mark.parametrize(
+    "draw_events",
+    [
+        [
+            {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "stands pat", "numDiscarded": 0},
+            {"actionNo": 2, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": 2},
+        ],
+        [
+            {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": 2},
+            {"actionNo": 2, "street": 0, "player": "Hero", "actionType": "stands pat", "numDiscarded": 0},
+        ],
+    ],
+    ids=["pat-then-discard", "discard-then-pat"],
+)
+def test_pat_and_discard_for_one_player_round_are_not_last_write_wins(
+    draw_events: list[dict[str, Any]],
+) -> None:
+    rows = [
+        *draw_events,
+        {"actionNo": 3, "street": 0, "player": "Villain", "actionType": "discards", "numDiscarded": 1},
+            {"actionNo": 4, "street": 0, "player": "Hero", "actionType": "checks", "toCall": 0},
+    ]
+
+    context = next(context for context in _triple_draw_contexts(rows) if context.action_no == 4)
+
+    assert context.cards_drawn is None
+    hero_observations = [observation for observation in context.draw_observations if observation.player_id == "Hero"]
+    assert len(hero_observations) == 2
+    assert {observation.explicit_pat for observation in hero_observations} == {False, True}
+
+
+def test_opponent_draw_duplicates_remain_visible_to_the_decision_context() -> None:
+    context = next(
+        context
+        for context in _triple_draw_contexts(
+            [
+                {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": 1},
+                {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "discards", "numDiscarded": 2},
+                {"actionNo": 3, "street": 0, "player": "Villain", "actionType": "discards", "numDiscarded": 3},
+                {"actionNo": 4, "street": 0, "player": "Hero", "actionType": "checks", "toCall": 0},
+            ]
+        )
+        if context.action_no == 4
+    )
+
+    assert context.cards_drawn == 1
+    assert context.opponent_cards_drawn == (("Villain", None),)
+    assert context.unknown_opponent_draws == ("Villain",)
+    assert [item.cards_drawn for item in context.draw_observations if item.player_id == "Villain"] == [
+        2,
+        3,
+    ]
+
+
+def test_distinct_draw_rounds_are_valid_and_keep_per_round_observations() -> None:
+    context = next(
+        context
+        for context in _triple_draw_contexts(
+            [
+            {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": 1},
+            {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "stands pat", "numDiscarded": 0},
+            {"actionNo": 3, "street": 1, "player": "Hero", "actionType": "discards", "numDiscarded": 2},
+            {"actionNo": 4, "street": 1, "player": "Villain", "actionType": "discards", "numDiscarded": 1},
+            {"actionNo": 5, "street": 1, "player": "Hero", "actionType": "checks", "toCall": 0},
+            ]
+        )
+        if context.action_no == 5
+    )
+
+    assert context.draw_number == 2
+    assert context.cards_drawn == 2
+    assert context.previous_cards_drawn == 1
+    assert context.opponent_cards_drawn == (("Villain", 1),)
+    assert context.opponent_draw_rounds == (("Villain", 2),)
+    assert [(item.player_id, item.draw_number) for item in context.draw_observations] == [
+        ("Hero", 1),
+        ("Villain", 1),
+        ("Hero", 2),
+        ("Villain", 2),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("action_type", "reported_count", "expected_context_count", "expected_pat"),
+    [
+        ("discards", 0, None, False),
+        ("discards", -1, None, False),
+        ("discards", 5, 5, False),  # consumer validates Badugi's four-card bound
+        ("stands pat", None, 0, True),
+        ("stands pat", 2, None, True),  # explicit PAT plus contradictory count
+    ],
+)
+def test_draw_source_observation_preserves_invalid_count_and_explicit_pat_provenance(
+    action_type: str,
+    reported_count: int | None,
+    expected_context_count: int | None,
+    expected_pat: bool,
+) -> None:
+    rows = [
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": action_type, "numDiscarded": reported_count},
+        {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "stands pat", "numDiscarded": 0},
+        {"actionNo": 3, "street": 0, "player": "Hero", "actionType": "checks", "toCall": 0},
+    ]
+
+    context = next(context for context in _triple_draw_contexts(rows, variant="badugi") if context.action_no == 3)
+
+    assert context.cards_drawn == expected_context_count
+    observation = next(item for item in context.draw_observations if item.player_id == "Hero")
+    assert observation.draw_number == 1
+    assert observation.explicit_pat is expected_pat
+    assert observation.source_action_no == 1
+    assert observation.reported_num_discarded == reported_count
+    assert observation.cards_drawn == (0 if expected_pat else reported_count)
+
+
+def test_missing_draw_evidence_is_distinct_from_an_invalid_or_duplicate_observation() -> None:
+    context = next(
+        context
+        for context in _triple_draw_contexts(
+            [{"actionNo": 1, "street": 0, "player": "Hero", "actionType": "checks", "toCall": 0}]
+        )
+        if context.action_no == 1
+    )
+
+    assert context.cards_drawn is None
+    assert context.opponent_cards_drawn == (("Villain", None),)
+    assert context.draw_observations == ()
+
+
 def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:
     hand = SimpleNamespace(
         handid=78,

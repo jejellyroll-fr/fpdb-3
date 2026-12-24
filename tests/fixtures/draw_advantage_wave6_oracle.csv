@@ -1,0 +1,57 @@
+fixture_id,source_kind,fixture_ref,metric,decision_id,variant,draw_round,hero_draw,opponents_draws,opponent_rounds,action,facing_action,active_opponents,responders,can_check,can_bet,can_raise,to_call,facing_player,facing_all_in,expected_eligible,expected_cell,expected_bet,expected_pat_vs_draw,expected_numerator,expected_denominator,expected_unknown,expected_unsupported,expected_exclusion,expected_matrix,expected_pair_outcomes
+O01,synthetic,ledger-only,opening,SYN01:P0:S2:I1:A4,27_td,1,0,V0:0,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,equal,true,false,1,1,0,0,,,
+O02,synthetic,ledger-only,opening,SYN02:P0:S2:I1:A4,27_td,1,0,V0:1,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,advantage,true,true,1,1,0,0,,,
+O03,synthetic,ledger-only,opening,SYN03:P0:S2:I1:A4,27_td,1,1,V0:0,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,disadvantage,true,false,1,1,0,0,,,
+O04,synthetic,ledger-only,opening,SYN04:P0:S2:I1:A4,27_td,1,1,V0:2,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,advantage,true,false,1,1,0,0,,,
+O05,synthetic,ledger-only,opening,SYN05:P0:S2:I1:A4,27_td,1,2,V0:1,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,disadvantage,true,false,1,1,0,0,,,
+O06,synthetic,ledger-only,opening,SYN06:P0:S2:I1:A4,27_td,1,2,V0:2,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,equal,true,false,1,1,0,0,,,
+O07,synthetic,ledger-only,opening,SYN07:P0:S2:I1:A4,27_td,1,3,V0:4,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,advantage,true,false,1,1,0,0,,,
+O08,synthetic,ledger-only,opening,SYN08:P0:S2:I1:A4,27_td,1,4,V0:3,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,disadvantage,true,false,1,1,0,0,,,
+O09,synthetic,ledger-only,opening,SYN09:P0:S2:I1:A4,27_td,1,1,V0:2,V0:1,checks,,V0,V0,true,true,unknown,0,V0,false,true,advantage,false,false,0,1,0,0,,,
+O10,synthetic,ledger-only,opening,SYN10:P0:S2:I1:A4,27_td,1,1,V0:2,V0:1,calls,bets,V0,V0,true,true,unknown,1,V0,false,false,,,false,0,0,0,1,facing_wager,,
+O11,synthetic,ledger-only,opening,SYN11:P0:S2:I1:A4,27_td,1,1,V0:2,V0:1,raises,raises,V0,V0,true,true,unknown,1,V0,false,false,,,false,0,0,0,1,facing_wager,,facing a raise is not an opening choice
+O12,synthetic,ledger-only,opening,SYN12:P0:S2:I1:A4,27_td,1,1,V0:2,V0:1,bets,,V0,V0,true,false,unknown,0,V0,false,false,,,false,0,0,0,1,cannot_bet,,cap or other known close
+O13,synthetic,ledger-only,opening,SYN13:P0:S2:I1:A4,27_td,1,1,V0:2,V0:1,checks,,V0,V0,true,unknown,unknown,0,V0,false,false,,,false,0,0,1,0,bet_eligibility_unknown,,unknown legal rights not measured zero
+O14,synthetic,ledger-only,opening,SYN14:P0:S2:I1:A4,27_td,1,unknown,V0:2,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,false,,,false,0,0,1,0,own_draw_unknown,,missing hero exchange is unknown
+O15,synthetic,ledger-only,opening,SYN15:P0:S2:I1:A4,27_td,1,1,V0:unknown,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,false,,,false,0,0,1,0,opponent_draw_unknown,,missing opponent count is unknown
+O16,synthetic,ledger-only,opening,SYN16:P0:S2:I1:A4,27_td,unknown,1,V0:2,V0:unknown,bets,,V0,V0,true,true,unknown,0,V0,false,false,,,false,0,0,1,0,own_round_unknown,,missing draw round is unknown
+O17,synthetic,ledger-only,opening,SYN17:P0:S2:I1:A4,27_td,1,1,V0:2,V0:2,bets,,V0,V0,true,true,unknown,0,V0,false,false,,,false,0,0,1,0,opponent_round_unknown_or_mismatched,,opponent observation from another round
+O18,synthetic,ledger-only,opening,SYN18:P0:S2:I1:A4,27_td,1,1,V1:2,V1:1,bets,,V0,V0,true,true,unknown,0,V0,false,false,,,false,0,0,1,0,opponent_draw_unknown,,observed opponent identity mismatches active responder
+O19,synthetic,ledger-only,opening,SYN19:P0:S2:I1:A4,27_td,1,1,V0:2|V1:1,V0:1|V1:1,bets,,V0,V0|V1,true,true,unknown,0,V0,false,false,,,false,0,0,0,1,no_single_responder,,full multiway goes to matrix not HU rate
+O20,synthetic,ledger-only,opening,SYN20:P0:S2:I1:A4,27_td,1,1,V0:2,V0:1,bets,,V0,,true,true,unknown,0,V0,false,false,,,false,0,0,0,1,no_single_responder,,no known opponent able to respond
+O21,synthetic,ledger-only,opening,SYN21:P0:S2:I1:A4,27_td,1,-1,V0:2,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,false,,,false,0,0,1,0,own_draw_unknown,,negative draw count invalid
+O22,synthetic,ledger-only,opening,SYN22:P0:S2:I1:A4,27_td,1,6,V0:2,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,false,,,false,0,0,1,0,own_draw_invalid,,6 exceeds five-card 2-7 triple draw hand
+O23,synthetic,ledger-only,opening,SYN23:P0:S2:I1:A4,a5_td,2,2,V0:1,V0:2,bets,,V0,V0,true,true,unknown,0,V0,false,true,disadvantage,true,false,1,1,0,0,,,A-5 is a separate variant bucket
+F01,synthetic,ledger-only,fold_vs_pat,SYF01:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,calls,bets,V0,V0,false,unknown,unknown,1,V0,false,true,,,false,0,1,0,0,,,Hero calls opening bet by explicit pat opponent
+F02,synthetic,ledger-only,fold_vs_pat,SYF02:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,false,true,,true,true,1,1,0,0,,,Hero folds to opening bet by explicit pat opponent
+F03,synthetic,ledger-only,fold_vs_pat,SYF03:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,raises,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,0,1,facing_action_not_opening_bet,,regression: fold after hero opens and pat opponent raises
+F04,synthetic,ledger-only,fold_vs_pat,SYF04:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,raises,bets,V0,V0,true,unknown,true,1,V0,false,true,,,false,0,1,0,0,,,raise response legal; non-fold denominator
+F05,synthetic,ledger-only,fold_vs_pat,SYF05:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,raises,bets,V0,V0,true,unknown,unknown,1,V0,false,false,,,true,0,0,1,0,raise_eligibility_unknown,,unknown raise right is not known non-fold
+F06,synthetic,ledger-only,fold_vs_pat,SYF06:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,raises,bets,V0,V0,true,unknown,false,1,V0,false,false,,,false,0,0,0,1,raise_not_legal,,closed cap is unsupported as a raise response
+F07,synthetic,ledger-only,fold_vs_pat,SYF07:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V1,false,false,,,false,0,0,0,1,bettor_not_active,,facing bettor identity must match active opponent
+F08,synthetic,ledger-only,fold_vs_pat,SYF08:P0:S2:I4:A8,27_td,1,1,V0:0,V0:2,folds,bets,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,1,0,bettor_round_unknown_or_mismatched,,same opponent pat must be same round
+F09,synthetic,ledger-only,fold_vs_pat,SYF09:P0:S2:I4:A8,27_td,1,1,V0:unknown,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,1,0,bettor_draw_unknown,,unknown pat status is not zero
+F10,synthetic,ledger-only,fold_vs_pat,SYF10:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,1,0,facing_action_unknown,,missing faced action is unknown
+F11,synthetic,ledger-only,fold_vs_pat,SYF11:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,true,true,,true,true,1,1,0,0,,,short all-in opening bet is still an observed bet
+F12,synthetic,ledger-only,fold_vs_pat,SYF12:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,raises,V0,V0,false,unknown,unknown,1,V0,true,false,,,false,0,0,0,1,facing_action_not_opening_bet,,short all-in raise remains a raise
+F13,synthetic,ledger-only,fold_vs_pat,SYF13:P0:S2:I4:A8,27_td,1,1,V0:0,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,0,1,fold_not_legal,,explicit impossible fold cannot be counted
+F14,synthetic,ledger-only,fold_vs_pat,SYF14:P0:S2:I4:A8,27_td,1,1,V0:0|V0:1,V0:1,folds,bets,V0,V0,false,unknown,unknown,1,V0,false,false,,,false,0,0,1,0,bettor_draw_ambiguous,,duplicate bettor draw evidence is UNKNOWN
+M01,synthetic,ledger-only,matrix,SYM01:P0:S2:I2:A9,27_td,1,3,V0:4|V1:5,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,hero_fewer,false,false,0,1,0,0,,strictly_fewer_than_all,hero_fewer|hero_fewer
+M02,synthetic,ledger-only,matrix,SYM02:P0:S2:I2:A9,27_td,1,2,V0:2|V1:1,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,partial_tie_worse,false,false,0,1,0,0,,partial_tie_and_more_than_rest,equal|hero_more
+M03,synthetic,ledger-only,matrix,SYM03:P0:S2:I2:A9,27_td,1,1,V0:2|V1:3,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,strictly_fewer,false,false,0,1,0,0,,strictly_fewer_than_all,hero_fewer|hero_fewer
+M04,synthetic,ledger-only,matrix,SYM04:P0:S2:I2:A9,27_td,1,2,V0:2|V1:3,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,partial_tie_better,false,false,0,1,0,0,,partial_tie_and_fewer_than_rest,equal|hero_fewer
+M05,synthetic,ledger-only,matrix,SYM05:P0:S2:I2:A9,27_td,1,2,V0:1|V1:3,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,mixed,false,false,0,1,0,0,,mixed_better_and_worse,hero_more|hero_fewer
+M06,synthetic,ledger-only,matrix,SYM06:P0:S2:I2:A9,27_td,1,2,V0:1|V1:unknown,V0:1|V1:1,compare,,V0,V0|V1,true,true,true,0,V0,false,true,unknown,false,false,0,0,1,0,,unknown,hero_more|unknown
+M07,synthetic,ledger-only,matrix,SYNM07:P0:S2:I2:A9,27_td,1,2,,,compare,,,,true,true,true,0,,false,true,,false,false,0,0,0,1,,no_opponents,
+R01,synthetic,ledger-only,raise_pat_vs_draw,SYR01:P0:S3:I2:A12,27_td,2,0,V0:2,V0:2,raises,bets,V0,V0,true,unknown,true,2,V0,false,true,pat_vs_draw,true,true,1,1,0,0,,,
+R02,synthetic,ledger-only,raise_pat_vs_draw,SYR02:P0:S3:I2:A12,27_td,2,0,V0:2,V0:2,raises,bets,V0,V0,true,unknown,false,2,V0,false,false,,false,false,0,0,0,1,unsupported_raise_not_legal,,
+R03,synthetic,ledger-only,raise_pat_vs_draw,SYR03:P0:S3:I2:A12,27_td,2,0,V0:2,V0:2,raises,bets,V0,V0,true,unknown,unknown,2,V0,false,false,,false,false,0,0,1,0,unknown_raise_eligibility,,
+C01,synthetic,ledger-only,check_raise_draw_disadvantage,SYC01:P0:S3:I4:A15,27_td,3,2,V0:1,V0:3,raises,bets,V0,V0,false,unknown,true,2,V0,false,true,hero_more_draws,true,false,1,1,0,0,,,
+C02,synthetic,ledger-only,check_raise_draw_disadvantage,SYC02:P0:S3:I4:A15,27_td,3,1,V0:2,V0:3,raises,bets,V0,V0,false,unknown,true,2,V0,false,false,,false,false,0,0,0,1,unsupported_hero_not_at_draw_disadvantage,,
+C03,synthetic,ledger-only,check_raise_draw_disadvantage,SYC03:P0:S3:I4:A15,27_td,3,2,V0:1,V0:3,raises,bets,V0,V0,false,unknown,unknown,2,V0,false,false,,false,false,0,0,1,0,unknown_raise_eligibility,,
+N01,native_fixture_projection,tests/fixtures/hands/pokerstars/draw/triple_draw.txt#first-draw-betting,matrix,NATIVE27:P0:S1:I3:A?,27_td,1,2,V0:2|V1:1,V0:1|V1:1,bet,,V0,V0|V1,true,true,true,0,,false,true,,false,false,0,1,0,0,,partial_tie_and_more_than_rest,equal|hero_more
+N02,native_fixture_projection,tests/fixtures/hands/pokerstars/draw/triple_draw.txt#second-draw-betting,matrix,NATIVE27:P0:S2:I1:A?,27_td,2,1,V0:0,V0:2,bets,,V0,V0,true,true,true,0,,false,true,disadvantage,true,false,1,1,0,0,,strictly_more_than_all,hero_more
+N03,native_fixture_control,tests/test_draw_decision_analytics.py::test_zero_count_discard_is_unknown_not_implicit_pat,draw_provenance,NATIVE5CD:S1:I?,5card_draw,1,unknown,V0:0,V0:1,bets,,V0,V0,true,true,true,0,,false,false,,false,false,0,0,1,0,zero_discard_not_pat,,
+O24,synthetic,ledger-only: Badugi native hand maximum 4,opening,SYNO24:P0:S2:I1:A4,badugi,1,5,V0:4,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,false,,false,false,0,0,0,1,own_draw_invalid,,
+O25,synthetic,ledger-only: Badacey native hand maximum 5,opening,SYNO25:P0:S2:I1:A4,badacey,1,5,V0:4,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,disadvantage,true,false,1,1,0,0,,,
+O26,synthetic,ledger-only: Badeucey native hand maximum 5,opening,SYNO26:P0:S2:I1:A4,badeucey,1,5,V0:4,V0:1,bets,,V0,V0,true,true,unknown,0,V0,false,true,disadvantage,true,false,1,1,0,0,,,
