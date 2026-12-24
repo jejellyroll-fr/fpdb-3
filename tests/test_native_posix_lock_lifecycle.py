@@ -109,6 +109,20 @@ def test_open_failure_does_not_claim_ownership(isolated_lock):
     assert interlocks.read_lock_owner(isolated_lock.name) is None
 
 
+def test_existing_read_only_lock_file_can_be_acquired(isolated_lock):
+    # A prior owner may have created the inode with umask 022. A different
+    # user can read it, but cannot open it for writing.
+    path = Path(isolated_lock.lock_file_name)
+    path.touch()
+    path.chmod(0o444)
+    try:
+        assert isolated_lock.acquire("reader")
+        isolated_lock.release()
+        assert path.stat().st_mode & 0o777 == 0o444
+    finally:
+        path.chmod(0o644)
+
+
 def test_real_unlock_error_closes_descriptor_and_propagates(isolated_lock, monkeypatch):
     lock = isolated_lock
     assert lock.acquire("owner")

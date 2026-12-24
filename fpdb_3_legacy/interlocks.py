@@ -288,7 +288,13 @@ class InterProcessLockFcntl(InterProcessLockBase):
     def acquire_impl(self, wait) -> None:
         # Keep the inode stable across acquisitions. Unlinking a lock file can
         # leave a waiter on the old inode while another process locks a new one.
-        self.lockfd = open(self.lock_file_name, "a")
+        try:
+            descriptor = os.open(self.lock_file_name, os.O_CREAT | os.O_RDWR, 0o666)
+        except PermissionError:
+            # Another user may own an existing 0644 file in the shared temp
+            # directory. Local flock also works on a read-only descriptor.
+            descriptor = os.open(self.lock_file_name, os.O_CREAT | os.O_RDONLY, 0o666)
+        self.lockfd = os.fdopen(descriptor, "r")
         fcntrl_options = fcntl.LOCK_EX
         if not wait:
             fcntrl_options |= fcntl.LOCK_NB
