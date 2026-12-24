@@ -287,3 +287,80 @@ def test_pre_action_facts_and_research_ledger_are_json_safe():
     rows = _decision_ledger_rows([(context, "checks")], context.variant, "synthetic", context.draw_number)
     assert all(row["fixed_limit_facts"] == facts for row in rows)
     json.dumps(rows)
+
+
+@pytest.mark.parametrize("posted", [D("0.4"), D("1")])
+@pytest.mark.parametrize("counts", [True, False])
+def test_blind_cap_policy_uses_nominal_price_with_short_or_full_post(posted, counts):
+    policy = FixedLimitRules(D("1"), 2, blind_counts_toward_cap=counts)
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDS": [("BB", "big blind", posted), ("Dead", "dead blind", D("0.2"))],
+            "PRE": [("A", "raises", D("1"), D("2"), D("1"), False), ("C", "calls", D("2"))],
+        },
+        ("BLINDS", "PRE"),
+        {"BB": posted, "Dead": D("10"), "A": D("10"), "C": D("10")},
+        {0: D("1")},
+        2,
+        rules_by_street={0: policy},
+    )
+    first, after = timeline[(0, 3)], timeline[(0, 4)]
+    assert first.live_price == D("1")
+    assert first.full_bets_used == int(counts)
+    assert after.full_bets_used == 1 + int(counts)
+    assert after.can_raise is (not counts)
+
+
+def test_two_dealt_players_trigger_hand_start_exception():
+    state = FixedLimitRound({"A": D("10"), "B": D("10")}, {}, live_price=D("2"), full_bets_used=2)
+    result = state.decision("A", FixedLimitRules(D("1"), 2, heads_up_timing="hand_start"))
+    assert result.dealt_count == 2 and result.can_raise is True
+
+
+def test_unknown_cap_unit_only_blocks_at_boundary():
+    policy = FixedLimitRules(D("1"), 2, blind_counts_toward_cap=None)
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDS": [("BB", "big blind", D("1"))],
+            "PRE": [("A", "raises", D("1"), D("2"), D("1"), False), ("BB", "calls", D("1"))],
+        },
+        ("BLINDS", "PRE"),
+        {"A": D("10"), "BB": D("10")},
+        {0: D("1")},
+        2,
+        rules_by_street={0: policy},
+    )
+    assert timeline[(0, 2)].can_raise is True
+    assert timeline[(0, 3)].can_raise is None
+
+
+@pytest.mark.parametrize("cumulative", [None, False, True])
+def test_combined_short_raises_require_full_bet_and_explicit_cap_policy(cumulative):
+    policy = FixedLimitRules(D("1"), 2, all_in_full_bet_fraction=D("0.75"), cumulative_short_all_ins=cumulative)
+    state = FixedLimitRound({"A": D("10"), "B": D("1.4"), "C": D("1.8"), "D": D("10")}, {})
+    state.apply("A", "bets", D("1"), rules=policy)
+    state.apply("B", "raises", D("1.4"), total_to=D("1.4"), all_in=True, rules=policy)
+    state.apply("C", "raises", D("1.8"), total_to=D("1.8"), all_in=True, rules=policy)
+    assert state.decision("A", policy).can_raise is False
+
+
+def test_unknown_accumulated_cap_unit_at_full_bet_boundary():
+    policy = FixedLimitRules(D("1"), 2, all_in_full_bet_fraction=D("0.75"))
+    state = FixedLimitRound({"A": D("10"), "B": D("1.5"), "C": D("2"), "D": D("10")}, {})
+    state.apply("A", "bets", D("1"), rules=policy)
+    state.apply("B", "raises", D("1.5"), total_to=D("1.5"), all_in=True, rules=policy)
+    state.apply("C", "raises", D("2"), total_to=D("2"), all_in=True, rules=policy)
+    assert state.decision("D", policy).can_raise is None
+
+
+def test_short_opening_obeys_opening_cap_policy():
+    policy = FixedLimitRules(
+        D("1"),
+        2,
+        opening_bet_counts_toward_cap=False,
+        partial_all_in_counts_toward_cap=True,
+        all_in_full_bet_fraction=D("0.5"),
+    )
+    state = FixedLimitRound({"A": D("0.5"), "B": D("10")}, {})
+    state.apply("A", "bets", D("0.5"), all_in=True, rules=policy)
+    assert state.full_bets_used == 0
