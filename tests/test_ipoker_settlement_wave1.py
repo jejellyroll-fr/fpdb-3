@@ -2,8 +2,16 @@
 
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from defusedxml import ElementTree
 
 from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.iPoker.accounting import apply_player_awards, validate_cashout_accounting
 from fpdb_3_legacy.iPoker.base import iPoker
 
 HEADER = """<?xml version="1.0" encoding="utf-8"?>
@@ -75,16 +83,9 @@ def test_cashout_is_separate_from_contested_award(tmp_path):
     assert hand.collectees == {"Alpha": Decimal("0.02"), "Beta": Decimal("0.03")}
 
 
-from types import SimpleNamespace
-
-import pytest
-from defusedxml import ElementTree
-
-from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
-from fpdb_3_legacy.iPoker.accounting import apply_player_awards, validate_cashout_accounting
-
-
 class SettlementHand:
+    # The fake implements the legacy Hand interface, including its names.
+    # pylint: disable=invalid-name,too-many-instance-attributes
     """Capture the calls to the Hand award API without using parser output as an oracle."""
 
     def __init__(self):
@@ -95,6 +96,9 @@ class SettlementHand:
         self.koCounts = {}
         self.koWinnings = {}
         self.isProgressive = False
+        self.ipokerKnockouts = []
+        self.ipokerReportedRake = None
+        self.rake = Decimal(0)
         self.awards = {}
         self.totalcollected = Decimal(0)
         self.handid = "101"
@@ -210,9 +214,6 @@ def test_distinct_knockouts_accumulate_cash_without_counting_bounty_as_profit():
 
 
 def test_pko_import_and_reimport_persists_cash_bounty_and_type(tmp_path):
-    from fpdb_3_legacy.Database import Database
-    from fpdb_3_legacy.Importer import Importer
-
     config = isolated_config(tmp_path)
     db = Database(config)
     db.recreate_tables()
@@ -250,9 +251,6 @@ def test_pko_import_and_reimport_persists_cash_bounty_and_type(tmp_path):
 
 
 def test_cashout_import_and_reimport_persists_fee_once(tmp_path):
-    from fpdb_3_legacy.Database import Database
-    from fpdb_3_legacy.Importer import Importer
-
     config = isolated_config(tmp_path)
     db = Database(config)
     db.recreate_tables()
