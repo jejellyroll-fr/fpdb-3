@@ -173,8 +173,12 @@ def test_sqlite_import_duplicate_rebuild_and_replay(importer, fresh_db, legacy_c
     assert before.coverage["loaded_hands"] == 1
     assert before.decision_ledger
     assert all(row["database_hand_id"] == db_id for row in before.decision_ledger)
-    importer.addImportFile(str(source), "Phenom")
+    duplicate = tmp_path / "synthetic-duplicate.txt"
+    shutil.copyfile(source, duplicate)
+    importer.addImportFile(str(duplicate), "Phenom")
     assert importer.runImport()[0] == 0
+    cursor.execute("SELECT COUNT(*) FROM Hands")
+    assert cursor.fetchone() == (1,)
     fresh_db.rebuild_cache(None, None, "HudCache")
     after = report()
     assert after.decision_ledger == before.decision_ledger
@@ -225,3 +229,103 @@ def test_inconsistent_or_missing_money_evidence_is_rejected(tmp_path, legacy_con
     converter = Phenom(config=legacy_config, in_path=str(path), autostart=False)
     with pytest.raises((FpdbHandPartial, FpdbParseError)):
         converter.processHand(source)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        HISTORY.replace("$0.50/$1.00", "$. /$1.00"),
+        HISTORY.replace("2026/05/10", "2026/99/10"),
+        HISTORY.replace("Total pot $12.00", "Total pot $1..2"),
+        HISTORY.replace("Beryl: calls $1.00", "Beryl: calls $1..00", 1),
+        HISTORY.replace("*** THIRD DRAW ***", "*** THIRD DRAW ***\nDealt to Aster [2c 4d 7h 5s Jh]"),
+        HISTORY.replace("Beryl: draws 2 cards", "Beryl: draws [Zc Xd]"),
+        HISTORY.replace("Aster: discards 2 cards [5s Jh]", "Aster: discards 2 cards [Zc Xd]"),
+    ],
+    ids=["stake", "date", "pot", "action", "late-deal", "draw-cards", "discard-cards"],
+)
+def test_bad_record_does_not_stop_later_hands(tmp_path, legacy_config, source):
+    path = tmp_path / "mixed.txt"
+    path.write_text(HISTORY + "\n" + source + "\n" + HISTORY.replace("0000000000ab", "0000000000ac"))
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=True)
+    assert [hand.handid for hand in converter.getProcessedHands()] == ["171", "172"]
+    assert converter.numErrors + converter.numPartial == 1
+
+
+def test_invalid_header_does_not_absorb_adjacent_hands(tmp_path, legacy_config):
+    path = tmp_path / "bad-id.txt"
+    bad = HISTORY.replace("0000000000ab", "0000000000a")
+    path.write_text(HISTORY + "\n" + bad + "\n" + HISTORY.replace("0000000000ab", "0000000000ac"))
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=True)
+    assert [hand.handid for hand in converter.getProcessedHands()] == ["171", "172"]
+    assert converter.numErrors + converter.numPartial == 1
+
+
+def test_visible_replacements_without_discard_identities_remain_partial(tmp_path, legacy_config):
+    source = HISTORY.replace("Beryl: draws 2 cards", "Beryl: draws [Ac Kd]")
+    path = tmp_path / "partial-cards.txt"
+    path.write_text(source)
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=True)
+    (hand,) = converter.getProcessedHands()
+    cards = hand.holecards["DRAWONE"]["Beryl"][1]
+    assert sorted(cards) == sorted(["0x", "0x", "0x", "Ac", "Kd"])
+
+
+def test_multiway_all_in_player_still_draws_and_split_payout_reconciles(tmp_path, legacy_config, importer, fresh_db):
+    source = """Phenom Poker Hand #0000000000ad: 2-7 Triple Draw Limit ($0.50/$1.00 USD) - 2026/05/10 12:00:00 ET
+Table \x27Example\x27 6-max Seat #2 is the button
+Seat 2: Aster ($20.00 in chips)
+Seat 5: Beryl ($20.00 in chips)
+Seat 6: Cedar ($2.00 in chips)
+Aster: posts small blind $0.50
+Beryl: posts big blind $1.00
+*** DEALING HANDS ***
+Dealt to Aster [2c 4d 7h 5s Jh]
+Cedar: raises $1.00 to $2.00 and is all-in
+Aster: calls $1.50
+Beryl: calls $1.00
+*** FIRST DRAW ***
+Beryl: stands pat
+Cedar: discards 2 cards
+Cedar: draws 2 cards
+Aster: discards 1 card [Jh]
+Aster: draws [8d]
+Beryl: checks
+Aster: checks
+*** SECOND DRAW ***
+Beryl: stands pat
+Cedar: stands pat
+Aster: stands pat
+Beryl: checks
+Aster: checks
+*** THIRD DRAW ***
+Beryl: stands pat
+Cedar: stands pat
+Aster: stands pat
+Beryl: checks
+Aster: checks
+Aster collected $3.00 from pot
+Cedar collected $3.00 from pot
+*** SUMMARY ***
+Total pot $6.00 | Rake $0.00
+"""
+    path = tmp_path / "multiway.txt"
+    path.write_text(source)
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=True)
+    (hand,) = converter.getProcessedHands()
+    assert hand.totalcollected == Decimal("6.00")
+    assert hand.collectees == {"Aster": Decimal("3.00"), "Cedar": Decimal("3.00")}
+    importer.addImportFile(str(path), "Phenom")
+    assert importer.runImport()[0] == 1
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    assert (
+        run_draw_advantage_research(
+            fresh_db, {}, load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db)
+        ).coverage["loaded_hands"]
+        == 1
+    )
+    assert [(a[0], a[1]) for a in hand.actions["DRAWONE"] if a[1] in ("discards", "stands pat")] == [
+        ("Beryl", "stands pat"),
+        ("Cedar", "discards"),
+        ("Aster", "discards"),
+    ]
