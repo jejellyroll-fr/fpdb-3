@@ -11,6 +11,8 @@ the delegate adds what the stylesheet drops:
 
 * a **tone**, gain or loss (:func:`set_tone`), in the theme's up and down colours. The
   item stores the sign and not a colour, so that a theme switch needs no refill;
+* a **tint**, the same pair laid thinly over the row's own ground (:func:`set_tint`);
+* the theme's secondary ink, for what matters less (:func:`set_muted`);
 * the item's own **foreground**, for colours that are not the theme's;
 * the item's own **background**, laid over the theme's ground when it is translucent.
 
@@ -24,7 +26,7 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, Qt
-from PySide6.QtGui import QBrush, QColor, QPainter, QPalette
+from PySide6.QtGui import QBrush, QColor, QPainter, QPalette, QStandardItem
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -36,10 +38,19 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
-__all__ = ["TONE_ROLE", "CellColorDelegate", "install_cell_colors", "set_tone"]
+__all__ = [
+    "TINT_ROLE",
+    "TONE_ROLE",
+    "CellColorDelegate",
+    "install_cell_colors",
+    "set_muted",
+    "set_tint",
+    "set_tone",
+]
 
 #: Clear of the roles the tables keep their own data in, just above ``UserRole``.
 TONE_ROLE = Qt.ItemDataRole.UserRole + 40
+TINT_ROLE = Qt.ItemDataRole.UserRole + 41
 
 #: The palette role each tone is painted in.
 _GAIN, _LOSS = "graph_up", "graph_down"
@@ -52,9 +63,32 @@ _GROUND_ROLES = (*color_contrast.PANE_GROUND_ROLES, "panel_alt")
 _MIN_RATIO = color_contrast.TEXT_MIN + color_contrast.INK_MARGIN
 
 
-def set_tone(item: Any, value: float) -> None:
+def _store(item: Any, role: int, value: Any) -> None:
+    """Set the data of a table widget's item or of a model's, which take it in opposite orders."""
+    if isinstance(item, QStandardItem):
+        item.setData(value, role)
+    else:
+        item.setData(role, value)
+
+
+def _tone_of(value: Any) -> str | None:
+    return _GAIN if value > 0 else _LOSS if value < 0 else None
+
+
+def set_tone(item: Any, value: Any) -> None:
     """Mark the cell as a gain or a loss, from the sign of ``value``; zero is neither."""
-    item.setData(TONE_ROLE, _GAIN if value > 0 else _LOSS if value < 0 else None)
+    _store(item, TONE_ROLE, _tone_of(value))
+
+
+def set_muted(item: Any) -> None:
+    """Write the cell in the theme's secondary ink."""
+    _store(item, TONE_ROLE, "muted_text")
+
+
+def set_tint(item: Any, value: Any, strength: float) -> None:
+    """Tint the cell's ground as a gain or a loss; ``strength`` goes from 0 to 1."""
+    tone = _tone_of(value)
+    _store(item, TINT_ROLE, (tone, strength) if tone else None)
 
 
 def install_cell_colors(view: QAbstractItemView) -> None:
@@ -72,6 +106,16 @@ def _over(color: QColor, ground: str) -> str:
         )
     ]
     return f"#{mixed[0]:02x}{mixed[1]:02x}{mixed[2]:02x}"
+
+
+def _row_ground(option: QStyleOptionViewItem, palette: dict[str, str]) -> str:
+    """What the stylesheet paints under a cell: a hovered row, an alternate one or a plain one."""
+    if option.state & QStyle.StateFlag.State_MouseOver:
+        return palette["panel_alt"]
+    base = option.palette.base().color().name()
+    if option.features & QStyleOptionViewItem.ViewItemFeature.Alternate:
+        return _over(option.palette.alternateBase().color(), base)
+    return base
 
 
 class _ThemeInks:
@@ -120,7 +164,8 @@ class CellColorDelegate(QStyledItemDelegate):
         tone = index.data(TONE_ROLE)
         foreground = index.data(Qt.ItemDataRole.ForegroundRole)
         background = index.data(Qt.ItemDataRole.BackgroundRole)
-        coloured = tone is not None or foreground is not None or background is not None
+        tint = index.data(TINT_ROLE)
+        coloured = any(value is not None for value in (tone, foreground, background, tint))
         if not coloured or option.state & QStyle.StateFlag.State_Selected:
             super().paint(painter, option, index)
             return
@@ -130,6 +175,11 @@ class CellColorDelegate(QStyledItemDelegate):
         if background is not None:
             hovered = option.state & QStyle.StateFlag.State_MouseOver
             ground = _over(QColor(QBrush(background).color()), palette["panel_alt" if hovered else "base"])
+        elif tint is not None:
+            tinted, strength = tint
+            color = QColor(palette[tinted])
+            color.setAlphaF(strength)
+            ground = _over(color, _row_ground(option, palette))
         if tone is not None:
             declared = palette[tone]
         else:
@@ -166,6 +216,11 @@ class CellColorDelegate(QStyledItemDelegate):
         # applies, so the ink is ours, and Qt still wraps, elides and aligns it.
         label = QStyleOptionViewItem(cell)
         label.text = text
+        # The label is clipped to its rectangle, and the stylesheet's text is not: in a row
+        # lower than a line and its padding, the line takes the padding.
+        if text_rect.height() < cell.fontMetrics.height():
+            text_rect.setTop(cell.rect.top())
+            text_rect.setBottom(cell.rect.bottom())
         label.rect = text_rect
         label.backgroundBrush = QBrush()
         label.features = QStyleOptionViewItem.ViewItemFeature.HasDisplay | (
