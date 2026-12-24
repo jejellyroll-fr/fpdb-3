@@ -783,6 +783,28 @@ def test_the_manager_does_not_change_the_size_of_the_window(open_window, tmp_pat
     assert made.scroll.horizontalScrollBar().maximum() == 0
 
 
+@pytest.mark.parametrize("size", [(960, 540), (683, 768), (1920, 1080)], ids=["half height", "half width", "full"])
+def test_every_action_is_a_scroll_away_whatever_the_window(open_window, tmp_path: Path, qtbot, size) -> None:
+    made = _with_both_copies(open_window, tmp_path, qtbot)
+    made.resize(*size)
+    qtbot.wait(50)
+    before = made.size()
+    manager = made.manager
+    launches = [panel.open_button for panel in made.panels.values()]
+
+    for shown in (launches, [*launches, manager.filter, manager.rescan_button, manager.use_a_button]):
+        for widget in shown:
+            made.scroll.ensureWidgetVisible(widget, 0, 0)
+            assert _in_sight(made, widget)
+        assert made.scroll.horizontalScrollBar().maximum() == 0
+        assert manager.toggle.visibleRegion().boundingRect() == manager.toggle.rect()
+        if not manager.toggle.isChecked():
+            manager.toggle.click()
+            qtbot.waitUntil(lambda: manager.height() >= manager.minimumSizeHint().height())
+
+    assert made.size() == before
+
+
 def test_an_empty_list_says_so_in_the_colour_of_the_other_texts(qtbot) -> None:
     made = window.BuildManager(visible=True)
     qtbot.addWidget(made)
