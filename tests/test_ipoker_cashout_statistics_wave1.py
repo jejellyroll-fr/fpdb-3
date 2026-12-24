@@ -2,9 +2,9 @@
 
 from decimal import Decimal
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 import pytest
+from defusedxml import ElementTree as ET
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
@@ -47,14 +47,9 @@ def test_cashout_statistics_persist_without_inventing_pot_awards(tmp_path, both_
     for parent in list(tree.getroot().iter()):
         for database in parent.findall("database"):
             parent.remove(database)
-    ET.SubElement(
-        next(tree.getroot().iter("supported_databases")),
-        "database",
-        db_server="sqlite",
-        db_name="probe.db3",
-        db_path=str(tmp_path),
-        default="True",
-    )
+    database = ET.fromstring('<database db_server="sqlite" db_name="probe.db3" default="True"/>')
+    database.set("db_path", str(tmp_path))
+    next(tree.getroot().iter("supported_databases")).append(database)
     for site in tree.getroot().iter("site"):
         site.set("enabled", "True" if site.get("site_name") == "iPoker" else "False")
         if site.get("site_name") == "iPoker":

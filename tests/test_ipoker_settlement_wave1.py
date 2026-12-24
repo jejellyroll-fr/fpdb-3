@@ -76,9 +76,9 @@ def test_cashout_is_separate_from_contested_award(tmp_path):
 
 
 from types import SimpleNamespace
-from xml.etree import ElementTree
 
 import pytest
+from defusedxml import ElementTree
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.iPoker.accounting import apply_player_awards, validate_cashout_accounting

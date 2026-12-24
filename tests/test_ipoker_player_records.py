@@ -2,9 +2,9 @@
 
 from decimal import Decimal
 from types import SimpleNamespace
-from xml.etree import ElementTree
 
 import pytest
+from defusedxml import ElementTree
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError

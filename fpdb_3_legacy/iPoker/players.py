@@ -5,7 +5,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from decimal import Decimal
-from xml.etree import ElementTree
+from typing import Any
+
+from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 
@@ -38,7 +41,7 @@ def player_money(value: str, field: str, seat: int) -> str:
     return f"{whole}.{fraction}" if fraction is not None else whole
 
 
-def _player_elements(text: str) -> list[tuple[ElementTree.Element, re.Match[str]]]:
+def _player_elements(text: str) -> list[tuple[Any, re.Match[str]]]:
     blocks = list(_PLAYERS_BLOCK.finditer(text))
     if not blocks:
         if "<players" in text:
@@ -49,7 +52,7 @@ def _player_elements(text: str) -> list[tuple[ElementTree.Element, re.Match[str]
     block = blocks[0].group()
     try:
         root = ElementTree.fromstring(block)
-    except ElementTree.ParseError as exc:
+    except (ElementTree.ParseError, DefusedXmlException) as exc:
         raise FpdbParseError(f"iPoker malformed players XML: {exc}") from exc
     elements = root.findall("player")
     tags = list(_PLAYER_START.finditer(block))
