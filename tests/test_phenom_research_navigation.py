@@ -102,16 +102,21 @@ def test_synthetic_import_rebuild_and_filtered_replay(phenom_database, tmp_path)
     source = tmp_path / "synthetic-navigation.txt"
     source.write_text(HISTORY, encoding="utf-8")
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database.disconnect()
     importer.database = db
-    importer.addImportFile(str(source), "Phenom")
-    start = perf_counter()
-    assert importer.runImport()[0] == 1
-    elapsed = perf_counter() - start
-    print(f"synthetic Phenom import backend={backend} hands=1 seconds={elapsed:.6f}")
-    duplicate = tmp_path / "synthetic-duplicate.txt"
-    shutil.copyfile(source, duplicate)
-    importer.addImportFile(str(duplicate), "Phenom")
-    assert importer.runImport()[0] == 0
+    try:
+        importer.addImportFile(str(source), "Phenom")
+        start = perf_counter()
+        assert importer.runImport()[0] == 1
+        elapsed = perf_counter() - start
+        print(f"synthetic Phenom import backend={backend} hands=1 seconds={elapsed:.6f}")
+        duplicate = tmp_path / "synthetic-duplicate.txt"
+        shutil.copyfile(source, duplicate)
+        importer.addImportFile(str(duplicate), "Phenom")
+        assert importer.runImport()[0] == 0
+    finally:
+        importer.database = None
+        importer.close()
 
     cursor = db.get_cursor()
     cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY id")
