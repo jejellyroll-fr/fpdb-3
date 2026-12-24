@@ -119,6 +119,7 @@ def _open_scratch_database(config):
 def _exercise(config, tmp_path):
     database = _open_scratch_database(config)
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database.disconnect()
     importer.database = database
     try:
         for site, path in SOURCES:
@@ -141,6 +142,7 @@ def _exercise(config, tmp_path):
         # A new importer and new filenames force a full second parse. Reusing
         # the importer would retain file offsets and could skip the hands.
         duplicate_importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        duplicate_importer.database.disconnect()
         duplicate_importer.database = database
         try:
             for index, (site, path) in enumerate(SOURCES):
