@@ -4,6 +4,8 @@
 import argparse
 import json
 import os
+import re
+import shutil
 import subprocess  # nosec B404
 import sys
 import tempfile
@@ -304,8 +306,22 @@ CAT = [
 ]
 
 
+def _git_executable():
+    executable = shutil.which("git")
+    if not executable:
+        raise RuntimeError("Git executable not found")
+    return str(Path(executable).resolve())
+
+
 def cmd(args, cwd, env=None):
-    return subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # Only the local Git executable and this Python interpreter are permitted.
+    executable = _git_executable() if args[0] == "git" else sys.executable
+    if args[0] not in ("git", sys.executable):
+        raise ValueError("Unexpected executable")
+    command = [executable, *args[1:]]
+    return subprocess.run(  # nosec B603  # nosemgrep
+        command, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
+    )
 
 
 def _pytest(tree, env, tests):
@@ -318,9 +334,18 @@ def _pytest(tree, env, tests):
 
 def _apply_overlays(repo, tree, overlays):
     for patch in overlays:
-        diff = subprocess.check_output(["git", "diff", patch + "^", patch], cwd=repo)
-        applied = subprocess.run(
-            ["git", "apply", "-"], cwd=tree, input=diff, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+        if not re.fullmatch(r"[0-9a-f]{40}", patch):
+            raise ValueError("Overlay must be a full Git commit SHA")
+        diff = subprocess.run(  # nosec B603  # nosemgrep
+            [_git_executable(), "diff", patch + "^", patch, "--"], cwd=repo, stdout=subprocess.PIPE, check=True
+        ).stdout
+        applied = subprocess.run(  # nosec B603  # nosemgrep
+            [_git_executable(), "apply", "-"],
+            cwd=tree,
+            input=diff,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            check=False,
         )
         if applied.returncode:
             raise RuntimeError(applied.stdout.decode())
@@ -389,7 +414,11 @@ def main():
     parser.add_argument("--overlay", action="append", default=[])
     args = parser.parse_args()
     repo = Path(args.repo).resolve()
-    revision = cmd(["git", "rev-parse", args.revision], repo).stdout.strip()
+    revision = cmd(
+        ["git", "rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}"], repo
+    ).stdout.strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Invalid Git revision")
     selected = [s for s in CAT if not args.only or s[0] in args.only.split(",")]
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1")
     with tempfile.TemporaryDirectory(prefix="fpdb-wave9-mutations-") as tmp:

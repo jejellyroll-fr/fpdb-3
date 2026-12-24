@@ -84,7 +84,6 @@ def _stop(process: subprocess.Popen) -> None:
 @contextmanager
 def _postgres_server(directory: Path):
     import psycopg
-    from psycopg import sql as pg_sql
 
     port = _port()
     name = "w9_" + secrets.token_hex(8)
@@ -127,15 +126,13 @@ def _postgres_server(directory: Path):
                     pass
 
             _wait(process, ready)
-            with psycopg.connect(host=str(directory), port=port, user=name, password=password, dbname="postgres", autocommit=True) as conn:
-                conn.execute(pg_sql.SQL("CREATE DATABASE {}").format(pg_sql.Identifier(name)))
             yield {
                 "db-server": "postgresql",
                 "db-backend": 3,
                 "db-host": str(directory),
                 "db-port": port,
-                "db-name": name,
-                "db-databaseName": name,
+                "db-name": "postgres",
+                "db-databaseName": "postgres",
                 "db-user": name,
                 "db-password": password,
                 "db-path": "",
@@ -196,25 +193,22 @@ def _mysql_server(engine: str, directory: Path, mysql_binary: str | None):
                     f"--secure-file-priv={directory / 'files'}",
                     "--mysqlx=0",
                 ]
-            process = subprocess.Popen(  # nosec B603  # nosemgrep
-                [
-                    binary,
-                    "--no-defaults",
-                    *extra,
-                    f"--datadir={data}",
-                    f"--socket={sock}",
-                    f"--pid-file={directory / 'mysql.pid'}",
-                    "--bind-address=127.0.0.1",
-                    f"--port={port}",
-                    "--skip-name-resolve",
-                    "--skip-log-bin",
-                    "--innodb-buffer-pool-size=64M",
-                    "--max-connections=16",
-                ],
-                stdout=log,
-                stderr=log,
-                env=_server_env(directory),
-            )
+            command = [
+                binary,
+                "--no-defaults",
+                *extra,
+                f"--datadir={data}",
+                f"--socket={sock}",
+                f"--pid-file={directory / 'mysql.pid'}",
+                "--bind-address=127.0.0.1",
+                f"--port={port}",
+                "--skip-name-resolve",
+                "--skip-log-bin",
+                "--innodb-buffer-pool-size=64M",
+                "--max-connections=16",
+            ]
+            # The executable is resolved locally and arguments contain only private test paths.
+            process = subprocess.Popen(command, stdout=log, stderr=log, env=_server_env(directory))  # nosec B603  # nosemgrep
 
             def ready():
                 conn = pymysql.connect(unix_socket=str(sock), user="root", connect_timeout=1)
@@ -271,7 +265,7 @@ def _server(engine: str, directory: Path, mysql_binary: str | None = None):
 
 def _copy_fixture(source: Path, destination: Path, number: int) -> None:
     contents, changed = re.subn(r"(?<=#)\d+", str(number), source.read_text(encoding="utf-8"), count=1)
-    _require(changed == 1, 'Parity check failed: changed == 1')
+    _require(changed == 1, "Parity check failed: changed == 1")
     destination.write_text(contents, encoding="utf-8")
 
 
@@ -288,6 +282,7 @@ def _snapshot(db: Any) -> dict:
 
     def profile(_hand):
         return DrawRuleProfile("wave9-synthetic-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
+
     report = run_draw_advantage_research(db, {}, rule_profile_for_hand=profile, load_hand=_batch_loader(db))
     return {
         "rates": [rate.as_dict() for rate in report.rates],
@@ -305,6 +300,7 @@ def _check_batch(db: Any) -> dict[str, int]:
 
     def profile(_hand):
         return DrawRuleProfile("wave9-synthetic-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
+
     original_cursor, original_read = db.get_cursor, _BatchDatabase._read
     counts = {"batch_selects": 0, "individual_selects": 0, "batch_queries": 0, "batch_failures": 0}
     mode = "batch_selects"
@@ -336,9 +332,15 @@ def _check_batch(db: Any) -> dict[str, int]:
         individual = run_draw_advantage_research(
             db, {}, load_hand=lambda hand_id: hand_factory(hand_id, db.config, db), rule_profile_for_hand=profile
         )
-    _require(batch == individual, 'Parity check failed: batch == individual')
-    _require(counts["batch_queries"] > 0 and counts["batch_failures"] == 0, "Parity check failed: counts['batch_queries'] > 0 and counts['batch_failures'] == 0")
-    _require(0 < counts["batch_selects"] < counts["individual_selects"], "Parity check failed: 0 < counts['batch_selects'] < counts['individual_selects']")
+    _require(batch == individual, "Parity check failed: batch == individual")
+    _require(
+        counts["batch_queries"] > 0 and counts["batch_failures"] == 0,
+        "Parity check failed: counts['batch_queries'] > 0 and counts['batch_failures'] == 0",
+    )
+    _require(
+        0 < counts["batch_selects"] < counts["individual_selects"],
+        "Parity check failed: 0 < counts['batch_selects'] < counts['individual_selects']",
+    )
     return counts
 
 
@@ -359,11 +361,11 @@ def _check_postgresql_recovery(db: Any) -> None:
 
     expected = _snapshot(db)
     with patch.object(_BatchDatabase, "_query", broken_query):
-        _require(_snapshot(db) == expected, 'Parity check failed: _snapshot(db) == expected')
-    _require(failures, 'Parity check failed: failures')
+        _require(_snapshot(db) == expected, "Parity check failed: _snapshot(db) == expected")
+    _require(failures, "Parity check failed: failures")
     cursor = db.get_cursor()
     cursor.execute("SELECT 1")
-    _require(cursor.fetchone()[0] == 1, 'Parity check failed: cursor.fetchone()[0] == 1')
+    _require(cursor.fetchone()[0] == 1, "Parity check failed: cursor.fetchone()[0] == 1")
     _check_postgresql_optional_recovery(db)
 
 
@@ -394,12 +396,15 @@ def _check_postgresql_optional_recovery(db: Any) -> None:
             try:
                 batch.get_cursor().execute(original_sql, (batch.ordered_ids[0],))
             except Exception as exc:
-                _require(type(exc).__name__ == "UndefinedColumn", "Parity check failed: type(exc).__name__ == 'UndefinedColumn'")
+                _require(
+                    type(exc).__name__ == "UndefinedColumn",
+                    "Parity check failed: type(exc).__name__ == 'UndefinedColumn'",
+                )
             else:
                 raise AssertionError(f"Expected a PostgreSQL error for {key}")
         cursor = original_cursor()
         cursor.execute("SELECT 1")
-        _require(cursor.fetchone()[0] == 1, 'Parity check failed: cursor.fetchone()[0] == 1')
+        _require(cursor.fetchone()[0] == 1, "Parity check failed: cursor.fetchone()[0] == 1")
 
 
 def _check_filtered_drilldown(db: Any) -> None:
@@ -409,6 +414,7 @@ def _check_filtered_drilldown(db: Any) -> None:
 
     def profile(_hand):
         return DrawRuleProfile("wave9-synthetic-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
+
     whole = _snapshot(db)["ledger"]
     player = whole[0]["player_id"]
     filtered = run_draw_advantage_research(
@@ -420,9 +426,12 @@ def _check_filtered_drilldown(db: Any) -> None:
         rule_profile_for_hand=profile,
         load_hand=lambda hand_id: hand_factory(hand_id, db.config, db),
     )
-    _require(filtered == individual, 'Parity check failed: filtered == individual')
-    _require(list(filtered.decision_ledger) == [row for row in whole if row["player_id"] == player], "Parity check failed: list(filtered.decision_ledger) == [row for row in whole if row['player_id'] == player]")
-    _require(filtered.decision_ledger, 'Parity check failed: filtered.decision_ledger')
+    _require(filtered == individual, "Parity check failed: filtered == individual")
+    _require(
+        list(filtered.decision_ledger) == [row for row in whole if row["player_id"] == player],
+        "Parity check failed: list(filtered.decision_ledger) == [row for row in whole if row['player_id'] == player]",
+    )
+    _require(filtered.decision_ledger, "Parity check failed: filtered.decision_ledger")
     cursor = db.get_cursor()
     cursor.execute(
         "SELECT a.handId, a.actionNo, a.streetActionNo, a.street, p.name "
@@ -431,10 +440,16 @@ def _check_filtered_drilldown(db: Any) -> None:
     actions = {}
     for hand_id, action_no, street_action_no, street, name in cursor.fetchall():
         key = (int(hand_id), int(action_no))
-        _require(key not in actions and street_action_no is not None, 'Parity check failed: key not in actions and street_action_no is not None')
+        _require(
+            key not in actions and street_action_no is not None,
+            "Parity check failed: key not in actions and street_action_no is not None",
+        )
         actions[key] = (name, street)
     for row in filtered.decision_ledger:
-        _require(actions[(row["database_hand_id"], row["action_no"])] == (row["player_id"], row["street"]), "Parity check failed: actions[row['database_hand_id'], row['action_no']] == (row['player_id'], row['street'])")
+        _require(
+            actions[(row["database_hand_id"], row["action_no"])] == (row["player_id"], row["street"]),
+            "Parity check failed: actions[row['database_hand_id'], row['action_no']] == (row['player_id'], row['street'])",
+        )
 
 
 def _check_scalar_types(db: Any) -> None:
@@ -452,10 +467,14 @@ def _check_scalar_types(db: Any) -> None:
                 raise ValueError("Unexpected database placeholder")
         cursor.execute("SELECT id, flag, amount FROM wave9_scalar_probe ORDER BY id")
         rows = cursor.fetchall()
-        _require([
-            (int(i), None if flag is None else bool(flag), None if value is None else Decimal(str(value)))
-            for i, flag, value in rows
-        ] == [(1, True, Decimal("0.1234")), (2, False, Decimal("12.5")), (3, None, None)], 'Parity check failed: [(int(i), None if flag is None else bool(flag), None if value is None else Decimal(str(value))) for')
+        _require(
+            [
+                (int(i), None if flag is None else bool(flag), None if value is None else Decimal(str(value)))
+                for i, flag, value in rows
+            ]
+            == [(1, True, Decimal("0.1234")), (2, False, Decimal("12.5")), (3, None, None)],
+            "Parity check failed: [(int(i), None if flag is None else bool(flag), None if value is None else Decimal(str(value))) for",
+        )
     finally:
         cursor.execute("DROP TABLE wave9_scalar_probe")
         db.commit()
@@ -481,7 +500,10 @@ def run_workload(params: dict, directory: Path) -> dict:
         db.commit()
         db.ensure_hands_columns()
         db.ensure_hands_columns()
-        _require("layeredantes" in {column.lower() for column in db._get_table_columns("Hands")}, "Parity check failed: 'layeredantes' in {column.lower() for column in db._get_table_columns('Hands')}")
+        _require(
+            "layeredantes" in {column.lower() for column in db._get_table_columns("Hands")},
+            "Parity check failed: 'layeredantes' in {column.lower() for column in db._get_table_columns('Hands')}",
+        )
         _check_scalar_types(db)
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=cfg, sql=None)
         importer.database = db
@@ -497,12 +519,15 @@ def run_workload(params: dict, directory: Path) -> dict:
         ):
             _copy_fixture(source, target, number)
         importer.addImportFile(str(files[0]), "PokerStars")
-        _require(importer.runImport()[0] == 1, 'Parity check failed: importer.runImport()[0] == 1')
+        _require(importer.runImport()[0] == 1, "Parity check failed: importer.runImport()[0] == 1")
         first = _snapshot(db)
         importer.addImportFile(str(files[1]), "PokerStars")
-        _require(importer.runImport()[0] > 0, 'Parity check failed: importer.runImport()[0] > 0')
+        _require(importer.runImport()[0] > 0, "Parity check failed: importer.runImport()[0] > 0")
         incremental = _snapshot(db)
-        _require(len(incremental["ledger"]) > len(first["ledger"]) > 0, "Parity check failed: len(incremental['ledger']) > len(first['ledger']) > 0")
+        _require(
+            len(incremental["ledger"]) > len(first["ledger"]) > 0,
+            "Parity check failed: len(incremental['ledger']) > len(first['ledger']) > 0",
+        )
         measurements = _check_batch(db)
         print(f"Batch checks: {measurements}")
         _check_filtered_drilldown(db)
@@ -510,9 +535,9 @@ def run_workload(params: dict, directory: Path) -> dict:
         for file in files:
             importer.addImportFile(str(file), "PokerStars")
         importer.runImport()
-        _require(_snapshot(db) == incremental, 'Parity check failed: _snapshot(db) == incremental')
+        _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
         db.rebuild_cache(None, None, "HudCache")
-        _require(_snapshot(db) == incremental, 'Parity check failed: _snapshot(db) == incremental')
+        _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
         return incremental
     finally:
         db.disconnect()
@@ -527,14 +552,14 @@ def main() -> None:
     args = parser.parse_args()
     reference = None
     for engine in args.engines:
-        with tempfile.TemporaryDirectory(prefix="w9db-", dir="/tmp") as temp:
+        with tempfile.TemporaryDirectory(prefix="w9db-") as temp:
             directory = Path(temp)
             with _server(engine, directory, args.mysql_binary) as params:
                 snapshot = run_workload(params, directory)
         if reference is None:
             reference = snapshot
         else:
-            _require(snapshot == reference, 'Parity check failed: snapshot == reference')
+            _require(snapshot == reference, "Parity check failed: snapshot == reference")
         digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True, default=str).encode()).hexdigest()
         print(f"{engine}: PASS {digest} ({len(snapshot['ledger'])} ledger rows)")
 
