@@ -59,6 +59,7 @@ from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy import Database, ipoker_rooms
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError, HandHistoryConverter
+from fpdb_3_legacy.iPoker.accounting import set_knockout_flags, validate_cashout_accounting
 from fpdb_3_legacy.iPoker.dispatcher import detect_skin, resolve_site_id
 from fpdb_3_legacy.iPoker.gametype_text import GAMES, GAMETYPE_VALUE, LIMITS, SUBSTITUTIONS, soko_gametype
 from fpdb_3_legacy.iPoker.hand_info import IPokerHandInfoMixin
@@ -85,6 +86,7 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         attributes from posts that are both present.
         """
         hand = super().processHand(handText)
+        validate_cashout_accounting(hand)
         self._derive_stakes_from_blind_posts(hand)
         return hand
 
@@ -239,30 +241,6 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         r'gamecode="(?P<HID>[0-9]+)".*?<general>(.*?<startdate>(?P<DATETIME>[\.a-zA-Z-/: 0-9]+)</startdate>)?',
         re.MULTILINE | re.DOTALL,
     )
-    re_player_info = re.compile(
-        r"<player( "
-        r'(seat="(?P<SEAT>[0-9]+)"'
-        r'|name="{PLYR}"'
-        r'|chips="({LS})?(?P<CASH>[\d.,\s]+)({LS})?"'
-        r'|dealer="(?P<BUTTONPOS>(0|1))"'
-        r'|win="({LS})?(?P<WIN>[\d.,\s]+)({LS})?"'
-        # Run-it-twice hands split the winnings across one boardNwin attribute
-        # per board. They are matched but not captured: WIN already carries the
-        # player's total, and the per-board split is only meaningful alongside
-        # the second board, which readCommunityCards does not yet read. Leaving
-        # them out of the alternation makes the whole <player> tag fail to
-        # match, so every run-it-twice hand is discarded as a partial hand.
-        r'|board\d+win="({LS})?[\d.,\s]+({LS})?"'
-        r'|bet="({LS})?(?P<BET>[^"]+)({LS})?"'
-        r'|rakeamount="({LS})?(?P<RAKEAMOUNT>[\d.,\s]+)({LS})?"'
-        r'|addon="\d*"'
-        r'|rebuy="\d*"'
-        r'|merge="\d*"'
-        r'|reg_code="[\d-]*"'
-        r"))+\s*/>".format(**substitutions),
-        re.MULTILINE,
-    )
-
     # A run-it-twice street carries one <cards board="boardN"> tag per board.
     # search() returns the first, so such a hand is read as a single-board hand
     # running out board 1; the second board is not modelled yet. Without board
@@ -617,6 +595,8 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
             # error escaped this method and killed the parse of the hand itself,
             # so iPoker tournament hands could not be imported at all. The hand
             # being parsed already carries both.
+            summary.isKO = hand.isKO
+            summary.isProgressive = hand.isProgressive
             summary.gametype["category"] = hand.gametype.get("category")
             summary.gametype["limitType"] = hand.gametype.get("limitType")
             summary.gametype["mix"] = hand.gametype.get("mix") or "none"
@@ -1283,6 +1263,7 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
 
         # Set tournament attributes
         self._set_tournament_attributes(tournament_data, hand)
+        set_knockout_flags(hand, tournament_data.get("tournament_name"))
 
         # Process players and winnings
         self._process_tournament_players(hand, tournament_data)

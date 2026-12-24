@@ -1277,7 +1277,7 @@
   },
   "regression-tour/iPoker/Flop/NLHE-USD-MTT-Freeroll-201107.txt": {
     "hand_count": 9,
-    "sha256": "662b4aaa8337bbd5bc4a03b1c58b115e17efe12817a494d3faa10c0bf548e7dd"
+    "sha256": "999c29b40d438a373e6d7666d671300a421a2f01711a534323984c9b10da6b9c"
   },
   "regression-tour/iPoker/Flop/NLHE-USD-SNG-100-5-201610.new.tourno.format.xml": {
     "hand_count": 1,
