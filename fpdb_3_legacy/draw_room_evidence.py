@@ -71,20 +71,41 @@ class RoomProvenance:
 
 
 @dataclass(frozen=True)
-class DrawRulePolicy:
-    """Published or unknown betting rules, independent of parser support."""
+class DrawCapPolicy:
+    """Cap accounting for blinds, opening bets and partial all-ins."""
 
-    sizing_multipliers: tuple[int, ...]
     max_full_bets: int | None
     blind_counts_toward_cap: bool | None
     opening_bet_counts_toward_cap: bool | None
+    partial_all_in_counts_toward_cap: bool | None
+
+
+@dataclass(frozen=True)
+class DrawHeadsUpPolicy:
+    """Timing and population used for heads-up exceptions."""
+
     heads_up_uncapped: bool | None
     cash_heads_up_timing: HeadsUpTiming
     tournament_heads_up_timing: HeadsUpTiming
     heads_up_population: HeadsUpPopulation
+
+
+@dataclass(frozen=True)
+class DrawReopeningPolicy:
+    """Threshold and accumulation policy for short all-ins."""
+
     all_in_full_bet_fraction: Decimal | None
     cumulative_short_all_ins: bool | None
-    partial_all_in_counts_toward_cap: bool | None
+
+
+@dataclass(frozen=True)
+class DrawRulePolicy:
+    """Published or unknown betting rules, independent of parser support."""
+
+    sizing_multipliers: tuple[int, ...]
+    cap: DrawCapPolicy
+    heads_up: DrawHeadsUpPolicy
+    reopening: DrawReopeningPolicy
 
 
 @dataclass(frozen=True)
@@ -147,16 +168,9 @@ PHENOM_A5_3DRAW_RING_FL = DrawRoomEvidence(
     ),
     policy=DrawRulePolicy(
         sizing_multipliers=(1, 1, 2, 2),
-        max_full_bets=4,
-        blind_counts_toward_cap=False,
-        opening_bet_counts_toward_cap=True,
-        heads_up_uncapped=True,
-        cash_heads_up_timing="round_start",
-        tournament_heads_up_timing="tournament_field",
-        heads_up_population="unknown",
-        all_in_full_bet_fraction=None,
-        cumulative_short_all_ins=None,
-        partial_all_in_counts_toward_cap=None,
+        cap=DrawCapPolicy(4, False, True, None),
+        heads_up=DrawHeadsUpPolicy(True, "round_start", "tournament_field", "unknown"),
+        reopening=DrawReopeningPolicy(None, None),
     ),
     evidence=(
         _phenom_evidence("variant", "official", "Five cards, three draws, ace-to-five low only."),
