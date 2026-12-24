@@ -30,6 +30,7 @@ _TABLE = re.compile(
 )
 _SEAT = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \(\$?(?P<stack>[\d.,]+) in chips\)\s*$", re.MULTILINE)
 _POST = re.compile(r"^(?P<name>.+?): posts (?P<blind>small|big) blind \$?(?P<amount>[\d.,]+)\s*$", re.MULTILINE)
+_SUMMARY_MONEY = re.compile(r"^Total pot \$(?P<total>[\d.,]+) \| Rake \$(?P<rake>[\d.,]+)\s*$", re.MULTILINE)
 _MARKER = re.compile(r"^\*\*\* (FIRST DRAW|SECOND DRAW|THIRD DRAW|SHOW DOWN|SUMMARY) \*\*\*\s*$", re.MULTILINE)
 _CARDS = re.compile(r"\[([2-9TJQKA][cdhs](?: [2-9TJQKA][cdhs])*)\]")
 _ACTION = re.compile(
@@ -52,6 +53,20 @@ class Phenom(HandHistoryConverter):
 
     def readSupportedGames(self):
         return [["ring", "draw", "fl"]]
+
+    def processHand(self, handText):
+        hand = super().processHand(handText)
+        summary = list(_SUMMARY_MONEY.finditer(handText))
+        if len(summary) != 1:
+            raise FpdbHandPartial("Phenom hand lacks a unique pot and rake summary")
+        total = Decimal(summary[0]["total"].replace(",", ""))
+        rake = Decimal(summary[0]["rake"].replace(",", ""))
+        committed = sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) + hand.pot.stp
+        returned = sum(hand.pot.returned.values())
+        # The observed export includes the uncalled wager in its summary.
+        if total != committed + returned or hand.totalcollected + rake != committed:
+            raise FpdbHandPartial("Phenom pot, payout and rake do not reconcile")
+        return hand
 
     def determineGameType(self, handText):
         cash = _CASH.match(handText)
@@ -156,8 +171,8 @@ class Phenom(HandHistoryConverter):
             hand.addHoleCards("DEAL", dealt[1], closed=cards[1].split(), dealt=True)
 
     def readAction(self, hand, street):
-        drawn = set()
-        discarded = {}
+        drawn: set[str] = set()
+        discarded: dict[str, tuple[int, list[str]]] = {}
         for line in hand.streets[street].splitlines():
             player_line = self._players.fullmatch(line)
             if not player_line:
@@ -167,7 +182,7 @@ class Phenom(HandHistoryConverter):
             player, action = player_line["name"], player_line["action"]
             match = _ACTION.fullmatch(action)
             if match is None:
-                if action.startswith(("posts ", "shows ", "mucks ")):
+                if _POST.fullmatch(line) or action.startswith(("shows ", "mucks ")):
                     continue
                 raise FpdbHandPartial("Unrecognized Phenom action")
             self._apply_action(hand, street, player, match, line, drawn, discarded)
