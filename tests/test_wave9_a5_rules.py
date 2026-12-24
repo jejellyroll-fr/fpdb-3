@@ -108,8 +108,8 @@ def test_native_a5_persistence_keeps_unproven_raise_rights_unknown(tmp_path, sit
         assert report.coverage["candidate_hands"] > 0
         if site == "Fulltilt":
             # This one-hand sample ends before the first draw.
-            assert report.rates == ()
-            assert report.decision_ledger == ()
+    assert not report.rates
+    assert not report.decision_ledger
         else:
             assert {rate.variant for rate in report.rates} == {"a5_3draw"}
             assert {"raise_pat_vs_draw", "check_raise_draw_disadvantage"} <= {rate.metric for rate in report.rates}
