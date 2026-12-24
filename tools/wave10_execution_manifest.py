@@ -39,6 +39,8 @@ def review_matrix(prs: list[dict]) -> str:
         gate = f"attendre #{dependency}" if dependency else "revue finale"
         if not checks or pending or codacy != "SUCCESS" or snyk != "SUCCESS" or pr["unresolved_threads"]:
             gate = "bloquée par checks ou reviews"
+        if pr["number"] == 1569:
+            gate = "preuve native autorisée manquante"
         lines.append(
             f"| [#{pr['number']}](https://github.com/jejellyroll-fr/fpdb-3/pull/{pr['number']}) "
             f"| `{pr['headRefOid']}` | `{pr['baseRefName']}` | {actions} | {codacy} | {snyk} "
@@ -61,6 +63,7 @@ def main() -> None:
     parser.add_argument("--initial", type=Path, required=True)
     parser.add_argument("--status", type=Path, required=True)
     parser.add_argument("--isolation", type=Path, required=True)
+    parser.add_argument("--validation", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--matrix", type=Path, required=True)
     args = parser.parse_args()
@@ -99,6 +102,7 @@ def main() -> None:
             "statistical_certification": [1560, 1568, 1570, 1571],
         },
         "pull_requests": prs,
+        "merge_tree_validation": json.loads(args.validation.read_text()),
         "isolation": {
             **isolation,
             "protected_paths": protected,
@@ -107,7 +111,8 @@ def main() -> None:
         },
         "tests": {
             "focused_cumulative_and_current_base_pytest": {"passed": 977, "skipped": 10},
-            "focused_cumulative_qt": {"passed": 13},
+            "focused_cumulative_qt": {"passed": 135},
+            "packaging": "24 tests passed, wheel built, shell syntax checked",
             "targeted_mutations": {"killed": 25, "survived": 0, "equivalent": 0, "blocked": 0},
             "repository_ruff": "passed",
             "stats_guide_check": "passed",
