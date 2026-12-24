@@ -110,6 +110,9 @@ class DatabaseTournamentsMixin:
             hand,
         )  # self.ttcache[(hand.tourNo, hand.siteId, tourneydata)]
     def defaultTourneyTypeValue(self, value1, value2, field) -> bool:
+        # A zero buy-in or fee is known information, including a freeroll.
+        if field in ("buyin", "fee"):
+            return value1 is None
         return bool(
             not value1
             or (field == "maxseats" and value1 > value2)
@@ -213,12 +216,18 @@ class DatabaseTournamentsMixin:
             for ev in expectedValues:
                 objField, dbField = ev
                 obj_val, db_val = getattr(obj, objField), result_dict[dbField]
+                # Preserve the distinction between an unknown amount and zero
+                # when a later summary supplies the previously missing value.
+                if objField in ("buyin", "fee"):
+                    has_obj_value, has_db_value = obj_val is not None, db_val is not None
+                else:
+                    has_obj_value, has_db_value = bool(obj_val), bool(db_val)
                 if (
-                    self.defaultTourneyTypeValue(obj_val, db_val, objField) and db_val
+                    self.defaultTourneyTypeValue(obj_val, db_val, objField) and has_db_value
                 ):  # DB has this value but object doesnt, so update object
                     setattr(obj, objField, db_val)
                 elif (
-                    self.defaultTourneyTypeValue(db_val, obj_val, objField) and obj_val
+                    self.defaultTourneyTypeValue(db_val, obj_val, objField) and has_obj_value
                 ):  # object has this value but DB doesnt, so update DB
                     updateDb = True
                     oldttid = ttid
