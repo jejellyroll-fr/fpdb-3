@@ -1,0 +1,278 @@
+"""Import the evidenced Phenom fixed-limit Triple Draw text format.
+
+The exported draw count is an observed outcome. A bare stand-pat line does not
+establish whether the player chose it or timed out.
+"""
+
+from __future__ import annotations
+
+import datetime
+import re
+from decimal import Decimal
+
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
+
+_HEADER = re.compile(r"^Phenom Poker Hand #(?P<id>[0-9a-f]{12}):", re.MULTILINE)
+_CASH = re.compile(
+    r"^Phenom Poker Hand #[0-9a-f]+: (?P<game>2-7|A-5) Triple Draw Limit "
+    r"\(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
+)
+_TOUR = re.compile(
+    r"^Phenom Poker Hand #[0-9a-f]+: Tournament #(?P<tour>[\w-]+), "
+    r"(?P<game>2-7|A-5) Triple Draw Limit - Level (?P<level>\d+) "
+    r"\((?P<small>\d+)/(?P<big>\d+)\) - "
+)
+_DATE = re.compile(r"(?P<date>\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) ET\s*$", re.MULTILINE)
+_TABLE = re.compile(
+    r"^Table '(?P<table>[^\r\n]+)' (?P<max>\d+)-max"
+    r"(?: Seat #(?P<button>\d+) is the button)?\s*$",
+    re.MULTILINE,
+)
+_SEAT = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \(\$?(?P<stack>[\d.,]+) in chips\)\s*$", re.MULTILINE)
+_POST = re.compile(r"^(?P<name>.+?): posts (?P<blind>small|big) blind \$?(?P<amount>[\d.,]+)\s*$", re.MULTILINE)
+_MARKER = re.compile(r"^\*\*\* (FIRST DRAW|SECOND DRAW|THIRD DRAW|SHOW DOWN|SUMMARY) \*\*\*\s*$", re.MULTILINE)
+_CARDS = re.compile(r"\[([2-9TJQKA][cdhs](?: [2-9TJQKA][cdhs])*)\]")
+_ACTION = re.compile(
+    r"(?P<verb>checks|folds|stands pat|calls|bets|raises|discards|draws)"
+    r"(?: \$?(?P<amount>[\d.,]+))?"
+    r"(?: to \$?(?P<to>[\d.,]+))?"
+    r"(?: cards?)?(?: \[[^\]]+\])?"
+    r"(?: and is all-in)?\s*$"
+)
+
+
+class Phenom(HandHistoryConverter):
+    """Fixed-limit 2-7 Triple Draw cash text with fixed-width hand IDs."""
+
+    sitename = "Phenom"
+    siteId = 154
+    codepage = ("utf8", "cp1252")
+    re_identify = _HEADER
+    re_SplitHands = re.compile(r"\n(?=Phenom Poker Hand #[0-9a-f]{12}:)")
+
+    def readSupportedGames(self):
+        return [["ring", "draw", "fl"]]
+
+    def determineGameType(self, handText):
+        cash = _CASH.match(handText)
+        tour = _TOUR.match(handText)
+        match = cash or tour
+        if match is None:
+            raise FpdbParseError("Unsupported Phenom game or header")
+        if tour:
+            raise FpdbParseError("Phenom tournament UUIDs cannot be stored losslessly")
+        if match["game"] != "2-7":
+            raise FpdbParseError("Phenom A-5 cash format has not been verified")
+        # Header amounts describe the betting limits. Use the actual posted
+        # blinds only to validate this evidenced format, not to infer raise caps.
+        raw_posts = list(_POST.finditer(handText))
+        posts = {m["blind"]: Decimal(m["amount"].replace(",", "")) for m in raw_posts}
+        stakes = {side: Decimal(match[side]) for side in ("small", "big")}
+        if len(raw_posts) != 2 or posts != stakes or any(amount <= 0 for amount in posts.values()):
+            raise FpdbHandPartial("Phenom hand lacks complete blind posts")
+        return {
+            "type": "tour" if tour else "ring",
+            "base": "draw",
+            "category": "27_3draw" if match["game"] == "2-7" else "a5_3draw",
+            "limitType": "fl",
+            "sb": str(posts["small"]),
+            "bb": str(posts["big"]),
+            "currency": "T$" if tour else "USD",
+        }
+
+    def readHandInfo(self, hand):
+        if "*** SUMMARY ***" not in hand.handText:
+            raise FpdbHandPartial("Phenom hand has no summary")
+        header = _HEADER.search(hand.handText)
+        date = _DATE.search(hand.handText)
+        table = _TABLE.search(hand.handText)
+        if not header or not date or not table:
+            raise FpdbHandPartial("Incomplete Phenom hand metadata")
+        # The site emits fixed-width 12-digit hexadecimal IDs. BIGINT storage
+        # is reversible with format(id, "012x"), including leading zeroes.
+        hand.handid = str(int(header["id"], 16))
+        hand.startTime = self.changeTimezone(datetime.datetime.strptime(date["date"], "%Y/%m/%d %H:%M:%S"), "ET", "UTC")
+        hand.tablename = table["table"]
+        self.maxseats = int(table["max"])
+        hand.maxseats = self.maxseats
+        hand.buttonpos = int(table["button"]) if table["button"] else None
+        tour = _TOUR.match(hand.handText)
+        if tour:
+            hand.tourNo = tour["tour"]
+            hand.level = int(tour["level"])
+
+    @staticmethod
+    def _money(hand, amount):
+        value = Decimal(amount.replace(",", ""))
+        return str(value * 100 if hand.tourNo is not None else value)
+
+    def readPlayerStacks(self, hand):
+        for seat in _SEAT.finditer(hand.handText.split("*** SUMMARY ***", 1)[0]):
+            hand.addPlayer(int(seat["seat"]), seat["name"], self._money(hand, seat["stack"]))
+
+    def compilePlayerRegexs(self, hand):
+        names = sorted((p[1] for p in hand.players), key=lambda name: (-len(name), name))
+        if len(names) < 2:
+            raise FpdbHandPartial("Phenom hand has fewer than two players")
+        self._players = re.compile(r"^(?P<name>" + "|".join(map(re.escape, names)) + r"): (?P<action>.+)$")
+
+    def markStreets(self, hand):
+        if "*** DEALING HANDS ***" not in hand.handText:
+            raise FpdbHandPartial("Phenom hand lacks a dealing marker")
+        body = hand.handText.split("*** DEALING HANDS ***", 1)[1]
+        parts = _MARKER.split(body)
+        hand.streets["DEAL"] = parts[0]
+        street_names = {"FIRST DRAW": "DRAWONE", "SECOND DRAW": "DRAWTWO", "THIRD DRAW": "DRAWTHREE"}
+        expected = ["FIRST DRAW", "SECOND DRAW", "THIRD DRAW"]
+        for marker, text in zip(parts[1::2], parts[2::2], strict=True):
+            if marker in {"SHOW DOWN", "SUMMARY"}:
+                break
+            if not expected or marker != expected.pop(0):
+                raise FpdbHandPartial("Phenom draw markers out of order")
+            hand.streets[street_names[marker]] = text
+
+    def readBlinds(self, hand):
+        for post in _POST.finditer(hand.handText):
+            hand.addBlind(post["name"], post["blind"] + " blind", self._money(hand, post["amount"]))
+
+    def readSTP(self, hand):
+        pass
+
+    def readAntes(self, hand):
+        pass
+
+    def readBringIn(self, hand):
+        pass
+
+    def readButton(self, hand):
+        pass
+
+    def readHoleCards(self, hand):
+        for dealt in re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.handText, re.MULTILINE):
+            cards = _CARDS.fullmatch(dealt[2])
+            if not cards or len(cards[1].split()) != 5:
+                raise FpdbHandPartial("Invalid Phenom dealt cards")
+            hand.hero = dealt[1]
+            hand.addHoleCards("DEAL", dealt[1], closed=cards[1].split(), dealt=True)
+
+    def readAction(self, hand, street):
+        drawn = set()
+        discarded = {}
+        for line in hand.streets[street].splitlines():
+            player_line = self._players.fullmatch(line)
+            if not player_line:
+                if ": " in line:
+                    raise FpdbHandPartial("Unknown Phenom player")
+                continue
+            player, action = player_line["name"], player_line["action"]
+            match = _ACTION.fullmatch(action)
+            if match is None:
+                if action.startswith(("posts ", "shows ", "mucks ")):
+                    continue
+                raise FpdbHandPartial("Unrecognized Phenom action")
+            self._apply_action(hand, street, player, match, line, drawn, discarded)
+
+    def _apply_action(self, hand, street, player, match, line, drawn, discarded):
+        verb, amount, to = match["verb"], match["amount"], match["to"]
+        if verb == "checks":
+            hand.addCheck(street, player)
+        elif verb == "folds":
+            hand.addFold(street, player)
+        elif verb == "stands pat":
+            if player in drawn:
+                raise FpdbHandPartial("Duplicate Phenom draw")
+            drawn.add(player)
+            hand.addStandsPat(street, player)
+        elif verb in {"discards", "draws"}:
+            self._read_draw(hand, street, player, verb, amount, line, drawn, discarded)
+        else:
+            self._read_wager(hand, street, player, verb, amount, to)
+
+    def _read_wager(self, hand, street, player, verb, amount, to):
+        if amount is None:
+            raise FpdbHandPartial("Phenom wager lacks amount")
+        if verb == "calls":
+            hand.addCall(street, player, self._money(hand, amount))
+        elif verb == "raises" and to is not None:
+            hand.addRaiseTo(street, player, self._money(hand, to))
+        elif verb == "raises":
+            raise FpdbHandPartial("Phenom raise lacks a total")
+        elif verb == "bets":
+            hand.addBet(street, player, self._money(hand, amount))
+
+    def _read_draw(self, hand, street, player, verb, amount, line, drawn, discarded):
+        cards = _CARDS.findall(line)
+        if verb == "discards":
+            self._read_discard(hand, street, player, amount, cards, drawn, discarded)
+            return
+        # A draw line describes the replacement for the already recorded
+        # discard. Record its visible cards without creating a second event.
+        if player in drawn and player not in discarded:
+            raise FpdbHandPartial("Duplicate Phenom replacement")
+        if player not in drawn:
+            if amount is None or not amount.isdigit() or not 1 <= int(amount) <= 5:
+                raise FpdbHandPartial("Phenom draw lacks a valid count")
+            hand.addDiscard(street, player, amount)
+            drawn.add(player)
+            discarded[player] = (int(amount), [])
+        count, prior_cards = discarded.pop(player)
+        if (amount is not None and (not amount.isdigit() or int(amount) != count)) or (
+            cards and len(cards[0].split()) != count
+        ):
+            raise FpdbHandPartial("Phenom replacement count differs from discard")
+        if cards and prior_cards:
+            previous = self._previous_cards(hand, street, player)
+            if previous is not None:
+                if not set(prior_cards) <= set(previous):
+                    raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
+                kept = [card for card in previous if card not in prior_cards]
+                hand.addHoleCards(street, player, closed=kept + cards[0].split(), dealt=False)
+
+    @staticmethod
+    def _read_discard(hand, street, player, amount, cards, drawn, discarded):
+        if player in drawn or amount is None or not amount.isdigit() or not 1 <= int(amount) <= 5:
+            raise FpdbHandPartial("Invalid Phenom discard")
+        drawn.add(player)
+        visible = cards[0].split() if cards else []
+        if visible and len(visible) != int(amount):
+            raise FpdbHandPartial("Phenom discard count differs from cards")
+        discarded[player] = (int(amount), visible)
+        hand.addDiscard(street, player, amount, cards[0] if cards else None)
+
+    @staticmethod
+    def _previous_cards(hand, street, player):
+        earlier = hand.holeStreets[: hand.holeStreets.index(street)]
+        for prior in reversed(earlier):
+            if player in hand.holecards[prior]:
+                cards = hand.join_holecards(player, True, prior)
+                return cards if "0x" not in cards else None
+            if any(action[0] == player and action[1] == "discards" for action in hand.actions[prior]):
+                return None
+        return None
+
+    def readCollectPot(self, hand):
+        collected = list(re.finditer(r"^(.+?) collected \$?([\d.,]+) from pot\s*$", hand.handText, re.MULTILINE))
+        if not collected:
+            raise FpdbHandPartial("Phenom hand lacks a supported payout")
+        for match in collected:
+            hand.addCollectPot(match[1], self._money(hand, match[2]))
+        rake = re.search(r"\| Rake \$?([\d.,]+)", hand.handText)
+        if rake:
+            hand.rakes["rake"] = Decimal(self._money(hand, rake[1]))
+        hand.adjustCollected = False
+
+    def readShownCards(self, hand):
+        for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
+            hand.addShownCards(match[2].split(), match[1], shown=True)
+
+    def readShowdownActions(self, hand):
+        pass
+
+    def readOther(self, hand):
+        pass
+
+    def readTourneyResults(self, hand):
+        pass
+
+    def readSummaryInfo(self, summaryInfoList):
+        return True

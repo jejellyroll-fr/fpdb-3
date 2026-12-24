@@ -38,6 +38,7 @@ from fpdb_3_legacy.OnGameToFpdb import OnGame
 from fpdb_3_legacy.PacificPokerSummary import PacificPokerSummary
 from fpdb_3_legacy.PacificPokerToFpdb import PacificPoker
 from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
+from fpdb_3_legacy.PhenomToFpdb import Phenom
 from fpdb_3_legacy.PkrToFpdb import Pkr
 from fpdb_3_legacy.PokerStarsSummary import PokerStarsSummary
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -80,6 +81,7 @@ LEGACY_MODULE_REGISTRY: dict[str, str] = {
     "PacificPokerSummary": "fpdb_3_legacy.PacificPokerSummary",
     "PacificPokerToFpdb": "fpdb_3_legacy.PacificPokerToFpdb",
     "PartyPokerToFpdb": "fpdb_3_legacy.PartyPokerToFpdb",
+    "PhenomToFpdb": "fpdb_3_legacy.PhenomToFpdb",
     "PkrToFpdb": "fpdb_3_legacy.PkrToFpdb",
     "PokerStarsSummary": "fpdb_3_legacy.PokerStarsSummary",
     "PokerStarsToFpdb": "fpdb_3_legacy.PokerStarsToFpdb",
@@ -120,6 +122,7 @@ PARSER_CLASS_REGISTRY: dict[str, type[HandHistoryConverter]] = {
     "OnGame": OnGame,
     "PacificPoker": PacificPoker,
     "PartyPoker": PartyPoker,
+    "Phenom": Phenom,
     "Pkr": Pkr,
     "PokerStars": PokerStars,
     "PokerTracker": PokerTracker,
