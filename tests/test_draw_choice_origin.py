@@ -9,6 +9,7 @@ from fpdb_3_legacy.draw_choice_origin import (
     ChoiceEvidence,
     ChoiceKind,
     ChoiceOrigin,
+    DrawObservationScope,
     TimeoutPatRule,
     resolve_draw_choice,
     summarize_voluntary_pat,
@@ -36,7 +37,11 @@ def _resolve(observations=None, evidence=(), **changes):
         player_id="Alice",
         draw_number=2,
         variant="a5_3draw",
-        observations=(_observation(),) if observations is None else observations,
+        observations=DrawObservationScope(
+            changes.get("hand_id", 101),
+            changes.get("variant", "a5_3draw"),
+            tuple((_observation(),) if observations is None else observations),
+        ),
         evidence=evidence,
         timeout_rules=(TimeoutPatRule("a5_3draw", "fixture-export-v1", "fixture-rules-v1"),),
     )
@@ -116,7 +121,7 @@ def test_unversioned_timeout_rule_is_not_implicitly_registered():
         player_id="Alice",
         draw_number=2,
         variant="a5_3draw",
-        observations=(_observation(),),
+        observations=DrawObservationScope(101, "a5_3draw", (_observation(),)),
         evidence=(_evidence(ChoiceKind.DRAW_TIMEOUT),),
     )
     assert (result.origin, result.reason) == (ChoiceOrigin.UNKNOWN, "unverified_timeout_rule")
@@ -125,7 +130,7 @@ def test_unversioned_timeout_rule_is_not_implicitly_registered():
         player_id="Alice",
         draw_number=2,
         variant="27_3draw",
-        observations=(_observation(),),
+        observations=DrawObservationScope(101, "27_3draw", (_observation(),)),
         evidence=(_evidence(ChoiceKind.DRAW_TIMEOUT),),
         timeout_rules=(TimeoutPatRule("a5_3draw", "fixture-export-v1", "fixture-rules-v1"),),
     )
@@ -190,7 +195,7 @@ def test_native_import_reconstruction_preserves_observed_counts_without_inventin
         player_id=before.player_id,
         draw_number=1,
         variant=before.variant,
-        observations=rows,
+        observations=DrawObservationScope(hand_id, before.variant, rows),
         evidence=(),
     )
     assert result.cards_drawn == 0
@@ -201,3 +206,21 @@ def test_native_import_reconstruction_preserves_observed_counts_without_inventin
     after, after_rows = observations()
     assert after_rows == rows
     assert after.cards_drawn == before.cards_drawn
+
+
+@pytest.mark.parametrize(
+    "scope",
+    [
+        DrawObservationScope(102, "a5_3draw", (_observation(),)),
+        DrawObservationScope(101, "27_3draw", (_observation(),)),
+    ],
+)
+def test_observations_from_another_hand_or_variant_are_rejected(scope):
+    result = resolve_draw_choice(
+        hand_id=101, player_id="Alice", draw_number=2, variant="a5_3draw", observations=scope, evidence=(_evidence(),)
+    )
+    assert (result.origin, result.cards_drawn, result.reason) == (
+        ChoiceOrigin.UNKNOWN,
+        None,
+        "observation_scope_mismatch",
+    )

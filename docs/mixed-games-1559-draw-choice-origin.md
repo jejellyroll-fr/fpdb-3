@@ -15,8 +15,10 @@ including positive exchanges. Automatic outcomes and unknown coverage are
 reported separately. An empty denominator has no rate. Labels are
 “Voluntary stand pat” and “Rester volontairement”.
 
-`resolve_draw_choice` takes the normalized observations for one hand and
-separately supplied, source-specific evidence. Evidence must identify the
+`resolve_draw_choice` takes a `DrawObservationScope` identifying the database
+hand and variant, and separately supplied, source-specific evidence. The caller
+must construct the scope from the same reconstructed hand as the observations.
+A mismatched hand or variant is rejected. Evidence must identify the
 same hand, player, round and source action. A completed manual action can
 establish voluntary origin. An explicit automatic pat can establish automatic
 origin. A draw-specific timeout additionally requires a verified rule

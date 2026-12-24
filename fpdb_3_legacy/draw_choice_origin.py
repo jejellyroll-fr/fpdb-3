@@ -67,6 +67,15 @@ class TimeoutPatRule:
 
 
 @dataclass(frozen=True)
+class DrawObservationScope:
+    """Observations collected together from one database hand and variant."""
+
+    hand_id: int
+    variant: str
+    observations: tuple[DrawObservation, ...]
+
+
+@dataclass(frozen=True)
 class DrawIdentity:
     """Identity and variant of a draw decision."""
 
@@ -166,7 +175,7 @@ def resolve_draw_choice(
     player_id: str,
     draw_number: int,
     variant: str,
-    observations: Iterable[DrawObservation],
+    observations: DrawObservationScope,
     evidence: Iterable[ChoiceEvidence],
     timeout_rules: Iterable[TimeoutPatRule] = (),
 ) -> DrawChoice:
@@ -199,8 +208,9 @@ def resolve_draw_choice(
     rounds = 1 if variant in _SINGLE_DRAW_VARIANTS else 3
     if isinstance(draw_number, bool) or not isinstance(draw_number, int) or not 1 <= draw_number <= rounds:
         return result(reason="unsupported_round")
-    observations = tuple(observations)
-    observation, error = _matching_observation(observations, player_id, draw_number)
+    if (observations.hand_id, observations.variant) != (hand_id, variant):
+        return result(reason="observation_scope_mismatch")
+    observation, error = _matching_observation(observations.observations, player_id, draw_number)
     if error or observation is None:
         return result(reason=error)
     count = _observed_count(observation, maximum)
