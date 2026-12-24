@@ -117,6 +117,22 @@ def test_header_hook_and_uncompiled_player_patterns(tmp_path, legacy_config):
         converter.readAction(None, "DEAL")
 
 
+def test_showdown_preserves_final_draw_exchange(tmp_path, legacy_config):
+    source = HISTORY.replace("Aster collected", "*** SHOW DOWN ***\nAster: shows [2c 4d 7h 3c 6d]\nAster collected")
+    path = tmp_path / "shown.txt"
+    path.write_text(source)
+    (hand,) = Phenom(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
+    assert "Aster" in hand.shown
+    output = StringIO()
+    hand._write_draw_exchange(output, "DRAWTHREE", "Aster")
+    assert output.getvalue() == "Dealt to Aster [2c 3c 4d 7h] [6d]\n"
+
+    bad = source.replace("shows [2c 4d 7h 3c 6d]", "shows [2c 4d 7h 3c 9d]")
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=False)
+    with pytest.raises(FpdbHandPartial, match="shown cards conflict"):
+        converter.processHand(bad)
+
+
 def test_reconciliation_error_identifies_hand_and_amounts(tmp_path, legacy_config):
     source = HISTORY.replace("Total pot $12.00", "Total pot $13.00")
     converter = Phenom(config=legacy_config, in_path=str(tmp_path / "unused.txt"), autostart=False)

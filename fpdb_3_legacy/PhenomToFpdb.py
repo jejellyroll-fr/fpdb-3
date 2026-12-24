@@ -343,7 +343,20 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
 
     def readShownCards(self, hand):
         for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
-            hand.addShownCards(match[2].split(), match[1], shown=True)
+            player, cards = match[1], match[2].split()
+            street = next((s for s in reversed(hand.actionStreets) if hand.actions.get(s)), "DEAL")
+            existing = hand.holecards.get(street, {}).get(player)
+            if existing and existing[0]:
+                replacement, kept = existing
+                known = {card for card in replacement + kept if card != "0x"}
+                if len(cards) != 5 or len(set(cards)) != 5 or not known <= set(cards):
+                    raise FpdbHandPartial("Phenom shown cards conflict with the recorded draw")
+                # Preserve the replacement cards so draw exports retain the exchange.
+                closed = [card for card in kept if card != "0x"]
+                closed.extend(card for card in cards if card not in replacement and card not in closed)
+                hand.addHoleCards(street, player, open=list(replacement), closed=closed, shown=True)
+            else:
+                hand.addShownCards(cards, player, shown=True)
 
     def readShowdownActions(self, hand):
         pass
