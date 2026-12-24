@@ -128,10 +128,10 @@ def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
     if any(not _integer(getattr(event, "draw_number", None)) for event in events):
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
     matching = [event for event in events if event.draw_number == round_no]
-    if not matching:
-        return _unknown_fact(EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
     if len(matching) != 1:
-        return _unknown_fact(EvidenceState.AMBIGUOUS, "draw_ambiguous")
+        state, reason = ((EvidenceState.AMBIGUOUS, "draw_ambiguous") if matching else
+                         (EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched"))
+        return _unknown_fact(state, reason)
     return _source_fact(matching[0], context)
 
 
