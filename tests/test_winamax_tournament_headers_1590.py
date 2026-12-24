@@ -78,6 +78,16 @@ def test_preserves_padded_table_number(number):
     assert hand.tablename == number
 
 
+def test_preserves_padded_tournament_identifier_in_parser():
+    _, text, table = SOURCES[0]
+    text = text[:table.start("tour")] + "00123" + text[table.end("tour"):]
+    parser = Winamax(Config())
+    hand = SimpleNamespace(handText=text, gametype=parser.determineGameType(text), tourNo=None)
+    parser.readHandInfo(hand)
+    assert hand.tourNo == "00123"
+    assert hand.tablename == table["table"]
+
+
 @pytest.mark.parametrize("suffix", ["", "(123)", "(123)#", "(123)#bad", "(123)#4bad", "(123)\n#4", "()#4"])
 def test_malformed_tournament_identifier_is_rejected(suffix):
     _, text, table = SOURCES[0]
