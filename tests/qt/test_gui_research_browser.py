@@ -1045,7 +1045,8 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
         metric="raise_pat_vs_draw",
     )
     detail = {
-        "hand_id": 81,
+        "hand_id": 90001,
+        "database_hand_id": 81,
         "decision_id": "81:4:player-a",
         "draw_number": 2,
         "player_id": "player-a",
@@ -1063,7 +1064,7 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
     dialog = _DrawDecisionLedgerDialog(browser, rate, [detail])
     headers = [dialog.table.horizontalHeaderItem(i).text() for i in range(dialog.table.columnCount())]
     assert headers[0] == "Hand ID"
-    assert dialog.table.item(0, headers.index("Hand ID")).text() == "81"
+    assert dialog.table.item(0, headers.index("Hand ID")).text() == "90001"
     assert dialog.table.item(0, headers.index("Round")).text() == "2"
     assert dialog.table.item(0, headers.index("Decision ID")).text() == "81:4:player-a"
     assert dialog.table.item(0, headers.index("Opponent ID")).text() == "player-b"
@@ -1071,6 +1072,101 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
     assert opened == [[81]]
     dialog.close()
+
+
+def _draw_replay_table(browser, rows, route):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.GuiResearchBrowser import _DrawDecisionLedgerDialog
+    from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport
+
+    if route == "ledger":
+        rate = SimpleNamespace(variant="27_3draw", rule_version="test", draw_number=1, metric="fold_vs_pat")
+        dialog = _DrawDecisionLedgerDialog(browser, rate, rows)
+        return dialog.table, dialog
+    report = DrawAdvantageResearchReport(
+        filters={}, min_sample=1, rates=(), coverage={},
+        draw_matrix=({"variant": "27_3draw", "rule_version": "test", "draw_number": 1,
+                      "pairwise_cells": rows},),
+    )
+    browser._render_draw_matrix(report)
+    return browser.draw_matrix_table, None
+
+
+@pytest.mark.parametrize("route", ["ledger", "matrix"])
+@pytest.mark.parametrize("database_id", [None, 0, -1, True, "81", 81.0])
+def test_draw_replay_rejects_missing_or_invalid_database_key(browser, monkeypatch, route, database_id) -> None:
+    row = {"hand_id": 90001, "database_hand_id": database_id, "player_id": "P1"}
+    table, dialog = _draw_replay_table(browser, [row], route)
+    opened = []
+    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
+    table.itemDoubleClicked.emit(table.item(0, 0))
+    assert opened == []
+    if dialog:
+        dialog.close()
+
+
+@pytest.mark.parametrize("route", ["ledger", "matrix"])
+def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fresh_db, importer) -> None:
+    from unittest.mock import MagicMock
+
+    from PySide6.QtCore import Qt
+
+    browser.db = fresh_db
+    for path in golden.golden_files()[:2]:
+        importer.addImportFile(str(path), "PokerStars")
+    importer.runImport()
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY id LIMIT 2")
+    hands = cursor.fetchall()
+    assert len(hands) == 2
+    # Both rooms may display the same external number, including a number
+    # matching another hand's internal key. Only the stored key can identify it.
+    rows = [
+        {"hand_id": hands[1][0], "database_hand_id": hands[0][0], "site_name": "Room A", "player_id": "P1"},
+        {"hand_id": hands[1][0], "database_hand_id": hands[1][0], "site_name": "Room B", "player_id": "P2"},
+    ]
+    table, dialog = _draw_replay_table(browser, rows, route)
+    browser.conf = browser.db.config
+    browser.sql = browser.db.sql
+    browser.main_window = MagicMock()
+    # Sort on distinct player labels so both row movement and source roles are exercised.
+    player_column = 3 if route == "ledger" else 7
+    table.setSortingEnabled(True)
+    table.sortItems(player_column, Qt.SortOrder.DescendingOrder)
+    for row_index, expected_index in ((0, 1), (1, 0)):
+        table.itemDoubleClicked.emit(table.item(row_index, player_column))
+        replayer = browser.replayers[-1]
+        assert replayer.shared_hand_id == hands[expected_index][0]
+        assert str(replayer.shared_hand.handid) == str(hands[expected_index][1])
+        expected_players = {
+            player["screen_name"] for player in browser.db.get_seat_players(hands[expected_index][0]).values()
+        }
+        assert expected_players
+        assert {player[1] for player in replayer.shared_hand.players} == expected_players
+        replayer.close()
+    if dialog:
+        dialog.close()
+
+
+@pytest.mark.parametrize("route", ["ledger", "matrix"])
+def test_draw_replay_large_external_id_and_unavailable_hand(browser, route, fresh_db) -> None:
+    from unittest.mock import MagicMock
+
+    row = {"hand_id": 900010000000, "database_hand_id": 999999999, "player_id": "P1"}
+    table, dialog = _draw_replay_table(browser, [row], route)
+    browser.db = fresh_db
+    browser.conf = browser.db.config
+    browser.sql = browser.db.sql
+    browser.main_window = MagicMock()
+    table.itemDoubleClicked.emit(table.item(0, 0))
+    replayer = browser.replayers[-1]
+    assert replayer.shared_hand is None
+    assert replayer.shared_hand_id is None
+    assert not replayer.handlist
+    replayer.close()
+    if dialog:
+        dialog.close()
 
 
 def test_draw_advantage_table_displays_rule_version_and_round(browser) -> None:

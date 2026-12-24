@@ -111,6 +111,16 @@ _TRUE: Any = True
 _FALSE: Any = False
 
 
+def _draw_source_hand_id(table: QTableWidget, item: QTableWidgetItem, hand_column: int) -> int | None:
+    """Return the persisted hand key attached to the clicked row, if valid."""
+    hand_item = table.item(item.row(), hand_column)
+    source = hand_item.data(_DRAW_SOURCE_ROLE) if hand_item is not None else None
+    hand_id = source.get("database_hand_id") if isinstance(source, dict) else None
+    if isinstance(hand_id, bool) or not isinstance(hand_id, int) or hand_id <= 0:
+        return None
+    return hand_id
+
+
 def _comparison_measure_text(value: float | None, unit: str, frequency: bool) -> str:
     """Format one side of a comparison without hiding its unit."""
     if value is None:
@@ -183,7 +193,10 @@ class _DrawDecisionLedgerDialog(QDialog):
             )
             for column, value in enumerate(values):
                 text = "—" if value is None else str(value)
-                self.table.setItem(row_index, column, QTableWidgetItem(text))
+                item = QTableWidgetItem(text)
+                if column == 0:
+                    item.setData(_DRAW_SOURCE_ROLE, dict(detail))
+                self.table.setItem(row_index, column, item)
         self.table.resizeColumnsToContents()
         layout.addWidget(self.table)
         layout.addWidget(QLabel(_("Double-click a row to open its source hand in the replayer.")))
@@ -193,12 +206,8 @@ class _DrawDecisionLedgerDialog(QDialog):
         layout.addWidget(buttons)
 
     def _open_source_hand(self, item: QTableWidgetItem) -> None:
-        id_item = self.table.item(item.row(), 0)
-        if id_item is None:
-            return
-        try:
-            hand_id = int(id_item.text())
-        except ValueError:
+        hand_id = _draw_source_hand_id(self.table, item, 0)
+        if hand_id is None:
             return
         browser = self.parent()
         if hasattr(browser, "_open_in_replayer"):
@@ -1832,14 +1841,8 @@ texture*. The label already existed; nothing called it. Technical names
             )
 
     def _open_draw_matrix_hand(self, item: QTableWidgetItem) -> None:
-        id_item = self.draw_matrix_table.item(item.row(), 6)
-        if id_item is None:
-            return
-        source = id_item.data(_DRAW_SOURCE_ROLE)
-        if not isinstance(source, dict):
-            return
-        hand_id = source.get("database_hand_id")
-        if isinstance(hand_id, bool) or not isinstance(hand_id, int):
+        hand_id = _draw_source_hand_id(self.draw_matrix_table, item, 6)
+        if hand_id is None:
             return
         self._open_in_replayer([hand_id])
 
