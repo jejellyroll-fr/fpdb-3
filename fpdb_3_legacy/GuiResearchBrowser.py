@@ -776,6 +776,10 @@ class GuiResearchBrowser(QWidget):
         # than three columns of scrollbar. The results get the largest share of
         # the height because they are what the reader came for.
         self.splitter = ResponsiveSplitter(Qt.Orientation.Horizontal, self)
+        # Allow the first layout pass to reach the narrow breakpoint. Otherwise
+        # the horizontal children's minimum widths prevent the splitter from
+        # shrinking far enough to switch to its stacked arrangement.
+        self.splitter.setMinimumWidth(1)
         self.splitter.set_narrow_below(STACK_BELOW_WIDTH)
         self.splitter.set_narrow_sizes([210, 300, 190])
         # Each pane scrolls. Stacked, three panes add their minimum heights up,
@@ -1795,8 +1799,8 @@ texture*. The label already existed; nothing called it. Technical names
         for column, width in enumerate(widths):
             # Translated headers can be wider than their English counterparts.
             width = max(width, header.sectionSizeHint(column) + 8)
-            if column in (4, 6, 7, 8):
-                # Keep decision, hand and player identities readable.
+            if column in (1, 4, 6, 7, 8):
+                # Keep rule versions and decision, hand and player identities readable.
                 width = max(width, self.draw_matrix_table.sizeHintForColumn(column) + 8)
             self.draw_matrix_table.setColumnWidth(column, width)
 
