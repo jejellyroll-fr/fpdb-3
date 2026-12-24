@@ -6,11 +6,11 @@ These historical samples do not establish current room betting rights.
 
 import hashlib
 import shutil
-import xml.etree.ElementTree as ET
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from defusedxml import ElementTree as ET
 
 from fpdb_3_legacy import Configuration
 from fpdb_3_legacy.draw_advantage import fold_vs_pat
@@ -199,9 +199,9 @@ def test_native_seven_metrics_without_invented_room_rights(parser, path, round_c
             assert actual[draw, "check_raise_draw_disadvantage"] == (0, 0, check_unknown, check_excluded)
 
 
-@pytest.mark.parametrize(("parser", "path", "external_id", "digest"), SOURCES)
+@pytest.mark.parametrize(("parser", "path", "external_id", "_digest"), SOURCES)
 def test_native_a5_import_research_and_rebuild(
-    importer, fresh_db, legacy_config, tmp_path, parser, path, external_id, digest
+    importer, fresh_db, legacy_config, tmp_path, parser, path, external_id, _digest
 ):
     copy = tmp_path / path.name
     shutil.copy(path, copy)
