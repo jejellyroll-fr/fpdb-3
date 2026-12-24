@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any, cast
+from typing import Any, Literal, cast
 
-from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
+from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules, HeadsUpPopulation, HeadsUpTiming
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,12 @@ class FixedLimitProfileRules:
     max_full_bets: int | None
     heads_up_uncapped: bool | None
     all_in_full_bet_fraction: Decimal | None
+    heads_up_timing: HeadsUpTiming | None = None
+    heads_up_population: HeadsUpPopulation = "nonfolded"
+    blind_counts_toward_cap: bool | None = True
+    opening_bet_counts_toward_cap: bool | None = True
+    partial_all_in_counts_toward_cap: bool | None | Literal["legacy"] = "legacy"
+    cumulative_short_all_ins: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -48,7 +54,9 @@ class FixedLimitProfile:
     def all_in_full_bet_fraction(self) -> Decimal | None:
         return self.rules.all_in_full_bet_fraction
 
-    def rules_for_street(self, street: int) -> FixedLimitRules | None:
+    def rules_for_street(
+        self, street: int, *, tournament_players_remaining: int | None = None, table_max_seats: int | None = None
+    ) -> FixedLimitRules | None:
         """Return rules only where this profile proves the round's size."""
         bet_size = dict(self.bet_sizes_by_street).get(street)
         if bet_size is None:
@@ -59,6 +67,14 @@ class FixedLimitProfile:
             all_in_full_bet_fraction=self.all_in_full_bet_fraction,
             rule_provenance=f"{self.version}; {self.provenance}",
             heads_up_uncapped=self.heads_up_uncapped,
+            heads_up_timing=self.rules.heads_up_timing,
+            heads_up_population=self.rules.heads_up_population,
+            tournament_players_remaining=tournament_players_remaining,
+            table_max_seats=table_max_seats,
+            blind_counts_toward_cap=self.rules.blind_counts_toward_cap,
+            opening_bet_counts_toward_cap=self.rules.opening_bet_counts_toward_cap,
+            partial_all_in_counts_toward_cap=self.rules.partial_all_in_counts_toward_cap,
+            cumulative_short_all_ins=self.rules.cumulative_short_all_ins,
         )
 
 
@@ -119,6 +135,11 @@ def resolve_fixed_limit_profile(hand: Any) -> FixedLimitProfile | None:
             max_full_bets=None,
             heads_up_uncapped=None,
             all_in_full_bet_fraction=None,
+            heads_up_timing="unknown",
+            heads_up_population="unknown",
+            blind_counts_toward_cap=None,
+            opening_bet_counts_toward_cap=None,
+            partial_all_in_counts_toward_cap=None,
         ),
         provenance=_POKERSTARS_27_3DRAW_RING_PROVENANCE,
     )

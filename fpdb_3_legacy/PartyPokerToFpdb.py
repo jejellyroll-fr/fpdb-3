@@ -1001,7 +1001,7 @@ class PartyPoker(HandHistoryConverter):
 
     def _processTournamentBuyin(self, hand, info) -> None:
         hand.buyin = 0
-        hand.fee = 0
+        hand.fee = None
         hand.buyinCurrency = "NA"
 
         if "$" in info["BUYIN"]:

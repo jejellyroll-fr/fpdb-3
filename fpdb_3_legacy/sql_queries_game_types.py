@@ -106,50 +106,23 @@ def game_type_queries(db_server: str) -> dict[str, str]:
                                                 WHERE t.siteTourneyNo=%s AND tt.siteId=%s
     """
 
-    query["getTourneyTypeId"] = """SELECT  id
-                                        FROM TourneyTypes
-                                        WHERE siteId=%s
-                                        AND currency=%s
-                                        AND buyin=%s
-                                        AND fee=%s
-                                        AND category=%s
-                                        AND limitType=%s
-                                        AND maxSeats=%s
-                                        AND sng=%s
-                                        AND knockout=%s
-                                        AND koBounty=%s
-                                        AND progressive=%s
-                                        AND rebuy=%s
-                                        AND rebuyCost=%s
-                                        AND addOn=%s
-                                        AND addOnCost=%s
-                                        AND speed=%s
-                                        AND shootout=%s
-                                        AND matrix=%s
-                                        AND fast=%s
-                                        AND stack=%s
-                                        AND step=%s
-                                        AND stepNo=%s
-                                        AND chance=%s
-                                        AND chanceCount=%s
-                                        AND multiEntry=%s
-                                        AND reEntry=%s
-                                        AND homeGame=%s
-                                        AND newToGame=%s
-                                        AND split=%s
-                                        AND fifty50=%s
-                                        AND time=%s
-                                        AND timeAmt=%s
-                                        AND satellite=%s
-                                        AND doubleOrNothing=%s
-                                        AND cashOut=%s
-                                        AND onDemand=%s
-                                        AND flighted=%s
-                                        AND guarantee=%s
-                                        AND guaranteeAmt=%s
-                                        AND lottery=%s
-                                        AND multiplier=%s
+    # Keep this order in sync with insertTourneyType and the persistence row.
+    # Most dimensions are nullable in at least one supported schema. SQL '='
+    # cannot find a previously inserted row when any of them is NULL.
+    type_lookup = """SELECT id FROM TourneyTypes WHERE siteId=%s
+        AND currency IS %s AND buyin IS %s AND fee IS %s AND category IS %s
+        AND limitType IS %s AND maxSeats IS %s AND sng IS %s AND knockout IS %s
+        AND koBounty IS %s AND progressive IS %s AND rebuy IS %s AND rebuyCost IS %s
+        AND addOn IS %s AND addOnCost IS %s AND speed IS %s AND shootout IS %s
+        AND matrix IS %s AND fast IS %s AND stack IS %s AND step IS %s
+        AND stepNo IS %s AND chance IS %s AND chanceCount IS %s AND multiEntry IS %s
+        AND reEntry IS %s AND homeGame IS %s AND newToGame IS %s AND split IS %s
+        AND fifty50 IS %s AND time IS %s AND timeAmt IS %s AND satellite IS %s
+        AND doubleOrNothing IS %s AND cashOut IS %s AND onDemand IS %s AND flighted IS %s
+        AND guarantee IS %s AND guaranteeAmt IS %s AND lottery IS %s AND multiplier IS %s
     """
+    operator = {"sqlite": "IS", "postgresql": "IS NOT DISTINCT FROM", "mysql": "<=>"}[db_server]
+    query["getTourneyTypeId"] = type_lookup.replace(" IS %s", f" {operator} %s")
 
     query["insertTourneyType"] = """insert into TourneyTypes (
                                                siteId, currency, buyin, fee, category, limitType, maxSeats, sng, knockout, koBounty, progressive,

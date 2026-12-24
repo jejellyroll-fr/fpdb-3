@@ -647,6 +647,7 @@ def _decision_ledger_rows(
                 "can_raise": getattr(context, "can_raise", None),
                 "eligibility_reason": getattr(context, "eligibility_reason", None),
                 "rule_provenance": getattr(context, "rule_provenance", None),
+                "fixed_limit_facts": getattr(context, "fixed_limit_facts", None),
                 "action_type": action_type,
                 "state": state,
                 "numerator": numerator,
