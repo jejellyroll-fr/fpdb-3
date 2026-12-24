@@ -13,13 +13,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = "35c092e447963203190006288f4560068cc934ab"
+REFERENCE = "fefd188ea74daca707b804b2e54d365390c7fb2f"
 # Source fingerprints allow replay after a temporary integration branch is removed.
 SOURCE_SHA256 = {
     "draw_advantage": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "draw_advantage_matrix": "e49f78c4c996b5a38de0dca75d8be4d9d4a6ad0b11e77ebd111920e9bae303b6",
     "draw_choice_origin": "5f60256b20e849d40ab31743bfc8d798bea1e539ee5afa7ec253ed2e55c2b3d4",
-    "draw_evidence": "3b417d3719e348c143c7eed39fb140f6b9b30c5332874723eb50ce997c3964d8",
+    "draw_evidence": "3b689881d8fe901ebade24e662dc0e1b35659c5fd497c284843b5ba2f5a92554",
     "draw_response_advantage": "167d5faf2b9fc71354d7f25f2d19c661322e2eec3a4c83412bfa29c26e5e1d25",
     "fixed_limit_eligibility": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "fixed_limit_profiles": "3b96dedd041bcf57195b11cf3b43ccf57bab64bbd85563a7c5a6bca7c443dc4c",
