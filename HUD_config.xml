@@ -1,7 +1,8 @@
 <?xml version="1.0" ?><FreePokerToolsConfig>
-    <general version="106" config_wrap_len="-1" day_start="5" ui_language="fr_FR" config_difficulty="expert" qt_material_theme="dark_purple.xml" popup_theme="material_dark"/>
+    <general version="107" config_wrap_len="-1" day_start="5" ui_language="fr_FR" config_difficulty="expert" qt_material_theme="dark_purple.xml" popup_theme="material_dark"/>
     <site_ids>
         <site_id site="ChipZen" id="141"/>
+        <site_id site="Phenom" id="154"/>
         <site_id site="Full Tilt Poker" id="1"/>
         <site_id site="PokerStars" id="2"/>
         <site_id site="PokerStars.COM" id="32"/>
@@ -4688,6 +4689,9 @@
         <site site_name="ChipZen" network="ChipZen" enabled="False" HH_path="" TS_path="" screen_name="" site_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0">
             <layout_set game_type="all" ls="default"/>
         </site>
+        <site site_name="Phenom" network="Phenom" enabled="False" HH_path="" TS_path="" screen_name="" site_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0">
+            <layout_set game_type="all" ls="default"/>
+        </site>
     </supported_sites>
     <hhcs>
         <hhc site="PokerStars on Betfair" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/>
@@ -4766,6 +4770,7 @@
         <hhc site="Win2day Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
         <hhc site="ChampionPoker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
         <hhc site="ChipZen" converter="ChipZenToFpdb"/>
+        <hhc site="Phenom" converter="PhenomToFpdb"/>
         <hhc site="William Hill Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
         <hhc site="Paddy Power Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
         <hhc site="Betfair Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
