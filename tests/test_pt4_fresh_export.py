@@ -338,6 +338,12 @@ def test_live_bridge_scopes_player_keys_by_site(tmp_path):
     assert all("Same Name" not in str(row) and "p1" not in str(row) for row in rows)
 
 
+def test_pokerstars_aliases_cover_importer_skins():
+    from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
+
+    assert fresh_export.PT4_FPDB_SITE_ALIASES["pokerstars"] == {name.casefold() for name in POKERSTARS_SKIN_IDS}
+
+
 def test_live_bridge_allows_reviewed_pokerstars_subsites(tmp_path):
     pt4, fpdb, index = _site_bridge_inputs(
         tmp_path,
@@ -354,11 +360,24 @@ def test_live_bridge_allows_reviewed_pokerstars_subsites(tmp_path):
     assert {row["site_key"] for row in rows} == {"pokerstars"}
 
 
+@pytest.mark.parametrize("skin", ["PokerStars.DE", "PokerStars.IT", "PokerStars.UK", "PokerStars on Betfair"])
+def test_live_bridge_allows_importer_pokerstars_skins(tmp_path, skin):
+    pt4, fpdb, index = _site_bridge_inputs(
+        tmp_path,
+        source_sites=("PokerStars",) * 3,
+        fpdb_sites=(skin,) * 3,
+        fpdb_players=(("f1", "Same Name"),) * 3,
+    )
+    assert (
+        build_live_identity_bridge(pt4, fpdb, index, tmp_path / "private", pseudonym_key=b"k" * 32)["common_rows"] == 3
+    )
+
+
 @pytest.mark.parametrize(
     ("fpdb_sites", "pt4_players", "fpdb_players", "message"),
     [
         (
-            ("PokerStars.COM", "PokerStars.UK", "PokerStars.COM"),
+            ("PokerStars.COM", "Winamax", "PokerStars.COM"),
             None,
             None,
             "site does not match",

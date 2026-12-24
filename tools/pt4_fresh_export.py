@@ -45,7 +45,27 @@ PLAYER_COUNTERS: dict[str, str] = {
 
 ROW_CONTEXT = ("id", "handId", "playerId", "position", "seatNo")
 HAND_CONTEXT = ("id", "siteHandNo", "gametypeId", "fileId", "startTime")
-PT4_FPDB_SITE_ALIASES = {"pokerstars": frozenset({"pokerstars.com", "pokerstars.eu"})}
+# PokerStarsToFpdb.POKERSTARS_SKIN_IDS lists the importer-supported skins.
+PT4_FPDB_SITE_ALIASES = {
+    "pokerstars": frozenset(
+        {
+            "pokerstars.com",
+            "pokerstars.fr",
+            "pokerstars.it",
+            "pokerstars.es",
+            "pokerstars.pt",
+            "pokerstars.eu",
+            "pokerstars.de",
+            "pokerstars.uk",
+            "pokerstars.ro",
+            "pokerstars on betfair",
+            "pokerstars on paddy power",
+            "pokerstars on sky",
+            "pokerstars on sisal",
+            "pokerstars on snai",
+        }
+    )
+}
 SITE_QUERY = """SELECT hp.id AS fpdb_hp_id, h.id AS fpdb_hand_id,
        hp.playerId AS fpdb_player_id, hp.position, hp.seatNo,
        h.siteHandNo, h.startTime, s.name AS site_name,

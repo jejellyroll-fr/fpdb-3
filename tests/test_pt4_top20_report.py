@@ -45,6 +45,44 @@ def test_missing_metric_and_position_do_not_become_zero() -> None:
     assert overall["pt4_numerator"] is None
     assert overall["compared_player_hands"] == 1
     assert "UNMAPPED" in report["players"][0]["positions"]
+    assert overall["decision_classes"]["MISSING_SOURCE_DATA"] == 1
+
+
+def test_equal_totals_do_not_hide_different_player_hand_opportunities() -> None:
+    rows = [
+        _row("h1", "p", event=(0, 0), opportunity=(1, 0)),
+        _row("h2", "p", event=(0, 0), opportunity=(0, 1)),
+    ]
+    report = build_top20_report([("h1", "p"), ("h2", "p")], rows, {}, ("vpip",))
+    summary = report["players"][0]["overall"]["vpip"]
+    assert summary["pt4_denominator"] == summary["fpdb_denominator"] == 1
+    assert summary["opportunity_status"] == "UNRESOLVED"
+    assert summary["verdict"] != "VERIFIED_MATCH"
+    assert summary["discrepancy_class"] == "PLAYER_HAND_COUNTER_MISMATCH"
+    assert len(report["decision_differences"]) == 2
+
+
+def test_decision_evidence_is_allowlisted_and_missing_fields_are_explicit() -> None:
+    identity = ("private-hand", "private-player")
+    row = _row(*identity, event=(1, 0))
+    report = build_top20_report(
+        [identity],
+        [row],
+        {},
+        ("vpip",),
+        decision_evidence={
+            (identity, "vpip"): {"action_sequence_index": 3, "eligibility": False, "action_faced": "raise"}
+        },
+    )
+    context = report["decision_differences"][0]["action_context"]
+    assert context["action_sequence_index"] == 3
+    assert context["eligibility"] is False
+    assert context["chips_behind"] == "UNAVAILABLE"
+    assert "private-hand" not in json.dumps(report)
+    with pytest.raises(ValueError):
+        build_top20_report(
+            [identity], [row], {}, ("vpip",), decision_evidence={(identity, "vpip"): {"action_faced": "private name"}}
+        )
 
 
 def test_fraction_and_rounded_agreement_are_separate() -> None:

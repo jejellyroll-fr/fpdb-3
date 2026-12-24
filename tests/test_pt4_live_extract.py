@@ -386,7 +386,10 @@ def test_pfr_does_not_require_derived_counter_as_physical_column(tmp_path, monke
     assert result.unsupported_metrics == ("pfr",)
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["optional_missing_fields"] == []
-    assert manifest["native_metric_status"] == {"pfr": "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"}
+    assert manifest["native_metric_status"] == {
+        "pfr": "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION",
+        "3bet": "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION",
+    }
     assert "cnt_pfr_opp" not in manifest["optional_missing_fields"]
     assert not any("cnt_pfr_opp" in query for query, _params in conn.statements)
 
@@ -445,7 +448,7 @@ def test_non_native_extract_does_not_require_native_join_columns(tmp_path, monke
     ("metric", "columns", "status"),
     [
         ("vpip", ("flg_vpip",), "READY_WITH_DOCUMENTED_LIMITATIONS"),
-        ("3bet", ("flg_p_3bet", "flg_p_3bet_opp"), "completed"),
+        ("3bet", ("flg_p_3bet", "flg_p_3bet_opp"), "READY_WITH_DOCUMENTED_LIMITATIONS"),
     ],
 )
 def test_live_run_is_completed_only_without_a_native_limit(  # pylint: disable=too-many-locals
@@ -500,7 +503,7 @@ def test_live_run_is_completed_only_without_a_native_limit(  # pylint: disable=t
     comparison = json.loads((tmp_path / "run" / "comparison.json").read_text(encoding="utf-8"))
     assert provenance["comparison_status"] == comparison["status"] == status
     assert provenance["native_metric_status"] == comparison["native_metric_status"]
-    assert set(provenance["native_metric_status"]) == ({metric} if metric == "vpip" else set())
+    assert set(provenance["native_metric_status"]) == {metric}
     assert len(comparison["metrics_compared"]) == 1, "the event is still compared"
 
 
@@ -1292,7 +1295,7 @@ def test_exact_native_pfr_projection_stays_unsupported_for_player_comparator(tmp
     result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("pfr",)), tmp_path / "private")
 
     assert result.native_metric_status["pfr"] == "EXACT_COHORT_PROJECTED_CASH_ONLY"
-    assert result.unsupported_metrics == ("pfr",)
+    assert result.unsupported_metrics == ()
 
 
 def test_native_projection_failure_is_unavailable_not_an_extraction_abort(monkeypatch) -> None:
@@ -1312,6 +1315,21 @@ def test_native_projection_failure_is_unavailable_not_an_extraction_abort(monkey
     assert histories and reference_rows
     assert status == {"pfr": "UNAVAILABLE_EXACT_COHORT_PROJECTION_FAILED"}
     assert not counts
+
+
+def test_missing_threebet_leaf_preserves_history_extraction(monkeypatch, tmp_path) -> None:
+    conn = FakeConn()
+    conn.columns["cash_hand_player_statistics"].remove("flg_p_3bet_opp")
+    conn.reference_rows = [(10, 4, "BTN", "Player1")]
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(
+        live_extract, "_resolve_cash_projection_metrics", lambda _metrics: {"3bet": _threebet_resolved()}
+    )
+    result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("3bet",)), tmp_path / "private")
+    assert result.selected_hand_count == 1
+    assert result.unsupported_metrics == ("3bet",)
+    assert result.native_metric_status["3bet"] == "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
+    assert not any("stats.flg_p_3bet," in query for query, _params in conn.statements)
 
 
 def _pfr_leaves(category: str, *, action: str = "cc", raises: int = 0):

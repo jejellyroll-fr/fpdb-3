@@ -2,11 +2,41 @@ from __future__ import annotations
 
 import io
 import json
+from types import SimpleNamespace
 
 import pytest
 
 from fpdb_3_legacy.pt4_adapter.live_extract import NativeCashPlayerHandCounters, NativeCashPlayerProjectionResult
 from tools import pt4_top20_live as live
+
+
+def test_cohort_metadata_records_source_and_filters() -> None:
+    extraction = SimpleNamespace(
+        selected_hand_count=2,
+        pt4_player_row_count=4,
+        pt4_version="4.1",
+        definition_fingerprint="definition",
+        schema_fingerprint="schema",
+        source_fingerprint="source",
+    )
+    request = SimpleNamespace(
+        limit=2,
+        seed=7,
+        sites=("PokerStars",),
+        date_from="2026-01-01",
+        date_to=None,
+        variant=None,
+        stakes=None,
+        kinds=("cash",),
+    )
+    metadata = live._cohort_metadata(extraction, request)
+    assert metadata["pt4_version"] == "4.1"
+    assert metadata["definition_fingerprint"] == "definition"
+    assert metadata["schema_fingerprint"] == "schema"
+    assert metadata["source_fingerprint"] == "source"
+    assert metadata["sites"] == ["PokerStars"]
+    assert metadata["date_from"] == "2026-01-01"
+    assert metadata["kinds"] == ["cash"]
 
 
 def _fixture():
@@ -93,7 +123,7 @@ def test_unverified_semantics_do_not_certify_raw_differences() -> None:
     assert result["decision_classes"]["RAW_EVENT_DIFFERENCE_UNVERIFIED"] == 1
     assert report["decision_differences"][0]["hand"] == "H0001"
     assert report["decision_differences"][0]["position"] == "SB"
-    assert report["decision_differences"][0]["action_context"] == "NOT_CAPTURED"
+    assert set(report["decision_differences"][0]["action_context"].values()) == {"UNAVAILABLE"}
 
 
 def test_no_tty_never_prompts(monkeypatch, tmp_path) -> None:

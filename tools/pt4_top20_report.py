@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from html import escape
+from math import isfinite
 from typing import Any
 
 from tools.pt4_differential_audit import DifferentialRow, compare_aggregate_counters
@@ -27,12 +29,45 @@ CLASSES = frozenset(
         "MISSING_NATIVE_COMPONENT_PROJECTION",
         "SEMANTICS_UNVERIFIED",
         "INCOMPLETE_COMPARISON",
+        "PLAYER_HAND_COUNTER_MISMATCH",
         "NO_RAW_COUNTER_DISCREPANCY",
         "EXPERIMENTAL_COUNTER_DIFFERENCE",
         "RAW_EVENT_DIFFERENCE_UNVERIFIED",
         "RAW_OPPORTUNITY_DIFFERENCE_UNVERIFIED",
     }
 )
+CONTEXT_FIELDS = (
+    "action_sequence_index",
+    "live_amount",
+    "chips_behind",
+    "action_faced",
+    "eligibility",
+    "native_rule_version",
+    "fpdb_rule_version",
+)
+
+
+def _action_context(evidence: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Expose only allowlisted decision evidence, leaving absent values unknown."""
+    result: dict[str, Any] = dict.fromkeys(CONTEXT_FIELDS, "UNAVAILABLE")
+    for field in CONTEXT_FIELDS:
+        value = (evidence or {}).get(field)
+        if value is None or value == "UNAVAILABLE":
+            continue
+        if field == "action_sequence_index":
+            valid = type(value) is int and value >= 0
+        elif field in {"live_amount", "chips_behind"}:
+            valid = type(value) in (int, float) and isfinite(value) and value >= 0
+        elif field == "eligibility":
+            valid = type(value) is bool
+        elif field == "action_faced":
+            valid = isinstance(value, str) and value in {"none", "check", "call", "bet", "raise", "all_in"}
+        else:
+            valid = isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", value))
+        if not valid:
+            raise ValueError("invalid anonymous decision evidence")
+        result[field] = value
+    return result
 
 
 def _rounded_percentage(value: Fraction) -> Decimal:
@@ -79,10 +114,29 @@ def _summary(rows: Sequence[DifferentialRow], expected: int, metric: str) -> dic
         if fractions
         else None
     )
-    result["decision_classes"] = dict(sorted(Counter(_decision_class(row) for row in rows).items()))
+    _check_player_hand_agreement(result, rows)
+    classes = Counter(_decision_class(row) for row in rows)
+    if not complete:
+        classes["MISSING_SOURCE_DATA"] += expected - len(rows)
+    result["decision_classes"] = dict(sorted(classes.items()))
     result["expected_player_hands"] = expected
     result["compared_player_hands"] = len(rows)
     return result
+
+
+def _check_player_hand_agreement(result: dict[str, Any], rows: Sequence[DifferentialRow]) -> None:
+    # Equal totals can hide different player-hand events or opportunities.
+    event_mismatch = any(row.event.pt4 != row.event.fpdb for row in rows)
+    opportunity_mismatch = any(row.opportunity.pt4 != row.opportunity.fpdb for row in rows)
+    if event_mismatch and result["event_status"] == "VERIFIED_MATCH":
+        result["event_status"] = "UNRESOLVED"
+    if opportunity_mismatch and result["opportunity_status"] == "VERIFIED_MATCH":
+        result["opportunity_status"] = "UNRESOLVED"
+    if (event_mismatch or opportunity_mismatch) and result["discrepancy_class"] == "NO_RAW_COUNTER_DISCREPANCY":
+        result["discrepancy_class"] = "PLAYER_HAND_COUNTER_MISMATCH"
+        if result["verdict"] == "VERIFIED_MATCH":
+            result["verdict"] = "COUNTER_MISMATCH"
+            result["statistical_discrepancy"] = True
 
 
 def _decision_class(row: DifferentialRow) -> str:
@@ -95,7 +149,12 @@ def _decision_class(row: DifferentialRow) -> str:
 
 
 def _decision_difference(
-    row: DifferentialRow | None, player: str, hand: str, position: str, metric: str
+    row: DifferentialRow | None,
+    player: str,
+    hand: str,
+    position: str,
+    metric: str,
+    evidence: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     invalid = False
     if row:
@@ -122,7 +181,7 @@ def _decision_difference(
         "fpdb_opportunities": row.opportunity.fpdb if row else None,
         "classification": "INVALID_SOURCE_DATA" if invalid else _decision_class(row) if row else "MISSING_SOURCE_DATA",
         "semantic_compatibility": row.semantic_compatibility if row else "UNVERIFIED",
-        "action_context": "NOT_CAPTURED",
+        "action_context": _action_context(evidence),
     }
 
 
@@ -134,6 +193,7 @@ def build_top20_report(  # noqa: C901, PLR0912
     *,
     rank_keys: Mapping[str, tuple[str, int]] | None = None,
     hand_rank_keys: Mapping[str, int] | None = None,
+    decision_evidence: Mapping[tuple[Identity, str], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Rank matched players by hand count and summarize verified position labels.
 
@@ -180,7 +240,12 @@ def build_top20_report(  # noqa: C901, PLR0912
             by_position[position if position in POSITIONS else "UNMAPPED"].append(identity)
             for metric in metrics:
                 difference = _decision_difference(
-                    indexed.get((identity, metric)), f"P{rank:02d}", hand_labels[identity[0]], position, metric
+                    indexed.get((identity, metric)),
+                    f"P{rank:02d}",
+                    hand_labels[identity[0]],
+                    position,
+                    metric,
+                    (decision_evidence or {}).get((identity, metric)),
                 )
                 if difference is not None:
                     decision_differences.append(difference)
@@ -260,7 +325,8 @@ def render_top20_dashboard(report: Mapping[str, Any]) -> str:
     differences = "".join(
         f"<tr><td>{label(d['player'])}</td><td>{label(d['hand'])}</td><td>{label(d['position'])}</td>"
         f"<td>{label(d['metric'])}</td><td>{counter(d['pt4_events'], d['pt4_opportunities'])}</td>"
-        f"<td>{counter(d['fpdb_events'], d['fpdb_opportunities'])}</td><td>{label(d['classification'])}</td></tr>"
+        f"<td>{counter(d['fpdb_events'], d['fpdb_opportunities'])}</td><td>{label(d['classification'])}</td>"
+        f"<td>{label(d['action_context'])}</td></tr>"
         for d in report["decision_differences"]
     )
     return f"""<!doctype html>
@@ -278,9 +344,9 @@ select{{padding:.4rem}}[hidden]{{display:none}}
 <div class="scroll"><table id="summary"><thead><tr><th>Player</th><th>Position</th><th>Metric</th><th>PT4 events/opportunities</th>
 <th>FPDB events/opportunities</th><th>PT4 rate</th><th>FPDB rate</th><th>Difference</th><th>Classification</th>
 <th>Exact fraction</th><th>Rounded only</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
-<details><summary>Raw decision differences and missing data</summary><p>Action context was not captured. Differences require review.</p>
+<details><summary>Raw decision differences and missing data</summary><p>Unavailable action evidence is marked explicitly. Differences require review.</p>
 <div class="scroll"><table><thead><tr><th>Player</th><th>Hand</th><th>Position</th><th>Metric</th>
-<th>PT4 events/opportunities</th><th>FPDB events/opportunities</th><th>Classification</th></tr></thead>
+<th>PT4 events/opportunities</th><th>FPDB events/opportunities</th><th>Classification</th><th>Action context</th></tr></thead>
 <tbody>{differences}</tbody></table></div></details>
 <script>const position = document.getElementById('position');
 function filter() {{ document.querySelectorAll('#summary tbody tr').forEach(row => {{ row.hidden = row.dataset.position !== position.value; }}); }}

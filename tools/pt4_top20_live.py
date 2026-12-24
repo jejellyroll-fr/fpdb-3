@@ -147,6 +147,28 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(stream))
 
 
+def _cohort_metadata(extraction: Any, request: Any) -> dict[str, Any]:
+    """Record the source and filters needed to identify a repeatable private run."""
+    return {
+        "mode": "live_pt4_fresh_fpdb_cash",
+        "requested_hand_limit": request.limit,
+        "seed": request.seed,
+        "selected_hands": extraction.selected_hand_count,
+        "selected_player_hands": extraction.pt4_player_row_count,
+        "pt4_version": extraction.pt4_version,
+        "definition_fingerprint": extraction.definition_fingerprint,
+        "schema_fingerprint": extraction.schema_fingerprint,
+        "source_fingerprint": extraction.source_fingerprint,
+        "sites": list(request.sites),
+        "date_from": request.date_from,
+        "date_to": request.date_to,
+        "variant": request.variant,
+        "stakes": request.stakes,
+        "kinds": list(request.kinds),
+        "position_mapping": "FPDB offsets from button, matched against PT4 codes",
+    }
+
+
 def run_top20_live(output: Path, config: Any, request: Any) -> dict[str, Any]:
     """Extract once, import into a new SQLite database, and compare the same cohort."""
     from fpdb_3_legacy.pt4_adapter.live_extract import extract_live_bundle
@@ -212,13 +234,7 @@ def run_top20_live(output: Path, config: Any, request: Any) -> dict[str, Any]:
             projection,
         )
     with _stage("REPORT_WRITE"):
-        report["cohort"] = {
-            "mode": "live_pt4_fresh_fpdb_cash",
-            "requested_hand_limit": request.limit,
-            "seed": request.seed,
-            "selected_hands": extraction.selected_hand_count,
-            "selected_player_hands": extraction.pt4_player_row_count,
-        }
+        report["cohort"] = _cohort_metadata(extraction, request)
         (output / "top20-report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         (output / "pt4-fpdb-top20-dashboard.html").write_text(render_top20_dashboard(report), encoding="utf-8")
     return {

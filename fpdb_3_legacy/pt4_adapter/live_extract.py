@@ -1472,6 +1472,11 @@ def _fetch_population(  # noqa: C901, PLR0912, PLR0915
                 cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
                 cur.execute("SET LOCAL statement_timeout = '30s'")
             native_metrics = _resolve_cash_projection_metrics(tuple(request.metrics))
+            # Missing optional 3-bet leaves must not abort other metrics or histories.
+            if "3bet" in native_metrics and not {"flg_p_3bet", "flg_p_3bet_opp"}.issubset(
+                _columns(conn, "cash_hand_player_statistics")
+            ):
+                native_metrics.pop("3bet")
             expected = {
                 "cash_hand_summary": set(_HAND_COLUMNS) | {"id_site"},
                 "lookup_sites": {"id_site", "site_name"},
@@ -1811,11 +1816,11 @@ def extract_live_bundle(  # noqa: C901, PLR0915
                 transaction_open=True,
                 player_capture=player_capture,
             )
-        for metric in projected_native_status:
-            if metric == "vpip" and metric in unsupported_metrics:
+        for metric, status in projected_native_status.items():
+            if status == "EXACT_COHORT_PROJECTED_CASH_ONLY" and metric in unsupported_metrics:
                 unsupported_metrics.remove(metric)
         native_metric_status.update(projected_native_status)
-        for metric in ("vpip", "pfr"):
+        for metric in ("vpip", "pfr", "3bet"):
             if metric in metrics and metric not in native_metric_status:
                 native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
             elif (
@@ -1826,7 +1831,7 @@ def extract_live_bundle(  # noqa: C901, PLR0915
                 != "event_numerator_only_denominator_unavailable_unverified_action_join"
             ):
                 native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
-            elif metric == "pfr" and metric in metrics and metric not in projected_native_status:
+            elif metric in ("pfr", "3bet") and metric in metrics and metric not in projected_native_status:
                 native_metric_status[metric] = "UNAVAILABLE_UNSUPPORTED_OR_AMBIGUOUS_INSTALLED_DEFINITION"
         player_projection = None
         if player_capture is not None:
