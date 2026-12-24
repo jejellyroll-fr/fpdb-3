@@ -39,7 +39,9 @@ class WinamaxSummary(TourneySummary):
         "Omaha": ("hold", "omahahi"),
         "5 Card Omaha": ("hold", "5_omahahi"),
         "Omaha 5": ("hold", "5_omahahi"),
-        "5 Card Omaha Hi/Lo": ("hold", "5_omahahi"),  # incorrect in file
+        # Match the hand reader for the historical client label. See
+        # PokeitCo 5c2ba37 and FPDB-3 #1576.
+        "5 Card Omaha Hi/Lo": ("hold", "5_omahahi"),
         "Omaha Hi/Lo": ("hold", "omahahilo"),
         "7-Card Stud": ("stud", "studhi"),
         "7-Card Stud Hi/Lo": ("stud", "studhilo"),
@@ -292,7 +294,7 @@ class WinamaxSummary(TourneySummary):
         """
         if "LIMIT" in mg and mg["LIMIT"] is not None:
             self.gametype["limitType"] = self.limits[mg["LIMIT"]]
-            self.gametype["category"] = self.games[mg["GAME"]][1]
+            self.gametype["category"] = self.games[mg["GAME"].strip()][1]
         elif "LEVELS" in mg and mg["LEVELS"] is not None:
             # Parse gametype from Levels information
             if self._parse_gametype_from_levels(mg["LEVELS"]):
