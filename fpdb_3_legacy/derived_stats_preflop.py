@@ -256,6 +256,17 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         log.debug("calc34BetStreet0: Processing preflop actions")
         street_actions = hand.actions[hand.actionStreets[1]]
         decision_timeline = hand_decision_timeline(hand)
+        # A player with no chips beyond the call price cannot raise. Preserve
+        # any earlier opportunity when the player acts more than once.
+        if decision_timeline.decisions is not None:
+            stack_opportunities: dict[str, list[bool]] = {}
+            for index, action in enumerate(street_actions):
+                decision = decision_timeline.decisions.get((hand.actionStreets[1], index))
+                if decision is not None and action[0] in self.handsplayers:
+                    stack_opportunities.setdefault(action[0], []).append(decision.remaining_stack > decision.to_call)
+            for player, opportunities in stack_opportunities.items():
+                if not any(opportunities):
+                    self.handsplayers[player]["street0AggrChance"] = False
         for action_index, action in enumerate(street_actions):
             prior_actions = street_actions[:action_index]
             pname, act = action[0], action[1]
