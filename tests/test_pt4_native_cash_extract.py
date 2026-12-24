@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import stat
 from pathlib import Path
-from types import SimpleNamespace
 
 from fpdb_3_legacy.pt4_adapter import live_extract
 from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
@@ -37,14 +37,13 @@ def test_no_tty_fails_before_prompt_or_output_creation(tmp_path: Path, monkeypat
 
 def test_extract_reports_only_aggregate_status_and_keeps_output_private(tmp_path: Path, monkeypatch) -> None:
     output = tmp_path / "private-run"
-    result = SimpleNamespace(
+    result = live_extract.NativeCashAggregateResult(
         native_projection_counts={"vpip": {"vpip_events": 8, "opportunities": 10}, "pfr": {"pfr_events": 4}},
         native_metric_status={"vpip": "EXACT_COHORT_PROJECTED_CASH_ONLY", "pfr": "EXACT_COHORT_PROJECTED_CASH_ONLY"},
         transaction_read_only="on",
         default_transaction_read_only="on",
         selected_hand_count=10,
-        pt4_player_row_count=22,
-        manifest_path="/private/never-print-this/manifest.json",
+        selected_player_hand_count=22,
     )
 
     def extract(_config, request):
@@ -64,9 +63,10 @@ def test_extract_reports_only_aggregate_status_and_keeps_output_private(tmp_path
     assert status["top20_status"] == "NOT_RUN"
     assert status["player_level_comparison"] is False
     assert status["metrics"]["vpip"]["aggregate_counters"]["opportunities"] == 10
-    assert "never-print-this" not in emitted
+    assert status["selected_player_hand_count"] == 22
     assert "memory-only-password" not in emitted
-    assert stat.S_IMODE(output.stat().st_mode) == 0o700
+    if os.name != "nt":
+        assert stat.S_IMODE(output.stat().st_mode) == 0o700
     assert {path.name for path in output.iterdir()} == {"native-cash-status.json"}
 
 
@@ -127,13 +127,13 @@ def test_native_error_emits_only_stage_and_sqlstate(tmp_path: Path, monkeypatch)
 
 
 def test_missing_native_projection_is_incomplete_not_success() -> None:
-    result = SimpleNamespace(
+    result = live_extract.NativeCashAggregateResult(
         native_projection_counts={},
         native_metric_status={"vpip": "UNAVAILABLE", "pfr": "UNAVAILABLE"},
         transaction_read_only="on",
         default_transaction_read_only="on",
         selected_hand_count=10,
-        pt4_player_row_count=22,
+        selected_player_hand_count=22,
     )
 
     status = cli._status(result)

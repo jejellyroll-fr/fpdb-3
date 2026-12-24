@@ -47,6 +47,7 @@ class _Tty:
         return True
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows chmod does not implement POSIX permission bits")
 def test_v10_manifest_requires_private_mode_and_exact_catalog_version(tmp_path: Path) -> None:
     manifest_path = tmp_path / "schema-run" / "pt4-schema-manifest.json"
     _write_private_manifest(manifest_path, _manifest())
@@ -73,6 +74,8 @@ def test_no_tty_fails_before_password_prompt_or_database_connect(
 ) -> None:
     manifest_path = tmp_path / "schema-run" / "pt4-schema-manifest.json"
     fingerprint = _write_private_manifest(manifest_path, _manifest())
+    if os.name == "nt":
+        monkeypatch.setattr(pipeline, "_read_v10_manifest", lambda _path: (_manifest(), fingerprint))
     monkeypatch.setattr(pipeline.sys, "stdin", _NoTty())
     monkeypatch.setattr(
         pipeline.getpass,
@@ -152,7 +155,8 @@ def test_live_probe_failure_writes_stage_only_without_exception_details(
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == ""
-    assert os.stat(status_path).st_mode & 0o777 == 0o600
+    if os.name != "nt":
+        assert os.stat(status_path).st_mode & 0o777 == 0o600
 
 
 def test_auto_manifest_resolution_uses_exact_v10_fingerprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

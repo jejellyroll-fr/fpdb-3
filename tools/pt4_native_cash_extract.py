@@ -37,7 +37,7 @@ def _status(result: Any) -> dict[str, Any]:
         "player_level_comparison": False,
         "read_only_verified": result.transaction_read_only == "on" and result.default_transaction_read_only == "on",
         "selected_hand_count": result.selected_hand_count,
-        "selected_player_hand_count": result.pt4_player_row_count,
+        "selected_player_hand_count": result.selected_player_hand_count,
         "status": "NATIVE_CASH_PROJECTION_COMPLETE" if complete else "NATIVE_CASH_PROJECTION_INCOMPLETE",
         "top20_status": "NOT_RUN",
         "tournament_projection_status": "UNAVAILABLE",
