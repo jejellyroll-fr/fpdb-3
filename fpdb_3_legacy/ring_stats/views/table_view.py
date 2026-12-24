@@ -9,6 +9,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSplitter, QTableView, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
@@ -64,6 +65,7 @@ class StatsTableView(QWidget):  # pylint: disable=too-many-instance-attributes  
         # 1. Tableau du haut (Niveaux / Limites de jeu)
         self.summary_table = QTableView()
         install_table_export(self.summary_table)
+        install_cell_colors(self.summary_table)
         self.summary_table.setSortingEnabled(True)
         self.summary_table.verticalHeader().hide()
         self.splitter.addWidget(self.summary_table)
@@ -83,6 +85,7 @@ class StatsTableView(QWidget):  # pylint: disable=too-many-instance-attributes  
         # 3. Tableau du bas (Détail par main de départ)
         self.hand_table = QTableView()
         install_table_export(self.hand_table)
+        install_cell_colors(self.hand_table)
         self.hand_table.setSortingEnabled(True)
         self.hand_table.verticalHeader().hide()
         self.splitter.addWidget(self.hand_table)

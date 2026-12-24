@@ -1070,6 +1070,11 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Failed in fpdb or its database (see the log): {count}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Bulk Import Error"
 msgstr ""
 

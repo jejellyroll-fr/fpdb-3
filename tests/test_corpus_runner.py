@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import io
 import json
 import shutil
@@ -11,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from fpdb_3_legacy import phh_export, phh_import, pokerkit_diff
 from fpdb_3_legacy.parser_registry import get_parser_class
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tools.corpus import fetch
@@ -609,6 +611,81 @@ def test_main_resumes_in_place_from_the_checkpoint_header(tmp_path, capsys, monk
     assert report["limit"] == 5
 
 
+@pytest.mark.parametrize("step", ["build", "hand_digest"])
+def test_a_crash_on_one_phh_hand_is_that_hand_s_and_the_next_ones_are_read(tmp_path, registry, monkeypatch, step):
+    """A failure of fpdb is not a malformed hand (#1536)."""
+    entries = _local(registry, "fpdb-phh-fixtures", "phh")
+    (tmp_path / "phh").mkdir()
+    (tmp_path / "phh" / "s.phhs").write_text(_phhs(GOOD_HAND, GOOD_HAND, GOOD_HAND), encoding="utf-8")
+    owner = phh_import._Builder if step == "build" else runner
+    original, calls = getattr(owner, step), []
+
+    def failing(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 2:
+            raise RuntimeError("injected")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(owner, step, failing)
+
+    report = runner.run([runner.Selection.parse("fpdb-phh-fixtures")], registry=entries, repository=tmp_path)
+
+    assert [(case["case"].rpartition("#")[2], case["status"], case["category"]) for case in report["cases"]] == [
+        ("1", runner.READ, ""),
+        ("2", runner.REJECTED, "crash"),
+        ("3", runner.READ, ""),
+    ]
+    assert report["cases"][1]["reason"] == "injected"
+
+
+def test_a_crash_while_reimporting_an_export_is_an_error_not_a_refusal(tmp_path, registry, monkeypatch):
+    entries, _selections = _five_hand_corpus(tmp_path, registry)
+    build = phh_import._Builder.build
+
+    def failing(self):
+        if self.document.source.endswith("hand.phh"):  # the exported copy
+            raise RuntimeError("injected")
+        return build(self)
+
+    monkeypatch.setattr(phh_import._Builder, "build", failing)
+    selection = [runner.Selection.parse("fpdb-phh-fixtures:phh/a.phh")]
+    report = runner.run(selection, registry=entries, repository=tmp_path, round_trip=True)
+
+    (case,) = report["cases"]
+    assert (case["status"], case["roundtrip"], case["roundtrip_detail"]) == (runner.READ, runner.RT_ERROR, "injected")
+
+
+def test_an_export_crash_is_an_fpdb_error_of_the_pokerkit_stage(monkeypatch):
+    def failing(_hand):
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(phh_export, "export_hand_to_phh", failing)
+    assert runner._pokerkit_native(None, runner._Scrubber()) == ("fpdb-error", "injected")
+
+
+@pytest.mark.parametrize(
+    ("error", "outcome"),
+    [
+        (RuntimeError("injected"), "fpdb-error"),
+        (phh_import.PHHImportError(phh_import.MALFORMED, "injected"), "fpdb-refused"),
+    ],
+)
+def test_the_pokerkit_stage_tells_a_crash_of_fpdb_from_a_refusal(monkeypatch, error, outcome):
+    """PokerKit itself is stubbed: it is not a dependency, and its own tests skip without it."""
+
+    def failing(_self):
+        raise error
+
+    monkeypatch.setattr(pokerkit_diff, "available", lambda: True)
+    monkeypatch.setattr(pokerkit_diff, "pokerkit_snapshot", lambda _text: {})
+    monkeypatch.setattr(phh_import._Builder, "build", failing)
+
+    found, detail = runner._pokerkit(GOOD_HAND, runner._Scrubber())
+
+    assert found == outcome
+    assert "injected" in detail
+
+
 def _interrupted(tmp_path, monkeypatch, selections, entries, **options) -> Path:
     """The checkpoint of a run stopped after its second file."""
     checkpoint = tmp_path / "partial.json"
@@ -924,6 +1001,88 @@ def test_comparison_tells_regressions_from_changes_and_improvements():
     assert comparison.new == ["c:f#7: absent -> read"]
     assert comparison.failed
     assert not runner.compare(baseline, baseline).failed
+
+
+# -- without a baseline ---------------------------------------------------------------
+
+
+@pytest.fixture
+def two_corpora(tmp_path, registry, monkeypatch):
+    """main() on a PHH file and a native one of the test's own; the PHH one holds refused hands too."""
+    entries = _local(_local(registry, "fpdb-phh-fixtures", "phh"), "fpdb-native-fixtures", "native")
+    monkeypatch.setattr(fetch, "load_registry", lambda: entries)
+    monkeypatch.setattr(runner, "run", functools.partial(runner.run, repository=tmp_path))
+    unsupported = GOOD_HAND.replace('variant = "NT"', 'variant = "XX"')
+    partial = GOOD_HAND.replace('"p2 f",', "")
+    shutil.copy(ROOT / "HUD_config.xml", tmp_path)
+    (tmp_path / "phh").mkdir()
+    (tmp_path / "phh" / "a.phhs").write_text(_phhs(GOOD_HAND, "variant = ", unsupported, partial), encoding="utf-8")
+    (tmp_path / "native" / "pokerstars").mkdir(parents=True)
+    shutil.copy(ROOT / WALK, tmp_path / "native" / "pokerstars" / "walk.txt")
+    output = tmp_path / "report.json"
+    return ["--corpus", "fpdb-phh-fixtures", "--corpus", "fpdb-native-fixtures", "--output", str(output)], output
+
+
+def test_refused_hands_do_not_fail_a_run_without_a_baseline(two_corpora, capsys):
+    arguments, output = two_corpora
+
+    assert runner.main(arguments) == 0
+
+    categories = runner.load_report(output)["categories"]
+    assert {"rejected/malformed", "rejected/partial", "skipped/unsupported"} <= set(categories)
+    assert "rejected/crash" not in categories
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize("where", ["phh", "phh-build", "native"])
+def test_a_parser_crash_fails_a_run_without_a_baseline(two_corpora, monkeypatch, capsys, where):
+    """The weekly run has no baseline and stayed green (#1537)."""
+    arguments, output = two_corpora
+
+    def crashing(*_args, **_kwargs):
+        raise RuntimeError("injected")
+
+    if where == "phh":
+        monkeypatch.setattr("fpdb_3_legacy.phh_import.iter_documents", crashing)
+    elif where == "phh-build":  # every hand that reaches the builder crashes on its own
+        monkeypatch.setattr("fpdb_3_legacy.phh_import._Builder.build", crashing)
+    else:
+        monkeypatch.setattr(PokerStars, "readHandInfo", crashing)
+
+    assert runner.main(arguments) == 1
+
+    report = runner.load_report(output)  # written before the run fails
+    crashes = [case for case in report["cases"] if case["category"] == "crash"]
+    assert len(crashes) > 1 if where == "phh-build" else len(crashes) == 1
+    assert capsys.readouterr().err == f"parsers: {len(crashes)} crashes\n"
+    for crash in crashes:
+        assert (crash["status"], crash["reason"]) == (runner.REJECTED, "injected")
+        assert crash["case"].startswith(f"fpdb-{where.partition('-')[0]}-fixtures:")
+
+
+def test_a_crash_the_baseline_already_has_does_not_fail_the_comparison(two_corpora, monkeypatch, capsys):
+    arguments, output = two_corpora
+
+    def crashing(*_args, **_kwargs):
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(PokerStars, "readHandInfo", crashing)
+    assert runner.main(arguments) == 1
+    assert runner.main(["--baseline", str(output)]) == 0
+    capsys.readouterr()
+
+
+def test_the_summary_lists_the_crashes_before_the_refused_hands():
+    refused = [
+        runner.Case("fpdb-phh-fixtures", "a.phhs", index, runner.REJECTED, "malformed", "bad") for index in range(1, 30)
+    ]
+    crash = runner.Case("fpdb-phh-fixtures", "z.phhs", 1, runner.REJECTED, "crash", "injected")
+    report = runner.build_report([], None, fetch.load_registry(), [*refused, crash])
+
+    listed = [line for line in runner.summary_lines(report) if line.startswith("REJECTED ")]
+
+    assert len(listed) == 20
+    assert listed[0] == "REJECTED fpdb-phh-fixtures:z.phhs#1 [crash] injected"
 
 
 # -- end to end, on fixtures the repository already has --------------------------------
