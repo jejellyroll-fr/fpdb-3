@@ -78,6 +78,7 @@ DRAW_EXCHANGE_LIMITS: Final = {
     "badeucey": 5,
 }
 DRAW_BETTING_ACTIONS: Final = frozenset({"bets", "checks", "calls", "folds", "raises"})
+_DRAW_EVIDENCE_FILTERS: Final = frozenset({"draw_number", "cards_drawn", "draw_count_known"})
 log = get_logger("research_draw_advantage")
 
 
@@ -633,10 +634,58 @@ def _unreconciled_decision_rows(
     ]
 
 
+def _matches_draw_number(number: int, value: Any) -> bool:
+    """Apply a draw-round filter to a reconstructed betting decision."""
+    if value is None:
+        return True
+    if isinstance(value, Mapping):
+        if set(value) == {"is_null"}:
+            return not value["is_null"]
+        low, high = value.get("min"), value.get("max")
+    elif isinstance(value, (tuple, list)) and len(value) == 2:
+        low, high = value
+    else:
+        raise ValueError("A draw number filter needs [low, high] or {min, max}")
+    return (low is None or number >= Decimal(str(low))) and (high is None or number <= Decimal(str(high)))
+
+
+def _matches_draw_evidence(context: Any, filters: Mapping[str, Any]) -> bool:
+    """Match the actor's proven draw in the strict prefix of this betting decision."""
+    if not _matches_draw_number(context.draw_number, filters.get("draw_number")):
+        return False
+    if "cards_drawn" not in filters and "draw_count_known" not in filters:
+        return True
+    evidence = resolve_hero_draw(context)
+    known = evidence.count is not None
+    known_filter = filters.get("draw_count_known")
+    if isinstance(known_filter, Mapping) and set(known_filter) == {"is_null"}:
+        if known_filter["is_null"]:
+            return False
+    elif known_filter is not None and known != bool(known_filter):
+        return False
+    count_filter = filters.get("cards_drawn")
+    if isinstance(count_filter, Mapping) and set(count_filter) == {"is_null"}:
+        return (not known) == bool(count_filter["is_null"])
+    if count_filter is None:
+        return True
+    if isinstance(count_filter, (tuple, list)) and list(count_filter) == [None, None]:
+        return True
+    if isinstance(count_filter, Mapping) and count_filter.get("min") is None and count_filter.get("max") is None:
+        return True
+    return known and _matches_draw_number(evidence.count, count_filter)
+
+
+def _filter_draw_evidence(decisions: list[tuple[Any, str]], filters: Mapping[str, Any]) -> list[tuple[Any, str]]:
+    if not filters:
+        return decisions
+    return [(context, action) for context, action in decisions if _matches_draw_evidence(context, filters)]
+
+
 def _collect_draw_decisions(
     hands: Mapping[int, Any],
     rule_profile_for_hand: Callable[[Any], Any | None] | None,
     selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
+    draw_filters: Mapping[str, Any] | None = None,
 ) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, Any]]:
     decisions: list[tuple[Any, str]] = []
     excluded: Counter[str] = Counter()
@@ -686,6 +735,7 @@ def _collect_draw_decisions(
                 for context, action_type in hand_decisions
                 if (context.player_id, context.action_no) in allowed
             ]
+        hand_decisions = _filter_draw_evidence(hand_decisions, draw_filters or {})
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -776,7 +826,8 @@ def analyze_draw_advantage_hands(
         raise ValueError("min_sample must be non-negative")
 
     decisions, excluded, invalid_exchange_counts, base_coverage = _collect_draw_decisions(
-        hands, rule_profile_for_hand, selected_decisions
+        hands, rule_profile_for_hand, selected_decisions,
+        {key: value for key, value in (filters or {}).items() if key in _DRAW_EVIDENCE_FILTERS and value is not None},
     )
 
     versions_by_generation: dict[tuple[str, str, int], list[tuple[Any, str]]] = {}
@@ -855,7 +906,10 @@ def run_draw_advantage_research(
     effective_filters = dict(filters)
     if "game" not in effective_filters:
         effective_filters["game"] = DRAW_GAME_CATEGORIES
-    selected_ids = run_decision_ids(db, Query(metric="opportunities", filters=effective_filters))
+    # These analytics fields belong to exchange actions. Research measures
+    # betting decisions, so apply them to the reconstructed strict prefix.
+    action_filters = {key: value for key, value in effective_filters.items() if key not in _DRAW_EVIDENCE_FILTERS}
+    selected_ids = run_decision_ids(db, Query(metric="opportunities", filters=action_filters))
     selected_decisions: dict[int, set[tuple[str, int]]] = {}
     for hand_id, player_name, action_no in selected_ids:
         selected_decisions.setdefault(hand_id, set()).add((player_name, action_no))

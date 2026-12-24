@@ -100,6 +100,26 @@ def test_draw_filter_and_replay_at_small_window(
         _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, language, draw_theme, draw_width)
 
 
+def _check_round_filter(browser, game, run_query):
+    game.set_value("27_3draw")
+    browser._append_filter_row(browser._spec("draw_number"))
+    round_filter = browser._filter_rows[-1]
+    round_filter.set_value([2, 2])
+    run_query()
+    assert browser._last_result.decision_ledger
+    assert {row["draw_number"] for row in browser._last_result.decision_ledger} == {2}
+    assert {row["variant"] for row in browser._last_result.decision_ledger} == {"27_3draw"}
+    browser._remove_filter_row(round_filter)
+
+
+def _check_resize(browser, qtbot):
+    browser.resize(1600, 720)
+    qtbot.waitUntil(lambda: not browser.pane_switcher.is_switching(), timeout=3000)
+    browser.resize(640, 720)
+    qtbot.waitUntil(lambda: browser.pane_switcher.is_switching(), timeout=3000)
+    assert browser.width() == 640
+
+
 def _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, language, draw_theme, draw_width):
     from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser
 
@@ -136,6 +156,7 @@ def _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, langua
     for row in range(table.rowCount()):
         item = table.item(row, 6)
         assert table.columnWidth(6) >= table.fontMetrics().horizontalAdvance(item.text()) + 8
+        assert table.item(row, 1).toolTip() == table.item(row, 1).text()
     summary = browser.draw_matrix_summary
     for column in range(5):
         assert summary.columnWidth(column) >= summary.horizontalHeader().sectionSizeHint(column)
@@ -148,6 +169,7 @@ def _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, langua
         _capture_views(browser, output, language, qtbot)
 
     game = next(row for row in browser._filter_rows if row.spec.name == "game")
+    _check_round_filter(browser, game, run_query)
     game.value_edit.setText("no such game")
     run_query()
     assert browser.draw_matrix_table.rowCount() == 0
@@ -158,11 +180,7 @@ def _exercise_draw_view(qtbot, monkeypatch, tmp_path, fresh_db, importer, langua
     game.value_edit.clear()
     run_query()
     _open_sorted_replay(browser, fresh_db, qtbot)
-    browser.resize(1600, 720)
-    qtbot.waitUntil(lambda: not browser.pane_switcher.is_switching(), timeout=3000)
-    browser.resize(640, 720)
-    qtbot.waitUntil(lambda: browser.pane_switcher.is_switching(), timeout=3000)
-    assert browser.width() == 640
+    _check_resize(browser, qtbot)
 
 
 def test_matrix_hand_column_fits_long_site_numbers(qtbot, fresh_db):
