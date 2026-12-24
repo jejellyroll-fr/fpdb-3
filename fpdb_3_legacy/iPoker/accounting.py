@@ -117,6 +117,10 @@ def validate_cashout_accounting(hand) -> None:
             f"iPoker cashout rake mismatch in hand {hand.handid}: reported {reported}, calculated {rake}"
         )
     hand.rake = rake
+    hand.ipokerRakeByPlayer = _cashout_rake_shares(hand, rake, all_cashed_out)
+
+
+def _cashout_rake_shares(hand, rake, all_cashed_out):
     # Insurance payments are not pot awards. Allocate rake only to actual
     # contested winners, in cents, leaving house-owned rake unassigned.
     awards = {
@@ -146,7 +150,7 @@ def validate_cashout_accounting(hand) -> None:
             remaining -= shares[name]
         if contributions:
             shares[next(reversed(contributions))] = remaining
-    hand.ipokerRakeByPlayer = shares
+    return shares
 
 
 def set_knockout_flags(hand, tournament_name) -> None:
