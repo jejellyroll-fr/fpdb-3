@@ -65,3 +65,41 @@ corroborates native import availability without specifying its fields.
 
 Les droits de redistribution de l’exemple public restent à établir. Aucun
 profil de règles de production n’est activé.
+
+## Synthetic persistence and navigation checks
+
+`tests/test_phenom_research_navigation.py` imports the independently authored
+one-hand example into disposable databases, checks duplicate handling and
+cache reconstruction, and follows a player-filtered, reverse-sorted Research
+ledger to the matching Replayer frame. The selected Fold vs Pat rows are
+unsupported observations in this example. Navigation does not certify their
+statistical eligibility. The test verifies the same ledger action numbers and
+states on each backend.
+
+SQLite runs by default. Server checks require explicit opt-in via
+`FPDB_TEST_PHENOM_TEMP_DATABASES=postgresql,mysql` and loopback servers with
+permission to create and drop uniquely named databases. Configure
+`FPDB_PHENOM_POSTGRES_PORT`, `FPDB_PHENOM_POSTGRES_USER`,
+`FPDB_PHENOM_MYSQL_PORT` and `FPDB_PHENOM_MYSQL_USER`. Optional password
+variables use the corresponding `_PASSWORD` suffix. Use dedicated disposable
+servers only. Run `uv run pytest -q -s tests/test_phenom_research_navigation.py`.
+
+Five fresh one-hand imports per backend were timed around `runImport()`,
+excluding database creation and cache rebuild. Local macOS, Python 3.12,
+SQLite, PostgreSQL and MariaDB through the MySQL driver were used. Median and
+nearest-rank p95 in milliseconds were SQLite 23.235 / 33.083, PostgreSQL
+59.587 / 67.353, and MariaDB 9.294 / 10.931. Five samples and a single
+synthetic hand cannot establish throughput or production performance.
+Oracle MySQL and native-hand parity remain unverified.
+
+## Vérification synthétique des bases et de la navigation
+
+Les cinq répétitions utilisent une main synthétique et une base jetable neuve.
+L’import seul est chronométré. Les médianes et p95 en millisecondes sont
+23,235 / 33,083 pour SQLite, 59,587 / 67,353 pour PostgreSQL et
+9,294 / 10,931 pour MariaDB via le pilote MySQL. La création de la base et la
+reconstruction du cache sont exclues du temps mesuré. Les tests vérifient
+également le doublon, la reconstruction et la navigation depuis le registre
+Research filtré et trié vers le Replayer. Les serveurs doivent être dédiés et
+jetables. Ces résultats ne certifient ni les historiques natifs, ni MySQL
+Oracle, ni les performances en production.
