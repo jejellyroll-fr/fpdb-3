@@ -345,8 +345,14 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
             player, cards = match[1], match[2].split()
             street = next((s for s in reversed(hand.actionStreets) if hand.actions.get(s)), "DEAL")
-            known = self._known_shown_state(hand, street, player)
-            if len(cards) != 5 or len(set(cards)) != 5 or not known <= set(cards):
+            constraints, discarded = self._shown_constraints(hand, street, player)
+            if (
+                not _CARDS.fullmatch(f"[{match[2]}]")
+                or len(cards) != 5
+                or len(set(cards)) != 5
+                or discarded.intersection(cards)
+                or any(len(known.intersection(cards)) < minimum for known, minimum in constraints)
+            ):
                 raise FpdbHandPartial("Phenom shown cards conflict with the recorded draw")
             existing = hand.holecards.get(street, {}).get(player)
             if existing and existing[0]:
@@ -359,22 +365,28 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 hand.addShownCards(cards, player, shown=True)
 
     @staticmethod
-    def _known_shown_state(hand, street, player):
-        """Track known cards through pats and partially observed draws."""
+    def _shown_constraints(hand, street, player):
+        """Track minimum retained cards across draws with unknown identities."""
         streets = hand.holeStreets[: hand.holeStreets.index(street) + 1]
-        known = set()
+        constraints = []
+        discarded = set()
         for prior in streets:
+            for action in hand.actions.get(prior, []):
+                if action[0] == player and action[1] == "discards":
+                    discarded = set(action[3].split()) if len(action) > 3 else set()
+                    count = int(action[2])
+                    updated = []
+                    for known, minimum in constraints:
+                        lost = len(known & discarded) if discarded else count
+                        if minimum > lost:
+                            updated.append((known - discarded, minimum - lost))
+                    constraints = updated
             existing = hand.holecards.get(prior, {}).get(player)
             if existing is not None:
                 known = {card for group in existing for card in group if card != "0x"}
-                continue
-            for action in hand.actions.get(prior, []):
-                if action[0] == player and action[1] == "discards":
-                    if len(action) > 3:
-                        known.difference_update(action[3].split())
-                    else:
-                        known.clear()
-        return known
+                if known:
+                    constraints.append((known, len(known)))
+        return constraints, discarded
 
     def readShowdownActions(self, hand):
         pass
