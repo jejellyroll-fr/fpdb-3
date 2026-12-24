@@ -271,6 +271,11 @@ def _site_name(fpdbfile: Any) -> str | None:
     return getattr(site, "name", None)
 
 
+def _is_winamax_positioning_file(filepath: str) -> bool:
+    """Winamax writes this sidecar alongside its hand histories."""
+    return os.fsdecode(os.path.basename(filepath)).casefold() == "winamax_positioning_file.dat"
+
+
 def is_valid_import_file(filepath: str) -> bool:
     """Check if a file is a valid candidate for import.
 
@@ -291,7 +296,7 @@ def is_valid_import_file(filepath: str) -> bool:
     if filename.startswith("."):
         return False
 
-    if filename.lower() in ("desktop.ini", "thumbs.db"):
+    if filename.lower() in ("desktop.ini", "thumbs.db") or _is_winamax_positioning_file(filepath):
         return False
 
     # 2. Check extension blacklist
@@ -809,6 +814,9 @@ class Importer:
         """
         # DEBUG->print("addimportfile: filename is a", filename.__class__, filename)
         # filename not guaranteed to be unicode
+        # A positioning sidecar is never a failed history. Do not cache it.
+        if _is_winamax_positioning_file(filename):
+            return False
         if (
             self.filelist.get(filename) is not None
             or self.failed_files.failed(filename)
@@ -876,6 +884,8 @@ class Importer:
                         self.addImportFile(filepath, site=site)
             return True
         else:
+            if _is_winamax_positioning_file(inputPath):
+                return False
             if self._is_valid_import_file(inputPath):
                 return self.addImportFile(inputPath, site=site)
             else:
@@ -1432,12 +1442,13 @@ class Importer:
             total.unsupported += result.unsupported
             total.malformed += result.malformed
             total.partial += result.partial
+            total.internal += result.internal
             total.seconds += result.seconds
             total.errors.extend(result.errors)
         return total
 
     def _import_phh_file(self, fpdbfile):
-        """Import a PHH file (#381): partial histories count as partial, unsupported as skipped, malformed as errors."""
+        """Import a PHH file (#381): partial histories count as partial, unsupported as skipped, the rest as errors."""
         sync = getattr(self, "_local_first_sync", None)
         result = import_phh_file(
             self.database,
@@ -1455,7 +1466,7 @@ class Importer:
             result.duplicates,
             result.partial,
             result.unsupported,
-            result.malformed,
+            result.malformed + result.internal,
             result.seconds,
         )
 

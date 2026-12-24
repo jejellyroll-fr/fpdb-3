@@ -74,6 +74,7 @@ from fpdb_3_legacy import (
 )
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.annotation_cell import FAVORITE_MARK
+from fpdb_3_legacy.cell_colors import set_muted, set_tint, set_tone
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
 from fpdb_3_legacy.hand_annotation_actions import AnnotationActions
 from fpdb_3_legacy.hand_annotation_metadata import shared_tag_ids
@@ -103,6 +104,13 @@ from fpdb_3_legacy.tag_widgets import ASSIGN, FILTER, TagPicker
 from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_hand_viewer")
+
+#: The amber of the Flags column, before it is made to read on the theme's rows.
+FLAGS_COLOR = "#ffd34d"
+
+#: How much of the theme's gain or loss colour a hand's row takes, out of 1: a hint
+#: under the whole row, where the Won and Net cells already say it in full.
+ROW_TINT = 0.12
 
 #: The quick flag check boxes and the WHERE condition each one adds, in order.
 #: wentAllIn, sawShowdown and runItTwice are BOOLEAN on PostgreSQL, which
@@ -387,7 +395,7 @@ class GuiHandViewer(QSplitter):
         self._has_loaded_hand_query = False
         self._last_hand_query_ok = True
         self._external_hand_selection = False
-        # Won/Net and Flags text colours, read from the theme once per page.
+        # The theme's result colours, read once per page: a change redraws the annotations.
         self._cell_colors: dict[str, QColor] | None = None
         # The column every loaded hand is sorted on, and its direction (#941), and
         # the database values that sort reads, for the hands they were read for.
@@ -1379,7 +1387,7 @@ class GuiHandViewer(QSplitter):
         theme, where the former fixed yellow flags and pale grey zero results
         were nearly invisible.
         """
-        colors = {"win": "#3fb56b", "lose": "#d66b6b", "neutral": "#c4cdd4", "flags": "#ffd34d"}
+        colors = {"win": "#3fb56b", "lose": "#d66b6b", "neutral": "#c4cdd4", "flags": FLAGS_COLOR}
         try:
             from fpdb_3_legacy.ThemeManager import ThemeManager
 
@@ -1390,7 +1398,7 @@ class GuiHandViewer(QSplitter):
                 "win": manager._readable_accent(palette["graph_up"], background),
                 "lose": manager._readable_accent(palette["graph_down"], background),
                 "neutral": palette["muted_text"],
-                "flags": manager._readable_accent("#ffd34d", background),
+                "flags": manager._readable_accent(FLAGS_COLOR, background),
             }
         except Exception:  # noqa: BLE001 - keep the default colours rather than fail a page
             log.debug("Unable to read theme colours for the hands table", exc_info=True)
@@ -1503,8 +1511,6 @@ class GuiHandViewer(QSplitter):
             net_f = float(net)
         except (TypeError, ValueError):
             net_f = 0.0
-        colors = self._cell_colors or self._result_colors()
-        win_color, lose_color, neutral = colors["win"], colors["lose"], colors["neutral"]
 
         for name, idx in ordered:
             item = modelrow[idx]
@@ -1539,11 +1545,14 @@ class GuiHandViewer(QSplitter):
                     v = float(amounts[name])
                     currency = str(hand.gametype.get("currency", "USD"))
                     item.setData(format_currency(v, currency), Qt.ItemDataRole.DisplayRole)
-                    item.setForeground(QBrush(win_color if v > 0 else lose_color if v < 0 else neutral))
+                    if v:
+                        set_tone(item, v)
+                    else:
+                        set_muted(item)
                 except (TypeError, ValueError):
                     pass
             elif name == "Flags":
-                item.setForeground(QBrush(colors["flags"]))
+                item.setForeground(QBrush(QColor(FLAGS_COLOR)))  # made to read by the delegate
             elif name == "Annotations":
                 # The page's annotations, read before these rows were built (#976).
                 annotations_item = self._annotation_item(int(handid))
@@ -1557,13 +1566,6 @@ class GuiHandViewer(QSplitter):
                 # Keep the raw category for the card filter / sorting.
                 item.setData(category, Qt.ItemDataRole.UserRole)
 
-        # Subtle row tint by result.
-        if net_f > 0:
-            tint = QColor(40, 90, 60, 60)
-        elif net_f < 0:
-            tint = QColor(90, 45, 45, 60)
-        else:
-            tint = None
         tip = self._hand_tooltip(hand, hero, won, net)
         # The Annotations cell names every tag the hand carries -- the folded ones
         # too -- and says whether it holds a note and where it is in the review; that
@@ -1571,8 +1573,7 @@ class GuiHandViewer(QSplitter):
         annotation_tip = self.annotation_column.words(handid)
         for name, idx in ordered:
             item = modelrow[idx]
-            if tint is not None:
-                item.setBackground(QBrush(tint))
+            set_tint(item, net_f, ROW_TINT)
             item.setToolTip(annotation_tip if name == "Annotations" and annotation_tip else tip)
 
         self.model.appendRow(modelrow)

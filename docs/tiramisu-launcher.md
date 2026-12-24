@@ -7,7 +7,7 @@ need it, and starts exactly as before without it.
 The idea, the name and the first version, a portable launcher for Windows, are by
 **Beezus Fuffoon**.
 
-![The launcher, with a release and a development copy](images/tiramisu-launcher.png)
+![The launcher, with a release in Copy A and a development copy in Copy B](images/tiramisu-launcher.png)
 
 ## Start it
 
@@ -46,8 +46,11 @@ your choice.
 ## Find a copy among many
 
 **System Build Manager** opens a list of the source copies and one of the packaged releases,
-with the state of each and whether it is Copy A or Copy B. Closed, it leaves the window as
-it was; the launcher remembers which you prefer.
+with the state of each and whether it is Copy A or Copy B. It opens below the two copies,
+which keep their size: in a small window, scroll up to go back to them. Closed, it leaves the
+window as it was; the launcher remembers which you prefer.
+
+![The System Build Manager, with three source copies and two releases](images/tiramisu-build-manager.png)
 
 - **Add folder…** adds a folder to look in, up to 64. **Rescan nearby and added folders**
   reads them again and can be cancelled: what was known before stays.
