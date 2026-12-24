@@ -61,3 +61,21 @@ awards and the current behavior. A safe future discriminator requires an
 explicit room or format marker validated on independently sourced hands.
 Do not infer a hand's variant from the absence of a low payout or rewrite
 historical data on this evidence.
+
+## Scoped verification
+
+Run `python -m pytest -q -o addopts= tests/test_winamax_native_integrity_1576.py`.
+The SQL test imports six repository files containing six hands, then imports
+them again. Both baseline and corrected readers retain the existing five-card
+category. The corrected test requires 6 stored and 0 errors on the first pass,
+then 6 duplicates and 0 errors on the second. It compares persisted cards,
+board, winnings, commitments and split-pot awards with the fixture evidence.
+The four pinned native cases and two additional SQL controls are distinct
+from the constructed split and tournament-summary tests. No cases in this
+test file are skipped. The repository corpus contains other files and
+unsupported formats outside this scoped test.
+
+The full corpus and statistical certification are tracked in #386 and #1459.
+The known same-player split attribution limitation is tracked in #1505.
+Historical statistical discrepancies under #1457 remain separate. This
+characterization does not certify a historical rebuild or change its formulas.

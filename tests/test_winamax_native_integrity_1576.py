@@ -179,7 +179,10 @@ def test_native_variants_survive_sql_import_and_reimport(tmp_path: Path):
                 target = folder / filename
                 shutil.copy(FIXTURES / filename, target)
                 assert importer.addImportFile(str(target), "auto")
-            importer.runImport()
+            stored, duplicates, partial, skipped, errors, _elapsed = importer.runImport()
+            assert (stored, duplicates, partial, skipped, errors) == (
+                (6, 0, 0, 0, 0) if attempt == 0 else (0, 6, 0, 0, 0)
+            )
             cursor.execute(
                 "SELECT H.siteHandNo,G.category,G.limitType,G.currency,"
                 "H.boardcard1,H.boardcard2,H.boardcard3,H.boardcard4,H.boardcard5 "
@@ -229,5 +232,8 @@ def test_native_variants_survive_sql_import_and_reimport(tmp_path: Path):
         ("Hero", 0, 7800),
         ("Player0", 15450, 7800),
     ]
-    assert all(all(row[4:]) for row in players if row[0] == 9247976232)
+    source_cards = {"Hero": "3h Ah Jc Ts 9s", "Player0": "Th Ac Tc Td As"}
+    assert {row[1]: row[4:] for row in players if row[0] == 9247976232} == {
+        name: tuple(Card.encodeCard(card) for card in cards.split()) for name, cards in source_cards.items()
+    }
     assert pots == [(8976324443, "h", "Player0", 47), (8976324443, "l", "Hero", 46)]
