@@ -56,7 +56,13 @@ class FakeCursor:
         elif query.startswith("SELECT id_hand, id_player FROM cash_hand_player_statistics"):
             self.rows = self.conn.raw_pairs or [(row[0], row[1]) for row in self.conn.reference_rows]
         elif query.startswith("SELECT stats.id_hand, stats.id_player,"):
-            metric = "pfr" if "__limit_match" in query else "vpip"
+            metric = (
+                "3bet"
+                if "stats.id_player, stats.flg_p_3bet," in query
+                else "pfr"
+                if "__limit_match" in query
+                else "vpip"
+            )
             self.rows = list(self.conn.projection_by_metric.get(metric, self.conn.projection_rows))
         elif query.startswith("SELECT count(*), count(DISTINCT (source.id_hand, source.id_player))"):
             self.rows = [(1, 1, 0, 0, 0, 0)]
@@ -1101,6 +1107,49 @@ def test_native_projection_rejects_join_multiplication_or_unmatched_keys(project
         live_extract.fetch_native_projection_rows(
             resolved, (101,), conn, _full_context_evidence(resolved, (101,), conn, ((101, 9),))
         )
+
+
+def _threebet_resolved():
+    components = tuple(
+        SimpleNamespace(name=name, evaluator_key="boolean_sum", physical_inputs=(leaf,))
+        for name, leaf in (
+            ("cnt_p_3bet", "cash_hand_player_statistics.flg_p_3bet"),
+            ("cnt_p_3bet_opp", "cash_hand_player_statistics.flg_p_3bet_opp"),
+        )
+    )
+    return SimpleNamespace(
+        status=SimpleNamespace(value="supported"),
+        metric=SimpleNamespace(name="3bet", category="Cash Player"),
+        components=components,
+        physical_inputs=tuple(leaf for component in components for leaf in component.physical_inputs),
+    )
+
+
+@pytest.mark.parametrize("event", [True, None])
+def test_native_cash_threebet_player_projection_uses_exact_source_flags(monkeypatch, tmp_path, event) -> None:
+    conn = FakeConn(selected_ids=(10,))
+    conn.reference_rows = [(10, 4, "BTN", "Player1", True, True)]
+    conn.projection_by_metric["3bet"] = [(10, 4, event, True)]
+    resolved = _threebet_resolved()
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: ("a" * 64, "4.19.1"))
+    monkeypatch.setattr(live_extract, "_resolve_cash_projection_metrics", lambda _metrics: {"3bet": resolved})
+
+    bundle = live_extract.extract_live_bundle(
+        Pt4Config(), _request(metrics=("3bet",)), tmp_path / "private", include_native_player_projections=True
+    )
+    result = bundle.native_player_projection
+    assert result is not None
+    assert result.projection_complete is (event is not None)
+    assert not any("duplicate_groups" in query for query, _params in conn.statements)
+    assert any("stats.flg_p_3bet, stats.flg_p_3bet_opp" in query for query, _params in conn.statements)
+    if event is None:
+        assert result.player_hand_counters == {}
+        assert result.native_metric_status["3bet"] == "UNAVAILABLE_EXACT_COHORT_PROJECTION_FAILED"
+    else:
+        counters = result.player_hand_counters["3bet"][(10, 4)]
+        assert (counters.events, counters.opportunities) == (1, 1)
+        assert bundle.native_projection_counts["3bet"]["threebet_events"] == 1
 
 
 def _pfr_resolved(category: str):

@@ -97,6 +97,18 @@ class NativePfrProjectionContext:
 
 
 @dataclass(frozen=True)
+class NativeDirectCashProjectionContext:
+    """Reviewed cash source flags requiring no destination joins."""
+
+    source_table: str
+    required_joins: frozenset[str]
+    allowed_leaves: frozenset[str]
+
+
+NativeProjectionContext = NativeVpipProjectionContext | NativePfrProjectionContext | NativeDirectCashProjectionContext
+
+
+@dataclass(frozen=True)
 class NativePfrCounts:
     """Exact integer PFR event and opportunity counters at player-hand grain."""
 
@@ -593,18 +605,53 @@ def _native_projection_metric_kind(resolved: tuple[Any, ...]) -> str:
         return "vpip"
     if metric_names == {"pfr"}:
         return "pfr"
-    if metric_names and metric_names.issubset({"vpip", "pfr"}):
+    if metric_names == {"3bet"}:
+        return "3bet"
+    if metric_names and metric_names.issubset({"vpip", "pfr", "3bet"}):
         raise RuntimeError("native PT4 projection unavailable until action and limit join bindings are reviewed")
-    raise ValueError("native projection supports one resolved VPIP or PFR metric per request")
+    raise ValueError("native projection supports one resolved cash metric per request")
+
+
+def _native_3bet_context(resolved: tuple[Any, ...], plan: NativeProjectionPlan) -> NativeDirectCashProjectionContext:
+    """Cash 3bet is a pair of reviewed source flags; it requires no joins."""
+    if len(resolved) != 1 or resolved[0].metric is None:
+        raise ValueError("native 3bet projection requires one resolved cash metric")
+    metric = resolved[0].metric
+    leaves = frozenset({"cash_hand_player_statistics.flg_p_3bet", "cash_hand_player_statistics.flg_p_3bet_opp"})
+    if metric.name != "3bet" or metric.category != "Cash Player" or set(plan.physical_inputs) != leaves:
+        raise ValueError("native 3bet projection contains an unsupported category or leaf")
+    return NativeDirectCashProjectionContext("cash_hand_player_statistics", frozenset(), leaves)
+
+
+def _native_3bet_rows(cursor: Any, plan: NativeProjectionPlan, hand_ids: tuple[int, ...]) -> list[NativeProjectionRow]:
+    cursor.execute(
+        "SELECT stats.id_hand, stats.id_player, stats.flg_p_3bet, stats.flg_p_3bet_opp "
+        "FROM public.cash_hand_player_statistics AS stats WHERE stats.id_hand = ANY(%s) "
+        "ORDER BY stats.id_hand, stats.id_player",
+        (list(hand_ids),),
+    )
+    records = cursor.fetchall()
+    if not records or len(plan.physical_inputs) != 2 or any(len(record) != 4 for record in records):
+        raise RuntimeError("native 3bet projection returned an invalid source shape")
+    identities: set[tuple[int, int]] = set()
+    rows = []
+    for hand_id, player_id, event, opportunity in records:
+        if type(hand_id) is not int or type(player_id) is not int or (hand_id, player_id) in identities:
+            raise RuntimeError("native 3bet projection contains invalid or duplicate identities")
+        identities.add((hand_id, player_id))
+        rows.append(NativeProjectionRow(hand_id, player_id, (event, opportunity)))
+    return rows
 
 
 def _native_projection_context(
     kind: str,
     resolved: tuple[Any, ...],
     plan: NativeProjectionPlan,
-) -> NativeVpipProjectionContext | NativePfrProjectionContext:
+) -> NativeProjectionContext:
     if kind == "vpip":
         return _native_vpip_context(resolved, plan)
+    if kind == "3bet":
+        return _native_3bet_context(resolved, plan)
     return _native_pfr_context(resolved, plan)
 
 
@@ -626,8 +673,13 @@ def _cohort_fingerprint(hand_ids: tuple[int, ...], player_hand_ids: tuple[tuple[
     )
 
 
-def _projection_context_fingerprint(context: NativeVpipProjectionContext | NativePfrProjectionContext) -> str:
-    join_sql = context.summary_join if isinstance(context, NativeVpipProjectionContext) else context.limit_join
+def _projection_context_fingerprint(context: NativeProjectionContext) -> str:
+    if isinstance(context, NativeVpipProjectionContext):
+        join_sql = context.summary_join
+    elif isinstance(context, NativePfrProjectionContext):
+        join_sql = context.limit_join
+    else:
+        join_sql = ""
     return _projection_fingerprint(
         {
             "source_table": context.source_table,
@@ -639,7 +691,7 @@ def _projection_context_fingerprint(context: NativeVpipProjectionContext | Nativ
 
 
 def _projection_probe_plan_fingerprint(
-    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+    context: NativeProjectionContext,
     plan: NativeProjectionPlan,
     hand_ids_fingerprint: str,
     cohort_fingerprint: str,
@@ -655,7 +707,7 @@ def _projection_probe_plan_fingerprint(
 
 
 def _projection_schema_fingerprint(
-    connection: Any, plan: NativeProjectionPlan, context: NativeVpipProjectionContext | NativePfrProjectionContext
+    connection: Any, plan: NativeProjectionPlan, context: NativeProjectionContext
 ) -> str:
     relation_aliases = {"lookup_actions_p": "lookup_actions"}
     tables = {context.source_table}
@@ -715,7 +767,7 @@ def _validate_native_projection_evidence(
     connection: Any,
     hand_ids: tuple[int, ...],
     plan: NativeProjectionPlan,
-    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+    context: NativeProjectionContext,
 ) -> NativeProjectionEvidence:
     _validate_projection_evidence_header(evidence, connection)
     result_by_contract = _validated_exact_join_results(evidence, connection, context.required_joins)
@@ -796,7 +848,7 @@ def _validate_projection_evidence_fingerprints(
     evidence: NativeProjectionEvidence,
     connection: Any,
     plan: NativeProjectionPlan,
-    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+    context: NativeProjectionContext,
     result_by_contract: dict[str, ExactCohortJoinEvidence],
     selected_ids: tuple[int, ...],
     selected_pairs: tuple[tuple[int, int], ...],
@@ -833,7 +885,7 @@ def fetch_native_projection_rows(
     connection: Any | None = None,
     evidence: NativeProjectionEvidence | tuple[Any, ...] | None = None,
 ) -> tuple[NativeProjectionPlan, list[NativeProjectionRow]]:
-    """Fetch native VPIP or PFR leaves only after read-only and join evidence gates.
+    """Fetch reviewed native leaves after read-only and exact-cohort evidence gates.
 
     PT4 joins are fixed to reviewed cash/tournament mappings and require
     empirical evidence bound to this exact cohort and transaction snapshot.
@@ -859,11 +911,15 @@ def fetch_native_projection_rows(
                 raise RuntimeError("native VPIP projection context is invalid")
             cursor.execute(_native_vpip_sql(plan, context), (list(hand_ids),))
             rows = _native_vpip_rows(cursor.fetchall(), plan)
-        else:
+        elif kind == "pfr":
             if not isinstance(context, NativePfrProjectionContext):
                 raise RuntimeError("native PFR projection context is invalid")
             cursor.execute(_native_pfr_sql(plan, context), (list(hand_ids),))
             rows = _native_pfr_rows(cursor.fetchall(), plan, context)
+        else:
+            if not isinstance(context, NativeDirectCashProjectionContext):
+                raise RuntimeError("native direct cash projection context is invalid")
+            rows = _native_3bet_rows(cursor, plan, hand_ids)
     observed_player_hands = tuple(sorted((row.hand_id, row.player_id) for row in rows))
     if observed_player_hands != tuple(sorted(validated_evidence.selected_player_hand_ids)):
         raise RuntimeError("native projection rows do not match the evidence-bound player-hand cohort")
@@ -960,7 +1016,7 @@ def _cash_player_hand_counters(
     metric: str, resolved: tuple[Any, ...], plan: NativeProjectionPlan, rows: list[NativeProjectionRow]
 ) -> dict[tuple[int, int], NativeCashPlayerHandCounters]:
     """Convert verified cash leaves to integer counters without losing identity."""
-    if metric not in {"vpip", "pfr"} or len(resolved) != 1:
+    if metric not in {"vpip", "pfr", "3bet"} or len(resolved) != 1:
         raise ValueError("unsupported native cash player projection")
     spec = resolved[0].metric
     if spec is None or spec.name != metric or spec.category != "Cash Player":
@@ -968,9 +1024,11 @@ def _cash_player_hand_counters(
     if not rows:
         raise ValueError("native player projection requires player-hand rows")
     counters: dict[tuple[int, int], NativeCashPlayerHandCounters] = {}
-    expected = (
-        {"cnt_vpip", "cnt_hands", "cnt_walks", "cnt_p_no_action"} if metric == "vpip" else {"cnt_pfr", "cnt_pfr_opp"}
-    )
+    expected = {
+        "vpip": {"cnt_vpip", "cnt_hands", "cnt_walks", "cnt_p_no_action"},
+        "pfr": {"cnt_pfr", "cnt_pfr_opp"},
+        "3bet": {"cnt_p_3bet", "cnt_p_3bet_opp"},
+    }[metric]
     for row in rows:
         identity = (row.hand_id, row.player_id)
         if identity in counters:
@@ -983,8 +1041,10 @@ def _cash_player_hand_counters(
             opportunities = components["cnt_hands"] - components["cnt_walks"] - components["cnt_p_no_action"]
             if events > components["cnt_hands"] or opportunities not in (0, 1):
                 raise ValueError("native VPIP player-hand counters violate bounds")
-        else:
+        elif metric == "pfr":
             events, opportunities = components["cnt_pfr"], components["cnt_pfr_opp"]
+        else:
+            events, opportunities = components["cnt_p_3bet"], components["cnt_p_3bet_opp"]
         counters[identity] = NativeCashPlayerHandCounters(events, opportunities, tuple(sorted(components.items())))
     return counters
 
@@ -1198,13 +1258,13 @@ def _installed_definition_path() -> Path | None:
 
 
 def _resolve_cash_projection_metrics(metrics: tuple[str, ...]) -> dict[str, Any]:
-    """Resolve only the reviewed cash VPIP/PFR registry entries."""
+    """Resolve only the reviewed cash native registry entries."""
     path = _installed_definition_path()
     definition_fp, version = _installed_pt4_definitions()
     if path is None or not definition_fp or not version:
         return {}
     resolved: dict[str, Any] = {}
-    for metric in ("vpip", "pfr"):
+    for metric in ("vpip", "pfr", "3bet"):
         if metric in metrics:
             candidate = resolve_native_metric(metric, definition_path=path, pt4_version=version, category="Cash Player")
             if candidate.status is ResolutionStatus.SUPPORTED:
@@ -1247,7 +1307,7 @@ def _exact_cash_join_evidence(
     hand_ids: tuple[int, ...],
     player_hand_ids: tuple[tuple[int, int], ...],
     plan: NativeProjectionPlan,
-    context: NativeVpipProjectionContext | NativePfrProjectionContext,
+    context: NativeProjectionContext,
     schema_fingerprint: str,
     definition_fingerprint: str,
     snapshot_fingerprint: str,
@@ -1411,9 +1471,11 @@ def _fetch_population(  # noqa: C901, PLR0912, PLR0915
             if include_raw_rows:
                 expected["cash_hand_histories"] = {"id_hand", "history"}
                 expected["player"] = {"id_player", "player_name"}
-            if native_metrics:
+            if set(native_metrics) & {"vpip", "pfr"}:
                 expected["cash_hand_summary"].update({"id_limit", "cnt_players_f"})
                 expected["cash_hand_player_statistics"].update({"id_limit", "id_action_p"})
+            if "3bet" in native_metrics:
+                expected["cash_hand_player_statistics"].update({"flg_p_3bet", "flg_p_3bet_opp"})
             for table, columns in expected.items():
                 if not columns.issubset(_columns(conn, table)):
                     raise RuntimeError("PT4 schema changed or lacks required fields inside the extraction snapshot")
@@ -1487,6 +1549,15 @@ def _fetch_population(  # noqa: C901, PLR0912, PLR0915
                             native_counts[metric] = asdict(
                                 aggregate_native_pfr_components((resolved_metric,), projection_plan, projected)
                             )
+                        elif metric == "3bet":
+                            threebet_rows = _cash_player_hand_counters(
+                                metric, (resolved_metric,), projection_plan, projected
+                            )
+                            native_counts[metric] = {
+                                "player_hand_rows": len(threebet_rows),
+                                "threebet_events": sum(row.events for row in threebet_rows.values()),
+                                "threebet_opportunities": sum(row.opportunities for row in threebet_rows.values()),
+                            }
                         if player_capture is not None:
                             metric_counters = _cash_player_hand_counters(
                                 metric, (resolved_metric,), projection_plan, projected
@@ -1573,8 +1644,8 @@ def _extract_native_cash_aggregates(
     player_capture: _NativeCashPlayerProjectionCapture | None = None,
 ) -> NativeCashAggregateResult:
     request.validate()
-    if not request.metrics or any(metric not in {"vpip", "pfr"} for metric in request.metrics):
-        raise ValueError("native cash aggregate extraction only supports VPIP and PFR")
+    if not request.metrics or any(metric not in {"vpip", "pfr", "3bet"} for metric in request.metrics):
+        raise ValueError("native cash aggregate extraction only supports VPIP, PFR and 3bet")
     conn = None
     stage = "CONNECT"
     try:
@@ -1701,9 +1772,9 @@ def extract_live_bundle(  # noqa: C901, PLR0915
         raise FileExistsError("live extraction output directory must be empty")
 
     metrics = tuple(dict.fromkeys(request.metrics))
-    player_metrics = tuple(metric for metric in metrics if metric in {"vpip", "pfr"})
+    player_metrics = tuple(metric for metric in metrics if metric in {"vpip", "pfr", "3bet"})
     if include_native_player_projections and not player_metrics:
-        raise ValueError("native player projections require requested VPIP or PFR")
+        raise ValueError("native player projections require requested VPIP, PFR or 3bet")
     player_capture = _NativeCashPlayerProjectionCapture() if include_native_player_projections else None
     conn = connect_pt4(config)
     try:
