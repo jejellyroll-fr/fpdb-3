@@ -198,3 +198,20 @@ def test_existing_config_and_database_get_site_registration(fresh_db):
     fresh_db.ensure_sites_rows()
     cursor.execute("SELECT name, code FROM Sites WHERE id = ?", (154,))
     assert cursor.fetchall() == [("Phenom", "PH")]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        HISTORY.replace("9.90 from pot", "8.90 from pot"),
+        HISTORY.replace("Total pot $12.00", "Total pot $999.00"),
+        HISTORY.replace(" | Rake $0.10", ""),
+    ],
+    ids=["payout", "total", "missing-rake"],
+)
+def test_inconsistent_or_missing_money_evidence_is_rejected(tmp_path, legacy_config, source):
+    path = tmp_path / "invalid-money.txt"
+    path.write_text(source)
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=False)
+    with pytest.raises((FpdbHandPartial, FpdbParseError)):
+        converter.processHand(source)
