@@ -56,7 +56,7 @@ def test_persisted_fold_population_does_not_depend_on_raise_cap(
             fresh_db,
             {},
             load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
-            rule_profile_for_hand=lambda _hand: rule,
+            rule_profile_for_hand=lambda _hand, rule=rule: rule,
         )
         rate = next(rate for rate in report.rates if rate.metric == "fold_vs_pat")
         assert (rate.numerator, rate.denominator, rate.rate) == (40, 100, 0.4)

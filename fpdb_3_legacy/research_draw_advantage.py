@@ -340,12 +340,11 @@ def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required
     player_names: dict[int, str] = {}
     for row in source:
         name, player_id = row[3:5]
-        if (
-            not isinstance(name, str) or not name
-            or not isinstance(player_id, int) or isinstance(player_id, bool) or player_id <= 0
-            or name in player_ids and player_ids[name] != player_id
-            or player_id in player_names and player_names[player_id] != name
-        ):
+        if not isinstance(name, str) or not name:
+            raise _DecisionIdentityError("ambiguous_persisted_player")
+        if not isinstance(player_id, int) or isinstance(player_id, bool) or player_id <= 0:
+            raise _DecisionIdentityError("ambiguous_persisted_player")
+        if player_ids.get(name, player_id) != player_id or player_names.get(player_id, name) != name:
             raise _DecisionIdentityError("ambiguous_persisted_player")
         player_ids[name] = player_id
         player_names[player_id] = name

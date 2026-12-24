@@ -1101,7 +1101,7 @@ def test_draw_replay_rejects_missing_or_invalid_database_key(browser, monkeypatc
     opened = []
     monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
     table.itemDoubleClicked.emit(table.item(0, 0))
-    assert opened == []
+    assert not opened
     if dialog:
         dialog.close()
 
@@ -1109,8 +1109,6 @@ def test_draw_replay_rejects_missing_or_invalid_database_key(browser, monkeypatc
 @pytest.mark.parametrize("route", ["ledger", "matrix"])
 def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fresh_db, importer) -> None:
     from unittest.mock import MagicMock
-
-    from PySide6.QtCore import Qt
 
     browser.db = fresh_db
     for path in golden.golden_files()[:2]:
