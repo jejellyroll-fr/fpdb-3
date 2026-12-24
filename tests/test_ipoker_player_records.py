@@ -55,6 +55,13 @@ def test_dead_button_is_preserved_without_inventing_a_player():
     assert hand.buttonpos == 3
 
 
+def test_missing_dealer_preserves_existing_button_default():
+    hand = _hand('<player seat="2" name="A" chips="10"/>')
+    hand.buttonpos = 0
+    _parser()._extract_player_info(hand)
+    assert hand.buttonpos == 0
+
+
 @pytest.mark.parametrize(
     "players",
     [

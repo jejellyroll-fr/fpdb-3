@@ -351,7 +351,9 @@ class IPokerHandInfoMixin:
                 found_dealer = True
 
         if not found_dealer:
-            hand.buttonpos = dead_button_seat(hand.handText)
+            dead_button = dead_button_seat(hand.handText)
+            if dead_button is not None:
+                hand.buttonpos = dead_button
 
         return plist, original_seats
 
