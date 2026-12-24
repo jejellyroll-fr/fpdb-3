@@ -11,7 +11,7 @@ No PT4 files, databases, branches, or worktrees were read or accessed. No existi
 `tests/test_wave7_research_db.py` imports eight synthetic copies of an anonymized 5-card draw fixture, each with a unique site hand number. It validates:
 
 - Research selection by game and player filter;
-- reconstructed player and source hand identity, with ledger decision IDs tied to the imported `Hands.siteHandNo` values;
+- reconstructed player and source hand identity, with ledger and matrix decision IDs tied to `Hands.id` while `Hands.siteHandNo` remains visible as a separate external identifier;
 - all seven metric rows and rate-to-ledger reconciliation;
 - pairwise matrix hand IDs and one-to-many evidence rows;
 - incremental import of a separate Triple Draw fixture;
@@ -53,7 +53,7 @@ uv run --extra test python /path/to/wave7/tools/benchmark_wave7_research.py --re
 
 ## Backend and residual limits
 
-The end-to-end persistence evidence is SQLite only. Dialect compilation tests pass for MySQL and PostgreSQL but do not validate server-side plans, transactions, or driver behavior. No production aggregate cache or schema migration was introduced. The service still materializes all candidate hand IDs, reconstructed hand objects, and decisions; memory grows with the selected history size, and each selected hand is rehydrated individually. Large-history scaling remains an open measurement.
+The end-to-end persistence evidence is SQLite only. Dialect compilation tests pass for MySQL and PostgreSQL but do not validate server-side plans, transactions, or driver behavior. No production aggregate cache or schema migration was introduced. The service still materializes all candidate hand IDs, reconstructed hand objects, and decisions; memory grows with the selected history size, and each selected hand is rehydrated individually. Large-history scaling remains an open measurement. After the decision-identity and source-provenance integration, the final targeted Research/Draw/analytics suite passed **500 tests with 7 skipped**; this broader suite supersedes the earlier 97-test slice above for the integrated candidate.
 
 ## Verdict
 
