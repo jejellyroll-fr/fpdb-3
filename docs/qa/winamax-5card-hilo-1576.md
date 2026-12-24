@@ -4,10 +4,10 @@
 
 **NO-GO for a blanket mapping change.** The header alone does not establish
 whether the hand is high-only or split. The available evidence supports a
-possibly incorrect historical Winamax label, but does not establish its
-scope across clients or dates. Keep #1576 open until an independently sourced,
-permitted five-card history with the same label shows a demonstrably paid low,
-or authoritative room evidence establishes a reliable discriminator.
+historical Winamax label. The 2016 compatibility behavior is documented and
+tested here. Scope across other clients or dates remains unverified. A future
+split-game mapping requires a permitted native paid-low example and a verified
+format discriminator.
 
 ## Evidence matrix
 
@@ -19,6 +19,7 @@ or authoritative room evidence establishes a reliable discriminator.
 | `regression-test-files/cash/Winamax/Flop/5-Card-PLO-6max-EUR-5.00-10.00-201703.format2.txt` | Repository native-format five-card control, 18 Mar 2017 | Header `Omaha5`, five cards, one 498 award and 2 rake. | Different header and board, does not classify the November label. |
 | [Two Plus Two discussion, posts 8929–8931](https://forumserver.twoplustwo.com/167/poker-software/free-open-source-poker-tracking-software-fpdb-version-0-40-5-nov-14-2013-a-273001/index358.html) | Player report, Jan 2017 | Player says regular Omaha 5 appeared as `5 Card Omaha Hi/Lo` in hand #9414705-1248-1483832407. | No complete hand, showdown or settlement supplied. Anecdotal evidence for mislabeling. |
 | [PokeitCo #66](https://github.com/PokeitCo/fpdb-chaz/issues/66) | External code audit | Recommends `5_omaha8` from the label. | No paid-low native example supplied. [PR #103](https://github.com/PokeitCo/fpdb-chaz/pull/103) does not list a Winamax mapping fix. |
+| [PokeitCo 5c2ba37](https://github.com/PokeitCo/fpdb-chaz/commit/5c2ba37cf15ddd34af4352a081fda2be49524de0) | Historical maintainer decision | Changes both readers from split to high after reporting the client label was incorrect. [ed99539](https://github.com/PokeitCo/fpdb-chaz/commit/ed99539424326aee06548f648c4130396179ffbc) had initially mapped it to split. | Historical attribution, not an independently paid-low hand. |
 | [PokerStars rules](https://www.pokerstars.fr/en/poker/games/omaha/5-card/high-low/) | Other operator's rules | Five-card Hi/Lo uses two hole cards and three board cards, with an eight-or-better low. | Establishes the rule distinction, not Winamax's historical export semantics. |
 | [Winamax launch coverage](https://fr.pokernews.com/news/2016/11/winamax-variantes-france-31397.htm) | Contemporary reporting | Lists Pot-Limit Omaha High-Low and Pot-Limit Omaha five-card separately. | Does not establish the five-card split label or its payment behavior. |
 

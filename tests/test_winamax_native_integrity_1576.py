@@ -19,6 +19,7 @@ from fpdb_3_legacy import Card
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.GuiReplayer import hidden_card_count
 from fpdb_3_legacy.replay_render import format_hand_info
+from fpdb_3_legacy.WinamaxSummary import WinamaxSummary
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
 from tools.corpus import run as corpus
 
@@ -28,6 +29,50 @@ FIVE_AMBIGUOUS = "5-Card-PLO8-6max-EUR-1.00-2.00-201611.txt"
 FIVE_HIGH = "5-Card-PLO-6max-EUR-5.00-10.00-201703.format2.txt"
 FOUR_HIGH = "PLO-5max-EUR-1.00-2.00-201611.post.both.txt"
 FOUR_SPLIT = "PLO8-2max-play-0.05-0.10-201610.export.txt"
+
+
+@pytest.mark.parametrize(
+    ("filename", "label", "category", "board", "awards", "rake"),
+    [
+        (FIVE_AMBIGUOUS, "5 Card Omaha Hi/Lo", "5_omahahi", "Kh 4c 9c 3c 5s", {"Player0": "154.50"}, "1.50"),
+        ("PLO8-6max-EUR-1.00-2.00-201611.txt", "Omaha Hi/Lo", "omahahilo", "Ac 5s 4h 5d Qc", {"Hero": "9.91"}, "0.69"),
+        (
+            "5-Card-PLO-6max-EUR-2.00-4.00-201611.raiseTo.txt",
+            "5 Card Omaha Hi/Lo",
+            "5_omahahi",
+            "Ts 8d Td Kd Jh",
+            {"Player3": "471.48"},
+            "3",
+        ),
+        (FIVE_HIGH, "Omaha5", "5_omahahi", "9s Ts Kc 3h Td", {"vilou_12": "498"}, "2"),
+    ],
+)
+def test_pinned_native_1576(config, filename, label, category, board, awards, rake):
+    text = _first_hand(filename)
+    assert f" - {label} pot limit" in text.splitlines()[0]
+    hand = Winamax(config, autostart=False).processHand(text)
+    assert (hand.gametype["category"], hand.gametype["limitType"]) == (category, "pl")
+    assert " ".join(hand.board["FLOP"] + hand.board["TURN"] + hand.board["RIVER"]) == board
+    assert hand.collectees == {name: Decimal(amount) for name, amount in awards.items()}
+    assert hand.rake == Decimal(rake)
+    assert all(len(cards[1]) == (5 if category == "5_omahahi" else 4) for cards in hand.holecards["PREFLOP"].values())
+
+
+@pytest.mark.parametrize(
+    ("label", "category"),
+    [("5 Card Omaha Hi/Lo", "5_omahahi"), ("Omaha 5", "5_omahahi"), ("Omaha", "omahahi"), ("Omaha Hi/Lo", "omahahilo")],
+)
+def test_constructed_summary_game_labels(label, category):
+    text = (
+        f" : Pot Limit {label} (123)\nBuy-In : 0€ + 0€\nRegistered players : 10\n"
+        "Tournament started 2020/01/01 12:00:00 UTC\nYou played 1min\nYou finished in 1st place\n"
+    )
+    summary = WinamaxSummary.__new__(WinamaxSummary)
+    summary.gametype = {}
+    match = summary.re_summary_tourney_info.search(text)
+    assert match is not None
+    summary._parse_gametype(match.groupdict())
+    assert summary.gametype == {"limitType": "pl", "category": category}
 
 
 @pytest.fixture
@@ -115,7 +160,14 @@ def test_constructed_five_card_split_exposes_label_ambiguity(config: Config):
 
 def test_native_variants_survive_sql_import_and_reimport(tmp_path: Path):
     shutil.copy(ROOT / "HUD_config.xml.example", tmp_path / "HUD_config.xml")
-    files = (FIVE_AMBIGUOUS, FIVE_HIGH, FOUR_HIGH, FOUR_SPLIT)
+    files = (
+        FIVE_AMBIGUOUS,
+        FIVE_HIGH,
+        FOUR_HIGH,
+        FOUR_SPLIT,
+        "PLO8-6max-EUR-1.00-2.00-201611.txt",
+        "5-Card-PLO-6max-EUR-2.00-4.00-201611.raiseTo.txt",
+    )
     with ExitStack() as stack:
         importer, _, _ = corpus._open_importer(stack, tmp_path)  # noqa: SLF001
         cursor = importer.database.get_cursor()
@@ -154,7 +206,9 @@ def test_native_variants_survive_sql_import_and_reimport(tmp_path: Path):
     assert [(row[0], row[1], row[2], row[3]) for row in hands] == [
         (8976324443, "omahahilo", "pl", "play"),
         (9247976232, "5_omahahi", "pl", "EUR"),
+        (9247976238, "omahahilo", "pl", "EUR"),
         (9260931103, "omahahi", "pl", "EUR"),
+        (9273404970, "5_omahahi", "pl", "EUR"),
         (9630554604, "5_omahahi", "pl", "EUR"),
     ]
     assert hands[1][4:] == tuple(Card.encodeCard(card) for card in ("Kh", "4c", "9c", "3c", "5s"))
