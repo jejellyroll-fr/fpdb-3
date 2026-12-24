@@ -80,16 +80,16 @@ def test_cashout_statistics_persist_without_inventing_pot_awards(tmp_path, both_
         cursor.execute("SELECT finalPot FROM Hands")
         assert cursor.fetchall() == [(4,)]
         cursor.execute(
-            "SELECT p.name, hp.winnings, hp.rake FROM HandsPlayers hp "
+            "SELECT p.name, hp.winnings, hp.rake, hp.committed, hp.totalProfit FROM HandsPlayers hp "
             "JOIN Players p ON p.id=hp.playerId ORDER BY p.name"
         )
         rows = cursor.fetchall()
-        assert [(name, winnings) for name, winnings, _ in rows] == [
-            ("Alpha", 0),
-            ("Beta", 0 if both_cashout else 3),
+        assert [(name, winnings, committed, profit) for name, winnings, _, committed, profit in rows] == [
+            ("Alpha", 2, 2, 0),
+            ("Beta", 3, 2, 1),
         ]
-        assert all(rake >= 0 for _, _, rake in rows)
-        assert sum(rake for _, _, rake in rows) == 1
+        assert all(rake >= 0 for _, _, rake, _, _ in rows)
+        assert sum(rake for _, _, rake, _, _ in rows) == 1
         cursor.execute(
             "SELECT p.name, hc.amount, hc.fee FROM HandsCashout hc JOIN Players p ON p.id=hc.playerId ORDER BY p.name"
         )
@@ -99,5 +99,12 @@ def test_cashout_statistics_persist_without_inventing_pot_awards(tmp_path, both_
             if both_cashout
             else [("Alpha", Decimal("0.02"), Decimal("0.01"))]
         )
+        # Winnings include the insurance payment in this model. Subtracting
+        # it leaves only the explicit contested award, if one was reported.
+        insurance_cents = {name: int(amount * 100) for name, amount, _ in cashouts}
+        assert {name: winnings - insurance_cents.get(name, 0) for name, winnings, *_ in rows} == {
+            "Alpha": 0,
+            "Beta": 0 if both_cashout else 3,
+        }
     finally:
         db.disconnect()
