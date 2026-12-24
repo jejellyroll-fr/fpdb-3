@@ -102,14 +102,51 @@ def validate_cashout_accounting(hand) -> None:
         return
     pot = sum(hand.pot.committed.values(), Decimal(0)) + sum(hand.pot.common.values(), Decimal(0)) + hand.pot.stp
     rake = pot - hand.totalcollected
+    all_cashed_out = bool(hand.pot.committed) and all(name in hand.cashOutAmounts for name in hand.pot.committed)
+    reported = getattr(hand, "ipokerReportedRake", None)
+    if all_cashed_out:
+        # The house owns the showdown awards. Insurance payments do not
+        # establish their value, so only an explicit rake can settle the hand.
+        if reported is None or reported > pot:
+            raise FpdbParseError(f"iPoker cashout rake unknown or invalid in hand {hand.handid}")
+        rake = reported
     if rake < 0:
         raise FpdbParseError(f"iPoker cashout contested awards exceed pot in hand {hand.handid}")
-    reported = getattr(hand, "ipokerReportedRake", None)
     if reported is not None and reported != rake:
         raise FpdbParseError(
             f"iPoker cashout rake mismatch in hand {hand.handid}: reported {reported}, calculated {rake}"
         )
     hand.rake = rake
+    # Insurance payments are not pot awards. Allocate rake only to actual
+    # contested winners, in cents, leaving house-owned rake unassigned.
+    awards = {
+        name: amount - hand.cashOutAmounts.get(name, Decimal(0))
+        for name, amount in hand.collectees.items()
+        if amount > hand.cashOutAmounts.get(name, Decimal(0))
+    }
+    shares = {name: 0 for name in hand.collectees}
+    if awards and hand.totalcollected > 0:
+        remaining = int(rake * 100)
+        for name, amount in list(awards.items())[:-1]:
+            shares[name] = int(rake * 100 * amount / hand.totalcollected)
+            remaining -= shares[name]
+        shares[next(reversed(awards))] = remaining
+    elif all_cashed_out:
+        # No player receives a reported pot award. For the existing per-player
+        # rake column, attribute the house's rake by contributions.
+        contributions = {
+            name: amount + hand.pot.common.get(name, Decimal(0))
+            for name, amount in hand.pot.committed.items()
+            if amount + hand.pot.common.get(name, Decimal(0)) > 0
+        }
+        total = sum(contributions.values(), Decimal(0))
+        remaining = int(rake * 100)
+        for name, amount in list(contributions.items())[:-1]:
+            shares[name] = int(rake * 100 * amount / total)
+            remaining -= shares[name]
+        if contributions:
+            shares[next(reversed(contributions))] = remaining
+    hand.ipokerRakeByPlayer = shares
 
 
 def set_knockout_flags(hand, tournament_name) -> None:

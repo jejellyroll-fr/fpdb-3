@@ -91,6 +91,7 @@ class SettlementHand:
         self.cashedOut = False
         self.cashOutFees = {}
         self.cashOutAmounts = {}
+        self.collectees = {}
         self.koCounts = {}
         self.koWinnings = {}
         self.isProgressive = False
@@ -101,10 +102,12 @@ class SettlementHand:
 
     def addCollectPot(self, player, pot):
         self.awards[player] = self.awards.get(player, Decimal(0)) + Decimal(pot)
+        self.collectees[player] = self.awards[player]
         self.totalcollected += Decimal(pot)
 
     def addCashOutPot(self, player, pot):
         self.cashOutAmounts[player] = self.cashOutAmounts.get(player, Decimal(0)) + Decimal(pot)
+        self.collectees[player] = self.cashOutAmounts[player]
 
 
 def source_entries(xml):
