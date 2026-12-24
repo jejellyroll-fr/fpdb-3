@@ -46,7 +46,7 @@ class DrawEvidence:
     reason: str | None
     draw_number: int | None
     player: str | None
-    source_action_id: int | None = None
+    source_action_no: int | None = None
     hand_id: int | None = None
     variant: str | None = None
 

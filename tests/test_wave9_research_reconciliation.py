@@ -92,7 +92,7 @@ def test_source_round_and_explicit_pat_are_authoritative():
     assert _matrix(context)["multiway_counts"] == {"strictly_more_than_all": 1}
     status = _opponent_evidence(context)["opponent_evidence_status"][0]
     assert status["state"] == "known"
-    assert status["source_action_id"] == 5
+    assert status["source_action_no"] == 5
     assert status["source_observations"][0]["explicit_pat"] is True
 
 

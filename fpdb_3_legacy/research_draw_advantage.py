@@ -514,7 +514,7 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
             "opponent_id": opponent_id,
             "state": str(evidence.state),
             "reason": evidence.reason,
-            "source_action_id": evidence.source_action_id,
+            "source_action_no": evidence.source_action_no,
             "source_observations": [
                 {
                     "draw_number": row.draw_number,
@@ -600,7 +600,7 @@ def _decision_ledger_rows(
                 "cards_drawn": hero_evidence.count,
                 "hero_draw_state": str(hero_evidence.state),
                 "hero_draw_reason": hero_evidence.reason,
-                "hero_draw_source_action_id": hero_evidence.source_action_id,
+                "hero_draw_source_action_no": hero_evidence.source_action_no,
                 "facing_player": getattr(context, "facing_player", None),
                 **opponents,
                 "facing_action": getattr(context, "facing_action", None),

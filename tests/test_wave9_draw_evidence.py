@@ -34,7 +34,7 @@ def test_source_events_are_selected_by_player_and_round_in_any_order():
     events = (event("B", 1, 4, 4), event("B", 2, 2, 8), event("C", 2, 0, 9, pat=True))
     for ordering in permutations(events):
         result = resolve_opponent_draw(context(events=ordering), "B")
-        assert (result.state, result.count, result.source_action_id) == (EvidenceState.KNOWN, 2, 8)
+        assert (result.state, result.count, result.source_action_no) == (EvidenceState.KNOWN, 2, 8)
 
 
 @pytest.mark.parametrize("counts", [(1, 2), (2, 1), (2, 2)])
@@ -92,7 +92,7 @@ def test_wrong_round_inactive_player_and_unknown_variant_are_not_known():
 
 def test_hero_uses_the_same_round_and_source_validation():
     events = (event("Hero", 1, 3, 2), event("Hero", 2, 1, 7))
-    assert resolve_hero_draw(context(events=events)).source_action_id == 7
+    assert resolve_hero_draw(context(events=events)).source_action_no == 7
     assert resolve_hero_draw(context(events=events, own=2)).count is None
 
 
