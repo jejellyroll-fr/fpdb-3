@@ -115,5 +115,7 @@ def test_a_step_without_both_backends_is_refused(step: int, setting: str) -> Non
     seams = [BOTH_BACKENDS] * 3
     seams[step] = setting
 
-    problems = _problems("".join(part + seam for part, seam in zip(parts, seams, strict=False)) + parts[-1], _gated_test_files())
+    problems = _problems(
+        "".join(part + seam for part, seam in zip(parts, seams, strict=False)) + parts[-1], _gated_test_files()
+    )
     assert len(problems) == 1 and "both backends" in problems[0]
