@@ -123,6 +123,29 @@ def test_existing_read_only_lock_file_can_be_acquired(isolated_lock):
         path.chmod(0o644)
 
 
+def test_shared_existing_file_fallback_does_not_create(isolated_lock, monkeypatch):
+    # Linux protected_regular rejects O_CREAT on another user's existing file
+    # in a sticky directory, even when the requested access is read-only.
+    path = Path(isolated_lock.lock_file_name)
+    path.touch()
+    original_open = os.open
+    attempts = []
+
+    def protected_open(filename, flags, *args, **kwargs):
+        if os.fspath(filename) == str(path):
+            attempts.append(flags)
+            if flags & os.O_CREAT:
+                raise PermissionError(errno.EACCES, "protected_regular")
+        return original_open(filename, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", protected_open)
+    assert isolated_lock.acquire("reader")
+    isolated_lock.release()
+    assert len(attempts) == 2
+    assert attempts[0] & os.O_CREAT
+    assert not attempts[1] & os.O_CREAT
+
+
 def test_real_unlock_error_closes_descriptor_and_propagates(isolated_lock, monkeypatch):
     lock = isolated_lock
     assert lock.acquire("owner")

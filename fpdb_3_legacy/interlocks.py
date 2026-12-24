@@ -293,7 +293,9 @@ class InterProcessLockFcntl(InterProcessLockBase):
         except PermissionError:
             # Another user may own an existing 0644 file in the shared temp
             # directory. Local flock also works on a read-only descriptor.
-            descriptor = os.open(self.lock_file_name, os.O_CREAT | os.O_RDONLY, 0o666)
+            # O_CREAT itself is restricted by Linux protected_regular in
+            # sticky shared directories, even with O_RDONLY.
+            descriptor = os.open(self.lock_file_name, os.O_RDONLY)
         self.lockfd = os.fdopen(descriptor, "r")
         fcntrl_options = fcntl.LOCK_EX
         if not wait:

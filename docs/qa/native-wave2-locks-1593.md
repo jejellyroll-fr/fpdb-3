@@ -8,7 +8,7 @@ An unconditional release could operate on an absent descriptor or remove another
 
 Release only owned locks, remove the owner note before unlocking, and use matching `flock` operations. Keep the lock file inode stable for waiting processes. Tests cover repeated release, failed acquisition, OS errors, reacquisition and contention among three processes.
 
-When a different user cannot open an existing lock file for writing, the POSIX path opens it read-only and still takes an exclusive local `flock`. A read-only file regression reproduces the permission failure.
+When a different user cannot open an existing lock file for writing, the POSIX path opens it read-only without `O_CREAT` and still takes an exclusive local `flock`. Tests cover read-only files and the Linux `protected_regular` rejection of `O_CREAT` in a shared sticky directory. If the file disappears during the fallback, acquisition fails without claiming ownership.
 
 ## Validation and limitations
 
