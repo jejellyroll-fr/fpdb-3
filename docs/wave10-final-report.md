@@ -13,11 +13,14 @@ créées et deux PR existantes corrigées. Les fusions réalisées et les décis
 figurent dans le [rapport de fusion](wave10-merge-report.md). Aucune issue
 globale n’est clôturée sur la seule base de ces travaux.
 
-Trois PR ont été fusionnées par squash, #1567 à
-`b6020fe8bbfa41374e5d94a6386b8fe8d27776b0` et #1568 à
-`562441914280c0db88ce4713af32ebc53e8c74b5`, et #1561 à `11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3`. Les 60 tests de règles réussissent après cette dernière fusion. La CI post-fusion reste suivie.
+Quatre PR ont été fusionnées par squash, #1567 à
+`b6020fe8bbfa41374e5d94a6386b8fe8d27776b0`, #1568 à
+`562441914280c0db88ce4713af32ebc53e8c74b5`, #1561 à
+`11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3` et #1570 à
+`07e4ad6e20a4b96e81e77bdc1a9afa890acb64fd`. Les 94 tests du moteur
+ont réussi sur le SHA intégré de #1570. La CI post-fusion reste suivie.
 
-La suite complète hors PT4, Qt, performance et manuel a réussi 20 504 tests sur la révision stable `40fb616c1cc6f48e3b5e857dd892e3bab83a4331`, avec 102 ignorés, un échec attendu et 3 835 désélectionnés. Les corrections ultérieures du parseur Phenom et du formatage ont été vérifiées par 264 tests ciblés sur le cumul actualisé. La suite complète n’a pas été répétée après ces derniers changements.
+La suite complète hors PT4, Qt, performance et manuel a réussi 20 504 tests sur la révision stable `40fb616c1cc6f48e3b5e857dd892e3bab83a4331`, avec 102 ignorés, un échec attendu et 3 835 désélectionnés. Les corrections ultérieures et le moteur Fixed Limit ont été vérifiés par 412 tests ciblés sur le cumul actualisé. La suite complète n’a pas été répétée après ces derniers changements.
 
 La révision stable `23ad3f766692f68e42c8b9da53c9136046fa71b4` intègre
 development `807f38534fb2417790a3a42173d463cee8aa49c6`. Les contrôles ciblés
