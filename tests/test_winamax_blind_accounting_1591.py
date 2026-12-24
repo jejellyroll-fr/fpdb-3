@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
 
 ROOT = Path(__file__).resolve().parents[1] / "regression-test-files/cash/Winamax/Flop"
@@ -98,4 +99,24 @@ def test_out_of_position_without_normal_sb_and_short_all_in(tmp_path, monkeypatc
 
     monkeypatch.setattr(Winamax, "readBlinds", check_blinds)
     with pytest.raises(BlindsRead):
+        list(Winamax(config=Config(), in_path=str(path), autostart=True).getProcessedHands())
+
+
+def test_combined_post_above_nominal_stakes_is_rejected(tmp_path, monkeypatch):
+    path = tmp_path / "hand.txt"
+    path.write_text((ROOT / CASES[0][0]).read_text(encoding="utf-8"), encoding="utf-8")
+    read_blinds = Winamax.readBlinds
+
+    class Checked(Exception):
+        pass
+
+    def check_blinds(parser, hand):
+        hand.sb, hand.bb = Decimal("2"), Decimal("4")
+        hand.handText = "Incognito 2 posts small blind 8 out of position\nHero posts big blind 4"
+        with pytest.raises(FpdbParseError):
+            read_blinds(parser, hand)
+        raise Checked
+
+    monkeypatch.setattr(Winamax, "readBlinds", check_blinds)
+    with pytest.raises(Checked):
         list(Winamax(config=Config(), in_path=str(path), autostart=True).getProcessedHands())

@@ -836,18 +836,17 @@ class Winamax(HandHistoryConverter):
 
         for a in self.re_post_bb.finditer(hand.handText):
             amount = Decimal(a.group("BB").replace(",", ""))
-            # A zero out-of-position companion can follow a combined post.
-            if not amount:
-                continue
             hand.addBlind(a.group("PNAME"), "big blind", a.group("BB"))
-            hand.lastBet["PREFLOP"] = amount
+            # A zero out-of-position companion can follow a combined post.
+            if amount:
+                hand.lastBet["PREFLOP"] = amount
         for a in self.re_post_dead.finditer(hand.handText):
             log.debug(
                 "Found dead blind: addBlind(%s, 'secondsb', %s)",
                 a.group("PNAME"),
                 a.group("DEAD"),
             )
-            hand.addBlind(a.group("PNAME"), "secondsb", a.group("DEAD"))
+            hand.addBlind(a.group("PNAME"), "secondsb", a.group("DEAD"), actual_post=True)
         for a in self.re_post_second_sb.finditer(hand.handText):
             log.debug(
                 "Found dead blind: addBlind(%s, 'secondsb/both', %s, %s)",
@@ -855,10 +854,14 @@ class Winamax(HandHistoryConverter):
                 a.group("SB"),
                 hand.sb,
             )
-            if Decimal(a.group("SB")) > Decimal(hand.sb):
-                hand.addBlind(a.group("PNAME"), "both", a.group("SB"))
+            posted = Decimal(a.group("SB"))
+            if hand.sb is not None and hand.bb is not None and posted > Decimal(hand.sb) + Decimal(hand.bb):
+                log.warning("Invalid Winamax combined blind amount in hand %s", hand.handid)
+                raise FpdbParseError
+            if posted > Decimal(hand.sb):
+                hand.addBlind(a.group("PNAME"), "both", a.group("SB"), actual_post=True)
             else:
-                hand.addBlind(a.group("PNAME"), "secondsb", a.group("SB"))
+                hand.addBlind(a.group("PNAME"), "secondsb", a.group("SB"), actual_post=True)
 
     def readAntes(self, hand: Hand) -> None:
         """Parses and sets the antes posted in the hand.
