@@ -102,20 +102,36 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             raise FpdbParseError("Phenom A-5 cash format has not been verified")
         # Header amounts describe the betting limits. Use the actual posted
         # blinds only to validate this evidenced format, not to infer raise caps.
-        raw_posts = list(_POST.finditer(handText))
-        posts = {m["blind"]: self._decimal(m["amount"]) for m in raw_posts}
         stakes = {side: self._decimal(match[side]) for side in ("small", "big")}
-        if len(raw_posts) != 2 or posts != stakes or any(amount <= 0 for amount in posts.values()):
-            raise FpdbHandPartial("Phenom hand lacks complete blind posts")
+        self._validate_posts(handText, stakes)
         return {
             "type": "tour" if tour else "ring",
             "base": "draw",
             "category": "27_3draw" if match["game"] == "2-7" else "a5_3draw",
             "limitType": "fl",
-            "sb": str(posts["small"]),
-            "bb": str(posts["big"]),
+            "sb": str(stakes["small"]),
+            "bb": str(stakes["big"]),
             "currency": "T$" if tour else "USD",
         }
+
+    def _validate_posts(self, hand_text, stakes):
+        posts = list(_POST.finditer(hand_text))
+        kinds = [post["blind"] for post in posts]
+        if (
+            kinds not in (["small", "big"], ["small", "big", "big"])
+            or len({post["name"] for post in posts}) != len(posts)
+            or any(self._decimal(post["amount"]) != stakes[post["blind"]] for post in posts)
+            or any(amount <= 0 for amount in stakes.values())
+        ):
+            raise FpdbHandPartial("Phenom hand lacks complete blind posts")
+        if len(posts) == 3:
+            # The evidenced extra big blind checks before the first raise.
+            # Without that action its live/dead status is ambiguous.
+            deal = hand_text.partition("*** DEALING HANDS ***")[2].partition("*** FIRST DRAW ***")[0]
+            extra_check = re.search(r"^" + re.escape(posts[2]["name"]) + r": checks\s*$", deal, re.MULTILINE)
+            aggression = re.search(r"^.+?: (?:raises|bets)\b", deal, re.MULTILINE)
+            if not extra_check or (aggression and extra_check.start() > aggression.start()):
+                raise FpdbHandPartial("Phenom extra big blind is not proven live")
 
     def readHandInfo(self, hand):
         if "*** SUMMARY ***" not in hand.handText:

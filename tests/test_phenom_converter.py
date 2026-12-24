@@ -195,6 +195,29 @@ def test_multi_hand_split_and_unique_ids(tmp_path, legacy_config):
     assert [hand.handid for hand in hands] == ["171", "172"]
 
 
+def test_extra_live_big_blind_requires_evidence(tmp_path, legacy_config):
+    source = (
+        HISTORY.replace("Aster: posts small blind", "Seat 3: Cedar ($20.00 in chips)\nAster: posts small blind")
+        .replace("Beryl: posts big blind $1.00", "Beryl: posts big blind $1.00\nCedar: posts big blind $1.00")
+        .replace("Aster: raises $1.00 to $2.00", "Cedar: checks\nAster: raises $1.00 to $2.00")
+        .replace("Beryl: calls $1.00", "Beryl: calls $1.00\nCedar: folds", 1)
+        .replace("$9.90 from pot", "$10.90 from pot")
+        .replace("Total pot $12.00", "Total pot $13.00")
+    )
+    converter = Phenom(config=legacy_config, in_path=str(tmp_path / "unused.txt"), autostart=False)
+    hand = converter.processHand(source)
+    assert hand.totalpot == Decimal("11.00")
+    assert hand.bets["DEAL"]["Cedar"] == [Decimal("1.00")]
+    for bad in (
+        source.replace("Cedar: checks\n", ""),
+        source.replace("Cedar: checks\n", "").replace("Cedar: folds", "Cedar: checks"),
+        source.replace("Cedar: posts big blind $1.00", "Cedar: posts big blind $0.50"),
+        source.replace("Cedar: posts big blind $1.00", "Beryl: posts big blind $1.00"),
+    ):
+        with pytest.raises(FpdbHandPartial):
+            converter.processHand(bad)
+
+
 def test_existing_config_and_database_get_site_registration(fresh_db):
     template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
     old = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
