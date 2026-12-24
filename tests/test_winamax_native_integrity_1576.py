@@ -199,6 +199,19 @@ def test_native_variants_survive_sql_import_and_reimport(tmp_path: Path):
                 "WHERE H.siteHandNo=8976324443 ORDER BY HP.hiLo"
             )
             pots = cursor.fetchall()
+            cursor.execute(
+                "SELECT H.siteHandNo FROM Hands H JOIN Gametypes G ON H.gametypeId=G.id "
+                "WHERE G.category = ? ORDER BY H.siteHandNo",
+                ("5_omahahi",),
+            )
+            five_card_filter = cursor.fetchall()
+            cursor.execute(
+                "SELECT SUM(HP.collected) FROM Hands H JOIN HandsPots HP ON HP.handId=H.id "
+                "WHERE H.siteHandNo=9247976238"
+            )
+            split_total = cursor.fetchone()[0]
+            assert five_card_filter == [(9247976232,), (9273404970,), (9630554604,)]
+            assert split_total == 991
             snapshots.append((hands, players, pots))
 
     assert snapshots[0] == snapshots[1]
