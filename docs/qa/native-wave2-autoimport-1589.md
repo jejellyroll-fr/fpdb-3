@@ -10,7 +10,9 @@ Consume the startup request once and use the checkbox signal for both manual and
 
 ## Validation and limitations
 
-Qt widgets, signals and timers are real. The tests substitute the import worker and HUD process. Packaged startup and platform behavior require the applicable CI jobs. No personal configuration or PT4 database is used.
+Qt widgets, signals and timers are real. The tests substitute the import worker and HUD process. A macOS source launch with `--autoimport`, an isolated data directory, isolated lock paths and a separate HUD port started one HUD, which bound its port and reported its database worker ready. This offscreen smoke test does not certify packaged startup. Platform and packaging checks require the applicable CI jobs. No personal configuration or PT4 database is used.
+
+Startup forwards command-line arguments without losing their boundaries. Unexpected HUD launch and summary I/O errors are logged and release the owned resources so a manual retry can proceed.
 
 ## Compatibility and credits
 

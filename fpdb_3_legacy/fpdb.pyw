@@ -125,7 +125,7 @@ ensure_config_initialized(
 # import GuiStove
 
 
-cl_options = ".".join(sys.argv[1:])
+cl_options = sys.argv[1:]
 (options, argv) = Options.fpdb_options()
 
 

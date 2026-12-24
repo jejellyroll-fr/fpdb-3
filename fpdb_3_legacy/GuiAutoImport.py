@@ -955,7 +955,12 @@ class GuiAutoImport(QWidget):
             self.swc_attach_thread.wait(1000)
             if not self.swc_attach_thread.isRunning():
                 self.swc_attach_thread = None
-        self.importer.autoSummaryGrab(True)
+        try:
+            self.importer.autoSummaryGrab(True)
+        except Exception as exc:
+            # Summary I/O must not strand the lock or the HUD during shutdown.
+            log.exception("Could not finish importing tournament summaries")
+            self.addText(f"\n*** {exc}", "error")
         self.settings["global_lock"].release()
         self.addText("\nStopping Auto Import. Global lock released.", "unlock")
         self.progressBar.setVisible(False)
@@ -1378,9 +1383,11 @@ class GuiAutoImport(QWidget):
         # 1) build command line
         # ------------------------------------------------------------------
         command: str | list[str]
+        raw_options = self.settings["cl_options"]
+        options = raw_options.split() if isinstance(raw_options, str) else list(raw_options)
         frozen = getattr(sys, "frozen", False)
         if frozen:
-            command = hud_main_command(*self.settings["cl_options"].split())
+            command = hud_main_command(*options)
             bs = 0 if os.name == "nt" and frozen != "pyoxidizer" else 1
 
         elif self.config.install_method == "exe":
@@ -1408,7 +1415,7 @@ class GuiAutoImport(QWidget):
                 pythonw = os.path.join(os.path.dirname(interpreter), "pythonw.exe")
                 if os.path.isfile(pythonw):
                     interpreter = pythonw
-            command = f'"{interpreter}" "{path}\\HUD_main.pyw" {self.settings["cl_options"]}'
+            command = [interpreter, os.path.join(path, "HUD_main.pyw"), *options]
             bs = 0
 
         else:  # Linux & macOS installation source
@@ -1416,7 +1423,7 @@ class GuiAutoImport(QWidget):
             command = os.path.join(base_path, "HUD_main.pyw")
             if not os.path.isfile(command):
                 self.addText(f"\n*** {command} was not found", "error")
-            command = [command, *self.settings["cl_options"].split()]
+            command = [command, *options]
             bs = 1
 
         # ------------------------------------------------------------------
@@ -1531,7 +1538,7 @@ class GuiAutoImport(QWidget):
                     log.debug("start hud - pipe_to_hud is none:")
                     try:
                         self._launch_hud()
-                    except (OSError, ValueError):
+                    except Exception:
                         error_msg = f"GuiAutoImport Error opening pipe: {traceback.format_exc()}"
                         log.warning(error_msg)
                         self.addText(f"\n*** {error_msg}", "error")

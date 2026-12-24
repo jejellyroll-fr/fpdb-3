@@ -20,6 +20,7 @@ def app():
 
 @pytest.fixture
 def desktop(app, monkeypatch):
+    assert app is not None
     # Loading the actual desktop module normally initializes the user's config.
     # Prevent that startup side effect while exercising its real tab methods.
     path = Path(__file__).parents[1] / "fpdb_3_legacy" / "fpdb.pyw"
@@ -53,7 +54,7 @@ def desktop(app, monkeypatch):
             self.config.get_import_parameters.return_value = {"interval": "5"}
             self.sql = None
 
-        def closeEvent(self, event):
+        def closeEvent(self, event):  # noqa: N802 - Qt override
             event.accept()
 
     window = Desktop()
@@ -90,7 +91,7 @@ class FakeImportThread(QObject):
     def start(self):
         type(self).starts += 1
 
-    def isRunning(self):
+    def isRunning(self):  # noqa: N802 - Qt thread API
         return False
 
 
@@ -218,3 +219,51 @@ def test_early_hud_exit_stops_and_allows_retry(desktop):
     tab.startButton.setChecked(True)
     assert tab.doAutoImportBool
     assert launch.call_count == 2
+
+
+def test_unexpected_hud_error_releases_lock_and_allows_retry(desktop):
+    window, options, launch = desktop
+    lock = window.settings["global_lock"]
+    launch.side_effect = RuntimeError("unexpected launch failure")
+    options.autoimport = True
+    window.tab_auto_import(None)
+    tab = window.threads[0]
+    assert not tab.startButton.isChecked()
+    assert not tab.doAutoImportBool
+    lock.release.assert_called_once()
+    launch.side_effect = lambda tab: setattr(tab, "pipe_to_hud", MagicMock())
+    tab.startButton.setChecked(True)
+    assert tab.doAutoImportBool
+
+
+def test_summary_failure_still_releases_resources_and_allows_retry(desktop):
+    window, options, _ = desktop
+    options.autoimport = True
+    window.tab_auto_import(None)
+    tab = window.threads[0]
+    process = tab.pipe_to_hud
+    lock = window.settings["global_lock"]
+    tab.importer.autoSummaryGrab.side_effect = RuntimeError("summary read failed")
+    tab.startButton.setChecked(False)
+    lock.release.assert_called_once()
+    process.terminate.assert_called_once()
+    assert tab.pipe_to_hud is None
+    assert not tab.doAutoImportBool
+    assert tab.startButton.isEnabled()
+    tab.importer.autoSummaryGrab.side_effect = None
+    tab.startButton.setChecked(True)
+    assert tab.doAutoImportBool
+
+
+def test_hud_launch_preserves_argument_boundaries(tmp_path, monkeypatch):
+    commands = []
+    monkeypatch.setattr(
+        GuiAutoImport.subprocess, "Popen", lambda command, **kwargs: commands.append(command) or MagicMock(pid=123)
+    )
+    tab = SimpleNamespace(
+        config=SimpleNamespace(install_method="source"),
+        settings={"cl_options": ["--autoimport", "--data-dir", str(tmp_path / "profile with spaces")]},
+        _hud_base_path=lambda: str(Path(GuiAutoImport.__file__).parent),
+    )
+    GuiAutoImport.GuiAutoImport._launch_hud(tab)
+    assert commands[0][1:] == ["--autoimport", "--data-dir", str(tmp_path / "profile with spaces")]
