@@ -14,6 +14,10 @@ Use a shared Decimal parser for entry components and units. Preserve separate fe
 
 `test_ipoker_summary_prize_units.py` checks invalid and missing prizes, zero and explicit payout currency in standalone summaries.
 
+The legacy summary tests now reject malformed components and preserve unknown token costs. A total differing from a single entry cannot establish a fee because it may include rebuys. The two Stud display controls assert the corrected 500-cent entry and 50-cent fee before checking the rendered line.
+
+The server roundtrips run through the existing database integration suite on disposable hosted CI services. Local server execution requires the explicit loopback `fpdb_cert` opt-in.
+
 ## Validation and limitations
 
 The focused iPoker suite passed 142 tests on macOS with Python 3.11. The temporary Wave 1 integration passed 145 tests. Six real SQL roundtrips passed across SQLite, PostgreSQL 16.16 and MySQL 8.4.13 with both cache modes. The tests cover native results, repeated imports, reconnects, unknown/free/paid identities and rollback. Platform certification remains subject to CI. Existing historical database rows are not rewritten.

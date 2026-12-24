@@ -117,7 +117,7 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                         (?:(<tournamentname>(?P<NAME>[^<]*)</tournamentname>))|
                         (?:(<place>(?P<PLACE>.+?)</place>))|
                         (?:(<buyin>(?P<BIAMT>[^<]*)</buyin>))|
-                        (?:(<totalbuyin>(?P<TOTBUYIN>[{NUM2}{LS}]+)</totalbuyin>))|
+                        (?:(<totalbuyin>(?P<TOTBUYIN>[^<]*)</totalbuyin>))|
                         (?:(<win>(?P<WIN>[^<]*)</win>))|
                         (?:(<rewarddrawn>(?P<REWARDDRAWN>[{NUM2}{LS}]+)</rewarddrawn>))
         """.format(**substitutions),
@@ -296,6 +296,8 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                 groups = match.groupdict()
                 mg2.update({key: value for key, value in groups.items() if value is not None})
             log.debug("Consolidated mg2: %s", mg2)
+            if not any(mg2[key] for key in ("NAME", "PLACE", "BIAMT", "WIN", "REWARDDRAWN")):
+                raise FpdbParseError("No tournament details in summary")
 
             self.buyin = 0
             self.fee = 0

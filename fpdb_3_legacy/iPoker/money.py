@@ -88,6 +88,15 @@ class Entry:
     currency: str | None
 
 
+def _total_matches_entry(totalbuyin: str, entry: Decimal, unit: str | None) -> bool:
+    try:
+        total_unit = amount_currency(totalbuyin, unit)
+        total = sum((parse_amount(part) for part in totalbuyin.split("+")), Decimal(0))
+        return total_unit == unit and total == entry
+    except ValueError:
+        return False
+
+
 def parse_entry(buyin: str | None, birake: str | None, totalbuyin: str | None, currency: str | None) -> Entry:  # noqa: C901
     """Parse the initial entry. Total buy-in may include rebuys and is not an entry.
 
@@ -123,6 +132,10 @@ def parse_entry(buyin: str | None, birake: str | None, totalbuyin: str | None, c
             if len(parts) >= 2 and separate_fee != fee:
                 raise ValueError("Conflicting iPoker fee sources")
             fee = separate_fee
+        elif len(parts) == 1 and totalbuyin and totalbuyin.strip() and not _total_matches_entry(totalbuyin, entry, unit):
+            # A different total can include a fee, rebuy or add-on. Without
+            # an explicit fee source its allocation is unknown.
+            return Entry(entry, None, unit)
         if entry == fee == 0:
             unit = "FREE"
         return Entry(entry, fee, unit)

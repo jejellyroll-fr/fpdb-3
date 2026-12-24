@@ -67,6 +67,8 @@ def test_invalid_amount_is_not_zero(text):
     [
         ("$5+$0.50", "$0.50", "$15.50", "USD", (Decimal("5"), Decimal(".50"), "USD")),
         ("€30,00", "3,00€", None, "EUR", (Decimal("30"), Decimal("3"), "EUR")),
+        ("$100", None, "$100+$5", "USD", (Decimal("100"), None, "USD")),
+        ("$100", None, "$100", "USD", (Decimal("100"), Decimal(0), "USD")),
         ("$0.67+$0.07+$0.26", None, "$1.00", "USD", (Decimal(".93"), Decimal(".07"), "USD")),
         ("Pts 11.00+Pts 0.00", None, "£0.55", "GBP", (Decimal("11"), Decimal(0), "FPP")),
         ("0", None, "0", "USD", (Decimal(0), Decimal(0), "FREE")),

@@ -190,15 +190,15 @@ class TestCurrency:
 
 
 class TestBuyinRake:
-    def test_split_buyin_rake(self) -> None:
+    def test_differing_total_does_not_invent_a_fee(self) -> None:
         s = _parse(buyin="<buyin>$100</buyin>", totalbuyin="<totalbuyin>$100 + $5</totalbuyin>")
         assert s.buyin == 10000
-        assert s.fee == 500
+        assert s.fee is None
 
-    def test_fee_zeroed_when_only_buyin(self) -> None:
+    def test_embedded_fee_is_separated(self) -> None:
         s = _parse(buyin="<buyin>$100+$5</buyin>", totalbuyin="<totalbuyin>$100+$5</totalbuyin>")
-        assert s.buyin == 10500
-        assert s.fee == 0
+        assert s.buyin == 10000
+        assert s.fee == 500
 
     def test_freeroll_zero_buyin(self) -> None:
         s = _parse(
@@ -211,10 +211,10 @@ class TestBuyinRake:
         assert s.fee == 0
         assert s.buyinCurrency == "FREE"
 
-    def test_token_buyin_uses_totalbuyin(self) -> None:
+    def test_token_buyin_does_not_use_rebuy_total(self) -> None:
         s = _parse(buyin="<buyin>Token</buyin>", totalbuyin="<totalbuyin>$550</totalbuyin>", win="<win>0</win>")
-        assert s.buyin == 55000
-        assert s.fee == 0
+        assert s.buyin is None
+        assert s.fee is None
 
     def test_token_buyin_without_totalbuyin(self) -> None:
         s = _parse(
@@ -223,8 +223,8 @@ class TestBuyinRake:
             win="<win>0</win>",
             reward="<rewarddrawn>$0</rewarddrawn>",
         )
-        assert s.buyin == 0
-        assert s.fee == 0
+        assert s.buyin is None
+        assert s.fee is None
 
     def test_token_buyin_non_numeric_totalbuyin(self) -> None:
         s = _parse(
@@ -233,8 +233,8 @@ class TestBuyinRake:
             win="<win>0</win>",
             reward="<rewarddrawn>$0</rewarddrawn>",
         )
-        assert s.buyin == 0
-        assert s.fee == 0
+        assert s.buyin is None
+        assert s.fee is None
 
     def test_token_buyin_symbol_only_totalbuyin(self) -> None:
         s = _parse(
@@ -243,12 +243,11 @@ class TestBuyinRake:
             win="<win>0</win>",
             reward="<rewarddrawn>$0</rewarddrawn>",
         )
-        assert s.buyin == 0
-        assert s.fee == 0
+        assert s.buyin is None
+        assert s.fee is None
 
-    def test_fpp_buyin_currency(self, monkeypatch) -> None:
-        monkeypatch.setattr(iPokerSummary, "re_fpp", pytest.importorskip("re").compile(r"^\$"))
-        s = _parse()
+    def test_fpp_buyin_currency(self) -> None:
+        s = _parse(buyin="<buyin>Pts 100+Pts 5</buyin>", totalbuyin="")
         assert s.buyinCurrency == "FPP"
 
 
@@ -359,10 +358,6 @@ class TestSplitRe:
 
 
 class TestConvertToDecimal:
-    def test_empty_string(self) -> None:
-        s = _make_summary("x")
-        assert s.convert_to_decimal("") == Decimal(0)
-
     def test_complex_multi_part_amount(self) -> None:
         s = _make_summary("x")
         assert s.convert_to_decimal("0€ + 0,02€ + 0,23€") == Decimal("0.25")
@@ -375,30 +370,10 @@ class TestConvertToDecimal:
         s = _make_summary("x")
         assert s.convert_to_decimal("1 200") == Decimal("1200")
 
-    def test_no_numeric_match_returns_zero(self) -> None:
+    @pytest.mark.parametrize("value", [
+        "", "no numbers here", "€$", "0€ + abc + 0,23€", "abc", "1..2", "0€ + $ + 0,23€", "5 + ",
+    ])
+    def test_invalid_component_is_rejected(self, value: str) -> None:
         s = _make_summary("x")
-        assert s.convert_to_decimal("no numbers here") == Decimal(0)
-
-    def test_empty_after_clean_returns_zero(self) -> None:
-        s = _make_summary("x")
-        assert s.convert_to_decimal("€$") == Decimal(0)
-
-    def test_non_numeric_part_is_skipped(self) -> None:
-        s = _make_summary("x")
-        assert s.convert_to_decimal("0€ + abc + 0,23€") == Decimal("0.23")
-
-    def test_letters_without_numbers_returns_zero(self) -> None:
-        s = _make_summary("x")
-        assert s.convert_to_decimal("abc") == Decimal(0)
-
-    def test_double_dot_returns_zero(self) -> None:
-        s = _make_summary("x")
-        assert s.convert_to_decimal("1..2") == Decimal(0)
-
-    def test_symbol_only_part_is_skipped(self) -> None:
-        s = _make_summary("x")
-        assert s.convert_to_decimal("0€ + $ + 0,23€") == Decimal("0.23")
-
-    def test_trailing_plus_is_tolerated(self) -> None:
-        s = _make_summary("x")
-        assert s.convert_to_decimal("5 + ") == Decimal(5)
+        with pytest.raises(ValueError):
+            s.convert_to_decimal(value)
