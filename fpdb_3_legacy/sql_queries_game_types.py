@@ -106,50 +106,19 @@ def game_type_queries(db_server: str) -> dict[str, str]:
                                                 WHERE t.siteTourneyNo=%s AND tt.siteId=%s
     """
 
-    query["getTourneyTypeId"] = """SELECT  id
-                                        FROM TourneyTypes
-                                        WHERE siteId=%s
-                                        AND currency=%s
-                                        AND buyin=%s
-                                        AND fee=%s
-                                        AND category=%s
-                                        AND limitType=%s
-                                        AND maxSeats=%s
-                                        AND sng=%s
-                                        AND knockout=%s
-                                        AND koBounty=%s
-                                        AND progressive=%s
-                                        AND rebuy=%s
-                                        AND rebuyCost=%s
-                                        AND addOn=%s
-                                        AND addOnCost=%s
-                                        AND speed=%s
-                                        AND shootout=%s
-                                        AND matrix=%s
-                                        AND fast=%s
-                                        AND stack=%s
-                                        AND step=%s
-                                        AND stepNo=%s
-                                        AND chance=%s
-                                        AND chanceCount=%s
-                                        AND multiEntry=%s
-                                        AND reEntry=%s
-                                        AND homeGame=%s
-                                        AND newToGame=%s
-                                        AND split=%s
-                                        AND fifty50=%s
-                                        AND time=%s
-                                        AND timeAmt=%s
-                                        AND satellite=%s
-                                        AND doubleOrNothing=%s
-                                        AND cashOut=%s
-                                        AND onDemand=%s
-                                        AND flighted=%s
-                                        AND guarantee=%s
-                                        AND guaranteeAmt=%s
-                                        AND lottery=%s
-                                        AND multiplier=%s
-    """
+    # Keep this order in sync with insertTourneyType and the persistence row.
+    # Most dimensions are nullable in at least one supported schema. SQL '='
+    # cannot find a previously inserted row when any of them is NULL.
+    type_dimensions = (
+        "currency buyin fee category limitType maxSeats sng knockout koBounty "
+        "progressive rebuy rebuyCost addOn addOnCost speed shootout matrix fast "
+        "stack step stepNo chance chanceCount multiEntry reEntry homeGame newToGame "
+        "split fifty50 time timeAmt satellite doubleOrNothing cashOut onDemand "
+        "flighted guarantee guaranteeAmt lottery multiplier"
+    ).split()
+    null_safe = {"sqlite": "IS", "postgresql": "IS NOT DISTINCT FROM", "mysql": "<=>"}[db_server]
+    comparisons = " AND ".join(f"{column} {null_safe} %s" for column in type_dimensions)
+    query["getTourneyTypeId"] = f"SELECT id FROM TourneyTypes WHERE siteId=%s AND {comparisons}"
 
     query["insertTourneyType"] = """insert into TourneyTypes (
                                                siteId, currency, buyin, fee, category, limitType, maxSeats, sng, knockout, koBounty, progressive,
