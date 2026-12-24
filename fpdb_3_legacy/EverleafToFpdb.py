@@ -66,7 +66,9 @@ class Everleaf(HandHistoryConverter):
     re_TailSplitHands = re.compile(r"(\n\n\n+)")
     re_HID = re.compile(r"(Game\s\#|partie\s)(?P<HID>[0-9]+)")
     re_GameInfo = re.compile(
-        r"^(Blinds )? ?(?P<CURRENCY>[{LS}]?)(?P<SB>[{NUM}]+) ?/ ? ?[{LS}]?(?P<BB>[{NUM}]+) (?P<LIMIT>NL|PL|) ?(?P<GAME>(Hold\'em|Omaha|7\sCard\sStud))".format(**substitutions),
+        r"^(Blinds )? ?(?P<CURRENCY>[{LS}]?)(?P<SB>[{NUM}]+) ?/ ? ?[{LS}]?(?P<BB>[{NUM}]+) (?P<LIMIT>NL|PL|) ?(?P<GAME>Hold\'em|Omaha(?: Hi/Lo)?|7\sCard\sStud(?: Hi/Lo)?|Razz)(?=[ \t]*(?:-|$))".format(
+            **substitutions
+        ),
         re.MULTILINE,
     )
     re_HandInfo = re.compile(
@@ -197,8 +199,10 @@ class Everleaf(HandHistoryConverter):
         games = {  # base, category
             "Hold'em": ("hold", "holdem"),
             "Omaha": ("hold", "omahahi"),
+            "Omaha Hi/Lo": ("hold", "omahahilo"),
             "Razz": ("stud", "razz"),
             "7 Card Stud": ("stud", "studhi"),
+            "7 Card Stud Hi/Lo": ("stud", "studhilo"),
         }
         currencies = {"ˆ": "EUR", "€": "EUR", "$": "USD", "": "T$"}
         if "LIMIT" in mg:
