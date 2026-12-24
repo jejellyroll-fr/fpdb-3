@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.analytics_query import FILTERS
+from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
     install_card_image_delegates,
@@ -286,6 +287,7 @@ class GuiStudyDashboard(QWidget):
             status.setWordWrap(True)
             table = QTableWidget()
             install_table_export(table)
+            install_cell_colors(table)
             table.setSortingEnabled(True)
             table.setAlternatingRowColors(True)
             table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.GuiDrillDown import style_signed_measure
 from fpdb_3_legacy.GuiResearchBrowser import _worker_database
 from fpdb_3_legacy.research_differences import (
@@ -164,6 +165,7 @@ class GuiStudyDifferences(QWidget):
 
         self.table = QTableWidget(0, 9)
         install_table_export(self.table)
+        install_cell_colors(self.table)
         self.table.setHorizontalHeaderLabels(
             [
                 "Spot",

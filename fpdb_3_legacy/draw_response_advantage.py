@@ -1,0 +1,271 @@
+"""Decision-level Draw raise response metrics.
+
+These pure classifiers consume a strict pre-action context. The caller must
+provide draw evidence from the same exact draw round and a legal-action result
+computed from the rule profile available at that decision. Missing rights are
+UNKNOWN; this module does not infer a room cap or reopening rule.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import cast
+
+_MAX_DRAW_BY_VARIANT = {
+    # Test/API aliases retained alongside normalized hand-category values.
+    "27_td": 5,
+    "a5_td": 5,
+    "27_1draw": 5,
+    "27_3draw": 5,
+    "a5_1draw": 5,
+    "a5_3draw": 5,
+    "fivedraw": 5,
+    "badugi": 4,
+    "badacey": 5,
+    "badeucey": 5,
+}
+_RESPONSES = frozenset({"calls", "folds", "raises"})
+
+
+@dataclass(frozen=True)
+class DrawBettingAction:
+    """One normalized betting action in strict ActionNo order."""
+
+    action_no: int
+    player_id: str
+    action_type: str
+
+
+@dataclass(frozen=True)
+class DrawResponseResult:
+    """One decision's contribution to a legal raise-response rate."""
+
+    eligible: bool
+    numerator: bool
+    reason: str | None = None
+    rule_version: str | None = None
+
+
+def _unknown(reason: str) -> DrawResponseResult:
+    return DrawResponseResult(False, False, f"unknown_{reason}")
+
+
+def _unsupported(reason: str) -> DrawResponseResult:
+    return DrawResponseResult(False, False, f"unsupported_{reason}")
+
+
+def _decision_identity(context) -> tuple[str, str, int] | DrawResponseResult:
+    variant = getattr(context, "variant", None)
+    draw_round = getattr(context, "draw_number", None)
+    hero_id = getattr(context, "player_id", None)
+    bettor = getattr(context, "facing_player", None)
+    active = getattr(context, "active_opponents", None)
+    checks = (
+        (variant not in _MAX_DRAW_BY_VARIANT, _unsupported("variant")),
+        (not isinstance(draw_round, int) or isinstance(draw_round, bool) or draw_round not in (1, 2, 3), _unknown("draw_round")),
+        (not isinstance(hero_id, str) or not hero_id, _unknown("hero_identity")),
+        (not isinstance(bettor, str) or not bettor or bettor == hero_id, _unknown("facing_bettor")),
+        (not isinstance(active, (tuple, list, set, frozenset)), _unknown("active_opponents")),
+        (isinstance(active, (tuple, list, set, frozenset)) and bettor not in active, _unsupported("bettor_not_active")),
+    )
+    reason = next((result for invalid, result in checks if invalid), None)
+    if reason is not None:
+        return reason
+    return cast(tuple[str, str, int], (hero_id, bettor, draw_round))
+
+
+def _unique_evidence(rows, player: str, reason: str):
+    if not isinstance(rows, (tuple, list)):
+        return _unknown(reason)
+    matches = [value for row_player, value in rows if row_player == player]
+    if len(matches) != 1:
+        return _unknown(reason)
+    return matches[0]
+
+
+def _draw_pair(context) -> tuple[str, int, int] | DrawResponseResult:
+    identity = _decision_identity(context)
+    if isinstance(identity, DrawResponseResult):
+        return identity
+    _hero_id, bettor, draw_round = identity
+
+    hero_count = getattr(context, "cards_drawn", None)
+    max_draw = _MAX_DRAW_BY_VARIANT[context.variant]
+    if not isinstance(hero_count, int) or isinstance(hero_count, bool) or not 0 <= hero_count <= max_draw:
+        return _unknown("hero_draw_count")
+
+    opponent_count = _unique_evidence(getattr(context, "opponent_cards_drawn", None), bettor, "bettor_draw_count")
+    opponent_round = _unique_evidence(getattr(context, "opponent_draw_rounds", None), bettor, "bettor_round")
+    errors = (
+        (isinstance(opponent_count, DrawResponseResult), opponent_count),
+        (not isinstance(opponent_count, int) or isinstance(opponent_count, bool) or not 0 <= opponent_count <= max_draw, _unknown("bettor_draw_count")),
+        (isinstance(opponent_round, DrawResponseResult), opponent_round),
+        (not isinstance(opponent_round, int) or isinstance(opponent_round, bool) or opponent_round != draw_round, _unknown("bettor_round")),
+    )
+    error = next((result for invalid, result in errors if invalid), None)
+    if error is not None:
+        return error
+    return bettor, hero_count, opponent_count
+
+
+def _response_gate(context, action_type: str) -> DrawResponseResult | None:
+    facing = getattr(context, "facing_action", None)
+    to_call = getattr(context, "to_call", None)
+    checks = (
+        (action_type not in _RESPONSES, _unsupported("not_a_response_action")),
+        (facing is None, _unknown("facing_action")),
+        (facing is not None and facing != "bets", _unsupported("not_facing_opening_bet")),
+        (to_call is None or isinstance(to_call, bool) or not isinstance(to_call, (int, float, Decimal)), _unknown("facing_price")),
+        (isinstance(to_call, (int, float, Decimal)) and not isinstance(to_call, bool) and to_call <= 0, _unsupported("no_facing_price")),
+    )
+    return next((result for rejected, result in checks if rejected), None)
+
+
+def _raise_rights_gate(context, action_type: str) -> DrawResponseResult | None:
+    rule_version = getattr(context, "rule_version", None) or getattr(context, "rule_provenance", None)
+    can_raise = getattr(context, "can_raise", None)
+    response_right = getattr(context, "can_call" if action_type == "calls" else "can_fold" if action_type == "folds" else "can_raise", None)
+    checks = (
+        (not isinstance(rule_version, str) or not rule_version.strip(), _unknown("rule_provenance")),
+        (can_raise is None, _unknown("raise_eligibility")),
+        (can_raise is not None and can_raise is not True, _unsupported("raise_not_legal")),
+        (response_right is None, _unknown("response_eligibility")),
+        (response_right is not None and response_right is not True, _unsupported("response_not_legal")),
+    )
+    return next((result for rejected, result in checks if rejected), None)
+
+
+def classify_raise_pat_vs_draw(context, action_type: str) -> DrawResponseResult:
+    """Classify one legal response to an opening bet by a drawing opponent.
+
+    The denominator is limited to explicit Hero PAT decisions facing the
+    actual active bettor's opening bet in the same round, where Hero can
+    legally raise. A recorded call or fold is a non-event in that eligible
+    population; an observed raise is the numerator. A raise facing a raise is
+    not folded into this opening-bet metric.
+    """
+    pair = _draw_pair(context)
+    if isinstance(pair, DrawResponseResult):
+        return pair
+    _, hero_count, opponent_count = pair
+    if hero_count != 0:
+        return _unsupported("hero_not_pat")
+    if opponent_count == 0:
+        return _unsupported("opponent_not_drawing")
+
+    gate = _response_gate(context, action_type)
+    if gate is not None:
+        return gate
+    rights = _raise_rights_gate(context, action_type)
+    if rights is not None:
+        return rights
+
+    rule_version = getattr(context, "rule_version", None) or getattr(context, "rule_provenance", None)
+    return DrawResponseResult(True, action_type == "raises", rule_version=rule_version)
+
+
+def _strict_action_prefix(context) -> tuple[DrawBettingAction, ...] | DrawResponseResult:
+    actions = getattr(context, "prior_actions", None)
+    target_no = getattr(context, "action_no", None)
+    if not isinstance(actions, (tuple, list)) or not isinstance(target_no, int) or isinstance(target_no, bool):
+        return _unknown("action_prefix")
+    if any(not isinstance(action, DrawBettingAction) for action in actions):
+        return _unknown("action_prefix")
+    action_nos = [action.action_no for action in actions]
+    if any(not isinstance(number, int) or isinstance(number, bool) or number <= 0 or number >= target_no for number in action_nos):
+        return _unknown("action_prefix")
+    if len(action_nos) != len(set(action_nos)):
+        return _unknown("action_prefix")
+    return tuple(sorted(actions, key=lambda action: action.action_no))
+
+
+def _has_check_raise_prefix(context) -> bool | DrawResponseResult:
+    prefix = _strict_action_prefix(context)
+    if isinstance(prefix, DrawResponseResult):
+        return prefix
+    hero_id = context.player_id
+    hero_checks = [index for index, action in enumerate(prefix) if action.player_id == hero_id and action.action_type == "checks"]
+    if not hero_checks or any(
+        action.action_type in {"bets", "raises", "completes"}
+        for action in prefix[: hero_checks[-1]]
+    ):
+        return False
+
+    check_index = hero_checks[-1]
+    # No later Hero action can intervene; the action being classified is the
+    # first Hero decision after a bet returns to them.
+    if any(action.player_id == hero_id for action in prefix[check_index + 1 :]):
+        return False
+
+    bettor = getattr(context, "facing_player", None)
+    later = prefix[check_index + 1 :]
+    bets = [action for action in later if action.action_type == "bets"]
+    return (
+        len(bets) == 1
+        and bets[0].player_id == bettor
+        and not any(action.action_type in {"raises", "completes"} for action in later)
+        and not any(action.action_type not in {"bets", "calls", "folds", "checks"} for action in later)
+    )
+
+
+def classify_check_raise_draw_disadvantage(context, action_type: str) -> DrawResponseResult:
+    """Classify a check-raise after Hero drew more cards than the opener.
+
+    Intervening calls/folds are allowed between the actual opening bet and
+    Hero's return action. The strict prefix must show Hero's check first, then
+    one opening bet by the attributed active opponent, with no later raise.
+    The final decision contributes once, regardless of how many callers are
+    in the multiway prefix.
+    """
+    pair = _draw_pair(context)
+    if isinstance(pair, DrawResponseResult):
+        return pair
+    _, hero_count, opponent_count = pair
+    if hero_count <= opponent_count:
+        return _unsupported("hero_not_at_draw_disadvantage")
+
+    gate = _response_gate(context, action_type)
+    if gate is not None:
+        return gate
+    prefix = _has_check_raise_prefix(context)
+    if isinstance(prefix, DrawResponseResult) or not prefix:
+        return prefix if isinstance(prefix, DrawResponseResult) else _unsupported("missing_initial_check")
+
+    rights = _raise_rights_gate(context, action_type)
+    if rights is not None:
+        return rights
+    rule_version = getattr(context, "rule_version", None) or getattr(context, "rule_provenance", None)
+    return DrawResponseResult(True, action_type == "raises", rule_version=rule_version)
+
+
+def summarize_draw_raise_responses(
+    decisions: Iterable[tuple[object, str]],
+) -> dict[str, dict[str, dict[str, dict[str, int]]]]:
+    """Summarize by variant and rule generation without pooling pairs.
+
+    Every input is exactly one player's action decision. Each metric has its
+    own conditional denominator; excluded unknown and unsupported decisions
+    are tallied separately and never normalized into false or zero.
+    """
+    classifiers = (
+        ("raise_pat_vs_draw", classify_raise_pat_vs_draw),
+        ("check_raise_draw_disadvantage", classify_check_raise_draw_disadvantage),
+    )
+    totals: dict[str, dict[str, dict[str, dict[str, int]]]] = {}
+    for context, action_type in decisions:
+        variant = str(getattr(context, "variant", None) or "UNKNOWN")
+        version = getattr(context, "rule_version", None) or getattr(context, "rule_provenance", None) or "UNKNOWN"
+        bucket = totals.setdefault(variant, {}).setdefault(str(version), {})
+        for name, classify in classifiers:
+            counts = bucket.setdefault(name, {"numerator": 0, "denominator": 0, "unknown": 0, "unsupported": 0})
+            result = classify(context, action_type)
+            if result.eligible:
+                counts["denominator"] += 1
+                counts["numerator"] += int(result.numerator)
+            elif result.reason and result.reason.startswith("unknown_"):
+                counts["unknown"] += 1
+            else:
+                counts["unsupported"] += 1
+    return totals

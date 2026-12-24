@@ -19,10 +19,25 @@ class WorkerDatabase:
     def __init__(self, owner: Any, connection: Any) -> None:
         self.backend = owner.backend
         self.sql = owner.sql
+        self.config = getattr(owner, "config", None)
         self._connection = connection
 
     def get_cursor(self) -> Any:
         return self._connection.cursor()
+
+    def get_gameinfo_from_hid(self, hand_id: Any) -> Any:
+        """Read the hand factory's game identity on this worker connection."""
+        query = self.sql.query["get_gameinfo_from_hid"].replace("%s", self.sql.query["placeholder"])
+        cursor = self._connection.cursor()
+        cursor.execute(query, (hand_id,))
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        keys = (
+            "sitename", "category", "base", "type", "limitType", "hilo", "sb", "bb",
+            "sbet", "bbet", "currency", "gametypeId", "split",
+        )
+        return dict(zip(keys, row, strict=False))
 
 
 @contextlib.contextmanager

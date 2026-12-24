@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from PySide6.QtCore import Qt
 
+from fpdb_3_legacy.cell_colors import TONE_ROLE
 from fpdb_3_legacy.GuiStudyDifferences import GuiStudyDifferences
 from fpdb_3_legacy.research_differences import DifferenceReport, DifferenceRow
 from fpdb_3_legacy.research_studies import builtin_studies
@@ -48,7 +49,7 @@ def test_report_renders_reviewable_rows_and_opens_a_study(qtbot, tmp_path) -> No
     assert [widget.table.horizontalHeaderItem(column).text() for column in range(5)] == [
         "Spot", "Context", "You (%)", "Field (%)", "Gap (pp)",
     ]
-    assert widget.table.item(0, 4).foreground().color().name() == "#68d391"
+    assert widget.table.item(0, 4).data(TONE_ROLE) == "graph_up"
     assert widget.open_button.isEnabled()
 
     opened = []

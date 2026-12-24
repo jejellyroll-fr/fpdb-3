@@ -227,6 +227,35 @@ def test_preset_validation_accepts_and_canonicalises() -> None:
     assert clean["numerator"] == {}
 
 
+def test_draw_advantage_preset_validates_and_round_trips(tmp_path: Path) -> None:
+    preset = {
+        "metric": rb.DRAW_ADVANTAGE_METRIC,
+        "filters": {"game": ["27_3draw"], "hero": True},
+        "description": "27 triple draw hero choices",
+    }
+    clean = rb.validate_preset(preset)
+    assert clean["metric"] == "draw_advantage"
+    assert clean["filters"] == preset["filters"]
+    store = rb.ResearchPresets(directory=tmp_path)
+    store.save("draw decisions", preset)
+    loaded = store.load()["draw decisions"]
+    assert loaded == clean
+    with pytest.raises(ValueError, match="research adapter"):
+        rb.preset_to_query(loaded)
+
+
+@pytest.mark.parametrize(
+    "preset,reason",
+    [
+        ({"metric": "draw_advantage", "group_by": ["street"]}, "group_by"),
+        ({"metric": "draw_advantage", "numerator": {"hero": True}}, "numerator"),
+    ],
+)
+def test_draw_advantage_preset_rejects_unsupported_shape(preset, reason) -> None:
+    with pytest.raises(ValueError, match=reason):
+        rb.validate_preset(preset)
+
+
 @pytest.mark.parametrize(
     "payload",
     [
