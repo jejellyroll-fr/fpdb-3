@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import platform
+import random
 import shutil
 import sqlite3
 import statistics
@@ -40,6 +41,8 @@ def _arguments():
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--memory", action="store_true", help="Trace allocations in a separate run")
     parser.add_argument("--loader", choices=("automatic", "individual"), default="automatic")
+    parser.add_argument("--paired", action="store_true", help="Interleave both loaders on the same database")
+    parser.add_argument("--seed", type=int, default=920)
     args = parser.parse_args()
     if min(args.hands) < 1 or args.runs < 1 or args.warmups < 0:
         parser.error("hands and runs must be positive, warmups non-negative")
@@ -49,7 +52,7 @@ def _arguments():
 def _database(root: Path, folder: Path, count: int):
     folder.mkdir()
     config_path = folder / "HUD_config.xml"
-    shutil.copyfile(root / "HUD_config.xml", config_path)
+    shutil.copyfile(root / "HUD_config.xml.example", config_path)
     config = Config(file=str(config_path))
     db_file = str(folder / "benchmark.sqlite3")
     params = config.get_db_parameters()
@@ -58,7 +61,7 @@ def _database(root: Path, folder: Path, count: int):
         "db-name": db_file, "db-user": "wave9-test", "db-password": "unused",
         "db-backend": 4, "db-databaseName": db_file, "db-path": "",
     })
-    config.get_db_parameters = lambda: params
+    setattr(config, "get_db_parameters", lambda: params)
     db = Database(config)
     db.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
@@ -73,7 +76,7 @@ def _database(root: Path, folder: Path, count: int):
     with contextlib.redirect_stdout(io.StringIO()):
         imported = importer.runImport()[0]
     # Importer.__del__ closes its database. Ownership returns to this benchmark.
-    importer.database = None
+    setattr(importer, "database", None)
     if imported != count:
         db.disconnect()
         raise RuntimeError(f"expected {count} hands, imported {imported}")
@@ -97,7 +100,7 @@ def _measure(db, runs: int, warmups: int, memory: bool):
     if db.connection is None:
         raise RuntimeError("benchmark database disconnected during warmup")
     def counted_run():
-        statements = Counter()
+        statements: Counter[str] = Counter()
 
         def trace(sql):
             statements[sql.lstrip().split(None, 1)[0].upper()] += 1
@@ -144,7 +147,7 @@ def _measure(db, runs: int, warmups: int, memory: bool):
 
 def _measure_stages(analyze):
     # Instrument a separate pass to keep measurement overhead out of timings.
-    stages = Counter()
+    stages: dict[str, float] = {"load_ms": 0.0, "reconstruction_ms": 0.0}
     original_factory, original_decisions = Hand.hand_factory, research._hand_decisions
 
     def timed_factory(*args, **kwargs):
@@ -175,16 +178,57 @@ def _individual_loader(db, _hand_ids):
     return lambda hand_id: hand_factory(hand_id, db.config, db)
 
 
+def _paired(db, runs: int, warmups: int, seed: int):
+    # Interleave modes to reduce the effect of host load and thermal drift.
+    profile = research.DrawRuleProfile(
+        "wave9-benchmark-fixture-v1", {0: Decimal("0.10"), 1: Decimal("0.10"), 2: Decimal("0.20"), 3: Decimal("0.20")}, 4
+    )
+    rng = random.Random(seed)
+    times: dict[str, list[float]] = {"individual": [], "automatic": []}
+    hashes = set()
+    original = research._default_hand_loader
+    for iteration in range(warmups + runs):
+        order = ["individual", "automatic"]
+        rng.shuffle(order)
+        for mode in order:
+            selected = _individual_loader if mode == "individual" else original
+            with patch.object(research, "_default_hand_loader", selected):
+                start = time.perf_counter()
+                report = research.run_draw_advantage_research(
+                    db, {"game": ["27_3draw"]}, rule_profile_for_hand=lambda _hand: profile
+                )
+                elapsed = (time.perf_counter() - start) * 1000
+            hashes.add(hashlib.sha256(json.dumps(report.as_dict(), sort_keys=True, default=str).encode()).hexdigest())
+            if iteration >= warmups:
+                times[mode].append(round(elapsed, 3))
+    if len(hashes) != 1:
+        raise RuntimeError("paired report digests differ")
+    return {
+        "times_ms": times,
+        "median_ms": {mode: statistics.median(values) for mode, values in times.items()},
+        "p95_ms": {
+            mode: sorted(values)[max(0, (95 * len(values) + 99) // 100 - 1)] for mode, values in times.items()
+        },
+        "report_sha256": next(iter(hashes)),
+    }
+
+
 def main():
     args = _arguments()
     root = Path.cwd()
-    loader = patch.object(research, "_default_hand_loader", _individual_loader) if args.loader == "individual" else contextlib.nullcontext()
+    loader = (
+        patch.object(research, "_default_hand_loader", _individual_loader)
+        if args.loader == "individual" and not args.paired
+        else contextlib.nullcontext()
+    )
     with loader, TemporaryDirectory(prefix="fpdb-wave9-benchmark-") as temp:
         for count in args.hands:
             db = _database(root, Path(temp) / str(count), count)
             try:
-                result = _measure(db, args.runs, args.warmups, args.memory)
-                result.update(hands=count, loader=args.loader, runs=args.runs, warmups=args.warmups,
+                result = _paired(db, args.runs, args.warmups, args.seed) if args.paired else _measure(
+                    db, args.runs, args.warmups, args.memory
+                )
+                result.update(hands=count, loader="paired" if args.paired else args.loader, runs=args.runs, warmups=args.warmups,
                               python=platform.python_version(), sqlite=sqlite3.sqlite_version)
                 print(json.dumps(result, sort_keys=True), flush=True)
             finally:

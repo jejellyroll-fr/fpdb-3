@@ -42,3 +42,12 @@ The loader is used only by Draw Research. Import and HUD refresh do not call it.
 ## Validation and limits
 
 `tests/test_wave9_draw_batch.py` compares the complete report with the original single-hand loader over multiple batches, checks SQL counts and strict action prefixes, and verifies that a persisted action corruption is detected on the next request. The batch adapter falls back to original reads if a template cannot be applied. Live server parity must be verified separately on each supported database engine.
+
+
+## Paired timing
+
+For an interleaved comparison on the same isolated database, run
+`python tools/benchmark_wave9_draw_research.py --paired --hands 100 1000 --runs 9 --warmups 2`.
+The fixed seed randomizes loader order. Each repetition checks the complete
+report hash. The benchmark always imports the active checkout and copies the
+distributed example configuration into its temporary directory.
