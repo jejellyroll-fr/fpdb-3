@@ -110,14 +110,13 @@ def _source_fact(event: Any, context: Any) -> _Fact:
 def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
     if not isinstance(player, str) or not player:
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_missing")
-    events = [event for event in context.draw_observations if getattr(event, "player_id", None) == player]
+    events = [
+        event
+        for event in (getattr(context, "draw_observations", ()) or ())
+        if getattr(event, "player_id", None) == player and not _future_source(event, context)
+    ]
     if not events:
         return _unknown_fact(EvidenceState.MISSING, "draw_missing")
-    # Future rows cannot alter a decision, even if their round is malformed.
-    prefix = [event for event in events if not _future_source(event, context)]
-    if not prefix:
-        return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
-    events = prefix
     if any(not _integer(getattr(event, "draw_number", None)) for event in events):
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
     matching = [event for event in events if event.draw_number == round_no]
@@ -169,7 +168,7 @@ def _projection_issue(context: Any, player: str | None, round_no: int, count: in
 def _validated_fact(context: Any, player: str | None, round_no: int, maximum: int, *, hero: bool) -> _Fact:
     # Select the evidence mode using only this player's decision prefix.
     # Future or unrelated observations cannot disable a valid projection.
-    has_sources = any(
+    has_sources = getattr(context, "draw_observations_authoritative", False) or any(
         getattr(event, "player_id", None) == player and not _future_source(event, context)
         for event in (getattr(context, "draw_observations", ()) or ())
     )
