@@ -1406,7 +1406,10 @@ class Hand:
                             dead,
                         )
                     else:
-                        amount = Decimal(str(self.bb))
+                        # A short combined post pays the dead small blind
+                        # first, then only the remaining live amount.
+                        dead = min(Decimal(str(self.sb)), amount)
+                        amount = min(Decimal(str(self.bb)), amount - dead)
                 elif self.sb is not None:
                     # (#1300 follow-up) partial stakes: bb unknown, sb known.
                     # The parsed total includes the dead sb portion, which the
@@ -1451,7 +1454,9 @@ class Hand:
                 parsed = amount
                 amount = Decimal(0)
                 if self.sb is not None:
-                    sb = Decimal(str(self.sb))
+                    # A short all-in can post less than the nominal blind.
+                    # Only the chips actually debited belong in common money.
+                    sb = min(Decimal(str(self.sb)), parsed)
                     self.bets["BLINDSANTES"][player].append(sb)
                     self.pot.addCommonMoney(player, sb)
                 else:

@@ -200,7 +200,8 @@ class Winamax(HandHistoryConverter):
             player_re = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
             subst = {"PLYR": player_re, "CUR": self.sym[hand.gametype["currency"]]}
             self.re_post_sb = re.compile(
-                r"{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})?(?! out of position)".format(**subst),
+                r"^[ \t]*{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})?"
+                r"(?: and is all-in)?[ \t]*\r?$".format(**subst),
                 re.MULTILINE,
             )
             self.re_post_bb = re.compile(
@@ -224,7 +225,8 @@ class Winamax(HandHistoryConverter):
                 re.MULTILINE,
             )
             self.re_post_second_sb = re.compile(
-                r"{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})? out of position".format(**subst),
+                r"^[ \t]*{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})?"
+                r" out of position(?: and is all-in)?[ \t]*\r?$".format(**subst),
                 re.MULTILINE,
             )
             # Matches the "Dealt to" line of any player, not only the hero: later
@@ -833,8 +835,11 @@ class Winamax(HandHistoryConverter):
             hand.addBlind(None, None, None)
 
         for a in self.re_post_bb.finditer(hand.handText):
-            hand.addBlind(a.group("PNAME"), "big blind", a.group("BB"))
             amount = Decimal(a.group("BB").replace(",", ""))
+            # A zero out-of-position companion can follow a combined post.
+            if not amount:
+                continue
+            hand.addBlind(a.group("PNAME"), "big blind", a.group("BB"))
             hand.lastBet["PREFLOP"] = amount
         for a in self.re_post_dead.finditer(hand.handText):
             log.debug(

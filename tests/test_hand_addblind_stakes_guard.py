@@ -245,6 +245,26 @@ def test_addblind_secondsb_with_real_stakes_semantics_unchanged() -> None:
     assert_chip_conserved(hand, Decimal("100"))
 
 
+def test_addblind_short_dead_blind_preserves_actual_post() -> None:
+    """All-in dead posts can be smaller than the nominal blind at any site."""
+    hand = make_blind_hand(sb="2", bb="4")
+    hand.addBlind(PLAYER, "secondsb", "0.50")
+    assert hand.stacks[PLAYER] == Decimal("99.50")
+    assert hand.pot.common[PLAYER] == Decimal("0.50")
+    assert hand.pot.committed[PLAYER] == 0
+    assert_chip_conserved(hand, Decimal("100"))
+
+
+def test_addblind_short_combined_post_preserves_actual_post() -> None:
+    """An all-in combined post can also be below the two nominal blinds."""
+    hand = make_blind_hand(sb="2", bb="4")
+    hand.addBlind(PLAYER, "both", "3")
+    assert hand.stacks[PLAYER] == Decimal("97")
+    assert hand.pot.common[PLAYER] == Decimal("2")
+    assert hand.pot.committed[PLAYER] == Decimal("1")
+    assert_chip_conserved(hand, Decimal("100"))
+
+
 def test_addblind_plain_blinds_do_not_touch_the_guard() -> None:
     """Control pin: small/big blind actions never enter the guarded blocks."""
     hand = make_blind_hand(sb=None, bb=None)
