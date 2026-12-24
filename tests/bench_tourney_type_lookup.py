@@ -48,12 +48,13 @@ def benchmark(backend):
         insert = store.sql.query["insertTourneyType"]
         columns = [c.strip() for c in re.search(r"\((.*?)\)\s*values", insert, re.S).group(1).split(",")]
         placeholder = store.sql.query["placeholder"]
-        cursor.execute(f"SELECT {', '.join(columns)} FROM TourneyTypes WHERE id = {placeholder}", (type_id,))
-        base = list(cursor.fetchone())
+        cursor.execute("SELECT * FROM TourneyTypes WHERE id = %s".replace("%s", placeholder), (type_id,))
+        row = dict(zip((item[0] for item in cursor.description), cursor.fetchone(), strict=True))
+        base = [row[column] for column in columns]
         assert all(v is not None for v in base)
         buyin_index = columns.index("buyin") if "buyin" in columns else columns.index("buyIn")
         query = store.sql.query["getTourneyTypeId"].replace("%s", placeholder)
-        legacy = "SELECT id FROM TourneyTypes WHERE " + " AND ".join(f"{c}={placeholder}" for c in columns)
+        legacy = query.replace(" IS NOT DISTINCT FROM ", " = ").replace(" <=> ", " = ").replace(" IS ", " = ")
         cursor.execute("SELECT sqlite_version()" if backend == "sqlite" else "SELECT version()")
         result["version"] = cursor.fetchone()[0]
         previous = 1
@@ -73,7 +74,9 @@ def benchmark(backend):
             cursor.execute(query, target)
             expected = cursor.fetchone()
             assert expected
-            cursor.execute(("EXPLAIN QUERY PLAN " if backend == "sqlite" else "EXPLAIN ") + query, target)
+            explain = "EXPLAIN QUERY PLAN" if backend == "sqlite" else "EXPLAIN"
+            plan_query = query.replace("SELECT id FROM TourneyTypes", f"{explain} SELECT id FROM TourneyTypes", 1)
+            cursor.execute(plan_query, target)
             plan = [str(row) for row in cursor.fetchall()]
             measurements = {}
             for label, statement in (("legacy", legacy), ("null_safe", query)):
