@@ -357,23 +357,26 @@ def test_native_ledger_rejects_missing_or_duplicate_actions(fixture_id):
 
 
 def test_pinned_phenom_source_level_fold_control():
-    # Source-level decisions indexed in #1500. These are synthetic projections
-    # until native Phenom import and redistribution rights are established.
+    from fpdb_3_legacy.player_situations import decision_contexts
+
+    # Project the indexed outcomes onto a normalized action stream. This is
+    # not a native Phenom import. The walker establishes the actual bettor.
     controls = (
         ("313c5cee418a", 2, "folds"),
         ("c15455c3c076", 2, "folds"),
         ("d787f40c8798", 3, "calls"),
     )
-    decisions = [
-        (
-            _context(
-                1, 0, variant="27_3draw", facing=True, draw_number=round_no, opponent_draw_rounds=(("B", round_no),)
-            ),
-            action,
-        )
-        for _source, round_no, action in controls
-    ]
-    assert summarize_heads_up_draw_decisions(decisions)["27_3draw"]["fold_vs_pat"] == {
+    decisions = []
+    for _source, _source_round, action in controls:
+        hand, players, actions = _kings_synthetic_actions()
+        for row in actions:
+            if row["actionNo"] == 36:
+                row["actionType"] = action
+        context = next(c for c in decision_contexts(hand, players, actions) if c.action_no == 36)
+        assert (context.facing_player, context.facing_action) == ("Hero", "bets")
+        assert dict(context.opponent_cards_drawn) == {"Hero": 0}
+        decisions.append((context, action))
+    assert summarize_heads_up_draw_decisions(decisions)["a5_3draw"]["fold_vs_pat"] == {
         "numerator": 2,
         "denominator": 3,
         "unknown": 0,
@@ -406,3 +409,120 @@ def test_native_rate_metadata_cannot_pass_with_wrong_state_rate_or_version():
     assert rate_matches(SimpleNamespace(**fields), counts)
     for change in ({"state": "ok"}, {"rate": 0.0}, {"rule_version": "invented"}):
         assert not rate_matches(SimpleNamespace(**(fields | change)), counts)
+
+
+def _kings_synthetic_actions():
+    from fpdb_3_legacy import Configuration
+    from fpdb_3_legacy.KingsClubToFpdb import KingsClub
+
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "regression-test-files/cash/KingsClub/Draw/A5-3-Draw-Limit-USD-44-88-202010.txt"
+    )
+    (hand,) = KingsClub(
+        config=Configuration.Config(file="HUD_config.xml.example"), in_path=str(path), autostart=True
+    ).getProcessedHands()
+    hand.stats.getStats(hand)
+    return hand, hand.stats.getHandsPlayers(), [dict(row) for row in hand.stats.getHandsActions().values()]
+
+
+def test_standalone_diff_rejects_swapped_native_rounds(tmp_path, monkeypatch):
+    from fpdb_3_legacy.research_draw_advantage import analyze_draw_advantage_hands
+    from tools import wave10_statistical_diff as diff
+
+    hand, _, _ = _kings_synthetic_actions()
+    report = analyze_draw_advantage_hands({1: hand})
+    with LEDGER.open(newline="") as source:
+        reader = csv.DictReader(source)
+        fields, rows = reader.fieldnames, list(reader)
+    for row in rows:
+        if row["fixture_id"] == "kingsclub-37581342" and row["action_index"] in {"20", "27"}:
+            row["round"] = "2" if row["action_index"] == "20" else "1"
+    changed = tmp_path / "ledger.csv"
+    with changed.open("w", newline="") as out:
+        writer = csv.DictWriter(out, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    monkeypatch.setattr(diff, "LEDGER", changed)
+    with pytest.raises(ValueError, match="metadata mismatch"):
+        diff.reconcile_decisions("KingsClub", report)
+
+
+def test_intervening_call_keeps_actual_bettor_and_nonpat_fold_excluded():
+    from dataclasses import replace
+
+    from fpdb_3_legacy.player_situations import decision_contexts
+
+    hand, players, actions = _kings_synthetic_actions()
+    # Synthetic projection of a bet, an intervening call, and a fold.
+    actions = [row for row in actions if row["actionNo"] <= 30]
+    for row in actions:
+        if row["actionNo"] == 29:
+            row.update(player="Player2", actionType="calls")
+        elif row["actionNo"] == 30:
+            row.update(player="Hero", actionType="folds", toCall=8800, facingActionType="bets")
+    context = next(c for c in decision_contexts(hand, players, actions) if c.action_no == 30)
+    assert (context.player_id, context.facing_player, context.facing_action) == ("Hero", "Player3", "bets")
+    assert set(context.active_opponents) == {"Player2", "Player3"}
+    assert not summarize_heads_up_draw_decisions(((context, "folds"),))["a5_3draw"]["fold_vs_pat"]["denominator"]
+
+    # A separate heads-up projection represents the #1500 exclusion when
+    # the true bettor drew. The observed fold alone cannot create a PAT.
+    hand, _, actions = _kings_synthetic_actions()
+    context = next(c for c in decision_contexts(hand, hand.stats.getHandsPlayers(), actions) if c.action_no == 36)
+    context = replace(
+        context, draw_observations=(), opponent_cards_drawn=(("Hero", 1),), opponent_draw_rounds=(("Hero", 3),)
+    )
+    counts = summarize_heads_up_draw_decisions(((context, "folds"),))["a5_3draw"]["fold_vs_pat"]
+    assert (counts["numerator"], counts["denominator"], counts["unsupported"]) == (0, 0, 1)
+
+
+def test_pinned_multiway_raise_controls_keep_unknown_rights():
+    from fpdb_3_legacy.draw_response_advantage import (
+        classify_check_raise_draw_disadvantage,
+        classify_raise_pat_vs_draw,
+    )
+
+    # Synthetic projections of the #1500 source-level examples, not native
+    # Phenom imports. The extra caller cannot supply a missing raise right.
+    # 531689921580 R2: Player16 is pat, Player56 bets D1 and
+    # Player44 calls. The caller's draw is left unknown.
+    pat = _context(
+        0,
+        1,
+        variant="27_3draw",
+        facing=True,
+        can_raise=None,
+        player_id="Player16",
+        facing_player="Player56",
+        active_opponents=("Player56", "Player44"),
+        opponent_cards_drawn=(("Player56", 1), ("Player44", None)),
+        opponent_draw_rounds=(("Player56", 2), ("Player44", 2)),
+        prior_actions=(DrawBettingAction(8, "Player56", "bets"), DrawBettingAction(9, "Player44", "calls")),
+    )
+    result = classify_raise_pat_vs_draw(pat, "raises")
+    assert not result.eligible and result.reason == "unknown_raise_eligibility"
+    assert str(classify_multiway(0, {"Player56": 1, "Player44": None}, "27_3draw")) == "unknown"
+    # ebac37187c93 R1: Player14 checks D3 against D2/D2, then
+    # faces Player56's bet after Player16 calls.
+    check = _context(
+        3,
+        2,
+        variant="27_3draw",
+        draw_number=1,
+        facing=True,
+        can_raise=None,
+        player_id="Player14",
+        facing_player="Player56",
+        active_opponents=("Player56", "Player16"),
+        opponent_cards_drawn=(("Player56", 2), ("Player16", 2)),
+        opponent_draw_rounds=(("Player56", 1), ("Player16", 1)),
+        prior_actions=(
+            DrawBettingAction(7, "Player14", "checks"),
+            DrawBettingAction(8, "Player56", "bets"),
+            DrawBettingAction(9, "Player16", "calls"),
+        ),
+    )
+    result = classify_check_raise_draw_disadvantage(check, "raises")
+    assert not result.eligible and result.reason == "unknown_raise_eligibility"
+    assert str(classify_multiway(3, {"Player56": 2, "Player16": 2}, "27_3draw")) == "strictly_more_than_all"
