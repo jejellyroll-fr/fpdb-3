@@ -417,12 +417,14 @@ class Everleaf(HandHistoryConverter):
 
     def readAction(self, hand, street):
         log.debug(f"readAction ({street})")
+        actions = list(self.re_Action.finditer(hand.streets[street]))
         if street == "THIRD":
-            m = self.re_Completes.finditer(hand.streets[street])
-            for action in m:
+            actions.extend(self.re_Completes.finditer(hand.streets[street]))
+            actions.sort(key=lambda action: action.start())
+        for action in actions:
+            if action.re is self.re_Completes:
                 hand.addComplete(street, action.group("PNAME"), action.group("BET"))
-        m = self.re_Action.finditer(hand.streets[street])
-        for action in m:
+                continue
             # log.error("%s %s" % (action.group('ATYPE'), action.groupdict()))
             if action.group("ATYPE") == " folds":
                 hand.addFold(street, action.group("PNAME"))

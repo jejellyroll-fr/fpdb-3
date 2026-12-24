@@ -48,6 +48,12 @@ def test_native_omaha_split_and_unsplit_hands() -> None:
     assert split.collectees == {"Hero": Decimal("5.13")}
     assert "wins  low ($2.56)" in split.handText
     assert "wins  high ($ 2.57 USD)" in split.handText
+    no_low = next(hand for hand in hands if hand.handid == "149108121")
+    assert no_low.gametype["category"] == "omahahilo"
+    assert no_low.board["FLOP"] + no_low.board["TURN"] + no_low.board["RIVER"] == ["7d", "Qc", "6s", "Kh", "Qh"]
+    # Only two distinct low ranks are on the board, so no low is possible.
+    assert no_low.collectees == {"Villain": Decimal("1.71")}
+    assert "wins  low" not in no_low.handText
 
 
 def test_native_fixed_limit_omaha_awards_to_distinct_players() -> None:

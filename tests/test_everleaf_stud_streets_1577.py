@@ -1,9 +1,11 @@
 """Independent street boundaries for the two native Everleaf Stud formats."""
 
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
+from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.EverleafToFpdb import Everleaf
 
 ROOT = Path(__file__).resolve().parents[1] / "regression-test-files/cash/Everleaf/Stud"
@@ -83,3 +85,56 @@ def test_malformed_street_boundaries_rejected(tail):
     hand = HandStub("** Dealing down cards **\nA calls\n" + tail)
     with pytest.raises(AssertionError, match="unexpected rejected hand"):
         Everleaf.markStreets(None, hand)
+
+
+@pytest.mark.parametrize(
+    ("filename", "number", "expected", "returned"),
+    [
+        (
+            FILES[1][0],
+            "295679510",
+            {
+                "THIRD": [("EricBlade", "bringin"), ("MOURINHO_", "completes"), ("EricBlade", "calls")],
+                "FOURTH": [("MOURINHO_", "bets"), ("EricBlade", "folds")],
+            },
+            {"MOURINHO_": Decimal("0.05")},
+        ),
+        (
+            FILES[1][0],
+            "295679620",
+            {
+                "THIRD": [
+                    ("MOURINHO_", "bets"),
+                    ("EricBlade", "raises"),
+                    ("MOURINHO_", "raises"),
+                    ("EricBlade", "calls"),
+                ],
+                "FOURTH": [("EricBlade", "bets"), ("MOURINHO_", "calls")],
+                "FIFTH": [("EricBlade", "checks"), ("MOURINHO_", "checks")],
+                "SIXTH": [("EricBlade", "checks"), ("MOURINHO_", "checks")],
+                "SEVENTH": [("EricBlade", "checks"), ("MOURINHO_", "checks")],
+            },
+            {},
+        ),
+        (
+            FILES[0][0],
+            "285997460",
+            {
+                "THIRD": [("Player2", "bringin"), ("Player3", "folds"), ("Player4", "calls"), ("Player1", "folds")],
+                "FOURTH": [("Player4", "checks"), ("Player2", "checks")],
+                "FIFTH": [("Player4", "checks"), ("Player2", "checks")],
+                "SIXTH": [("Player2", "checks"), ("Player4", "bets"), ("Player2", "folds")],
+            },
+            {"Player4": Decimal("0.10")},
+        ),
+    ],
+)
+def test_native_early_fold_showdown_and_uncalled_bet(filename, number, expected, returned):
+    hands = Everleaf(Config(), str(ROOT / filename), autostart=True).getProcessedHands()
+    hand = next(hand for hand in hands if hand.handid == number)
+    assert {
+        street: [(action[0], action[1]) for action in hand.actions[street]]
+        for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+        if hand.actions[street]
+    } == expected
+    assert hand.pot.returned == returned
