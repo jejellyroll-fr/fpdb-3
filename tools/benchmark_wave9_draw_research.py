@@ -24,11 +24,6 @@ from unittest.mock import patch
 # Always benchmark this checkout, even when another FPDB is installed.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fpdb_3_legacy import Hand
-from fpdb_3_legacy import research_draw_advantage as research
-from fpdb_3_legacy.Configuration import Config
-from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.Importer import Importer
 
 FIXTURE = Path("tests/fixtures/hands/pokerstars/draw/triple_draw.txt")
 SOURCE_ID = "35839001292"
@@ -50,6 +45,10 @@ def _arguments():
 
 
 def _database(root: Path, folder: Path, count: int):
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
     folder.mkdir()
     config_path = folder / "HUD_config.xml"
     shutil.copyfile(root / "HUD_config.xml.example", config_path)
@@ -84,6 +83,8 @@ def _database(root: Path, folder: Path, count: int):
 
 
 def _measure(db, runs: int, warmups: int, memory: bool):
+    from fpdb_3_legacy import research_draw_advantage as research
+
     if db.connection is None:
         raise RuntimeError("benchmark database disconnected before measurement")
     # Test-only rules do not certify a room's cap or reopening policy.
@@ -146,6 +147,9 @@ def _measure(db, runs: int, warmups: int, memory: bool):
 
 
 def _measure_stages(analyze):
+    from fpdb_3_legacy import Hand
+    from fpdb_3_legacy import research_draw_advantage as research
+
     # Instrument a separate pass to keep measurement overhead out of timings.
     stages: dict[str, float] = {"load_ms": 0.0, "reconstruction_ms": 0.0}
     original_factory, original_decisions = Hand.hand_factory, research._hand_decisions
@@ -179,11 +183,13 @@ def _individual_loader(db, _hand_ids):
 
 
 def _paired(db, runs: int, warmups: int, seed: int):
+    from fpdb_3_legacy import research_draw_advantage as research
+
     # Interleave modes to reduce the effect of host load and thermal drift.
     profile = research.DrawRuleProfile(
         "wave9-benchmark-fixture-v1", {0: Decimal("0.10"), 1: Decimal("0.10"), 2: Decimal("0.20"), 3: Decimal("0.20")}, 4
     )
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # nosec B311  # Reproducible benchmark ordering only.
     times: dict[str, list[float]] = {"individual": [], "automatic": []}
     hashes = set()
     original = research._default_hand_loader
@@ -214,6 +220,8 @@ def _paired(db, runs: int, warmups: int, seed: int):
 
 
 def main():
+    from fpdb_3_legacy import research_draw_advantage as research
+
     args = _arguments()
     root = Path.cwd()
     loader = (
