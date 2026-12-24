@@ -72,13 +72,15 @@ class _BatchCursor:
             "get_hands_showdown", "get_hands_cashout", "get_hands_splash",
         }
         if not protect:
-            self._cursor.execute(sql, params)  # nosec B608 - original SQL and bound parameters
+            # This is the unchanged repository query and its separately bound values.
+            self._cursor.execute(sql, params)  # nosec B608  # nosemgrep
             return
         control = self.owner.source.get_cursor()
         try:
             control.execute("SAVEPOINT wave9_draw_fallback")
             try:
-                self._cursor.execute(sql, params)  # nosec B608 - original SQL and bound parameters
+                # This is the unchanged repository query and its separately bound values.
+                self._cursor.execute(sql, params)  # nosec B608  # nosemgrep
             except Exception:
                 control.execute("ROLLBACK TO SAVEPOINT wave9_draw_fallback")
                 raise
@@ -167,7 +169,8 @@ class _BatchDatabase:
         if savepoint:
             cursor.execute("SAVEPOINT wave9_draw_batch")
         try:
-            cursor.execute(sql, self.ordered_ids)  # nosec B608 - repository template with bound IDs
+            # Only repository templates and validated markers form SQL; IDs are bound.
+            cursor.execute(sql, self.ordered_ids)  # nosec B608  # nosemgrep
             description = cursor.description[1:]
             grouped: dict[int, list[Any]] = defaultdict(list)
             for row in cursor.fetchall():

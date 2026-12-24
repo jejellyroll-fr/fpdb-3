@@ -114,7 +114,7 @@ def test_postgres_optional_fallback_restores_transaction():
         def close(self):
             pass
 
-        def execute(self, sql, params=()):
+        def execute(self, sql, _params=()):
             self.statements.append(sql)
             if sql.startswith("ROLLBACK TO"):
                 self.aborted = False
@@ -168,3 +168,14 @@ def test_reconstructed_prefix_contains_only_prior_actions_on_current_street(impo
         assert [action.action_no for action in decision.prior_actions] == expected
         nonempty += bool(expected)
     assert nonempty
+
+
+def test_batch_query_uses_only_bound_hand_ids(fresh_db):
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    value = "1) OR 1=1 --"
+    batch = _BatchDatabase(fresh_db, (value,))
+    for key in ("hero_seat", "handActions", "get_hands_showdown"):
+        sql = batch._query(key)
+        assert value not in sql
+        assert "?" in sql
