@@ -12,7 +12,7 @@ The header corpus contains 57 blocks in the regression histories and 9 in the Ex
 
 ## Validation and limitations
 
-358 focused tests passed on macOS, with 315 tests passing in the selected Wave 1 integration suite. SQLite tests check header identity, deduplication and HUD lookup. Additional SQL and platform validation remains subject to independent checks and CI.
+362 focused tests passed on macOS, with 315 tests passing in the selected Wave 1 integration suite. SQLite tests check header identity, deduplication, HUD lookup and per-player stored blind contributions in the reconstructed replay. Platform validation remains subject to CI.
 
 ## Compatibility and credits
 
