@@ -148,11 +148,16 @@ def _matching_observation(
 
 
 def _matching_evidence(
-    evidence: Iterable[ChoiceEvidence], hand_id: int, player_id: str, draw_number: int
-) -> list[ChoiceEvidence]:
-    return [
+    evidence: Iterable[ChoiceEvidence], hand_id: int, player_id: str, draw_number: int, action_no: int
+) -> tuple[ChoiceEvidence | None, str | None]:
+    sources = [
         row for row in evidence if (row.hand_id, row.player_id, row.draw_number) == (hand_id, player_id, draw_number)
     ]
+    if not sources:
+        return None, "unknown_origin"
+    if len(sources) != 1 or sources[0].source_action_no != action_no:
+        return None, "conflicting_evidence"
+    return sources[0], None
 
 
 def resolve_draw_choice(
@@ -201,12 +206,9 @@ def resolve_draw_choice(
     count = _observed_count(observation, maximum)
     if count is None:
         return result(action_no=observation.source_action_no, reason="invalid_observation")
-    sources = _matching_evidence(evidence, hand_id, player_id, draw_number)
-    if not sources:
-        return result(count, observation.source_action_no, reason="unknown_origin")
-    if len(sources) != 1 or sources[0].source_action_no != observation.source_action_no:
-        return result(count, observation.source_action_no, reason="conflicting_evidence")
-    source = sources[0]
+    source, error = _matching_evidence(evidence, hand_id, player_id, draw_number, observation.source_action_no)
+    if error or source is None:
+        return result(count, observation.source_action_no, reason=error)
     origin, reason = _origin_for_evidence(source, count, variant, timeout_rules)
     return result(count, observation.source_action_no, origin, reason, source)
 
