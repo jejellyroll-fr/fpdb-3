@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget
 
 from fpdb_3_legacy import ConfigInitializer, GuiAutoImport, Options
@@ -54,9 +54,6 @@ def desktop(app, monkeypatch):
             self.config.get_import_parameters.return_value = {"interval": "5"}
             self.sql = None
 
-        def closeEvent(self, event):  # noqa: N802 - Qt override
-            event.accept()
-
     window = Desktop()
 
     def launch_hud(tab):
@@ -75,10 +72,11 @@ def desktop(app, monkeypatch):
         yield window, options, launch
         for tab in window.threads:
             tab.shutdown_workers()
-        window.close()
+        window.hide()
+        window.deleteLater()
 
 
-class FakeImportThread(QObject):
+class FakeImportThread(QThread):
     finished = Signal()
     error = Signal(str)
     db_offline = Signal(str)
@@ -90,10 +88,6 @@ class FakeImportThread(QObject):
 
     def start(self):
         type(self).starts += 1
-
-    def isRunning(self):  # noqa: N802 - Qt thread API
-        return False
-
 
 def test_desktop_start_is_one_shot_and_manual_stop_is_respected(desktop):
     window, options, launch = desktop

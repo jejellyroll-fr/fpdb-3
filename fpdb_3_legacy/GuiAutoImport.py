@@ -1284,7 +1284,7 @@ class GuiAutoImport(QWidget):
             # auto-import's own -q flag, so hand it HUD-appropriate options (the
             # config path) instead of whatever this process was invoked with.
             config_file = getattr(self.config, "file", None)
-            self.settings["cl_options"] = f"-c {config_file}" if config_file else ""
+            self.settings["cl_options"] = ["-c", str(config_file)] if config_file else []
             try:
                 self._launch_hud()
                 log.info("HUD launched.")
