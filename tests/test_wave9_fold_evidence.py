@@ -90,3 +90,10 @@ def test_exclusion_keeps_specific_draw_evidence_reason(observation, reason):
     assert fold_vs_pat(ctx, "folds").reason == reason
     counts = summarize_heads_up_draw_decisions([(ctx, "folds")])["27_td"]["fold_vs_pat"]
     assert counts == {"numerator": 0, "denominator": 0, "unknown": 1, "unsupported": 0}
+
+
+def test_explicit_unknown_projection_keeps_legacy_reason():
+    context = _context(counts=(("B", None),))
+    result = fold_vs_pat(context, "folds")
+    assert not result.eligible
+    assert result.reason == "bettor_draw_unknown"

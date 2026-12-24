@@ -17,7 +17,9 @@ SOURCE_SHA256 = "a98cba4f7595376c509d719705b436c6a0ee15ab324ab5fbb6a08b44d3c9263
 
 
 def test_native_triple_draw_persisted_decisions(importer, fresh_db, legacy_config):
-    assert hashlib.sha256(FIXTURE.read_bytes()).hexdigest() == SOURCE_SHA256
+    # Git may check out text fixtures with CRLF on Windows.
+    canonical_bytes = FIXTURE.read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(canonical_bytes).hexdigest() == SOURCE_SHA256
     importer.addImportFile(str(FIXTURE), "PokerStars")
     assert importer.runImport()[0] == 1
     profile = DrawRuleProfile(
