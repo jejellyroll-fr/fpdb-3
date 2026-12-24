@@ -19,7 +19,7 @@ including leading zeroes. The original ID is recovered with
 
 ## Evidence and limits
 
-The public [cash sample](https://github.com/PokeitCo/fpdb-chaz/blob/b26d859a0643281f64bc751b51f21138864df16a/pyfpdb/regression-test-files/cash/Phenom/Draw/3-Draw-Limit-6max-USD-50-100-202605.hero.draws.txt)
+The public PokeitCo/fpdb-chaz [cash sample](https://github.com/PokeitCo/fpdb-chaz/blob/b26d859a0643281f64bc751b51f21138864df16a/pyfpdb/regression-test-files/cash/Phenom/Draw/3-Draw-Limit-6max-USD-50-100-202605.hero.draws.txt)
 was examined on 24 December 2026. Its SHA-256 is
 `609ecd1530086486ea55c8991033718a7fd9780a558aee5c620245691f91dc83`.
 It contains one hand, two players, four observed exchanges across two
@@ -39,7 +39,7 @@ short blinds, other export versions, native replay navigation and dedicated
 PostgreSQL/MySQL parity for Phenom remain unverified. The public sample does
 not establish an approved license or an identified client version.
 
-The [A-5 tournament sample](https://github.com/PokeitCo/fpdb-chaz/blob/b26d859a0643281f64bc751b51f21138864df16a/pyfpdb/regression-test-files/tour/Phenom/Draw/A5-3-Draw-6max-MTT-202605.txt)
+The PokeitCo/fpdb-chaz [A-5 tournament sample](https://github.com/PokeitCo/fpdb-chaz/blob/b26d859a0643281f64bc751b51f21138864df16a/pyfpdb/regression-test-files/tour/Phenom/Draw/A5-3-Draw-6max-MTT-202605.txt)
 has SHA-256 `f7be25a4f9e567994c036553a1c2bd98071525ee8c2147d6217eed288a54e7df`.
 Its tournament identifier is a UUID. The existing `Tourneys.siteTourneyNo`
 BIGINT cannot represent every UUID losslessly, so tournament import is

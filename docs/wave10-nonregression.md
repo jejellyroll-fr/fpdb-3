@@ -17,6 +17,8 @@ décrit son format et ses conventions. Les mesures Wave 10 ci-dessous utilisent
 les historiques du dépôt FPDB et les contrats de test cités. Elles ne prennent
 pas PokerKit comme preuve des règles de mise propres aux rooms.
 
+Le format Phenom étudié provient du [dépôt public PokeitCo/fpdb-chaz](https://github.com/PokeitCo/fpdb-chaz/tree/b26d859a0643281f64bc751b51f21138864df16a). Les [sources et limites de redistribution](mixed-games-wave10-phenom-import.md) sont documentées séparément.
+
 Les empreintes des compteurs par joueur et main, des actions et des situations
 sont identiques sur ce corpus. Cela vérifie la conservation des données
 observées et des compteurs sélectionnés, sans constituer un oracle indépendant
