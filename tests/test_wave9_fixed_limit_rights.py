@@ -70,7 +70,9 @@ def test_short_all_ins_use_each_players_last_faced_price_under_explicit_test_rul
         {"A": D("10"), "C": D("10"), "S1": D("1.4"), "S2": D("2")},
         {0: D("1")},
         4,
-        rules_by_street={0: FixedLimitRules(D("1"), 4, D("0.75"), heads_up_uncapped=False)},
+        rules_by_street={
+            0: FixedLimitRules(D("1"), 4, D("0.75"), heads_up_uncapped=False, cumulative_short_all_ins=True)
+        },
     )
     # A faces a cumulative increase of 1; C faces only 0.6 since calling.
     assert timeline[(0, 5)].can_raise is True
