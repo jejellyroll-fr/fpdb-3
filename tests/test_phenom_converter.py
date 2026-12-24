@@ -60,8 +60,7 @@ Total pot $12.00 | Rake $0.10
 """
 
 
-@pytest.fixture
-def legacy_config(tmp_path):
+def make_legacy_config(tmp_path):
     path = tmp_path / "HUD_config.xml"
     shutil.copyfile(ROOT / "HUD_config.xml.example", path)
     config = Config(file=str(path))
@@ -81,6 +80,11 @@ def legacy_config(tmp_path):
     )
     config.get_db_parameters = lambda: params
     return config
+
+
+@pytest.fixture
+def legacy_config(tmp_path):
+    return make_legacy_config(tmp_path)
 
 
 def test_identification_and_native_action_contract(tmp_path, legacy_config):

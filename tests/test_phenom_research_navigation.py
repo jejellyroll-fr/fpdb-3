@@ -10,8 +10,12 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
-from tests.test_phenom_converter import HISTORY
-from tests.test_phenom_converter import legacy_config as legacy_config
+from tests.test_phenom_converter import HISTORY, make_legacy_config
+
+
+@pytest.fixture
+def legacy_config(tmp_path):
+    return make_legacy_config(tmp_path)
 
 
 @pytest.fixture(params=("sqlite", "postgresql", "mysql"))
