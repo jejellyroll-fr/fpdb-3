@@ -61,6 +61,16 @@ def test_duplicate_or_foreign_identities_are_rejected() -> None:
         build_top20_report([("h", "p")], [_row("other", "p")], {})
 
 
+def test_ties_use_stable_private_site_keys() -> None:
+    cohort = [("h1", "random-a"), ("h2", "random-b")]
+    keys = {"random-a": ("site", 2), "random-b": ("site", 1)}
+    rows = [_row(*cohort[0]), _row(*cohort[1], event=(0, 0))]
+    report = build_top20_report(cohort, rows, {}, ("vpip",), rank_keys=keys)
+    assert report["players"][0]["overall"]["vpip"]["pt4_numerator"] == 0
+    with pytest.raises(ValueError):
+        build_top20_report(cohort, [], {}, rank_keys={"random-a": ("site", 1), "random-b": ("site", 1)})
+
+
 def test_dashboard_is_local_and_shows_position_and_counter_evidence() -> None:
     report = build_top20_report(
         [("private-hand", "private-player")],

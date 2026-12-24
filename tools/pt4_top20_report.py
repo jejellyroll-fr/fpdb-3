@@ -13,7 +13,9 @@ from tools.pt4_differential_audit import DifferentialRow, compare_aggregate_coun
 
 Identity = tuple[str, str]
 DEFAULT_METRICS = ("vpip", "pfr", "three_bet")
-POSITIONS = frozenset({"SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN"})
+POSITIONS = frozenset(
+    {"SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN", *(f"BTN-{n}" for n in range(1, 8))}
+)
 CLASSES = frozenset(
     {
         "INVALID_SOURCE_DATA",
@@ -27,6 +29,8 @@ CLASSES = frozenset(
         "INCOMPLETE_COMPARISON",
         "NO_RAW_COUNTER_DISCREPANCY",
         "EXPERIMENTAL_COUNTER_DIFFERENCE",
+        "RAW_EVENT_DIFFERENCE_UNVERIFIED",
+        "RAW_OPPORTUNITY_DIFFERENCE_UNVERIFIED",
     }
 )
 
@@ -57,6 +61,14 @@ def _summary(rows: Sequence[DifferentialRow], expected: int, metric: str) -> dic
     )
     pn, fn, pd, fd = counters
     result = compare_aggregate_counters(metric, pn, pd, fn, fd, semantic)
+    if semantic == "UNVERIFIED":
+        result["statistical_discrepancy"] = None
+        if result["verdict"] not in {"INVALID_SOURCE_DATA", "MISSING_SOURCE_DATA", "UNAVAILABLE"}:
+            result["verdict"] = "UNVERIFIED"
+        if result["discrepancy_class"] == "EVENT_COUNTER_MISMATCH":
+            result["discrepancy_class"] = "RAW_EVENT_DIFFERENCE_UNVERIFIED"
+        elif result["discrepancy_class"] == "OPPORTUNITY_COUNTER_MISMATCH":
+            result["discrepancy_class"] = "RAW_OPPORTUNITY_DIFFERENCE_UNVERIFIED"
     fractions = None
     if pn is not None and pd is not None and fn is not None and fd is not None and pd > 0 and fd > 0:
         if 0 <= pn <= pd and 0 <= fn <= fd:
@@ -67,21 +79,28 @@ def _summary(rows: Sequence[DifferentialRow], expected: int, metric: str) -> dic
         if fractions
         else None
     )
-    result["decision_classes"] = dict(
-        sorted(
-            Counter(row.discrepancy_class if row.discrepancy_class in CLASSES else "UNVERIFIED" for row in rows).items()
-        )
-    )
+    result["decision_classes"] = dict(sorted(Counter(_decision_class(row) for row in rows).items()))
     result["expected_player_hands"] = expected
     result["compared_player_hands"] = len(rows)
     return result
 
 
-def build_top20_report(
+def _decision_class(row: DifferentialRow) -> str:
+    if row.semantic_compatibility == "UNVERIFIED":
+        if row.discrepancy_class == "EVENT_COUNTER_MISMATCH":
+            return "RAW_EVENT_DIFFERENCE_UNVERIFIED"
+        if row.discrepancy_class == "OPPORTUNITY_COUNTER_MISMATCH":
+            return "RAW_OPPORTUNITY_DIFFERENCE_UNVERIFIED"
+    return row.discrepancy_class if row.discrepancy_class in CLASSES else "UNVERIFIED"
+
+
+def build_top20_report(  # noqa: C901
     cohort: Sequence[Identity],
     comparisons: Sequence[DifferentialRow],
     positions: Mapping[Identity, str],
     metrics: Sequence[str] = DEFAULT_METRICS,
+    *,
+    rank_keys: Mapping[str, tuple[str, int]] | None = None,
 ) -> dict[str, Any]:
     """Rank matched players by hand count and summarize verified position labels.
 
@@ -104,7 +123,12 @@ def build_top20_report(
     by_player: dict[str, list[Identity]] = defaultdict(list)
     for identity in cohort:
         by_player[identity[1]].append(identity)
-    ranked = sorted(by_player, key=lambda player: (-len(by_player[player]), player))[:20]
+    if rank_keys is not None:
+        if set(rank_keys) != set(by_player) or len(set(rank_keys.values())) != len(by_player):
+            raise ValueError("ranking keys must uniquely identify every matched player")
+        ranked = sorted(by_player, key=lambda player: (-len(by_player[player]), rank_keys[player]))[:20]
+    else:
+        ranked = sorted(by_player, key=lambda player: (-len(by_player[player]), player))[:20]
     players = []
     for rank, player in enumerate(ranked, 1):
         identities = by_player[player]
@@ -132,7 +156,7 @@ def build_top20_report(
             }
         )
     return {
-        "selection_method": "matched player-hand count descending, private key ascending for ties",
+        "selection_method": "bounded matched cash cohort, player-hand count descending, private key ascending for ties",
         "matched_player_count": len(by_player),
         "selected_player_count": len(players),
         "metrics": list(metrics),
@@ -192,6 +216,7 @@ th,td{{padding:.5rem;text-align:left;border-bottom:1px solid #dce1e9;white-space
 select{{padding:.4rem}}[hidden]{{display:none}}
 </style></head><body><main><h1>PT4 and FPDB player comparison</h1>
 <p>{label(report["selected_player_count"])} selected of {label(report["matched_player_count"])} matched players.</p>
+<p>{label(report["selection_method"])}. Raw counter matches require decision review.</p>
 <div class="cards">{"".join(cards)}</div><p><label>Position <select id="position">{options}</select></label></p>
 <div class="scroll"><table><thead><tr><th>Player</th><th>Position</th><th>Metric</th><th>PT4 events/opportunities</th>
 <th>FPDB events/opportunities</th><th>PT4 rate</th><th>FPDB rate</th><th>Difference</th><th>Classification</th>
