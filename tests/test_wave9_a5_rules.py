@@ -47,15 +47,29 @@ def test_native_a5_history_does_not_establish_a_room_rule_profile(tmp_path, room
 
 def test_a5_observed_folds_do_not_require_raise_rights():
     context = SimpleNamespace(
-        player_id="Hero", variant="a5_td", draw_number=2, cards_drawn=1,
-        opponent_cards_drawn=(("B", 0),), opponent_draw_rounds=(("B", 2),),
-        active_opponents=("B",), opponents_able_to_respond=("B",),
-        can_check=False, can_bet=False, can_raise=None, can_call=None, can_fold=None,
-        to_call=1, facing_action="bets", facing_player="B", rule_version="UNKNOWN",
-        action_no=4, prior_actions=(),
+        player_id="Hero",
+        variant="a5_td",
+        draw_number=2,
+        cards_drawn=1,
+        opponent_cards_drawn=(("B", 0),),
+        opponent_draw_rounds=(("B", 2),),
+        active_opponents=("B",),
+        opponents_able_to_respond=("B",),
+        can_check=False,
+        can_bet=False,
+        can_raise=None,
+        can_call=None,
+        can_fold=None,
+        to_call=1,
+        facing_action="bets",
+        facing_player="B",
+        rule_version="UNKNOWN",
+        action_no=4,
+        prior_actions=(),
     )
-    actions = [(context, action) for action, count in (("folds", 40), ("calls", 40), ("raises", 20))
-               for _ in range(count)]
+    actions = [
+        (context, action) for action, count in (("folds", 40), ("calls", 40), ("raises", 20)) for _ in range(count)
+    ]
     counts = summarize_heads_up_draw_decisions(actions)["a5_td"]["fold_vs_pat"]
     assert counts == {"numerator": 40, "denominator": 100, "unknown": 0, "unsupported": 0}
 
@@ -87,15 +101,25 @@ def test_native_a5_persistence_keeps_unproven_raise_rights_unknown(tmp_path, sit
         # config. The distributed example has no Fulltilt converter binding.
         xml = config_path.read_text()
         assert "<hhcs>" in xml
-        config_path.write_text(xml.replace("<hhcs>", '<hhcs>\n        <hhc site="Fulltilt" converter="FulltiltToFpdb"/>', 1))
+        config_path.write_text(
+            xml.replace("<hhcs>", '<hhcs>\n        <hhc site="Fulltilt" converter="FulltiltToFpdb"/>', 1)
+        )
     config = Config(file=str(config_path))
     db_file = str(tmp_path / "a5.sqlite3")
     params = config.get_db_parameters()
-    params.update({
-        "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
-        "db-name": db_file, "db-user": "test", "db-password": "test",
-        "db-backend": 4, "db-databaseName": db_file, "db-path": "",
-    })
+    params.update(
+        {
+            "db-host": "localhost",
+            "db-server": "sqlite",
+            "db-port": 5432,
+            "db-name": db_file,
+            "db-user": "test",
+            "db-password": "test",
+            "db-backend": 4,
+            "db-databaseName": db_file,
+            "db-path": "",
+        }
+    )
     config.get_db_parameters = lambda: params
     db = Database(config)
     try:

@@ -105,9 +105,7 @@ class FixedLimitRound:
             or player in self.reopened
             or (rules.bet_size > 0 and self.live_price - last_price >= rules.bet_size)
         )
-        can_raise, reason = self._raise_eligibility(
-            player, responders, due, actor_can_act, rules, reopened
-        )
+        can_raise, reason = self._raise_eligibility(player, responders, due, actor_can_act, rules, reopened)
         can_bet = self._can_bet(player, actor_can_act, responders, rules)
         return FixedLimitDecision(
             player=player,
@@ -159,9 +157,7 @@ class FixedLimitRound:
                 result = (True, cap_reason or "raise_open")
         return result
 
-    def _cap_allows_raise(
-        self, responders: tuple[str, ...], rules: FixedLimitRules
-    ) -> tuple[bool | None, str | None]:
+    def _cap_allows_raise(self, responders: tuple[str, ...], rules: FixedLimitRules) -> tuple[bool | None, str | None]:
         # An all-in player remains in the hand even though they cannot respond.
         # A single responsive opponent does not establish a heads-up hand.
         heads_up = len(responders) == 1 and len(self.stacks.keys() - self.folded) == 2
@@ -301,12 +297,7 @@ class FixedLimitRound:
             and rules.all_in_full_bet_fraction is not None
             and increment >= rules.bet_size * rules.all_in_full_bet_fraction
         )
-        if (
-            all_in
-            and not completion
-            and 0 < increment < rules.bet_size
-            and rules.all_in_full_bet_fraction is None
-        ):
+        if all_in and not completion and 0 < increment < rules.bet_size and rules.all_in_full_bet_fraction is None:
             self.cap_accounting_unknown = True
         if completion or qualifying_partial_all_in:
             self._record_full_bet()
@@ -385,9 +376,7 @@ def fixed_limit_timeline(
     action_no = 0
     for source_index, street_name in enumerate(action_streets):
         street_index = source_index - 1
-        state = _start_timeline_street(
-            state, source_index, street_index, bet_sizes_by_street, folded, all_in
-        )
+        state = _start_timeline_street(state, source_index, street_index, bet_sizes_by_street, folded, all_in)
         bet_size = bet_sizes_by_street.get(street_index)
         if bet_size is None and source_index == 0:
             # Blinds are live money of the first betting round: without a size
@@ -395,9 +384,7 @@ def fixed_limit_timeline(
             bet_size = bet_sizes_by_street.get(0)
         rules = (rules_by_street or {}).get(street_index)
         if rules is None:
-            rules = FixedLimitRules(
-                Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets
-            )
+            rules = FixedLimitRules(Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets)
         for action in actions_by_street.get(street_name, ()):
             action_no += 1
             if len(action) < 2:
