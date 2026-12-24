@@ -1792,6 +1792,10 @@ texture*. The label already existed; nothing called it. Technical names
                 self.draw_matrix_table.setItem(row_index, column_index, item)
         for column, width in enumerate((90, 200, 50, 65, 200, 110, 100, 80, 110, 80, 100, 120)):
             self.draw_matrix_table.setColumnWidth(column, width)
+        # Site hand numbers can be much longer than the default column width.
+        # Keep the full displayed number readable while retaining a minimum width.
+        self.draw_matrix_table.resizeColumnToContents(6)
+        self.draw_matrix_table.setColumnWidth(6, max(100, self.draw_matrix_table.columnWidth(6) + 8))
 
         self.draw_matrix_summary.setRowCount(len(matrix_rows))
         for row_index, matrix_row in enumerate(matrix_rows):
