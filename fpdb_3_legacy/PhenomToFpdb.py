@@ -1,5 +1,10 @@
 """Import the evidenced Phenom fixed-limit Triple Draw text format.
 
+The observed text format is documented from the public sample in
+PokeitCo/fpdb-chaz at b26d859a0643281f64bc751b51f21138864df16a:
+https://github.com/PokeitCo/fpdb-chaz/blob/b26d859a0643281f64bc751b51f21138864df16a/pyfpdb/regression-test-files/cash/Phenom/Draw/3-Draw-Limit-6max-USD-50-100-202605.hero.draws.txt
+The sample is not redistributed. See the import evidence document for limits.
+
 The exported draw count is an observed outcome. A bare stand-pat line does not
 establish whether the player chose it or timed out.
 """

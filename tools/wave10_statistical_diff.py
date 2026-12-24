@@ -64,11 +64,11 @@ def rate_matches(rate, counts):
 
 
 def native_site_hand_id(site, external_id):
-    """Normalize only the documented Merge separator in the pinned source ID."""
-    parts = external_id.split("-") if site == "Merge" else [external_id]
-    if not parts or any(not part.isascii() or not part.isdigit() for part in parts):
+    """Require the exact source spelling for each pinned native fixture."""
+    pinned = {"KingsClub": "37581342", "Merge": "33997611-33"}
+    if site not in pinned or external_id != pinned[site]:
         raise ValueError(f"Invalid native decision metadata ID for {site}")
-    return int("".join(parts))
+    return int(pinned[site].replace("-", ""))
 
 
 def reconcile_decisions(site, report):
