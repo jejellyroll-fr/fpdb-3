@@ -122,6 +122,10 @@ def test_draw_filter_and_replay_at_small_window(qtbot, monkeypatch, tmp_path, fr
     for row in range(table.rowCount()):
         item = table.item(row, 6)
         assert table.columnWidth(6) >= table.fontMetrics().horizontalAdvance(item.text()) + 8
+    summary = browser.draw_matrix_summary
+    for column in range(5):
+        assert summary.columnWidth(column) >= summary.horizontalHeader().sectionSizeHint(column)
+        assert summary.columnWidth(column) >= summary.sizeHintForColumn(column)
     expected_header = "ID de main" if language == "fr_FR" else "Hand ID"
     assert browser.draw_matrix_table.horizontalHeaderItem(6).text() == expected_header
     capture = os.environ.get("FPDB_WAVE8_CAPTURE_DIR")

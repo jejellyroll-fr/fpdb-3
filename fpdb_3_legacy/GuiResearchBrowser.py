@@ -1840,6 +1840,8 @@ texture*. The label already existed; nothing called it. Technical names
                 elif column_index == 5:
                     item.setToolTip(", ".join(f"{name}: {count}" for name, count in sorted(categories.items())))
                 self.draw_matrix_summary.setItem(row_index, column_index, item)
+        # Size translated headers and rule names after populating the table.
+        self.draw_matrix_summary.resizeColumnsToContents()
 
     def _on_draw_result_tab_changed(self, index: int) -> None:
         if index == 1:
