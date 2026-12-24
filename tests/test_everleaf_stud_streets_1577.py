@@ -17,11 +17,11 @@ FILES = [
 
 class HandStub:
     def __init__(self, text):
-        self.handText = text
+        self.handText = text  # pylint: disable=invalid-name
         self.gametype = {"base": "stud"}
         self.streets = {}
 
-    def addStreets(self, match):
+    def addStreets(self, match):  # pylint: disable=invalid-name
         assert match is not None, "unexpected rejected hand"
         self.streets.update(match.groupdict())
 

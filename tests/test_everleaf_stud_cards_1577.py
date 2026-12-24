@@ -32,7 +32,8 @@ def test_native_stud_deals_keep_door_and_private_seventh():
                 continue
             player, raw_cards = match.groups()
             cards = raw_cards.split(", ")
-            opened, closed = hand.holecards[street][player]
+            opened, closed = hand.holecards[street].get(player, (None, None))
+            assert opened is not None
             if street == "SEVENTH":
                 assert opened == []
                 assert closed == cards

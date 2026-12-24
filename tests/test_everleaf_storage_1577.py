@@ -2,7 +2,6 @@
 
 import shutil
 from pathlib import Path
-from xml.etree.ElementTree import SubElement
 
 import pytest
 from defusedxml import ElementTree
@@ -23,7 +22,7 @@ def native_import(tmp_path):
         site.set("enabled", "True" if site.get("site_name") == "Everleaf" else "False")
         if site.get("site_name") == "Everleaf":
             site.set("HH_path", str(tmp_path))
-    SubElement(tree.getroot().find("hhcs"), "hhc", site="Everleaf", converter="EverleafToFpdb")
+    tree.getroot().find("hhcs").append(ElementTree.fromstring('<hhc site="Everleaf" converter="EverleafToFpdb"/>'))
     config_path = tmp_path / "config.xml"
     tree.write(config_path, encoding="utf-8", xml_declaration=True)
     config = Config(file=str(config_path))

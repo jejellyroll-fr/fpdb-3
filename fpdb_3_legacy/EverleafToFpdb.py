@@ -370,7 +370,7 @@ class Everleaf(HandHistoryConverter):
 
     def readHoleCards(self, hand):
         if hand.gametype["base"] == "stud":
-            self._readStudDeals(hand)
+            self._read_stud_deals(hand)
             return
         m = self.re_HeroCards.search(hand.handText)
         if m:
@@ -386,7 +386,7 @@ class Everleaf(HandHistoryConverter):
             # Not involved in hand
             hand.involved = False
 
-    def _readStudDeals(self, hand):
+    def _read_stud_deals(self, hand):
         """Keep each observed Stud deal on its own street and visibility slot."""
         private_holders = set()
         deal = re.compile(r"^Dealt to (?P<PNAME>.+?) \[ (?P<CARDS>.*?) \]\.?[ \t\r]*$", re.MULTILINE)
