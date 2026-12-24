@@ -23,31 +23,43 @@
     0,
     0
   ],
+  "reparsed_duplicates": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+  ],
   "timings": {
     "import": {
       "n": 10,
-      "median_ms": 124.439,
-      "p95_ms": 197.957
+      "median_ms": 143.889,
+      "p95_ms": 212.065
     },
     "rebuild": {
       "n": 10,
-      "median_ms": 14.106,
-      "p95_ms": 14.326
+      "median_ms": 15.273,
+      "p95_ms": 17.21
     },
     "research_cold": {
       "n": 10,
-      "median_ms": 11.007,
-      "p95_ms": 14.324
+      "median_ms": 12.088,
+      "p95_ms": 22.06
     },
     "research_warm": {
       "n": 50,
-      "median_ms": 10.188,
-      "p95_ms": 11.212
+      "median_ms": 11.502,
+      "p95_ms": 13.166
     },
     "hud": {
       "n": 50,
-      "median_ms": 0.442,
-      "p95_ms": 1.428
+      "median_ms": 0.489,
+      "p95_ms": 1.576
     }
   },
   "sql_execute_counts": {
@@ -204,7 +216,7 @@
     1060864,
     1060864
   ],
-  "peak_rss_bytes": 160137216,
+  "peak_rss_bytes": 159105024,
   "snapshots_identical_between_repeats": true,
   "snapshots": {
     "27_1draw": {

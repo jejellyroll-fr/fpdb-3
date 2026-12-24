@@ -333,7 +333,7 @@ _DEFAULT_FILTERS: Final[tuple[str, ...]] = ("hero", "game", "limit", "primary_si
 #: a third of whatever it had, so at 1600 px the filter pane still had 33 px of
 #: its rows out of sight -- "Add breakdown" and "Save / Delete" sat permanently
 #: half outside it, on a screen wide enough to show them.
-PANE_WIDTHS: Final[tuple[int, int, int]] = (624, 402, 260)
+PANE_WIDTHS: Final[tuple[int, int, int]] = (624, 480, 260)
 
 #: Below this the panes are stacked and shown one at a time. Measured on the
 #: splitter itself, which is what carries the threshold, so it is the three
@@ -794,8 +794,10 @@ class GuiResearchBrowser(QWidget):
         # row fits, and the scrollbar is there for a window dragged below it.
         self.filters_pane = wrap_in_scroll(self._build_filters_pane(muted), horizontal=True)
         self.filters_pane.setMinimumWidth(280)
-        self.results_pane = wrap_in_scroll(self._build_results_pane(muted), top_aligned=False)
-        self.results_pane.setMinimumWidth(320)
+        # A narrow results pane clips the elapsed label and explanatory text.
+        # Keep room for the header, with horizontal scrolling for larger fonts.
+        self.results_pane = wrap_in_scroll(self._build_results_pane(muted), top_aligned=False, horizontal=True)
+        self.results_pane.setMinimumWidth(480)
         self.hands_pane = wrap_in_scroll(self._build_hands_pane(muted), top_aligned=False)
         self.hands_pane.setMinimumWidth(280)
         self.splitter.addWidget(self.filters_pane)

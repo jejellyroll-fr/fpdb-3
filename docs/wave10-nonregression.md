@@ -28,7 +28,8 @@ c-bet et fold to c-bet, check-call, check-raise, agressivité, showdown,
 won-when-seen et défausses. Les empreintes des actions et des situations
 permettent une comparaison au niveau décisionnel des champs retenus.
 Les statistiques dérivées restent limitées aux compteurs et dénominateurs
-stockés disponibles. Un réimport ne stocke aucune main et la reconstruction
+stockés disponibles. Un nouvel importeur relit les fichiers copiés sous de nouveaux noms, retrouve
+les 20 doublons et ne stocke aucune main. La reconstruction
 du cache conserve les empreintes.
 
 Les résultats agrégés et empreintes sont disponibles dans
@@ -47,14 +48,14 @@ agrégée pour les joueurs d’un type de jeu.
 
 | Mesure | Baseline médiane / p95 | Wave 10 médiane / p95 | Delta médiane |
 | --- | ---: | ---: | ---: |
-| Import, ms | 124,439 / 197,957 | 132,547 / 179,560 | +6,5 % |
-| Reconstruction cache, ms | 14,106 / 14,326 | 14,719 / 20,746 | +4,3 % |
-| Research à froid, ms | 11,007 / 14,324 | 12,003 / 29,709 | +9,0 % |
-| Research à chaud, ms | 10,188 / 11,212 | 11,422 / 12,924 | +12,1 % |
-| HUD, ms | 0,442 / 1,428 | 0,451 / 1,359 | +2,0 % |
+| Import, ms | 143,889 / 212,065 | 144,204 / 194,111 | +0,2 % |
+| Reconstruction cache, ms | 15,273 / 17,210 | 15,912 / 18,966 | +4,2 % |
+| Research à froid, ms | 12,088 / 22,060 | 13,679 / 17,295 | +13,2 % |
+| Research à chaud, ms | 11,502 / 13,166 | 12,463 / 13,777 | +8,4 % |
+| HUD, ms | 0,489 / 1,576 | 0,514 / 1,523 | +5,1 % |
 
-Débit d’import calculé sur la médiane, 160,7 contre 150,9 mains/s.
-Mémoire maximale du processus, 160 137 216 contre 154 927 104 octets.
+Débit d’import calculé sur la médiane, 139,0 contre 138,7 mains/s.
+Mémoire maximale du processus, 159 105 024 contre 159 236 096 octets.
 Fichier SQLite, 1 060 864 octets dans les deux cas. Cette taille par pages
 ne mesure pas isolément le coût des données supplémentaires.
 
@@ -63,7 +64,7 @@ Research, 43 à chaud, 5 à la reconstruction et 1 par rafraîchissement HUD.
 Le compteur mesure les appels execute/executemany, sans compter les
 transactions ni les lignes internes d’un lot.
 
-Le surcoût médian Research à chaud est d’environ 1,2 ms sur ce petit corpus.
+Le surcoût médian Research à chaud est d’environ 1,0 ms sur ce petit corpus.
 Un profilage séparé attribue du travail supplémentaire à la validation des
 preuves de tirage dans `draw_evidence.py`. Le p95 à froid est sensible aux
 valeurs extrêmes avec dix observations. Une mesure sur un corpus plus large
@@ -93,11 +94,11 @@ Le test [test_wave10_backend_parity.py](../tests/test_wave10_backend_parity.py)
 compare les identifiants normalisés et les registres, vérifie les profils
 appliqués par les résultats et contrôle les filtres de rounds et de preuves.
 Sans configuration explicite, les deux serveurs externes sont ignorés.
-Le test recrée les tables. Réserver exclusivement une base temporaire dont
+Le test initialise une base vide et refuse les bases existantes. Réserver exclusivement une base temporaire dont
 le nom commence par `fpdb_wave10_` avant de renseigner
 `FPDB_TEST_DATABASES` et les paramètres `FPDB_POSTGRES_*` ou
 `FPDB_MYSQL_*`. Le contrôle du préfixe ne garantit pas à lui seul que la
-base est jetable.
+base est jetable. La base serveur doit être vide et reste à nettoyer après le test.
 
 ## Interface
 
@@ -127,3 +128,6 @@ Une preuve absente reste inconnue.
 - Test de parité avec serveurs temporaires, 9 réussites après correction des
   filtres de cartes et de présence de preuve.
 - Ruff et contrôle des espaces du diff réussis.
+- Après corrections des annotations Codacy, 89 tests Qt et 10 tests SQLite
+  réussis. Les deux backends externes restent ignorés sans configuration.
+- Le script de mesure a été relancé avec un réimport réel de 20 doublons.
