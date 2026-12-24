@@ -1801,7 +1801,7 @@ def extract_live_bundle(  # noqa: C901, PLR0915
                 request,
                 reference_columns,
                 transaction_open=True,
-                **({"player_capture": player_capture} if player_capture is not None else {}),
+                player_capture=player_capture,
             )
         for metric in projected_native_status:
             if metric == "vpip" and metric in unsupported_metrics:
