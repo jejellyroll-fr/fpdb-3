@@ -1,4 +1,4 @@
-"""Ring Player Stats: a hovered header and a hovered or pressed button stay readable (#1151).
+"""Ring Player Stats: its tabs, hovered headers, and hovered or pressed buttons read (#1151).
 
 The report's own stylesheet put white on the accent, 1.23:1 on ``dark_teal``. It sits on
 the tabs, below the application's, so its rules are the ones painted: everything here
@@ -26,7 +26,7 @@ from tests.qt.test_table_cell_colours import THEMES, Cell, _apply, _show
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows, pytest.mark.usefixtures("collected_widgets")]
 
 #: Large glyphs, whose stems hold the solid ink on every platform.
-LARGE = "QHeaderView::section { font-size: 40px; } QPushButton { font-size: 40px; }"
+LARGE = "QHeaderView::section, QPushButton, QTabBar::tab { font-size: 40px; }"
 
 
 @pytest.fixture(params=THEMES)
@@ -102,3 +102,40 @@ def test_a_hovered_or_pressed_button_reads(qtbot, palette, state) -> None:
 
     assert cell.ground == palette["accent_hover" if "pressed" in state else "accent"].lower(), str(cell)
     assert cell.ratio >= color_contrast.TEXT_MIN, str(cell)
+
+
+@pytest.mark.parametrize("hovered", [False, True], ids=["plain", "hovered"])
+@pytest.mark.parametrize("selected", [False, True], ids=["other", "selected"])
+def test_a_tab_reads_and_the_selected_one_is_underlined(qtbot, palette, selected, hovered) -> None:
+    """The label was the raw accent, 1.93:1 on ``light_blue``; so was the line under it."""
+    tabs = ModernStatsWidget()
+    qtbot.addWidget(tabs)
+    for _tab in range(2):
+        tabs.addTab(QWidget(), "HHHH")
+    tabs.resize(900, 400)
+    _show(tabs, qtbot)
+    _enlarge(tabs)
+    tabs.setCurrentIndex(0 if selected else 1)
+
+    bar = tabs.tabBar()
+    bar.clearFocus()
+    tab = bar.tabRect(0)
+    at, away = QPointF(tab.center()), QPointF(-1, -1)
+    # Left first: the bar holds the hovered tab as a rectangle, and the pointer may rest on
+    # one measured before the text was enlarged.
+    QApplication.sendEvent(bar, QHoverEvent(QEvent.Type.HoverLeave, away, away, at))
+    if hovered:
+        QApplication.sendEvent(bar, QHoverEvent(QEvent.Type.HoverEnter, at, QPointF(bar.mapToGlobal(at)), away))
+    QApplication.processEvents()
+    image = bar.grab().toImage()
+    cell = _read(image, tab.adjusted(8, 4, -8, -6))
+
+    if not selected:
+        assert cell.ink == palette["text" if hovered else "muted_text"].lower(), f"not the state asked for: {cell}"
+    assert cell.ratio >= color_contrast.TEXT_MIN, str(cell)
+    if selected:
+        # The last row of the tab.
+        scale = image.devicePixelRatio()
+        line = image.pixelColor(int(tab.center().x() * scale), int((tab.bottom() + 1) * scale) - 1).name()
+        underline = Cell(cell.ground, line)
+        assert underline.ratio >= color_contrast.GRAPHIC_MIN, f"underline {underline}"

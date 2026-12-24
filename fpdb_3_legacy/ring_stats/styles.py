@@ -32,6 +32,10 @@ def get_modern_qss() -> str:
     # Accents
     accent = c.get("accent", "#319795")
     accent_hover = c.get("accent_hover", "#4fd1c5")
+    # The accent made to read on the window, as a label and as a line: raw, it was
+    # 1.93:1 on light_blue (#1151).
+    accent_text = c.get("accent_text", accent)
+    accent_indicator = c.get("accent_indicator", accent)
     # A pair made to read. White on the accent, 1.23:1 on dark_teal, was only hidden by the
     # application's own rule for the selected rows (#1151).
     selection = c.get("selection", accent)
@@ -78,8 +82,8 @@ def get_modern_qss() -> str:
         letter-spacing: 0.5px;
     }}
     QTabBar::tab:selected {{
-        color: {accent};
-        border-bottom: 2px solid {accent};
+        color: {accent_text};
+        border-bottom: 2px solid {accent_indicator};
     }}
     QTabBar::tab:hover:!selected {{
         color: {text_color};

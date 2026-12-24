@@ -186,3 +186,9 @@ def test_surfaces_follow_the_theme_and_read(theme):
         colors = dict(re.findall(r"([\w-]+):\s*(#[0-9a-fA-F]{6})", rule))
         ground, ink = colors["background-color"], colors["color"]
         assert manager.contrast_ratio(ink, ground) >= MIN_TEXT_RATIO, f"{selector}: {ink} on {ground}"
+
+    # Its tabs are transparent: they are read on the window.
+    rule = ring_stats.partition("QTabBar::tab:selected {")[2].partition("}")[0]
+    label, underline = re.findall(r"#[0-9a-fA-F]{6}", rule)
+    assert manager.contrast_ratio(label, palette["window"]) >= MIN_TEXT_RATIO, f"selected tab: {label}"
+    assert manager.contrast_ratio(underline, palette["window"]) >= color_contrast.GRAPHIC_MIN, f"tab line: {underline}"
