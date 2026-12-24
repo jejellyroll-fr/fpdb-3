@@ -55,7 +55,7 @@ def _apply_knockouts(hand, knockouts):
     # Keep the explicit reinvestment as an increment. An absolute end
     # bounty cannot be derived without the player's previous bounty.
     hand.ipokerKnockouts = knockouts
-    recipients = {}
+    recipients: dict[str, set[str]] = {}
     for name, kicked, _paid, _added in knockouts:
         recipients.setdefault(kicked, set()).add(name)
     seen = set()
@@ -82,7 +82,7 @@ def apply_player_awards(hand, entries, parse_money) -> None:
     """
     entries = list(entries)
     reported_rake = []
-    knockouts = []
+    knockouts: list[tuple[str, str, Decimal | None, Decimal | None]] = []
     names = {unescape(attrs["name"]) for attrs, _ in entries}
     for attrs, children in entries:
         name = attrs["name"]
