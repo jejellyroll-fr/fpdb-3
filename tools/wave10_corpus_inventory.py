@@ -8,6 +8,8 @@ user database or downloads data. The two native annotations are backed by
 import argparse
 import csv
 import hashlib
+import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -53,9 +55,20 @@ NATIVE = {
 
 
 def fixture_paths():
-    raw = subprocess.check_output(
-        ["git", "ls-files", "-z", "--", "regression-test-files", "tests/fixtures/hands"], cwd=ROOT
+    git = shutil.which("git")
+    if not git or not os.path.isabs(git) or not os.path.isfile(git) or not os.access(git, os.X_OK):
+        raise RuntimeError("An absolute executable Git installation is required")
+    result = subprocess.run(
+        ["git", "ls-files", "-z", "--", "regression-test-files", "tests/fixtures/hands"],
+        executable=str(Path(git).resolve()),
+        cwd=ROOT,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        check=True,
+        shell=False,
+        timeout=30,
     )
+    raw = result.stdout
     paths = raw.decode().split("\0")
     markers = ("/draw/", "/stud/", "/mixed/", "/badugi/", "/mixed games/")
     return sorted(

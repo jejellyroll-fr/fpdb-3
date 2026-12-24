@@ -5,6 +5,7 @@ import ast
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -264,8 +265,75 @@ def classify_execution(exit_code, events):
     return "BLOCKED", f"unexpected pytest exit code {exit_code}"
 
 
+def executable_paths():
+    """Validate executable paths without resolving the virtualenv Python symlink."""
+    python = sys.executable
+    git = shutil.which("git")
+    for name, path in (("Python", python), ("Git", git)):
+        if not path or not os.path.isabs(path) or not os.path.isfile(path) or not os.access(path, os.X_OK):
+            raise RuntimeError(f"An absolute executable {name} installation is required")
+    return python, str(Path(git).resolve())
+
+
+def revision(git):
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        executable=git,
+        cwd=ROOT,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=True,
+        shell=False,
+        timeout=30,
+    )
+    return result.stdout.strip()
+
+
+def execute_mutant(python, overlay, module, test):
+    result = {}
+    start = time.monotonic()
+    try:
+        proc = subprocess.run(
+            [
+                "python",
+                "-c",
+                BOOTSTRAP,
+                str(overlay),
+                module,
+                "-q",
+                "--tb=short",
+                "--disable-warnings",
+                test,
+            ],
+            executable=python,
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            shell=False,
+            check=False,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+            text=True,
+            capture_output=True,
+            timeout=120,
+        )
+        evidence_path = overlay.parent / "evidence.json"
+        events = json.loads(evidence_path.read_text()) if evidence_path.is_file() else None
+        status, reason = classify_execution(proc.returncode, events)
+        failures = [event["node"] for event in events or [] if event["assertion"]]
+        result.update(status=status, exit_code=proc.returncode, failing_tests=failures)
+        if reason:
+            result["reason"] = reason
+
+    except subprocess.TimeoutExpired:
+        result.update(status="BLOCKED", reason="timeout")
+    result["duration_seconds"] = round(time.monotonic() - start, 3)
+    return result
+
+
 def run(ids):
     results = []
+    python, git = executable_paths()
+    head = revision(git)
     for ident, module, old, new, test in MUTATIONS:
         if ids and ident not in ids:
             continue
@@ -275,7 +343,7 @@ def run(ids):
             "file": "fpdb_3_legacy/" + module + ".py",
             "test": test,
             "reference_sha": REFERENCE,
-            "execution_base_sha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+            "execution_base_sha": head,
             "change_from": old,
             "change_to": new,
         }
@@ -319,37 +387,7 @@ def run(ids):
             overlay = Path(tmp) / "fpdb_3_legacy"
             overlay.mkdir()
             (overlay / (module + ".py")).write_text(changed)
-            start = time.monotonic()
-            try:
-                proc = subprocess.run(
-                    [
-                        sys.executable,
-                        "-c",
-                        BOOTSTRAP,
-                        str(overlay),
-                        module,
-                        "-q",
-                        "--tb=short",
-                        "--disable-warnings",
-                        test,
-                    ],
-                    cwd=ROOT,
-                    env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-                    text=True,
-                    capture_output=True,
-                    timeout=120,
-                )
-                evidence_path = overlay.parent / "evidence.json"
-                events = json.loads(evidence_path.read_text()) if evidence_path.is_file() else None
-                status, reason = classify_execution(proc.returncode, events)
-                failures = [event["node"] for event in events or [] if event["assertion"]]
-                result.update(status=status, exit_code=proc.returncode, failing_tests=failures)
-                if reason:
-                    result["reason"] = reason
-
-            except subprocess.TimeoutExpired:
-                result.update(status="BLOCKED", reason="timeout")
-            result["duration_seconds"] = round(time.monotonic() - start, 3)
+            result.update(execute_mutant(python, overlay, module, test))
         results.append(result)
         print(ident, result["status"], flush=True, file=sys.stderr)
     return results
