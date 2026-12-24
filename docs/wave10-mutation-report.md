@@ -1,6 +1,6 @@
 # Wave 10 — campagne ciblée de mutations
 
-Révision de départ de cette exécution `aaa959f907c119cc6482a18fe35a59486f916868`. Les empreintes attendues correspondent au cumul local `ece67b840b8c047a4a1e93f2d630cc59f55db196`. Les modules différents ou absents et les tests non disponibles sont marqués BLOCKED.
+Révision de départ de cette exécution `438dbe2459a963c2b4d8244702513ef6243566c0`. Les empreintes attendues correspondent au cumul local `fefd188ea74daca707b804b2e54d365390c7fb2f`. Les modules différents ou absents et les tests non disponibles sont marqués BLOCKED.
 
 Résultat de cette exécution, 25 KILLED, 0 BLOCKED, 0 SURVIVED et 0 EQUIVALENT.
 
@@ -10,31 +10,31 @@ Les changements et empreintes figurent dans les [résultats JSON](wave10-mutatio
 
 | ID | Test prévu | Résultat | Durée (s) | Motif du blocage |
 |---|---|---|---:|---|
-| 01 | test_opening_populations_are_hand_counted | KILLED | 0.328 |  |
-| 02 | test_opening_populations_are_hand_counted | KILLED | 0.34 |  |
-| 03 | test_multiway_decisions_and_pairs_have_different_grains | KILLED | 0.321 |  |
-| 04 | test_unknown_unsupported_and_low_sample_rates_are_not_zero | KILLED | 0.427 |  |
-| 05 | test_zero_discard_without_pat_evidence_is_invalid | KILLED | 0.317 |  |
-| 06 | test_explicit_cause_requires_a_matching_observed_exchange | KILLED | 0.346 |  |
-| 07 | test_native_fold_rejects_mismatched_evidence | KILLED | 0.666 |  |
-| 08 | test_source_events_are_selected_by_player_and_round_in_any_order | KILLED | 0.341 |  |
-| 09 | test_multiway_decisions_and_pairs_have_different_grains | KILLED | 0.306 |  |
-| 10 | test_live_big_blind_is_counted_once_only_when_policy_requires | KILLED | 0.302 |  |
-| 11 | test_live_big_blind_is_counted_once_only_when_policy_requires | KILLED | 0.323 |  |
-| 12 | test_heads_up_transition_uses_configured_population_instant | KILLED | 0.312 |  |
-| 13 | test_third_all_in_is_not_a_two_player_hand | KILLED | 0.334 |  |
-| 14 | test_invalid_profile_and_unknown_cap_are_conservative | KILLED | 0.32 |  |
-| 15 | test_unknown_short_all_in_threshold_cannot_grant_raise | KILLED | 0.325 |  |
-| 16 | test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy | KILLED | 0.344 |  |
-| 17 | test_reopening_threshold_is_inclusive_and_independent_of_cap | KILLED | 0.323 |  |
-| 18 | test_future_source_cannot_change_a_past_decision | KILLED | 0.528 |  |
-| 19 | test_a5_never_inherits_pokerstars_27_rules | KILLED | 0.323 |  |
-| 20 | test_observed_responses_keep_unknown_raise_rights_in_denominator | KILLED | 0.357 |  |
-| 21 | test_unsupported_variant_is_not_missing_bettor_evidence | KILLED | 0.315 |  |
-| 22 | test_native_triple_draw_persisted_decisions | KILLED | 0.806 |  |
-| 23 | test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in | KILLED | 0.328 |  |
-| 24 | test_observed_raise_does_not_prove_raise_eligibility | KILLED | 0.328 |  |
-| 25 | test_observed_pat_is_unchanged_when_only_cause_changes | KILLED | 0.316 |  |
+| 01 | test_opening_populations_are_hand_counted | KILLED | 0.458 |  |
+| 02 | test_opening_populations_are_hand_counted | KILLED | 0.472 |  |
+| 03 | test_multiway_decisions_and_pairs_have_different_grains | KILLED | 0.545 |  |
+| 04 | test_unknown_unsupported_and_low_sample_rates_are_not_zero | KILLED | 0.417 |  |
+| 05 | test_zero_discard_without_pat_evidence_is_invalid | KILLED | 0.384 |  |
+| 06 | test_explicit_cause_requires_a_matching_observed_exchange | KILLED | 0.376 |  |
+| 07 | test_native_fold_rejects_mismatched_evidence | KILLED | 0.628 |  |
+| 08 | test_source_events_are_selected_by_player_and_round_in_any_order | KILLED | 0.36 |  |
+| 09 | test_multiway_decisions_and_pairs_have_different_grains | KILLED | 0.365 |  |
+| 10 | test_live_big_blind_is_counted_once_only_when_policy_requires | KILLED | 0.424 |  |
+| 11 | test_live_big_blind_is_counted_once_only_when_policy_requires | KILLED | 0.387 |  |
+| 12 | test_heads_up_transition_uses_configured_population_instant | KILLED | 0.351 |  |
+| 13 | test_third_all_in_is_not_a_two_player_hand | KILLED | 0.391 |  |
+| 14 | test_invalid_profile_and_unknown_cap_are_conservative | KILLED | 0.395 |  |
+| 15 | test_unknown_short_all_in_threshold_cannot_grant_raise | KILLED | 0.456 |  |
+| 16 | test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy | KILLED | 0.548 |  |
+| 17 | test_reopening_threshold_is_inclusive_and_independent_of_cap | KILLED | 0.644 |  |
+| 18 | test_future_source_cannot_change_a_past_decision | KILLED | 0.43 |  |
+| 19 | test_a5_never_inherits_pokerstars_27_rules | KILLED | 0.426 |  |
+| 20 | test_observed_responses_keep_unknown_raise_rights_in_denominator | KILLED | 0.636 |  |
+| 21 | test_unsupported_variant_is_not_missing_bettor_evidence | KILLED | 0.385 |  |
+| 22 | test_native_triple_draw_persisted_decisions | KILLED | 0.94 |  |
+| 23 | test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in | KILLED | 0.36 |  |
+| 24 | test_observed_raise_does_not_prove_raise_eligibility | KILLED | 0.407 |  |
+| 25 | test_observed_pat_is_unchanged_when_only_cause_changes | KILLED | 0.351 |  |
 
 ## Dépendances et reproduction
 
