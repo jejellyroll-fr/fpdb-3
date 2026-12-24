@@ -4,7 +4,8 @@ import re
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from fpdb_3_legacy.iPoker.players import iter_player_records, player_money
+from fpdb_3_legacy.iPoker.accounting import apply_player_awards
+from fpdb_3_legacy.iPoker.players import iter_player_entries, player_money
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -642,33 +643,9 @@ class IPokerStreetsActionsMixin:
         """
         log.info("Entering readCollectPot method")
 
-        # Initialize total pot to zero
-        total_pot = Decimal("0.00")
-
-        # Go through player information to identify collected pots
-        for attrs in iter_player_records(hand.handText):
-            player = attrs["name"]
-            pot = player_money(attrs["win"], "win", int(attrs["seat"])) if "win" in attrs else None
-            if pot:  # Check if win amount is present
-                pot_value = self.clearMoneyString(pot)
-                total_pot += Decimal(pot_value)  # Add the amount to the total pot
-                hand.addCollectPot(player=player, pot=pot_value)
-                log.debug("Player collected pot method: readCollectPot, player: %s, amount: %s", player, pot_value)
-            else:
-                log.debug("No winnings recorded for player: %s", player)
-
-        # Add the rake to the total pot
-        total_pot += hand.rake or Decimal("0.00")
-
-        # hand.totalpot is deliberately NOT set from this figure. It sums the
-        # <player win=...> attributes, i.e. the money that came *out* of the pot,
-        # and Hand.totalPot() trusts a pre-set total and skips its own pot
-        # building -- including the step that hands an uncalled bet back. iPoker
-        # writes no "uncalled bet returned" line, so that step is the only thing
-        # that returns it: a player who bet with nobody calling kept paying for
-        # it, and the hand no longer balanced. Letting totalPot() work it out
-        # from what players committed fixes both.
-        log.debug("Collected total: %s, Total rake: %s", total_pot, hand.rake)
+        # Hand.totalPot derives the contested pot and returns unmatched bets.
+        # Cash-out insurance and knockout money are separate from pot awards.
+        apply_player_awards(hand, iter_player_entries(hand.handText), player_money)
 
         log.info("Exiting readCollectPot method")
 

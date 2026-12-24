@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 from html import unescape
 
@@ -109,3 +110,14 @@ def validate_cashout_accounting(hand) -> None:
             f"iPoker cashout rake mismatch in hand {hand.handid}: reported {reported}, calculated {rake}"
         )
     hand.rake = rake
+
+
+def set_knockout_flags(hand, tournament_name) -> None:
+    """Retain evidenced knockout flags after tournament defaults are applied."""
+    label = tournament_name or ""
+    events = getattr(hand, "ipokerKnockouts", [])
+    progressive_label = bool(re.search(r"\b(?:PKO|Progressive\s+Knockout)\b", label, re.IGNORECASE))
+    knockout_label = bool(re.search(r"\bKnockout\b", label, re.IGNORECASE))
+    hand.isKO = bool(events or progressive_label or knockout_label)
+    hand.isProgressive = progressive_label or any(added for _name, _kicked, _paid, added in events)
+    hand.isProgressive = bool(hand.isProgressive)

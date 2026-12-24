@@ -1,6 +1,7 @@
 """Independent iPoker settlement checks. All hands in this file are constructed."""
 
 from decimal import Decimal
+from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.iPoker.base import iPoker
@@ -36,10 +37,30 @@ GAME = """<game gamecode="101">
 </game></session>"""
 
 
+def isolated_config(tmp_path):
+    config_file = tmp_path / "config.xml"
+    config_file.write_bytes(Path("HUD_config.xml.example").read_bytes())
+    config = Config(file=str(config_file))
+    params = config.get_db_parameters().copy()
+    params.update(
+        {
+            "db-backend": 4,
+            "db-server": "sqlite",
+            "db-databaseName": str(tmp_path / "test.sqlite3"),
+            "db-host": "",
+            "db-user": "",
+            "db-password": "",
+            "db-path": "",
+        }
+    )
+    config.get_db_parameters = lambda: params
+    return config
+
+
 def parse_game(tmp_path, game=GAME):
     path = tmp_path / "session.xml"
     path.write_text(HEADER + game, encoding="utf-8")
-    parser = iPoker(Config(), in_path=str(path), autostart=False)
+    parser = iPoker(isolated_config(tmp_path), in_path=str(path), autostart=False)
     return parser.processHand(parser.allHandsAsList()[0])
 
 
@@ -183,3 +204,70 @@ def test_distinct_knockouts_accumulate_cash_without_counting_bounty_as_profit():
     assert hand.koCounts == {"Winner": 2}
     assert hand.koWinnings == {"Winner": 903}
     assert hand.totalcollected == Decimal("100")
+
+
+def test_pko_import_and_reimport_persists_cash_bounty_and_type(tmp_path):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    config = isolated_config(tmp_path)
+    db = Database(config)
+    db.recreate_tables()
+    header = HEADER.replace(
+        "<currency>EUR</currency>",
+        "<currency>EUR</currency><tournamentcode>12345</tournamentcode>"
+        "<tournamentname>Example PKO</tournamentname><buyin>€1 + €1 + €0.10</buyin>"
+        "<totalbuyin>€2.10</totalbuyin><place>2</place><win>€0</win>",
+    )
+    game = GAME.replace(' win="€0.02" cashout="1" cashout_fee="€0.01"', ' win="€0"')
+    game = game.replace(
+        'win="€0.03" rakeamount="€0.01"/>',
+        'win="€0.04"><knockout kicked="Alpha" tobalance="€11.38" tobounty="€11.37"/></player>',
+    )
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = db
+    try:
+        for name in ("first.xml", "second.xml"):
+            path = tmp_path / name
+            path.write_text(header + game, encoding="utf-8")
+            importer.addImportFile(str(path), "iPoker")
+            importer.runImport()
+        cursor = db.get_cursor()
+        cursor.execute("SELECT COUNT(*) FROM Hands")
+        assert cursor.fetchone()[0] == 1
+        cursor.execute("SELECT knockout, progressive FROM TourneyTypes")
+        assert tuple(cursor.fetchone()) == (1, 1)
+        cursor.execute(
+            "SELECT p.name, tp.koCount, tp.koWinnings FROM TourneysPlayers tp "
+            "JOIN Players p ON p.id=tp.playerId WHERE tp.koCount > 0"
+        )
+        assert [tuple(row) for row in cursor.fetchall()] == [("Beta", 1, 1138)]
+    finally:
+        db.close_connection()
+
+
+def test_cashout_import_and_reimport_persists_fee_once(tmp_path):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    config = isolated_config(tmp_path)
+    db = Database(config)
+    db.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = db
+    try:
+        for name in ("first.xml", "second.xml"):
+            path = tmp_path / name
+            path.write_text(HEADER + GAME, encoding="utf-8")
+            importer.addImportFile(str(path), "iPoker")
+            importer.runImport()
+        cursor = db.get_cursor()
+        cursor.execute("SELECT COUNT(*) FROM Hands")
+        assert cursor.fetchone()[0] == 1
+        cursor.execute("SELECT p.name, hc.amount, hc.fee FROM HandsCashout hc JOIN Players p ON p.id=hc.playerId")
+        rows = cursor.fetchall()
+        assert [(name, Decimal(str(amount)), Decimal(str(fee))) for name, amount, fee in rows] == [
+            ("Alpha", Decimal("0.02"), Decimal("0.01")),
+        ]
+    finally:
+        db.close_connection()

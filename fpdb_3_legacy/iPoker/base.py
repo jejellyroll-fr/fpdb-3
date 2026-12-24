@@ -59,7 +59,7 @@ from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy import Database, ipoker_rooms
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError, HandHistoryConverter
-from fpdb_3_legacy.iPoker.accounting import validate_cashout_accounting
+from fpdb_3_legacy.iPoker.accounting import set_knockout_flags, validate_cashout_accounting
 from fpdb_3_legacy.iPoker.dispatcher import detect_skin, resolve_site_id
 from fpdb_3_legacy.iPoker.gametype_text import GAMES, GAMETYPE_VALUE, LIMITS, SUBSTITUTIONS, soko_gametype
 from fpdb_3_legacy.iPoker.hand_info import IPokerHandInfoMixin
@@ -595,6 +595,8 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
             # error escaped this method and killed the parse of the hand itself,
             # so iPoker tournament hands could not be imported at all. The hand
             # being parsed already carries both.
+            summary.isKO = hand.isKO
+            summary.isProgressive = hand.isProgressive
             summary.gametype["category"] = hand.gametype.get("category")
             summary.gametype["limitType"] = hand.gametype.get("limitType")
             summary.gametype["mix"] = hand.gametype.get("mix") or "none"
@@ -1261,6 +1263,7 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
 
         # Set tournament attributes
         self._set_tournament_attributes(tournament_data, hand)
+        set_knockout_flags(hand, tournament_data.get("tournament_name"))
 
         # Process players and winnings
         self._process_tournament_players(hand, tournament_data)
