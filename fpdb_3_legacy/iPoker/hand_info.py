@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
-from fpdb_3_legacy.iPoker.players import iter_player_records, player_money
+from fpdb_3_legacy.iPoker.players import dead_button_seat, iter_player_records, player_money
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -98,9 +98,7 @@ class IPokerHandInfoMixin:
     def _named_players(hand_text: str) -> list[str]:
         """Players the hand can actually be credited to, placeholders excluded."""
         return [
-            m.group("PNAME")
-            for m in _PLAYER_TAG_RE.finditer(hand_text)
-            if not _ANON_SCOPE_RE.match(m.group("PNAME"))
+            m.group("PNAME") for m in _PLAYER_TAG_RE.finditer(hand_text) if not _ANON_SCOPE_RE.match(m.group("PNAME"))
         ]
 
     def _deanonymize_players(self, hand: Any) -> tuple[int, int]:
@@ -337,6 +335,7 @@ class IPokerHandInfoMixin:
         """Extract player information from hand text."""
         plist: dict[str, list[Any]] = {}
         original_seats: list[int] = []
+        found_dealer = False
 
         for attrs in iter_player_records(hand.handText):
             player_name = attrs["name"]
@@ -349,6 +348,10 @@ class IPokerHandInfoMixin:
             plist[player_name] = [seat_number, cash, win, False]
             if attrs.get("dealer") == "1":
                 hand.buttonpos = seat_number
+                found_dealer = True
+
+        if not found_dealer:
+            hand.buttonpos = dead_button_seat(hand.handText)
 
         return plist, original_seats
 

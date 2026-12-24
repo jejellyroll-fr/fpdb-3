@@ -14,7 +14,8 @@ _PLAYER_START = re.compile(r"""<player(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>"""
 _ATTRIBUTE = re.compile(r"""\s+([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 
 
-_MONEY = re.compile(r"\s*(?:(?:[€$£₹₽₴]|[A-Z]{3}|kr)\s*)?([0-9][0-9.,\s'’]*)(?:\s*(?:[€$£₹₽₴]|[A-Z]{3}|kr))?\s*")
+_CURRENCY = r"(?:â‚¬|\u00e2\u0082\u00ac|Â£|[€$£₹₽₴]|[A-Z]{3}|kr)"
+_MONEY = re.compile(rf"\s*(?:{_CURRENCY}\s*)?([0-9][0-9.,\s'’]*)(?:\s*{_CURRENCY})?\s*")
 
 
 def player_money(value: str, field: str, seat: int) -> str:
@@ -110,3 +111,14 @@ def iter_player_records(text: str) -> Iterator[dict[str, str]]:
     """Yield the attributes of each occupied player in one hand."""
     for attrs, _knockouts in iter_player_entries(text):
         yield attrs
+
+
+def dead_button_seat(text: str) -> int | None:
+    """Return a dealer seat with no occupant, without creating a player."""
+    for element, _tag in _player_elements(text):
+        attrs = element.attrib
+        if not attrs.get("name", "").strip() and attrs.get("dealer") == "1":
+            if not attrs.get("seat", "").isdigit() or not _empty_seat(attrs, int(attrs["seat"])):
+                raise FpdbParseError("iPoker invalid dead button seat")
+            return int(attrs["seat"])
+    return None

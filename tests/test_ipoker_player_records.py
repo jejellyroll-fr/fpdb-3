@@ -48,6 +48,13 @@ def test_empty_seat_is_not_invented():
     assert set(records) == {"A"}
 
 
+def test_dead_button_is_preserved_without_inventing_a_player():
+    hand = _hand('<player seat="3" name="" chips="0" dealer="1"/><player seat="2" name="A" chips="10"/>')
+    records, seats = _parser()._extract_player_info(hand)
+    assert seats == [2] and set(records) == {"A"}
+    assert hand.buttonpos == 3
+
+
 @pytest.mark.parametrize(
     "players",
     [
@@ -78,6 +85,10 @@ def test_multiple_games_are_not_combined():
         ("1 234,50€", "1234.50"),
         ("1,500", "1500"),
         ("0", "0"),
+        ("â‚¬1.50", "1.50"),
+        ("1.50Â£", "1.50"),
+        ("\u00e2\u0082\u00ac1.50", "1.50"),
+        ("RSD 1,50", "1.50"),
     ],
 )
 def test_localized_player_amounts(amount, expected):

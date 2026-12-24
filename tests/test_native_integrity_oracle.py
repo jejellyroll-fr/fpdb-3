@@ -70,7 +70,7 @@ def test_synthetic_nested_players_and_board_awards_are_scoped_to_each_game():
     summary = summarize_ipoker(data)
     assert (summary["hands"], summary["occupied_seats"], summary["actions"], summary["decisions"]) == (2, 3, 2, 1)
     assert (summary["knockout_children"], summary["cashout_fields"], summary["cashout_fee_fields"]) == (1, 1, 1)
-    assert summary["board_award_fields"] == 1
+    assert summary["board_award_fields"] == 2
 
 
 def test_action_cannot_use_a_player_from_another_game():

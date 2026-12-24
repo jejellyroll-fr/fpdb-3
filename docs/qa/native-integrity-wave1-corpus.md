@@ -6,7 +6,10 @@ Baseline `562441914280c0db88ce4713af32ebc53e8c74b5`. The repository
 fixtures below are native-format histories, not independently authenticated
 client exports. Their repository provenance is pinned to that commit. The
 original acquisition and separate redistribution terms for each fixture
-have not been established. No new external history is redistributed here.
+have not been established. The repository's [LICENSE](../../LICENSE) is
+AGPL-3.0; it does not independently establish the acquisition terms of each
+history. This audit uses the already tracked fixtures in place. No new external
+history is redistributed here. Separate fixture permissions remain unverified.
 The upstream PokeitCo examples below are reported as anonymised native
 examples by their author, and their redistribution terms have not been
 verified. Only their URLs, hashes and non-expressive counts are recorded.

@@ -77,7 +77,7 @@ def summarize_ipoker(data: bytes) -> dict:
         "cashout_fields": sum("cashout" in attrs for attrs in attributes),
         "cashout_fee_fields": sum("cashout_fee" in attrs for attrs in attributes),
         "rakeamount_fields": sum("rakeamount" in attrs for attrs in attributes),
-        "board_award_fields": sum("board1win" in attrs or "board2win" in attrs for attrs in attributes),
+        "board_award_fields": sum(key in attrs for attrs in attributes for key in ("board1win", "board2win")),
     }
 
 
