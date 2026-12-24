@@ -1,0 +1,304 @@
+"""Run isolated, exact-source mutations against named draw contract tests."""
+
+import argparse
+import ast
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = "f81213abadff309ce467a5deda5aeae6feee5e74"
+S = "tests/test_wave10_statistical_contract.py::"
+D = "tests/test_wave9_draw_evidence.py::"
+F = "tests/test_wave10_fixed_limit_policies.py::"
+R = "tests/test_wave9_fixed_limit_rights.py::"
+C = "tests/test_draw_choice_origin.py::"
+MUTATIONS = [
+    (
+        "01",
+        "draw_advantage",
+        "if own < opponent_count:",
+        "if own > opponent_count:",
+        S + "test_opening_populations_are_hand_counted",
+    ),
+    (
+        "02",
+        "draw_advantage",
+        "if own < opponent_count:",
+        "if own <= opponent_count:",
+        S + "test_opening_populations_are_hand_counted",
+    ),
+    (
+        "03",
+        "draw_advantage_matrix",
+        "if hero_count < opponent_count:",
+        "if min(hero_count, 3) < min(opponent_count, 3):",
+        S + "test_multiway_decisions_and_pairs_have_different_grains",
+    ),
+    (
+        "04",
+        "draw_advantage",
+        "return DrawRateEstimate(state, None, numerator, denominator, unknown, unsupported)",
+        "return DrawRateEstimate(state, 0.0, numerator, denominator, unknown, unsupported)",
+        "tests/test_draw_advantage.py::test_unknown_unsupported_and_low_sample_rates_are_not_zero",
+    ),
+    (
+        "05",
+        "draw_evidence",
+        "if explicit_pat:\n        valid_report",
+        "if explicit_pat or count == 0:\n        valid_report",
+        S + "test_zero_discard_without_pat_evidence_is_invalid",
+    ),
+    (
+        "06",
+        "draw_choice_origin",
+        "if evidence.kind == ChoiceKind.AUTO_PAT:\n        if count == 0:\n            return ChoiceOrigin.AUTOMATIC, None",
+        "if evidence.kind == ChoiceKind.AUTO_PAT:\n        if count == 0:\n            return ChoiceOrigin.VOLUNTARY, None",
+        C + "test_explicit_cause_requires_a_matching_observed_exchange",
+    ),
+    (
+        "07",
+        "draw_evidence",
+        'and (variant not in {"27_1draw", "a5_1draw", "fivedraw"} or value == 1)',
+        "and True",
+        "tests/test_wave10_native_a5.py::test_native_fold_rejects_mismatched_evidence",
+    ),
+    (
+        "08",
+        "draw_evidence",
+        'if getattr(event, "player_id", None) == player',
+        'if getattr(event, "player_id", None) != player',
+        D + "test_source_events_are_selected_by_player_and_round_in_any_order",
+    ),
+    (
+        "09",
+        "draw_advantage_matrix",
+        "counts[classify_multiway(decision.hero_count, decision.opponent_counts, decision.variant)] += 1",
+        "counts[classify_multiway(decision.hero_count, decision.opponent_counts, decision.variant)] += max(1, len(decision.opponent_counts))",
+        S + "test_multiway_decisions_and_pairs_have_different_grains",
+    ),
+    (
+        "10",
+        "fixed_limit_eligibility",
+        "        state._count_cap_unit(rules.blind_counts_toward_cap)",
+        "        state._count_cap_unit(rules.blind_counts_toward_cap)\n        state._count_cap_unit(rules.blind_counts_toward_cap)",
+        F + "test_live_big_blind_is_counted_once_only_when_policy_requires",
+    ),
+    (
+        "11",
+        "fixed_limit_eligibility",
+        "state._count_cap_unit(rules.blind_counts_toward_cap)",
+        "state._count_cap_unit(False)",
+        F + "test_live_big_blind_is_counted_once_only_when_policy_requires",
+    ),
+    (
+        "12",
+        "fixed_limit_eligibility",
+        'count = self.round_start_count if rules.heads_up_population == "nonfolded" else self.round_start_with_chips',
+        'count = len(self.stacks.keys() - self.folded) if rules.heads_up_population == "nonfolded" else self.round_start_with_chips',
+        F + "test_heads_up_transition_uses_configured_population_instant",
+    ),
+    (
+        "13",
+        "fixed_limit_eligibility",
+        "return count == 2",
+        'return count == 2 or (timing == "decision" and len(self.stacks.keys() - self.folded - self.all_in) == 2)',
+        F + "test_third_all_in_is_not_a_two_player_hand",
+    ),
+    (
+        "14",
+        "fixed_limit_eligibility",
+        'if rules.max_full_bets is None or rules.max_full_bets <= 0:\n            return None, "fixed_limit_rule_unknown"',
+        "if rules.max_full_bets is None or rules.max_full_bets <= 0:\n            return True, None",
+        F + "test_invalid_profile_and_unknown_cap_are_conservative",
+    ),
+    (
+        "15",
+        "fixed_limit_eligibility",
+        "fraction = rules.all_in_full_bet_fraction\n        if rules.bet_size <= 0 or fraction is None or fraction <= 0:",
+        'fraction = rules.all_in_full_bet_fraction or Decimal("0.5")\n        if rules.bet_size <= 0 or fraction is None or fraction <= 0:',
+        S + "test_unknown_short_all_in_threshold_cannot_grant_raise",
+    ),
+    (
+        "16",
+        "fixed_limit_eligibility",
+        "return rules.cumulative_short_all_ins",
+        "return True",
+        F + "test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy",
+    ),
+    (
+        "17",
+        "fixed_limit_eligibility",
+        "elif not reopened:",
+        "elif False:",
+        F + "test_reopening_threshold_is_inclusive_and_independent_of_cap",
+    ),
+    (
+        "18",
+        "draw_evidence",
+        "return _integer(source) and _integer(decision) and source >= decision",
+        "return False",
+        D + "test_future_source_cannot_change_a_past_decision",
+    ),
+    (
+        "19",
+        "fixed_limit_profiles",
+        'gametype.get("category") == "27_3draw"',
+        'gametype.get("category") in {"27_3draw", "a5_3draw"}',
+        "tests/test_wave9_a5_rules.py::test_a5_never_inherits_pokerstars_27_rules",
+    ),
+    (
+        "20",
+        "draw_advantage",
+        'action_type == "raises" and getattr(context, "can_raise", None) is False',
+        'action_type == "raises" and getattr(context, "can_raise", None) is not True',
+        "tests/test_wave9_fold_evidence.py::test_observed_responses_keep_unknown_raise_rights_in_denominator",
+    ),
+    (
+        "21",
+        "draw_advantage",
+        '"draw_variant_unsupported": "variant_unsupported"',
+        '"draw_variant_unsupported": "bettor_draw_missing"',
+        "tests/test_wave9_fold_evidence.py::test_unsupported_variant_is_not_missing_bettor_evidence",
+    ),
+    (
+        "22",
+        "research_draw_advantage",
+        "decision_key = (database_hand_id, *tuple(decision_key)[1:])",
+        "decision_key = (site_hand_id, *tuple(decision_key)[1:])",
+        "tests/test_wave9_native_draw_oracle.py::test_native_triple_draw_persisted_decisions",
+    ),
+    (
+        "23",
+        "fixed_limit_eligibility",
+        "        elif not responders:",
+        "        elif False:",
+        "tests/test_fixed_limit_eligibility.py::test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in",
+    ),
+    (
+        "24",
+        "draw_response_advantage",
+        'response_right = getattr(context, "can_call" if action_type == "calls" else "can_fold" if action_type == "folds" else "can_raise", None)',
+        'response_right = getattr(context, "can_call" if action_type == "calls" else "can_fold" if action_type == "folds" else "can_raise", None)\n    if action_type == "raises" and can_raise is None:\n        can_raise = response_right = True',
+        S + "test_observed_raise_does_not_prove_raise_eligibility",
+    ),
+    (
+        "25",
+        "draw_choice_origin",
+        "            count,\n            origin,\n            reason,",
+        "            None if origin == ChoiceOrigin.AUTOMATIC else count,\n            origin,\n            reason,",
+        C + "test_observed_pat_is_unchanged_when_only_cause_changes",
+    ),
+]
+
+BOOTSTRAP = """
+import importlib, pathlib, sys
+import fpdb_3_legacy
+overlay, module, *args = sys.argv[1:]
+fpdb_3_legacy.__path__.insert(0, overlay)
+loaded = importlib.import_module("fpdb_3_legacy." + module)
+assert pathlib.Path(loaded.__file__).resolve().is_relative_to(pathlib.Path(overlay).resolve())
+import pytest
+sys.exit(pytest.main(args))
+"""
+
+
+def run(ids):
+    results = []
+    for ident, module, old, new, test in MUTATIONS:
+        if ids and ident not in ids:
+            continue
+        source = (ROOT / "fpdb_3_legacy" / (module + ".py")).read_text()
+        reference = subprocess.run(
+            ["git", "show", f"{REFERENCE}:fpdb_3_legacy/{module}.py"],
+            cwd=ROOT,
+            capture_output=True,
+            check=True,
+        ).stdout.decode()
+        if source != reference:
+            raise RuntimeError(f"{module} differs from the pinned reference")
+        result = {
+            "id": ident,
+            "file": "fpdb_3_legacy/" + module + ".py",
+            "test": test,
+            "reference_sha": REFERENCE,
+            "change_from": old,
+            "change_to": new,
+        }
+        if old in source:
+            line = source[: source.index(old)].count("\n") + 1
+            functions = [
+                node
+                for node in ast.walk(ast.parse(source))
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.lineno <= line <= node.end_lineno
+            ]
+            result["function"] = (
+                min(functions, key=lambda node: node.end_lineno - node.lineno).name if functions else "<module>"
+            )
+        count = source.count(old)
+        if count != 1:
+            result.update(status="BLOCKED", reason=f"anchor count {count}", duration_seconds=0)
+            results.append(result)
+            continue
+        changed = source.replace(old, new, 1)
+        result["mutant_sha256"] = hashlib.sha256(changed.encode()).hexdigest()
+        with tempfile.TemporaryDirectory(prefix="wave10-mutant-") as tmp:
+            overlay = Path(tmp) / "fpdb_3_legacy"
+            overlay.mkdir()
+            (overlay / (module + ".py")).write_text(changed)
+            start = time.monotonic()
+            try:
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        "-c",
+                        BOOTSTRAP,
+                        str(overlay),
+                        module,
+                        "-q",
+                        "--tb=short",
+                        "--disable-warnings",
+                        test,
+                    ],
+                    cwd=ROOT,
+                    env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+                    text=True,
+                    capture_output=True,
+                    timeout=120,
+                )
+                failures = [line.split(" - ")[0] for line in proc.stdout.splitlines() if line.startswith("FAILED ")]
+                status = (
+                    "KILLED" if proc.returncode == 1 and failures else "SURVIVED" if proc.returncode == 0 else "BLOCKED"
+                )
+                result.update(status=status, exit_code=proc.returncode, failing_tests=failures)
+                if status == "BLOCKED":
+                    result["reason"] = "pytest or overlay failed before a test assertion"
+            except subprocess.TimeoutExpired:
+                result.update(status="BLOCKED", reason="timeout")
+            result["duration_seconds"] = round(time.monotonic() - start, 3)
+        results.append(result)
+        print(ident, result["status"], flush=True, file=sys.stderr)
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ids", nargs="*", default=[])
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    results = run(args.ids)
+    output = json.dumps(results, indent=2) + "\n"
+    if args.output:
+        args.output.write_text(output)
+    else:
+        print(output, end="")
+    return int(any(row["status"] != "KILLED" for row in results))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

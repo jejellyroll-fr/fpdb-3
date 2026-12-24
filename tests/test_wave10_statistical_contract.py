@@ -1,0 +1,240 @@
+"""Independent, manually counted synthetic decision populations for #1500."""
+
+import csv
+import hashlib
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from fpdb_3_legacy.draw_advantage import summarize_heads_up_draw_decisions
+from fpdb_3_legacy.draw_advantage_matrix import DecisionComparison, classify_multiway, summarize_decisions
+from fpdb_3_legacy.draw_response_advantage import DrawBettingAction, summarize_draw_raise_responses
+
+LEDGER = Path(__file__).resolve().parents[1] / "docs/wave10-decision-ledger.csv"
+
+
+def _context(own, other, *, variant="a5_3draw", facing=False, can_raise=True, **changes):
+    fields = dict(
+        hand_id=101,
+        database_hand_id=501,
+        player_id="Hero",
+        variant=variant,
+        draw_number=2,
+        action_no=12,
+        cards_drawn=own,
+        opponent_cards_drawn=(("B", other),),
+        opponent_draw_rounds=(("B", 2),),
+        active_opponents=("B",),
+        opponents_able_to_respond=("B",),
+        can_check=not facing,
+        can_bet=not facing,
+        can_raise=can_raise,
+        can_call=True,
+        can_fold=True,
+        to_call=1 if facing else 0,
+        facing_action="bets" if facing else None,
+        facing_player="B" if facing else None,
+        prior_actions=(DrawBettingAction(7, "Hero", "checks"), DrawBettingAction(8, "B", "bets")),
+        rule_version="synthetic-wave10-v1",
+    )
+    return SimpleNamespace(**(fields | changes))
+
+
+@pytest.mark.parametrize("variant", ["a5_3draw", "27_3draw"])
+def test_opening_populations_are_hand_counted(variant):
+    # Four advantageous choices, two disadvantageous, two equal.
+    # D3 against D4 is advantageous despite the common display bucket.
+    rows = [
+        (_context(1, 2, variant=variant), "bets"),
+        (_context(3, 4, variant=variant), "checks"),
+        (_context(0, 3, variant=variant), "bets"),
+        (_context(0, 1, variant=variant), "checks"),
+        (_context(3, 2, variant=variant), "bets"),
+        (_context(2, 1, variant=variant), "checks"),
+        (_context(2, 2, variant=variant), "bets"),
+        (_context(0, 0, variant=variant), "checks"),
+    ]
+    actual = summarize_heads_up_draw_decisions(rows)[variant]
+    for metric, numerator, denominator in (
+        ("bet_draw_advantage", 2, 4),
+        ("bet_draw_disadvantage", 1, 2),
+        ("bet_equal_draw", 1, 2),
+        ("bet_pat_vs_draw", 1, 2),
+    ):
+        assert actual[metric]["numerator"] == numerator
+        assert actual[metric]["denominator"] == denominator
+
+
+@pytest.mark.parametrize("variant", ["a5_3draw", "27_3draw"])
+def test_observed_fold_and_legal_responses_have_distinct_denominators(variant):
+    # The 20 recorded raises remain observed non-folds when rights are unknown.
+    observed = [
+        (_context(1, 0, variant=variant, facing=True, can_raise=None), action)
+        for action, count in (("folds", 40), ("calls", 40), ("raises", 20))
+        for _ in range(count)
+    ]
+    assert summarize_heads_up_draw_decisions(observed)[variant]["fold_vs_pat"] == {
+        "numerator": 40,
+        "denominator": 100,
+        "unknown": 0,
+        "unsupported": 0,
+    }
+    # One raise, one call, one fold with a proven raise opportunity.
+    # The fourth action lacks rights and must not enter the denominator.
+    for own, other, metric in (
+        (0, 2, "raise_pat_vs_draw"),
+        (3, 1, "check_raise_draw_disadvantage"),
+    ):
+        rows = [(_context(own, other, variant=variant, facing=True), action) for action in ("raises", "calls", "folds")]
+        rows.append((_context(own, other, variant=variant, facing=True, can_raise=None), "raises"))
+        counts = summarize_draw_raise_responses(rows)[variant]["synthetic-wave10-v1"][metric]
+        assert (counts["numerator"], counts["denominator"], counts["unknown"]) == (1, 3, 1)
+
+
+def test_multiway_decisions_and_pairs_have_different_grains():
+    # One decision per row; the first has two pair comparisons.
+    rows = (
+        DecisionComparison("mixed", 1, {"B": 2, "C": 0}, "a5_3draw"),
+        DecisionComparison("partial", 1, {"B": 1, "C": 2}, "a5_3draw"),
+        DecisionComparison("unknown", 1, {"B": 2, "C": None}, "a5_3draw"),
+    )
+    counts = summarize_decisions(rows)
+    assert {str(key): value for key, value in counts.items()} == {
+        "mixed_better_and_worse": 1,
+        "partial_tie_and_fewer_than_rest": 1,
+        "unknown": 1,
+    }
+    assert str(classify_multiway(3, {"B": 4}, "a5_3draw")) == "strictly_fewer_than_all"
+
+
+@pytest.mark.parametrize("fixture_id", ["kingsclub-37581342", "merge-33997611-33"])
+def test_native_decision_facts_match_independent_ledger(fixture_id):
+    from fpdb_3_legacy import Configuration
+    from fpdb_3_legacy.KingsClubToFpdb import KingsClub
+    from fpdb_3_legacy.MergeToFpdb import Merge
+    from fpdb_3_legacy.player_situations import decision_contexts
+
+    root = Path(__file__).resolve().parents[1]
+    parser, path = {
+        "kingsclub-37581342": (
+            KingsClub,
+            root / "regression-test-files/cash/KingsClub/Draw/A5-3-Draw-Limit-USD-44-88-202010.txt",
+        ),
+        "merge-33997611-33": (
+            Merge,
+            root / "regression-test-files/cash/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt",
+        ),
+    }[fixture_id]
+    with LEDGER.open(newline="", encoding="utf-8") as source:
+        expected = [row for row in csv.DictReader(source) if row["fixture_id"] == fixture_id]
+    assert expected
+    assert {row["source_hash"] for row in expected} == {hashlib.sha256(path.read_bytes()).hexdigest()}
+    config = Configuration.Config(file="HUD_config.xml")
+    (hand,) = parser(config=config, in_path=str(path), autostart=True).getProcessedHands()
+    hand.stats.getStats(hand)
+    actions = hand.stats.getHandsActions()
+    contexts = {c.action_no: c for c in decision_contexts(hand, hand.stats.getHandsPlayers(), actions)}
+    by_action = {int(row["actionNo"]): row for row in actions.values()}
+    for row in expected:
+        context = contexts[int(row["action_index"])]
+        counts = {}
+        for item in row["opponent_counts"].split("|"):
+            player, count = item.split(":")
+            counts[player] = None if count == "?" else int(count)
+        assert (context.player_id, context.draw_number, context.cards_drawn) == (
+            row["player"],
+            int(row["round"]),
+            int(row["draw_count"]) if row["draw_count"] else None,
+        )
+        assert dict(context.opponent_cards_drawn) == counts
+        assert (context.facing_player or "") == row["facing_player"]
+        assert by_action[context.action_no]["actionType"] == row["action"]
+        if row["metric"] == "fold_vs_pat":
+            from fpdb_3_legacy.draw_advantage import fold_vs_pat
+
+            result = fold_vs_pat(context, row["action"])
+            assert (
+                (int(result.bet), int(result.eligible))
+                == (int(row["expected_numerator"]), int(row["expected_denominator"]))
+                == (int(row["actual_numerator"]), int(row["actual_denominator"]))
+            )
+
+
+def test_zero_discard_without_pat_evidence_is_invalid():
+    from fpdb_3_legacy.draw_evidence import EvidenceState, resolve_opponent_draw
+
+    event = SimpleNamespace(
+        player_id="B",
+        draw_number=2,
+        cards_drawn=0,
+        explicit_pat=False,
+        source_action_no=8,
+        reported_num_discarded=0,
+    )
+    ctx = _context(1, 0, draw_observations=(event,))
+    result = resolve_opponent_draw(ctx, "B")
+    assert result.state == EvidenceState.INVALID
+    assert result.count is None
+
+
+def test_unknown_short_all_in_threshold_cannot_grant_raise():
+    from decimal import Decimal as D
+
+    from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, FixedLimitRules
+
+    # A acted at 1. The short all-in moved the price to 1.5.
+    # No room rule specifies whether this movement reopens A's action.
+    state = FixedLimitRound(
+        {"A": D("10"), "B": D("0"), "C": D("10")},
+        {"A": D("1"), "B": D("1.5")},
+        live_price=D("1.5"),
+        all_in={"B"},
+        last_action_price={"A": D("1")},
+        short_raise_events=[(D("1"), D("1.5"))],
+    )
+    decision = state.decision("A", FixedLimitRules(D("1"), 4, all_in_full_bet_fraction=None, heads_up_uncapped=False))
+    assert decision.action_reopened is None
+    assert decision.can_raise is None
+
+
+def test_observed_raise_does_not_prove_raise_eligibility():
+    # A recorded raise is evidence of the action only, even when its
+    # individual legal right is unknown.
+    ctx = _context(0, 2, facing=True, can_raise=None)
+    counts = summarize_draw_raise_responses(((ctx, "raises"),))[ctx.variant][ctx.rule_version]["raise_pat_vs_draw"]
+    assert counts == {"numerator": 0, "denominator": 0, "unknown": 1, "unsupported": 0}
+
+
+@pytest.mark.parametrize(
+    ("opponents", "expected"),
+    [
+        ({"B": 2, "C": 4}, "strictly_fewer_than_all"),
+        ({"B": 0, "C": 1}, "strictly_more_than_all"),
+        ({"B": 2, "C": 2}, "equal_to_all"),
+        ({"B": 2, "C": 4}, "partial_tie_and_fewer_than_rest"),
+        ({"B": 2, "C": 0}, "partial_tie_and_more_than_rest"),
+        ({"B": 0, "C": 4}, "mixed_better_and_worse"),
+        ({"B": 4, "C": None}, "unknown"),
+        ({}, "no_opponents"),
+    ],
+)
+def test_exact_multiway_categories(opponents, expected):
+    own = 2
+    if expected == "strictly_fewer_than_all":
+        own = 1
+    assert str(classify_multiway(own, opponents, "a5_3draw")) == expected
+
+
+def test_future_information_cannot_change_opening_population():
+    initial = _context(1, 2)
+    future = _context(1, 2, future_cards=("As",), showdown="loss", final_result=-100)
+    for context in (initial, future):
+        counts = summarize_heads_up_draw_decisions(((context, "bets"),))["a5_3draw"]["bet_draw_advantage"]
+        assert counts == {"numerator": 1, "denominator": 1, "unknown": 0, "unsupported": 0}
+
+
+def test_explicitly_impossible_raise_is_not_an_observed_fold_response():
+    ctx = _context(1, 0, facing=True, can_raise=False)
+    counts = summarize_heads_up_draw_decisions(((ctx, "raises"),))["a5_3draw"]["fold_vs_pat"]
+    assert counts == {"numerator": 0, "denominator": 0, "unknown": 1, "unsupported": 0}
