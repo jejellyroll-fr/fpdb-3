@@ -7,6 +7,7 @@ legal-rights assertion and R04/C04 deliberately lack that assertion.
 """
 
 import csv
+from itertools import permutations
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,6 +24,15 @@ from fpdb_3_legacy.research_draw_advantage import _matrix_generation_row, _oppon
 
 FIXTURE = Path(__file__).parent / "fixtures/draw_advantage_wave9_oracle.csv"
 OPENING = {"bet_draw_advantage", "bet_draw_disadvantage", "bet_equal_draw", "bet_pat_vs_draw"}
+EXPECTED_EXCLUSIONS = {
+    "O09": "opponent_round_unknown_or_mismatched",
+    "F04": "raise_not_legal",
+    "F05": "bettor_round_unknown_or_mismatched",
+    "R04": "unknown_raise_eligibility",
+    "C04": "unknown_raise_eligibility",
+    "M07": "draw_missing",
+    "M10": "draw_round_unknown_or_mismatched",
+}
 
 
 def rows():
@@ -80,6 +90,7 @@ def observed(row):
 @pytest.mark.parametrize("row", rows(), ids=lambda row: row["case_id"])
 def test_hand_annotated_decision(row):
     actual = observed(row)
+    assert (actual["reason"] or "") == EXPECTED_EXCLUSIONS.get(row["case_id"], "")
     if row["metric"] == "matrix":
         assert actual["category"] == row["category"]
         assert actual["pair_cells"] == int(row["pair_cells"])
@@ -87,6 +98,39 @@ def test_hand_annotated_decision(row):
     else:
         for key in ("numerator", "denominator", "unknown", "unsupported"):
             assert actual[key] == int(row[key])
+
+
+@pytest.mark.parametrize("row", [row for row in rows() if row["metric"] == "matrix"],
+                         ids=lambda row: row["case_id"])
+def test_matrix_permutations_preserve_one_decision(row):
+    original = context(row)
+    for ordering in permutations(original.active_opponents):
+        candidate = context(row)
+        candidate.active_opponents = ordering
+        candidate.opponent_cards_drawn = tuple(
+            pair for name in ordering for pair in original.opponent_cards_drawn if pair[0] == name
+        )
+        candidate.opponent_draw_rounds = tuple(
+            pair for name in ordering for pair in original.opponent_draw_rounds if pair[0] == name
+        )
+        result = _matrix_generation_row([(candidate, row["action"])], row["variant"], "fixture", 2, None)
+        assert result["multiway_counts"] == {row["category"]: 1}
+        assert result["pairwise_cell_count"] == int(row["pair_cells"])
+
+
+@pytest.mark.parametrize("metric", sorted(OPENING | {"fold_vs_pat", "raise_pat_vs_draw", "check_raise_draw_disadvantage"}))
+@pytest.mark.parametrize("variant", ["27_3draw", "a5_3draw"])
+def test_disjoint_decisions_sum_to_annotated_population(metric, variant):
+    selected = [row for row in rows() if row["metric"] == metric and row["variant"] == variant]
+    if not selected:
+        return
+    decisions = [(context(row), row["action"]) for row in selected]
+    if metric in OPENING or metric == "fold_vs_pat":
+        actual = summarize_heads_up_draw_decisions(decisions)[variant][metric]
+    else:
+        actual = summarize_draw_raise_responses(decisions)[variant]["synthetic-fixed-limit-v1"][metric]
+    for key in ("numerator", "denominator", "unknown", "unsupported"):
+        assert actual[key] == sum(int(row[key]) for row in selected)
 
 
 def test_oracle_covers_all_seven_metrics_and_all_multiway_categories():
