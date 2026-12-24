@@ -5,14 +5,15 @@ from pathlib import Path
 import pytest
 from defusedxml.common import EntitiesForbidden
 
-from tools.native_integrity_oracle import ipoker_ledger, summarize_ipoker
+from tools.native_integrity_oracle import ipoker_ledger, summarize_ipoker  # pylint: disable=import-error
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT / "regression-test-files/cash/iPoker/Flop/NLHE-6max-USD-0.01-0.02-201111.Spanish.sample.xml"
 
 
 def test_native_sample_matches_annotated_source():
-    data = NATIVE.read_bytes()
+    # Pin the repository's LF bytes across Git's Windows checkout conversion.
+    data = NATIVE.read_bytes().replace(b"\r\n", b"\n")
     assert summarize_ipoker(data) == {
         "sha256": "71096e0be9d700e08cbc87dc0880d372abb04452d3e5c617460618a5b59da639",
         "hands": 1,

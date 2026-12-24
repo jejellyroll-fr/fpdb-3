@@ -1,6 +1,7 @@
 """Independent XML player-record checks for iPoker."""
 
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -60,6 +61,22 @@ def test_missing_dealer_preserves_existing_button_default():
     hand.buttonpos = 0
     _parser()._extract_player_info(hand)
     assert hand.buttonpos == 0
+
+
+def test_native_empty_dealer_seat_is_preserved_in_tournament(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    path = root / "regression-test-files/tour/iPoker/Flop/NLHE-USD-MTT-Freeroll-201107.txt"
+    source = path.read_text(encoding="utf-8").split('<game gamecode="3681866566">', 1)[1].split("</game>", 1)[0]
+    game = ElementTree.fromstring("<game>" + source + "</game>")
+    assert [
+        (p.get("seat"), p.get("name")) for p in game.findall("./general/players/player") if p.get("dealer") == "1"
+    ] == [("9", "")]
+    config_file = tmp_path / "HUD_config.xml"
+    config_file.write_bytes((root / "HUD_config.xml.example").read_bytes())
+    parser = iPoker(Config(file=str(config_file)), in_path=str(path), autostart=True)
+    hand = next(hand for hand in parser.getProcessedHands() if str(hand.handid) == "3681866566")
+    assert hand.buttonpos == 9
+    assert all(row[1] for row in hand.players)
 
 
 @pytest.mark.parametrize(
