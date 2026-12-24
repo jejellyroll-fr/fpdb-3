@@ -31,14 +31,14 @@ def test_phenom_candidate_retains_property_provenance_and_unknowns():
     assert candidate.provenance.effective_date is None
     assert candidate.provenance.version
     assert candidate.policy.sizing_multipliers == (1, 1, 2, 2)
-    assert candidate.policy.max_full_bets == 4
-    assert candidate.policy.blind_counts_toward_cap is False
-    assert candidate.policy.cash_heads_up_timing == "round_start"
-    assert candidate.policy.tournament_heads_up_timing == "tournament_field"
-    assert candidate.policy.heads_up_population == "unknown"
-    assert candidate.policy.all_in_full_bet_fraction is None
-    assert candidate.policy.cumulative_short_all_ins is None
-    assert candidate.policy.partial_all_in_counts_toward_cap is None
+    assert candidate.policy.cap.max_full_bets == 4
+    assert candidate.policy.cap.blind_counts_toward_cap is False
+    assert candidate.policy.heads_up.cash_heads_up_timing == "round_start"
+    assert candidate.policy.heads_up.tournament_heads_up_timing == "tournament_field"
+    assert candidate.policy.heads_up.heads_up_population == "unknown"
+    assert candidate.policy.reopening.all_in_full_bet_fraction is None
+    assert candidate.policy.reopening.cumulative_short_all_ins is None
+    assert candidate.policy.cap.partial_all_in_counts_toward_cap is None
     assert {e.property_name for e in candidate.evidence} >= {
         "variant",
         "sizing",
@@ -112,7 +112,7 @@ def test_activation_requires_matching_hand_jurisdiction_and_effective_date(monke
             decision_verified=True,
             production_enabled=True,
         ),
-        policy=replace(candidate.policy, heads_up_population="nonfolded"),
+        policy=replace(candidate.policy, heads_up=replace(candidate.policy.heads_up, heads_up_population="nonfolded")),
     )
     monkeypatch.setattr(room_evidence, "_CANDIDATES", (verified,))
     hand = _hand()

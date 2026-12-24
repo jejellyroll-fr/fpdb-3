@@ -135,15 +135,15 @@ def _candidate_profile(candidate: DrawRoomEvidence, hand: Any, game: dict[str, A
             (street, small_bet * multiplier) for street, multiplier in enumerate(candidate.policy.sizing_multipliers)
         ),
         rules=FixedLimitProfileRules(
-            max_full_bets=candidate.policy.max_full_bets,
-            heads_up_uncapped=candidate.policy.heads_up_uncapped,
-            all_in_full_bet_fraction=candidate.policy.all_in_full_bet_fraction,
-            heads_up_timing=candidate.policy.cash_heads_up_timing,
-            heads_up_population=candidate.policy.heads_up_population,
-            blind_counts_toward_cap=candidate.policy.blind_counts_toward_cap,
-            opening_bet_counts_toward_cap=candidate.policy.opening_bet_counts_toward_cap,
-            partial_all_in_counts_toward_cap=candidate.policy.partial_all_in_counts_toward_cap,
-            cumulative_short_all_ins=candidate.policy.cumulative_short_all_ins,
+            max_full_bets=candidate.policy.cap.max_full_bets,
+            heads_up_uncapped=candidate.policy.heads_up.heads_up_uncapped,
+            all_in_full_bet_fraction=candidate.policy.reopening.all_in_full_bet_fraction,
+            heads_up_timing=candidate.policy.heads_up.cash_heads_up_timing,
+            heads_up_population=candidate.policy.heads_up.heads_up_population,
+            blind_counts_toward_cap=candidate.policy.cap.blind_counts_toward_cap,
+            opening_bet_counts_toward_cap=candidate.policy.cap.opening_bet_counts_toward_cap,
+            partial_all_in_counts_toward_cap=candidate.policy.cap.partial_all_in_counts_toward_cap,
+            cumulative_short_all_ins=candidate.policy.reopening.cumulative_short_all_ins,
         ),
         provenance="; ".join(
             f"{item.property_name}: {item.level} {item.source_url or ''}" for item in candidate.evidence
