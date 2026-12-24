@@ -348,7 +348,8 @@ def _git_executable() -> str:
 
 def _current_commit(project_root: Path) -> str:
     try:
-        completed = subprocess.run(  # nosec B603
+        # The executable is resolved from the fixed name git and arguments are fixed.
+        completed = subprocess.run(  # nosec B603  # nosemgrep
             [_git_executable(), "-C", str(project_root), "rev-parse", "HEAD"],
             check=False,
             capture_output=True,
@@ -364,7 +365,8 @@ def _current_commit(project_root: Path) -> str:
 
 def _working_tree_clean(project_root: Path) -> bool:
     try:
-        completed = subprocess.run(  # nosec B603
+        # No shell is used and the repository path is passed as one argument.
+        completed = subprocess.run(  # nosec B603  # nosemgrep
             [_git_executable(), "-C", str(project_root), "status", "--porcelain"],
             check=False,
             capture_output=True,
