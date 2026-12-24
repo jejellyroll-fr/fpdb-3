@@ -1167,6 +1167,11 @@ msgstr "Elegir una carpeta de destino"
 msgid "Configured Import Directories:"
 msgstr "Carpetas de importación configuradas:"
 
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Failed in fpdb or its database (see the log): {count}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/ModernSitePreferences.py
 msgid "Folder access needed"
 msgstr ""

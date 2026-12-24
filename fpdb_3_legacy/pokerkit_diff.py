@@ -52,11 +52,15 @@ Run the tests with PokerKit installed, from the repository root:
 from __future__ import annotations
 
 import importlib.util
+import logging
+import tomllib
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.phh_import import PHHTournamentContext
+
+log = logging.getLogger("pokerkit_diff")
 
 
 def available() -> bool:
@@ -218,8 +222,6 @@ def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | Non
     postings are netted to the collected amounts -- the money both engines
     actually moved.
     """
-    import tomllib
-
     from pokerkit import HandHistory
 
     from fpdb_3_legacy.phh_import import mapping_for
@@ -389,8 +391,6 @@ def pokerkit_snapshot(text: str) -> dict[str, Any]:
     against the document's starting stacks; PokerKit's player indices follow
     the document's player order, heads-up reversal included.
     """
-    import tomllib
-
     from pokerkit import HandHistory
 
     from fpdb_3_legacy.phh_import import _player_names
@@ -426,8 +426,6 @@ def _fpdb_hand(text: str, tournament: PHHTournamentContext | None = None) -> Any
     the reader refuses it, so the caller that read the hand passes the same
     context the reader used.
     """
-    import tomllib
-
     from fpdb_3_legacy.phh_import import PHHDocument, build_hand
 
     return build_hand(PHHDocument("memory.phh", "hand", 1, tomllib.loads(text)), None, None, tournament)
@@ -483,17 +481,19 @@ def compare_snapshots(pokerkit: dict[str, Any], fpdb: dict[str, Any]) -> dict[st
     return None
 
 
-def _action_difference(text: str, hand: Any) -> dict[str, Any] | None:
-    """First action-stream difference between the two engines, else None."""
-    return compare_action_streams(pokerkit_action_stream(text), fpdb_action_stream(hand))
+def _failure(outcome: str, error: Exception) -> dict[str, Any]:
+    if outcome == "fpdb-error":
+        log.error("fpdb failed on a hand PokerKit plays", exc_info=error)
+    return {"outcome": outcome, "detail": f"{type(error).__name__}: {error}"}
 
 
 def diff_hand(text: str, tournament: PHHTournamentContext | None = None) -> dict[str, Any]:
     """Play a PHH hand with both engines and classify the outcome.
 
     Returns ``outcome`` -- ``match``, ``divergence``, ``fpdb-refused`` (the
-    importer refused the hand, with ``detail``), ``pokerkit-error`` (PokerKit
-    could not play it) or ``pokerkit-missing`` -- plus the first difference
+    importer refused the hand, with ``detail``), ``fpdb-error`` (fpdb failed on
+    it, which says nothing about the hand), ``pokerkit-error`` (PokerKit could
+    not play it) or ``pokerkit-missing`` -- plus the first difference
     for a divergence: the money snapshot first, then the action stream.
 
     *tournament* is the sidecar context of the document the text comes from,
@@ -501,20 +501,32 @@ def diff_hand(text: str, tournament: PHHTournamentContext | None = None) -> dict
     reader used: a tournament hand whose identity lives in a sidecar rather
     than in the text is refused without it.
     """
+    from fpdb_3_legacy.phh_import import PHHImportError
+
     if not available():
         return {"outcome": "pokerkit-missing", "detail": "pokerkit is not installed"}
     try:
         left = pokerkit_snapshot(text)
     except Exception as error:  # noqa: BLE001 - any PokerKit failure is a finding
-        return {"outcome": "pokerkit-error", "detail": f"{type(error).__name__}: {error}"}
+        return _failure("pokerkit-error", error)
     try:
         hand = _fpdb_hand(text, tournament)
-    except Exception as error:  # noqa: BLE001 - the importer's refusal is a finding
-        return {"outcome": "fpdb-refused", "detail": f"{type(error).__name__}: {error}"}
-    right = _fpdb_snapshot_of(hand)
+        right = _fpdb_snapshot_of(hand)
+    except (PHHImportError, tomllib.TOMLDecodeError) as error:
+        return _failure("fpdb-refused", error)
+    except Exception as error:  # noqa: BLE001 - a crash of fpdb is a finding too, but another one
+        return _failure("fpdb-error", error)
     difference = compare_snapshots(left, right)
     if difference is None:
-        difference = _action_difference(text, hand)
+        try:
+            expected = pokerkit_action_stream(text)
+        except Exception as error:  # noqa: BLE001 - as above
+            return _failure("pokerkit-error", error)
+        try:
+            actions = fpdb_action_stream(hand)
+        except Exception as error:  # noqa: BLE001 - as above
+            return _failure("fpdb-error", error)
+        difference = compare_action_streams(expected, actions)
     if difference is None:
         return {"outcome": "match", "detail": ""}
     return {"outcome": "divergence", "detail": difference}

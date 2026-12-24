@@ -1203,6 +1203,11 @@ msgstr "选择目标文件夹"
 msgid "Configured Import Directories:"
 msgstr "已配置的导入文件夹:"
 
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Failed in fpdb or its database (see the log): {count}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/ModernSitePreferences.py
 msgid "Folder access needed"
 msgstr ""

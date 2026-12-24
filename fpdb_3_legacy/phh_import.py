@@ -23,6 +23,7 @@ from __future__ import annotations
 import datetime
 import enum
 import hashlib
+import logging
 import math
 import os
 import re
@@ -33,6 +34,10 @@ from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Final
+
+from fpdb_3_legacy.Exceptions import FpdbHandDuplicate, FpdbHandPartial, FpdbParseError
+
+log = logging.getLogger("phh_import")
 
 #: The extensions of one hand (``.phh``) and of several (``.phhs``, numbered TOML tables).
 PHH_EXTENSIONS: Final = (".phh", ".phhs")
@@ -223,7 +228,8 @@ class PHHImportError(ValueError):
 
     ``kind`` is ``"unsupported"`` for a variant or structure fpdb cannot hold without loss,
     ``"malformed"`` for a hand that breaks the format or the betting rules, ``"partial"``
-    for a history that stops before the hand is over.
+    for a history that stops before the hand is over. An import also records under
+    ``"internal"`` the hands it lost to a failure of its own; nothing raises that one.
     """
 
     def __init__(self, kind: str, message: str, *, source: str = "", hand: str = "") -> None:
@@ -240,6 +246,8 @@ MALFORMED: Final = "malformed"
 #: A history that stops before the hand ends, as PHH allows: counted, never stored, since
 #: a hand with no result would bend every statistic it reached.
 PARTIAL: Final = "partial"
+#: A hand fpdb or its database failed on: nothing says its source is at fault (#1536).
+INTERNAL: Final = "internal"
 
 
 class ValidationOutcome(enum.StrEnum):
@@ -264,21 +272,25 @@ class PHHImportResult:
     errors: list[str] = field(default_factory=list)
     diagnostics: list[dict[str, Any]] = field(default_factory=list)
     accepted_with_warnings: int = 0
+    internal: int = 0
 
     def add_failure(self, error: PHHImportError) -> None:
         if error.kind == UNSUPPORTED:
             self.unsupported += 1
         elif error.kind == PARTIAL:
             self.partial += 1
+        elif error.kind == INTERNAL:
+            self.internal += 1
         else:
             self.malformed += 1
         self.errors.append(str(error))
 
     def summary(self) -> str:
+        internal = f"{self.internal} failed in fpdb or its database, " if self.internal else ""
         return (
             f"PHH: {self.discovered} hands found, {self.imported} imported, {self.duplicates} duplicates, "
             f"{self.partial} partial, {self.unsupported} unsupported, {self.malformed} malformed, "
-            f"in {self.seconds:.1f}s"
+            f"{internal}in {self.seconds:.1f}s"
         )
 
 
@@ -565,7 +577,11 @@ def _amount(value: Any, what: str, fail: Any, *, text: bool = False) -> Decimal:
         raise fail(f"{what} is not a number: {value!r}") from None
     if not amount.is_finite() or amount < 0:
         raise fail(f"{what} must be a finite non-negative number, not {value!r}")
-    if amount != amount.quantize(_CENT, rounding=ROUND_DOWN):
+    try:
+        cents = amount.quantize(_CENT, rounding=ROUND_DOWN)
+    except InvalidOperation:  # more digits than a Decimal computes with
+        raise fail(f"{what} is out of range: {value!r}") from None
+    if amount != cents:
         # fpdb stores every amount in hundredths: a finer one would be truncated silently.
         raise fail(f"{what} is {value!r}: fpdb stores amounts to two decimal places", UNSUPPORTED)
     return amount
@@ -633,9 +649,12 @@ def _start_time(data: Mapping[str, Any], fail: Any) -> datetime.datetime:
     clock = moment if isinstance(moment, datetime.time) else datetime.time(0, 0)
     try:
         local = datetime.datetime.combine(datetime.date(year, month, day), clock.replace(tzinfo=None))
-    except ValueError:
+    except (ValueError, OverflowError):
         raise fail(f"{year}-{month}-{day} is not a date") from None
-    start = _in_utc(local, data, fail)
+    try:
+        start = _in_utc(local, data, fail)
+    except OverflowError:  # the first or last day of the calendar, in a zone off UTC
+        raise fail(f"{year}-{month}-{day} is out of range in UTC") from None
     # A hand that gives no date and no time starts at the epoch, whatever its zone: the epoch
     # shifted into the hand's zone is a time the hand never gave. Its zone and abbreviation are
     # still the hand's, and _in_utc above is what refuses them when they do not hold together
@@ -995,13 +1014,14 @@ class _Builder:
         names, seats = self._names_and_seats(count)
         if len(names) != count or len(seats) != count:
             raise self.fail("players, seats and starting_stacks do not have the same length")
+        for seat in seats:
+            if not isinstance(seat, int) or isinstance(seat, bool) or seat < 1:
+                raise self.fail(f"seat {seat!r} is not a seat number")
         if len({str(name) for name in names}) != count or len(set(seats)) != count:
             raise self.fail("two players share a name or a seat")
         self._refuse_colliding_names(names)
         result = []
         for index, (name, seat, stack) in enumerate(zip(names, seats, stacks, strict=True), start=1):
-            if not isinstance(seat, int) or isinstance(seat, bool) or seat < 1:
-                raise self.fail(f"seat {seat!r} is not a seat number")
             amount = _amount(stack, f"starting stack of p{index}", self.fail)
             if amount <= 0:
                 raise self.fail(f"the starting stack of p{index} must be positive")
@@ -2170,6 +2190,12 @@ class _PHHConfig:
         return {"saveActions": True, "callFpdbHud": False, "cacheSessions": False, "publicDB": False}
 
 
+def _hand_refusal(error: FpdbParseError, document: PHHDocument) -> PHHImportError:
+    """``Hand.py``'s own refusal of a hand that does not add up, as the refusal of its source."""
+    kind = PARTIAL if isinstance(error, FpdbHandPartial) else MALFORMED
+    return PHHImportError(kind, f"{type(error).__name__}: {error}", source=document.where, hand=document.label)
+
+
 def build_hand(
     document: PHHDocument,
     config: Any = None,
@@ -2178,7 +2204,10 @@ def build_hand(
     *,
     strict_validation: bool = False,
 ) -> Any:
-    """The fpdb Hand a PHH hand describes, or :class:`PHHImportError`.
+    """The fpdb Hand a PHH hand describes, or :class:`PHHImportError` when it is refused.
+
+    Any other exception is a failure of fpdb, not of the hand, and is left to the caller: one
+    that reads many hands must catch it, or lose the hands after this one.
 
     *taken* is the PHH players already in the database, keyed by the name the unique index
     compares them under: a hand that names one of them with a different trailing run of spaces
@@ -2194,12 +2223,8 @@ def build_hand(
         hand = builder.build()
         hand._phh_diagnostics = list(builder.diagnostics)
         return hand
-    except PHHImportError:
-        raise
-    except Exception as error:  # noqa: BLE001 - Hand.py's own refusal of a hand that does not add up.
-        raise PHHImportError(
-            MALFORMED, f"{type(error).__name__}: {error}", source=document.where, hand=document.label
-        ) from error
+    except FpdbParseError as error:
+        raise _hand_refusal(error, document) from error
 
 
 # -- storing ----------------------------------------------------------------------------
@@ -2318,7 +2343,6 @@ def import_file(
     *on_stored* gets the ids of each hand right after its commit. The bulk buffers are emptied
     before every hand, so ``db.hids`` only ever holds the last one when this returns.
     """
-    from fpdb_3_legacy.Exceptions import FpdbHandDuplicate  # noqa: PLC0415
     from fpdb_3_legacy.http_capture_hand_builder import import_fpdb_hand  # noqa: PLC0415
 
     started = time.monotonic()
@@ -2361,7 +2385,7 @@ def import_file(
         except Exception as error:  # noqa: BLE001 - one hand the database refuses must not stop the file.
             db.rollback()
             db.resetBulkCache()
-            result.add_failure(PHHImportError(MALFORMED, f"not stored: {error}", source=item.where, hand=item.label))
+            result.add_failure(_failure_record(error, item, "not stored: "))
             continue
         _notify_hand_stored(on_stored, db)
         _collect_hand_diagnostics(result, hand)
@@ -2370,6 +2394,18 @@ def import_file(
         result.imported += 1
     result.seconds = time.monotonic() - started
     return result
+
+
+def _failure_record(error: Exception, document: PHHDocument, step: str = "") -> PHHImportError:
+    """What the import keeps of a hand it could not take: its refusal, or a failure of fpdb or
+    of its database, whose traceback goes to the log."""
+    if isinstance(error, PHHImportError):
+        return error
+    if isinstance(error, FpdbParseError):
+        return _hand_refusal(error, document)
+    log.error("PHH: failed on %s, hand %s", document.where, document.label, exc_info=error)
+    reason = f"{step}{type(error).__name__}: {error}"
+    return PHHImportError(INTERNAL, reason, source=document.where, hand=document.label)
 
 
 def _build_import_hand(
@@ -2381,8 +2417,8 @@ def _build_import_hand(
 ) -> Any | PHHImportError:
     try:
         return build_hand(document, config, taken, tournament, strict_validation=strict_validation)
-    except PHHImportError as error:
-        return error
+    except Exception as error:  # noqa: BLE001 - one hand fpdb fails on must not stop the file.
+        return _failure_record(error, document)
 
 
 def _collect_hand_diagnostics(result: PHHImportResult, hand: Any) -> None:
