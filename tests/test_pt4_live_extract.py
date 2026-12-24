@@ -438,7 +438,7 @@ def test_non_native_extract_does_not_require_native_join_columns(tmp_path, monke
     result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("3bet",)), tmp_path / "private")
 
     assert result.selected_hand_count == 1
-    assert result.native_projection_counts == {}
+    assert not result.native_projection_counts
 
 
 @pytest.mark.parametrize(
@@ -1057,7 +1057,7 @@ def test_native_projection_old_prefix_join_results_are_rejected() -> None:
 
     with pytest.raises(RuntimeError, match="prefix JoinResult is rejected"):
         live_extract.fetch_native_projection_rows(resolved, (101,), conn, prefix_results)
-    assert conn.statements == []
+    assert not conn.statements
 
 
 def test_native_projection_rejects_empty_source_result_instead_of_zero_counts() -> None:
@@ -1311,7 +1311,7 @@ def test_native_projection_failure_is_unavailable_not_an_extraction_abort(monkey
 
     assert histories and reference_rows
     assert status == {"pfr": "UNAVAILABLE_EXACT_COHORT_PROJECTION_FAILED"}
-    assert counts == {}
+    assert not counts
 
 
 def _pfr_leaves(category: str, *, action: str = "cc", raises: int = 0):
@@ -1360,7 +1360,7 @@ def test_native_pfr_projection_fails_before_sql_without_all_empirical_joins() ->
 
     with pytest.raises(RuntimeError, match="typed exact-cohort evidence"):
         live_extract.fetch_native_projection_rows(resolved, (101,), conn, joins)
-    assert conn.statements == []
+    assert not conn.statements
 
 
 def test_native_tournament_pfr_uses_hand_specific_blind_relationship() -> None:

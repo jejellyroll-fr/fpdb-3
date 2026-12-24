@@ -85,7 +85,7 @@ def test_extraction_failure_does_not_emit_exception_details(tmp_path: Path, monk
     assert "sensitive SQL" not in stream.getvalue()
     assert "memory-only-password" not in stream.getvalue()
     assert json.loads(stream.getvalue())["status"] == "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED"
-    assert list((tmp_path / "private-run").iterdir()) == []
+    assert not list((tmp_path / "private-run").iterdir())
 
 
 def test_invalid_sites_fail_before_password_prompt(tmp_path: Path, monkeypatch) -> None:

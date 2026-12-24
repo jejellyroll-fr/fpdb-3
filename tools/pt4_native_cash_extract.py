@@ -109,7 +109,6 @@ def main(argv: list[str] | None = None) -> int:
             status_path.write_text(json.dumps(status, sort_keys=True, indent=2), encoding="utf-8")
             status_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
         print(json.dumps(status, sort_keys=True))
-        return 6
     except Exception:
         status = {
             "exit_code": 6,
@@ -117,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
             "status": "NATIVE_EXTRACTION_FAILED_NO_DETAILS_EMITTED",
         }
         print(json.dumps(status, sort_keys=True))
-        return 6
+    return 6
 
 
 if __name__ == "__main__":
