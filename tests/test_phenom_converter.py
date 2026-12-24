@@ -133,6 +133,30 @@ def test_showdown_preserves_final_draw_exchange(tmp_path, legacy_config):
         converter.processHand(bad)
 
 
+@pytest.mark.parametrize(
+    ("last_draw", "shown", "accepted"),
+    [
+        ("Aster: stands pat", "2c 4d 7h 3c 9d", False),
+        ("Aster: stands pat", "2c 4d 7h 3c 8d", True),
+        ("Aster: discards 1 card\nAster: draws 1 card", "2c 4d 7h 3c 9d", True),
+        ("Aster: discards 1 card [8d]\nAster: draws 1 card", "2c 4d 7h 3c 9d", True),
+        ("Aster: discards 1 card [8d]\nAster: draws 1 card", "2c 4d 7h 5c 9d", False),
+    ],
+)
+def test_showdown_respects_pat_and_hidden_draws(tmp_path, legacy_config, last_draw, shown, accepted):
+    source = HISTORY.replace("Aster: discards 1 card [8d]\nAster: draws [6d]", last_draw)
+    source = source.replace("Aster collected", f"*** SHOW DOWN ***\nAster: shows [{shown}]\nAster collected")
+    path = tmp_path / "shown-state.txt"
+    path.write_text(source)
+    converter = Phenom(config=legacy_config, in_path=str(path), autostart=False)
+    if accepted:
+        hand = converter.processHand(source)
+        assert "Aster" in hand.shown
+    else:
+        with pytest.raises(FpdbHandPartial, match="shown cards conflict"):
+            converter.processHand(source)
+
+
 def test_reconciliation_error_identifies_hand_and_amounts(tmp_path, legacy_config):
     source = HISTORY.replace("Total pot $12.00", "Total pot $13.00")
     converter = Phenom(config=legacy_config, in_path=str(tmp_path / "unused.txt"), autostart=False)

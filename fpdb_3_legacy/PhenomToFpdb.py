@@ -345,18 +345,36 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
             player, cards = match[1], match[2].split()
             street = next((s for s in reversed(hand.actionStreets) if hand.actions.get(s)), "DEAL")
+            known = self._known_shown_state(hand, street, player)
+            if len(cards) != 5 or len(set(cards)) != 5 or not known <= set(cards):
+                raise FpdbHandPartial("Phenom shown cards conflict with the recorded draw")
             existing = hand.holecards.get(street, {}).get(player)
             if existing and existing[0]:
                 replacement, kept = existing
-                known = {card for card in replacement + kept if card != "0x"}
-                if len(cards) != 5 or len(set(cards)) != 5 or not known <= set(cards):
-                    raise FpdbHandPartial("Phenom shown cards conflict with the recorded draw")
                 # Preserve the replacement cards so draw exports retain the exchange.
                 closed = [card for card in kept if card != "0x"]
                 closed.extend(card for card in cards if card not in replacement and card not in closed)
                 hand.addHoleCards(street, player, open=list(replacement), closed=closed, shown=True)
             else:
                 hand.addShownCards(cards, player, shown=True)
+
+    @staticmethod
+    def _known_shown_state(hand, street, player):
+        """Track known cards through pats and partially observed draws."""
+        streets = hand.holeStreets[: hand.holeStreets.index(street) + 1]
+        known = set()
+        for prior in streets:
+            existing = hand.holecards.get(prior, {}).get(player)
+            if existing is not None:
+                known = {card for group in existing for card in group if card != "0x"}
+                continue
+            for action in hand.actions.get(prior, []):
+                if action[0] == player and action[1] == "discards":
+                    if len(action) > 3:
+                        known.difference_update(action[3].split())
+                    else:
+                        known.clear()
+        return known
 
     def readShowdownActions(self, hand):
         pass
