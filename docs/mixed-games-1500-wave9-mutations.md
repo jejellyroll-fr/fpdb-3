@@ -4,13 +4,13 @@
 
 Each mutation is applied to one source file in a new detached temporary Git worktree. Original bytes are restored in a finally block after each run. The temporary worktree is removed after the campaign. No mutated source was committed or pushed.
 
-The exact cumulative validation SHA `08327700c85b82eca17a6b7a1bac20826eb69413`
-passed 236 baseline tests, including explicitly enabled Qt tests. No overlays
-were needed. Subsequent certification changes add test tooling and documentation
-without changing the application code.
+The exact cumulative validation SHA `0e0c89e63aa10e080cc2cc60ab806a1fbecea2f1`
+passed 258 baseline tests, including explicitly enabled Qt tests. No overlays
+were needed. The heads-up mutation uses the current fixed-limit policy evaluation and
+exercises the case of a third all-in player with one responsive opponent.
 
 ```sh
-python tools/wave9_mutations.py --repo . --revision 08327700c85b82eca17a6b7a1bac20826eb69413 \
+python tools/wave9_mutations.py --repo . --revision 0e0c89e63aa10e080cc2cc60ab806a1fbecea2f1 \
   --output /tmp/wave9-mutation-results.json
 ```
 

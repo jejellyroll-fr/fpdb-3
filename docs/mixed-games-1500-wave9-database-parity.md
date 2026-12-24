@@ -37,10 +37,14 @@ The private executable was relocated to the existing libraries and a private
 zlib dependency. No global installation or shared server was used. MySQL X
 was disabled for the isolated process.
 
-The cumulative validation SHA `08327700c85b82eca17a6b7a1bac20826eb69413`
-was exercised again with the isolated server harness. The run produced the
-same SHA-256 on all four engines:
-`819abd484265567596d528e75c9f5bf10358af3288c5887a35d81b4cfb761b45`.
+The cumulative validation SHA `0e0c89e63aa10e080cc2cc60ab806a1fbecea2f1`
+was exercised with the isolated server harness. The run produced the same
+SHA-256 on all four engines:
+`8d72c1bcda1244932053e4c3d81ef411e3b1b6353ad0c585e18952ba4bc235a9`.
+Fixed-limit ledger monetary facts are canonical decimal strings, so SQL
+column scales do not change the report. The regression test covers trailing
+zeros and signed zero.
+
 There were 70 ledger rows and eight successful batch reads with zero batch
 failures in the SELECT comparison. The count includes the explicit hand-ID
 query used to force the batched path for the small fixture.

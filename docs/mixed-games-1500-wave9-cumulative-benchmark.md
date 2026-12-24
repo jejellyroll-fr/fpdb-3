@@ -20,3 +20,16 @@ allocation trades memory for fewer SQL round trips. The paired 100-hand p95
 was 279.233 ms individually and 261.576 ms automatically. The 40-hand
 threshold retains the individual path for smaller selections. Network latency
 and large production ledgers remain outside this benchmark.
+
+## Latest cumulative runtime
+
+The runtime equivalent of cumulative revision `0e0c89e63aa10e080cc2cc60ab806a1fbecea2f1`
+was measured with paired SQLite runs. Five repetitions after two warmups
+gave individual / automatic median milliseconds of 2.297 / 2.235 (1 hand),
+20.771 / 20.916 (10), 83.926 / 83.902 (40), 215.493 / 225.956 (100), and
+2325.483 / 2414.186 (1000). A separate nine-repetition interleaved comparison
+gave 221.880 / 217.497 at 100 and 2399.403 / 2441.061 at 1000.
+The separate traced peaks were 4,151,064 / 4,678,851 bytes at 40 and
+10,717,620 / 12,375,503 at 100. Full report hashes matched between loaders.
+The 1000-hand result shows a small CPU cost on local SQLite, while reducing
+cold SELECTs from 8001 to 65. Network latency was not measured.
