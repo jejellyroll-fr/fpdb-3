@@ -2,7 +2,7 @@
 
 ## Périmètre et méthode
 
-Référence du code de production examinée `f81213abadff309ce467a5deda5aeae6feee5e74`. Les résultats attendus viennent de populations synthétiques comptées à la main et de deux séquences natives annotées indépendamment. Les fonctions de production servent uniquement à mesurer les résultats obtenus.
+Référence du code de production examinée `4831cef9f49b1bf97b93922d878f25cce666d237`. Les résultats attendus viennent de populations synthétiques comptées à la main et de deux séquences natives annotées indépendamment. Les fonctions de production servent uniquement à mesurer les résultats obtenus.
 
 Les variantes synthétiques sont `a5_3draw` et `27_3draw`, avec la règle de test `synthetic-wave10-v1`. Les deux mains natives sont des parties cash fixed-limit A-5 Triple Draw, KingsClub et Merge. Leur profil de droits de mise reste UNKNOWN. Ces échantillons historiques ne démontrent pas les règles actuelles des rooms.
 
