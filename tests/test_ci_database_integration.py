@@ -107,13 +107,13 @@ def test_a_partial_selection_is_refused(old: str, new: str, problem: str) -> Non
     assert problem in "\n".join(_problems(job.replace(old, new), _gated_test_files()))
 
 
-@pytest.mark.parametrize("step", [0, 1])
+@pytest.mark.parametrize("step", [0, 1, 2])
 @pytest.mark.parametrize("setting", ["", "          FPDB_TEST_DATABASES: postgresql\n"], ids=["missing", "one backend"])
 def test_a_step_without_both_backends_is_refused(step: int, setting: str) -> None:
     parts = _job().split(BOTH_BACKENDS)
-    assert len(parts) == 3
-    seams = [BOTH_BACKENDS, BOTH_BACKENDS]
+    assert len(parts) == 4
+    seams = [BOTH_BACKENDS] * 3
     seams[step] = setting
 
-    problems = _problems(parts[0] + seams[0] + parts[1] + seams[1] + parts[2], _gated_test_files())
+    problems = _problems("".join(part + seam for part, seam in zip(parts, seams, strict=False)) + parts[-1], _gated_test_files())
     assert len(problems) == 1 and "both backends" in problems[0]
