@@ -48,3 +48,11 @@ it is not stored in the existing schema. A future adapter that persists
 cause must provide an additive, idempotent migration, mixed-version and
 rebuild tests before exposing voluntary rates through Research or HUD.
 Observed metrics continue to use their existing storage and definitions.
+
+The caller can supply independently established round reach in
+`DrawObservationScope.round_reached`. A missing event in a reached round
+contributes unknown coverage. An unreached round contributes only to
+`not_reached`, and an unestablished reach contributes only to
+`reach_unknown`. Neither contributes a choice. Unsupported rounds and
+variants are reported separately. An explicit draw observation establishes
+that a draw occurred even when the player was already all-in.

@@ -113,6 +113,69 @@ def test_rounds_outside_the_variant_are_never_choices(variant, round_no):
     evidence = _evidence(draw_number=round_no)
     result = _resolve((observation,), (evidence,), variant=variant, draw_number=round_no)
     assert (result.origin, result.cards_drawn, result.reason) == (ChoiceOrigin.UNKNOWN, None, "unsupported_round")
+    counts = summarize_voluntary_pat((result,))
+    assert (counts.unsupported, counts.unknown) == (1, 0)
+
+
+@pytest.mark.parametrize(
+    ("reached", "unknown", "not_reached", "reach_unknown"),
+    [(True, 1, 0, 0), (False, 0, 1, 0), (None, 0, 0, 1)],
+)
+def test_missing_draw_requires_independent_round_reach(reached, unknown, not_reached, reach_unknown):
+    result = resolve_draw_choice(
+        hand_id=101,
+        player_id="Alice",
+        draw_number=2,
+        variant="a5_3draw",
+        observations=DrawObservationScope(101, "a5_3draw", (), round_reached=reached),
+        evidence=(),
+    )
+    counts = summarize_voluntary_pat((result,))
+    assert (counts.unknown, counts.not_reached, counts.reach_unknown) == (unknown, not_reached, reach_unknown)
+    assert counts.denominator == 0
+
+
+def test_unreached_round_cannot_override_a_conflicting_observation():
+    result = resolve_draw_choice(
+        hand_id=101,
+        player_id="Alice",
+        draw_number=2,
+        variant="a5_3draw",
+        observations=DrawObservationScope(101, "a5_3draw", (_observation(),), round_reached=False),
+        evidence=(_evidence(),),
+    )
+    assert (result.cards_drawn, result.origin, result.reason) == (None, ChoiceOrigin.UNKNOWN, "conflicting_round_reach")
+
+
+def test_all_in_player_can_draw_without_proven_intent(tmp_path, legacy_config):
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    fixture = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
+    source = fixture.read_text().replace("Player1 ($100.00 in chips)", "Player1 ($2.00 in chips)")
+    source = source.replace("raises $1.00 to $2.00", "raises $1.00 to $2.00 and is all-in")
+    source = source.replace("Player1: stands pat", "Player1: discards 2 cards")
+    source = source.replace("Player2: checks\nPlayer1: bets $1.00\nPlayer2: calls $1.00\n", "")
+    source = source.replace("Total pot $6.00", "Total pot $4.00")
+    path = tmp_path / "all_in_draw.txt"
+    path.write_text(source)
+    hand = PokerStars(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()[0]
+    hand.stats.getStats(hand)
+    rows = sorted(hand.stats.getHandsActions().values(), key=lambda row: row["actionNo"])
+    shove = next(row for row in rows if row["player"] == "Player1" and row["actionType"] == "raises")
+    draw = next(row for row in rows if row["player"] == "Player1" and row["actionType"] == "discards")
+    assert shove["allIn"] is True
+    assert shove["actionNo"] < draw["actionNo"]
+    assert draw["numDiscarded"] == 2
+    observation = DrawObservation("Player1", 1, 2, False, draw["actionNo"], 2)
+    result = resolve_draw_choice(
+        hand_id=101,
+        player_id="Player1",
+        draw_number=1,
+        variant="fivedraw",
+        observations=DrawObservationScope(101, "fivedraw", (observation,)),
+        evidence=(),
+    )
+    assert (result.cards_drawn, result.origin) == (2, ChoiceOrigin.UNKNOWN)
 
 
 def test_unversioned_timeout_rule_is_not_implicitly_registered():
