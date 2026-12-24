@@ -47,6 +47,13 @@ fixtures, so draw animation and positional replay remain unverified.
 PostgreSQL and MariaDB parity is tested separately on the broader corpus.
 Interactive navigation requires separate visual verification.
 
+The replay test compares the ordered post-draw betting actions with the raw
+source sequences. KingsClub produces 42 frames with 8 draw-action diagnostics
+and 42 positional diagnostics. Merge produces 26 frames with 6 draw-action
+diagnostics and 26 positional diagnostics. The draw events themselves are not
+represented as replay decisions. Negative controls also inject a prior-round
+observation and a source action beyond the decision boundary.
+
 ## Reproduction
 
 Run `uv run --frozen --extra test pytest -q tests/test_wave10_native_a5.py tests/test_wave10_replay_bounty.py`.
