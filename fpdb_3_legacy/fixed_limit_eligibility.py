@@ -11,6 +11,19 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import Literal
+
+
+def _decimal_fact(value: Decimal) -> str:
+    """Serialize a monetary fact without depending on the SQL column scale."""
+    if value.is_zero():
+        return "0"
+    text = format(value, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+HeadsUpTiming = Literal["hand_start", "round_start", "decision", "never", "unknown", "tournament_field", "table_2max"]
+HeadsUpPopulation = Literal["nonfolded", "with_chips", "unknown"]
 
 
 @dataclass(frozen=True)
@@ -22,7 +35,19 @@ class FixedLimitRules:
     # Existing callers that pass an explicit max_full_bets retain the
     # previously capped behavior. Evidence-backed profiles pass None when a
     # room's heads-up exception has not been established.
-    heads_up_uncapped: bool | None = False
+    heads_up_uncapped: bool | None | Literal["unspecified"] = "unspecified"
+    # None preserves the older heads_up_uncapped API. New profiles should
+    # specify the evaluation instant and population explicitly.
+    heads_up_timing: HeadsUpTiming | None = None
+    heads_up_population: HeadsUpPopulation = "nonfolded"
+    tournament_players_remaining: int | None = None
+    table_max_seats: int | None = None
+    blind_counts_toward_cap: bool | None = True
+    opening_bet_counts_toward_cap: bool | None = True
+    # "legacy" retains the old threshold-based cap treatment for callers
+    # which explicitly supplied only all_in_full_bet_fraction.
+    partial_all_in_counts_toward_cap: bool | None | Literal["legacy"] = "legacy"
+    cumulative_short_all_ins: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -47,6 +72,64 @@ class FixedLimitDecision:
     last_full_raise: Decimal | None = None
     cap: int | None = None
     can_complete: bool | None = None
+    dealt_count: int = 0
+    nonfolded_count: int = 0
+    responder_count: int = 0
+    round_start_count: int = 0
+    tournament_players_remaining: int | None = None
+    forced_live: Decimal = Decimal(0)
+    forced_dead: Decimal = Decimal(0)
+    full_raises: int = 0
+    partial_raises: int = 0
+    rules: FixedLimitRules | None = None
+    round_start_with_chips: int = 0
+    live_big_blind: Decimal = Decimal(0)
+    short_big_blind: bool | None = None
+    dead_blind: Decimal = Decimal(0)
+    action_reopened: bool | None = None
+    cap_accounting_unknown: bool = False
+    cap_accounting_reason: str | None = None
+    uncertain_cap_units: int = 0
+    unbounded_cap_uncertainty: bool = False
+
+    def ledger_facts(self) -> dict[str, object]:
+        """Return JSON-safe pre-action facts and the policy used to evaluate them."""
+        rules = self.rules
+        return {
+            "dealt_count": self.dealt_count,
+            "nonfolded_count": self.nonfolded_count,
+            "responder_count": self.responder_count,
+            "round_start_count": self.round_start_count,
+            "round_start_with_chips": self.round_start_with_chips,
+            "tournament_players_remaining": self.tournament_players_remaining,
+            "table_max_seats": rules.table_max_seats if rules else None,
+            "live_price": _decimal_fact(self.live_price),
+            "street_commitment": _decimal_fact(self.street_commitment),
+            "remaining_stack": _decimal_fact(self.remaining_stack),
+            "forced_live": _decimal_fact(self.forced_live),
+            "forced_dead": _decimal_fact(self.forced_dead),
+            "live_big_blind": _decimal_fact(self.live_big_blind),
+            "short_big_blind": self.short_big_blind,
+            "dead_blind": _decimal_fact(self.dead_blind),
+            "full_bets_used": self.full_bets_used,
+            "full_raises": self.full_raises,
+            "partial_raises": self.partial_raises,
+            "cap": self.cap,
+            "action_reopened": self.action_reopened,
+            "cap_accounting_unknown": self.cap_accounting_unknown,
+            "cap_accounting_reason": self.cap_accounting_reason,
+            "uncertain_cap_units": self.uncertain_cap_units,
+            "heads_up_timing": rules.heads_up_timing if rules else None,
+            "heads_up_population": rules.heads_up_population if rules else None,
+            "heads_up_uncapped": rules.heads_up_uncapped if rules else None,
+            "blind_counts_toward_cap": rules.blind_counts_toward_cap if rules else None,
+            "opening_bet_counts_toward_cap": rules.opening_bet_counts_toward_cap if rules else None,
+            "partial_all_in_counts_toward_cap": rules.partial_all_in_counts_toward_cap if rules else None,
+            "all_in_full_bet_fraction": _decimal_fact(rules.all_in_full_bet_fraction)
+            if rules and rules.all_in_full_bet_fraction is not None
+            else None,
+            "cumulative_short_all_ins": rules.cumulative_short_all_ins if rules else None,
+        }
 
 
 @dataclass
@@ -71,6 +154,20 @@ class FixedLimitRound:
     # although the price moved by less than one whole bet size.
     reopened: set[str] = field(default_factory=set)
     bring_in_posted: bool = False
+    cap_accounting_reason: str | None = None
+    uncertain_cap_units: int = 0
+    unbounded_cap_uncertainty: bool = False
+    dealt_count: int | None = None
+    round_start_count: int | None = None
+    round_start_with_chips: int | None = None
+    forced_live: Decimal = Decimal(0)
+    forced_dead: Decimal = Decimal(0)
+    full_raises: int = 0
+    partial_raises: int = 0
+    short_raise_events: list[tuple[Decimal, Decimal]] = field(default_factory=list)
+    live_big_blind: Decimal = Decimal(0)
+    short_big_blind: bool | None = None
+    dead_blind: Decimal = Decimal(0)
 
     def __post_init__(self) -> None:
         self.stacks = {p: Decimal(v) for p, v in self.stacks.items()}
@@ -82,9 +179,18 @@ class FixedLimitRound:
         self.last_action_price = dict(self.last_action_price)
         self.acted_since_full_raise = set(self.acted_since_full_raise)
         self.reopened = set(self.reopened)
+        if self.dealt_count is None:
+            self.dealt_count = len(self.stacks)
+        if self.round_start_count is None:
+            self.round_start_count = len(self.stacks.keys() - self.folded)
+        if self.round_start_with_chips is None:
+            self.round_start_with_chips = sum(
+                chips > 0 and player not in self.folded and player not in self.all_in
+                for player, chips in self.stacks.items()
+            )
 
     def decision(self, player: str, rules: FixedLimitRules) -> FixedLimitDecision:
-        actor_can_act = player not in self.folded and player not in self.all_in
+        actor_can_act = player not in self.folded and player not in self.all_in and self.stacks[player] > 0
         responders = tuple(
             sorted(
                 p
@@ -99,12 +205,7 @@ class FixedLimitRound:
             matched = max((chips for p, chips in self.commitments.items() if p != player), default=Decimal(0))
             price = min(price, matched)
         due = max(Decimal(0), price - self.commitments[player])
-        last_price = self.last_action_price.get(player)
-        reopened = (
-            last_price is None
-            or player in self.reopened
-            or (rules.bet_size > 0 and self.live_price - last_price >= rules.bet_size)
-        )
+        reopened = self._action_reopened(player, rules)
         can_raise, reason = self._raise_eligibility(player, responders, due, actor_can_act, rules, reopened)
         can_bet = self._can_bet(player, actor_can_act, responders, rules)
         return FixedLimitDecision(
@@ -125,7 +226,41 @@ class FixedLimitRound:
             street_commitment=self.commitments[player],
             last_full_raise=rules.bet_size if rules.bet_size > 0 else None,
             cap=rules.max_full_bets,
+            dealt_count=self.dealt_count or 0,
+            nonfolded_count=len(self.stacks.keys() - self.folded),
+            responder_count=len(responders),
+            round_start_count=self.round_start_count or 0,
+            tournament_players_remaining=rules.tournament_players_remaining,
+            forced_live=self.forced_live,
+            forced_dead=self.forced_dead,
+            full_raises=self.full_raises,
+            partial_raises=self.partial_raises,
+            rules=rules,
+            round_start_with_chips=self.round_start_with_chips or 0,
+            live_big_blind=self.live_big_blind,
+            short_big_blind=self.short_big_blind,
+            dead_blind=self.dead_blind,
+            action_reopened=reopened,
+            cap_accounting_unknown=self.cap_accounting_unknown,
+            cap_accounting_reason=self.cap_accounting_reason,
+            uncertain_cap_units=self.uncertain_cap_units,
         )
+
+    def _action_reopened(self, player: str, rules: FixedLimitRules) -> bool | None:
+        last_price = self.last_action_price.get(player)
+        if last_price is None or player in self.reopened:
+            return True
+        if self.live_price <= last_price:
+            return False
+        if not self.short_raise_events and rules.bet_size > 0 and self.live_price - last_price >= rules.bet_size:
+            return True
+        fraction = rules.all_in_full_bet_fraction
+        if rules.bet_size <= 0 or fraction is None or fraction <= 0:
+            return None
+        increments = [(start, end) for start, end in self.short_raise_events if start >= last_price]
+        if len(increments) < 2 or self.live_price - last_price < rules.bet_size:
+            return False
+        return rules.cumulative_short_all_ins
 
     def _raise_eligibility(
         self,
@@ -134,44 +269,96 @@ class FixedLimitRound:
         due: Decimal,
         actor_can_act: bool,
         rules: FixedLimitRules,
-        reopened: bool,
+        reopened: bool | None,
     ) -> tuple[bool | None, str]:
-        result: tuple[bool | None, str]
+        actor_block = self._actor_raise_block(player, responders, due, actor_can_act)
+        if actor_block is not None:
+            return False, actor_block
+        if not _valid_rule_values(rules):
+            return None, "fixed_limit_rule_unknown"
+        if reopened is None:
+            return None, self.cap_accounting_reason or "reopening_rule_unknown"
+        if not reopened:
+            return False, "action_not_reopened"
+        cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
+        return cap_allowed, cap_reason or ("raise_open" if cap_allowed is True else "fixed_limit_rule_unknown")
+
+    def _actor_raise_block(
+        self, player: str, responders: tuple[str, ...], due: Decimal, actor_can_act: bool
+    ) -> str | None:
         if not actor_can_act:
-            result = (False, "actor_cannot_act")
-        elif not responders:
-            result = (False, "no_responsive_opponent")
-        elif self.stacks[player] <= due:
-            result = (False, "stack_cannot_raise")
-        elif self.cap_accounting_unknown:
-            result = (None, "partial_all_in_rule_unknown")
-        elif rules.bet_size <= 0:
-            result = (None, "fixed_limit_rule_unknown")
-        elif not reopened:
-            result = (False, "action_not_reopened")
-        else:
-            cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
-            if cap_allowed is not True:
-                result = (cap_allowed, cap_reason or "fixed_limit_rule_unknown")
-            else:
-                result = (True, cap_reason or "raise_open")
-        return result
+            return "actor_cannot_act"
+        if not responders:
+            return "no_responsive_opponent"
+        if self.stacks[player] <= due:
+            return "stack_cannot_raise"
+        return None
 
     def _cap_allows_raise(self, responders: tuple[str, ...], rules: FixedLimitRules) -> tuple[bool | None, str | None]:
-        # An all-in player remains in the hand even though they cannot respond.
-        # A single responsive opponent does not establish a heads-up hand.
-        heads_up = len(responders) == 1 and len(self.stacks.keys() - self.folded) == 2
-        if heads_up and rules.heads_up_uncapped is True:
+        if self.unbounded_cap_uncertainty:
+            return None, self.cap_accounting_reason
+        if rules.max_full_bets is not None and rules.max_full_bets > self.full_bets_used + self.uncertain_cap_units:
+            return True, None
+        return self._cap_boundary(rules)
+
+    def _cap_boundary(self, rules: FixedLimitRules) -> tuple[bool | None, str | None]:
+        heads_up = self._heads_up_exception(rules)
+        if heads_up is True:
             return True, "heads_up_uncapped"
         if rules.max_full_bets is None or rules.max_full_bets <= 0:
             return None, "fixed_limit_rule_unknown"
-        if self.full_bets_used < rules.max_full_bets:
-            return True, None
-        # With one responder but additional all-in players, the room must
-        # specify whether its exception applies to this mixed situation.
-        if len(responders) == 1 and rules.heads_up_uncapped is not False:
+        if heads_up is None:
             return None, "heads_up_cap_rule_unknown"
+        if self.full_bets_used < rules.max_full_bets:
+            return None, self.cap_accounting_reason or "cap_accounting_rule_unknown"
         return False, "fixed_limit_cap"
+
+    def _heads_up_exception(self, rules: FixedLimitRules) -> bool | None:
+        timing = self._heads_up_timing(rules)
+        if timing == "never":
+            return False
+        if timing == "unknown":
+            return None
+        if timing == "tournament_field":
+            return None if rules.tournament_players_remaining is None else rules.tournament_players_remaining == 2
+        if timing == "table_2max":
+            return None if rules.table_max_seats is None else rules.table_max_seats == 2
+        if timing == "hand_start":
+            return self.dealt_count == 2
+        return self._heads_up_population_matches(timing, rules.heads_up_population)
+
+    def _heads_up_population_matches(self, timing: HeadsUpTiming, population: HeadsUpPopulation) -> bool | None:
+        """Evaluate a timed population only when its counting policy is known."""
+        if population == "unknown":
+            return None
+        if timing == "round_start":
+            count = self.round_start_count if population == "nonfolded" else self.round_start_with_chips
+        elif timing == "decision":
+            count = (
+                len(self.stacks.keys() - self.folded)
+                if population == "nonfolded"
+                else sum(
+                    chips > 0 and p not in self.folded and p not in self.all_in for p, chips in self.stacks.items()
+                )
+            )
+        else:
+            return None
+        return count == 2
+
+    def _heads_up_timing(self, rules: FixedLimitRules) -> HeadsUpTiming:
+        if rules.heads_up_timing is not None:
+            return rules.heads_up_timing
+        # A legacy boolean does not specify how an all-in third player counts.
+        if rules.heads_up_uncapped is True:
+            return "unknown" if self._legacy_mixed_population() else "decision"
+        return "unknown" if rules.heads_up_uncapped is None else "never"
+
+    def _legacy_mixed_population(self) -> bool:
+        nonfolded = len(self.stacks.keys() - self.folded)
+        with_chips = sum(
+            chips > 0 and p not in self.folded and p not in self.all_in for p, chips in self.stacks.items()
+        )
+        return nonfolded > 2 and with_chips == 2
 
     def _can_bet(
         self,
@@ -243,6 +430,10 @@ class FixedLimitRound:
             live_paid = paid if live_amount is None else min(paid, max(Decimal(live_amount), Decimal(0)))
             self.commitments[player] += live_paid
             self.live_price = max(self.live_price, self.commitments[player])
+        else:
+            live_paid = Decimal(0)
+        self.forced_live += live_paid
+        self.forced_dead += paid - live_paid
         if all_in or self.stacks[player] == 0:
             self.all_in.add(player)
 
@@ -267,7 +458,7 @@ class FixedLimitRound:
             increment = max(Decimal(0), target - self.live_price)
             self.commitments[player] = target
             self.live_price = max(self.live_price, target)
-            self._account_bet_increment(player, kind, previous_price, target, increment, all_in, rules)
+            self._account_bet_increment(player, kind, previous_price, target, increment, player in self.all_in, rules)
         elif kind in {"call", "calls"}:
             self.commitments[player] = min(self.live_price, self.commitments[player] + paid)
         self.acted_since_full_raise.add(player)
@@ -291,32 +482,84 @@ class FixedLimitRound:
             kind in {"complete", "completes"}
             or (kind in {"raise", "raises"} and self.bring_in_posted and self.full_bets_used == 0)
         )
+        partial_all_in = all_in and 0 < increment < rules.bet_size and not completion
         qualifying_partial_all_in = (
             all_in
-            and increment > 0
+            and 0 < increment < rules.bet_size
             and rules.all_in_full_bet_fraction is not None
             and increment >= rules.bet_size * rules.all_in_full_bet_fraction
         )
-        if all_in and not completion and 0 < increment < rules.bet_size and rules.all_in_full_bet_fraction is None:
+        if partial_all_in:
+            self.partial_raises += int(previous_price > 0)
+            self.short_raise_events.append((previous_price, target))
+            if previous_price == 0:
+                self._account_short_opening(increment, rules)
+            else:
+                self._account_partial_cap(increment, rules)
+        elif 0 < increment < rules.bet_size and not completion:
+            # A non-all-in partial wager cannot establish a full cap unit.
             self.cap_accounting_unknown = True
+            self.unbounded_cap_uncertainty = True
+            self.cap_accounting_reason = self.cap_accounting_reason or "invalid_wager_sequence"
         if completion or qualifying_partial_all_in:
-            self._record_full_bet()
+            if completion:
+                self._record_full_bet(rules.opening_bet_counts_toward_cap)
+            else:
+                self._reset_short_raise_state()
             self.reopened = set(self.stacks) - {player}
         elif increment >= rules.bet_size:
-            self.full_bets_used += max(1, int(increment / rules.bet_size))
+            if previous_price == 0:
+                self._count_cap_unit(rules.opening_bet_counts_toward_cap)
+            else:
+                self.full_raises += 1
+                self.full_bets_used += max(1, int(increment / rules.bet_size))
             self._reset_short_raise_state()
-        elif increment > 0:
-            self.cumulative_short_raises += increment
-            if self.cumulative_short_raises >= rules.bet_size:
-                self._record_full_bet()
+            self.reopened = set(self.stacks) - {player}
 
-    def _record_full_bet(self) -> None:
-        self.full_bets_used += 1
+    def _account_short_opening(self, increment: Decimal, rules: FixedLimitRules) -> None:
+        if rules.opening_bet_counts_toward_cap is False:
+            return
+        partial = rules.partial_all_in_counts_toward_cap
+        if partial == "legacy" and rules.opening_bet_counts_toward_cap is True:
+            self._account_partial_cap(increment, rules)
+            return
+        if partial == "legacy":
+            fraction = rules.all_in_full_bet_fraction
+            partial = None if fraction is None else increment >= rules.bet_size * fraction
+        if partial is False:
+            return
+        counts = True if partial is True and rules.opening_bet_counts_toward_cap is True else None
+        self._count_cap_unit(counts, reason="partial_all_in_rule_unknown")
+
+    def _account_partial_cap(self, increment: Decimal, rules: FixedLimitRules) -> None:
+        policy = rules.partial_all_in_counts_toward_cap
+        if policy == "legacy":
+            fraction = rules.all_in_full_bet_fraction
+            policy = None if fraction is None else increment >= rules.bet_size * fraction
+            if policy is False:
+                self.cumulative_short_raises += increment
+                if self.cumulative_short_raises >= rules.bet_size:
+                    self._count_cap_unit(rules.cumulative_short_all_ins, reason="cumulative_short_all_in_rule_unknown")
+                    self.cumulative_short_raises = Decimal(0)
+                return
+        self._count_cap_unit(policy, reason="partial_all_in_rule_unknown")
+
+    def _count_cap_unit(self, counts: bool | None, *, reason: str = "cap_accounting_rule_unknown") -> None:
+        if counts is None:
+            self.cap_accounting_unknown = True
+            self.cap_accounting_reason = reason
+            self.uncertain_cap_units += 1
+        elif counts:
+            self.full_bets_used += 1
+
+    def _record_full_bet(self, counts: bool | None) -> None:
+        self._count_cap_unit(counts)
         self._reset_short_raise_state()
 
     def _reset_short_raise_state(self) -> None:
         self.acted_since_full_raise.clear()
         self.cumulative_short_raises = Decimal(0)
+        self.short_raise_events.clear()
 
 
 def decision_from_prior_actions(
@@ -344,6 +587,42 @@ def decision_from_prior_actions(
         last_action_price=dict(last_action_price or {}),
     )
     return state.decision(actor, rules)
+
+
+def _valid_rule_values(rules: FixedLimitRules) -> bool:
+    fraction = rules.all_in_full_bet_fraction
+    cap = rules.max_full_bets
+    return (
+        rules.bet_size > 0
+        and (cap is None or (isinstance(cap, int) and not isinstance(cap, bool) and cap > 0))
+        and (fraction is None or Decimal(0) < fraction <= Decimal(1))
+        and _consistent_heads_up_policy(rules)
+    )
+
+
+def _consistent_heads_up_policy(rules: FixedLimitRules) -> bool:
+    timing, uncapped = rules.heads_up_timing, rules.heads_up_uncapped
+    if timing is None or uncapped in (None, "unspecified"):
+        return True
+    if uncapped is False:
+        return timing == "never"
+    return timing in {"hand_start", "round_start", "decision", "tournament_field", "table_2max"}
+
+
+def _timeline_rules(
+    street_index: int,
+    source_index: int,
+    sizes: Mapping[int, Decimal],
+    cap: int | None,
+    profiles: Mapping[int, FixedLimitRules] | None,
+) -> FixedLimitRules:
+    explicit = (profiles or {}).get(street_index)
+    if explicit is None and source_index == 0:
+        explicit = (profiles or {}).get(0)
+    size = sizes.get(street_index)
+    if size is None and source_index == 0:
+        size = sizes.get(0)
+    return explicit if explicit is not None else FixedLimitRules(Decimal(size) if size is not None else Decimal(0), cap)
 
 
 def fixed_limit_timeline(
@@ -377,14 +656,7 @@ def fixed_limit_timeline(
     for source_index, street_name in enumerate(action_streets):
         street_index = source_index - 1
         state = _start_timeline_street(state, source_index, street_index, bet_sizes_by_street, folded, all_in)
-        bet_size = bet_sizes_by_street.get(street_index)
-        if bet_size is None and source_index == 0:
-            # Blinds are live money of the first betting round: without a size
-            # of their own they are read against that round's.
-            bet_size = bet_sizes_by_street.get(0)
-        rules = (rules_by_street or {}).get(street_index)
-        if rules is None:
-            rules = FixedLimitRules(Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets)
+        rules = _timeline_rules(street_index, source_index, bet_sizes_by_street, max_full_bets, rules_by_street)
         for action in actions_by_street.get(street_name, ()):
             action_no += 1
             if len(action) < 2:
@@ -418,13 +690,13 @@ def _start_timeline_street(
     all_in: set[str],
 ) -> FixedLimitRound:
     if source_index > 1:
-        return FixedLimitRound(state.stacks, {}, folded=folded, all_in=all_in)
-    bet_size = bet_sizes_by_street.get(street_index)
-    if source_index == 1 and bet_size is not None and Decimal(bet_size) > 0:
-        # The live big blind is the first full preflop bet for cap accounting,
-        # although its forced post happened on street -1.
-        if state.live_price >= Decimal(bet_size) and state.full_bets_used == 0:
-            state.full_bets_used = 1
+        return FixedLimitRound(state.stacks, {}, folded=folded, all_in=all_in, dealt_count=state.dealt_count)
+    if source_index == 1:
+        state.round_start_count = len(state.stacks.keys() - state.folded)
+        state.round_start_with_chips = sum(
+            chips > 0 and player not in state.folded and player not in state.all_in
+            for player, chips in state.stacks.items()
+        )
     return state
 
 
@@ -459,6 +731,7 @@ def _apply_forced_post(
     if kind in {"bring-in", "bring in", "bringin"}:
         state.bring_in_posted = True
     previous_price = state.live_price
+    previous_stack = state.stacks[player]
     state.apply(
         player,
         "post",
@@ -472,9 +745,16 @@ def _apply_forced_post(
         # An all-in for less still sets the nominal price for the players behind,
         # while the poster stays committed only for the chips posted.
         state.live_price = max(state.live_price, rules.bet_size)
+    paid = previous_stack - state.stacks[player]
+    actual_live = min(paid, live_amount)
+    if kind in {"big blind", "both"}:
+        state.live_big_blind += actual_live
+        state.short_big_blind = actual_live < rules.bet_size if rules.bet_size > 0 else None
+    if kind in {"dead blind", "secondsb", "both"}:
+        state.dead_blind += paid - actual_live
     # The opening level is one full bet however many players post it.
     if kind in {"big blind", "both"} and 0 < rules.bet_size and previous_price < rules.bet_size <= state.live_price:
-        state.full_bets_used += 1
+        state._count_cap_unit(rules.blind_counts_toward_cap)
 
 
 def _apply_timeline_action(
