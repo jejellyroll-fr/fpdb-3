@@ -50,9 +50,15 @@ class Phenom(HandHistoryConverter):
     codepage = ("utf8", "cp1252")
     re_identify = _HEADER
     re_SplitHands = re.compile(r"\n(?=Phenom Poker Hand #[0-9a-f]{12}:)")
+    _players: re.Pattern[str] | None = None
 
     def readSupportedGames(self):
         return [["ring", "draw", "fl"]]
+
+    def parseHeader(self, handText: str, whole_file: str) -> dict[str, object]:
+        """Return the same game type as the ordinary per-hand header parser."""
+        del whole_file
+        return self.determineGameType(handText)
 
     def processHand(self, handText):
         hand = super().processHand(handText)
@@ -171,6 +177,8 @@ class Phenom(HandHistoryConverter):
             hand.addHoleCards("DEAL", dealt[1], closed=cards[1].split(), dealt=True)
 
     def readAction(self, hand, street):
+        if self._players is None:
+            raise FpdbHandPartial("Phenom player patterns have not been compiled")
         drawn: set[str] = set()
         discarded: dict[str, tuple[int, list[str]]] = {}
         for line in hand.streets[street].splitlines():

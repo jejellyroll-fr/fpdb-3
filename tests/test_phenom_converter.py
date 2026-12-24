@@ -108,6 +108,13 @@ def test_identification_and_native_action_contract(tmp_path, legacy_config):
     assert set(hand.holecards["DRAWTWO"]["Aster"][1]) == {"2c", "4d", "7h", "3c", "8d"}
 
 
+def test_header_hook_and_uncompiled_player_patterns(tmp_path, legacy_config):
+    converter = Phenom(config=legacy_config, in_path=str(tmp_path / "unused.txt"), autostart=False)
+    assert converter.parseHeader(HISTORY, "") == converter.determineGameType(HISTORY)
+    with pytest.raises(FpdbHandPartial, match="player patterns have not been compiled"):
+        converter.readAction(None, "DEAL")
+
+
 @pytest.mark.parametrize(
     "source",
     [
