@@ -6,8 +6,8 @@ its own derivation, then both engines deriving the same result independently
 broken hands. This probe answers that empirically: it mutates real corpus hands in
 deterministic ways that break their internal consistency, re-plays every mutation
 through the chain, and reports what was caught and what was missed. A mutated hand
-that still classifies ``match`` is a **missed detection**: a candidate fpdb bug,
-reported with its hand id for triage.
+that still classifies ``match``, or that makes fpdb crash (``fpdb-error``), is a
+**missed detection**: a candidate fpdb bug, reported with its hand id for triage.
 
 Corruption classes (a hand the class does not apply to records ``skipped``):
 
@@ -447,7 +447,7 @@ def _tally(bucket: dict[str, Any], name: str, outcome: str, hand_id: str) -> Non
             bucket["control-pass"] += 1
         else:
             bucket["control-fail"].append(hand_id)
-    elif outcome == "match":
+    elif outcome in ("match", "fpdb-error"):  # a crash catches nothing
         bucket["missed"].append(hand_id)
     else:
         bucket["caught"] += 1

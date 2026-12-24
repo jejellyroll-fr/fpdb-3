@@ -85,6 +85,18 @@ def test_a_declared_winning_fpdb_cannot_verify_is_refused_not_trusted() -> None:
     assert "collected from a pot of" in result["detail"]
 
 
+@pytest.mark.parametrize("step", ["_fpdb_hand", "_fpdb_snapshot_of", "fpdb_action_stream"])
+def test_a_crash_of_fpdb_is_an_error_not_a_refusal(monkeypatch: pytest.MonkeyPatch, step: str) -> None:
+    def failing(*_args: object) -> None:
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(pokerkit_diff, step, failing)
+
+    result = diff_hand((FIXTURES / "nl_holdem_side_pots.phh").read_text(encoding="utf-8"))
+
+    assert result == {"outcome": "fpdb-error", "detail": "RuntimeError: injected"}
+
+
 def test_a_hand_pokerkit_cannot_play_is_classified() -> None:
     text = (FIXTURES / "nl_holdem_side_pots.phh").read_text(encoding="utf-8")
     corrupted = text.replace('variant = "NT"', 'variant = "XX"')
