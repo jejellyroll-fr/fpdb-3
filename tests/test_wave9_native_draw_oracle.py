@@ -2,8 +2,6 @@
 
 After SECOND DRAW, P4 discards one, P5 stands pat, P4 bets and P5 calls
 all-in. The fixture profile is synthetic and does not establish room rules.
-cypis28 bets and bakter9 calls all-in. The fixture profile below is synthetic
-and does not establish PokerStars house rules.
 """
 
 import hashlib
