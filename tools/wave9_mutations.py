@@ -151,10 +151,10 @@ CAT = [
     ),
     (
         "W9-22",
-        "allow future source action",
+        "include future source actions in evidence selection",
         D,
-        "prefix = [event for event in events if not _future_source(event, context)]",
-        "prefix = events",
+        "return _integer(source) and _integer(decision) and decision >= 0 and source >= decision",
+        "return False",
         E,
     ),
     (
