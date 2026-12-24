@@ -283,13 +283,13 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             if len(set(prior_cards)) != len(prior_cards) or not set(prior_cards) <= set(previous):
                 raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
             kept = [card for card in previous if card not in prior_cards]
-            updated = kept + replacement
         else:
-            updated = ["0x"] * (5 - len(replacement)) + replacement
+            kept = ["0x"] * (5 - len(replacement))
+        updated = kept + replacement
         known = [card for card in updated if card != "0x"]
         if len(updated) != 5 or len(set(known)) != len(known):
             raise FpdbHandPartial("Duplicate Phenom replacement cards")
-        hand.addHoleCards(street, player, closed=updated, dealt=False)
+        hand.addHoleCards(street, player, closed=kept, open=replacement, dealt=False)
 
     @staticmethod
     def _read_discard(hand, street, player, amount, cards, drawn, discarded):

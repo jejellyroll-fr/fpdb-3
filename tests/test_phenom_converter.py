@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 
 import defusedxml.minidom
@@ -104,8 +105,9 @@ def test_identification_and_native_action_contract(tmp_path, legacy_config):
     hero = [(c.draw_number, c.cards_drawn) for c in contexts if c.player_id == "Aster"]
     assert hero == [(None, None), (1, 0), (2, 2), (3, 1)]
     assert [a[1] for a in hand.actions["DRAWONE"]].count("discards") == 1
-    assert hand.holecards["DRAWTWO"]["Aster"][0] == []
-    assert set(hand.holecards["DRAWTWO"]["Aster"][1]) == {"2c", "4d", "7h", "3c", "8d"}
+    output = StringIO()
+    hand._write_draw_exchange(output, "DRAWTWO", "Aster")
+    assert output.getvalue() == "Dealt to Aster [2c 4d 7h] [3c 8d]\n"
 
 
 def test_header_hook_and_uncompiled_player_patterns(tmp_path, legacy_config):
@@ -267,7 +269,7 @@ def test_visible_replacements_without_discard_identities_remain_partial(tmp_path
     path.write_text(source)
     converter = Phenom(config=legacy_config, in_path=str(path), autostart=True)
     (hand,) = converter.getProcessedHands()
-    cards = hand.holecards["DRAWONE"]["Beryl"][1]
+    cards = hand.join_holecards("Beryl", asList=True, street="DRAWONE")
     assert sorted(cards) == sorted(["0x", "0x", "0x", "Ac", "Kd"])
 
 
