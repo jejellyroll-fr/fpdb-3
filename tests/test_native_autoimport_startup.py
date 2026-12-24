@@ -2,6 +2,7 @@
 
 import importlib.machinery
 import importlib.util
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -142,6 +143,34 @@ def test_busy_lock_is_retryable_and_never_released(desktop):
     assert tab.doAutoImportBool
     tab.startButton.setChecked(False)
     lock.release.assert_called_once()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="requires POSIX flock")
+def test_busy_real_lock_preserves_owner_and_manual_retry(desktop, tmp_path, monkeypatch):
+    from fpdb_3_legacy import interlocks
+
+    monkeypatch.setattr(interlocks, "LOCK_FILE_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(interlocks, "owner_file_path", lambda name: str(tmp_path / f"{name}.owner"))
+    owner = interlocks.InterProcessLockFcntl("wave2-desktop")
+    contender = interlocks.InterProcessLockFcntl("wave2-desktop")
+    window, options, _ = desktop
+    window.settings["global_lock"] = contender
+    assert owner.acquire("other importer")
+    try:
+        options.autoimport = True
+        window.tab_auto_import(None)
+        tab = window.threads[0]
+        assert not tab.startButton.isChecked()
+        assert interlocks.read_lock_owner(owner.name) == "other importer"
+        owner.release()
+        tab.startButton.setChecked(True)
+        assert tab.doAutoImportBool
+        assert interlocks.read_lock_owner(owner.name) == "AutoImport"
+        tab.startButton.setChecked(False)
+        assert interlocks.read_lock_owner(owner.name) is None
+    finally:
+        if owner._has_lock:
+            owner.release()
 
 
 def test_initial_flag_starts_once_even_if_initialization_repeats(desktop):

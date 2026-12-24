@@ -14,6 +14,8 @@ Qt widgets, signals and timers are real. The tests substitute the import worker 
 
 Startup forwards command-line arguments without losing their boundaries. Unexpected HUD launch and summary I/O errors are logged and release the owned resources so a manual retry can proceed.
 
+A Qt contention test uses a real POSIX lock and verifies that a failed start preserves the other owner's note and that manual retry succeeds after release. Headless HUD configuration paths are also passed as separate arguments.
+
 ## Compatibility and credits
 
 The headless and storage-fault paths remain covered by their existing suites. The Wave 1 parser and database changes are independent of this startup path. No PT4 code changes are included.
