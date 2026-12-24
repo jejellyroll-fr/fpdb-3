@@ -23,22 +23,29 @@ def test_native_triple_draw_persisted_decisions(importer, fresh_db, legacy_confi
     importer.addImportFile(str(FIXTURE), "PokerStars")
     assert importer.runImport()[0] == 1
     profile = DrawRuleProfile(
-        "wave9-synthetic-cap-v1", {0: Decimal("0.10"), 1: Decimal("0.10"),
-                                   2: Decimal("0.20"), 3: Decimal("0.20")}, 4
+        "wave9-synthetic-cap-v1", {0: Decimal("0.10"), 1: Decimal("0.10"), 2: Decimal("0.20"), 3: Decimal("0.20")}, 4
     )
     report = run_draw_advantage_research(
-        fresh_db, {"game": ["27_3draw"]}, load_hand=lambda key: hand_factory(key, legacy_config, fresh_db),
+        fresh_db,
+        {"game": ["27_3draw"]},
+        load_hand=lambda key: hand_factory(key, legacy_config, fresh_db),
         rule_profile_for_hand=lambda _hand: profile,
     )
     rows = {(row["player_id"], row["action_no"], row["metric"]): row for row in report.decision_ledger}
     opening = rows[("cypis28", 23, "bet_draw_disadvantage")]
     assert (opening["draw_number"], opening["cards_drawn"], opening["opponent_id"], opening["opponent_count"]) == (
-        2, 1, "bakter9", 0
+        2,
+        1,
+        "bakter9",
+        0,
     )
     assert (opening["state"], opening["numerator"], opening["reason"]) == ("eligible", True, None)
     response = rows[("bakter9", 24, "raise_pat_vs_draw")]
     assert (response["draw_number"], response["cards_drawn"], response["opponent_id"], response["opponent_count"]) == (
-        2, 0, "cypis28", 1
+        2,
+        0,
+        "cypis28",
+        1,
     )
     # Bakter9 has only $0.18 left facing the $0.20 bet, so cannot raise.
     assert (response["state"], response["numerator"]) == ("unsupported", False)

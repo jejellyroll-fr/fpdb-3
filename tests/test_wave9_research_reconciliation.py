@@ -34,9 +34,10 @@ def _matrix(context):
     return _matrix_generation_row([(context, "bets")], "27_td", "fixture-v1", 2, 0)
 
 
-@pytest.mark.parametrize("rounds", [(("B", 1),), (("B", 3),), (), (("B", None),),
-                                     (("B", 1), ("B", 2)), (("B", 2), ("B", 1)),
-                                     (("B", 2), ("B", 2))])
+@pytest.mark.parametrize(
+    "rounds",
+    [(("B", 1),), (("B", 3),), (), (("B", None),), (("B", 1), ("B", 2)), (("B", 2), ("B", 1)), (("B", 2), ("B", 2))],
+)
 def test_matrix_and_ledger_reject_unproven_round(rounds):
     context = _decision(counts=(("B", 2),), rounds=rounds)
     matrix = _matrix(context)
@@ -47,9 +48,7 @@ def test_matrix_and_ledger_reject_unproven_round(rounds):
 
 
 def test_matrix_keeps_unknown_opponent_and_counts_one_decision():
-    context = _decision(
-        counts=(("B", 2), ("C", 3)), rounds=(("B", 2), ("C", 1)), active=("C", "B")
-    )
+    context = _decision(counts=(("B", 2), ("C", 3)), rounds=(("B", 2), ("C", 1)), active=("C", "B"))
     matrix = _matrix(context)
     assert matrix["decision_count"] == 1
     assert matrix["pairwise_cell_count"] == 2
@@ -111,9 +110,7 @@ def test_duplicate_source_events_are_auditable_and_never_counted():
 
 @pytest.mark.parametrize("active", [("B", "C"), ("C", "B")])
 def test_multiway_evidence_order_does_not_change_counts(active):
-    context = _decision(
-        counts=(("B", 2), ("C", 0)), rounds=(("B", 2), ("C", 2)), active=active
-    )
+    context = _decision(counts=(("B", 2), ("C", 0)), rounds=(("B", 2), ("C", 2)), active=active)
     matrix = _matrix(context)
     assert matrix["multiway_counts"] == {"mixed_better_and_worse": 1}
     assert matrix["pairwise_cell_count"] == 2

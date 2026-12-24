@@ -21,9 +21,15 @@ def event(player, round_no, count, source, *, pat=False, reported=None):
 
 def context(*, events=(), counts=(("B", 2),), rounds=(("B", 2),), own=1, **overrides):
     fields = dict(
-        hand_id=81, player_id="Hero", variant="27_td", draw_number=2, action_no=20,
-        active_opponents=("B",), cards_drawn=own,
-        opponent_cards_drawn=counts, opponent_draw_rounds=rounds,
+        hand_id=81,
+        player_id="Hero",
+        variant="27_td",
+        draw_number=2,
+        action_no=20,
+        active_opponents=("B",),
+        cards_drawn=own,
+        opponent_cards_drawn=counts,
+        opponent_draw_rounds=rounds,
         draw_observations=events,
     )
     fields.update(overrides)
