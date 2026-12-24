@@ -15,7 +15,7 @@ import os
 import plistlib
 import re
 import stat
-from contextlib import nullcontext
+from contextlib import nullcontext, suppress
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -107,7 +107,7 @@ class NativePfrCounts:
 
 
 @dataclass(frozen=True)
-class ExactCohortJoinEvidence:
+class ExactCohortJoinEvidence:  # pylint: disable=too-many-instance-attributes
     """One join result bound to the exact selected cohort and transaction."""
 
     contract_id: str
@@ -131,7 +131,7 @@ class ExactCohortJoinEvidence:
 
 
 @dataclass(frozen=True)
-class NativeProjectionEvidence:
+class NativeProjectionEvidence:  # pylint: disable=too-many-instance-attributes
     """Immutable provenance token for one exact-cohort native projection.
 
     Identity sets and the connection reference remain in memory only. Prefix
@@ -337,6 +337,7 @@ def _native_vpip_context(resolved: tuple[Any, ...], plan: NativeProjectionPlan) 
 
 
 def _native_vpip_sql(plan: NativeProjectionPlan, context: NativeVpipProjectionContext) -> str:
+    # The caller binds the context to the reviewed table and leaf allowlists.
     aliases = {
         f"{context.source_table}.": "stats.",
         "cash_hand_summary.": "hand_summary.",
@@ -361,7 +362,7 @@ FROM public.{context.source_table} AS stats
 {context.summary_join}
 LEFT JOIN public.lookup_actions AS action_p ON stats.id_action_p = action_p.id_action
 WHERE stats.id_hand = ANY(%s)
-ORDER BY stats.id_hand, stats.id_player"""
+ORDER BY stats.id_hand, stats.id_player"""  # nosec B608
 
 
 def _native_vpip_rows(projected: list[tuple[Any, ...]], plan: NativeProjectionPlan) -> list[NativeProjectionRow]:
@@ -456,6 +457,7 @@ def _native_pfr_context(resolved: tuple[Any, ...], plan: NativeProjectionPlan) -
 
 
 def _native_pfr_sql(plan: NativeProjectionPlan, context: NativePfrProjectionContext) -> str:
+    # The caller binds the context to the reviewed table and leaf allowlists.
     aliases = {
         f"{context.source_table}.": "stats.",
         "cash_limit.": "limit_row.",
@@ -490,7 +492,7 @@ FROM public.{context.source_table} AS stats
 LEFT JOIN public.lookup_actions AS action_p ON stats.id_action_p = action_p.id_action
 {context.limit_join}
 WHERE stats.id_hand = ANY(%s)
-ORDER BY stats.id_hand, stats.id_player"""
+ORDER BY stats.id_hand, stats.id_player"""  # nosec B608
 
 
 def _native_pfr_cash_values(rest: list[Any]) -> tuple[Any, ...]:
@@ -805,13 +807,15 @@ def _validate_projection_evidence_fingerprints(
     expected_cohort_fp = _cohort_fingerprint(selected_ids, selected_pairs)
     for contract_id in context.required_joins:
         result = result_by_contract[contract_id]
-        if (
-            result.schema_fingerprint != evidence.schema_fingerprint
-            or result.definition_fingerprint != evidence.definition_fingerprint
-            or result.contract_fingerprint != evidence.contract_fingerprint
-            or result.probe_plan_fingerprint != evidence.probe_plan_fingerprint
-            or result.cohort_fingerprint != evidence.cohort_fingerprint
-            or result.snapshot_fingerprint != evidence.snapshot_fingerprint
+        if not all(
+            (
+                result.schema_fingerprint == evidence.schema_fingerprint,
+                result.definition_fingerprint == evidence.definition_fingerprint,
+                result.contract_fingerprint == evidence.contract_fingerprint,
+                result.probe_plan_fingerprint == evidence.probe_plan_fingerprint,
+                result.cohort_fingerprint == evidence.cohort_fingerprint,
+                result.snapshot_fingerprint == evidence.snapshot_fingerprint,
+            )
         ):
             raise RuntimeError("native projection join evidence provenance does not match the cohort token")
     if evidence.schema_fingerprint != _projection_schema_fingerprint(connection, plan, context):
@@ -857,12 +861,14 @@ def fetch_native_projection_rows(
         if kind == "vpip":
             if not isinstance(context, NativeVpipProjectionContext):
                 raise RuntimeError("native VPIP projection context is invalid")
-            cursor.execute(_native_vpip_sql(plan, context), (list(hand_ids),))
+            # The context and leaves were checked against the fixed reviewed mapping.
+            cursor.execute(_native_vpip_sql(plan, context), (list(hand_ids),))  # nosec B608  # nosemgrep
             rows = _native_vpip_rows(cursor.fetchall(), plan)
         else:
             if not isinstance(context, NativePfrProjectionContext):
                 raise RuntimeError("native PFR projection context is invalid")
-            cursor.execute(_native_pfr_sql(plan, context), (list(hand_ids),))
+            # Hand IDs are bound as values and never interpolated into SQL.
+            cursor.execute(_native_pfr_sql(plan, context), (list(hand_ids),))  # nosec B608  # nosemgrep
             rows = _native_pfr_rows(cursor.fetchall(), plan, context)
     observed_player_hands = tuple(sorted((row.hand_id, row.player_id) for row in rows))
     if observed_player_hands != tuple(sorted(validated_evidence.selected_player_hand_ids)):
@@ -873,7 +879,8 @@ def fetch_native_projection_rows(
 def _validate_native_projection_selection(hand_ids: tuple[int, ...]) -> None:
     if not hand_ids:
         raise ValueError("native projection requires selected hand ids")
-    if len(hand_ids) > 100_000 or any(type(item) is not int or item <= 0 for item in hand_ids):
+    # Exact integers exclude booleans and custom integer subclasses.
+    if len(hand_ids) > 100_000 or any(type(item) is not int or item <= 0 for item in hand_ids):  # pylint: disable=unidiomatic-typecheck
         raise ValueError("native projection hand selection is invalid or exceeds the supported bound")
     if len(hand_ids) != len(set(hand_ids)):
         raise ValueError("native projection hand selection contains duplicates")
@@ -1208,6 +1215,7 @@ def _exact_cash_join_evidence(
             f"duplicate_target.{column.strip()} = source_keys.{column.strip()}" for column in target_columns.split(",")
         )
         duplicate_target_keys = ", ".join(f"duplicate_target.{column.strip()}" for column in target_columns.split(","))
+        # All SQL identifiers come from the fixed _EXACT_CASH_JOIN_SQL registry.
         query = (
             f"SELECT count(*), count(DISTINCT (source.id_hand, source.id_player)), "
             f"count(*) FILTER (WHERE {source_key} IS NOT NULL AND {target_key} IS NULL), "
@@ -1218,7 +1226,7 @@ def _exact_cash_join_evidence(
             f"{source_columns} FROM public.cash_hand_player_statistics WHERE id_hand = ANY(%s)) AS source_keys ON "
             f"{duplicate_join} GROUP BY {duplicate_target_keys} HAVING count(*) > 1) AS duplicate_groups) "
             "FROM public.cash_hand_player_statistics AS source "
-            f"{join_sql} WHERE source.id_hand = ANY(%s)"
+            f"{join_sql} WHERE source.id_hand = ANY(%s)"  # nosec B608
         )
         with connection.cursor() as cursor:
             cursor.execute(query, (list(hand_ids), list(hand_ids)))
@@ -1487,10 +1495,9 @@ def extract_native_cash_aggregates(config: Pt4Config, request: LiveExtractReques
         raise NativeCashAggregateError(stage, sqlstate if isinstance(sqlstate, str) else None) from None
     finally:
         if conn is not None:
-            try:
+            # Closing a failed connection must preserve the sanitized failure.
+            with suppress(Exception):
                 conn.close()
-            except Exception:
-                pass
 
 
 def _metric_projection(

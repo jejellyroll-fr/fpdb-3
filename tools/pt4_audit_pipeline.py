@@ -22,7 +22,7 @@ import re
 import shutil
 import sqlite3
 import stat
-import subprocess
+import subprocess  # nosec B404
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -118,8 +118,6 @@ def _read_v10_manifest(path: Path) -> tuple[dict[str, Any], str]:
             raise PipelineExitError("catalog manifest permissions are not private", 3)
         raw = path.read_bytes()
         manifest = json.loads(raw)
-    except PipelineExitError:
-        raise
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise PipelineExitError("verified Wave 16 catalog manifest is invalid", 3) from exc
     if not isinstance(manifest, dict):
@@ -341,10 +339,17 @@ def _reviewed_join_contracts() -> tuple[Any, ...]:
     )
 
 
+def _git_executable() -> str:
+    executable = shutil.which("git")
+    if executable is None:
+        raise OSError("git executable unavailable")
+    return executable
+
+
 def _current_commit(project_root: Path) -> str:
     try:
-        completed = subprocess.run(
-            ["git", "-C", str(project_root), "rev-parse", "HEAD"],
+        completed = subprocess.run(  # nosec B603
+            [_git_executable(), "-C", str(project_root), "rev-parse", "HEAD"],
             check=False,
             capture_output=True,
             text=True,
@@ -359,8 +364,8 @@ def _current_commit(project_root: Path) -> str:
 
 def _working_tree_clean(project_root: Path) -> bool:
     try:
-        completed = subprocess.run(
-            ["git", "-C", str(project_root), "status", "--porcelain"],
+        completed = subprocess.run(  # nosec B603
+            [_git_executable(), "-C", str(project_root), "status", "--porcelain"],
             check=False,
             capture_output=True,
             text=True,
@@ -476,12 +481,10 @@ def _write_join_failure(output_dir: Path, stage: str, error: BaseException, exit
         "query_details_emitted": False,
         "paths_or_identities_emitted": False,
     }
-    try:
+    # Failure reporting must not replace the original safe exit status.
+    with contextlib.suppress(OSError):
         path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
-    except OSError:
-        # Failure reporting must not replace the original safe exit status.
-        return
 
 
 def _pt4_config_for_masked_password() -> Any:
@@ -497,7 +500,7 @@ def _pt4_config_for_masked_password() -> Any:
         password=password,
         database=os.environ.get("PT4_DATABASE", "PT4 DB"),
     )
-    password = ""
+    del password
     return config
 
 

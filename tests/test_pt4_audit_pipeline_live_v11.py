@@ -3,8 +3,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import pytest
 
@@ -30,8 +31,8 @@ def _manifest() -> dict[str, Any]:
 def _write_private_manifest(path: Path, manifest: dict[str, Any]) -> str:
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest), encoding="utf-8")
-    os.chmod(path.parent, 0o700)
-    os.chmod(path, 0o600)
+    os.chmod(path.parent, stat.S_IRWXU)
+    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -121,7 +122,7 @@ def test_live_probe_failure_writes_stage_only_without_exception_details(
         "_preflight_join_run",
         lambda *_args, **_kwargs: ("candidate", {}, "manifest-fp", ("vpip",)),
     )
-    monkeypatch.setattr(pipeline, "_pt4_config_for_masked_password", lambda: object())
+    monkeypatch.setattr(pipeline, "_pt4_config_for_masked_password", object)
     monkeypatch.setattr(pipeline, "_connect_join_read_only", lambda _config: _Connection())
     monkeypatch.setattr(pipeline, "_begin_read_only_snapshot", lambda _conn: ("on", "on", "repeatable read"))
     monkeypatch.setattr(pipeline, "_verify_live_schema_manifest", lambda _conn, _manifest: "schema-fp")
@@ -233,7 +234,7 @@ def test_join_snapshot_starts_repeatable_read_only_and_verifies_it() -> None:  #
         def __init__(self) -> None:
             self.value: tuple[str, ...] = ()
 
-        def __enter__(self) -> Cursor:
+        def __enter__(self) -> Self:
             return self
 
         def __exit__(self, *_args: Any) -> None:
@@ -262,7 +263,10 @@ def test_join_snapshot_starts_repeatable_read_only_and_verifies_it() -> None:  #
 
 def test_join_snapshot_rejects_non_repeatable_isolation() -> None:
     class Cursor:
-        def __enter__(self) -> Cursor:
+        def __init__(self) -> None:
+            self.query = ""
+
+        def __enter__(self) -> Self:
             return self
 
         def __exit__(self, *_args: Any) -> None:

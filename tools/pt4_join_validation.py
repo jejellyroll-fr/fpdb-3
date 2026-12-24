@@ -7,7 +7,7 @@ only aggregate counts over a deterministic prefix of the declared source key.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from enum import StrEnum
 from typing import Any
 
@@ -41,7 +41,7 @@ class JoinStatus(StrEnum):
 
 
 @dataclass(frozen=True)
-class JoinContract:
+class JoinContract:  # pylint: disable=too-many-instance-attributes
     """A semantic candidate whose identifiers have been reviewed separately."""
 
     name: str
@@ -56,7 +56,7 @@ class JoinContract:
 
 
 @dataclass(frozen=True)
-class JoinCounts:
+class JoinCounts:  # pylint: disable=too-many-instance-attributes
     """Aggregate-only result; intentionally has no key or row-value fields."""
 
     sample_source_rows: int
@@ -108,7 +108,7 @@ class JoinStep:
 
 
 @dataclass(frozen=True)
-class CumulativeCounts:
+class CumulativeCounts:  # pylint: disable=too-many-instance-attributes
     """Aggregate-only measurements for the complete declared composition."""
 
     sample_source_rows: int
@@ -154,7 +154,7 @@ def _validate_contract(contract: JoinContract) -> None:
 
 
 def build_join_probe_sql(contract: JoinContract) -> str:
-    """Build a single bounded aggregate query with strictly allowlisted names."""
+    """Build a bounded query from validated identifiers and bound values."""
     _validate_contract(contract)
     identity = contract.source_identity_columns
     source_keys = contract.source_join_columns
@@ -207,7 +207,7 @@ SELECT
         AS left_join_rows,
     (SELECT COALESCE(MAX(match_count), 0) FROM per_source_row)::bigint AS maximum_matches_per_source,
     (SELECT COALESCE(SUM(GREATEST(match_count - 1, 0)), 0) FROM per_source_row)::bigint AS multiplied_source_rows
-'''
+'''  # nosec B608
 
 
 def execute_join_probe(connection: Any, contract: JoinContract, *, sample_limit: int = 25_000) -> JoinCounts:
@@ -218,7 +218,7 @@ def execute_join_probe(connection: Any, contract: JoinContract, *, sample_limit:
     with connection.cursor() as cursor:
         cursor.execute(query, (sample_limit,))
         row = cursor.fetchone()
-    if row is None or len(row) != len(JoinCounts.__dataclass_fields__):
+    if row is None or len(row) != len(fields(JoinCounts)):
         raise ValueError("join probe returned an invalid aggregate shape")
     if any(not isinstance(value, int) or value < 0 for value in row):
         raise ValueError("join probe returned an invalid count")
@@ -335,7 +335,7 @@ def build_cumulative_probe_sql(
     FROM public."{base_table}" AS b
     ORDER BY {order_by}
     LIMIT %s
-)'''
+)'''  # nosec B608
     ]
     previous_cte = "sample"
     for index, step in enumerate(steps):
@@ -354,7 +354,7 @@ def build_cumulative_probe_sql(
     SELECT s.*, t."{step.target_identity_column}" AS "__join_{index}_present", {selected_target}
     FROM {previous_cte} AS s
     LEFT JOIN public."{step.target_table}" AS t ON {predicate}
-)'''
+)'''  # nosec B608
         )
         previous_cte = f"stage_{index}"
     identity_group = ", ".join(f'f."{column}"' for column in base_identity_columns)
@@ -366,7 +366,7 @@ def build_cumulative_probe_sql(
            BOOL_AND({required_predicate}) AS required_present
     FROM {previous_cte} AS f
     GROUP BY {identity_group}
-)"""
+)"""  # nosec B608
     )
     identity_sql = ", ".join(f's."{column}"' for column in base_identity_columns)
     return (
@@ -383,7 +383,7 @@ SELECT
     (SELECT COALESCE(MAX(row_count), 0) FROM per_source)::bigint AS maximum_rows_per_source,
     (SELECT COALESCE(SUM(GREATEST(row_count - 1, 0)), 0) FROM per_source)::bigint AS multiplied_source_rows,
     (SELECT COUNT(*) FROM per_source WHERE NOT required_present)::bigint AS missing_required_source_identities
-"""
+"""  # nosec B608
     )
 
 
@@ -402,7 +402,7 @@ def execute_cumulative_probe(
     with connection.cursor() as cursor:
         cursor.execute(query, (sample_limit,))
         row = cursor.fetchone()
-    if row is None or len(row) != len(CumulativeCounts.__dataclass_fields__):
+    if row is None or len(row) != len(fields(CumulativeCounts)):
         raise ValueError("cumulative probe returned an invalid aggregate shape")
     if any(not isinstance(value, int) or value < 0 for value in row):
         raise ValueError("cumulative probe returned an invalid count")
