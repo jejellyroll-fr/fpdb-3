@@ -676,7 +676,7 @@ def _matches_draw_count(count: int | None, count_filter: Any) -> bool:
         return True
     if isinstance(count_filter, Mapping) and count_filter.get("min") is None and count_filter.get("max") is None:
         return True
-    return known and _matches_draw_number(count, count_filter)
+    return count is not None and _matches_draw_number(count, count_filter)
 
 
 def _filter_draw_evidence(decisions: list[tuple[Any, str]], filters: Mapping[str, Any]) -> list[tuple[Any, str]]:
