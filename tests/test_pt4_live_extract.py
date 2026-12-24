@@ -1295,7 +1295,7 @@ def test_exact_native_pfr_projection_stays_unsupported_for_player_comparator(tmp
     result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("pfr",)), tmp_path / "private")
 
     assert result.native_metric_status["pfr"] == "EXACT_COHORT_PROJECTED_CASH_ONLY"
-    assert result.unsupported_metrics == ()
+    assert not result.unsupported_metrics
 
 
 def test_native_projection_failure_is_unavailable_not_an_extraction_abort(monkeypatch) -> None:

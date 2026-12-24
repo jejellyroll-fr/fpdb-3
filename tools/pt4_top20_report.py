@@ -55,11 +55,11 @@ def _action_context(evidence: Mapping[str, Any] | None) -> dict[str, Any]:
         if value is None or value == "UNAVAILABLE":
             continue
         if field == "action_sequence_index":
-            valid = type(value) is int and value >= 0
+            valid = isinstance(value, int) and not isinstance(value, bool) and value >= 0
         elif field in {"live_amount", "chips_behind"}:
-            valid = type(value) in (int, float) and isfinite(value) and value >= 0
+            valid = isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) and value >= 0
         elif field == "eligibility":
-            valid = type(value) is bool
+            valid = isinstance(value, bool)
         elif field == "action_faced":
             valid = isinstance(value, str) and value in {"none", "check", "call", "bet", "raise", "all_in"}
         else:
