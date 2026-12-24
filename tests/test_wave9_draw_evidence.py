@@ -98,6 +98,13 @@ def test_wrong_round_inactive_player_and_unknown_variant_are_not_known():
     assert resolve_opponent_draw(context(variant="unknown"), "B").state == EvidenceState.UNSUPPORTED
 
 
+def test_inactive_opponent_with_complete_projection_is_not_evidence():
+    ctx = context(counts=(("C", 2),), rounds=(("C", 2),))
+    result = resolve_opponent_draw(ctx, "C")
+    assert result.state == EvidenceState.UNKNOWN
+    assert result.reason == "draw_player_not_active"
+
+
 def test_hero_uses_the_same_round_and_source_validation():
     events = (event("Hero", 1, 3, 2), event("Hero", 2, 1, 7))
     assert resolve_hero_draw(context(events=events)).source_action_no == 7
