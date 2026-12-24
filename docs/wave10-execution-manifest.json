@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-24T17:45:11+00:00",
+  "snapshot_utc": "2026-12-24T19:51:02+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
-  "development_at_snapshot": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
-  "cumulative_code_reference": "ca0920772d340051c48cdb7d81cbdc9532423b61",
+  "development_at_snapshot": "bcb170c0d14893ad6455eadb0a3565e692cc854b",
+  "cumulative_code_reference": "319fe774a6bdd48fcc6399e31a8dcad71b802054",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -50,7 +50,7 @@
     {
       "number": 1560,
       "title": "Resolve draw evidence consistently across Research and response metrics",
-      "headRefOid": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
+      "headRefOid": "6f808d5524de58f1d8e9a3d57bd84e36e33a1594",
       "headRefName": "codex/wave9-draw-evidence",
       "baseRefName": "development",
       "state": "OPEN",
@@ -62,23 +62,23 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Analyze (actions)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Analyze (python)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "quality",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "IN_PROGRESS"
         },
         {
           "name": "test (macos-latest, 3.11)",
@@ -86,11 +86,11 @@
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "IN_PROGRESS"
         },
         {
           "name": "database-integration",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Draft the GitHub release",
@@ -98,11 +98,11 @@
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
@@ -110,6 +110,10 @@
         },
         {
           "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "CodeQL",
           "result": "SUCCESS"
         },
         {
@@ -404,7 +408,7 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Analyze (actions)",
@@ -420,7 +424,7 @@
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "test (macos-latest, 3.11)",
@@ -428,11 +432,11 @@
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Draft the GitHub release",
@@ -635,7 +639,7 @@
       "headRefName": "codex/wave10-1500-certification",
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
-      "isDraft": true,
+      "isDraft": false,
       "mergeable": "MERGEABLE",
       "mergeStateStatus": "UNSTABLE",
       "reviewDecision": "",
@@ -666,10 +670,10 @@
       "workflowName": "CodeQL"
     },
     {
-      "conclusion": "",
+      "conclusion": "cancelled",
       "databaseId": 51612744348,
       "headSha": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
-      "status": "queued",
+      "status": "completed",
       "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612744348",
       "workflowName": "CI"
     },
@@ -725,16 +729,16 @@
   "merge_tree_validation": [
     {
       "pr": 1560,
-      "head": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
-      "base": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+      "head": "6f808d5524de58f1d8e9a3d57bd84e36e33a1594",
+      "base": "bcb170c0d14893ad6455eadb0a3565e692cc854b",
       "base_name": "development",
-      "merge_tree": "54a7d89c2ceb8f5c0220b399b4d505b0a77cf641",
+      "merge_tree": "4f9566b3a822a8db7f92e5ec7eaed375cbd26508",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 240 passed, 10 warnings in 1.58s ======================="
+            "======================= 240 passed, 10 warnings in 1.08s ======================="
           ]
         }
       ]
@@ -789,16 +793,16 @@
     },
     {
       "pr": 1569,
-      "head": "33bbfd528d26fa736037a278feb3f19939a52699",
-      "base": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+      "head": "e72cb1a4339210e86ede209e6290349d299fa5ce",
+      "base": "bcb170c0d14893ad6455eadb0a3565e692cc854b",
       "base_name": "development",
-      "merge_tree": "f70578a4ec202ae7ca23c4f7909aa105889caa45",
+      "merge_tree": "3adb12e2f639cb6ec9140d75c94d0a9fd8014677",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "================= 188 passed, 2 skipped, 102 warnings in 4.78s ================="
+            "================= 188 passed, 2 skipped, 102 warnings in 4.60s ================="
           ]
         }
       ]
@@ -806,15 +810,15 @@
     {
       "pr": 1570,
       "head": "b944293e457293d486a8a589f65d1809895bb0b1",
-      "base": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+      "base": "bcb170c0d14893ad6455eadb0a3565e692cc854b",
       "base_name": "development",
-      "merge_tree": "a3be0cc2442a6430ab476cd8544f4a2d24342bcb",
+      "merge_tree": "d25f1c12caef2cec17a3b7aab7dc98279eef8432",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "============================== 94 passed in 0.45s =============================="
+            "============================== 94 passed in 0.47s =============================="
           ]
         }
       ]
@@ -822,15 +826,15 @@
     {
       "pr": 1571,
       "head": "f1ebbbb49ef5811cf94bd65d1763b6ab48db8c7a",
-      "base": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
+      "base": "6f808d5524de58f1d8e9a3d57bd84e36e33a1594",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "06cedecfcbb18afac0553990d9e3db1f1902213c",
+      "merge_tree": "045938a7106d11cbdb558953cf1de9b3e5d437c5",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 24 passed, 102 warnings in 3.64s ======================="
+            "======================= 24 passed, 102 warnings in 2.32s ======================="
           ]
         }
       ]
@@ -846,7 +850,7 @@
         {
           "exit_code": 0,
           "summary": [
-            "============================== 52 passed in 0.41s =============================="
+            "============================== 52 passed in 0.44s =============================="
           ]
         }
       ]
@@ -854,21 +858,21 @@
     {
       "pr": 1573,
       "head": "ebe0635eddedd295ac9a4b919d2c25c96cba8e2b",
-      "base": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
+      "base": "6f808d5524de58f1d8e9a3d57bd84e36e33a1594",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "ba5b47b81629a29cfad5323b909c9ed4655a8627",
+      "merge_tree": "392c3cc0145fbb123e5f5192ba2549931e64005c",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "================= 24 passed, 2 skipped, 148 warnings in 3.48s =================="
+            "================= 24 passed, 2 skipped, 148 warnings in 2.68s =================="
           ]
         },
         {
           "exit_code": 0,
           "summary": [
-            "====================== 13 passed, 1152 warnings in 17.67s ======================"
+            "====================== 13 passed, 1152 warnings in 17.03s ======================"
           ]
         }
       ]
@@ -876,34 +880,34 @@
     {
       "pr": 1575,
       "head": "aa9f7b9ebb2c5b1b95677488193ab28457577910",
-      "base": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
+      "base": "6f808d5524de58f1d8e9a3d57bd84e36e33a1594",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "46c78ebd2a17c77ad9be7d66f9920db3a77d2a69",
+      "merge_tree": "2389fda454fbe10811bb7762a862cfca7a2322de",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================== 41 passed, 1 skipped in 0.72s ========================="
+            "======================== 41 passed, 1 skipped in 0.49s ========================="
           ]
         }
       ]
     }
   ],
   "isolation": {
-    "development": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+    "development": "bcb170c0d14893ad6455eadb0a3565e692cc854b",
     "original_workspace_status_unchanged": true,
     "initial_worktree_count": 330,
     "initial_worktrees_changed_or_missing": 6,
     "changed_existing_worktrees": [
       {
         "initial_head": "b1758e26c85050d88c8f3f76111c28520f0e764e",
-        "current_head": "683cb28074e61065001296cd4267d52889593982",
+        "current_head": "183c74e24b7cd24a5a899c573cbe4165b039f83a",
         "branch": "refs/heads/codex/wave9-certification"
       },
       {
         "initial_head": "03eda36f382b33eb12799b3ccc0979ace445185c",
-        "current_head": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
+        "current_head": "6f808d5524de58f1d8e9a3d57bd84e36e33a1594",
         "branch": "refs/heads/codex/wave9-draw-evidence"
       },
       {
