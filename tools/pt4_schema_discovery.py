@@ -365,7 +365,12 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
     }
 
 
-def discover_schema(conn: Any, requested_metrics: tuple[str, ...] = DEFAULT_METRICS) -> dict[str, Any]:
+def discover_schema(  # noqa: C901
+    conn: Any,
+    requested_metrics: tuple[str, ...] = DEFAULT_METRICS,
+    *,
+    transaction_open: bool = False,
+) -> dict[str, Any]:
     """Return a bounded catalog manifest for the allowlisted PT4 tables.
 
     The query discovers duplicate table names across user schemas before it
@@ -373,9 +378,11 @@ def discover_schema(conn: Any, requested_metrics: tuple[str, ...] = DEFAULT_METR
     relevant table found elsewhere is reported as unsupported and is not used.
     """
     gate = _read_only_gate(conn)
-    with conn.transaction():
+    transaction_scope = contextlib.nullcontext() if transaction_open else conn.transaction()
+    with transaction_scope:
         with _cursor(conn) as cur:
-            cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            if not transaction_open:
+                cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             cur.execute(
                 "SELECT pg_catalog.set_config('statement_timeout', %s, true)",
                 (STATEMENT_TIMEOUT,),
