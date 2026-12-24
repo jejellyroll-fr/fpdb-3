@@ -261,6 +261,33 @@ runs where git cannot tell are not checked.
 `--import-db` and `--stats` runs cannot be resumed: their import stage is one
 batch over all the files.
 
+### Memory use on large corpora
+
+The cases of a run live in a temporary SQLite file, never in memory: they are
+stored in small batches as they are parsed, then the totals, the report and the
+baseline comparison read them back one at a time. `--resume` and `--baseline`
+files are streamed too, as long as they keep the one-case-per-line layout the
+runner writes; a report reformatted by another tool still loads, but whole.
+Plan for disk space instead: the temporary directory holds the cases, those of
+the baseline, and one more copy while the report is written. Point `TMPDIR` at a
+real disk where `/tmp` is kept in memory, as on some Linux systems.
+
+`peak_memory_bytes` in the report's `metrics` is measured after the cases are
+serialized, so it covers that step. The report then replaces the checkpoint in
+one step, so a failed write leaves the checkpoint resumable.
+
+What still grows:
+
+- the list of files, about 1 KB per file;
+- the hand names of a `.phhs` file, about 100 bytes per hand: the PHH reader
+  remembers them to refuse a name declared twice;
+- a native history, which its converter loads whole: the bound is the largest
+  file, not the corpus;
+- `--import-db`, `--replay` and `--stats`: they derive each hand's statistics, and
+  the native evaluator (pypoker-eval 1.3.6) leaks a little on every call, about
+  100 KB per hand measured on a hold'em import. `--stats` also loads every
+  `HandsPlayers` row. Split very large corpora when using these stages.
+
 ## Test tiers
 
 The #384 CI strategy separates three tiers. This section records what each one
