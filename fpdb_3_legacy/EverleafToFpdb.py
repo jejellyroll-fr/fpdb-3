@@ -293,16 +293,34 @@ class Everleaf(HandHistoryConverter):
                 re.DOTALL,
             )
         elif hand.gametype["base"] == "stud":
-            m = re.search(
-                r"(?P<ANTES>.+(?=\*\* Dealing down cards \*\*)|.+)"
-                r"(\*\* Dealing down cards \*\*(?P<THIRD>.+(?=\*\*\*\* dealing 4th street \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing 4th street \*\*\*\*(?P<FOURTH>.+(?=\*\*\*\* dealing 5th street \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing 5th street \*\*\*\*(?P<FIFTH>.+(?=\*\*\*\* dealing 6th street \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing 6th street \*\*\*\*(?P<SIXTH>.+(?=\*\*\*\* dealing river \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing river \*\*\*\*(?P<SEVENTH>.+))?",
-                hand.handText,
-                re.DOTALL,
-            )
+            # Everleaf used both two-star title-case and four-star lower-case
+            # markers. Split at complete lines before assigning any actions.
+            markers = list(re.finditer(r"(?im)^[ \t]*\*+\s*dealing\b[^\r\n]*", hand.handText))
+            names = {
+                "down cards": "THIRD",
+                "4th street": "FOURTH",
+                "5th street": "FIFTH",
+                "6th street": "SIXTH",
+                "7th street": "SEVENTH",
+                "river": "SEVENTH",
+            }
+            streets = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+            boundaries = []
+            for marker in markers:
+                match = re.fullmatch(r"(\*{2}|\*{4})[ \t]+dealing[ \t]+(.+?)[ \t]+\1", marker.group().strip(), re.I)
+                street = names.get(match.group(2).lower()) if match else None
+                if street is None or len(boundaries) >= len(streets) or street != streets[len(boundaries)]:
+                    hand.addStreets(None)
+                    return
+                boundaries.append((street, marker.start(), marker.end()))
+            if not boundaries:
+                hand.addStreets(None)
+                return
+            hand.streets["ANTES"] = hand.handText[: boundaries[0][1]]
+            for index, (street, _, end) in enumerate(boundaries):
+                next_start = boundaries[index + 1][1] if index + 1 < len(boundaries) else len(hand.handText)
+                hand.streets[street] = hand.handText[end:next_start]
+            return
         hand.addStreets(m)
 
     def readCommunityCards(self, hand, street):  # street has been matched by markStreets, so exists in this hand
