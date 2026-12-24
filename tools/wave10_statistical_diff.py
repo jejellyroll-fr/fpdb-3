@@ -63,6 +63,14 @@ def rate_matches(rate, counts):
     return actual == counts and (rate.state, rate.rate, rate.rule_version) == expected_metadata(counts)
 
 
+def native_site_hand_id(site, external_id):
+    """Normalize only the documented Merge separator in the pinned source ID."""
+    parts = external_id.split("-") if site == "Merge" else [external_id]
+    if not parts or any(not part.isascii() or not part.isdigit() for part in parts):
+        raise ValueError(f"Invalid native decision metadata ID for {site}")
+    return int("".join(parts))
+
+
 def reconcile_decisions(site, report):
     """Match every actual decision and metric to the independent annotations."""
     with LEDGER.open(newline="", encoding="utf-8") as source:
@@ -72,8 +80,31 @@ def reconcile_decisions(site, report):
     if set(actual) != expected_keys or len(actual) != len(report.decision_ledger):
         raise ValueError(f"Native decision identities differ for {site}")
     for row in rows:
+        action_index = int(row["action_index"])
         for metric in METRICS:
-            result = actual[int(row["action_index"]), metric]
+            result = actual[action_index, metric]
+            observed = (
+                result["site_name"],
+                result["site_hand_id"],
+                result["variant"],
+                result["player_id"],
+                result["draw_number"],
+                result["action_type"],
+                result["cards_drawn"],
+                result["facing_player"],
+            )
+            annotated = (
+                row["site"],
+                native_site_hand_id(site, row["external_hand_id"]),
+                row["variant"],
+                row["player"],
+                int(row["round"]),
+                row["action"],
+                int(row["draw_count"]) if row["draw_count"] else None,
+                row["facing_player"] or None,
+            )
+            if observed != annotated:
+                raise ValueError(f"Native decision metadata mismatch for {site} action {action_index}")
             row[metric + "_actual_state"] = result["state"]
             row[metric + "_actual_numerator"] = int(result["numerator"])
             row[metric + "_actual_denominator"] = int(result["state"] == "eligible")
