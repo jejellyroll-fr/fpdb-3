@@ -172,6 +172,15 @@ def test_a_hand_the_chain_already_refuses_is_not_probed() -> None:
     assert summary["probed"] == 0
 
 
+def test_a_crash_of_fpdb_does_not_count_as_a_detection() -> None:
+    record = {"id": "test:hand", "classes": {"action-dropped": {"outcome": "fpdb-error", "detail": "KeyError: 1"}}}
+
+    summary = probe.summarize([record], ("action-dropped",))
+
+    assert summary["classes"]["action-dropped"]["missed"] == ["test:hand"]
+    assert summary["classes"]["action-dropped"]["caught"] == 0
+
+
 def test_a_malformed_original_is_classified_not_raised() -> None:
     """An invalid-TOML original must not abort the sample: the chain classifies
     it (pokerkit-error here) and the probe records original-not-match instead

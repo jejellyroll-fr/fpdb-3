@@ -1199,6 +1199,11 @@ msgstr "Kies een doelmap"
 msgid "Configured Import Directories:"
 msgstr "Ingestelde importmappen:"
 
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Failed in fpdb or its database (see the log): {count}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/ModernSitePreferences.py
 msgid "Folder access needed"
 msgstr ""

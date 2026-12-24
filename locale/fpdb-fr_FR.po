@@ -1109,6 +1109,11 @@ msgstr "Choisir un répertoire de destination"
 msgid "Configured Import Directories:"
 msgstr "Répertoires d'import configurés :"
 
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Failed in fpdb or its database (see the log): {count}"
+msgstr "Échecs de fpdb ou de sa base de données (voir le journal) : {count}"
+
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/ModernSitePreferences.py
 msgid "Folder access needed"
 msgstr "Accès au dossier requis"
