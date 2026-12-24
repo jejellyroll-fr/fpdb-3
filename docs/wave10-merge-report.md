@@ -8,6 +8,10 @@ sur le SHA intégré a réussi avec 150 documents. La CI post-fusion [a été re
 par squash à `562441914280c0db88ce4713af32ebc53e8c74b5` après réussite des
 checks applicables sur `f689f5f43`. Le contrat générique est autonome sur
 development. Les 30 tests du contrat ont réussi après fusion. La [CI de ce SHA](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51599595358) a été remplacée après la fusion indépendante de #1574 à `940cb18d54b4133bae98696f4597a1fc77dd613d`. La [CI de development](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51610602266) reste suivie.
+[#1561](https://github.com/jejellyroll-fr/fpdb-3/pull/1561) a été fusionnée par squash à `11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3`. Tous les checks applicables ont réussi sur `7b154b807`, dont macOS après une relance ciblée. Les 60 tests de droits et règles ont réussi sur le SHA intégré. [La CI post-fusion](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612744348) et [CodeQL](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612743469) sont suivis.
+
+#1570 a été reciblée sur development et actualisée à `b944293e457293d486a8a589f65d1809895bb0b1`. Les conflits dus au squash ont été résolus après vérification que les fichiers du prédécesseur correspondaient à la version revue. Les 94 tests du moteur ont réussi sur cette nouvelle base. La CI de ce HEAD reste à valider.
+
 Les décisions et SHA exacts figurent dans le [tableau des reviews](wave10-pr-review-matrix.md).
 Les checks applicables doivent réussir sur le HEAD courant. Une annulation,
 une erreur, un état en attente ou un résultat neutre inexpliqué bloque la fusion.
