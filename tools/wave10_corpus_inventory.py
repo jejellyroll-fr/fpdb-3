@@ -70,7 +70,7 @@ def fixture_paths():
     )
     raw = result.stdout
     paths = raw.decode().split("\0")
-    markers = ("/draw/", "/stud/", "/mixed/", "/badugi/", "/mixed games/")
+    markers = ("/draw/", "/stud/", "/mixed/", "/mix/", "/badugi/", "/mixed games/")
     return sorted(
         path
         for path in paths

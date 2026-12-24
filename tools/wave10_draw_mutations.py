@@ -220,11 +220,17 @@ import pytest
 class Evidence:
     def __init__(self):
         self.events = []
+        self.passed = 0
+        self.skipped = 0
 
     @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_makereport(self, item, call):
         outcome = yield
         report = outcome.get_result()
+        if call.when == "call" and report.passed:
+            self.passed += 1
+        if report.skipped:
+            self.skipped += 1
         if report.failed:
             exc = call.excinfo
             is_test_assertion = False
@@ -243,7 +249,9 @@ class Evidence:
 
 evidence = Evidence()
 code = pytest.main(args, plugins=[evidence])
-(pathlib.Path(overlay).parent / "evidence.json").write_text(json.dumps(evidence.events))
+(pathlib.Path(overlay).parent / "evidence.json").write_text(json.dumps({
+    "events": evidence.events, "passed": evidence.passed, "skipped": evidence.skipped
+}))
 sys.exit(code)
 """
 
@@ -293,6 +301,8 @@ def revision(git):
 def execute_mutant(python, overlay, module, test):
     result = {}
     start = time.monotonic()
+    evidence_path = overlay.parent / "evidence.json"
+    evidence_path.unlink(missing_ok=True)
     try:
         proc = subprocess.run(
             [
@@ -316,9 +326,11 @@ def execute_mutant(python, overlay, module, test):
             capture_output=True,
             timeout=120,
         )
-        evidence_path = overlay.parent / "evidence.json"
-        events = json.loads(evidence_path.read_text()) if evidence_path.is_file() else None
+        evidence = json.loads(evidence_path.read_text()) if evidence_path.is_file() else None
+        events = evidence["events"] if evidence is not None else None
         status, reason = classify_execution(proc.returncode, events)
+        result["passed_tests"] = evidence["passed"] if evidence is not None else 0
+        result["skipped_tests"] = evidence["skipped"] if evidence is not None else 0
         failures = [event["node"] for event in events or [] if event["assertion"]]
         result.update(status=status, exit_code=proc.returncode, failing_tests=failures)
         if reason:
@@ -331,6 +343,9 @@ def execute_mutant(python, overlay, module, test):
 
 
 def run(ids):
+    valid = {row[0] for row in MUTATIONS}
+    if ids is not None and (not ids or set(ids) - valid):
+        raise ValueError("Select known mutation IDs, got " + ", ".join(sorted(set(ids) - valid)))
     results = []
     python, git = executable_paths()
     head = revision(git)
@@ -386,8 +401,17 @@ def run(ids):
         with tempfile.TemporaryDirectory(prefix="wave10-mutant-") as tmp:
             overlay = Path(tmp) / "fpdb_3_legacy"
             overlay.mkdir()
-            (overlay / (module + ".py")).write_text(changed)
-            result.update(execute_mutant(python, overlay, module, test))
+            module_path = overlay / (module + ".py")
+            module_path.write_text(source)
+            baseline = execute_mutant(python, overlay, module, test)
+            result["baseline"] = baseline
+            if baseline["status"] != "SURVIVED" or not baseline.get("passed_tests") or baseline.get("skipped_tests"):
+                result.update(
+                    status="BLOCKED", reason="unmutated baseline did not pass all selected tests", duration_seconds=0
+                )
+            else:
+                module_path.write_text(changed)
+                result.update(execute_mutant(python, overlay, module, test))
         results.append(result)
         print(ident, result["status"], flush=True, file=sys.stderr)
     return results
@@ -406,7 +430,7 @@ def render_report(results):
         "",
         f"Résultat de cette exécution, {counts['KILLED']} KILLED, {counts['BLOCKED']} BLOCKED, {counts['SURVIVED']} SURVIVED et {counts['EQUIVALENT']} EQUIVALENT.",
         "",
-        "Seule une assertion échouant dans un test compte comme mutation tuée. Les erreurs de collecte, de préparation, de nettoyage et les exceptions inattendues bloquent le résultat. Cette campagne ciblée ne mesure pas une couverture exhaustive.",
+        "Chaque test sélectionné doit réussir sans mutation, sans aucun skip. Seule une assertion échouant dans un test compte ensuite comme mutation tuée. Les erreurs de collecte, de préparation, de nettoyage et les exceptions inattendues bloquent le résultat. Cette campagne ciblée ne mesure pas une couverture exhaustive.",
         "",
         "Les changements et empreintes figurent dans les [résultats JSON](wave10-mutation-results.json).",
         "",
@@ -434,11 +458,14 @@ def render_report(results):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ids", nargs="*", default=[])
+    parser.add_argument("--ids", nargs="*", default=None)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    results = run(args.ids)
+    try:
+        results = run(args.ids)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.report:
         args.report.write_text(render_report(results))
     output = json.dumps(results, indent=2) + "\n"

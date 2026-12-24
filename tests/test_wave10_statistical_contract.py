@@ -119,6 +119,78 @@ def test_multiway_decisions_and_pairs_have_different_grains():
     assert str(classify_multiway(3, {"B": 4}, "a5_3draw")) == "strictly_fewer_than_all"
 
 
+def _assert_native_report(hand, expected):
+    from fpdb_3_legacy.research_draw_advantage import analyze_draw_advantage_hands
+    from tools.wave10_statistical_diff import METRICS
+
+    report = analyze_draw_advantage_hands({1: hand})
+    actual_metrics = {(r["action_no"], r["metric"]): r for r in report.decision_ledger}
+    actual_pairs = {
+        (cell["decision_id"][4], cell["opponent_id"]): cell
+        for group in report.draw_matrix
+        for cell in group["pairwise_cells"]
+    }
+    assert len(actual_metrics) == len(expected) * len(METRICS)
+    expected_pair_keys = set()
+    for row in expected:
+        action_index = int(row["action_index"])
+        for metric in METRICS:
+            actual = actual_metrics[action_index, metric]
+            assert (actual["state"], int(actual["numerator"])) == (
+                row[metric + "_state"],
+                int(row[metric + "_numerator"]),
+            )
+            assert int(row[metric + "_denominator"]) == int(actual["state"] == "eligible")
+            assert (
+                row[metric + "_actual_state"],
+                int(row[metric + "_actual_numerator"]),
+                int(row[metric + "_actual_denominator"]),
+            ) == (actual["state"], int(actual["numerator"]), int(actual["state"] == "eligible"))
+        own = int(row["draw_count"]) if row["draw_count"] else None
+        for item in row["opponent_counts"].split("|"):
+            opponent, value = item.split(":")
+            other = None if value == "?" else int(value)
+            key = (action_index, opponent)
+            expected_pair_keys.add(key)
+            outcome = (
+                "unknown"
+                if own is None or other is None
+                else "hero_fewer"
+                if own < other
+                else "hero_more"
+                if own > other
+                else "equal"
+            )
+            cell = actual_pairs[key]
+            assert (cell["hero_count"], cell["opponent_count"], cell["outcome"]) == (own, other, outcome)
+    assert set(actual_pairs) == expected_pair_keys
+    assert sum(group["decision_count"] for group in report.draw_matrix) == len(expected)
+    from collections import Counter, defaultdict
+
+    expected_multiway = defaultdict(Counter)
+    for row in expected:
+        own = int(row["draw_count"]) if row["draw_count"] else None
+        others = [
+            None if item.split(":")[1] == "?" else int(item.split(":")[1]) for item in row["opponent_counts"].split("|")
+        ]
+        if own is None or any(other is None for other in others):
+            outcome = "unknown"
+        else:
+            signs = {0 if own == other else -1 if own < other else 1 for other in others}
+            outcome = {
+                frozenset({-1}): "strictly_fewer_than_all",
+                frozenset({1}): "strictly_more_than_all",
+                frozenset({0}): "equal_to_all",
+                frozenset({-1, 0}): "partial_tie_and_fewer_than_rest",
+                frozenset({1, 0}): "partial_tie_and_more_than_rest",
+            }.get(frozenset(signs), "mixed_better_and_worse")
+        expected_multiway[int(row["round"])][outcome] += 1
+    actual_multiway = defaultdict(Counter)
+    for group in report.draw_matrix:
+        actual_multiway[group["draw_number"]].update(group["multiway_counts"])
+    assert actual_multiway == expected_multiway
+
+
 @pytest.mark.parametrize("fixture_id", ["kingsclub-37581342", "merge-33997611-33"])
 def test_native_decision_facts_match_independent_ledger(fixture_id):
     from fpdb_3_legacy import Configuration
@@ -147,6 +219,7 @@ def test_native_decision_facts_match_independent_ledger(fixture_id):
     actions = hand.stats.getHandsActions()
     contexts = {c.action_no: c for c in decision_contexts(hand, hand.stats.getHandsPlayers(), actions)}
     by_action = {int(row["actionNo"]): row for row in actions.values()}
+    _assert_native_report(hand, expected)
     for row in expected:
         context = contexts[int(row["action_index"])]
         counts = {}
@@ -281,3 +354,55 @@ def test_native_ledger_rejects_missing_or_duplicate_actions(fixture_id):
     assert _ledger_indices_match(rows, fixture_id)
     assert not _ledger_indices_match(rows[:-1], fixture_id)
     assert not _ledger_indices_match(rows + rows[-1:], fixture_id)
+
+
+def test_pinned_phenom_source_level_fold_control():
+    # Source-level decisions indexed in #1500. These are synthetic projections
+    # until native Phenom import and redistribution rights are established.
+    controls = (
+        ("313c5cee418a", 2, "folds"),
+        ("c15455c3c076", 2, "folds"),
+        ("d787f40c8798", 3, "calls"),
+    )
+    decisions = [
+        (
+            _context(
+                1, 0, variant="27_3draw", facing=True, draw_number=round_no, opponent_draw_rounds=(("B", round_no),)
+            ),
+            action,
+        )
+        for _source, round_no, action in controls
+    ]
+    assert summarize_heads_up_draw_decisions(decisions)["27_3draw"]["fold_vs_pat"] == {
+        "numerator": 2,
+        "denominator": 3,
+        "unknown": 0,
+        "unsupported": 0,
+    }
+
+
+def test_mixed_inventory_includes_ftp_mix():
+    from tools.wave10_corpus_inventory import fixture_paths
+
+    assert "regression-test-files/cash/FTP/Mix/10Game-6max-USD-2.50-5.201104.Sample.txt" in fixture_paths()
+
+
+def test_unknown_mutation_selection_is_rejected():
+    from tools.wave10_draw_mutations import run
+
+    with pytest.raises(ValueError, match="known mutation IDs"):
+        run(["999"])
+    with pytest.raises(ValueError, match="known mutation IDs"):
+        run([])
+
+
+def test_native_rate_metadata_cannot_pass_with_wrong_state_rate_or_version():
+    from tools.wave10_statistical_diff import rate_matches
+
+    counts = (0, 0, 2, 1)
+    fields = dict(
+        numerator=0, denominator=0, unknown=2, unsupported=1, state="unknown", rate=None, rule_version="UNKNOWN"
+    )
+    assert rate_matches(SimpleNamespace(**fields), counts)
+    for change in ({"state": "ok"}, {"rate": 0.0}, {"rule_version": "invented"}):
+        assert not rate_matches(SimpleNamespace(**(fields | change)), counts)
