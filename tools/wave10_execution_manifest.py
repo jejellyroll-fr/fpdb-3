@@ -34,7 +34,7 @@ def review_matrix(prs: list[dict]) -> str:
         )
         codacy = ", ".join(c["result"] for c in checks if "Codacy" in c["name"]) or "absent"
         snyk = ", ".join(c["result"] for c in checks if "snyk" in c["name"].lower()) or "absent"
-        deps = {"1570": "1561", "1571": "1560", "1572": "1570", "1573": "1560", "1568": "1560"}
+        deps = {"1570": "1561", "1571": "1560", "1572": "1570", "1573": "1560", "1568": "1560", "1575": "1560, #1568, #1570, #1571"}
         dependency = deps.get(str(pr["number"]))
         gate = f"attendre #{dependency}" if dependency else "contrôle final"
         names = {c["name"] for c in checks}
@@ -58,6 +58,8 @@ def review_matrix(prs: list[dict]) -> str:
             gate = "bloquée par checks ou reviews"
         if pr["number"] == 1569:
             gate = "preuve native autorisée manquante"
+        if pr["isDraft"]:
+            gate = "brouillon, dépendances à intégrer"
         lines.append(
             f"| [#{pr['number']}](https://github.com/jejellyroll-fr/fpdb-3/pull/{pr['number']}) "
             f"| `{pr['headRefOid']}` | `{pr['baseRefName']}` | {actions} | {codacy} | {snyk} "
@@ -116,6 +118,7 @@ def main() -> None:
             "1571": [1560],
             "1572": [1570],
             "1573": [1560],
+            "1575": [1560, 1568, 1570, 1571],
             "statistical_certification": [1560, 1568, 1570, 1571],
         },
         "pull_requests": prs,

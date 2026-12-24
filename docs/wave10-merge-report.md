@@ -10,6 +10,10 @@ Les dépendances empilées sont #1570 sur #1561, #1572 sur #1570, et #1568,
 development, vérifier le diff et attendre les nouveaux checks. #1567 et
 #1569 visent directement development.
 
+#1575 reste en brouillon sur #1560. Ses validations complètes dépendent de
+#1568, #1570 et #1571. #1569 reste bloquée pour une activation de production
+faute d’export natif autorisé et exploitable.
+
 Avant chaque fusion, actualiser development, contrôler les chemins protégés,
 les reviews, les checks et le SHA attendu. Après fusion, enregistrer le SHA
 de fusion, vérifier les modifications intégrées et les tests critiques,

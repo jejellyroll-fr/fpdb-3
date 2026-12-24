@@ -8,7 +8,7 @@ Dix agents ont été lancés en vagues, avec trois enfants et l’orchestrateur 
 maximum. La référence initiale de development est
 `468d6683b1bcf8c81cd861b2ee5cef947df723b9`. Le
 [manifeste](wave10-execution-manifest.json) indique la référence cumulative,
-la révision de development et les résultats des contrôles. Sept PR ont été
+la révision de development et les résultats des contrôles. Huit PR ont été
 créées et deux PR existantes corrigées. Les fusions réalisées et les décisions
 figurent dans le [rapport de fusion](wave10-merge-report.md). Aucune issue
 globale n’est clôturée sur la seule base de ces travaux.
@@ -41,6 +41,11 @@ tant que leurs critères complets ne sont pas démontrés.
 | #1504, #1508 | Contrats existants conservés dans les tests | Aucun nouveau critère global de clôture démontré |
 
 Les PR et leurs bases sont indiquées dans le [tableau des reviews](wave10-pr-review-matrix.md).
+
+Le contrôle Ruff utilisé par la CI réussit. Le contrôle facultatif de formatage
+sur tout le dépôt signale 427 fichiers historiques à reformater. Les nouveaux
+fichiers Python de cette campagne sont formatés. Les fichiers historiques
+concernés présentaient déjà des écarts sur development.
 
 ## D. Sept statistiques
 
