@@ -359,7 +359,7 @@ def _mutate(tree, env, spec):
     return result
 
 
-def _campaign(repo, tree, args, selected, env, revision):
+def _campaign(tree, args, selected, env, revision):
     tests = sorted(set(test for spec in selected for test in spec[-1].split()))
     for test in tests:
         if not (tree / test.split("::")[0]).exists():
@@ -406,7 +406,7 @@ def main():
         if added.returncode:
             raise RuntimeError(added.stdout)
         try:
-            _campaign(repo, tree, args, selected, env, revision)
+            _campaign(tree, args, selected, env, revision)
         finally:
             removed = cmd(["git", "worktree", "remove", "--force", str(tree)], repo)
             if removed.returncode:
