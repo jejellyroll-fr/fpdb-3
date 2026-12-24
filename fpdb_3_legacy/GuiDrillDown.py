@@ -20,7 +20,7 @@ from typing import Any
 
 import shiboken6
 from PySide6.QtCore import Qt, QThread, Signal
-from PySide6.QtGui import QColor, QPainter, QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.cell_colors import install_cell_colors, set_tone
 from fpdb_3_legacy.Configuration import GRAPHICS_PATH
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -63,6 +64,10 @@ _SCALED_CARD_PIXMAPS: dict[tuple[str, str, int, int], QPixmap] = {}
 _SIGNED_MEASURE_PARTS = (
     "profit", "realized", "delta", "gap", "ev_", "expected_value", "luck", "bb_per_100", "edge", "_cents",
 )
+#: The columns a row's unit speaks for. The counts beside them carry the same unit.
+_MEASURE_COLUMNS = frozenset({"value", "metric_value", "comparison_value", "total", "average"})
+#: Amounts of money nobody wins or loses: they are shown in a measure column too.
+_UNSIGNED_METRICS = frozenset({"average_pot", "total_rake"})
 
 
 class _CardImagesDelegate(QStyledItemDelegate):
@@ -142,17 +147,28 @@ def install_card_image_delegates(table: QTableWidget, columns: Any) -> None:
             table.setItemDelegateForColumn(index, _CardImagesDelegate(count, table))
 
 
-def style_signed_measure(item: QTableWidgetItem, key: str, value: Any, *, unit: str | None = None) -> None:
-    """Color signed poker outcomes without implying counts or rates are good/bad."""
+def style_signed_measure(
+    item: QTableWidgetItem, key: str, value: Any, *, unit: str | None = None, metric: str | None = None
+) -> None:
+    """Color signed poker outcomes without implying counts or rates are good/bad.
+
+    ``metric`` names what a generic column such as ``value`` holds: its key does not say
+    whether the amount is a profit or the size of a pot.
+    """
     normalized = key.lower()
-    if unit != "cents" and not any(part in normalized for part in _SIGNED_MEASURE_PARTS):
+    if metric in _UNSIGNED_METRICS and normalized in _MEASURE_COLUMNS:
+        return
+    if normalized.startswith("rake"):
+        return  # always paid, never won
+    is_money = unit == "cents" and normalized in _MEASURE_COLUMNS
+    if not is_money and not any(part in normalized for part in _SIGNED_MEASURE_PARTS):
         return
     try:
         number = float(value)
     except (TypeError, ValueError):
         return
     if number:
-        item.setForeground(QColor("#68d391" if number > 0 else "#fc8181"))
+        set_tone(item, number)
 
 
 def _card_description(code: str) -> str:
@@ -335,6 +351,7 @@ class SourceHandsPane(QWidget):
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setWordWrap(False)
+        install_cell_colors(self.table)
         self.table.verticalHeader().hide()
         self.table.itemDoubleClicked.connect(self._emit_hand)
         for index, column in enumerate(SIDE_DRILL_COLUMNS):

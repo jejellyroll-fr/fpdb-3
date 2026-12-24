@@ -754,6 +754,31 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             QTreeView::indicator:indeterminate {{
                 image: url(icon:/primary/checkbox_indeterminate.svg);
             }}
+            /* A selected row, focused or not, in the theme's selection pair: qt_material
+               lays 20 % of the accent under the ordinary text, 1.33:1 on dark_teal, and
+               its focused pair reads 2.77:1 on light_blue (#1151). After the hover rule,
+               which would otherwise take the ground and leave the ink. */
+            QTableView::item:selected, QTableView::item:selected:focus,
+            QTreeView::item:selected, QTreeView::item:selected:focus {{
+                background-color: {c["selection"]};
+                color: {c["highlighted_text"]};
+                selection-background-color: {c["selection"]};
+                selection-color: {c["highlighted_text"]};
+            }}
+            /* The check boxes are drawn in the accent, which is the selection: there they
+               keep the ground of a plain row, and the icon that shows on it. */
+            QTableView::indicator:selected, QTreeView::indicator:selected {{
+                background-color: {c["base"]};
+            }}
+            QTableView::indicator:enabled:checked:selected:active {{
+                image: url(icon:/primary/checkbox_checked.svg);
+            }}
+            QTableView::indicator:enabled:unchecked:selected:active {{
+                image: url(icon:/primary/checkbox_unchecked.svg);
+            }}
+            QTableView::indicator:enabled:indeterminate:selected:active {{
+                image: url(icon:/primary/checkbox_indeterminate.svg);
+            }}
             QHeaderView::section {{
                 background-color: {c["table_header"]};
                 color: {c["table_header_text"]};

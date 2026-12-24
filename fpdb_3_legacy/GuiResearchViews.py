@@ -23,7 +23,6 @@ from collections.abc import Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
@@ -36,6 +35,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import holdem_ranges
+from fpdb_3_legacy.cell_colors import install_cell_colors, set_tone
 from fpdb_3_legacy.hand_state_composition import Composition
 from fpdb_3_legacy.holdem_classes import grid_labels
 from fpdb_3_legacy.i18n import gettext as _
@@ -272,6 +272,7 @@ class MoneyWidget(QWidget):
         layout.addWidget(self.headline)
         self.table = QTableWidget()
         install_table_export(self.table)
+        install_cell_colors(self.table)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setColumnCount(len(self.COLUMNS))
@@ -320,7 +321,7 @@ class MoneyWidget(QWidget):
                         "luck": entry.all_in_luck_cents,
                     }[key]
                     if amount:
-                        item.setForeground(QColor("#68d391" if amount > 0 else "#fc8181"))
+                        set_tone(item, amount)
                 self.table.setItem(row, column, item)
         self.table.resizeColumnsToContents()
         self.notes.setText("\n".join(report.notes))
