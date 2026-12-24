@@ -23,19 +23,17 @@ PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py -
 PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py --loader automatic --hands 1000 --runs 2 --warmups 1
 ```
 
-Python 3.12.14, SQLite 3.53.1, macOS. Timings are local wall-clock measurements without SQL or allocation tracing. The separate memory pass uses `tracemalloc`. The p95 is the nearest-rank observation, so the two-run p95 at 1,000 hands is the slower of two runs. Stage timings are a separate instrumented pass. SQLite executes only SELECTs in the measured request.
+Python 3.12.14, SQLite 3.53.1, macOS. Timings are local wall-clock measurements without SQL or allocation tracing. The separate memory pass uses `tracemalloc`. Cold counts include the first game-information read. Stage timings are a separate instrumented pass. SQLite executes only SELECTs in the measured request.
 
-| Hands | Cold SELECT individual / automatic | Median ms individual / automatic | p95 ms individual / automatic | Peak traced bytes individual / automatic | Identical report SHA-256 |
-| ---: | ---: | ---: | ---: | ---: | --- |
-| 1 | 9 / 9 | 1.949 / 2.018 | 2.074 / 2.189 | 296,743 / 296,743 | `575de04d601a1dccbd5e3f944330e6a63d4e182154f7ea5b2999ada4bd26a1e3` |
-| 10 | 81 / 81 | 18.195 / 18.235 | 18.466 / 18.366 | 891,500 / 891,500 | `321592172307d9cb439389a2814015ec29dddc9dbeb9d8279058ec86a2c337c6` |
-| 40 | 321 / 9 | 72.693 / 73.325 | 86.311 / 81.486 | 3,562,272 / 4,084,931 | `ce8b83adb8e2c9fb1b077b54e136bc5e247f73d620d7eb346b4118633c77c0ec` |
-| 100 | 801 / 9 | 186.419 / 185.057 | 194.057 / 192.246 | 9,234,412 / 10,523,631 | `0dc1770bc1fc5828d1fb77dcab454109e6e8f78158918f2e3344a2b740a7e3bf` |
-| 1,000 | 8,001 / 65 | 2032.999 / 1961.607 | 2035.556 / 1977.809 | Not measured | `53494eebb9c2cfde495fdd0f85ce802018fe9a00beace1152bd7ef2cd9b40ef4` |
+| Hands | Cold SELECT individual / automatic | Median ms individual / automatic | p95 ms individual / automatic | Peak traced bytes individual / automatic |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 9 / 9 | 2.744 / 2.440 | 2.878 / 2.577 | 296,759 / 296,759 |
+| 10 | 81 / 81 | 28.893 / 21.889 | 31.489 / 102.585 | 972,972 / 972,972 |
+| 40 | 321 / 9 | 106.888 / 90.850 | 128.867 / 112.074 | 3,908,784 / 4,429,619 |
+| 100 | 801 / 9 | 226.571 / 246.819 | 227.576 / 284.087 | 10,011,876 / 11,232,135 |
+| 1,000 | 8,001 / 65 | 2,431.864 / 2,672.031 | 2,574.165 / 2,949.280 | Not measured |
 
-At 1,000 hands the instrumented individual path spent 230.304 ms loading, 1,432.381 ms reconstructing and 386.103 ms in the remaining work. The automatic path spent 218.469 ms loading, 1,394.204 ms reconstructing and 360.240 ms in the remaining work. These are single passes.
-
-At 40 and 100 hands the medians were close, with higher traced peak memory on the batch path in this run. At 1,000 hands the median was approximately 3.5% faster. Below 40 hands the loader stays on the individual path. These results do not establish network database latency or production throughput. The benchmark repeats one hand structure. The 10,000 hand case was not run because the full ledger remains materialized and its memory cost grows with the population.
+The table uses five separate repetitions and two warmups. The script also reports warm SELECT counts, which can differ due to the game-information cache. An interleaved comparison on the same database used nine repetitions and two warmups. At 100 hands the medians were 253.965 / 248.658 ms and p95 was 279.233 / 261.576 ms. At 1,000 hands the medians were 2,524.697 / 2,509.418 ms and p95 was 2,679.767 / 2,575.446 ms. Report hashes matched. The paired results indicate little change in local processing time. The separate runs show host-load variability, especially at 10 and 1,000 hands. Network latency is not represented. A 10,000-hand run was not attempted because the full ledger remains materialized in memory.
 
 The loader is used only by Draw Research. Import and HUD refresh do not call it. Their existing regression suites are exercised separately. PostgreSQL additionally uses savepoints for batch reads and for optional individual fallbacks.
 
