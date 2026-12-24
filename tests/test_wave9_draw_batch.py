@@ -95,3 +95,57 @@ def test_batch_preserves_persisted_action_order(importer, fresh_db, tmp_path):
         order = [row[action_no] for row in rows[hand_id]]
         assert len(order) > 1 and order == sorted(order)
         assert all(row[street_action_no] is not None for row in rows[hand_id])
+
+
+def test_postgres_optional_fallback_restores_transaction():
+    from types import SimpleNamespace
+
+    import pytest
+
+    from fpdb_3_legacy.research_draw_batch import _BatchCursor
+
+    class Cursor:
+        description = None
+
+        def __init__(self):
+            self.statements = []
+            self.aborted = False
+
+        def close(self):
+            pass
+
+        def execute(self, sql, params=()):
+            self.statements.append(sql)
+            if sql.startswith("ROLLBACK TO"):
+                self.aborted = False
+            elif self.aborted:
+                raise RuntimeError("transaction aborted")
+            elif sql == "SELECT optional":
+                self.aborted = True
+                raise RuntimeError("missing optional table")
+
+    cursor = Cursor()
+    owner = SimpleNamespace(
+        source=SimpleNamespace(backend=3, get_cursor=lambda: cursor),
+        query_keys={"select optional": "get_hands_showdown"},
+        ordered_ids=(1,), disabled={"get_hands_showdown"},
+    )
+    with pytest.raises(RuntimeError, match="missing optional table"):
+        _BatchCursor(owner).execute("SELECT optional", (1,))
+    cursor.execute("SELECT next")
+    assert cursor.statements == [
+        "SAVEPOINT wave9_draw_fallback", "SELECT optional",
+        "ROLLBACK TO SAVEPOINT wave9_draw_fallback", "RELEASE SAVEPOINT wave9_draw_fallback", "SELECT next",
+    ]
+
+
+def test_default_loader_keeps_small_populations_on_original_path():
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.research_draw_advantage import _default_hand_loader
+    from fpdb_3_legacy.research_draw_batch import BATCH_SIZE, MIN_BATCH_HANDS
+
+    db = SimpleNamespace(config=None)
+    assert not isinstance(_default_hand_loader(db, tuple(range(MIN_BATCH_HANDS - 1))), BatchHandLoader)
+    assert isinstance(_default_hand_loader(db, tuple(range(MIN_BATCH_HANDS))), BatchHandLoader)
+    assert MIN_BATCH_HANDS <= BATCH_SIZE

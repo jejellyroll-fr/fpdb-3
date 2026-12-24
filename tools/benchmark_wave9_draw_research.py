@@ -35,6 +35,7 @@ def _arguments():
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--memory", action="store_true", help="Trace allocations in a separate run")
+    parser.add_argument("--loader", choices=("automatic", "individual"), default="automatic")
     args = parser.parse_args()
     if min(args.hands) < 1 or args.runs < 1 or args.warmups < 0:
         parser.error("hands and runs must be positive, warmups non-negative")
@@ -164,15 +165,22 @@ def _measure_stages(analyze):
     return {key: round(value, 3) for key, value in stages.items()}, report
 
 
+def _individual_loader(db, _hand_ids):
+    from fpdb_3_legacy.Hand import hand_factory
+
+    return lambda hand_id: hand_factory(hand_id, db.config, db)
+
+
 def main():
     args = _arguments()
     root = Path.cwd()
-    with TemporaryDirectory(prefix="fpdb-wave9-benchmark-") as temp:
+    loader = patch.object(research, "_default_hand_loader", _individual_loader) if args.loader == "individual" else contextlib.nullcontext()
+    with loader, TemporaryDirectory(prefix="fpdb-wave9-benchmark-") as temp:
         for count in args.hands:
             db = _database(root, Path(temp) / str(count), count)
             try:
                 result = _measure(db, args.runs, args.warmups, args.memory)
-                result.update(hands=count, runs=args.runs, warmups=args.warmups,
+                result.update(hands=count, loader=args.loader, runs=args.runs, warmups=args.warmups,
                               python=platform.python_version(), sqlite=sqlite3.sqlite_version)
                 print(json.dumps(result, sort_keys=True), flush=True)
             finally:

@@ -17,6 +17,7 @@ from .loggingFpdb import get_logger
 
 log = get_logger("research_draw_batch")
 BATCH_SIZE = 128
+MIN_BATCH_HANDS = 40
 
 # Each predicate occurs once in the corresponding repository SQL template.
 # The first expression is also the key projected into the buffered result.
@@ -60,9 +61,31 @@ class _BatchCursor:
                 self.owner.disabled.add(key)
                 log.warning("Draw batch read unavailable for %s (%s); using individual reads", key, type(exc).__name__)
         self._cursor = self.owner.source.get_cursor()
-        self._cursor.execute(sql, params)  # nosec B608 - original SQL and bound parameters
+        self._execute_original(sql, params, key)
         self.description = self._cursor.description
         return self
+
+    def _execute_original(self, sql: str, params: Sequence[Any], key: str | None) -> None:
+        # Optional legacy tables may be absent. PostgreSQL needs a savepoint
+        # even for the individual fallback, whose caller may suppress errors.
+        protect = getattr(self.owner.source, "backend", None) == 3 and key in {
+            "get_hands_showdown", "get_hands_cashout", "get_hands_splash",
+        }
+        if not protect:
+            self._cursor.execute(sql, params)  # nosec B608 - original SQL and bound parameters
+            return
+        control = self.owner.source.get_cursor()
+        try:
+            control.execute("SAVEPOINT wave9_draw_fallback")
+            try:
+                self._cursor.execute(sql, params)  # nosec B608 - original SQL and bound parameters
+            except Exception:
+                control.execute("ROLLBACK TO SAVEPOINT wave9_draw_fallback")
+                raise
+            finally:
+                control.execute("RELEASE SAVEPOINT wave9_draw_fallback")
+        finally:
+            control.close()
 
     def fetchone(self) -> Any:
         if self._cursor is not None:

@@ -10,30 +10,34 @@ Hands are reconstructed as the analysis consumes them. The action prefix is inde
 
 ## Reproducible SQLite benchmark
 
-The benchmark imports copies of the repository's Triple Draw fixture with unique synthetic hand numbers into a new temporary SQLite database. It copies the repository configuration into that temporary directory and overrides the database connection. No personal database or PT4 material is used. It compares the full serialized report hash, including rates, ledger, matrix and coverage.
+The script imports copies of the repository's Triple Draw fixture with unique synthetic hand numbers into a new temporary SQLite database. It copies the repository configuration into that temporary directory and overrides the database connection. No personal database or PT4 material is used.
 
-Run the following command from each worktree. For the control, use the absolute path to the benchmark script in the candidate worktree and set `PYTHONPATH=.` from the control root. The control is the same Wave 9 evidence and reconciliation code before the batch change.
+The control is the original individual hand factory selected with `--loader individual`. The candidate uses `--loader automatic`, which retains the individual path below 40 hands and batches larger populations. Both modes use the same statistical code and inputs on the same revision. The control repository baseline for the campaign is `172611153b3f503486975943de7e92b2577ce270`. This comparison isolates loading rather than all Wave 9 statistical changes.
+
+Run from the candidate worktree for each mode.
 
 ```sh
-PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py --hands 1 10 40 100 --runs 5 --warmups 2 --memory
-PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py --hands 1000 --runs 2 --warmups 1
+PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py --loader individual --hands 1 10 40 100 --runs 5 --warmups 2 --memory
+PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py --loader automatic --hands 1 10 40 100 --runs 5 --warmups 2 --memory
+PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py --loader individual --hands 1000 --runs 2 --warmups 1
+PYTHONPATH=. uv run --extra test python tools/benchmark_wave9_draw_research.py --loader automatic --hands 1000 --runs 2 --warmups 1
 ```
 
-Python 3.12.14, SQLite 3.53.1, macOS. Timings are local wall-clock measurements, without SQL tracing or allocation tracing. The separate memory pass uses `tracemalloc`. The p95 is the nearest-rank observation, so the two-run p95 at 1,000 hands is the slower of two runs. Stage timings are a separate instrumented pass.
+Python 3.12.14, SQLite 3.53.1, macOS. Timings are local wall-clock measurements without SQL or allocation tracing. The separate memory pass uses `tracemalloc`. The p95 is the nearest-rank observation, so the two-run p95 at 1,000 hands is the slower of two runs. Stage timings are a separate instrumented pass. SQLite executes only SELECTs in the measured request.
 
-| Hands | Cold SELECT before | Cold SELECT after | Median before / after, ms | p95 before / after, ms | Peak traced before / after, bytes |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 9 | 9 | 2.170 / 2.387 | 2.263 / 2.565 | 294,911 / 328,344 |
-| 10 | 81 | 9 | 19.593 / 21.756 | 20.034 / 22.513 | 2,913,110 / 1,116,063 |
-| 40 | 321 | 9 | 87.775 / 84.181 | 101.646 / 90.474 | 11,822,232 / 4,431,515 |
-| 100 | 801 | 9 | 224.594 / 206.823 | 235.308 / 214.600 | 29,867,280 / 11,265,239 |
-| 1,000 | 8,001 | 65 | 2,319.892 / 2,164.412 | 2,381.176 / 2,187.149 | Not measured |
+| Hands | Cold SELECT individual / automatic | Median ms individual / automatic | p95 ms individual / automatic | Peak traced bytes individual / automatic | Identical report SHA-256 |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 9 / 9 | 1.949 / 2.018 | 2.074 / 2.189 | 296,743 / 296,743 | `575de04d601a1dccbd5e3f944330e6a63d4e182154f7ea5b2999ada4bd26a1e3` |
+| 10 | 81 / 81 | 18.195 / 18.235 | 18.466 / 18.366 | 891,500 / 891,500 | `321592172307d9cb439389a2814015ec29dddc9dbeb9d8279058ec86a2c337c6` |
+| 40 | 321 / 9 | 72.693 / 73.325 | 86.311 / 81.486 | 3,562,272 / 4,084,931 | `ce8b83adb8e2c9fb1b077b54e136bc5e247f73d620d7eb346b4118633c77c0ec` |
+| 100 | 801 / 9 | 186.419 / 185.057 | 194.057 / 192.246 | 9,234,412 / 10,523,631 | `0dc1770bc1fc5828d1fb77dcab454109e6e8f78158918f2e3344a2b740a7e3bf` |
+| 1,000 | 8,001 / 65 | 2032.999 / 1961.607 | 2035.556 / 1977.809 | Not measured | `53494eebb9c2cfde495fdd0f85ce802018fe9a00beace1152bd7ef2cd9b40ef4` |
 
-Warm control SELECT counts were 8, 71, 281, 701 and 7,001. Candidate counts were unchanged from cold. SQLite executes only SELECTs in the measured request. PostgreSQL additionally uses two savepoint statements per successful batch read. These statements are not included in the SQLite numbers.
+At 1,000 hands the instrumented individual path spent 230.304 ms loading, 1,432.381 ms reconstructing and 386.103 ms in the remaining work. The automatic path spent 218.469 ms loading, 1,394.204 ms reconstructing and 360.240 ms in the remaining work. These are single passes.
 
-At 1,000 hands the instrumented control spent 225.598 ms loading, 1,559.447 ms reconstructing and 525.383 ms in the remaining work. The candidate spent 231.578 ms loading, 1,425.908 ms reconstructing and 469.562 ms in the remaining work. These are single passes. All five report hashes matched between control and candidate.
+At 40 and 100 hands the medians were close, with higher traced peak memory on the batch path in this run. At 1,000 hands the median was approximately 3.5% faster. Below 40 hands the loader stays on the individual path. These results do not establish network database latency or production throughput. The benchmark repeats one hand structure. The 10,000 hand case was not run because the full ledger remains materialized and its memory cost grows with the population.
 
-The 1 and 10 hand SQLite cases were about 10–11% slower in median, roughly 0.2–2.2 ms in absolute terms. At 40, 100 and 1,000 hands the measured medians were approximately 4%, 8% and 7% faster. These results do not establish network database latency or production throughput. The benchmark repeats one hand structure. The 10,000 hand case was not run because the full ledger remains materialized and its memory cost grows with the population.
+The loader is used only by Draw Research. Import and HUD refresh do not call it. Their existing regression suites are exercised separately. PostgreSQL additionally uses savepoints for batch reads and for optional individual fallbacks.
 
 ## Validation and limits
 

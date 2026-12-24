@@ -213,9 +213,14 @@ class DrawAdvantageResearchReport:
 
 
 def _default_hand_loader(db: Any, hand_ids: tuple[int, ...]) -> Callable[[int], Any]:
-    from .research_draw_batch import BatchHandLoader
+    from .research_draw_batch import MIN_BATCH_HANDS, BatchHandLoader
 
-    return BatchHandLoader(db, hand_ids)
+    if len(hand_ids) >= MIN_BATCH_HANDS:
+        return BatchHandLoader(db, hand_ids)
+
+    from .Hand import hand_factory
+
+    return lambda hand_id: hand_factory(hand_id, getattr(db, "config", None), db)
 
 
 class _LoadedHands(Mapping[int, Any]):
