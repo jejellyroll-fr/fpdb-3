@@ -205,8 +205,10 @@ class DrawAdvantageResearchReport:
             "decision_ledger": [dict(row) for row in self.decision_ledger],
             "draw_matrix": [dict(row) for row in self.draw_matrix],
             "limitations": [
-                "Rates use only heads-up draw decisions with known counts and known legal opening rights.",
-                "Missing room/cap rule profiles remain UNKNOWN and never produce 0%.",
+                "Opening-bet rates require known draw counts and proven betting rights.",
+                "Fold vs Pat counts observed responses to a same-round PAT opening bet, including raises with unknown rights.",
+                "Raise and check-raise rates require proven legal raise rights. Missing rules remain UNKNOWN.",
+                "A-5 never inherits a 2-7 room profile. Missing evidence does not produce 0%.",
                 "Rates are reconstructed from persisted hand/action rows on demand; large-history throughput remains unbenchmarked.",
             ],
         }
