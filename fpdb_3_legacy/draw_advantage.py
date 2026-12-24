@@ -75,9 +75,8 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
     active_opponents = tuple(getattr(context, "active_opponents", ()))
     opponent = active_opponents[0] if len(active_opponents) == 1 else None
     observations = tuple(getattr(context, "opponent_cards_drawn", ()))
-    observed_name, opponent_count = observations[0] if len(observations) == 1 else (None, None)
-    if observed_name != opponent:
-        opponent_count = None
+    matching_counts = [count for player, count in observations if player == opponent]
+    opponent_count = matching_counts[0] if len(matching_counts) == 1 else None
     variant = getattr(context, "variant", None)
     max_draw = _MAX_DRAW_BY_VARIANT.get(variant) if isinstance(variant, str) else None
     to_call = getattr(context, "to_call", None)
@@ -105,6 +104,7 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
             "own_draw_invalid",
         ),
         (own_round is None, "own_round_unknown"),
+        (len(matching_counts) > 1, "opponent_draw_ambiguous"),
         (opponent_count is None, "opponent_draw_unknown"),
         (isinstance(opponent_count, int) and not isinstance(opponent_count, bool) and opponent_count < 0, "opponent_draw_unknown"),
         (

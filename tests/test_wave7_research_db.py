@@ -71,7 +71,8 @@ def test_wave7_sqlite_import_filter_identity_ledger_matrix_and_rebuild(
     assert first.coverage["decision_contexts"] > len(copies)
     assert {row["hand_id"] for row in first.decision_ledger} == hand_ids
     assert all(isinstance(row["player_id"], str) for row in first.decision_ledger)
-    assert all(row["decision_id"][0] == row["hand_id"] for row in first.decision_ledger)
+    assert all(row["decision_id"][0] == row["database_hand_id"] for row in first.decision_ledger)
+    assert all(row["site_hand_id"] == row["hand_id"] for row in first.decision_ledger)
     assert {rate.rule_version for rate in first.rates} == {"wave7-fixture-cap-v1"}
     assert {rate.metric for rate in first.rates} == {
         "bet_draw_advantage",
@@ -87,7 +88,8 @@ def test_wave7_sqlite_import_filter_identity_ledger_matrix_and_rebuild(
     matrix_cells = [cell for group in first.draw_matrix for cell in group["pairwise_cells"]]
     assert matrix_cells
     assert all(cell["hand_id"] in hand_ids for cell in matrix_cells)
-    assert all(cell["decision_id"][0] == cell["hand_id"] for cell in matrix_cells)
+    assert all(cell["decision_id"][0] == cell["database_hand_id"] for cell in matrix_cells)
+    assert all(cell["site_hand_id"] == cell["hand_id"] for cell in matrix_cells)
     assert all(group["pairwise_cell_count"] == len(group["pairwise_cells"]) for group in first.draw_matrix)
 
     filtered_player = _report(

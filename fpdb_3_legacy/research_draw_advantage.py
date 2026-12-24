@@ -227,6 +227,8 @@ class _VersionedDecision:
     rule_version: str
     prior_actions: tuple[DrawBettingAction, ...]
     position: int | None
+    database_hand_id: int | None = None
+    site_name: str | None = None
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.context, name)
@@ -254,9 +256,71 @@ def _variant_validated_context(context: Any) -> tuple[Any, tuple[str, ...]]:
     return context, tuple(invalid)
 
 
+def _context_with_source_draw_evidence(context: Any) -> Any:
+    """Retain source duplicate rows for the current draw decision.
+
+    ``decision_contexts`` provides convenient one-row-per-player fields to
+    older consumers. Research also needs the underlying observations so it
+    can distinguish missing evidence from duplicates and keep PAT provenance
+    explicit. Non-PAT zero-discard rows remain unknown.
+    """
+    observations = tuple(getattr(context, "draw_observations", ()) or ())
+    draw_number = getattr(context, "draw_number", None)
+    if not observations or draw_number is None:
+        return context
+
+    def observation_count(observation: Any) -> Any:
+        if bool(getattr(observation, "explicit_pat", False)):
+            reported = getattr(observation, "reported_num_discarded", None)
+            return 0 if reported in (None, 0) else None
+        count = getattr(observation, "cards_drawn", None)
+        if count == 0:
+            return None
+        return count
+
+    own_rows = [
+        observation for observation in observations
+        if getattr(observation, "player_id", None) == getattr(context, "player_id", None)
+        and getattr(observation, "draw_number", None) == draw_number
+    ]
+    own_count = observation_count(own_rows[0]) if len(own_rows) == 1 else None
+
+    opponent_rows: list[tuple[str, Any]] = []
+    for player in tuple(getattr(context, "active_opponents", ()) or ()):
+        matching = [
+            observation for observation in observations
+            if getattr(observation, "player_id", None) == player
+            and getattr(observation, "draw_number", None) == draw_number
+        ]
+        if matching:
+            opponent_rows.extend((str(player), observation_count(observation)) for observation in matching)
+        else:
+            opponent_rows.append((str(player), None))
+
+    return replace(
+        context,
+        cards_drawn=own_count,
+        opponent_cards_drawn=tuple(opponent_rows),
+    )
+
+
+def _profile_rules_by_street(profile: Any, bet_sizes: Mapping[int, Decimal]) -> dict[int, Any]:
+    """Keep rules objects intact when a profile exposes street-specific policy."""
+    rules_for_street = getattr(profile, "rules_for_street", None)
+    if not callable(rules_for_street):
+        return {}
+    rules: dict[int, Any] = {}
+    for street in bet_sizes:
+        street_rules = rules_for_street(int(street))
+        if street_rules is not None:
+            rules[int(street)] = street_rules
+    return rules
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
+    database_hand_id: int | None = None,
 ) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
@@ -284,12 +348,14 @@ def _hand_decisions(
         bet_sizes = profile.bet_sizes_by_street
         if not isinstance(bet_sizes, Mapping):
             bet_sizes = dict(bet_sizes)
+        rules_by_street = _profile_rules_by_street(profile, bet_sizes)
         legal = fixed_limit_timeline(
             hand.actions,
             hand.actionStreets,
             starting_stacks,
             bet_sizes,
             profile.max_full_bets,
+            rules_by_street=rules_by_street or None,
         )
 
     contexts = decision_contexts(hand, players, actions, legal)
@@ -299,6 +365,7 @@ def _hand_decisions(
     for context in contexts:
         if context.draw_number is None or context.action_no not in action_by_no:
             continue
+        context = _context_with_source_draw_evidence(context)
         validated, invalid_roles = _variant_validated_context(context)
         for role in invalid_roles:
             invalid_counts[f"{context.variant}:{role}_count_exceeds_variant_limit"] += 1
@@ -315,7 +382,14 @@ def _hand_decisions(
         version = profile.version if profile is not None else "UNKNOWN"
         player_stats = players.get(validated.player_id, {})
         position = _position_code(player_stats.get("position"))
-        versioned = _VersionedDecision(validated, version, prior_actions, position)
+        versioned = _VersionedDecision(
+            validated,
+            version,
+            prior_actions,
+            position,
+            database_hand_id=database_hand_id,
+            site_name=str(getattr(hand, "sitename", "") or "") or None,
+        )
         draw_decisions.append((versioned, action_by_no[validated.action_no]))
     return draw_decisions, True, invalid_counts
 
@@ -346,8 +420,9 @@ def _fold_metric_fact(fold: Any) -> tuple[str, bool, str | None]:
         return "eligible", fold.bet, None
     reason = fold.reason
     state = "unknown" if reason in {
-        "bettor_draw_unknown", "bettor_round_unknown_or_mismatched",
-        "facing_action_unknown", "raise_eligibility_unknown",
+        "bettor_draw_unknown", "bettor_draw_ambiguous",
+        "bettor_round_unknown_or_mismatched", "facing_action_unknown",
+        "fold_not_legal", "call_not_legal", "raise_not_legal",
     } else "unsupported"
     return state, False, reason
 
@@ -428,9 +503,21 @@ def _decision_ledger_rows(
                     getattr(context, "street_action_index", None),
                     getattr(context, "action_no", None),
                 )
+            database_hand_id = getattr(context, "database_hand_id", None)
+            site_hand_id = getattr(context, "hand_id", None)
+            if (
+                isinstance(database_hand_id, int)
+                and not isinstance(database_hand_id, bool)
+                and isinstance(decision_key, (tuple, list))
+                and decision_key
+            ):
+                decision_key = (database_hand_id, *tuple(decision_key)[1:])
             rows.append({
                 "decision_id": list(decision_key),
-                "hand_id": getattr(context, "hand_id", None),
+                "hand_id": site_hand_id,
+                "site_hand_id": site_hand_id,
+                "database_hand_id": database_hand_id,
+                "site_name": getattr(context, "site_name", None),
                 "player_id": getattr(context, "player_id", None),
                 "variant": variant,
                 "rule_version": rule_version,
@@ -483,7 +570,12 @@ def _collect_draw_decisions(
             coverage["hands_with_rule_profile"] += 1
             rule_versions.add(profile.version)
         try:
-            hand_decisions, had_rows, invalid_counts = _hand_decisions(hand, profile)
+            selected_hand_id = getattr(hand, "handid_selected", None)
+            if isinstance(selected_hand_id, bool) or not isinstance(selected_hand_id, int):
+                selected_hand_id = hand_id if isinstance(hand_id, int) and not isinstance(hand_id, bool) else None
+            hand_decisions, had_rows, invalid_counts = _hand_decisions(
+                hand, profile, database_hand_id=selected_hand_id
+            )
         except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError):
             excluded["reconstruction_failed"] += 1
             continue
@@ -522,8 +614,11 @@ def _matrix_generation_row(
         opponent_counts = {
             opponent: unique_counts.get(opponent) for opponent in evidence["active_opponents"]
         }
+        database_hand_id = getattr(context, "database_hand_id", None)
+        site_hand_id = getattr(context, "hand_id", None)
         decision_id = (
-            context.hand_id,
+            database_hand_id if isinstance(database_hand_id, int) and not isinstance(database_hand_id, bool)
+            else site_hand_id,
             context.player_id,
             context.street,
             context.street_action_index,
@@ -536,7 +631,10 @@ def _matrix_generation_row(
         pairwise_counts.update(cell.outcome.value for cell in cells)
         pairwise_details.extend({
             "decision_id": list(decision_id),
-            "hand_id": context.hand_id,
+            "hand_id": site_hand_id,
+            "site_hand_id": site_hand_id,
+            "database_hand_id": database_hand_id,
+            "site_name": getattr(context, "site_name", None),
             "player_id": context.player_id,
             "position": position,
             "opponent_id": cell.opponent_id,

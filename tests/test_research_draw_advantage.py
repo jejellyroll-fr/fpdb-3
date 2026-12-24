@@ -9,10 +9,13 @@ from decimal import Decimal
 from pathlib import Path
 
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.player_situations import DrawObservation
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.research_draw_advantage import (
     DRAW_METRICS,
     DrawRuleProfile,
+    _context_with_source_draw_evidence,
+    _decision_ledger_rows,
     _hand_decisions,
     _matrix_generation_row,
     _opponent_evidence,
@@ -215,6 +218,37 @@ def test_opponent_evidence_keeps_multiway_and_duplicate_rows(legacy_config) -> N
     assert duplicate_evidence["opponent_evidence"][0]["count_evidence"] == [3, 0]
 
 
+def test_source_draw_duplicates_remain_ambiguous_in_research_ledger(legacy_config) -> None:
+    hand = PokerStars(config=legacy_config, in_path=str(FIXTURE), autostart=True).getProcessedHands()[0]
+    decisions, _had_rows, _invalid = _hand_decisions(hand, _profile(hand))
+    base = decisions[0][0].context
+    duplicate = replace(
+        base,
+        player_id="Player1",
+        active_opponents=("Player2",),
+        opponents_able_to_respond=("Player2",),
+        draw_number=1,
+        cards_drawn=0,
+        to_call=1,
+        facing_action="bets",
+        facing_player="Player2",
+        can_fold=True,
+        opponent_cards_drawn=(("Player2", None),),
+        opponent_draw_rounds=(("Player2", 1),),
+        draw_observations=(
+            DrawObservation("Player2", 1, 3, False, 4, 3),
+            DrawObservation("Player2", 1, 2, False, 5, 2),
+        ),
+    )
+
+    prepared = _context_with_source_draw_evidence(duplicate)
+    assert prepared.opponent_cards_drawn == (("Player2", 3), ("Player2", 2))
+    rows = _decision_ledger_rows([(prepared, "folds")], "fivedraw", "fixture-v1", 1)
+    fold = next(row for row in rows if row["metric"] == "fold_vs_pat")
+    assert fold["state"] == "unknown", (fold.get("reason"), fold)
+    assert fold["reason"] == "bettor_draw_ambiguous", fold
+
+
 def test_matrix_duplicate_opponent_counts_are_unknown_not_overwritten(legacy_config) -> None:
     hand = PokerStars(config=legacy_config, in_path=str(FIXTURE), autostart=True).getProcessedHands()[0]
     decisions, _had_rows, _invalid = _hand_decisions(hand, _profile(hand))
@@ -349,8 +383,27 @@ def test_database_adapter_resolves_production_partial_profile_by_default(
     assert all(rate.rule_version == report.coverage["rule_versions"][0] for rate in report.rates)
     assert report.decision_ledger, report.as_dict()
     assert any(row["can_bet"] is True for row in report.decision_ledger), report.decision_ledger
+    assert all(
+        isinstance(row["database_hand_id"], int)
+        and row["site_hand_id"] == row["hand_id"]
+        for row in report.decision_ledger
+    )
+    assert any(
+        row["database_hand_id"] != row["site_hand_id"]
+        for row in report.decision_ledger
+    )
+    assert all(
+        cell["database_hand_id"] is not None
+        for matrix_row in report.draw_matrix
+        for cell in matrix_row["pairwise_cells"]
+    )
     assert any(
         row["facing_action"] == "bets" and row["can_raise"] is None
+        for row in report.decision_ledger
+    )
+    assert any(
+        row["rule_provenance"]
+        and "pokerstars-com-27-3draw-fixed-limit-ring-v1" in row["rule_provenance"]
         for row in report.decision_ledger
     )
 
