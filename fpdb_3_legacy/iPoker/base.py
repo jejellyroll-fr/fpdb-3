@@ -1012,7 +1012,8 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         # WIN is a tournament-wide result repeated in each hand header.
         # It must never be accumulated as if it were a hand pot award.
         try:
-            self.tinfo["winnings"] = int(100 * parse_amount(mg["WIN"])) if mg.get("WIN") else None
+            win = mg.get("WIN")
+            self.tinfo["winnings"] = int(100 * parse_amount(win)) if win and win.strip().upper() != "N/A" else None
         except ValueError:
             log.warning("Invalid iPoker tournament prize: %r", mg.get("WIN"))
             self.tinfo["winnings"] = None

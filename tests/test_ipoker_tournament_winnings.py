@@ -140,3 +140,39 @@ def test_twister_keeps_explicit_prize_for_nonfirst_finisher(tmp_path):
     assert hand.ranks["Hero"] == 2
     assert hand.winnings == {"Hero": 120, "Other": None}
     assert hand.prizepool == 120
+
+
+@pytest.mark.parametrize("entry", ["Freeroll", "Pts 11.00+Pts 0.00"])
+def test_unlabelled_prize_uses_session_currency_not_entry_unit(tmp_path, entry):
+    from decimal import Decimal
+
+    parser = iPoker(config=golden.build_config(tmp_path), autostart=False)
+    parser.whole_file = (
+        f"<currency>EUR</currency><buyin>{entry}</buyin>"
+        "<win>0.80</win><tournamentcode>123</tournamentcode>"
+    )
+    data = parser._parse_tournament_data(parser.whole_file)
+    assert data["hero_winnings"] == Decimal("0.80")
+    assert data["hero_winnings_currency"] == "EUR"
+
+
+def test_tournament_results_leave_bounties_cashout_and_other_players_separate(tmp_path):
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    parser = iPoker(config=golden.build_config(tmp_path), autostart=False)
+    parser.hero = "Hero"
+    hand = SimpleNamespace(
+        players=[(1, "Hero"), (2, "Other")],
+        hero_winnings=800,
+        koWinnings={"Hero": 250},
+        cashOutAmounts={"Other": Decimal("1.25")},
+        collectees={"Other": Decimal("9.50")},
+    )
+    parser._initialize_tournament_data(hand)
+    parser._process_tournament_players(hand, {"rank": "2", "multiplier": Decimal(0)})
+    assert hand.winnings == {"Hero": 800, "Other": None}
+    assert hand.ranks["Hero"] == 2
+    assert hand.koWinnings == {"Hero": 250}
+    assert hand.cashOutAmounts == {"Other": Decimal("1.25")}
+    assert hand.collectees == {"Other": Decimal("9.50")}

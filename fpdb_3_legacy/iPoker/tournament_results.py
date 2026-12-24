@@ -165,7 +165,7 @@ class IPokerTournamentResultsMixin:
             log.warning("Invalid iPoker tournament prize: %r", win_str)
             tournament_data["hero_winnings"] = None
         tournament_data["hero_winnings_currency"] = (
-            amount_currency(win_str, tournament_data.get("currency_symbol"))
+            amount_currency(win_str, tourney_info.get("currency"))
             if tournament_data["hero_winnings"] is not None
             else None
         )
