@@ -6,7 +6,7 @@ Base de cette PR `cf9428df4512e3860cba08c2899e3c8b802a8355`. Le cumul local `483
 
 Les variantes synthétiques sont `a5_3draw` et `27_3draw`, avec la règle de test `synthetic-wave10-v1`. Les deux mains natives sont des parties cash fixed-limit A-5 Triple Draw, KingsClub et Merge. Leur profil de droits de mise reste UNKNOWN. Ces échantillons historiques ne démontrent pas les règles actuelles des rooms.
 
-Le [registre décisionnel](wave10-decision-ledger.csv) contient 20 décisions post-tirage, dont 12 KingsClub et 8 Merge. Les empreintes identifient les sources du dépôt. Les identifiants DB ne sont pas attribués dans ce registre de sources. Les tests d’import de #1568 vérifient séparément les clés DB et la reconstruction après intégration. Les références de source permettent de retrouver les actions, mais la navigation graphique Replayer n’a pas été vérifiée ici.
+Le [registre décisionnel](wave10-decision-ledger.csv) contient 20 décisions post-tirage, dont 12 KingsClub et 8 Merge. Les empreintes identifient les sources du dépôt. Les identifiants DB ne sont pas attribués dans ce registre de sources. Les tests d’import de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) vérifient séparément les clés DB et la reconstruction après intégration. Les références de source permettent de retrouver les actions, mais la navigation graphique Replayer n’a pas été vérifiée ici.
 
 Le [diff statistique](wave10-statistical-diff.csv) compare 42 lignes, soit 7 statistiques × 3 rounds × 2 mains. Les compteurs attendus sont constants et ont été établis à partir des séquences natives. Les compteurs réels viennent de Research. La somme des numérateurs et des dénominateurs précède toute division.
 
@@ -40,7 +40,7 @@ Une donnée absente, invalide ou ambiguë et un droit nécessaire non établi re
 | Raise Pat vs Draw | L2, droits UNKNOWN | L2, droits ou tirage UNKNOWN |
 | Check-Raise Draw Disadvantage | L2, droits UNKNOWN | L2, droits ou tirage UNKNOWN |
 
-L3 porte uniquement sur la séquence KingsClub vérifiée, au round 3, où Hero mise après PAT et Player3 passe. Le zéro de discard Merge ne démontre pas un PAT explicite. Les tests #1557 couvrent aussi l’import SQLite, le réimport, la reconstruction et Research pour ces sources. Ils ne démontrent pas un profil de règles natif. Aucun niveau L5 n’est attribué. Les conditions de production et la couverture de rooms restent à établir.
+L3 porte uniquement sur la séquence KingsClub vérifiée, au round 3, où Hero mise après PAT et Player3 passe. Le zéro de discard Merge ne démontre pas un PAT explicite. Les tests [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) couvrent aussi l’import SQLite, le réimport, la reconstruction et Research pour ces sources. Ils ne démontrent pas un profil de règles natif. Aucun niveau L5 n’est attribué. Les conditions de production et la couverture de rooms restent à établir.
 
 ## Reproduction
 
@@ -49,12 +49,17 @@ Depuis la racine du dépôt, après synchronisation de l’environnement uv de t
 ~~~sh
 uv sync --frozen --extra test --no-install-project
 uv run --no-sync python -m pytest -q tests/test_wave10_statistical_contract.py
-uv run --no-sync python -m pytest -q tests/test_wave10_native_a5.py  # après intégration de #1568
+uv run --no-sync python -m pytest -q tests/test_wave10_native_a5.py  # après intégration de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571)
 uv run --no-sync python -m tools.wave10_statistical_diff --output /tmp/wave10-statistical-diff.csv
 ~~~
 
-Les tests contrôlent également les cas multiway, les adversaires inconnus, les droits contradictoires et l’invariance face aux informations futures. Les tests de #1568 vérifient les séquences natives et leur persistance après intégration. Le diff natif couvre seulement les deux mains indiquées.
+Les tests contrôlent également les cas multiway, les adversaires inconnus, les droits contradictoires et l’invariance face aux informations futures. Les tests de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) vérifient les séquences natives et leur persistance après intégration. Le diff natif couvre seulement les deux mains indiquées.
 
 ## État de cette PR
 
-Sur la base de #1560, les tests statistiques donnent 19 réussites et un test ignoré pour la politique de short all-in de #1570. Le diff natif de 42 lignes et l’inventaire sont reproductibles sur cette base. La campagne de mutations donne 11 essais tués et 14 bloqués. Le rapport de mutation détaille les dépendances. Les contrôles d’import et de reconstruction de #1568 et les contrats de #1571 restent à intégrer avant la validation cumulative. La PR reste en brouillon.
+Sur la base de [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560), les tests statistiques donnent 19 réussites et un test ignoré pour la politique de short all-in de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Le diff natif de 42 lignes et l’inventaire sont reproductibles sur cette base. La campagne de mutations donne 11 essais tués et 14 bloqués. Le rapport de mutation détaille les dépendances. Les contrôles d’import et de reconstruction de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) et les contrats de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568) restent à intégrer avant la validation cumulative. La PR reste en brouillon.
+
+## Sources natives
+
+- [KingsClub](https://github.com/jejellyroll-fr/fpdb-3/blob/cf9428df4512e3860cba08c2899e3c8b802a8355/regression-test-files/cash/KingsClub/Draw/A5-3-Draw-Limit-USD-44-88-202010.txt)
+- [Merge](https://github.com/jejellyroll-fr/fpdb-3/blob/cf9428df4512e3860cba08c2899e3c8b802a8355/regression-test-files/cash/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt)

@@ -36,7 +36,7 @@ Les changements, empreintes et tests figurent dans les [résultats JSON](wave10-
 
 ## Dépendances et reproduction
 
-Les mutations de droits, plafonds et blindes dépendent de #1570. Les contrôles natifs et les tests correspondants dépendent de #1568. Les mutations d’origine du PAT dépendent de #1571. Les empreintes de certains modules partagés requièrent le cumul complet. Après intégration, vérifier les différences de source avant de renouveler les empreintes et les résultats.
+Les mutations de droits, plafonds et blindes dépendent de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Les contrôles natifs et les tests correspondants dépendent de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571). Les mutations d’origine du PAT dépendent de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568). Les empreintes de certains modules partagés requièrent le cumul complet. Après intégration, vérifier les différences de source avant de renouveler les empreintes et les résultats.
 
 ~~~sh
 uv run --no-sync python tools/wave10_draw_mutations.py --output /tmp/wave10-mutation-results.json
