@@ -78,7 +78,10 @@ states on each backend.
 
 SQLite runs by default. Server checks require explicit opt-in via
 `FPDB_TEST_PHENOM_TEMP_DATABASES=postgresql,mysql` and loopback servers with
-permission to create and drop uniquely named databases. Configure
+permission to create and drop the scratch database `fpdb_wave10_phenom_navigation`.
+Creation fails if that name already exists, and cleanup only drops a database
+created by the current test. Concurrent runs on the same server are unsupported.
+Configure
 `FPDB_PHENOM_POSTGRES_PORT`, `FPDB_PHENOM_POSTGRES_USER`,
 `FPDB_PHENOM_MYSQL_PORT` and `FPDB_PHENOM_MYSQL_USER`. Optional password
 variables use the corresponding `_PASSWORD` suffix. Use dedicated disposable

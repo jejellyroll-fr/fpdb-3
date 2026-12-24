@@ -3,7 +3,6 @@
 import os
 import shutil
 from time import perf_counter
-from uuid import uuid4
 
 import pytest
 
@@ -25,7 +24,7 @@ def phenom_database(request, legacy_config):
 
     params = legacy_config.get_db_parameters()
     admin = None
-    name = "phenom_test_" + uuid4().hex
+    name = "fpdb_wave10_phenom_navigation"
     created = False
     try:
         if backend == "postgresql":
@@ -40,7 +39,7 @@ def phenom_database(request, legacy_config):
                 autocommit=True,
             )
             with admin.cursor() as cursor:
-                cursor.execute(f"CREATE DATABASE {name}")
+                cursor.execute("CREATE DATABASE fpdb_wave10_phenom_navigation")
             created = True
             params.update(
                 {
@@ -65,7 +64,7 @@ def phenom_database(request, legacy_config):
                 autocommit=True,
             )
             with admin.cursor() as cursor:
-                cursor.execute(f"CREATE DATABASE {name}")
+                cursor.execute("CREATE DATABASE fpdb_wave10_phenom_navigation")
             created = True
             params.update(
                 {
@@ -90,7 +89,7 @@ def phenom_database(request, legacy_config):
             try:
                 if created:
                     with admin.cursor() as cursor:
-                        cursor.execute(f"DROP DATABASE {name}" + (" WITH (FORCE)" if backend == "postgresql" else ""))
+                        cursor.execute("DROP DATABASE fpdb_wave10_phenom_navigation")
             finally:
                 admin.close()
 
