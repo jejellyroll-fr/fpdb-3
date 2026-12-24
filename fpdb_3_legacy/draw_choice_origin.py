@@ -169,6 +169,17 @@ def _matching_evidence(
     return sources[0], None
 
 
+def _scope_error(variant: str, draw_number: int, hand_id: int, observations: DrawObservationScope) -> str | None:
+    if variant not in MAX_EXCHANGE_BY_VARIANT:
+        return "unsupported_variant"
+    rounds = 1 if variant in _SINGLE_DRAW_VARIANTS else 3
+    if isinstance(draw_number, bool) or not isinstance(draw_number, int) or not 1 <= draw_number <= rounds:
+        return "unsupported_round"
+    if (observations.hand_id, observations.variant) != (hand_id, variant):
+        return "observation_scope_mismatch"
+    return None
+
+
 def resolve_draw_choice(
     *,
     hand_id: int,
@@ -202,14 +213,10 @@ def resolve_draw_choice(
             source.rule_version if source else None,
         )
 
-    maximum = MAX_EXCHANGE_BY_VARIANT.get(variant)
-    if maximum is None:
-        return result(reason="unsupported_variant")
-    rounds = 1 if variant in _SINGLE_DRAW_VARIANTS else 3
-    if isinstance(draw_number, bool) or not isinstance(draw_number, int) or not 1 <= draw_number <= rounds:
-        return result(reason="unsupported_round")
-    if (observations.hand_id, observations.variant) != (hand_id, variant):
-        return result(reason="observation_scope_mismatch")
+    error = _scope_error(variant, draw_number, hand_id, observations)
+    if error:
+        return result(reason=error)
+    maximum = MAX_EXCHANGE_BY_VARIANT[variant]
     observation, error = _matching_observation(observations.observations, player_id, draw_number)
     if error or observation is None:
         return result(reason=error)
