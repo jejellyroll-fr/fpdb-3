@@ -67,13 +67,20 @@ class TimeoutPatRule:
 
 
 @dataclass(frozen=True)
-class DrawChoice:
-    """One draw outcome and its independently established origin."""
+class DrawIdentity:
+    """Identity and variant of a draw decision."""
 
     hand_id: int
     player_id: str
     draw_number: int
     variant: str
+
+
+@dataclass(frozen=True)
+class DrawChoice:
+    """One draw outcome and its independently established origin."""
+
+    identity: DrawIdentity
     source_action_no: int | None
     cards_drawn: int | None
     origin: ChoiceOrigin
@@ -88,7 +95,7 @@ def _observed_count(observation: DrawObservation, maximum: int) -> int | None:
         if isinstance(reported, bool) or reported not in (None, 0):
             return None
         count = observation.cards_drawn
-        return 0 if type(count) is int and count == 0 else None
+        return 0 if isinstance(count, int) and not isinstance(count, bool) and count == 0 else None
     count = observation.cards_drawn
     if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= maximum:
         return None
@@ -96,6 +103,17 @@ def _observed_count(observation: DrawObservation, maximum: int) -> int | None:
     if isinstance(reported, bool) or reported != count:
         return None
     return count
+
+
+def _timeout_origin(
+    evidence: ChoiceEvidence, count: int, variant: str, rules: Iterable[TimeoutPatRule]
+) -> tuple[ChoiceOrigin, str | None]:
+    if count != 0:
+        return ChoiceOrigin.UNKNOWN, "contradictory_origin"
+    rule = TimeoutPatRule(variant, evidence.source_version, evidence.rule_version or "")
+    if rule.rule_version.strip() and rule in rules:
+        return ChoiceOrigin.AUTOMATIC, None
+    return ChoiceOrigin.UNKNOWN, "unverified_timeout_rule"
 
 
 def _origin_for_evidence(
@@ -110,13 +128,31 @@ def _origin_for_evidence(
             return ChoiceOrigin.AUTOMATIC, None
         return ChoiceOrigin.UNKNOWN, "contradictory_origin"
     if evidence.kind == ChoiceKind.DRAW_TIMEOUT:
-        if count != 0:
-            return ChoiceOrigin.UNKNOWN, "contradictory_origin"
-        rule = TimeoutPatRule(variant, evidence.source_version, evidence.rule_version or "")
-        if rule.rule_version.strip() and rule in rules:
-            return ChoiceOrigin.AUTOMATIC, None
-        return ChoiceOrigin.UNKNOWN, "unverified_timeout_rule"
+        return _timeout_origin(evidence, count, variant, rules)
     return ChoiceOrigin.UNKNOWN, "unconfirmed_choice"
+
+
+def _matching_observation(
+    observations: tuple[DrawObservation, ...], player_id: str, draw_number: int
+) -> tuple[DrawObservation | None, str | None]:
+    matching = [row for row in observations if row.player_id == player_id and row.draw_number == draw_number]
+    if len(matching) != 1:
+        return None, "missing_observation" if not matching else "duplicate_observation"
+    observation = matching[0]
+    action_no = observation.source_action_no
+    if isinstance(action_no, bool) or not isinstance(action_no, int) or action_no <= 0:
+        return None, "invalid_observation"
+    if sum(row.source_action_no == action_no for row in observations) != 1:
+        return None, "conflicting_action_identity"
+    return observation, None
+
+
+def _matching_evidence(
+    evidence: Iterable[ChoiceEvidence], hand_id: int, player_id: str, draw_number: int
+) -> list[ChoiceEvidence]:
+    return [
+        row for row in evidence if (row.hand_id, row.player_id, row.draw_number) == (hand_id, player_id, draw_number)
+    ]
 
 
 def resolve_draw_choice(
@@ -143,10 +179,7 @@ def resolve_draw_choice(
         source: ChoiceEvidence | None = None,
     ) -> DrawChoice:
         return DrawChoice(
-            hand_id,
-            player_id,
-            draw_number,
-            variant,
+            DrawIdentity(hand_id, player_id, draw_number, variant),
             action_no,
             count,
             origin,
@@ -159,23 +192,16 @@ def resolve_draw_choice(
     if maximum is None:
         return result(reason="unsupported_variant")
     rounds = 1 if variant in _SINGLE_DRAW_VARIANTS else 3
-    if type(draw_number) is not int or not 1 <= draw_number <= rounds:
+    if isinstance(draw_number, bool) or not isinstance(draw_number, int) or not 1 <= draw_number <= rounds:
         return result(reason="unsupported_round")
     observations = tuple(observations)
-    matching = [row for row in observations if row.player_id == player_id and row.draw_number == draw_number]
-    if len(matching) != 1:
-        return result(reason="missing_observation" if not matching else "duplicate_observation")
-    observation = matching[0]
-    if type(observation.source_action_no) is not int or observation.source_action_no <= 0:
-        return result(reason="invalid_observation")
-    if sum(row.source_action_no == observation.source_action_no for row in observations) != 1:
-        return result(reason="conflicting_action_identity")
+    observation, error = _matching_observation(observations, player_id, draw_number)
+    if error or observation is None:
+        return result(reason=error)
     count = _observed_count(observation, maximum)
     if count is None:
         return result(action_no=observation.source_action_no, reason="invalid_observation")
-    sources = [
-        row for row in evidence if (row.hand_id, row.player_id, row.draw_number) == (hand_id, player_id, draw_number)
-    ]
+    sources = _matching_evidence(evidence, hand_id, player_id, draw_number)
     if not sources:
         return result(count, observation.source_action_no, reason="unknown_origin")
     if len(sources) != 1 or sources[0].source_action_no != observation.source_action_no:
@@ -207,11 +233,11 @@ def summarize_voluntary_pat(choices: Iterable[DrawChoice]) -> VoluntaryPatCounts
     scope: tuple[str, int] | None = None
     counts: Counter[str] = Counter()
     for choice in choices:
-        identity = (choice.hand_id, choice.player_id, choice.draw_number)
+        identity = (choice.identity.hand_id, choice.identity.player_id, choice.identity.draw_number)
         if identity in seen:
             raise ValueError(f"duplicate draw choice: {identity}")
         seen.add(identity)
-        current_scope = (choice.variant, choice.draw_number)
+        current_scope = (choice.identity.variant, choice.identity.draw_number)
         if scope is not None and current_scope != scope:
             raise ValueError("voluntary PAT requires one variant and draw round")
         scope = current_scope
