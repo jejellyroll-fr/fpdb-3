@@ -208,6 +208,20 @@ def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
     assert not any("SELECT *" in query.upper() for query in conn.queries)
 
 
+def test_catalog_discovery_reuses_an_existing_read_only_snapshot() -> None:
+    class ExistingSnapshotConnection(FakeConnection):
+        @contextmanager
+        def transaction(self):
+            pytest.fail("catalog discovery must not open a nested transaction")
+
+    conn = ExistingSnapshotConnection()
+    result = schema.discover_schema(conn, transaction_open=True)
+
+    assert result["catalog_inventory_complete"] is True
+    assert result["read_only_gate"] == {"transaction_read_only": "on", "default_transaction_read_only": "on"}
+    assert not any(query.startswith("SET TRANSACTION") for query in conn.queries)
+
+
 def test_read_only_gate_precedes_every_catalog_query() -> None:
     conn = FakeConnection()
     conn.transaction_read_only = "off"
