@@ -316,14 +316,18 @@ class FixedLimitRound:
             return None if rules.table_max_seats is None else rules.table_max_seats == 2
         if timing == "hand_start":
             return self.dealt_count == 2
-        if rules.heads_up_population == "unknown":
+        return self._heads_up_population_matches(timing, rules.heads_up_population)
+
+    def _heads_up_population_matches(self, timing: HeadsUpTiming, population: HeadsUpPopulation) -> bool | None:
+        """Evaluate a timed population only when its counting policy is known."""
+        if population == "unknown":
             return None
         if timing == "round_start":
-            count = self.round_start_count if rules.heads_up_population == "nonfolded" else self.round_start_with_chips
+            count = self.round_start_count if population == "nonfolded" else self.round_start_with_chips
         elif timing == "decision":
             count = (
                 len(self.stacks.keys() - self.folded)
-                if rules.heads_up_population == "nonfolded"
+                if population == "nonfolded"
                 else sum(
                     chips > 0 and p not in self.folded and p not in self.all_in for p, chips in self.stacks.items()
                 )
