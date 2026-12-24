@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-24T15:44:41+00:00",
+  "snapshot_utc": "2026-12-24T17:45:11+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
   "development_at_snapshot": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
-  "cumulative_code_reference": "6e4945524e152b6534546cb8cd6c0fd3abfd819e",
+  "cumulative_code_reference": "ca0920772d340051c48cdb7d81cbdc9532423b61",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -50,7 +50,7 @@
     {
       "number": 1560,
       "title": "Resolve draw evidence consistently across Research and response metrics",
-      "headRefOid": "15712303a5f7581d284255aaafc8a81904ad8a9a",
+      "headRefOid": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
       "headRefName": "codex/wave9-draw-evidence",
       "baseRefName": "development",
       "state": "OPEN",
@@ -61,12 +61,52 @@
       "mergeCommit": null,
       "checks": [
         {
+          "name": "config-version",
+          "result": "QUEUED"
+        },
+        {
           "name": "Analyze (actions)",
           "result": "QUEUED"
         },
         {
           "name": "Analyze (python)",
           "result": "QUEUED"
+        },
+        {
+          "name": "quality",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "database-integration",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
         },
         {
           "name": "Codacy Static Code Analysis",
@@ -78,7 +118,7 @@
         }
       ],
       "review_count": 4,
-      "comment_count": 7,
+      "comment_count": 8,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -352,7 +392,7 @@
     {
       "number": 1569,
       "title": "feat(import): support evidenced Phenom 2-7 fixed-limit cash histories",
-      "headRefOid": "33bbfd528d26fa736037a278feb3f19939a52699",
+      "headRefOid": "e72cb1a4339210e86ede209e6290349d299fa5ce",
       "headRefName": "codex/wave10-phenom-pr",
       "baseRefName": "development",
       "state": "OPEN",
@@ -363,16 +403,60 @@
       "mergeCommit": null,
       "checks": [
         {
-          "name": "Analyze (actions)",
+          "name": "config-version",
           "result": "QUEUED"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
         },
         {
           "name": "Analyze (python)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "quality",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
           "result": "QUEUED"
         },
         {
-          "name": "Codacy Static Code Analysis",
+          "name": "test (windows-latest, 3.11)",
           "result": "IN_PROGRESS"
+        },
+        {
+          "name": "database-integration",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "ACTION_REQUIRED"
+        },
+        {
+          "name": "CodeQL",
+          "result": "SUCCESS"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
@@ -380,7 +464,7 @@
         }
       ],
       "review_count": 17,
-      "comment_count": 5,
+      "comment_count": 7,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -399,11 +483,11 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Analyze (actions)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Analyze (python)",
@@ -415,7 +499,7 @@
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "test (macos-latest, 3.11)",
@@ -423,11 +507,11 @@
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "Draft the GitHub release",
@@ -435,7 +519,7 @@
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
@@ -446,11 +530,11 @@
           "result": "SKIPPED"
         },
         {
-          "name": "CodeQL",
-          "result": "NEUTRAL"
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
         },
         {
-          "name": "Codacy Static Code Analysis",
+          "name": "CodeQL",
           "result": "SUCCESS"
         },
         {
@@ -471,8 +555,8 @@
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -525,8 +609,8 @@
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -567,12 +651,20 @@
         }
       ],
       "review_count": 14,
-      "comment_count": 9,
+      "comment_count": 10,
       "unresolved_threads": 0,
       "thread_pagination": false
     }
   ],
   "post_merge_ci": [
+    {
+      "conclusion": "success",
+      "databaseId": 51612743469,
+      "headSha": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
+      "status": "completed",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612743469",
+      "workflowName": "CodeQL"
+    },
     {
       "conclusion": "",
       "databaseId": 51612744348,
@@ -580,14 +672,6 @@
       "status": "queued",
       "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612744348",
       "workflowName": "CI"
-    },
-    {
-      "conclusion": "",
-      "databaseId": 51612743469,
-      "headSha": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
-      "status": "queued",
-      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51612743469",
-      "workflowName": "CodeQL"
     },
     {
       "conclusion": "cancelled",
@@ -641,16 +725,16 @@
   "merge_tree_validation": [
     {
       "pr": 1560,
-      "head": "15712303a5f7581d284255aaafc8a81904ad8a9a",
+      "head": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
       "base": "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3",
       "base_name": "development",
-      "merge_tree": "cbda05e1212d95f9526af19d2f91fb55e6e9c0d8",
+      "merge_tree": "54a7d89c2ceb8f5c0220b399b4d505b0a77cf641",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "============================= 239 passed in 0.55s =============================="
+            "======================= 240 passed, 10 warnings in 1.58s ======================="
           ]
         }
       ]
@@ -738,15 +822,15 @@
     {
       "pr": 1571,
       "head": "f1ebbbb49ef5811cf94bd65d1763b6ab48db8c7a",
-      "base": "15712303a5f7581d284255aaafc8a81904ad8a9a",
+      "base": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "7707d45b2bd47dea0e8faef0df9fe0d86965feeb",
+      "merge_tree": "06cedecfcbb18afac0553990d9e3db1f1902213c",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 24 passed, 102 warnings in 2.56s ======================="
+            "======================= 24 passed, 102 warnings in 3.64s ======================="
           ]
         }
       ]
@@ -770,21 +854,21 @@
     {
       "pr": 1573,
       "head": "ebe0635eddedd295ac9a4b919d2c25c96cba8e2b",
-      "base": "15712303a5f7581d284255aaafc8a81904ad8a9a",
+      "base": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "e850b0b4568d58b1032d3d143f0fc1c513141ffb",
+      "merge_tree": "ba5b47b81629a29cfad5323b909c9ed4655a8627",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "================= 24 passed, 2 skipped, 148 warnings in 2.67s =================="
+            "================= 24 passed, 2 skipped, 148 warnings in 3.48s =================="
           ]
         },
         {
           "exit_code": 0,
           "summary": [
-            "====================== 13 passed, 1152 warnings in 15.36s ======================"
+            "====================== 13 passed, 1152 warnings in 17.67s ======================"
           ]
         }
       ]
@@ -792,15 +876,15 @@
     {
       "pr": 1575,
       "head": "aa9f7b9ebb2c5b1b95677488193ab28457577910",
-      "base": "15712303a5f7581d284255aaafc8a81904ad8a9a",
+      "base": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "8692ac4433c8f175cab3e421bdd99255d76d796d",
+      "merge_tree": "46c78ebd2a17c77ad9be7d66f9920db3a77d2a69",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================== 41 passed, 1 skipped in 0.52s ========================="
+            "======================== 41 passed, 1 skipped in 0.72s ========================="
           ]
         }
       ]
@@ -814,12 +898,12 @@
     "changed_existing_worktrees": [
       {
         "initial_head": "b1758e26c85050d88c8f3f76111c28520f0e764e",
-        "current_head": "2b1cfba0fcdaa717f5345bdaf5edfae48bd7959d",
+        "current_head": "683cb28074e61065001296cd4267d52889593982",
         "branch": "refs/heads/codex/wave9-certification"
       },
       {
         "initial_head": "03eda36f382b33eb12799b3ccc0979ace445185c",
-        "current_head": "15712303a5f7581d284255aaafc8a81904ad8a9a",
+        "current_head": "9326936dde1d3abb3299fd99ae2943c3bf3e46e0",
         "branch": "refs/heads/codex/wave9-draw-evidence"
       },
       {
@@ -927,7 +1011,7 @@
       "skipped": 4
     },
     "latest_cumulative_focused_pytest": {
-      "passed": 263,
+      "passed": 264,
       "skipped": 0
     },
     "stable_revision_focused_qt": {
