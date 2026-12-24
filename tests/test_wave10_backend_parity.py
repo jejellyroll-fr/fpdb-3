@@ -24,7 +24,7 @@ SOURCES = (
 
 
 def _config(tmp_path, backend):
-    config = golden.build_config(tmp_path)
+    config = golden.build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
     if backend == "sqlite":
         return config
     prefix = "FPDB_POSTGRES" if backend == "postgresql" else "FPDB_MYSQL"
@@ -201,6 +201,12 @@ def test_existing_sqlite_database_is_preserved(tmp_path):
         _open_scratch_database(config)
     with sqlite3.connect(path) as connection:
         assert connection.execute("SELECT value FROM sentinel").fetchall() == [("keep",)]
+
+
+def test_wave10_uses_shipped_configuration(tmp_path):
+    assert Path(_config(tmp_path, "sqlite").file).resolve() == ROOT / "HUD_config.xml.example"
+    with pytest.raises(FileNotFoundError):
+        golden.build_config(tmp_path, config_file=tmp_path / "missing.xml")
 
 
 @pytest.mark.parametrize("backend", ["postgresql", "mysql"])

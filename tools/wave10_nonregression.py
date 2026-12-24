@@ -197,7 +197,7 @@ def run(root, repeats):
     snapshots, sizes, hand_counts, duplicates, reparsed = [], [], [], [], []
     for _ in range(repeats):
         with tempfile.TemporaryDirectory(prefix="fpdb-wave10-bench-") as directory:
-            config = build_config(Path(directory))
+            config = build_config(Path(directory), config_file=root / "HUD_config.xml.example")
             db = Database(config)
             db.recreate_tables()
             importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
