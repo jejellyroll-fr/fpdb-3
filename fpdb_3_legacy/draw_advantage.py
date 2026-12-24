@@ -11,20 +11,15 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from .draw_evidence import (
+    MAX_DRAW_BY_VARIANT,
+    EvidenceState,
+    resolve_hero_draw,
+    resolve_opponent_draw,
+)
+
 DrawCell = Literal["advantage", "disadvantage", "equal"]
 
-_MAX_DRAW_BY_VARIANT = {
-    "27_td": 5,
-    "a5_td": 5,
-    "27_1draw": 5,
-    "27_3draw": 5,
-    "a5_1draw": 5,
-    "a5_3draw": 5,
-    "fivedraw": 5,
-    "badugi": 4,
-    "badacey": 5,
-    "badeucey": 5,
-}
 RateState = Literal["ok", "unknown", "unsupported", "below_sample", "no_data"]
 
 
@@ -71,18 +66,10 @@ def estimate_draw_rate(counts: Mapping[str, int], *, min_sample: int = 1) -> Dra
 
 def _heads_up_draw_bet_evidence(context, action_type: str) -> tuple[str | None, int | None]:
     """Return the rejection reason and the unique active opponent's draw count."""
-    own_round = context.draw_number
     active_opponents = tuple(getattr(context, "active_opponents", ()))
-    opponent = active_opponents[0] if len(active_opponents) == 1 else None
-    observations = tuple(getattr(context, "opponent_cards_drawn", ()))
-    matching_counts = [count for player, count in observations if player == opponent]
-    opponent_count = matching_counts[0] if len(matching_counts) == 1 else None
-    matching_rounds = [
-        draw_round for player, draw_round in getattr(context, "opponent_draw_rounds", ()) if player == opponent
-    ]
     responders = getattr(context, "opponents_able_to_respond", None)
     variant = getattr(context, "variant", None)
-    max_draw = _MAX_DRAW_BY_VARIANT.get(variant) if isinstance(variant, str) else None
+    max_draw = MAX_DRAW_BY_VARIANT.get(variant) if isinstance(variant, str) else None
     to_call = getattr(context, "to_call", None)
     facing_action = getattr(context, "facing_action", None)
     can_check = getattr(context, "can_check", None)
@@ -91,37 +78,40 @@ def _heads_up_draw_bet_evidence(context, action_type: str) -> tuple[str | None, 
         (to_call != 0 or facing_action is not None, "facing_wager"),
         (can_check is None, "check_eligibility_unknown"),
         (can_check is False, "cannot_check"),
-        (len(context.active_opponents) != 1, "not_heads_up"),
+        (len(active_opponents) != 1, "not_heads_up"),
         (responders is None, "response_eligibility_unknown"),
         (len(responders or ()) != 1, "no_single_responder"),
         (responders is not None and tuple(responders) != active_opponents, "response_eligibility_unknown"),
         (not isinstance(variant, str) or not variant.strip(), "draw_variant_unknown"),
         (max_draw is None, "variant_unsupported"),
-        (context.cards_drawn is None, "own_draw_unknown"),
-        (isinstance(context.cards_drawn, int) and not isinstance(context.cards_drawn, bool) and context.cards_drawn < 0, "own_draw_unknown"),
-        (
-            max_draw is not None
-            and (
-                not isinstance(context.cards_drawn, int)
-                or isinstance(context.cards_drawn, bool)
-                or context.cards_drawn > max_draw
-            ),
-            "own_draw_invalid",
-        ),
-        (own_round is None, "own_round_unknown"),
-        (len(matching_counts) > 1, "opponent_draw_ambiguous"),
-        (opponent_count is None, "opponent_draw_unknown"),
-        (isinstance(opponent_count, int) and not isinstance(opponent_count, bool) and opponent_count < 0, "opponent_draw_unknown"),
-        (
-            max_draw is not None
-            and (
-                not isinstance(opponent_count, int)
-                or isinstance(opponent_count, bool)
-                or opponent_count > max_draw
-            ),
-            "opponent_draw_invalid",
-        ),
-        (matching_rounds != [own_round], "opponent_round_unknown_or_mismatched"),
+    )
+    reason = next((reason for rejected, reason in checks if rejected), None)
+    if reason is not None:
+        return reason, None
+
+    own = resolve_hero_draw(context)
+    if own.state != EvidenceState.KNOWN:
+        if own.reason == "draw_round_unknown_or_mismatched":
+            return "own_round_unknown", None
+        count = getattr(context, "cards_drawn", None)
+        if own.reason == "draw_missing" or (isinstance(count, int) and not isinstance(count, bool) and count < 0):
+            return "own_draw_unknown", None
+        return "own_draw_invalid", None
+
+    opponent = resolve_opponent_draw(context, active_opponents[0])
+    if opponent.state != EvidenceState.KNOWN:
+        reason = {
+            "draw_ambiguous": "opponent_draw_ambiguous",
+            "draw_round_unknown_or_mismatched": "opponent_round_unknown_or_mismatched",
+            "draw_invalid": "opponent_draw_invalid",
+        }.get(opponent.reason, "opponent_draw_unknown")
+        # Older projections use negative values to represent missing draws.
+        counts = [count for player, count in getattr(context, "opponent_cards_drawn", ()) if player == active_opponents[0]]
+        if len(counts) == 1 and isinstance(counts[0], int) and not isinstance(counts[0], bool) and counts[0] < 0:
+            reason = "opponent_draw_unknown"
+        return reason, None
+
+    choice_checks = (
         (action_type not in {"bets", "checks"}, "not_open_bet_choice"),
         # A check and an opening bet are the two outcomes of one pre-action
         # choice. Apply the same legal opening-bet gate to both outcomes so a
@@ -129,8 +119,8 @@ def _heads_up_draw_bet_evidence(context, action_type: str) -> tuple[str | None, 
         (getattr(context, "can_bet", None) is None, "bet_eligibility_unknown"),
         (getattr(context, "can_bet", None) is False, "cannot_bet"),
     )
-    reason = next((reason for rejected, reason in checks if rejected), None)
-    return reason, opponent_count
+    reason = next((reason for rejected, reason in choice_checks if rejected), None)
+    return reason, opponent.count
 
 
 def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
@@ -169,10 +159,6 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
     facing_player = getattr(context, "facing_player", None)
     to_call = getattr(context, "to_call", None)
     facing_action = getattr(context, "facing_action", None)
-    faced_observations = [
-        count for name, count in getattr(context, "opponent_cards_drawn", ()) if name == facing_player
-    ]
-    faced = faced_observations[0] if len(faced_observations) == 1 else None
     checks = (
         (len(context.active_opponents) != 1, "not_heads_up"),
         (action_type not in {"folds", "calls", "raises"}, "not_response"),
@@ -180,15 +166,23 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
         (to_call is None or facing_action is None, "facing_action_unknown"),
         (facing_action is not None and facing_action != "bets", "facing_action_not_opening_bet"),
         (facing_player not in context.active_opponents, "bettor_not_active"),
-        (len(faced_observations) > 1, "bettor_draw_ambiguous"),
-        (faced is None or faced < 0, "bettor_draw_unknown"),
-        (faced is not None and faced != 0, "bettor_not_pat"),
-        (
-            getattr(context, "draw_number", None) is None
-            or dict(getattr(context, "opponent_draw_rounds", ())).get(facing_player)
-            != context.draw_number,
-            "bettor_round_unknown_or_mismatched",
-        ),
+    )
+    reason = next((reason for rejected, reason in checks if rejected), None)
+    if reason is not None:
+        return reason
+
+    # Resolve identity, round, and count together. A dict of rounds loses
+    # conflicting rows and can silently attach a PAT to the wrong draw.
+    evidence = resolve_opponent_draw(context, facing_player)
+    if evidence.state != EvidenceState.KNOWN:
+        return {
+            "draw_ambiguous": "bettor_draw_ambiguous",
+            "draw_round_unknown_or_mismatched": "bettor_round_unknown_or_mismatched",
+        }.get(evidence.reason, "bettor_draw_unknown")
+    if evidence.count != 0:
+        return "bettor_not_pat"
+
+    rights_checks = (
         # Fold vs Pat measures observed responses. A parsed raise is itself an
         # observed response even when the profile cannot reconstruct the
         # raise-rights opportunity. Keep that separate from the Raise Pat vs
@@ -199,7 +193,7 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
         (action_type == "calls" and getattr(context, "can_call", None) is False, "call_not_legal"),
         (action_type == "raises" and getattr(context, "can_raise", None) is False, "raise_not_legal"),
     )
-    return next((reason for rejected, reason in checks if rejected), None)
+    return next((reason for rejected, reason in rights_checks if rejected), None)
 
 
 def _opening_evidence_unknown(reason: str | None) -> bool:
