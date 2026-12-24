@@ -45,6 +45,7 @@ PLAYER_COUNTERS: dict[str, str] = {
 
 ROW_CONTEXT = ("id", "handId", "playerId", "position", "seatNo")
 HAND_CONTEXT = ("id", "siteHandNo", "gametypeId", "fileId", "startTime")
+PT4_FPDB_SITE_ALIASES = {"pokerstars": frozenset({"pokerstars.com", "pokerstars.eu"})}
 SITE_QUERY = """SELECT hp.id AS fpdb_hp_id, h.id AS fpdb_hand_id,
        hp.playerId AS fpdb_player_id, hp.position, hp.seatNo,
        h.siteHandNo, h.startTime, s.name AS site_name,
@@ -264,9 +265,9 @@ def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
     """Reconcile a PT4 reference to fresh FPDB rows via source file + player.
 
     The imported ``Files.file`` path is reduced to its opaque per-run filename.
-    Names and IDs are checked for a one-to-one mapping within each site before
-    producing site scoped anonymous player keys. Missing, ambiguous, or
-    one-sided identities block the bridge.
+    Names and IDs are checked within each site before producing site scoped
+    anonymous player keys. Reviewed FPDB sub-sites may share one PT4 identity.
+    Missing, ambiguous, or one-sided identities block the bridge.
     """
     if len(pseudonym_key) < 32:
         raise ValueError("per-run pseudonym key must be at least 32 bytes")
@@ -343,6 +344,7 @@ def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
         raise ValueError("PT4 reference does not cover every selected source hand")
 
     fpdb_by_key: dict[str, dict[str, str]] = {}
+    fpdb_identity_by_key: dict[str, str] = {}
     fpdb_by_name: dict[tuple[str, str], str] = {}
     fpdb_by_id: dict[tuple[str, str], str] = {}
     for row in fpdb_rows:
@@ -352,13 +354,16 @@ def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
         if token is None:
             raise ValueError("fresh FPDB row references a source outside the current live run")
         site = _normalize_identity_text(row["site_name"])
-        if site != site_by_token[token]:
+        pt4_site = site_by_token[token]
+        if site != pt4_site and site not in PT4_FPDB_SITE_ALIASES.get(pt4_site, frozenset()):
             raise ValueError("fresh FPDB row site does not match its selected source hand")
         name = _normalize_identity_text(row["player_name"])
-        _record_scoped_player(site, name, row["fpdb_player_id"], fpdb_by_name, fpdb_by_id)
-        key = row_key(token, site, name)
+        fpdb_player_id = row["fpdb_player_id"]
+        _record_scoped_player(site, name, fpdb_player_id, fpdb_by_name, fpdb_by_id)
+        key = row_key(token, pt4_site, name)
         if key in fpdb_by_key:
             raise ValueError("fresh FPDB hand/player identity is not unique")
+        fpdb_identity_by_key[key] = fpdb_player_id.strip()
         aliases = {
             "vpip_done": "street0VPI",
             "vpip_opp": "street0VPIChance",
@@ -401,6 +406,12 @@ def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
         raise ValueError("live PT4 and fresh FPDB row populations do not reconcile one-to-one")
     if len(common) != len(pt4_rows) or len(common) != len(fpdb_rows):
         raise ValueError("live identity bridge row counts are inconsistent")
+    pt4_identity_by_fpdb_id: dict[str, tuple[str, str]] = {}
+    for key in common:
+        _, pt4_player_id, pt4_site = pt4_identity_by_key[key]
+        fpdb_player_id = fpdb_identity_by_key[key]
+        if pt4_identity_by_fpdb_id.setdefault(fpdb_player_id, (pt4_site, pt4_player_id)) != (pt4_site, pt4_player_id):
+            raise ValueError("fresh FPDB player identity maps to multiple PT4 identities")
 
     _write_rows(
         output_dir / "pt4-live-keyed-private.csv",

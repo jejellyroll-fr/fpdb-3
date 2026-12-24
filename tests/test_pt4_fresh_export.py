@@ -292,8 +292,8 @@ def test_live_bridge_fails_closed_when_identity_is_missing(tmp_path):
         build_live_identity_bridge(pt4, fpdb, index, tmp_path / "private", pseudonym_key=b"k" * 32)
 
 
-def _site_bridge_inputs(tmp_path, *, pt4_players=None, fpdb_players=None, fpdb_sites=None):
-    sites = ("Winamax", "PokerStars", "Winamax")
+def _site_bridge_inputs(tmp_path, *, pt4_players=None, fpdb_players=None, fpdb_sites=None, source_sites=None):
+    sites = source_sites or ("Winamax", "PokerStars", "Winamax")
     filenames = [f"hand-{letter * 64}.txt" for letter in "abc"]
     index = tmp_path / "index.csv"
     pt4 = tmp_path / "pt4.csv"
@@ -306,7 +306,7 @@ def _site_bridge_inputs(tmp_path, *, pt4_players=None, fpdb_players=None, fpdb_s
         ],
     )
     pt4_players = pt4_players or (("p1", "Same Name"), ("p1", "Same Name"), ("p1", "Same Name"))
-    fpdb_players = fpdb_players or (("f1", "same name"), ("f1", "same name"), ("f1", "same name"))
+    fpdb_players = fpdb_players or (("f1", "same name"), ("f2", "same name"), ("f1", "same name"))
     fpdb_sites = fpdb_sites or sites
     _write_csv(
         pt4,
@@ -336,6 +336,63 @@ def test_live_bridge_scopes_player_keys_by_site(tmp_path):
     assert rows[0]["player_anon"] == rows[2]["player_anon"]
     assert rows[0]["player_anon"] != rows[1]["player_anon"]
     assert all("Same Name" not in str(row) and "p1" not in str(row) for row in rows)
+
+
+def test_live_bridge_allows_reviewed_pokerstars_subsites(tmp_path):
+    pt4, fpdb, index = _site_bridge_inputs(
+        tmp_path,
+        source_sites=("PokerStars", "PokerStars", "PokerStars"),
+        fpdb_sites=("PokerStars.COM", "PokerStars.EU", "PokerStars.COM"),
+        fpdb_players=(("f1", "Same Name"), ("f2", "same name"), ("f1", "Same Name")),
+    )
+    output = tmp_path / "private"
+    result = build_live_identity_bridge(pt4, fpdb, index, output, pseudonym_key=b"k" * 32)
+    with (output / "live-identity-bridge-private.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert result["common_rows"] == 3
+    assert len({row["player_anon"] for row in rows}) == 1
+    assert {row["site_key"] for row in rows} == {"pokerstars"}
+
+
+@pytest.mark.parametrize(
+    ("fpdb_sites", "pt4_players", "fpdb_players", "message"),
+    [
+        (
+            ("PokerStars.COM", "PokerStars.UK", "PokerStars.COM"),
+            None,
+            None,
+            "site does not match",
+        ),
+        (
+            ("PokerStars.COM", "PokerStars.EU", "PokerStars.COM"),
+            (("p1", "Alice"), ("p2", "Bob"), ("p1", "Alice")),
+            (("f1", "Alice"), ("f1", "Bob"), ("f1", "Alice")),
+            "maps to multiple PT4 identities",
+        ),
+        (
+            ("PokerStars.COM", "PokerStars.EU", "PokerStars.COM"),
+            None,
+            (("f1", "Same Name"), ("f2", "Different Name"), ("f1", "Same Name")),
+            "populations do not reconcile one-to-one",
+        ),
+        (
+            ("PokerStars.COM", "PokerStars.COM", "PokerStars.COM"),
+            None,
+            (("f1", "Same Name"), ("f2", "Same Name"), ("f1", "Same Name")),
+            "name maps to multiple",
+        ),
+    ],
+)
+def test_live_bridge_rejects_ambiguous_pokerstars_subsites(tmp_path, fpdb_sites, pt4_players, fpdb_players, message):
+    pt4, fpdb, index = _site_bridge_inputs(
+        tmp_path,
+        source_sites=("PokerStars", "PokerStars", "PokerStars"),
+        fpdb_sites=fpdb_sites,
+        pt4_players=pt4_players,
+        fpdb_players=fpdb_players,
+    )
+    with pytest.raises(ValueError, match=message):
+        build_live_identity_bridge(pt4, fpdb, index, tmp_path / "private", pseudonym_key=b"k" * 32)
 
 
 @pytest.mark.parametrize(
