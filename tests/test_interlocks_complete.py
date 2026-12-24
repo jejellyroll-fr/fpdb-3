@@ -303,7 +303,7 @@ def test_waiting_for_the_lock_drops_the_non_blocking_flag(fcntl_lock) -> None:
 
 def test_a_refused_flock_closes_the_file_it_opened(fcntl_lock) -> None:
     """Leaving the descriptor open would leak one per refused attempt."""
-    fcntl_lock.fake.flock = MagicMock(side_effect=OSError("would block"))
+    fcntl_lock.fake.flock = MagicMock(side_effect=BlockingIOError(errno.EWOULDBLOCK, "would block"))
 
     with pytest.raises(interlocks.SingleInstanceError, match="Could not acquire"):
         fcntl_lock.lock.acquire_impl(wait=False)
@@ -311,21 +311,21 @@ def test_a_refused_flock_closes_the_file_it_opened(fcntl_lock) -> None:
     assert fcntl_lock.lock.lockfd is None
 
 
-def test_releasing_unlocks_closes_and_removes_the_file(fcntl_lock) -> None:
+def test_releasing_unlocks_closes_and_keeps_the_lock_inode(fcntl_lock) -> None:
     fcntl_lock.lock.acquire("test")
     path = fcntl_lock.lock.lock_file_name
 
     fcntl_lock.lock.release()
 
-    assert ("lockf", fcntl_lock.fake.LOCK_UN) in fcntl_lock.calls
+    assert ("flock", fcntl_lock.fake.LOCK_UN) in fcntl_lock.calls
     assert fcntl_lock.lock.lockfd is None
-    assert not os.path.exists(path)
+    assert os.path.exists(path)
 
 
-def test_a_lock_file_that_vanished_does_not_break_release(fcntl_lock, monkeypatch) -> None:
-    """The flock is the guarantee; the file is bookkeeping."""
+def test_a_missing_owner_note_does_not_break_release(fcntl_lock) -> None:
+    """The note is optional bookkeeping; the flock is the guarantee."""
     fcntl_lock.lock.acquire("test")
-    monkeypatch.setattr(interlocks.os, "unlink", MagicMock(side_effect=OSError("gone")))
+    os.unlink(interlocks.owner_file_path(fcntl_lock.lock.name))
 
     fcntl_lock.lock.release()
 

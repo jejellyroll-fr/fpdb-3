@@ -221,10 +221,16 @@ class InterProcessLockBase:
         return True
 
     def release(self) -> None:
-        self.release_impl()  # type: ignore[attr-defined]  # implemented by platform-specific lock subclasses
+        if not self._has_lock:
+            return
+        # Remove our note while still holding the lock. A new owner may
+        # already have written its own note as soon as we unlock.
         self._forget_owner()
-        self._has_lock = False
-        self.heldBy = None
+        try:
+            self.release_impl()  # type: ignore[attr-defined]  # implemented by platform-specific lock subclasses
+        finally:
+            self._has_lock = False
+            self.heldBy = None
 
     def locked(self) -> bool:
         if self.acquire("locked_check"):
@@ -280,29 +286,31 @@ class InterProcessLockFcntl(InterProcessLockBase):
         return _BAD_FILENAME_CHARACTERS.sub("_", self.name)
 
     def acquire_impl(self, wait) -> None:
-        self.lockfd = open(self.lock_file_name, "w")
+        # Keep the inode stable across acquisitions. Unlinking a lock file can
+        # leave a waiter on the old inode while another process locks a new one.
+        self.lockfd = open(self.lock_file_name, "a")
         fcntrl_options = fcntl.LOCK_EX
         if not wait:
             fcntrl_options |= fcntl.LOCK_NB
         try:
             fcntl.flock(self.lockfd, fcntrl_options)
-        except OSError:
+        except OSError as exc:
             self.lockfd.close()
             self.lockfd = None
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK):
+                raise LockUndeterminedError(f"Could not test lock {self.lock_file_name}: {exc}") from exc
             raise SingleInstanceError(
                 "Could not acquire exclusive lock on " + self.lock_file_name,
-            )
+            ) from exc
 
     def release_impl(self) -> None:
-        fcntl.lockf(self.lockfd, fcntl.LOCK_UN)
-        self.lockfd.close()
-        self.lockfd = None
+        if self.lockfd is None:
+            return
+        lockfd, self.lockfd = self.lockfd, None
         try:
-            os.unlink(self.lock_file_name)
-        except OSError:
-            # We don't care about the existence of the file too much here.  It's the flock() we care about,
-            # And that should just go away magically.
-            pass
+            fcntl.flock(lockfd, fcntl.LOCK_UN)
+        finally:
+            lockfd.close()
 
 
 class InterProcessLockWin32(InterProcessLockBase):
