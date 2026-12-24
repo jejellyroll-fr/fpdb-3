@@ -40,7 +40,7 @@ La revue Qodo de #1575 a conduit à une réconciliation décisionnelle et à une
 
 Des exécutions CI propres aux PR #1560 et #1569, restées en file après remplacement, ont été annulées pour libérer les ressources. Aucun workflow PT4 n’a été lancé ou annulé.
 
-#1560 a été actualisée à `15712303a5f7581d284255aaafc8a81904ad8a9a`. Son arbre correspond au résultat local de la fusion du HEAD précédent avec development. Les 239 tests ont réussi sur cet arbre. Les bases réelles de #1571, #1573 et #1575 ont été revérifiées.
+#1560 a été actualisée à `9326936dde1d3abb3299fd99ae2943c3bf3e46e0`. Le merge précédent de development a été vérifié localement. Le nouveau HEAD anonymise uniquement une fixture temporaire d’oracle. Le contenu source et les cartes restent inchangés. La revue indépendante et les tests sur la base réelle sont suivis dans le manifeste. Les bases réelles de #1571, #1573 et #1575 ont été revérifiées.
 
 Sur #1569, la fabrique de configuration partagée remplace un import de fixture signalé inutilisé par Codacy. Les noms des méthodes de conversion suivent l’interface historique. Les résultats des checks du nouveau HEAD restent à obtenir.
 
@@ -49,3 +49,7 @@ Sur #1569, la fabrique de configuration partagée remplace un import de fixture 
 La revue indépendante de `33bbfd528` sur #1569 a confirmé la conservation des fixtures isolées. Les anciennes alertes de nommage concernent le module enregistré et les hooks de l’interface historique.
 
 Sur #1570, le check CodeQL `159543227908` est NEUTRAL car la comparaison de la configuration par défaut `/language:actions` manque. Les analyses explicites Python et Actions disposent de checks distincts. L’analyse Python a réussi au relevé, celle des Actions reste à vérifier. Cette neutralité ne vaut pas validation des analyses explicites.
+
+Le HEAD `e72cb1a43` de #1569 corrige une erreur mypy détectée par la CI sur les contraintes de cartes. La revue indépendante confirme le type des valeurs. Le mypy isolé et 48 tests ciblés passent. Le nouveau HEAD attend sa CI.
+
+Pour #1570, la seule tâche restante de la première tentative était macOS en file depuis plus de deux heures. La tentative a été annulée puis ce seul job relancé. Les autres checks applicables réussis sont conservés par GitHub. Les tâches de publication et de badge sont réservées aux tags ou à development.

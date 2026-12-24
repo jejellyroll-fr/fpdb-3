@@ -133,7 +133,7 @@ Une preuve absente reste inconnue.
 
 ## Vérifications
 
-Sur la révision stable `40fb616c1cc6f48e3b5e857dd892e3bab83a4331`, la suite hors PT4, Qt, performance et manuel a réussi 20 504 tests, avec 102 ignorés, un échec attendu et 3 835 désélectionnés. Les corrections suivantes du parseur Phenom et du formatage ont été vérifiées par 263 tests ciblés sur le cumul actualisé. La suite complète n’a pas été répétée après ces changements.
+Sur la révision stable `40fb616c1cc6f48e3b5e857dd892e3bab83a4331`, la suite hors PT4, Qt, performance et manuel a réussi 20 504 tests, avec 102 ignorés, un échec attendu et 3 835 désélectionnés. Les corrections suivantes du parseur Phenom et du formatage ont été vérifiées par 264 tests ciblés sur le cumul actualisé. La suite complète n’a pas été répétée après ces changements.
 
 La suite non graphique de la révision stable `23ad3f766` a réussi 20 478 tests,
 avec 102 ignorés et un résultat attendu en échec. Les tests PT4, Qt,
