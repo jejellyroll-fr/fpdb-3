@@ -1,20 +1,21 @@
-# Wave 10 agent status
+# Résultats des dix missions Wave 10
 
-Ten child agents were launched in waves. The platform allowed three children
-plus the orchestrator at once. The orchestrator authored the native oracle and
-reviewed the other changes. Cross-review findings were tested before fixes.
+Dix agents enfants ont été lancés en vagues. Trois enfants et l’orchestrateur
+ont travaillé simultanément au maximum. Les résultats restent soumis aux
+conditions de fusion du [tableau des reviews](wave10-pr-review-matrix.md).
 
-| Agent | Mission | Result and tests | Remaining limits |
-| --- | --- | --- | --- |
-| pr1560 | Draw evidence | PR #1560, targeted regression suite | Current CI and review gates |
-| pr1561 | Rule rights | PR #1561, targeted rights and A-5 tests | Current CI and review gates |
-| rules | PokerStars and Phenom research | PR #1567, official and historical evidence register | Current cash cap and reopening unknown |
-| a5profile | A-5 candidate | PR #1572, 49 focused tests on its base | Candidate inactive |
-| fixedlimit | Fixed-limit engine | PR #1570, 91 focused tests on its base | Synthetic policies only where room rules are unknown |
-| native_review | Independent native review and replay fix | PR #1571, 22 tests on its base | Draw animation and positional replay unverified |
-| phenom | Native importer | PR #1569, 60 parser/config tests | A-5 and tournaments unsupported, Codacy naming findings pending |
-| patorigin | Draw choice provenance | PR #1568, 25 focused tests | No verified native cause adapter |
-| statcert | Statistical certification | 42 native comparisons and 25 targeted mutants | No L5, rights unknown |
-| nonregression | Parity, performance and visual QA | PR #1573, 9 focused Qt tests on its base | MySQL, live HUD and large corpus unverified |
+| Agent | Mission | Résultat et vérification | Limite |
+|---|---|---|---|
+| pr1560 | Preuves de tirage | [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560), tests de réconciliation et d’exclusion | CI multiplateforme à terminer |
+| pr1561 | Droits de mise et QA Phenom | [#1561](https://github.com/jejellyroll-fr/fpdb-3/pull/1561), tests des droits, navigation Phenom sur trois backends | Règles cash incomplètes, CI à terminer |
+| rules | Sources officielles | [#1567](https://github.com/jejellyroll-fr/fpdb-3/pull/1567), matrice des règles et des dates | Plafonds et réouverture non démontrés pour certains périmètres |
+| a5profile | Profil A-5 | [#1572](https://github.com/jejellyroll-fr/fpdb-3/pull/1572), 52 tests ciblés avec le moteur | Candidat Phenom inactif |
+| fixedlimit | Moteur Fixed Limit | [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570), 94 tests ciblés | Politiques non documentées maintenues inconnues |
+| native_review | Oracle natif et revue du parseur | [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571), 24 tests natifs et replay | Animation des tirages et positions du replay non certifiées |
+| phenom | Importeur Phenom | [#1569](https://github.com/jejellyroll-fr/fpdb-3/pull/1569), 71 tests parseur/config et essais synthétiques sur bases jetables | Historique natif autorisé et formats complémentaires manquants |
+| patorigin | Origine du PAT | [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568), 30 tests ciblés | Aucun adaptateur natif de cause vérifié |
+| statcert | Certification statistique | 42 comparaisons natives et 25 mutations ciblées tuées | Aucun niveau L5 |
+| nonregression | Bases, performance et interface | [#1573](https://github.com/jejellyroll-fr/fpdb-3/pull/1573), parité SQLite, PostgreSQL, MariaDB et tests Qt | Audit visuel global en échec, MySQL Oracle et HUD réel non vérifiés |
 
-See the [review matrix](wave10-pr-review-matrix.md) for exact heads and CI.
+Les tests ciblés des agents se recouvrent. Les résultats cumulés sont indiqués
+séparément dans le [rapport final](wave10-final-report.md).

@@ -3,7 +3,7 @@
     "id": "01",
     "file": "fpdb_3_legacy/draw_advantage.py",
     "test": "tests/test_wave10_statistical_contract.py::test_opening_populations_are_hand_counted",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "change_from": "if own < opponent_count:",
     "change_to": "if own > opponent_count:",
@@ -15,13 +15,13 @@
       "FAILED tests/test_wave10_statistical_contract.py::test_opening_populations_are_hand_counted[a5_3draw]",
       "FAILED tests/test_wave10_statistical_contract.py::test_opening_populations_are_hand_counted[27_3draw]"
     ],
-    "duration_seconds": 0.445
+    "duration_seconds": 0.363
   },
   {
     "id": "02",
     "file": "fpdb_3_legacy/draw_advantage.py",
     "test": "tests/test_wave10_statistical_contract.py::test_opening_populations_are_hand_counted",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "change_from": "if own < opponent_count:",
     "change_to": "if own <= opponent_count:",
@@ -33,13 +33,13 @@
       "FAILED tests/test_wave10_statistical_contract.py::test_opening_populations_are_hand_counted[a5_3draw]",
       "FAILED tests/test_wave10_statistical_contract.py::test_opening_populations_are_hand_counted[27_3draw]"
     ],
-    "duration_seconds": 0.291
+    "duration_seconds": 0.284
   },
   {
     "id": "03",
     "file": "fpdb_3_legacy/draw_advantage_matrix.py",
     "test": "tests/test_wave10_statistical_contract.py::test_multiway_decisions_and_pairs_have_different_grains",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "e49f78c4c996b5a38de0dca75d8be4d9d4a6ad0b11e77ebd111920e9bae303b6",
     "change_from": "if hero_count < opponent_count:",
     "change_to": "if min(hero_count, 3) < min(opponent_count, 3):",
@@ -50,13 +50,13 @@
     "failing_tests": [
       "FAILED tests/test_wave10_statistical_contract.py::test_multiway_decisions_and_pairs_have_different_grains"
     ],
-    "duration_seconds": 0.288
+    "duration_seconds": 0.285
   },
   {
     "id": "04",
     "file": "fpdb_3_legacy/draw_advantage.py",
     "test": "tests/test_draw_advantage.py::test_unknown_unsupported_and_low_sample_rates_are_not_zero",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "change_from": "return DrawRateEstimate(state, None, numerator, denominator, unknown, unsupported)",
     "change_to": "return DrawRateEstimate(state, 0.0, numerator, denominator, unknown, unsupported)",
@@ -69,13 +69,13 @@
       "FAILED tests/test_draw_advantage.py::test_unknown_unsupported_and_low_sample_rates_are_not_zero[counts1-1-unsupported]",
       "FAILED tests/test_draw_advantage.py::test_unknown_unsupported_and_low_sample_rates_are_not_zero[counts2-2-below_sample]"
     ],
-    "duration_seconds": 0.295
+    "duration_seconds": 0.296
   },
   {
     "id": "05",
     "file": "fpdb_3_legacy/draw_evidence.py",
     "test": "tests/test_wave10_statistical_contract.py::test_zero_discard_without_pat_evidence_is_invalid",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "4d31f28785a9021343f289234a7c6b0b78d7b1707a5bfb9411f45d339c2f4203",
     "change_from": "if explicit_pat:\n        valid_report",
     "change_to": "if explicit_pat or count == 0:\n        valid_report",
@@ -86,30 +86,30 @@
     "failing_tests": [
       "FAILED tests/test_wave10_statistical_contract.py::test_zero_discard_without_pat_evidence_is_invalid"
     ],
-    "duration_seconds": 0.292
+    "duration_seconds": 0.283
   },
   {
     "id": "06",
     "file": "fpdb_3_legacy/draw_choice_origin.py",
     "test": "tests/test_draw_choice_origin.py::test_explicit_cause_requires_a_matching_observed_exchange",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "e6b757e231e00b76abbc1dd36d6535d02e385ff6b7dcdab235c52877589fc42d",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "5f60256b20e849d40ab31743bfc8d798bea1e539ee5afa7ec253ed2e55c2b3d4",
     "change_from": "if evidence.kind == ChoiceKind.AUTO_PAT:\n        if count == 0:\n            return ChoiceOrigin.AUTOMATIC, None",
     "change_to": "if evidence.kind == ChoiceKind.AUTO_PAT:\n        if count == 0:\n            return ChoiceOrigin.VOLUNTARY, None",
     "function": "_origin_for_evidence",
-    "mutant_sha256": "91860ca4b1a312da3655488d9f077b9eb7431afc3384d4a08c228802ed4fa93f",
+    "mutant_sha256": "60c7d751abf322f0944888ba0067b25d1505cb0dbe6f1f96844b04a468b85c12",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_draw_choice_origin.py::test_explicit_cause_requires_a_matching_observed_exchange[observation2-auto_pat-automatic-0-None]"
     ],
-    "duration_seconds": 0.302
+    "duration_seconds": 0.301
   },
   {
     "id": "07",
     "file": "fpdb_3_legacy/draw_evidence.py",
     "test": "tests/test_wave10_native_a5.py::test_native_fold_rejects_mismatched_evidence",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "4d31f28785a9021343f289234a7c6b0b78d7b1707a5bfb9411f45d339c2f4203",
     "change_from": "and (variant not in {\"27_1draw\", \"a5_1draw\", \"fivedraw\"} or value == 1)",
     "change_to": "and True",
@@ -120,13 +120,13 @@
     "failing_tests": [
       "FAILED tests/test_wave10_native_a5.py::test_native_fold_rejects_mismatched_evidence[changes0]"
     ],
-    "duration_seconds": 0.732
+    "duration_seconds": 0.717
   },
   {
     "id": "08",
     "file": "fpdb_3_legacy/draw_evidence.py",
     "test": "tests/test_wave9_draw_evidence.py::test_source_events_are_selected_by_player_and_round_in_any_order",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "4d31f28785a9021343f289234a7c6b0b78d7b1707a5bfb9411f45d339c2f4203",
     "change_from": "if getattr(event, \"player_id\", None) == player",
     "change_to": "if getattr(event, \"player_id\", None) != player",
@@ -137,13 +137,13 @@
     "failing_tests": [
       "FAILED tests/test_wave9_draw_evidence.py::test_source_events_are_selected_by_player_and_round_in_any_order"
     ],
-    "duration_seconds": 0.279
+    "duration_seconds": 0.294
   },
   {
     "id": "09",
     "file": "fpdb_3_legacy/draw_advantage_matrix.py",
     "test": "tests/test_wave10_statistical_contract.py::test_multiway_decisions_and_pairs_have_different_grains",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "e49f78c4c996b5a38de0dca75d8be4d9d4a6ad0b11e77ebd111920e9bae303b6",
     "change_from": "counts[classify_multiway(decision.hero_count, decision.opponent_counts, decision.variant)] += 1",
     "change_to": "counts[classify_multiway(decision.hero_count, decision.opponent_counts, decision.variant)] += max(1, len(decision.opponent_counts))",
@@ -154,150 +154,150 @@
     "failing_tests": [
       "FAILED tests/test_wave10_statistical_contract.py::test_multiway_decisions_and_pairs_have_different_grains"
     ],
-    "duration_seconds": 0.278
+    "duration_seconds": 0.31
   },
   {
     "id": "10",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_fixed_limit_policies.py::test_live_big_blind_is_counted_once_only_when_policy_requires",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "change_from": "        state._count_cap_unit(rules.blind_counts_toward_cap)",
     "change_to": "        state._count_cap_unit(rules.blind_counts_toward_cap)\n        state._count_cap_unit(rules.blind_counts_toward_cap)",
     "function": "_apply_forced_post",
-    "mutant_sha256": "4bfdd4b511a8274910279f399d8f94da64d7c4964c824a068987a760f1831044",
+    "mutant_sha256": "9be495d0aadd5a44ae2d99534c1eff7e97bfdf4548a36a8e40eb5f9ab922ed42",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_live_big_blind_is_counted_once_only_when_policy_requires[True-3-False]"
     ],
-    "duration_seconds": 0.287
+    "duration_seconds": 0.318
   },
   {
     "id": "11",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_fixed_limit_policies.py::test_live_big_blind_is_counted_once_only_when_policy_requires",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "change_from": "state._count_cap_unit(rules.blind_counts_toward_cap)",
     "change_to": "state._count_cap_unit(False)",
     "function": "_apply_forced_post",
-    "mutant_sha256": "3991239db81de6b79761e97d94de6addc612b8a018a46dd5516c3df8b4838c94",
+    "mutant_sha256": "e8b64cb4a56e241f102e033416594e86ac127c35c8e2f197a031c127ae7a71e3",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_live_big_blind_is_counted_once_only_when_policy_requires[True-3-False]"
     ],
-    "duration_seconds": 0.307
+    "duration_seconds": 0.311
   },
   {
     "id": "12",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_fixed_limit_policies.py::test_heads_up_transition_uses_configured_population_instant",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
-    "change_from": "count = self.round_start_count if rules.heads_up_population == \"nonfolded\" else self.round_start_with_chips",
-    "change_to": "count = len(self.stacks.keys() - self.folded) if rules.heads_up_population == \"nonfolded\" else self.round_start_with_chips",
-    "function": "_heads_up_exception",
-    "mutant_sha256": "b3419ea24f3921611f1b963559e2805c31a667beee157607c4442dd1faa13e19",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
+    "change_from": "count = self.round_start_count if population == \"nonfolded\" else self.round_start_with_chips",
+    "change_to": "count = len(self.stacks.keys() - self.folded) if population == \"nonfolded\" else self.round_start_with_chips",
+    "function": "_heads_up_population_matches",
+    "mutant_sha256": "9494831e2aae75ab96b7ff51414ca0114e6da9f6c359326ae4a7c75cd246cfd1",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_heads_up_transition_uses_configured_population_instant[round_start-False]"
     ],
-    "duration_seconds": 0.295
+    "duration_seconds": 0.311
   },
   {
     "id": "13",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_fixed_limit_policies.py::test_third_all_in_is_not_a_two_player_hand",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "change_from": "return count == 2",
     "change_to": "return count == 2 or (timing == \"decision\" and len(self.stacks.keys() - self.folded - self.all_in) == 2)",
-    "function": "_heads_up_exception",
-    "mutant_sha256": "47fd03caf1d189c3d7fb325e8c453cdb64f49b05b7ea5ba96cc2a5aad18136ff",
+    "function": "_heads_up_population_matches",
+    "mutant_sha256": "29e509c9a50dae0485f352ed294023c8b4efe3d837c0a000d673220ab6c6f8eb",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_third_all_in_is_not_a_two_player_hand"
     ],
-    "duration_seconds": 0.285
+    "duration_seconds": 0.319
   },
   {
     "id": "14",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_fixed_limit_policies.py::test_invalid_profile_and_unknown_cap_are_conservative",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "change_from": "if rules.max_full_bets is None or rules.max_full_bets <= 0:\n            return None, \"fixed_limit_rule_unknown\"",
     "change_to": "if rules.max_full_bets is None or rules.max_full_bets <= 0:\n            return True, None",
-    "function": "_cap_allows_raise",
-    "mutant_sha256": "3f675c35a0064712f9caf17effa26a403955bdbd428c6030dd3cec9905704a3e",
+    "function": "_cap_boundary",
+    "mutant_sha256": "ee0cb557956d8e5d3831b8095c818aaf17552de3ecaa449d1dacdde2537702cb",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_invalid_profile_and_unknown_cap_are_conservative"
     ],
-    "duration_seconds": 0.286
+    "duration_seconds": 0.315
   },
   {
     "id": "15",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_statistical_contract.py::test_unknown_short_all_in_threshold_cannot_grant_raise",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "change_from": "fraction = rules.all_in_full_bet_fraction\n        if rules.bet_size <= 0 or fraction is None or fraction <= 0:",
     "change_to": "fraction = rules.all_in_full_bet_fraction or Decimal(\"0.5\")\n        if rules.bet_size <= 0 or fraction is None or fraction <= 0:",
     "function": "_action_reopened",
-    "mutant_sha256": "03cbbed8393619a01daa4c2c34cd90acefc10938c7824634466a759cd436ad2a",
+    "mutant_sha256": "7f55eb90c1fe8d4b380b92799e4d72e017fb989542ec59da3245562f3c2a2b6d",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_statistical_contract.py::test_unknown_short_all_in_threshold_cannot_grant_raise"
     ],
-    "duration_seconds": 0.288
+    "duration_seconds": 0.305
   },
   {
     "id": "16",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_fixed_limit_policies.py::test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
     "change_from": "return rules.cumulative_short_all_ins",
     "change_to": "return True",
     "function": "_action_reopened",
-    "mutant_sha256": "125ee3d32c28e17307c556f22b5947f8b583d7d074dc818fb9bb89514271895d",
+    "mutant_sha256": "b7e357698c2dda067430885b4d71a6fa578af7b9e89028f1b99b89ad53a68e4e",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy[False-False]",
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_short_all_ins_do_not_reopen_without_explicit_cumulative_policy[None-None]"
     ],
-    "duration_seconds": 0.288
+    "duration_seconds": 0.32
   },
   {
     "id": "17",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_wave10_fixed_limit_policies.py::test_reopening_threshold_is_inclusive_and_independent_of_cap",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
-    "change_from": "elif not reopened:",
-    "change_to": "elif False:",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
+    "change_from": "if not reopened:\n            return False, \"action_not_reopened\"",
+    "change_to": "if False:\n            return False, \"action_not_reopened\"",
     "function": "_raise_eligibility",
-    "mutant_sha256": "32fae0c5542ed05bfb72be6d374c395bb2ad9016f203155ceaa40fae76f5a07f",
+    "mutant_sha256": "1d5d64253a5a7db3aff2128904d62afc72921cccf314f5d574e3865d2c5fd334",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave10_fixed_limit_policies.py::test_reopening_threshold_is_inclusive_and_independent_of_cap[0.49-False]"
     ],
-    "duration_seconds": 0.29
+    "duration_seconds": 0.312
   },
   {
     "id": "18",
     "file": "fpdb_3_legacy/draw_evidence.py",
     "test": "tests/test_wave9_draw_evidence.py::test_future_source_cannot_change_a_past_decision",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "4d31f28785a9021343f289234a7c6b0b78d7b1707a5bfb9411f45d339c2f4203",
     "change_from": "return _integer(source) and _integer(decision) and source >= decision",
     "change_to": "return False",
@@ -308,30 +308,30 @@
     "failing_tests": [
       "FAILED tests/test_wave9_draw_evidence.py::test_future_source_cannot_change_a_past_decision"
     ],
-    "duration_seconds": 0.304
+    "duration_seconds": 0.292
   },
   {
     "id": "19",
     "file": "fpdb_3_legacy/fixed_limit_profiles.py",
     "test": "tests/test_wave9_a5_rules.py::test_a5_never_inherits_pokerstars_27_rules",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "b2720c5457def1528c4328ee375c5c4b8e0b523ef6f9401181809c162f396c90",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "3b96dedd041bcf57195b11cf3b43ccf57bab64bbd85563a7c5a6bca7c443dc4c",
     "change_from": "gametype.get(\"category\") == \"27_3draw\"",
     "change_to": "gametype.get(\"category\") in {\"27_3draw\", \"a5_3draw\"}",
     "function": "resolve_fixed_limit_profile",
-    "mutant_sha256": "1e3f980f42b9a63bf83b8f0a206d75848ce69b127439fbe008354796f356d487",
+    "mutant_sha256": "029940cc69792072f734eac5f6e7b91259d97ecbcc208c895a6ce499bb61845d",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave9_a5_rules.py::test_a5_never_inherits_pokerstars_27_rules"
     ],
-    "duration_seconds": 0.295
+    "duration_seconds": 0.342
   },
   {
     "id": "20",
     "file": "fpdb_3_legacy/draw_advantage.py",
     "test": "tests/test_wave9_fold_evidence.py::test_observed_responses_keep_unknown_raise_rights_in_denominator",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "change_from": "action_type == \"raises\" and getattr(context, \"can_raise\", None) is False",
     "change_to": "action_type == \"raises\" and getattr(context, \"can_raise\", None) is not True",
@@ -343,13 +343,13 @@
       "FAILED tests/test_wave9_fold_evidence.py::test_observed_responses_keep_unknown_raise_rights_in_denominator[27_td]",
       "FAILED tests/test_wave9_fold_evidence.py::test_observed_responses_keep_unknown_raise_rights_in_denominator[a5_3draw]"
     ],
-    "duration_seconds": 0.302
+    "duration_seconds": 0.313
   },
   {
     "id": "21",
     "file": "fpdb_3_legacy/draw_advantage.py",
     "test": "tests/test_wave9_fold_evidence.py::test_unsupported_variant_is_not_missing_bettor_evidence",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "change_from": "\"draw_variant_unsupported\": \"variant_unsupported\"",
     "change_to": "\"draw_variant_unsupported\": \"bettor_draw_missing\"",
@@ -360,47 +360,47 @@
     "failing_tests": [
       "FAILED tests/test_wave9_fold_evidence.py::test_unsupported_variant_is_not_missing_bettor_evidence"
     ],
-    "duration_seconds": 0.282
+    "duration_seconds": 0.315
   },
   {
     "id": "22",
     "file": "fpdb_3_legacy/research_draw_advantage.py",
     "test": "tests/test_wave9_native_draw_oracle.py::test_native_triple_draw_persisted_decisions",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "312893cecf298bdc3bc74fc27d18ae8cbad45ae973a4aaf33fefbd3c37715b5e",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "93234f0402a94e802f6bbcf82a8bafc4e2c5d2a9fe14d115872ce75550d7d7d4",
     "change_from": "decision_key = (database_hand_id, *tuple(decision_key)[1:])",
     "change_to": "decision_key = (site_hand_id, *tuple(decision_key)[1:])",
     "function": "_decision_ledger_rows",
-    "mutant_sha256": "c6ff8445ec6a67d209a02ef4999ff3ef78cdaa648740829dcb4491bb1849f7bf",
+    "mutant_sha256": "b8ed99064a0e8bf686a63f5fb0cc37ebc7c02151ab6a5a53f96e39cf551dfb04",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_wave9_native_draw_oracle.py::test_native_triple_draw_persisted_decisions"
     ],
-    "duration_seconds": 0.839
+    "duration_seconds": 0.865
   },
   {
     "id": "23",
     "file": "fpdb_3_legacy/fixed_limit_eligibility.py",
     "test": "tests/test_fixed_limit_eligibility.py::test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
-    "change_from": "        elif not responders:",
-    "change_to": "        elif False:",
-    "function": "_raise_eligibility",
-    "mutant_sha256": "cd333f912e9d3de5ddcef884a6a9e2deb8436f4665dbbd91b3c576c8810bf51a",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
+    "change_from": "if not responders:\n            return \"no_responsive_opponent\"",
+    "change_to": "if False:\n            return \"no_responsive_opponent\"",
+    "function": "_actor_raise_block",
+    "mutant_sha256": "82bd749446d3287590c2ea93b09fdd29159658b2ebcb626725b1b7286d25046d",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_fixed_limit_eligibility.py::test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in"
     ],
-    "duration_seconds": 0.29
+    "duration_seconds": 0.31
   },
   {
     "id": "24",
     "file": "fpdb_3_legacy/draw_response_advantage.py",
     "test": "tests/test_wave10_statistical_contract.py::test_observed_raise_does_not_prove_raise_eligibility",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
     "source_sha256": "167d5faf2b9fc71354d7f25f2d19c661322e2eec3a4c83412bfa29c26e5e1d25",
     "change_from": "response_right = getattr(context, \"can_call\" if action_type == \"calls\" else \"can_fold\" if action_type == \"folds\" else \"can_raise\", None)",
     "change_to": "response_right = getattr(context, \"can_call\" if action_type == \"calls\" else \"can_fold\" if action_type == \"folds\" else \"can_raise\", None)\n    if action_type == \"raises\" and can_raise is None:\n        can_raise = response_right = True",
@@ -411,23 +411,23 @@
     "failing_tests": [
       "FAILED tests/test_wave10_statistical_contract.py::test_observed_raise_does_not_prove_raise_eligibility"
     ],
-    "duration_seconds": 0.276
+    "duration_seconds": 0.3
   },
   {
     "id": "25",
     "file": "fpdb_3_legacy/draw_choice_origin.py",
     "test": "tests/test_draw_choice_origin.py::test_observed_pat_is_unchanged_when_only_cause_changes",
-    "reference_sha": "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9",
-    "source_sha256": "e6b757e231e00b76abbc1dd36d6535d02e385ff6b7dcdab235c52877589fc42d",
-    "change_from": "            count,\n            origin,\n            reason,",
-    "change_to": "            None if origin == ChoiceOrigin.AUTOMATIC else count,\n            origin,\n            reason,",
-    "function": "result",
-    "mutant_sha256": "aea23436a24fb6e035920c80df1d47038300df92103a9d892df8571e1fe8119a",
+    "reference_sha": "3aca41ba165835d78afc6757f016b574780af098",
+    "source_sha256": "5f60256b20e849d40ab31743bfc8d798bea1e539ee5afa7ec253ed2e55c2b3d4",
+    "change_from": "identity, observation.source_action_no, count, origin, reason, source.source_version, source.rule_version",
+    "change_to": "identity, observation.source_action_no, None if origin == ChoiceOrigin.AUTOMATIC else count, origin, reason, source.source_version, source.rule_version",
+    "function": "_resolve_observation",
+    "mutant_sha256": "06c9086b532544089446936bf650b0f81ae0cd94c22499b99f77192f9defca2d",
     "status": "KILLED",
     "exit_code": 1,
     "failing_tests": [
       "FAILED tests/test_draw_choice_origin.py::test_observed_pat_is_unchanged_when_only_cause_changes"
     ],
-    "duration_seconds": 0.281
+    "duration_seconds": 0.311
   }
 ]

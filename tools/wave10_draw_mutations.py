@@ -12,17 +12,17 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = "b3153c8276bad7b6ba76b90a5dd1df6eb62597a9"
+REFERENCE = "3aca41ba165835d78afc6757f016b574780af098"
 # Source fingerprints allow replay after a temporary integration branch is removed.
 SOURCE_SHA256 = {
     "draw_advantage": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "draw_advantage_matrix": "e49f78c4c996b5a38de0dca75d8be4d9d4a6ad0b11e77ebd111920e9bae303b6",
-    "draw_choice_origin": "e6b757e231e00b76abbc1dd36d6535d02e385ff6b7dcdab235c52877589fc42d",
+    "draw_choice_origin": "5f60256b20e849d40ab31743bfc8d798bea1e539ee5afa7ec253ed2e55c2b3d4",
     "draw_evidence": "4d31f28785a9021343f289234a7c6b0b78d7b1707a5bfb9411f45d339c2f4203",
     "draw_response_advantage": "167d5faf2b9fc71354d7f25f2d19c661322e2eec3a4c83412bfa29c26e5e1d25",
-    "fixed_limit_eligibility": "7b1db58988cbf8a3b9db290f8724e77998b76594754fc50210b7f671d01b4eac",
-    "fixed_limit_profiles": "b2720c5457def1528c4328ee375c5c4b8e0b523ef6f9401181809c162f396c90",
-    "research_draw_advantage": "312893cecf298bdc3bc74fc27d18ae8cbad45ae973a4aaf33fefbd3c37715b5e",
+    "fixed_limit_eligibility": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
+    "fixed_limit_profiles": "3b96dedd041bcf57195b11cf3b43ccf57bab64bbd85563a7c5a6bca7c443dc4c",
+    "research_draw_advantage": "93234f0402a94e802f6bbcf82a8bafc4e2c5d2a9fe14d115872ce75550d7d7d4",
 }
 S = "tests/test_wave10_statistical_contract.py::"
 D = "tests/test_wave9_draw_evidence.py::"
@@ -110,8 +110,8 @@ MUTATIONS = [
     (
         "12",
         "fixed_limit_eligibility",
-        'count = self.round_start_count if rules.heads_up_population == "nonfolded" else self.round_start_with_chips',
-        'count = len(self.stacks.keys() - self.folded) if rules.heads_up_population == "nonfolded" else self.round_start_with_chips',
+        'count = self.round_start_count if population == "nonfolded" else self.round_start_with_chips',
+        'count = len(self.stacks.keys() - self.folded) if population == "nonfolded" else self.round_start_with_chips',
         F + "test_heads_up_transition_uses_configured_population_instant",
     ),
     (
@@ -145,8 +145,8 @@ MUTATIONS = [
     (
         "17",
         "fixed_limit_eligibility",
-        "elif not reopened:",
-        "elif False:",
+        'if not reopened:\n            return False, "action_not_reopened"',
+        'if False:\n            return False, "action_not_reopened"',
         F + "test_reopening_threshold_is_inclusive_and_independent_of_cap",
     ),
     (
@@ -187,8 +187,8 @@ MUTATIONS = [
     (
         "23",
         "fixed_limit_eligibility",
-        "        elif not responders:",
-        "        elif False:",
+        'if not responders:\n            return "no_responsive_opponent"',
+        'if False:\n            return "no_responsive_opponent"',
         "tests/test_fixed_limit_eligibility.py::test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in",
     ),
     (
@@ -201,8 +201,8 @@ MUTATIONS = [
     (
         "25",
         "draw_choice_origin",
-        "            count,\n            origin,\n            reason,",
-        "            None if origin == ChoiceOrigin.AUTOMATIC else count,\n            origin,\n            reason,",
+        "identity, observation.source_action_no, count, origin, reason, source.source_version, source.rule_version",
+        "identity, observation.source_action_no, None if origin == ChoiceOrigin.AUTOMATIC else count, origin, reason, source.source_version, source.rule_version",
         C + "test_observed_pat_is_unchanged_when_only_cause_changes",
     ),
 ]

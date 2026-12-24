@@ -1,19 +1,25 @@
-# Wave 10 database parity
+# Parité des bases Wave 10
 
-Two historical A-5 cash hands from KingsClub and Merge were imported into
-fresh isolated databases. The test compares normalized rates and decision
-ledgers, round and draw-evidence filters, duplicate import, HUD cache rebuild,
-and idempotent feature migrations.
+Deux mains historiques A-5 cash de KingsClub et Merge ont été importées dans
+des bases isolées. Les tests comparent les taux et registres normalisés, les
+filtres, le réimport, la reconstruction du cache et les migrations répétées.
 
-| Backend | Environment | Result |
-| --- | --- | --- |
-| SQLite | Temporary local file | Passed |
-| PostgreSQL | Dedicated PostgreSQL 16.16 instance | Passed, identical normalized results |
-| MariaDB | Dedicated MariaDB 13.1.2 instance via the MySQL driver | Passed, identical normalized results |
-| MySQL | No dedicated MySQL instance available | Not verified |
+| Backend | Environnement | Résultat |
+|---|---|---|
+| SQLite | Fichier temporaire | Identique |
+| PostgreSQL | Instance dédiée 16.16 | Identique à SQLite |
+| MariaDB | Instance dédiée 13.1.2, pilote MySQL | Identique à SQLite |
+| MySQL Oracle | Aucune instance dédiée | Non vérifié |
 
-The live run passed 9 tests across the configured backends and filter cases.
-This does not establish MySQL server parity or production room rules. The
-opt-in test recreates tables. Use only a newly provisioned disposable database
-with the `fpdb_wave10_` prefix and the variables described in
-[the non-regression report](wave10-nonregression.md).
+Le test [test_wave10_backend_parity.py](../tests/test_wave10_backend_parity.py)
+refuse les fichiers SQLite existants et les bases serveur non vides. Les
+serveurs doivent être dédiés et les bases jetables. Une base serveur vide
+reste à nettoyer après le test. Le préfixe demandé ne prouve pas à lui seul
+que la base est jetable. Les variables de configuration sont décrites dans
+[la non-régression](wave10-nonregression.md).
+
+Les tests [Phenom](../tests/test_phenom_research_navigation.py) vérifient
+séparément une main synthétique, son réimport, la reconstruction et la
+navigation Research vers le Replayer sur les trois backends disponibles.
+Le test crée sa base dédiée et refuse de remplacer une base existante.
+Il ne certifie pas les historiques natifs Phenom.

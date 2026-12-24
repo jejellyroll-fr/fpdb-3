@@ -1,50 +1,42 @@
-# Wave 10 visual QA
+# Vérification visuelle Wave 10
 
-Real Qt Research windows were exercised offscreen with an isolated database and
-anonymized fixture data. The test matrix covers English and French, light and
-dark themes, 640 and 1280 pixel widths, and resizing from 1600 to 640 pixels.
-The focused Research visual suite passed 9 tests on the PR base. The broader
-Research and HUD Qt selection passed 94 tests before the final filter fix.
+Les fenêtres Qt Research ont été ouvertes hors écran avec une base isolée et
+des données anonymisées. Les essais couvrent les thèmes clair et sombre,
+l’anglais et le français, les largeurs de 640 et 1 280 pixels et le passage
+de 1 600 à 640 pixels. La sélection cumulative ciblée a réussi 13 tests.
+La sélection plus large Research/HUD avait réussi 89 tests sur la branche QA.
 
-## Observed behavior
+| Écran et scénario | Preuve | Résultat |
+|---|---|---|
+| Résumé français avant/après | Captures privées locales | Troncature reproduite et corrigée |
+| Matrice compacte, thème sombre | Capture privée locale | Version de règle lisible, défilement horizontal |
+| Taux en anglais, thème clair | Capture privée locale | Zéro, inconnu et non pris en charge distingués |
+| Tri, filtre et ouverture d’une main | Test d’interaction Qt | Main sélectionnée conservée |
+| HUD sur une table réelle | Aucun client actif utilisé | Non vérifié |
+| Écrans physiques et autres systèmes | Aucune capture correspondante | Non vérifié |
 
-| Screen and scenario | Evidence | Result |
-| --- | --- | --- |
-| French decision summary, before and after | Private local captures `summary-fr-before.png` and `summary-fr-after.png` | Column clipping reproduced and corrected |
-| French dark compact player/opponent matrix | Private local capture `matrix-fr-dark-compact.png` | Rule version readable, horizontal scrolling available |
-| English light rates | Private local capture `rates-en-light.png` | Zero, unknown and unsupported states visually distinct |
-| Filter and sort, then open a hand | Qt interaction test | Selected hand remains the navigation target |
-| Native HUD on a live table | No live client used | Not verified |
-| Physical displays and other operating systems | No corresponding visual capture | Not verified |
+Les captures ont été examinées et restent dans les artefacts privés de la
+session. Elles ne sont pas publiées dans Git. Le contrôle automatisé couvre
+les interactions et la géométrie des scénarios cités.
 
-The captures are retained in the private campaign artifacts and are excluded
-from Git. The review inspected the full frames. The tests cover deterministic
-layout and interaction, while the screenshots cover only the states shown.
-No live poker client or personal database was used.
+## Audit et contrat du Replayer
 
-## Audit and contract
+L’audit global borné a échoué. Il a ouvert 839 couples surface/variante,
+atteint 764 états et laissé 76 variantes non ouvertes pour cause de délai,
+d’échec ou d’état inaccessible. Il a signalé 1 227 nouveaux constats et
+4 831 constats connus. Ces nombres ne mesurent pas les régressions imputables
+à Wave 10. La couverture classe 67 surfaces, dont deux sans preuve d’audit ou
+de test comportemental.
 
-The bounded `qa.py audit` did not pass globally. It opened 839 surface variants
-and reached 764 interaction states. 76 variants remained unopened, including
-timeouts, launch failures and unreachable states. The audit reported 1,227 new
-findings and 4,831 known findings. `qa.py coverage --audit` classified 67
-surfaces, including two with no audit or behavioral coverage. The live HUD, native fonts and
-other operating systems remain unverified. Offscreen results do not certify
-physical displays.
+Le contrat du Replayer a réussi 36 cas et la suite comportementale 84 tests.
+Aucune maquette de référence n’était disponible. Les positions et l’animation
+des tirages des mains natives A-5 restent à vérifier.
 
-The replay contract passed 36 cases with no violations. The related behavior
-suite passed 84 tests. No reference mockup was available for that contract.
-
-The Research table initially clipped the elapsed-time label at desktop width.
-The apparent low contrast came from the clipped, antialiased edge of the label.
-The results pane now reserves more width and permits horizontal scrolling.
-A focused Qt test covers the label bounds in both themes. A subsequent targeted
-audit opened four English and French theme variants, reached eight states and
-reported no new widget defects. The audit does not establish contrast for every
-screen or theme.
+Une étiquette de durée était tronquée dans Research. Le panneau réserve
+désormais davantage de largeur et permet le défilement. Après correction,
+l’audit ciblé a ouvert quatre variantes et huit états sans nouveau défaut
+de widget. Il ne valide pas le contraste de tous les écrans.
 
 ## Reproduction
 
-Run `QT_QPA_PLATFORM=offscreen uv run --no-sync pytest -m qt -q tests/qt/test_wave8_draw_visual.py`
-in an isolated test environment. See [the non-regression report](wave10-nonregression.md)
-for the benchmark and coverage limits.
+`QT_QPA_PLATFORM=offscreen uv run --no-sync pytest -m qt -q tests/qt/test_wave10_research_layout.py tests/qt/test_wave10_theme_state.py tests/qt/test_wave8_draw_visual.py`

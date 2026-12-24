@@ -1,27 +1,26 @@
-# Wave 10 performance
+# Performances Wave 10
 
-The ten-repeat benchmark used identical 20-hand inputs on macOS ARM64 with
-Python 3.12.14 and fresh SQLite databases. The baseline was `468d6683` and the
-measured cumulative revision was `522f7fcb`. These timings predate the final
-filter fixes. They are small-corpus measurements and do not establish
-production-scale performance.
+Les dix répétitions utilisent les mêmes 20 mains sur macOS ARM64, Python
+3.12.14 et une base SQLite neuve. La référence est `468d6683`. La mesure
+Wave 10 précède les derniers ajustements visuels. Les mesures portent sur ce
+petit corpus et ne permettent pas de conclure à l’échelle de production.
 
-| Measure | Baseline median / p95 ms | Wave 10 median / p95 ms | Median delta |
-| --- | ---: | ---: | ---: |
-| Import | 124.439 / 197.957 | 132.547 / 179.560 | +6.5% |
-| Cache rebuild | 14.106 / 14.326 | 14.719 / 20.746 | +4.3% |
-| Research cold | 11.007 / 14.324 | 12.003 / 29.709 | +9.0% |
-| Research warm | 10.188 / 11.212 | 11.422 / 12.924 | +12.1% |
-| HUD query | 0.442 / 1.428 | 0.451 / 1.359 | +2.0% |
+| Mesure | Référence médiane / p95, ms | Wave 10 médiane / p95, ms | Delta médiane |
+|---|---:|---:|---:|
+| Import | 143,889 / 212,065 | 144,204 / 194,111 | +0,2 % |
+| Reconstruction du cache | 15,273 / 17,210 | 15,912 / 18,966 | +4,2 % |
+| Research à froid | 12,088 / 22,060 | 13,679 / 17,295 | +13,2 % |
+| Research à chaud | 11,502 / 13,166 | 12,463 / 13,777 | +8,4 % |
+| Requête HUD | 0,489 / 1,576 | 0,514 / 1,523 | +5,1 % |
 
-Import throughput was 160.7 versus 150.9 hands/s. Peak process RSS was
-160137216 versus 154927104 bytes. SQLite files were 1060864 bytes in both
-runs. SQL execute counts were unchanged at 285 import, 49 cold Research,
-43 warm Research, 5 rebuild and 1 HUD query. The warm Research increase was
-about 1.2 ms. Profiling attributes extra work to draw-evidence validation.
-Cold p95 is sensitive to outliers with ten observations.
+Le débit médian passe de 139,0 à 138,7 mains/s. Le pic mémoire passe de
+159 105 024 à 159 236 096 octets. Les fichiers SQLite font chacun 1 060 864
+octets. Les appels SQL restent à 285 à l’import, 49 à froid, 43 à chaud, 5 à
+la reconstruction et 1 pour la requête HUD. Le surcoût Research à chaud
+approche 1 ms. Le profilage signale le contrôle des preuves de tirage.
 
-Reproduce using [the benchmark](../tools/wave10_nonregression.py). Raw aggregate
-results are in [baseline](wave10-qa/benchmark-baseline.json) and
-[Wave 10](wave10-qa/benchmark-wave10.json). No large-corpus production verdict
-is assigned.
+Les résultats agrégés sont disponibles pour la [référence](wave10-qa/benchmark-baseline.json)
+et [Wave 10](wave10-qa/benchmark-wave10.json). Le script de mesure
+[wave10_nonregression.py](../tools/wave10_nonregression.py) permet de reproduire
+les essais. Les mesures Phenom synthétiques par backend figurent dans
+[la documentation de l’importeur](mixed-games-wave10-phenom-import.md).
