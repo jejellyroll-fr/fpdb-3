@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor, QFontMetrics, QIcon, QPalette
-from PySide6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
+from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionViewItem
+
+from fpdb_3_legacy.cell_colors import CellColorDelegate
 
 
 def _relative_luminance(color) -> float:
@@ -37,13 +39,12 @@ def apply_hand_viewer_selection_style(view, selection_background: QColor | None 
     )
 
 
-class HandViewerSelectionDelegate(QStyledItemDelegate):
+class HandViewerSelectionDelegate(CellColorDelegate):
     """Keep selected cells on the theme's readable selection colours.
 
-    Hand rows carry their own result foreground and a subtle result background. Qt's
-    standard item delegate lets those model roles win over the table's selected state,
-    leaving green/red text and tinted cells on the purple/blue selection. Replacing the
-    two paint roles only while selected preserves the normal result styling elsewhere.
+    Hand rows carry their own result ink and a subtle result tint, which
+    :class:`CellColorDelegate` paints on the rows that are not selected (#1151). A
+    selected row shows the selection's pair alone, its cards and annotations included.
     """
 
     def __init__(self, parent=None, selection_background: QColor | None = None) -> None:
