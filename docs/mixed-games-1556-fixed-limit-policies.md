@@ -6,6 +6,10 @@ the price. A short big blind sets the nominal price while another player
 can respond, and its actual contribution remains separate. Opening bets and
 partial all-ins have independent cap policies. The legacy partial policy
 retains the old threshold-based accounting for existing callers.
+Accumulated short raises require a full bet increment. When the cumulative
+policy is unset, a boundary affected by that accumulation remains unknown.
+Callers relying on historical accumulation must explicitly set
+`cumulative_short_all_ins=True`.
 
 The heads-up exception can be evaluated at the start of the hand, at the
 start of the betting round, or at the current decision. A policy can also
@@ -35,6 +39,9 @@ plafond. La grosse blind vivante peut compter ou non. Les mises mortes
 ne fixent jamais le prix. Une grosse blind insuffisante conserve le prix
 nominal lorsqu’un adversaire peut répondre. Les règles de comptabilisation
 de la mise initiale et des relances partielles sont indépendantes.
+Le cumul exige une mise complète. Si sa politique est inconnue, le plafond
+concerné reste inconnu. Les appelants qui utilisent le cumul historique
+doivent définir explicitement `cumulative_short_all_ins=True`.
 
 L’exception heads-up peut être évaluée au début de la main, au début du
 tour ou à la décision courante. Elle peut aussi être désactivée, inconnue

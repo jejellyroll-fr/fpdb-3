@@ -80,6 +80,8 @@ class FixedLimitDecision:
     action_reopened: bool | None = None
     cap_accounting_unknown: bool = False
     cap_accounting_reason: str | None = None
+    uncertain_cap_units: int = 0
+    unbounded_cap_uncertainty: bool = False
 
     def ledger_facts(self) -> dict[str, object]:
         """Return JSON-safe pre-action facts and the policy used to evaluate them."""
@@ -107,6 +109,7 @@ class FixedLimitDecision:
             "action_reopened": self.action_reopened,
             "cap_accounting_unknown": self.cap_accounting_unknown,
             "cap_accounting_reason": self.cap_accounting_reason,
+            "uncertain_cap_units": self.uncertain_cap_units,
             "heads_up_timing": rules.heads_up_timing if rules else None,
             "heads_up_population": rules.heads_up_population if rules else None,
             "heads_up_uncapped": rules.heads_up_uncapped if rules else None,
@@ -143,6 +146,8 @@ class FixedLimitRound:
     reopened: set[str] = field(default_factory=set)
     bring_in_posted: bool = False
     cap_accounting_reason: str | None = None
+    uncertain_cap_units: int = 0
+    unbounded_cap_uncertainty: bool = False
     dealt_count: int | None = None
     round_start_count: int | None = None
     round_start_with_chips: int | None = None
@@ -229,6 +234,7 @@ class FixedLimitRound:
             action_reopened=reopened,
             cap_accounting_unknown=self.cap_accounting_unknown,
             cap_accounting_reason=self.cap_accounting_reason,
+            uncertain_cap_units=self.uncertain_cap_units,
         )
 
     def _action_reopened(self, player: str, rules: FixedLimitRules) -> bool | None:
@@ -243,7 +249,7 @@ class FixedLimitRound:
         if rules.bet_size <= 0 or fraction is None or fraction <= 0:
             return None
         increments = [(start, end) for start, end in self.short_raise_events if start >= last_price]
-        if len(increments) < 2 or self.live_price - last_price < rules.bet_size * fraction:
+        if len(increments) < 2 or self.live_price - last_price < rules.bet_size:
             return False
         return rules.cumulative_short_all_ins
 
@@ -265,12 +271,10 @@ class FixedLimitRound:
             result = (False, "stack_cannot_raise")
         elif not _valid_rule_values(rules):
             result = (None, "fixed_limit_rule_unknown")
-        elif self.cap_accounting_unknown:
-            result = (None, self.cap_accounting_reason or "partial_all_in_rule_unknown")
         elif rules.bet_size <= 0:
             result = (None, "fixed_limit_rule_unknown")
         elif reopened is None:
-            result = (None, "reopening_rule_unknown")
+            result = (None, self.cap_accounting_reason or "reopening_rule_unknown")
         elif not reopened:
             result = (False, "action_not_reopened")
         else:
@@ -282,8 +286,13 @@ class FixedLimitRound:
         return result
 
     def _cap_allows_raise(self, responders: tuple[str, ...], rules: FixedLimitRules) -> tuple[bool | None, str | None]:
-        if rules.max_full_bets is not None and rules.max_full_bets > self.full_bets_used:
+        if self.unbounded_cap_uncertainty:
+            return None, self.cap_accounting_reason
+        if rules.max_full_bets is not None and rules.max_full_bets > self.full_bets_used + self.uncertain_cap_units:
             return True, None
+        return self._cap_boundary(rules)
+
+    def _cap_boundary(self, rules: FixedLimitRules) -> tuple[bool | None, str | None]:
         heads_up = self._heads_up_exception(rules)
         if heads_up is True:
             return True, "heads_up_uncapped"
@@ -291,6 +300,8 @@ class FixedLimitRound:
             return None, "fixed_limit_rule_unknown"
         if heads_up is None:
             return None, "heads_up_cap_rule_unknown"
+        if self.full_bets_used < rules.max_full_bets:
+            return None, self.cap_accounting_reason or "cap_accounting_rule_unknown"
         return False, "fixed_limit_cap"
 
     def _heads_up_exception(self, rules: FixedLimitRules) -> bool | None:
@@ -468,11 +479,15 @@ class FixedLimitRound:
         if partial_all_in:
             self.partial_raises += int(previous_price > 0)
             self.short_raise_events.append((previous_price, target))
-            self._account_partial_cap(increment, rules)
-        elif 0 < increment < rules.bet_size and not completion and not self.cap_accounting_unknown:
+            if previous_price == 0:
+                self._account_short_opening(increment, rules)
+            else:
+                self._account_partial_cap(increment, rules)
+        elif 0 < increment < rules.bet_size and not completion:
             # A non-all-in partial wager cannot establish a full cap unit.
             self.cap_accounting_unknown = True
-            self.cap_accounting_reason = "invalid_wager_sequence"
+            self.unbounded_cap_uncertainty = True
+            self.cap_accounting_reason = self.cap_accounting_reason or "invalid_wager_sequence"
         if completion or qualifying_partial_all_in:
             if completion:
                 self._record_full_bet(rules.opening_bet_counts_toward_cap)
@@ -488,15 +503,30 @@ class FixedLimitRound:
             self._reset_short_raise_state()
             self.reopened = set(self.stacks) - {player}
 
+    def _account_short_opening(self, increment: Decimal, rules: FixedLimitRules) -> None:
+        if rules.opening_bet_counts_toward_cap is False:
+            return
+        partial = rules.partial_all_in_counts_toward_cap
+        if partial == "legacy" and rules.opening_bet_counts_toward_cap is True:
+            self._account_partial_cap(increment, rules)
+            return
+        if partial == "legacy":
+            fraction = rules.all_in_full_bet_fraction
+            partial = None if fraction is None else increment >= rules.bet_size * fraction
+        if partial is False:
+            return
+        counts = True if partial is True and rules.opening_bet_counts_toward_cap is True else None
+        self._count_cap_unit(counts, reason="partial_all_in_rule_unknown")
+
     def _account_partial_cap(self, increment: Decimal, rules: FixedLimitRules) -> None:
         policy = rules.partial_all_in_counts_toward_cap
         if policy == "legacy":
             fraction = rules.all_in_full_bet_fraction
             policy = None if fraction is None else increment >= rules.bet_size * fraction
-            if policy is False and rules.cumulative_short_all_ins is True:
+            if policy is False:
                 self.cumulative_short_raises += increment
                 if self.cumulative_short_raises >= rules.bet_size:
-                    self._count_cap_unit(True)
+                    self._count_cap_unit(rules.cumulative_short_all_ins, reason="cumulative_short_all_in_rule_unknown")
                     self.cumulative_short_raises = Decimal(0)
                 return
         self._count_cap_unit(policy, reason="partial_all_in_rule_unknown")
@@ -505,6 +535,7 @@ class FixedLimitRound:
         if counts is None:
             self.cap_accounting_unknown = True
             self.cap_accounting_reason = reason
+            self.uncertain_cap_units += 1
         elif counts:
             self.full_bets_used += 1
 
@@ -550,7 +581,7 @@ def _valid_rule_values(rules: FixedLimitRules) -> bool:
     cap = rules.max_full_bets
     return (
         rules.bet_size > 0
-        and (cap is None or (type(cap) is int and cap > 0))
+        and (cap is None or (isinstance(cap, int) and not isinstance(cap, bool) and cap > 0))
         and (fraction is None or Decimal(0) < fraction <= Decimal(1))
         and _consistent_heads_up_policy(rules)
     )
