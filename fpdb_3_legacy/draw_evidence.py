@@ -66,11 +66,7 @@ def _integer(value: object) -> TypeGuard[int]:
 
 
 def _valid_round(value: object, variant: str | None) -> TypeGuard[int]:
-    return (
-        _integer(value)
-        and 1 <= value <= 3
-        and (variant not in {"27_1draw", "a5_1draw", "fivedraw"} or value == 1)
-    )
+    return _integer(value) and 1 <= value <= 3 and (variant not in {"27_1draw", "a5_1draw", "fivedraw"} or value == 1)
 
 
 _Fact = tuple[EvidenceState, str | None, int | None, int | None]
@@ -114,10 +110,7 @@ def _source_fact(event: Any, context: Any) -> _Fact:
 def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
     if not isinstance(player, str) or not player:
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_missing")
-    events = [
-        event for event in context.draw_observations
-        if getattr(event, "player_id", None) == player
-    ]
+    events = [event for event in context.draw_observations if getattr(event, "player_id", None) == player]
     if not events:
         return _unknown_fact(EvidenceState.MISSING, "draw_missing")
     # Future rows cannot alter a decision, even if their round is malformed.
@@ -129,8 +122,11 @@ def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
     matching = [event for event in events if event.draw_number == round_no]
     if len(matching) != 1:
-        state, reason = ((EvidenceState.AMBIGUOUS, "draw_ambiguous") if matching else
-                         (EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched"))
+        state, reason = (
+            (EvidenceState.AMBIGUOUS, "draw_ambiguous")
+            if matching
+            else (EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
+        )
         return _unknown_fact(state, reason)
     return _source_fact(matching[0], context)
 
@@ -172,8 +168,10 @@ def _projection_issue(context: Any, player: str | None, round_no: int, count: in
 
 def _validated_fact(context: Any, player: str | None, round_no: int, maximum: int, *, hero: bool) -> _Fact:
     has_sources = bool(getattr(context, "draw_observations", ()))
-    fact = _read_sources(context, player, round_no) if has_sources else _read_projection(
-        context, player, round_no, hero=hero
+    fact = (
+        _read_sources(context, player, round_no)
+        if has_sources
+        else _read_projection(context, player, round_no, hero=hero)
     )
     state, _reason, count, _source = fact
     if state != EvidenceState.KNOWN:
