@@ -67,6 +67,10 @@ def test_response_uses_unique_current_source_events(metric, hero):
 )
 def test_unproven_bettor_source_cannot_create_a_raise_opportunity(metric, hero, bettor):
     own = DrawObservation("Hero", 2, hero, hero == 0, 5, hero)
-    result = metric(_context(hero, (own, bettor)), "raises")
+    ctx = _context(hero, (own, bettor))
+    # No projected bettor evidence is available in this case.
+    ctx.opponent_cards_drawn = ()
+    ctx.opponent_draw_rounds = ()
+    result = metric(ctx, "raises")
     assert not result.eligible
     assert result.reason.startswith("unknown_")
