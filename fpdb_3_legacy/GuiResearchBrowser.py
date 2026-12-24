@@ -103,6 +103,7 @@ _DRAW_ADVANTAGE_METRIC = "draw_advantage"
 #: sorted table cannot hand the drill a different row than the one clicked.
 _COMPARISON_ROW_ROLE: Final = Qt.ItemDataRole.UserRole + 1
 _DRAW_RATE_ROLE: Final = Qt.ItemDataRole.UserRole + 2
+_DRAW_SOURCE_ROLE: Final = Qt.ItemDataRole.UserRole + 3
 
 _ANY: Any = None
 _TRUE: Any = True
@@ -1736,7 +1737,7 @@ texture*. The label already existed; nothing called it. Technical names
         """Render exact pair cells and one-per-decision multiway summaries."""
         columns = (
             _("Variant"), _("Rule version"), _("Round"), _("Position"), _("Decision ID"),
-            _("Hand ID"), _("Player"), _("Opponent"), _("Hero drew"), _("Opponent drew"),
+            _("Site"), _("Hand ID"), _("Player"), _("Opponent"), _("Hero drew"), _("Opponent drew"),
             _("Pair outcome"),
         )
         matrix_rows = tuple(getattr(report, "draw_matrix", ()))
@@ -1760,6 +1761,7 @@ texture*. The label already existed; nothing called it. Technical names
                     else _("unknown")
                 ),
                 str(tuple(decision_id)),
+                str(cell.get("site_name", cell.get("site_id", ""))),
                 str(cell.get("hand_id", "")),
                 str(cell.get("player_id", "")),
                 str(cell.get("opponent_id", "")),
@@ -1770,8 +1772,13 @@ texture*. The label already existed; nothing called it. Technical names
             for column_index, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 item.setToolTip(value)
+                if column_index == 6:
+                    # The visible site hand number is not a Hands primary key.
+                    # Keep source identity attached to the row for replay and
+                    # retain all attribution fields for inspection.
+                    item.setData(_DRAW_SOURCE_ROLE, dict(cell))
                 self.draw_matrix_table.setItem(row_index, column_index, item)
-        for column, width in enumerate((90, 200, 50, 65, 200, 100, 80, 110, 80, 100, 120)):
+        for column, width in enumerate((90, 200, 50, 65, 200, 110, 100, 80, 110, 80, 100, 120)):
             self.draw_matrix_table.setColumnWidth(column, width)
 
         self.draw_matrix_summary.setRowCount(len(matrix_rows))
@@ -1822,12 +1829,14 @@ texture*. The label already existed; nothing called it. Technical names
             )
 
     def _open_draw_matrix_hand(self, item: QTableWidgetItem) -> None:
-        id_item = self.draw_matrix_table.item(item.row(), 5)
+        id_item = self.draw_matrix_table.item(item.row(), 6)
         if id_item is None:
             return
-        try:
-            hand_id = int(id_item.text())
-        except ValueError:
+        source = id_item.data(_DRAW_SOURCE_ROLE)
+        if not isinstance(source, dict):
+            return
+        hand_id = source.get("database_hand_id")
+        if isinstance(hand_id, bool) or not isinstance(hand_id, int):
             return
         self._open_in_replayer([hand_id])
 

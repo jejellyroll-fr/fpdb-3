@@ -238,6 +238,67 @@ def test_non_frequency_comparison_shows_sample_counts_without_a_fake_ratio(brows
     assert "/" not in browser.result_table.item(0, sample_column).text()
 
 
+def test_draw_matrix_replay_uses_database_pk_and_displays_site_hand_identity(browser, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    opened: list[list[int]] = []
+    monkeypatch.setattr(browser, "_open_in_replayer", lambda ids: opened.append(ids))
+    shared_site_number = 9_876_543_210_123
+    rows = []
+    for site, database_id in (("Site A", 41), ("Site B", 42)):
+        rows.append({
+            "variant": "2-7 Triple Draw",
+            "rule_version": "room-rules-v3",
+            "draw_number": 2,
+            "position": "BTN",
+            "decision_count": 1,
+            "multiway_counts": {"strictly_fewer_than_all": 1},
+            "pairwise_cells": [{
+                "database_hand_id": database_id,
+                "site_hand_id": shared_site_number,
+                "hand_id": shared_site_number,
+                "site_name": site,
+                "decision_id": [database_id, "Hero", 2, 1, 8, 2],
+                "player_id": "Hero",
+                "opponent_id": "Bettor",
+                "hero_count": 0,
+                "opponent_count": 2,
+                "outcome": "strictly_fewer_than_all",
+            }],
+        })
+
+    browser._render_draw_matrix(SimpleNamespace(draw_matrix=rows))
+
+    assert browser.draw_matrix_table.rowCount() == 2
+    assert browser.draw_matrix_table.item(0, 5).text() == "Site A"
+    assert browser.draw_matrix_table.item(1, 5).text() == "Site B"
+    assert browser.draw_matrix_table.item(0, 6).text() == str(shared_site_number)
+    assert browser.draw_matrix_table.item(0, 7).text() == "Hero"
+    assert browser.draw_matrix_table.item(0, 8).text() == "Bettor"
+    assert browser.draw_matrix_table.item(0, 9).text() == "0"
+    assert browser.draw_matrix_table.item(0, 0).text() == "2-7 Triple Draw"
+    assert browser.draw_matrix_table.item(0, 1).text() == "room-rules-v3"
+    assert browser.draw_matrix_table.item(0, 2).text() == "2"
+    browser._open_draw_matrix_hand(browser.draw_matrix_table.item(0, 6))
+    browser._open_draw_matrix_hand(browser.draw_matrix_table.item(1, 6))
+    assert opened == [[41], [42]]
+
+
+def test_draw_matrix_without_database_source_does_not_open_external_number(browser, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    opened: list[list[int]] = []
+    monkeypatch.setattr(browser, "_open_in_replayer", lambda ids: opened.append(ids))
+    browser._render_draw_matrix(SimpleNamespace(draw_matrix=[{
+        "pairwise_cells": [{"hand_id": 9_876_543_210_123, "player_id": "Hero"}],
+        "multiway_counts": {"equal_to_all": 0},
+    }]))
+    browser._open_draw_matrix_hand(browser.draw_matrix_table.item(0, 6))
+
+    assert opened == []
+    assert "equal: 0" in browser.draw_matrix_summary.item(0, 5).text()
+
+
 def test_editing_a_loaded_preset_discards_its_hidden_numerator(browser) -> None:
     browser._fill_builder(
         {
@@ -1032,6 +1093,7 @@ def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(bro
                 "pairwise_cells": [
                     {
                         "decision_id": [81, 1, "DEAL3", 2, 8, 2],
+                        "database_hand_id": 81,
                         "hand_id": 81,
                         "player_id": 1,
                         "opponent_id": 2,
@@ -1062,7 +1124,7 @@ def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(bro
     assert browser.draw_matrix_table.item(0, headers.index("Pair outcome")).text() == "hero more"
     opened = []
     monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
-    browser.draw_matrix_table.itemDoubleClicked.emit(browser.draw_matrix_table.item(0, 5))
+    browser.draw_matrix_table.itemDoubleClicked.emit(browser.draw_matrix_table.item(0, headers.index("Hand ID")))
     assert opened == [[81]]
 
     capture_dir = os.environ.get("FPDB_WAVE6_CAPTURE_DIR")
