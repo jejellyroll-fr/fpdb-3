@@ -12,7 +12,7 @@ When a different user cannot open an existing lock file for writing, the POSIX p
 
 ## Validation and limitations
 
-71 focused tests passed on macOS, including real multiprocess contention and Windows/socket contract tests using stand-ins. Native Windows and Linux execution remains subject to CI. Older running versions can still unlink their lock files, so mixed-version concurrent operation is not fully covered. No causal link to SQLite corruption has been established.
+72 focused tests passed on macOS, including real multiprocess contention and Windows/socket contract tests using stand-ins. For #1589, `test_busy_real_lock_preserves_owner_and_manual_retry` in `tests/test_native_autoimport_startup.py` verifies that a refused start leaves the owner intact and a manual retry succeeds after release. That test uses real POSIX locks and Qt signals. Native Windows and Linux execution remains subject to CI. Older running versions can still unlink their lock files, so mixed-version concurrent operation is not fully covered. No causal link to SQLite corruption has been established.
 
 ## Compatibility and credits
 
