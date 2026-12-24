@@ -181,6 +181,41 @@ def _scope_error(variant: str, draw_number: int, hand_id: int, observations: Dra
     return None
 
 
+def _unknown_choice(
+    identity: DrawIdentity, reason: str | None, action_no: int | None = None, count: int | None = None
+) -> DrawChoice:
+    return DrawChoice(identity, action_no, count, ChoiceOrigin.UNKNOWN, reason)
+
+
+def _resolve_observation(
+    identity: DrawIdentity,
+    observations: DrawObservationScope,
+    evidence: Iterable[ChoiceEvidence],
+    timeout_rules: Iterable[TimeoutPatRule],
+) -> DrawChoice:
+    observation, error = _matching_observation(observations.observations, identity.player_id, identity.draw_number)
+    if observations.round_reached is False:
+        return _unknown_choice(
+            identity, "round_not_reached" if error == "missing_observation" else "conflicting_round_reach"
+        )
+    if error == "missing_observation" and observations.round_reached is None:
+        return _unknown_choice(identity, "round_reach_unknown")
+    if error or observation is None:
+        return _unknown_choice(identity, error)
+    count = _observed_count(observation, MAX_EXCHANGE_BY_VARIANT[identity.variant])
+    if count is None:
+        return _unknown_choice(identity, "invalid_observation", observation.source_action_no)
+    source, error = _matching_evidence(
+        evidence, identity.hand_id, identity.player_id, identity.draw_number, observation.source_action_no
+    )
+    if error or source is None:
+        return _unknown_choice(identity, error, observation.source_action_no, count)
+    origin, reason = _origin_for_evidence(source, count, identity.variant, timeout_rules)
+    return DrawChoice(
+        identity, observation.source_action_no, count, origin, reason, source.source_version, source.rule_version
+    )
+
+
 def resolve_draw_choice(
     *,
     hand_id: int,
@@ -197,44 +232,19 @@ def resolve_draw_choice(
     exchange rows themselves have no observed count.
     """
 
-    def result(
-        count: int | None = None,
-        action_no: int | None = None,
-        origin: ChoiceOrigin = ChoiceOrigin.UNKNOWN,
-        reason: str | None = None,
-        source: ChoiceEvidence | None = None,
-    ) -> DrawChoice:
-        return DrawChoice(
-            DrawIdentity(hand_id, player_id, draw_number, variant),
-            action_no,
-            count,
-            origin,
-            reason,
-            source.source_version if source else None,
-            source.rule_version if source else None,
-        )
-
+    identity = DrawIdentity(hand_id, player_id, draw_number, variant)
     error = _scope_error(variant, draw_number, hand_id, observations)
     if error:
-        return result(reason=error)
-    maximum = MAX_EXCHANGE_BY_VARIANT[variant]
-    observation, error = _matching_observation(observations.observations, player_id, draw_number)
-    if observations.round_reached is False:
-        return result(reason="round_not_reached" if error == "missing_observation" else "conflicting_round_reach")
-    if error == "missing_observation":
-        if observations.round_reached is None:
-            return result(reason="round_reach_unknown")
-        return result(reason=error)
-    if error or observation is None:
-        return result(reason=error)
-    count = _observed_count(observation, maximum)
-    if count is None:
-        return result(action_no=observation.source_action_no, reason="invalid_observation")
-    source, error = _matching_evidence(evidence, hand_id, player_id, draw_number, observation.source_action_no)
-    if error or source is None:
-        return result(count, observation.source_action_no, reason=error)
-    origin, reason = _origin_for_evidence(source, count, variant, timeout_rules)
-    return result(count, observation.source_action_no, origin, reason, source)
+        return _unknown_choice(identity, error)
+    return _resolve_observation(identity, observations, evidence, timeout_rules)
+
+
+@dataclass(frozen=True)
+class DrawReachCoverage:
+    """Choices excluded because the draw was not reached or its reach is unknown."""
+
+    not_reached: int
+    reach_unknown: int
 
 
 @dataclass(frozen=True)
@@ -246,9 +256,16 @@ class VoluntaryPatCounts:
     automatic: int
     unknown: int
     unsupported: int
-    not_reached: int = 0
-    reach_unknown: int = 0
+    reach: DrawReachCoverage = DrawReachCoverage(0, 0)
     version: str = VOLUNTARY_PAT_VERSION
+
+    @property
+    def not_reached(self) -> int:
+        return self.reach.not_reached
+
+    @property
+    def reach_unknown(self) -> int:
+        return self.reach.reach_unknown
 
     @property
     def rate(self) -> float | None:
@@ -288,6 +305,5 @@ def summarize_voluntary_pat(choices: Iterable[DrawChoice]) -> VoluntaryPatCounts
         counts["automatic"],
         counts["unknown"],
         counts["unsupported"],
-        counts["not_reached"],
-        counts["reach_unknown"],
+        DrawReachCoverage(counts["not_reached"], counts["reach_unknown"]),
     )
