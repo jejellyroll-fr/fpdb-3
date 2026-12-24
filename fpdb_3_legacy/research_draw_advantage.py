@@ -20,6 +20,7 @@ observations as UNKNOWN and returns no frequency.
 
 from __future__ import annotations
 
+import traceback
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
@@ -47,6 +48,7 @@ from .draw_response_advantage import (
     classify_raise_pat_vs_draw,
     summarize_draw_raise_responses,
 )
+from .loggingFpdb import get_logger
 
 RESEARCH_SCHEMA: Final = "fpdb-3.research.draw-advantage"
 RESEARCH_SCHEMA_VERSION: Final = 2
@@ -74,6 +76,7 @@ DRAW_EXCHANGE_LIMITS: Final = {
     "badeucey": 5,
 }
 DRAW_BETTING_ACTIONS: Final = frozenset({"bets", "checks", "calls", "folds", "raises"})
+log = get_logger("research_draw_advantage")
 
 
 @dataclass(frozen=True)
@@ -768,14 +771,21 @@ def run_draw_advantage_research(
 
         effective_profile_for_hand = resolve_fixed_limit_profile
     hands: dict[int, Any] = {}
-    unavailable = 0
     for hand_id in candidate_ids:
         try:
             hand = loader(hand_id)
-        except Exception:  # noqa: BLE001 - unavailable source rows stay visible in coverage.
+        except Exception as exc:  # noqa: BLE001 - unavailable source rows stay visible in coverage.
+            frames = traceback.extract_tb(exc.__traceback__, limit=8)
+            locations = " > ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
+            # Do not log the candidate hand id, exception text, or stack locals;
+            # importer errors can include raw source text and player names.
+            log.warning(
+                "Draw hand loader failed; candidate marked unavailable "
+                "(exception_type=%s, traceback=%s)",
+                type(exc).__name__,
+                locations[:512],
+            )
             hand = None
-        if hand is None:
-            unavailable += 1
         hands[hand_id] = hand
     report = analyze_draw_advantage_hands(
         hands,
@@ -787,18 +797,6 @@ def run_draw_advantage_research(
     coverage = dict(report.coverage)
     coverage["selected_action_ids"] = len(selected_ids)
     coverage["selected_hands"] = len(candidate_ids)
-    if not unavailable:
-        return DrawAdvantageResearchReport(
-            filters=report.filters,
-            min_sample=report.min_sample,
-            rates=report.rates,
-            coverage=coverage,
-            decision_ledger=report.decision_ledger,
-            draw_matrix=report.draw_matrix,
-        )
-    exclusions = Counter(coverage.get("exclusions", {}))
-    exclusions["hand_unavailable"] += unavailable
-    coverage["exclusions"] = dict(sorted(exclusions.items()))
     return DrawAdvantageResearchReport(
         filters=report.filters,
         min_sample=report.min_sample,

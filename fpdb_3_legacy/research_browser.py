@@ -295,6 +295,7 @@ def dimension_spec(name: str) -> DimensionSpec:
 # ---------------------------------------------------------------------------
 
 PRESET_VERSION: Final = 1
+DRAW_ADVANTAGE_METRIC: Final = "draw_advantage"
 
 
 def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -308,7 +309,8 @@ def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, Mapping):
         raise ValueError(f"A preset is a mapping, not {type(payload).__name__}")
     metric = payload.get("metric")
-    if metric not in KNOWN_METRICS:
+    is_draw_advantage = metric == DRAW_ADVANTAGE_METRIC
+    if metric not in KNOWN_METRICS and not is_draw_advantage:
         raise ValueError(f"Unknown metric {metric!r}; known: {sorted(KNOWN_METRICS)}")
     filters = payload.get("filters", {})
     if not isinstance(filters, Mapping):
@@ -323,6 +325,10 @@ def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:
     if unknown:
         raise ValueError(f"Unknown numerator filters {sorted(unknown)}; known: {sorted(FILTERS)}")
     group_by = _group_by_dimensions(payload.get("group_by", ()))
+    if is_draw_advantage and payload.get("numerator"):
+        raise ValueError("Draw Advantage presets do not support a numerator filter")
+    if is_draw_advantage and group_by:
+        raise ValueError("Draw Advantage presets use per-variant rows and do not support group_by")
     return {
         "metric": metric,
         "filters": dict(filters),
@@ -444,6 +450,8 @@ def example_questions() -> tuple[ExampleQuestion, ...]:
 def preset_to_query(preset: Mapping[str, Any]) -> Query:
     """A validated preset to the engine's ``Query``."""
     clean = validate_preset(preset)
+    if clean["metric"] == DRAW_ADVANTAGE_METRIC:
+        raise ValueError("Draw Advantage presets run through the Draw Advantage research adapter")
     return Query(
         metric=clean["metric"],
         filters=clean["filters"],
@@ -1190,6 +1198,7 @@ __all__ = [
     "ResearchResult",
     "ResultColumn",
     "describe_preset",
+    "DRAW_ADVANTAGE_METRIC",
     "dimension_spec",
     "drill_display_rows",
     "drill_query",

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 import shutil
 from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
+import fpdb_3_legacy.research_draw_advantage as research_draw_module
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.player_situations import DrawObservation
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -406,6 +410,30 @@ def test_database_adapter_resolves_production_partial_profile_by_default(
         and "pokerstars-com-27-3draw-fixed-limit-ring-v1" in row["rule_provenance"]
         for row in report.decision_ledger
     )
+
+
+@pytest.mark.parametrize("loader_mode", ["none", "raise"])
+def test_unavailable_loader_candidate_is_counted_once_and_logged_safely(
+    monkeypatch, caplog, loader_mode
+) -> None:
+    hand_id = 987654321
+    monkeypatch.setattr(research_draw_module, "run_decision_ids", lambda *_args: [(hand_id, "PlayerSecret", 4)])
+
+    def loader(_hand_id):
+        if loader_mode == "raise":
+            raise RuntimeError(f"private hand history for {hand_id} PlayerSecret")
+        return None
+
+    caplog.set_level(logging.WARNING, logger="research_draw_advantage")
+    report = run_draw_advantage_research(object(), {}, load_hand=loader)
+    assert report.coverage["exclusions"]["hand_unavailable"] == 1
+    assert report.coverage["selected_hands"] == 1
+    if loader_mode == "raise":
+        assert "RuntimeError" in caplog.text
+        assert "traceback=" in caplog.text
+        assert "PlayerSecret" not in caplog.text
+        assert str(hand_id) not in caplog.text
+        assert "private hand history" not in caplog.text
 
 
 def test_persisted_synthetic_raise_checkraise_and_fold_metrics_are_positive(
