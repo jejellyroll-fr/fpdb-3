@@ -1,0 +1,23 @@
+# iPoker tournament monetary integrity
+
+## Root cause and reproduction
+
+Grouped amounts were cleaned as decimals and invalid components could be lost. Entry and fee values could then be overwritten by a second parsing path. The summary separately parsed the hero prize as a float, dropping dollar-denominated winnings. Native USD, EUR and points fixtures reproduce these failures.
+
+## Changes
+
+Use a shared Decimal parser for entry components and units. Preserve separate fees, reject conflicting sources and keep points distinct from currency. Use the parsed tournament prize for the hand and summary, preserving unknown values separately from zero. A repeated hand header never adds another tournament prize.
+
+## Regression coverage
+
+`test_ipoker_money_integrity.py` covers grouping, currency, fees, Twister and unknown inputs. `test_ipoker_tournament_winnings.py` exercises native prizes through the summary and disposable SQLite, including reimport and restart. The 11 tournament files contain 458 parsed blocks. Two repeated source game IDs are treated as duplicates.
+
+## Validation and limitations
+
+The focused iPoker suite passed 142 tests on macOS with Python 3.11. The temporary Wave 1 integration passed 145 tests. Live backend and platform certification remain subject to the applicable CI and independent database checks. Existing historical database rows are not rewritten.
+
+## Compatibility and credits
+
+Wave 1 Cash Out, PKO and tournament identity tests are included in the combined run. No PT4 code or data is changed. [Mudr0x](https://github.com/Mudr0x) raised currency handling in [PokeitCo/fpdb-chaz#32](https://github.com/PokeitCo/fpdb-chaz/pull/32). The component loss and USD summary discrepancy were independently reproduced in fpdb-3.
+
+Related issues [#1587](https://github.com/jejellyroll-fr/fpdb-3/issues/1587) and [#1588](https://github.com/jejellyroll-fr/fpdb-3/issues/1588).
