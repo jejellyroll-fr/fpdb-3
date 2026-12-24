@@ -80,3 +80,18 @@ def test_prefix_index_excludes_future_and_other_streets():
     assert [(a.action_no, a.player_id, a.action_type) for a in actions[:bisect_left(numbers, 9)]] == [
         (2, "A", "checks"),
     ]
+
+
+def test_batch_preserves_persisted_action_order(importer, fresh_db, tmp_path):
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    batch = _BatchDatabase(fresh_db, ids)
+    description, rows = batch._read("handActions")
+    names = [column[0].casefold() for column in description]
+    action_no = names.index("actionno")
+    street_action_no = names.index("streetactionno")
+    for hand_id in ids:
+        order = [row[action_no] for row in rows[hand_id]]
+        assert len(order) > 1 and order == sorted(order)
+        assert all(row[street_action_no] is not None for row in rows[hand_id])
