@@ -361,6 +361,8 @@ def test_pinned_phenom_source_level_fold_control():
 
     # Project the indexed outcomes onto a normalized action stream. This is
     # not a native Phenom import. The walker establishes the actual bettor.
+    # 313c5cee418a is the format example indexed by #1500. Source:
+    # https://github.com/PokeitCo/fpdb-chaz/blob/79780ff2ebebc0ab2c1aa30c31f74c0b82e311ca/pyfpdb/regression-test-files/cash/Phenom/Draw/3-Draw-Limit-6max-USD-50-100-202605.hero.draws.txt
     controls = (
         ("313c5cee418a", 2, "folds"),
         ("c15455c3c076", 2, "folds"),
