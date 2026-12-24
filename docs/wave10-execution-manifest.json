@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-24T13:59:09+00:00",
+  "snapshot_utc": "2026-12-24T14:37:14+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
   "development_at_snapshot": "562441914280c0db88ce4713af32ebc53e8c74b5",
-  "cumulative_code_reference": "75ad2fa8ccba9a91d36996114201cf778d262233",
+  "cumulative_code_reference": "3a09df72b9cbfeab502a74b695eafcc101738916",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -86,7 +86,7 @@
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
@@ -157,7 +157,7 @@
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "test (macos-latest, 3.11)",
@@ -165,7 +165,7 @@
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
@@ -300,12 +300,14 @@
       "headRefOid": "f689f5f43079aa21c61f873345f00c96dde52dd3",
       "headRefName": "codex/wave10-pat-origin-pr",
       "baseRefName": "development",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "CLEAN",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
-      "mergeCommit": null,
+      "mergeCommit": {
+        "oid": "562441914280c0db88ce4713af32ebc53e8c74b5"
+      },
       "checks": [
         {
           "name": "config-version",
@@ -416,11 +418,11 @@
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "IN_PROGRESS"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
@@ -571,28 +573,28 @@
     {
       "number": 1575,
       "title": "test(draw): add independent statistical certification evidence",
-      "headRefOid": "3b5a002a39a8543d6b2203ed1b760bf0b9d14b73",
+      "headRefOid": "94fad711dad02d3a4d621eed119b7da393bbe765",
       "headRefName": "codex/wave10-1500-certification",
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
-      "isDraft": true,
+      "isDraft": false,
       "mergeable": "MERGEABLE",
-      "mergeStateStatus": "CLEAN",
+      "mergeStateStatus": "UNSTABLE",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "IN_PROGRESS"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
           "result": "SUCCESS"
         }
       ],
-      "review_count": 0,
-      "comment_count": 1,
-      "unresolved_threads": 0,
+      "review_count": 1,
+      "comment_count": 5,
+      "unresolved_threads": 9,
       "thread_pagination": false
     }
   ],
@@ -634,9 +636,9 @@
     {
       "pr": 1560,
       "head": "cf9428df4512e3860cba08c2899e3c8b802a8355",
-      "base": "b6020fe8bbfa41374e5d94a6386b8fe8d27776b0",
+      "base": "562441914280c0db88ce4713af32ebc53e8c74b5",
       "base_name": "development",
-      "merge_tree": "82105c9652e0b4e0eb644195285227250651e311",
+      "merge_tree": "6a00df3119db55b3edf3832e64008051642bf308",
       "protected_changes": [],
       "tests": [
         {
@@ -650,15 +652,15 @@
     {
       "pr": 1561,
       "head": "7b154b8072eb79fe00300924552958c9742ec6b4",
-      "base": "b6020fe8bbfa41374e5d94a6386b8fe8d27776b0",
+      "base": "562441914280c0db88ce4713af32ebc53e8c74b5",
       "base_name": "development",
-      "merge_tree": "73f2ca07dca138dcfb250d35576ec2df72e15ea1",
+      "merge_tree": "fe965a828eb1ef8272a86762579c868cb1a2c1a5",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 60 passed, 30 warnings in 1.04s ========================"
+            "======================= 60 passed, 30 warnings in 1.15s ========================"
           ]
         }
       ]
@@ -698,15 +700,15 @@
     {
       "pr": 1569,
       "head": "9ebdc7f91d0bb24f99d0000b0304a3e7ec354297",
-      "base": "b6020fe8bbfa41374e5d94a6386b8fe8d27776b0",
+      "base": "562441914280c0db88ce4713af32ebc53e8c74b5",
       "base_name": "development",
-      "merge_tree": "984102da942c3f007898fbedf5823eb808133dbc",
+      "merge_tree": "039a318ac5b02ff3e786b280a3772ef90f49d8b9",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "================= 175 passed, 2 skipped, 102 warnings in 4.61s ================="
+            "================= 175 passed, 2 skipped, 102 warnings in 4.82s ================="
           ]
         }
       ]
@@ -783,16 +785,16 @@
     },
     {
       "pr": 1575,
-      "head": "3b5a002a39a8543d6b2203ed1b760bf0b9d14b73",
+      "head": "94fad711dad02d3a4d621eed119b7da393bbe765",
       "base": "cf9428df4512e3860cba08c2899e3c8b802a8355",
       "base_name": "codex/wave9-draw-evidence",
-      "merge_tree": "d1d91e321ea18596b92bb1ea307b2d66843335f2",
+      "merge_tree": "d91a39b6d2193068835997270fdcfc2b8682862f",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================== 27 passed, 1 skipped in 0.32s ========================="
+            "======================== 27 passed, 1 skipped in 0.47s ========================="
           ]
         }
       ]
@@ -858,11 +860,11 @@
       },
       {
         "number": 1553,
-        "head": "bbc232000927ba937e13abe51e08eed557189b09",
+        "head": "9e7654f41439a28a794cfa7e27eb199d8e0e465a",
         "initial_local_ref": "d2910876807d8cf1bfc9d5463d030c813c7524a3",
         "initial_remote_pr_head": "bbc232000927ba937e13abe51e08eed557189b09",
         "state": "OPEN",
-        "remote_pr_unchanged": true
+        "remote_pr_unchanged": false
       },
       {
         "number": 1555,

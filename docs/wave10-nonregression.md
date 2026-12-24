@@ -131,6 +131,17 @@ Une preuve absente reste inconnue.
 
 ## Vérifications
 
+La suite non graphique de la révision stable `23ad3f766` a réussi 20 478 tests,
+avec 102 ignorés et un résultat attendu en échec. Les tests PT4, Qt,
+de performance et manuels étaient exclus. Le premier passage sur une branche
+mobile avait échoué au contrôle de déterminisme de la provenance Git. Le
+second passage utilisait un worktree détaché et un environnement isolé.
+
+~~~sh
+python -m pytest -q -p no:pytest-qt -m "not qt and not perf and not manual" \
+  --ignore-glob="*pt4*" --timeout=120 --timeout-method=thread
+~~~
+
 - Suite Qt Research/HUD ciblée, 94 réussites avant la dernière correction des filtres.
 - Test Qt des vues de tirage, 9 réussites après correction des rounds.
 - Suites Research ciblées et test SQLite, 26 réussites et 2 backends ignorés
