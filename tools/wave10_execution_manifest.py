@@ -66,6 +66,8 @@ def review_matrix(prs: list[dict]) -> str:
             gate = "preuve native autorisée manquante"
         if pr["isDraft"]:
             gate = "brouillon, dépendances à intégrer"
+        if pr["state"] == "MERGED":
+            gate = f"fusionnée `{pr['mergeCommit']['oid']}`"
         lines.append(
             f"| [#{pr['number']}](https://github.com/jejellyroll-fr/fpdb-3/pull/{pr['number']}) "
             f"| `{pr['headRefOid']}` | `{pr['baseRefName']}` | {actions} | {codacy} | {snyk} "
@@ -90,6 +92,7 @@ def main() -> None:
     parser.add_argument("--isolation", type=Path, required=True)
     parser.add_argument("--validation", type=Path, required=True)
     parser.add_argument("--suite-summary", type=Path)
+    parser.add_argument("--post-merge", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--matrix", type=Path, required=True)
     args = parser.parse_args()
@@ -129,6 +132,7 @@ def main() -> None:
             "statistical_certification": [1560, 1568, 1570, 1571],
         },
         "pull_requests": prs,
+        "post_merge_ci": json.loads(args.post_merge.read_text()) if args.post_merge else [],
         "merge_tree_validation": json.loads(args.validation.read_text()),
         "isolation": {
             **isolation,
