@@ -87,11 +87,10 @@ def validate_rows(rows: Iterable[Mapping[str, Any]], invariants=INVARIANTS) -> l
                 findings.append(Finding(row_id, rule.name, done_reason))
             if eligible_reason:
                 findings.append(Finding(row_id, rule.name, eligible_reason))
-            if done_reason or eligible_reason or done is None:
+            done_value, eligible_value = _integer_counter(done), _integer_counter(eligible)
+            if done_reason or eligible_reason or done_value is None:
                 continue
-            done_value = _integer_counter(done)
-            eligible_value = _integer_counter(eligible) if eligible is not None else None
-            if eligible is None:
+            if eligible_value is None:
                 if done_value > 0:
                     findings.append(Finding(row_id, rule.name, "missing_eligible"))
             elif done_value > eligible_value:
@@ -114,8 +113,8 @@ def _integer_counter(value: Any) -> int | None:
         return None
     if isinstance(value, Integral):
         return int(value)
-    if isinstance(value, Real) and math.isfinite(value) and value.is_integer():
-        return int(value)
+    if isinstance(value, Real) and math.isfinite(value) and value % 1 == 0:
+        return int(math.trunc(value))
     return None
 
 
@@ -127,7 +126,7 @@ def compare_attribution(detail_rows, cache_rows, mappings=ATTRIBUTION_INVARIANTS
     includes that group key. A delta greater than zero means an event was
     omitted; a negative delta means it was attributed more than once.
     """
-    findings = []
+    findings: list[Finding] = []
     for mapping in mappings:
         metric, detail_done, detail_eligible, cache_done, cache_eligible = _attribution_mapping(mapping)
         for suffix, detail_column, cache_column in (
@@ -153,7 +152,7 @@ def _attribution_mapping(mapping):
 
 
 def _attribution_totals(rows, column, metric, findings):
-    totals = {}
+    totals: dict[Any, int] = {}
     for row in rows:
         group, value = row.get("group"), row.get(column)
         if group is None or value is None:

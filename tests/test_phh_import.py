@@ -19,10 +19,12 @@ from typing import Any
 
 import pytest
 
-from fpdb_3_legacy import Card
+from fpdb_3_legacy import Card, http_capture_hand_builder, phh_import
 from fpdb_3_legacy.board_features import derive_board_rows
+from fpdb_3_legacy.Exceptions import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.phh_import import (
     GAMES,
+    INTERNAL,
     MALFORMED,
     PARTIAL,
     PHH_SITE_ID,
@@ -505,6 +507,32 @@ def test_malformed_hands_are_refused_with_their_reason(change: tuple[str, str], 
     assert "test.phh:1" in str(error), "the file and line are named"
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("min_bet", 10**30, "is out of range"),
+        ("year", 10**30, "is not a date"),
+        ("seats", [[1], 2], "is not a seat number"),
+    ],
+)
+def test_values_no_hand_can_hold_are_malformed(field: str, value: Any, reason: str) -> None:
+    """They used to reach the catch-all as generic exceptions, which are now crashes (#1536)."""
+    base = next(iter(iter_documents(FIXTURES / "nl_holdem_heads_up.phh")))
+    assert isinstance(base, PHHDocument)
+    with pytest.raises(PHHImportError, match=reason) as refused:
+        build_hand(PHHDocument(base.source, base.label, base.line, {**base.data, field: value}))
+    assert refused.value.kind == MALFORMED
+
+
+def test_a_date_with_no_utc_equivalent_is_malformed() -> None:
+    base = next(iter(iter_documents(FIXTURES / "nl_holdem_heads_up.phh")))
+    assert isinstance(base, PHHDocument)
+    when = {"year": 1, "month": 1, "day": 1, "time": datetime.time(0, 0), "time_zone": "Asia/Tokyo"}
+    with pytest.raises(PHHImportError, match="is out of range in UTC") as refused:
+        build_hand(PHHDocument(base.source, base.label, base.line, {**base.data, **when}))
+    assert refused.value.kind == MALFORMED
+
+
 def test_run_it_twice_imports_both_boards_and_keeps_aggregate_winnings() -> None:
     hand = build_hand(document(RUN_IT_TWICE_PREFLOP))
 
@@ -788,6 +816,81 @@ def test_phh_files_are_recognised_by_extension_only() -> None:
     assert not is_phh_path("phh")
 
 
+# -- a failure of fpdb is not a malformed hand (#1536) ------------------------------------
+
+
+def _fail_for(monkeypatch: pytest.MonkeyPatch, label: str, error: Exception) -> None:
+    """Make fpdb raise *error* while it builds the hand called *label*."""
+    build = phh_import._Builder.build
+
+    def failing(self: Any) -> Any:
+        if self.document.label == label:
+            raise error
+        return build(self)
+
+    monkeypatch.setattr(phh_import._Builder, "build", failing)
+
+
+def test_only_a_refusal_is_the_hand_s_fault(monkeypatch: pytest.MonkeyPatch) -> None:
+    for error, kind in ((FpdbParseError("no total"), MALFORMED), (FpdbHandPartial("stops early"), PARTIAL)):
+        with monkeypatch.context() as patch:
+            _fail_for(patch, "hand", error)
+            refused = refusal(NT_HAND)
+        assert refused.kind == kind
+        assert type(error).__name__ in refused.reason
+
+    _fail_for(monkeypatch, "hand", KeyError("injected"))
+    with pytest.raises(KeyError, match="injected"):
+        build_hand(document(NT_HAND))
+
+
+@pytest.mark.parametrize("stage", ["build", "store"])
+def test_an_internal_failure_is_reported_as_such_and_the_next_hand_imported(
+    tmp_path, importer, monkeypatch, caplog, stage
+) -> None:
+    path = tmp_path / "three.phhs"
+    hands = (heads_up(["Alice", "Bob"]), heads_up(["Carol", "Dave"]), heads_up(["Erin", "Frank"]))
+    path.write_text("".join(f"[{number}]\n{hand}\n" for number, hand in enumerate(hands, 1)), encoding="utf-8")
+    if stage == "build":
+        _fail_for(monkeypatch, "2", RuntimeError("injected"))
+    else:
+        store = http_capture_hand_builder.import_fpdb_hand
+
+        def failing(hand: Any, *args: Any, **kwargs: Any) -> Any:
+            if hand.players[0][1] == "Carol":
+                raise sqlite3.OperationalError("injected")
+            return store(hand, *args, **kwargs)
+
+        monkeypatch.setattr(http_capture_hand_builder, "import_fpdb_hand", failing)
+
+    assert importer.addImportFile(str(path))
+    with caplog.at_level("ERROR"):
+        stored, duplicates, partial, skipped, errors, _seconds = importer.runImport()
+
+    assert (stored, duplicates, partial, skipped, errors) == (2, 0, 0, 0, 1)
+    assert phh_players(importer.database) == ["Alice", "Bob", "Erin", "Frank"]
+    summary = importer.phh_summary()
+    assert summary is not None
+    assert (summary.internal, summary.malformed) == (1, 0)
+    expected = "RuntimeError: injected" if stage == "build" else "not stored: OperationalError: injected"
+    assert summary.errors[0].endswith(expected)
+    assert "1 failed in fpdb or its database" in summary.summary()
+    assert any(record.exc_info and "injected" in str(record.exc_info[1]) for record in caplog.records)
+
+
+def test_a_hand_refused_while_it_is_stored_stays_malformed(tmp_path, importer, monkeypatch) -> None:
+    path = tmp_path / "one.phh"
+    path.write_text(heads_up(["Alice", "Bob"]), encoding="utf-8")
+
+    def refusing(*_args: Any, **_kwargs: Any) -> None:
+        raise FpdbParseError("no total")
+
+    monkeypatch.setattr(http_capture_hand_builder, "import_fpdb_hand", refusing)
+    result = import_file(importer.database, importer.config, path)
+
+    assert (result.malformed, result.internal) == (1, 0)
+
+
 # -- what the user is told --------------------------------------------------------------
 
 
@@ -806,6 +909,16 @@ def test_the_bulk_import_message_lists_the_phh_counts() -> None:
 
     for line in ("PHH hands found: 7", "Imported: 3", "Duplicates: 1", "Unsupported variants: 1", "Malformed: 2"):
         assert line in text
+
+
+def test_the_bulk_import_message_names_internal_failures_only_when_there_are_some() -> None:
+    from fpdb_3_legacy.GuiBulkImport import GuiBulkImport
+
+    counts = _counts()
+    assert "Failed in fpdb" not in GuiBulkImport._phh_lines(counts)
+    counts.add_failure(PHHImportError(INTERNAL, "RuntimeError: injected"))
+    assert "Malformed: 2" in GuiBulkImport._phh_lines(counts)
+    assert GuiBulkImport._phh_lines(counts).endswith("Failed in fpdb or its database (see the log): 1")
 
 
 def test_the_command_line_prints_the_phh_counts_and_why(capsys) -> None:
