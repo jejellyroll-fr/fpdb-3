@@ -48,6 +48,24 @@ def _contexts(hand):
 @pytest.mark.parametrize(("parser", "path", "external_id", "digest"), SOURCES)
 def test_pinned_native_source_identity(parser, path, external_id, digest):
     assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    source = path.read_text()
+    if parser is KingsClub:
+        assert source.splitlines()[0] == "#37581342: Limit A-5 Triple Draw - 44/88"
+    else:
+        root = ET.fromstring(source[source.index("<game ") :].strip())
+        assert root.attrib["gametype"] == "63"
+        assert root.attrib["realmoney"] == "true"
+        assert [
+            r.attrib["id"]
+            for r in root.findall("round")
+            if r.attrib["id"] in {"FIRST_DRAW", "SECOND_DRAW", "THIRD_DRAW"}
+        ] == [
+            "FIRST_DRAW",
+            "SECOND_DRAW",
+            "THIRD_DRAW",
+        ]
+        description = ET.fromstring(source[: source.index("<game ")].strip())
+        assert description.attrib == {"type": "A-5 Lowball", "stakes": "Limit $0.50/$1"}
     hand = _hand(parser, path)
     assert int(hand.handid) == external_id
     assert hand.gametype["category"] == "a5_3draw"
@@ -132,6 +150,16 @@ def test_native_fold_rejects_mismatched_evidence(changes):
 def test_native_fold_requires_source_for_actual_bettor():
     context = _contexts(_hand(KingsClub, KINGS))[36]
     sources = tuple(replace(event, player_id="Other") for event in context.draw_observations)
+    assert not fold_vs_pat(replace(context, draw_observations=sources), "folds").eligible
+
+
+@pytest.mark.parametrize("change", ["stale_round", "future_action"])
+def test_native_fold_rejects_stale_or_future_source(change):
+    context = _contexts(_hand(KingsClub, KINGS))[36]
+    sources = tuple(
+        replace(event, draw_number=2) if change == "stale_round" else replace(event, source_action_no=37)
+        for event in context.draw_observations
+    )
     assert not fold_vs_pat(replace(context, draw_observations=sources), "folds").eligible
 
 
