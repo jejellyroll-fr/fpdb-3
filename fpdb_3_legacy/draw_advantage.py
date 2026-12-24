@@ -104,7 +104,7 @@ def _heads_up_draw_bet_evidence(context, action_type: str) -> tuple[str | None, 
             "draw_ambiguous": "opponent_draw_ambiguous",
             "draw_round_unknown_or_mismatched": "opponent_round_unknown_or_mismatched",
             "draw_invalid": "opponent_draw_invalid",
-        }.get(opponent.reason, "opponent_draw_unknown")
+        }.get(opponent.reason or "", "opponent_draw_unknown")
         # Older projections use negative values to represent missing draws.
         counts = [count for player, count in getattr(context, "opponent_cards_drawn", ()) if player == active_opponents[0]]
         if len(counts) == 1 and isinstance(counts[0], int) and not isinstance(counts[0], bool) and counts[0] < 0:
@@ -178,7 +178,7 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
         return {
             "draw_ambiguous": "bettor_draw_ambiguous",
             "draw_round_unknown_or_mismatched": "bettor_round_unknown_or_mismatched",
-        }.get(evidence.reason, "bettor_draw_unknown")
+        }.get(evidence.reason or "", "bettor_draw_unknown")
     if evidence.count != 0:
         return "bettor_not_pat"
 
