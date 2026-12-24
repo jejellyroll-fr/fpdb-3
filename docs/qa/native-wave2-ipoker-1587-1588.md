@@ -12,6 +12,8 @@ Use a shared Decimal parser for entry components and units. Preserve separate fe
 
 `test_ipoker_money_integrity.py` covers grouping, currency, fees, Twister and unknown inputs. `test_ipoker_tournament_winnings.py` exercises native prizes through the summary and disposable SQLite, including reimport and restart. The 11 tournament files contain 458 parsed blocks. Two repeated source game IDs are treated as duplicates.
 
+`test_ipoker_summary_prize_units.py` checks invalid and missing prizes, zero and explicit payout currency in standalone summaries.
+
 ## Validation and limitations
 
 The focused iPoker suite passed 142 tests on macOS with Python 3.11. The temporary Wave 1 integration passed 145 tests. Live backend and platform certification remain subject to the applicable CI and independent database checks. Existing historical database rows are not rewritten.

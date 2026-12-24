@@ -118,7 +118,7 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                         (?:(<place>(?P<PLACE>.+?)</place>))|
                         (?:(<buyin>(?P<BIAMT>[^<]*)</buyin>))|
                         (?:(<totalbuyin>(?P<TOTBUYIN>[{NUM2}{LS}]+)</totalbuyin>))|
-                        (?:(<win>({LS})?(?P<WIN>.+?|[{NUM2}{LS}]+)</win>))|
+                        (?:(<win>(?P<WIN>[^<]*)</win>))|
                         (?:(<rewarddrawn>(?P<REWARDDRAWN>[{NUM2}{LS}]+)</rewarddrawn>))
         """.format(**substitutions),
         re.VERBOSE,
@@ -306,13 +306,18 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                 self.tourNo = mg2["TOURNO"]
                 log.debug("Confirmed tourNo: %s", self.tourNo)
 
-            rank, winnings = None, None
+            rank, winnings, winnings_currency = None, None, None
             if mg2["PLACE"] and mg2["PLACE"] != "N/A":
                 rank = int(mg2["PLACE"])
                 log.debug("Extracted rank: %s", rank)
-                if mg2["WIN"] and mg2["WIN"] != "N/A":
+            if mg2["WIN"] and mg2["WIN"] != "N/A":
+                try:
                     winnings = int(100 * self.convert_to_decimal(mg2["WIN"]))
+                    winnings_currency = amount_currency(mg2["WIN"], self.currency)
                     log.debug("Calculated winnings: %s", winnings)
+                except ValueError:
+                    log.warning("Invalid iPoker tournament prize: %r", mg2["WIN"])
+                    winnings = None
 
             tourney_name = mg2["NAME"]
             self.tourneyName = tourney_name
@@ -337,7 +342,7 @@ class iPokerSummary(TourneySummary):  # noqa: N801
             mg2["TOTBUYIN"] = None
 
             hero = mg["HERO"]
-            self.addPlayer(rank, hero, winnings, self.currency, None, None, None)
+            self.addPlayer(rank, hero, winnings, winnings_currency, None, None, None)
             log.debug("Added hero player: %s, rank=%s, winnings=%s", hero, rank, winnings)
 
             # Detect Twister tournaments and calculate multiplier
