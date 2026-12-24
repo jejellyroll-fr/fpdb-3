@@ -13,7 +13,7 @@ from .color_contrast import theme_ink
 from .hand_state_composition import DIMENSIONS
 from .research_hand_strength import HandStrengthDistribution
 from .responsive_layout import refresh_theme_inks, set_theme_ink
-from .ring_stats.styles import get_theme_palette
+from .ring_stats.styles import apply_plot_theme, get_theme_palette
 
 _DIMENSION_ORDER = (
     "made_hand",
@@ -59,7 +59,7 @@ class HandStrengthChartWidget(QWidget):
         layout.addWidget(self.coverage_label)
         self.plot.setMinimumHeight(220)
         self.plot.setMaximumHeight(340)
-        self.plot.setBackground(palette.get("sidebar", "#1a202c"))
+        apply_plot_theme(self.plot, palette)
         self.plot.setLabel("bottom", "Share of classified decisions (%)")
         self.plot.showGrid(x=True, y=False, alpha=0.2)
         self.plot.scene().sigMouseClicked.connect(self._scene_clicked)
@@ -120,7 +120,7 @@ class HandStrengthChartWidget(QWidget):
         """
         refresh_theme_inks(self._ink_sites, colors)
         palette = colors or get_theme_palette()
-        self.plot.setBackground(palette.get("sidebar", "#1a202c"))
+        apply_plot_theme(self.plot, palette)
         for bars, color in zip((self._hero_bars, self._field_bars), self._series_colors(palette), strict=True):
             if bars is not None:
                 bars.setOpts(brush=pg.mkBrush(color=color), pen=pg.mkPen(color=color))

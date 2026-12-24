@@ -95,7 +95,11 @@ def test_pat_with_invalid_reported_discard_count_is_not_known(reported):
 def test_source_event_must_precede_the_decision(source):
     row = event("B", 2, 2, source)
     result = resolve_opponent_draw(context(events=(row,), action_no=12, counts=(), rounds=()), "B")
-    expected = EvidenceState.MISSING if type(source) is int and source >= 12 else EvidenceState.INVALID
+    expected = (
+        EvidenceState.MISSING
+        if isinstance(source, int) and not isinstance(source, bool) and source >= 12
+        else EvidenceState.INVALID
+    )
     assert result.state == expected
 
 
