@@ -91,24 +91,29 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
         (len(context.active_opponents) != 1, "not_heads_up"),
         (getattr(context, "opponents_able_to_respond", None) is None, "response_eligibility_unknown"),
         (len(getattr(context, "opponents_able_to_respond", ()) or ()) != 1, "no_single_responder"),
+        (not isinstance(variant, str) or not variant.strip(), "draw_variant_unknown"),
+        (max_draw is None, "variant_unsupported"),
         (context.cards_drawn is None, "own_draw_unknown"),
-        (max_draw is None, "draw_variant_unknown"),
         (isinstance(context.cards_drawn, int) and not isinstance(context.cards_drawn, bool) and context.cards_drawn < 0, "own_draw_unknown"),
         (
-            max_draw is None
-            or not isinstance(context.cards_drawn, int)
-            or isinstance(context.cards_drawn, bool)
-            or context.cards_drawn > max_draw,
+            max_draw is not None
+            and (
+                not isinstance(context.cards_drawn, int)
+                or isinstance(context.cards_drawn, bool)
+                or context.cards_drawn > max_draw
+            ),
             "own_draw_invalid",
         ),
         (own_round is None, "own_round_unknown"),
         (opponent_count is None, "opponent_draw_unknown"),
         (isinstance(opponent_count, int) and not isinstance(opponent_count, bool) and opponent_count < 0, "opponent_draw_unknown"),
         (
-            max_draw is None
-            or not isinstance(opponent_count, int)
-            or isinstance(opponent_count, bool)
-            or opponent_count > max_draw,
+            max_draw is not None
+            and (
+                not isinstance(opponent_count, int)
+                or isinstance(opponent_count, bool)
+                or opponent_count > max_draw
+            ),
             "opponent_draw_invalid",
         ),
         (opponent_rounds.get(opponent) != own_round, "opponent_round_unknown_or_mismatched"),
@@ -150,7 +155,7 @@ def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
 
 
 def fold_vs_pat(context, action_type: str) -> DrawDecisionResult:
-    """Recognize a fold facing a known pat bettor, without guessing missing draws."""
+    """Classify an observed response facing an explicit same-round PAT bet."""
     reason = _fold_vs_pat_rejection_reason(context, action_type)
     return DrawDecisionResult(reason is None, None, reason is None and action_type == "folds", reason=reason)
 
@@ -179,14 +184,15 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
             != context.draw_number,
             "bettor_round_unknown_or_mismatched",
         ),
-        # A recorded call/fold is direct evidence that this response occurred.
-        # A recorded raise is counted as a non-fold response only when the
-        # decision-time rule context confirms the raise right; unknown or
-        # closed raise rights must not make the fold denominator look lower.
+        # Fold vs Pat measures observed responses. A parsed raise is itself an
+        # observed response even when the profile cannot reconstruct the
+        # raise-rights opportunity. Keep that separate from the Raise Pat vs
+        # Draw denominator, which requires a proven legal raise opportunity.
+        # If the decision-time profile explicitly says a raise was impossible,
+        # the hand history is contradictory and the response is UNKNOWN.
         (action_type == "folds" and getattr(context, "can_fold", None) is False, "fold_not_legal"),
         (action_type == "calls" and getattr(context, "can_call", None) is False, "call_not_legal"),
         (action_type == "raises" and getattr(context, "can_raise", None) is False, "raise_not_legal"),
-        (action_type == "raises" and getattr(context, "can_raise", None) is None, "raise_eligibility_unknown"),
     )
     return next((reason for rejected, reason in checks if rejected), None)
 
@@ -194,9 +200,13 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
 def _opening_evidence_unknown(reason: str | None) -> bool:
     return reason in {
         "own_draw_unknown",
+        "own_draw_invalid",
         "own_round_unknown",
         "opponent_draw_unknown",
+        "opponent_draw_invalid",
+        "opponent_draw_ambiguous",
         "opponent_round_unknown_or_mismatched",
+        "draw_variant_unknown",
         "call_amount_unknown",
         "check_eligibility_unknown",
         "response_eligibility_unknown",
@@ -227,8 +237,15 @@ def _record_fold_vs_pat(current: dict[str, dict[str, int]], response: DrawDecisi
         current["fold_vs_pat"]["numerator"] += int(response.bet)
     elif response.reason in {
         "bettor_draw_unknown",
+        "bettor_draw_ambiguous",
         "bettor_round_unknown_or_mismatched",
         "facing_action_unknown",
+        # A recorded action that conflicts with explicit legal rights is an
+        # inconsistent history, not a valid unsupported opportunity.
+        "fold_not_legal",
+        "call_not_legal",
+        "raise_not_legal",
+        # Retain this legacy reason as UNKNOWN if an older caller supplies it.
         "raise_eligibility_unknown",
     }:
         current["fold_vs_pat"]["unknown"] += 1

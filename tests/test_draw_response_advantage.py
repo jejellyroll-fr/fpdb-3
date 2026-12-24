@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from fpdb_3_legacy.draw_advantage import fold_vs_pat
 from fpdb_3_legacy.draw_response_advantage import (
     DrawBettingAction,
     classify_check_raise_draw_disadvantage,
@@ -183,7 +184,18 @@ def test_check_raise_prefix_is_strict_and_action_numbers_are_unique() -> None:
 
 
 def test_raise_denominator_is_legal_response_not_every_raise_event() -> None:
-    result = classify_raise_pat_vs_draw(decision(can_raise=None), "raises")
+    observed_pat_raise = decision(bettor_draw=0, can_raise=None)
+    observed_draw_raise = decision(bettor_draw=2, can_raise=None)
+    fold_metric_response = fold_vs_pat(observed_pat_raise, "raises")
+    raise_metric_opportunity = classify_raise_pat_vs_draw(observed_draw_raise, "raises")
+
+    assert fold_metric_response.eligible is True
+    assert fold_metric_response.bet is False
+    assert raise_metric_opportunity.eligible is False
+    assert raise_metric_opportunity.numerator is False
+    assert raise_metric_opportunity.reason == "unknown_raise_eligibility"
+
+    result = classify_raise_pat_vs_draw(observed_draw_raise, "raises")
     assert result.eligible is False
     assert result.numerator is False
     assert result.reason == "unknown_raise_eligibility"

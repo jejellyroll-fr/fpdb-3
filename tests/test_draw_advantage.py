@@ -59,7 +59,7 @@ def test_heads_up_draw_bet_rejects_counts_outside_variant_hand_size():
     assert not own_overdraw.eligible and own_overdraw.reason == "own_draw_invalid"
     assert not opponent_overdraw.eligible and opponent_overdraw.reason == "opponent_draw_invalid"
     assert not badugi_overdraw.eligible and badugi_overdraw.reason == "own_draw_invalid"
-    assert not unsupported_variant.eligible and unsupported_variant.reason == "draw_variant_unknown"
+    assert not unsupported_variant.eligible and unsupported_variant.reason == "variant_unsupported"
     assert classify_heads_up_draw_bet(context(4, 3, variant="badugi"), "bets").eligible
 
 
@@ -188,9 +188,9 @@ def test_fold_vs_pat_rejects_an_explicitly_illegal_fold_or_call(action_type, leg
 
 @pytest.mark.parametrize(
     ("can_raise", "eligible", "reason"),
-    [(True, True, None), (False, False, "raise_not_legal"), (None, False, "raise_eligibility_unknown")],
+    [(True, True, None), (False, False, "raise_not_legal"), (None, True, None)],
 )
-def test_raise_response_to_pat_bet_needs_known_raise_eligibility(can_raise, eligible, reason):
+def test_observed_raise_to_pat_bet_counts_as_fold_metric_response(can_raise, eligible, reason):
     ctx = context(1, 0, to_call=50, facing="bets")
     ctx = SimpleNamespace(**{**ctx.__dict__, "can_raise": can_raise})
 
@@ -198,6 +198,42 @@ def test_raise_response_to_pat_bet_needs_known_raise_eligibility(can_raise, elig
 
     assert result.eligible is eligible
     assert result.reason == reason
+
+
+@pytest.mark.parametrize("can_raise", [True, None])
+def test_fold_vs_pat_counts_observed_folds_calls_and_raises_with_unknown_raise_rights(can_raise):
+    # 40 folds, 40 calls and 20 raises. Raise legality is a separate
+    # opportunity property; an observed raise still belongs in this response
+    # denominator when the room-specific right is unknown.
+    decisions = []
+    for action_type, count in (("folds", 40), ("calls", 40), ("raises", 20)):
+        for _ in range(count):
+            ctx = context(1, 0, to_call=50, facing="bets")
+            if action_type == "raises":
+                ctx = SimpleNamespace(**{**ctx.__dict__, "can_raise": can_raise})
+            decisions.append((ctx, action_type))
+
+    counts = summarize_heads_up_draw_decisions(decisions)["27_td"]["fold_vs_pat"]
+
+    assert counts == {"numerator": 40, "denominator": 100, "unknown": 0, "unsupported": 0}
+    estimate = estimate_draw_rate(counts)
+    assert estimate.rate == 0.4
+
+
+def test_explicitly_impossible_observed_response_is_unknown_not_unsupported():
+    impossible_raise = context(1, 0, to_call=50, facing="bets")
+    impossible_raise = SimpleNamespace(**{**impossible_raise.__dict__, "can_raise": False})
+    impossible_fold = context(1, 0, to_call=50, facing="bets")
+    impossible_fold = SimpleNamespace(**{**impossible_fold.__dict__, "can_fold": False})
+    impossible_call = context(1, 0, to_call=50, facing="bets")
+    impossible_call = SimpleNamespace(**{**impossible_call.__dict__, "can_call": False})
+
+    counts = summarize_heads_up_draw_decisions(
+        [(impossible_raise, "raises"), (impossible_fold, "folds"), (impossible_call, "calls")]
+    )["27_td"]["fold_vs_pat"]
+
+    assert counts == {"numerator": 0, "denominator": 0, "unknown": 3, "unsupported": 0}
+    assert estimate_draw_rate(counts).state == "unknown"
 
 
 def test_fold_vs_pat_summary_excludes_fold_facing_a_raise():
@@ -241,6 +277,9 @@ def test_fold_vs_pat_requires_the_facing_bettors_own_pat_observation():
     duplicate_result = fold_vs_pat(duplicated, "folds")
     assert duplicate_result.eligible is False
     assert duplicate_result.reason == "bettor_draw_ambiguous"
+
+    counts = summarize_heads_up_draw_decisions([(duplicated, "folds")])["27_td"]["fold_vs_pat"]
+    assert counts == {"numerator": 0, "denominator": 0, "unknown": 1, "unsupported": 0}
 
 
 def test_negative_bettor_count_is_unknown_not_pat():
@@ -369,3 +408,30 @@ def test_fold_vs_pat_summary_counts_only_headsup_responses_to_known_pat():
         "unknown": 1,
         "unsupported": 2,
     }
+
+
+@pytest.mark.parametrize(
+    ("own", "other", "variant", "reason", "state"),
+    [
+        (6, 1, "27_td", "own_draw_invalid", "unknown"),
+        (1, 6, "27_td", "opponent_draw_invalid", "unknown"),
+        (1, 2, None, "draw_variant_unknown", "unknown"),
+        (1, 2, "stud_hi", "variant_unsupported", "unsupported"),
+    ],
+)
+def test_invalid_or_unresolved_opening_draw_evidence_has_truthful_coverage_state(
+    own, other, variant, reason, state
+):
+    result = classify_heads_up_draw_bet(context(own, other, variant=variant), "bets")
+    assert result.reason == reason
+
+    variant_key = str(variant or "UNKNOWN")
+    counts = summarize_heads_up_draw_decisions([(context(own, other, variant=variant), "bets")])[variant_key][
+        "bet_draw_advantage"
+    ]
+    expected_coverage = {"unknown": 1, "unsupported": 0} if state == "unknown" else {
+        "unknown": 0,
+        "unsupported": 1,
+    }
+    assert counts == {"numerator": 0, "denominator": 0, **expected_coverage}
+    assert estimate_draw_rate(counts).state == state
