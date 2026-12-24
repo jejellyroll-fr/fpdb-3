@@ -22,7 +22,7 @@ sur development. Après fusion d’une dépendance, recibler la PR sur
 development, vérifier le diff et attendre les nouveaux checks. #1567 et
 #1569 visent directement development.
 
-#1575 reste en brouillon sur #1560. Ses validations complètes dépendent de
+#1575 est ouverte pour revue sur #1560. Ses validations complètes dépendent de
 #1568, #1570 et #1571. #1569 reste bloquée pour une activation de production
 faute de preuve indépendante de provenance et de permission de redistribution du [format public PokeitCo](https://github.com/PokeitCo/fpdb-chaz/blob/b26d859a0643281f64bc751b51f21138864df16a/pyfpdb/regression-test-files/cash/Phenom/Draw/3-Draw-Limit-6max-USD-50-100-202605.hero.draws.txt). Le parseur reste limité à cette forme observée.
 
@@ -36,7 +36,7 @@ protection n’est utilisé.
 
 La CI précédente de #1560 a dépassé la limite de 40 minutes sur la suite Qt Linux. Le passage sans interface avait réussi 20 749 tests. Les tests ciblés reproduisent aussi le correctif de préfixe et les preuves natives manquantes. La CI du HEAD courant doit réussir avant fusion. Une exécution ancienne de macOS a été annulée faute de runner et seul ce job a été relancé pour #1561.
 
-La revue Qodo de #1575 a conduit à une réconciliation décisionnelle et à une validation du test non muté avant chaque mutation. Les 25 mutants ciblés sont tués sur le cumul. Codacy signale encore des appels subprocess dans les outils de génération. Les exécutables sont validés, les arguments sont fixes et le shell est désactivé. Les sept alertes statiques concernent l’import et les appels subprocess. Elles restent bloquantes tant que le check Codacy échoue. La PR demeure en brouillon.
+La revue Qodo de #1575 a conduit à une réconciliation décisionnelle et à une validation du test non muté avant chaque mutation. Les 25 mutants ciblés sont tués sur le cumul. Codacy signale encore des appels subprocess dans les outils de génération. Les exécutables sont validés, les arguments sont fixes et le shell est désactivé. Les sept alertes statiques concernent l’import et les appels subprocess. Elles restent bloquantes tant que le check Codacy échoue. La PR est ouverte pour revue et reste sans GO de fusion.
 
 Des exécutions CI propres aux PR #1560 et #1569, restées en file après remplacement, ont été annulées pour libérer les ressources. Aucun workflow PT4 n’a été lancé ou annulé.
 
@@ -48,7 +48,7 @@ Sur #1569, la fabrique de configuration partagée remplace un import de fixture 
 
 La revue indépendante de `33bbfd528` sur #1569 a confirmé la conservation des fixtures isolées. Les anciennes alertes de nommage concernent le module enregistré et les hooks de l’interface historique.
 
-Sur #1570, le check CodeQL `159543227908` est NEUTRAL car la comparaison de la configuration par défaut `/language:actions` manque. Les analyses explicites Python et Actions disposent de checks distincts. L’analyse Python a réussi au relevé, celle des Actions reste à vérifier. Cette neutralité ne vaut pas validation des analyses explicites.
+Sur #1570, le check CodeQL `159543227908` est NEUTRAL car la comparaison de la configuration par défaut `/language:actions` manque. Les analyses explicites Python et Actions disposent de checks distincts. Les analyses explicites Python et Actions ont ensuite réussi. Le check CodeQL affiche désormais aucune nouvelle alerte. Cette neutralité antérieure ne valait pas validation des analyses explicites.
 
 Le HEAD `e72cb1a43` de #1569 corrige une erreur mypy détectée par la CI sur les contraintes de cartes. La revue indépendante confirme le type des valeurs. Le mypy isolé et 48 tests ciblés passent. Le nouveau HEAD attend sa CI.
 
