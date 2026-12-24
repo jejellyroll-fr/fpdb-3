@@ -285,7 +285,7 @@ class GuiBulkImport(QWidget):
     @staticmethod
     def _phh_lines(phh) -> str:
         """The PHH part of the completion message: the counts the totals fold together."""
-        return "\n\n" + _(
+        lines = "\n\n" + _(
             "PHH hands found: {found}\n"
             "Imported: {imported}\n"
             "Duplicates: {dups}\n"
@@ -302,6 +302,12 @@ class GuiBulkImport(QWidget):
             malformed=format_number(phh.malformed, 0),
             seconds=format_number(phh.seconds),
         )
+        if phh.internal:
+            # Not the source's fault, so not among the malformed: the log has the details (#1536).
+            lines += "\n" + _("Failed in fpdb or its database (see the log): {count}").format(
+                count=format_number(phh.internal, 0)
+            )
+        return lines
 
     def import_error(self, error_msg: str) -> None:
         """Handle error from background import thread."""
