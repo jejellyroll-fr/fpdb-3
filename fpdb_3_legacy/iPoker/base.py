@@ -606,10 +606,10 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
             # Set basic tournament info
             summary.tourNo = tournament_data.get("tourno")
             summary.tourneyName = tournament_data.get("tournament_name", "Unknown")
-            summary.buyin = int(tournament_data.get("buyin_amount", Decimal(0)) * 100)
-            summary.fee = int(tournament_data.get("fee_amount", Decimal(0)) * 100)
-            summary.buyinCurrency = tournament_data.get("currency_symbol", "EUR")
-            summary.currency = summary.buyinCurrency
+            summary.buyin = hand.buyin
+            summary.fee = hand.fee
+            summary.buyinCurrency = hand.buyinCurrency
+            summary.currency = (getattr(self, "tinfo", None) or {}).get("currency") or hand.buyinCurrency
 
             # TourneyTypes.category/limitType are NOT NULL. Left at the
             # TourneySummary defaults (None) the insert failed with
@@ -824,9 +824,13 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         self._fill_tournament_info(mg)
 
         # Process buy-in information
-        self._process_buyin_info(mg, hand_text)
+        if getattr(self, "whole_file", None) and "<gametype>" in self.whole_file:
+            # The legacy match groups truncate grouped and multi-part amounts.
+            self._set_xml_entry()
+        else:
+            self._process_buyin_info(mg, hand_text)
 
-        if self.tinfo["buyin"] == 0:
+        if self.tinfo["buyin"] == 0 and self.tinfo["fee"] == 0:
             self.tinfo["buyinCurrency"] = "FREE"
             log.debug("No buyin found, setting buyinCurrency=FREE")
 
