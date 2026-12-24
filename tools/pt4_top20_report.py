@@ -1,0 +1,201 @@
+"""Summarize already reconciled player-hand comparisons without exposing keys."""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from collections.abc import Mapping, Sequence
+from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
+from html import escape
+from typing import Any
+
+from tools.pt4_differential_audit import DifferentialRow, compare_aggregate_counters
+
+Identity = tuple[str, str]
+DEFAULT_METRICS = ("vpip", "pfr", "three_bet")
+POSITIONS = frozenset({"SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN"})
+CLASSES = frozenset(
+    {
+        "INVALID_SOURCE_DATA",
+        "MISSING_SOURCE_DATA",
+        "UNAVAILABLE",
+        "LEGITIMATE_DEFINITION_DIFFERENCE",
+        "EVENT_COUNTER_MISMATCH",
+        "OPPORTUNITY_COUNTER_MISMATCH",
+        "MISSING_NATIVE_COMPONENT_PROJECTION",
+        "SEMANTICS_UNVERIFIED",
+        "INCOMPLETE_COMPARISON",
+        "NO_RAW_COUNTER_DISCREPANCY",
+        "EXPERIMENTAL_COUNTER_DIFFERENCE",
+    }
+)
+
+
+def _rounded_percentage(value: Fraction) -> Decimal:
+    return (Decimal(value.numerator) * 100 / Decimal(value.denominator)).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
+
+def _sum_known(values: Sequence[int | None]) -> int | None:
+    return (
+        sum(value for value in values if value is not None) if values and all(v is not None for v in values) else None
+    )
+
+
+def _summary(rows: Sequence[DifferentialRow], expected: int, metric: str) -> dict[str, Any]:
+    complete = len(rows) == expected and expected > 0
+    semantics = {row.semantic_compatibility for row in rows}
+    semantic = next(iter(semantics)) if len(semantics) == 1 and complete else "UNVERIFIED"
+    counters = (
+        (
+            [_sum_known([getattr(row.event, side) for row in rows]) for side in ("pt4", "fpdb")]
+            + [_sum_known([getattr(row.opportunity, side) for row in rows]) for side in ("pt4", "fpdb")]
+        )
+        if complete
+        else [None] * 4
+    )
+    pn, fn, pd, fd = counters
+    result = compare_aggregate_counters(metric, pn, pd, fn, fd, semantic)
+    fractions = None
+    if pn is not None and pd is not None and fn is not None and fd is not None and pd > 0 and fd > 0:
+        if 0 <= pn <= pd and 0 <= fn <= fd:
+            fractions = (Fraction(pn, pd), Fraction(fn, fd))
+    result["exact_fraction_agreement"] = fractions[0] == fractions[1] if fractions else None
+    result["rounded_only_agreement"] = (
+        fractions[0] != fractions[1] and _rounded_percentage(fractions[0]) == _rounded_percentage(fractions[1])
+        if fractions
+        else None
+    )
+    result["decision_classes"] = dict(
+        sorted(
+            Counter(row.discrepancy_class if row.discrepancy_class in CLASSES else "UNVERIFIED" for row in rows).items()
+        )
+    )
+    result["expected_player_hands"] = expected
+    result["compared_player_hands"] = len(rows)
+    return result
+
+
+def build_top20_report(
+    cohort: Sequence[Identity],
+    comparisons: Sequence[DifferentialRow],
+    positions: Mapping[Identity, str],
+    metrics: Sequence[str] = DEFAULT_METRICS,
+) -> dict[str, Any]:
+    """Rank matched players by hand count and summarize verified position labels.
+
+    The caller must establish the exact matched cohort and position mapping.
+    Keys are used for matching and tie breaking and never included in the report.
+    Missing metric rows leave counters unknown. Rates use two decimal places.
+    """
+    if len(set(cohort)) != len(cohort) or any(not hand or not player for hand, player in cohort):
+        raise ValueError("cohort identities must be unique and nonempty")
+    if not metrics or len(set(metrics)) != len(metrics):
+        raise ValueError("metrics must be unique and nonempty")
+    cohort_set = set(cohort)
+    indexed: dict[tuple[Identity, str], DifferentialRow] = {}
+    for row in comparisons:
+        identity = (row.hand_anon, row.player_anon)
+        key = (identity, row.metric)
+        if identity not in cohort_set or key in indexed:
+            raise ValueError("comparison identities must be unique and belong to the cohort")
+        indexed[key] = row
+    by_player: dict[str, list[Identity]] = defaultdict(list)
+    for identity in cohort:
+        by_player[identity[1]].append(identity)
+    ranked = sorted(by_player, key=lambda player: (-len(by_player[player]), player))[:20]
+    players = []
+    for rank, player in enumerate(ranked, 1):
+        identities = by_player[player]
+        by_position: dict[str, list[Identity]] = defaultdict(list)
+        for identity in identities:
+            position = positions.get(identity, "UNMAPPED")
+            by_position[position if position in POSITIONS else "UNMAPPED"].append(identity)
+
+        def summarize(group: Sequence[Identity]) -> dict[str, Any]:
+            return {
+                metric: _summary(
+                    [indexed[(identity, metric)] for identity in group if (identity, metric) in indexed],
+                    len(group),
+                    metric,
+                )
+                for metric in metrics
+            }
+
+        players.append(
+            {
+                "player": f"P{rank:02d}",
+                "player_hands": len(identities),
+                "overall": summarize(identities),
+                "positions": {position: summarize(group) for position, group in sorted(by_position.items())},
+            }
+        )
+    return {
+        "selection_method": "matched player-hand count descending, private key ascending for ties",
+        "matched_player_count": len(by_player),
+        "selected_player_count": len(players),
+        "metrics": list(metrics),
+        "players": players,
+    }
+
+
+def render_top20_dashboard(report: Mapping[str, Any]) -> str:
+    """Render a local dashboard from an anonymized report produced above."""
+
+    def label(value: Any) -> str:
+        return escape(str(value)) if value is not None else "Unavailable"
+
+    def rate(value: Any) -> str:
+        return f"{value * 100:.2f}%" if isinstance(value, (int, float)) else "Unavailable"
+
+    def counter(numerator: Any, denominator: Any) -> str:
+        return f"{label(numerator)}/{label(denominator)}"
+
+    metrics = report["metrics"]
+    cards = []
+    rows = []
+    position_names = {"Overall"}
+    for metric in metrics:
+        values = [player["overall"][metric] for player in report["players"]]
+        matches = sum(v["event_status"] == v["opportunity_status"] == "VERIFIED_MATCH" for v in values)
+        cards.append(
+            f"<article><strong>{label(metric)}</strong><p>{matches}/{len(values)} raw counter matches</p></article>"
+        )
+    for player in report["players"]:
+        scopes = {"Overall": player["overall"], **player["positions"]}
+        position_names.update(scopes)
+        for position, values in scopes.items():
+            for metric, value in values.items():
+                delta = value["absolute_delta"]
+                delta_pp = f"{delta * 100:.2f} pp" if isinstance(delta, (int, float)) else "Unavailable"
+                rows.append(
+                    f'<tr data-position="{label(position)}"><td>{label(player["player"])}</td>'
+                    f"<td>{label(position)}</td><td>{label(metric)}</td>"
+                    f"<td>{counter(value['pt4_numerator'], value['pt4_denominator'])}</td>"
+                    f"<td>{counter(value['fpdb_numerator'], value['fpdb_denominator'])}</td>"
+                    f"<td>{rate(value['pt4_percentage'])}</td><td>{rate(value['fpdb_percentage'])}</td>"
+                    f"<td>{delta_pp}</td><td>{label(value['discrepancy_class'])}</td>"
+                    f"<td>{label(value['exact_fraction_agreement'])}</td>"
+                    f"<td>{label(value['rounded_only_agreement'])}</td></tr>"
+                )
+    options = "".join(
+        f'<option value="{label(p)}">{label(p)}</option>' for p in ["Overall", *sorted(position_names - {"Overall"})]
+    )
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PT4 and FPDB player comparison</title><style>
+body{{font:16px system-ui;margin:2rem;color:#172337;background:#f4f6fa}}main{{max-width:1450px;margin:auto}}
+.cards{{display:flex;gap:1rem;flex-wrap:wrap}}article,table{{background:white;border:1px solid #ccd3de;border-radius:8px}}
+article{{padding:1rem;min-width:170px}}.scroll{{overflow:auto}}table{{border-collapse:collapse;width:100%;margin-top:1rem}}
+th,td{{padding:.5rem;text-align:left;border-bottom:1px solid #dce1e9;white-space:nowrap}}th{{background:#e5ebf5}}
+select{{padding:.4rem}}[hidden]{{display:none}}
+</style></head><body><main><h1>PT4 and FPDB player comparison</h1>
+<p>{label(report["selected_player_count"])} selected of {label(report["matched_player_count"])} matched players.</p>
+<div class="cards">{"".join(cards)}</div><p><label>Position <select id="position">{options}</select></label></p>
+<div class="scroll"><table><thead><tr><th>Player</th><th>Position</th><th>Metric</th><th>PT4 events/opportunities</th>
+<th>FPDB events/opportunities</th><th>PT4 rate</th><th>FPDB rate</th><th>Difference</th><th>Classification</th>
+<th>Exact fraction</th><th>Rounded only</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<script>const position = document.getElementById('position');
+function filter() {{ document.querySelectorAll('tbody tr').forEach(row => {{ row.hidden = row.dataset.position !== position.value; }}); }}
+position.addEventListener('change', filter); filter();</script></main></body></html>"""
