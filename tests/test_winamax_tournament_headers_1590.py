@@ -2,6 +2,8 @@
 
 import re
 import sqlite3
+import sys
+from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -107,13 +109,12 @@ def test_cash_table_name_is_unchanged():
     assert hand.tourNo is None
 
 
-@pytest.mark.parametrize("first_space", ["", " "])
-def test_sql_identity_hud_and_duplicate_import(importer, fresh_db, tmp_path, first_space):
-    _, text, table = next(s for s in SOURCES if "NLHE-10max-EUR-0.93-STT-201207.all.in.blind" in s[0])
+@pytest.mark.parametrize("_label,text,table", SOURCES, ids=[s[0] for s in SOURCES])
+def test_sql_identity_hud_and_duplicate_import(importer, fresh_db, legacy_config, tmp_path, monkeypatch, _label, text, table):
     first = tmp_path / "first.txt"
     second = tmp_path / "second.txt"
-    first.write_text(variant(text, table, first_space), encoding="utf8")
-    second.write_text(variant(text, table, " " if not first_space else ""), encoding="utf8")
+    first.write_text(variant(text, table, ""), encoding="utf8")
+    second.write_text(variant(text, table, " "), encoding="utf8")
     assert importer.addImportFile(str(first))
     assert importer.runImport()[:5] == (1, 0, 0, 0, 0)
     with sqlite3.connect(fresh_db.database) as connection:
@@ -124,12 +125,39 @@ def test_sql_identity_hud_and_duplicate_import(importer, fresh_db, tmp_path, fir
     assert len(rows) == 1
     _, table_name, tour_no = rows[0]
     assert (table_name, str(tour_no)) == (f"{table['tour']} {table['table']}", table["tour"])
-    title_pattern = Winamax.getTableTitleRe(
-        table_name=table["name"], tournament=str(tour_no), table_number=table["table"]
-    )
-    assert re.search(title_pattern, f"Winamax Poker - Tournament {table['name']}({tour_no})(#{table['table']})")
+    title = f"Winamax Poker - Tournament {table['name']}({table['tour']})(#{table['table']})"
+    other_title = f"Winamax Poker - Tournament {table['name']}({table['tour']})(#{int(table['table']) + 1})"
+    geometry = SimpleNamespace(x=0, y=0, width=800, height=600)
+    windows = [
+        SimpleNamespace(window_id=1, title=other_title, geometry=geometry, process_name="Winamax"),
+        SimpleNamespace(window_id=2, title=title, geometry=geometry, process_name="Winamax"),
+    ]
+
+    class Detector:
+        def find_tables(self, pattern):
+            return [window for window in windows if re.search(pattern, window.title)]
+
+        def is_window_visible(self, number):
+            return number == 2
+
+        def get_window_geometry(self, _number):
+            return geometry
+
+        def get_window_title(self, number):
+            return windows[number - 1].title
+
+    module_name = "OSXTables" if sys.platform == "darwin" else "WinTables" if sys.platform == "win32" else "XTables"
+    module = import_module(f"fpdb_3_legacy.{module_name}")
+    monkeypatch.setattr(module, "get_table_detector", Detector)
+    monkeypatch.setattr("fpdb_3_legacy.TableWindow.sleep", lambda _seconds: None)
+    window = module.Table(legacy_config, "Winamax", table_name=table["name"], tournament=str(tour_no), table_number=table["table"])
+    assert (window.number, window.title, window.table) == (2, title, int(table["table"]))
     assert importer.addImportFile(str(second))
     assert importer.runImport()[:5] == (0, 1, 0, 0, 0)
     with sqlite3.connect(fresh_db.database) as connection:
+        assert connection.execute(
+            """SELECT h.siteHandNo, h.tableName, t.siteTourneyNo
+               FROM Hands h JOIN Tourneys t ON t.id = h.tourneyId"""
+        ).fetchall() == rows
         assert connection.execute("SELECT COUNT(*) FROM Hands").fetchone() == (1,)
         assert connection.execute("SELECT COUNT(*) FROM Tourneys").fetchone() == (1,)

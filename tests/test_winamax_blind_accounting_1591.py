@@ -120,3 +120,33 @@ def test_combined_post_above_nominal_stakes_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(Winamax, "readBlinds", check_blinds)
     with pytest.raises(Checked):
         list(Winamax(config=Config(), in_path=str(path), autostart=True).getProcessedHands())
+
+
+@pytest.mark.parametrize("reordered", [False, True], ids=["native", "synthetic"])
+@pytest.mark.parametrize(
+    "filename,category,raises",
+    [
+        (CASES[0][0], "omahahi", [("Incognito 3", "12"), ("Hero", "40")]),
+        (CASES[1][0], "5_omahahi", [("Player3", "20"), ("Player0", "68")]),
+        ("NLHE-5max-EUR-1-2-201201.Hero.Sitting.Out.txt", "holdem", []),
+    ],
+)
+def test_native_and_reordered_game_and_raise_to(tmp_path, filename, category, raises, reordered):
+    text = (ROOT / filename).read_text(encoding="utf8").split("\n\n")[0] + "\n"
+    if reordered:
+        original = text
+        if " out of position" in text:
+            text = reorder_posts(text)
+        else:
+            text = text.replace("Player1 posts small blind 1€\nPlayer2 posts big blind 2€",
+                                "Player2 posts big blind 2€\nPlayer1 posts small blind 1€")
+        assert text != original
+    path = tmp_path / "hand.txt"
+    path.write_text(text, encoding="utf8")
+    [hand] = list(Winamax(config=Config(), in_path=str(path), autostart=True).getProcessedHands())
+    assert hand.gametype["category"] == category
+    assert [(a[0], a[3]) for a in hand.actions["PREFLOP"] if a[1] == "raises"] == [
+        (name, Decimal(amount)) for name, amount in raises
+    ]
+    if filename == CASES[1][0]:
+        assert [(a[0], a[3]) for a in hand.actions["FLOP"] if a[1] == "raises"] == [("Player3", Decimal("165.24"))]

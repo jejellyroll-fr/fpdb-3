@@ -22,6 +22,13 @@ CASES = (
     ("PLO-5max-EUR-1.00-2.00-201611.post.both.txt", {"Player4": 3, "Player2": 1, "Player3": 2}, {"Player4": 1}),
 )
 
+# Net live contributions after subsequent betting and uncalled returns, in cents.
+COMMITTED = {
+    CASES[0][0]: {"Hero": 1200, "Incognito 3": 1200, "Incognito 4": 200},
+    CASES[1][0]: {"Player0": 23324, "Player2": 400, "Player3": 23324, "Player4": 200},
+    CASES[2][0]: {"Player1": 200, "Player2": 100, "Player3": 200, "Player4": 200},
+}
+
 
 def _reorder(text):
     start = text.index("*** ANTE/BLINDS ***")
@@ -81,6 +88,8 @@ def test_stored_blinds_and_replay_are_order_independent(tmp_path, filename, debi
                                "FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId "
                                "WHERE hp.handId=? ORDER BY p.name", (hand_id,))
                 players = [tuple(row) for row in cursor.fetchall()]
+            assert {name: committed for name, _, committed, _, _ in players if committed} == COMMITTED[filename]
+            assert set(COMMITTED[filename]) <= {name for name, *_ in players}
             for name, common, committed, _winnings, _profit in players:
                 assert common == dead.get(name, 0) * 100
                 assert committed >= (debits.get(name, 0) - dead.get(name, 0)) * 100
