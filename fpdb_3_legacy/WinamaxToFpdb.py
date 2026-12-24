@@ -135,9 +135,9 @@ class Winamax(HandHistoryConverter):
             (({LS})?(?P<SB>[.0-9]+)({LS})?)/
             (({LS})?(?P<BB>[.0-9]+)({LS})?)
             \\)\\s-\\s
-            (?P<DATETIME>.*)
-            Table:?\\s\'(?P<TABLE>[^(]+)
-            (.(?P<TOURNO>\\d+).\\#(?P<TABLENO>\\d+))?.*
+            (?P<DATETIME>[^\\r\\n]*)\\r?\\n[ \\t]*
+            Table:?[ \\t]\'(?P<TABLE>[^(\\r\\n]+)
+            (\\((?P<TOURNO>\\d+)\\)[ \\t]*\\#(?P<TABLENO>\\d+)(?=\'))?[^\\r\\n]*
             \'
             \\s(?P<MAXPLAYER>\\d+)\\-max
             \\s(?P<MONEY>\\(real\\smoney\\))?
@@ -523,6 +523,9 @@ class Winamax(HandHistoryConverter):
         """
         hand.tablename = value
         if hand.gametype["type"] == "tour":
+            if info.get("TOURNO") is None or info.get("TABLENO") is None:
+                log.warning("Invalid Winamax tournament table identifier")
+                raise FpdbParseError
             # A tournament's table line names the tournament, not the table
             # ("Table: 'No Limit Hold'em(1853325)#0'"), so the table number is
             # what identifies the table. getTableTitleRe matches tournaments on
