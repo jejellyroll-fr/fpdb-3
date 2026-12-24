@@ -105,12 +105,12 @@ def _small_bet(game: dict[str, Any]) -> Decimal | None:
 
 def _candidate_applies(candidate: DrawRoomEvidence, hand: Any) -> bool:
     """Require explicit hand jurisdiction and a date within the rule version."""
-    if candidate.activation_blockers or candidate.structure != "ring":
+    if candidate.activation_blockers or candidate.scope.structure != "ring":
         return False
-    if getattr(hand, "rule_jurisdiction", None) != candidate.hand_jurisdiction:
+    if getattr(hand, "rule_jurisdiction", None) != candidate.provenance.hand_jurisdiction:
         return False
     try:
-        effective = date.fromisoformat(candidate.effective_date or "")
+        effective = date.fromisoformat(candidate.provenance.effective_date or "")
     except ValueError:
         return False
     played = getattr(hand, "startTime", None)
@@ -124,26 +124,26 @@ def _candidate_profile(candidate: DrawRoomEvidence, hand: Any, game: dict[str, A
     if not _candidate_applies(candidate, hand):
         return None
     small_bet = _small_bet(game)
-    if small_bet is None or len(candidate.sizing_multipliers) != 4:
+    if small_bet is None or len(candidate.policy.sizing_multipliers) != 4:
         return None
     return FixedLimitProfile(
-        room=candidate.site,
-        variant=candidate.variant,
-        structure=candidate.structure,
-        version=candidate.version,
+        room=candidate.scope.site,
+        variant=candidate.scope.variant,
+        structure=candidate.scope.structure,
+        version=candidate.provenance.version,
         bet_sizes_by_street=tuple(
-            (street, small_bet * multiplier) for street, multiplier in enumerate(candidate.sizing_multipliers)
+            (street, small_bet * multiplier) for street, multiplier in enumerate(candidate.policy.sizing_multipliers)
         ),
         rules=FixedLimitProfileRules(
-            max_full_bets=candidate.max_full_bets,
-            heads_up_uncapped=candidate.heads_up_uncapped,
-            all_in_full_bet_fraction=candidate.all_in_full_bet_fraction,
-            heads_up_timing=candidate.cash_heads_up_timing,
-            heads_up_population=candidate.heads_up_population,
-            blind_counts_toward_cap=candidate.blind_counts_toward_cap,
-            opening_bet_counts_toward_cap=candidate.opening_bet_counts_toward_cap,
-            partial_all_in_counts_toward_cap=candidate.partial_all_in_counts_toward_cap,
-            cumulative_short_all_ins=candidate.cumulative_short_all_ins,
+            max_full_bets=candidate.policy.max_full_bets,
+            heads_up_uncapped=candidate.policy.heads_up_uncapped,
+            all_in_full_bet_fraction=candidate.policy.all_in_full_bet_fraction,
+            heads_up_timing=candidate.policy.cash_heads_up_timing,
+            heads_up_population=candidate.policy.heads_up_population,
+            blind_counts_toward_cap=candidate.policy.blind_counts_toward_cap,
+            opening_bet_counts_toward_cap=candidate.policy.opening_bet_counts_toward_cap,
+            partial_all_in_counts_toward_cap=candidate.policy.partial_all_in_counts_toward_cap,
+            cumulative_short_all_ins=candidate.policy.cumulative_short_all_ins,
         ),
         provenance="; ".join(
             f"{item.property_name}: {item.level} {item.source_url or ''}" for item in candidate.evidence
