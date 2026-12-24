@@ -29,6 +29,7 @@ from typing import Any, Final
 
 from .analytics_query import Query, run_decision_ids
 from .draw_advantage import (
+    FOLD_UNKNOWN_REASONS,
     DrawRateEstimate,
     _opening_evidence_unknown,
     classify_heads_up_draw_bet,
@@ -469,11 +470,7 @@ def _fold_metric_fact(fold: Any) -> tuple[str, bool, str | None]:
     if fold.eligible:
         return "eligible", fold.bet, None
     reason = fold.reason
-    state = "unknown" if reason in {
-        "bettor_draw_unknown", "bettor_draw_ambiguous",
-        "bettor_round_unknown_or_mismatched", "facing_action_unknown",
-        "fold_not_legal", "call_not_legal", "raise_not_legal",
-    } else "unsupported"
+    state = "unknown" if reason in FOLD_UNKNOWN_REASONS else "unsupported"
     return state, False, reason
 
 

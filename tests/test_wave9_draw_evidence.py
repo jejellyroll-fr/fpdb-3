@@ -21,7 +21,7 @@ def event(player, round_no, count, source, *, pat=False, reported=None):
 
 def context(*, events=(), counts=(("B", 2),), rounds=(("B", 2),), own=1, **overrides):
     fields = dict(
-        hand_id=81, player_id="Hero", variant="27_td", draw_number=2,
+        hand_id=81, player_id="Hero", variant="27_td", draw_number=2, action_no=20,
         active_opponents=("B",), cards_drawn=own,
         opponent_cards_drawn=counts, opponent_draw_rounds=rounds,
         draw_observations=events,
@@ -115,3 +115,27 @@ def test_variant_limit_and_future_events():
     events = (event("B", 2, 4, 8), event("B", 3, 1, 12))
     assert resolve_opponent_draw(context(events=events, counts=(("B", 4),)), "B").count == 4
     assert resolve_opponent_draw(context(counts=(("B", 5),), variant="badugi"), "B").count is None
+
+
+@pytest.mark.parametrize("decision_no", [None, False, "12", -1])
+def test_source_requires_a_known_decision_boundary(decision_no):
+    row = event("B", 2, 2, 8)
+    result = resolve_opponent_draw(context(events=(row,), action_no=decision_no), "B")
+    assert result.state == EvidenceState.INVALID
+    assert result.count is None
+
+
+def test_future_source_cannot_change_a_past_decision():
+    past = event("B", 2, 2, 8)
+    future = event("B", 2, 0, 15, pat=True)
+    for ordering in permutations((past, future)):
+        result = resolve_opponent_draw(context(events=ordering, action_no=12), "B")
+        assert (result.state, result.count, result.source_action_no) == (EvidenceState.KNOWN, 2, 8)
+
+
+def test_future_source_with_unknown_round_cannot_change_a_past_decision():
+    past = event("B", 2, 2, 8)
+    future = event("B", None, 0, 15, pat=True)
+    for ordering in permutations((past, future)):
+        result = resolve_opponent_draw(context(events=ordering, action_no=12), "B")
+        assert (result.state, result.count) == (EvidenceState.KNOWN, 2)

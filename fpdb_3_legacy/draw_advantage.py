@@ -22,6 +22,13 @@ DrawCell = Literal["advantage", "disadvantage", "equal"]
 
 RateState = Literal["ok", "unknown", "unsupported", "below_sample", "no_data"]
 
+FOLD_UNKNOWN_REASONS = frozenset({
+    "bettor_draw_unknown", "bettor_draw_missing", "bettor_draw_invalid",
+    "bettor_draw_ambiguous", "bettor_round_unknown_or_mismatched",
+    "facing_action_unknown", "fold_not_legal", "call_not_legal",
+    "raise_not_legal", "raise_eligibility_unknown",
+})
+
 
 @dataclass(frozen=True)
 class DrawDecisionResult:
@@ -177,8 +184,11 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
     if evidence.state != EvidenceState.KNOWN:
         return {
             "draw_ambiguous": "bettor_draw_ambiguous",
+            "draw_missing": "bettor_draw_missing",
+            "draw_invalid": "bettor_draw_invalid",
             "draw_round_unknown_or_mismatched": "bettor_round_unknown_or_mismatched",
             "draw_variant_unsupported": "variant_unsupported",
+            "draw_player_not_active": "bettor_not_active",
         }.get(evidence.reason or "", "bettor_draw_unknown")
     if evidence.count != 0:
         return "bettor_not_pat"
@@ -235,19 +245,7 @@ def _record_fold_vs_pat(current: dict[str, dict[str, int]], response: DrawDecisi
     if response.eligible:
         current["fold_vs_pat"]["denominator"] += 1
         current["fold_vs_pat"]["numerator"] += int(response.bet)
-    elif response.reason in {
-        "bettor_draw_unknown",
-        "bettor_draw_ambiguous",
-        "bettor_round_unknown_or_mismatched",
-        "facing_action_unknown",
-        # A recorded action that conflicts with explicit legal rights is an
-        # inconsistent history, not a valid unsupported opportunity.
-        "fold_not_legal",
-        "call_not_legal",
-        "raise_not_legal",
-        # Retain this legacy reason as UNKNOWN if an older caller supplies it.
-        "raise_eligibility_unknown",
-    }:
+    elif response.reason in FOLD_UNKNOWN_REASONS:
         current["fold_vs_pat"]["unknown"] += 1
     else:
         current["fold_vs_pat"]["unsupported"] += 1

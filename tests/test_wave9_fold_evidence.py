@@ -79,3 +79,14 @@ def test_unsupported_variant_is_not_missing_bettor_evidence():
     context = _context(variant="unlisted_draw")
     counts = summarize_heads_up_draw_decisions([(context, "folds")])["unlisted_draw"]["fold_vs_pat"]
     assert counts == {"numerator": 0, "denominator": 0, "unknown": 0, "unsupported": 1}
+
+
+@pytest.mark.parametrize(("observation", "reason"), [
+    (DrawObservation("B", 2, 0, False, 8, 0), "bettor_draw_invalid"),
+    (DrawObservation("B", 2, None, False, 8, None), "bettor_draw_missing"),
+])
+def test_exclusion_keeps_specific_draw_evidence_reason(observation, reason):
+    ctx = _context(draw_observations=(observation,))
+    assert fold_vs_pat(ctx, "folds").reason == reason
+    counts = summarize_heads_up_draw_decisions([(ctx, "folds")])["27_td"]["fold_vs_pat"]
+    assert counts == {"numerator": 0, "denominator": 0, "unknown": 1, "unsupported": 0}

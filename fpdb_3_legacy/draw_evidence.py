@@ -80,15 +80,23 @@ def _unknown_fact(state: EvidenceState, reason: str) -> _Fact:
     return state, reason, None, None
 
 
+def _source_precedes_decision(source: object, decision: object) -> bool:
+    return _integer(source) and _integer(decision) and 0 <= source < decision
+
+
+def _future_source(event: Any, context: Any) -> bool:
+    source = getattr(event, "source_action_no", None)
+    decision = getattr(context, "action_no", None)
+    return _integer(source) and _integer(decision) and source >= decision
+
+
 def _source_fact(event: Any, context: Any) -> _Fact:
     source = getattr(event, "source_action_no", None)
     decision_action = getattr(context, "action_no", None)
     explicit_pat = getattr(event, "explicit_pat", None)
     count = getattr(event, "cards_drawn", None)
     reported = getattr(event, "reported_num_discarded", None)
-    valid_source = _integer(source) and source >= 0 and (
-        decision_action is None or (_integer(decision_action) and source < decision_action)
-    )
+    valid_source = _source_precedes_decision(source, decision_action)
     if not valid_source or not isinstance(explicit_pat, bool):
         return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
     if explicit_pat:
@@ -112,6 +120,11 @@ def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
     ]
     if not events:
         return _unknown_fact(EvidenceState.MISSING, "draw_missing")
+    # Future rows cannot alter a decision, even if their round is malformed.
+    prefix = [event for event in events if not _future_source(event, context)]
+    if not prefix:
+        return _unknown_fact(EvidenceState.INVALID, "draw_invalid")
+    events = prefix
     if any(not _integer(getattr(event, "draw_number", None)) for event in events):
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
     matching = [event for event in events if event.draw_number == round_no]
