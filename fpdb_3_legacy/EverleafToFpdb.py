@@ -305,7 +305,7 @@ class Everleaf(HandHistoryConverter):
                 "river": "SEVENTH",
             }
             streets = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
-            boundaries = []
+            boundaries: list[tuple[str, int, int]] = []
             for marker in markers:
                 match = re.fullmatch(r"(\*{2}|\*{4})[ \t]+dealing[ \t]+(.+?)[ \t]+\1", marker.group().strip(), re.I)
                 street = names.get(match.group(2).lower()) if match else None
