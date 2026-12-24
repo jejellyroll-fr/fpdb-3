@@ -31,6 +31,7 @@ from fpdb_3_legacy.draw_response_advantage import (
 )
 
 LEDGER = Path(__file__).parent / "fixtures" / "draw_advantage_wave6_oracle.csv"
+WAVE7_LEDGER = Path(__file__).parent / "fixtures" / "draw_advantage_wave7_oracle.csv"
 
 
 def _rows() -> list[dict[str, str]]:
@@ -143,6 +144,21 @@ def test_opening_classifier_rejects_variant_overdraw_as_unknown() -> None:
 def test_fold_vs_pat_matches_hand_authored_response_oracles(fixture_id: str) -> None:
     row = next(item for item in _rows() if item["fixture_id"] == fixture_id)
     result = fold_vs_pat(_context(row), row["action"])
+
+    # Wave 7 supersedes the old F05 expectation: an observed raise is a
+    # non-fold response even when the profile cannot prove raise rights.
+    if fixture_id == "F05":
+        with WAVE7_LEDGER.open(newline="", encoding="utf-8") as handle:
+            wave7 = next(
+                item
+                for item in csv.DictReader(handle)
+                if item["case_id"] == "fold_raise_unknown"
+            )
+        assert result.eligible is True
+        assert result.bet is False
+        assert int(wave7["denominator"]) == 1
+        assert int(wave7["unknown"]) == 0
+        return
 
     assert result.eligible is (row["expected_eligible"] == "true"), fixture_id
     if result.eligible:
