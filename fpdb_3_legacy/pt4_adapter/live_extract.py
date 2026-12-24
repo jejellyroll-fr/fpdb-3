@@ -638,7 +638,8 @@ def _native_3bet_rows(cursor: Any, plan: NativeProjectionPlan, hand_ids: tuple[i
     identities: set[tuple[int, int]] = set()
     rows = []
     for hand_id, player_id, event, opportunity in records:
-        if type(hand_id) is not int or type(player_id) is not int or (hand_id, player_id) in identities:
+        # Reject boolean and custom integer subclasses as invalid source keys.
+        if type(hand_id) is not int or type(player_id) is not int or (hand_id, player_id) in identities:  # pylint: disable=unidiomatic-typecheck
             raise RuntimeError("native 3bet projection contains invalid or duplicate identities")
         identities.add((hand_id, player_id))
         rows.append(NativeProjectionRow(hand_id, player_id, (event, opportunity)))

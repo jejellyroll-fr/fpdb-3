@@ -70,8 +70,8 @@ def _summary(rows: Sequence[DifferentialRow], expected: int, metric: str) -> dic
         elif result["discrepancy_class"] == "OPPORTUNITY_COUNTER_MISMATCH":
             result["discrepancy_class"] = "RAW_OPPORTUNITY_DIFFERENCE_UNVERIFIED"
     fractions = None
-    if pn is not None and pd is not None and fn is not None and fd is not None and pd > 0 and fd > 0:
-        if 0 <= pn <= pd and 0 <= fn <= fd:
+    if pn is not None and pd is not None and fn is not None and fd is not None:
+        if pd > 0 and fd > 0 and 0 <= pn <= pd and 0 <= fn <= fd:
             fractions = (Fraction(pn, pd), Fraction(fn, fd))
     result["exact_fraction_agreement"] = fractions[0] == fractions[1] if fractions else None
     result["rounded_only_agreement"] = (
