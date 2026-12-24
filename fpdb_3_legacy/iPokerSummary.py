@@ -332,8 +332,10 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                 mg2.get("BIAMT"), fee_match.group(1) if fee_match else None,
                 mg2.get("TOTBUYIN"), mg.get("CURRENCY"),
             )
-            self.buyin = int(entry.buyin * 100) if entry.buyin is not None else None
-            self.fee = int(entry.fee * 100) if entry.fee is not None else None
+            # Unknown amounts are valid SQL NULLs. The legacy base class
+            # initializes these fields as integers for other rooms.
+            self.buyin = int(entry.buyin * 100) if entry.buyin is not None else None  # type: ignore[assignment]
+            self.fee = int(entry.fee * 100) if entry.fee is not None else None  # type: ignore[assignment]
             self.buyinCurrency = entry.currency
             if entry.buyin is None:
                 log.warning("Unknown or ambiguous iPoker entry: %r", mg2.get("BIAMT"))

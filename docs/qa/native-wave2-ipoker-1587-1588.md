@@ -16,7 +16,7 @@ Use a shared Decimal parser for entry components and units. Preserve separate fe
 
 ## Validation and limitations
 
-The focused iPoker suite passed 142 tests on macOS with Python 3.11. The temporary Wave 1 integration passed 145 tests. Live backend and platform certification remain subject to the applicable CI and independent database checks. Existing historical database rows are not rewritten.
+The focused iPoker suite passed 142 tests on macOS with Python 3.11. The temporary Wave 1 integration passed 145 tests. Six real SQL roundtrips passed across SQLite, PostgreSQL 16.16 and MySQL 8.4.13 with both cache modes. The tests cover native results, repeated imports, reconnects, unknown/free/paid identities and rollback. Platform certification remains subject to CI. Existing historical database rows are not rewritten.
 
 ## Compatibility and credits
 
