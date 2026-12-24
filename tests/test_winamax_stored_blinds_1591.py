@@ -59,10 +59,10 @@ def test_stored_blinds_and_replay_are_order_independent(tmp_path, filename, debi
         params = config.get_db_parameters()
         params.update({"db-server": "sqlite", "db-backend": Database.SQLITE,
                        "db-databaseName": str(directory / "cert.sqlite3"), "db-path": ""})
-        config.get_db_parameters = lambda: params
+        config.get_db_parameters = lambda params=params: params
         settings = config.get_import_parameters()
         settings.update({"cacheSessions": True, "callFpdbHud": False})
-        config.get_import_parameters = lambda: settings
+        config.get_import_parameters = lambda settings=settings: settings
         path = directory / "hand.txt"
         path.write_text(variant, encoding="utf8")
         db = Database(config)

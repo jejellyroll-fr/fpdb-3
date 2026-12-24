@@ -20,6 +20,7 @@ class Config:
         return {"saveActions": True, "callFpdbHud": False, "cacheSessions": False, "publicDB": False, "importFilters": []}
 
     def get_site_id(self, sitename):
+        assert sitename.lower() == "winamax"
         return 15
 
 
