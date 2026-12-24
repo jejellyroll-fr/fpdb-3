@@ -4,7 +4,7 @@
 import argparse
 import json
 import os
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 import time
@@ -34,8 +34,10 @@ Y = "tests/test_wave9_draw_batch.py"
 MATCH = "matching = [event for event in events if event.draw_number == round_no]"
 SEL = "(context.player_id, context.action_no) in allowed"
 SRC = 'source = getattr(hand, "_persisted_action_identities", None)'
-KEY = "database_hand_id if isinstance(database_hand_id, int) and not isinstance(database_hand_id, bool)"
-KEY = KEY + "\n            else site_hand_id"
+KEY = (
+    "database_hand_id if isinstance(database_hand_id, int) and not isinstance(database_hand_id, bool)"
+    "\n            else site_hand_id"
+)
 CAT = [
     ("W9-01", "last round overwrites first", D, MATCH, "matching = events[-1:]", E),
     ("W9-02", "first round overwrites last", D, MATCH, "matching = events[:1]", E),

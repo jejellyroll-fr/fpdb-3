@@ -155,6 +155,18 @@ def exercise_filters(ctx, browser, report):
     assert not browser.draw_result_tabs.isTabVisible(1)
 
 
+def install_translation(language):
+    if language == "fr":
+        from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
+
+        trans = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(Path("locale/fpdb-fr_FR.po")))))
+    else:
+        trans = gettext.NullTranslations()
+    trans.install()
+    if not callable(getattr(builtins, "_", None)):
+        raise RuntimeError("Translation function was not installed")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--language", choices=("en", "fr"), required=True)
@@ -162,14 +174,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    if args.language == "fr":
-        from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
-
-        trans = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(Path("locale/fpdb-fr_FR.po")))))
-    else:
-        trans = gettext.NullTranslations()
-    trans.install()
-    assert callable(builtins._)
+    install_translation(args.language)
 
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest

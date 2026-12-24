@@ -8,6 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fpdb_3_legacy import Stats
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.sql_queries_hud_aggregated_stats import hud_aggregated_stats_queries
 from tests.helpers import analytics_golden as golden
 
@@ -20,8 +22,6 @@ NAMES = (
 
 with tempfile.TemporaryDirectory(prefix="fpdb-wave9-common-") as temporary:
     if len(sys.argv) > 2 and sys.argv[2] == "families":
-        from fpdb_3_legacy.Database import Database
-        from fpdb_3_legacy.Importer import Importer
 
         config = golden.build_config(Path(temporary))
         db = Database(config)
