@@ -367,16 +367,29 @@ def test_pinned_phenom_source_level_fold_control():
         ("d787f40c8798", 3, "calls"),
     )
     decisions = []
-    for _source, _source_round, action in controls:
+    for _source, source_round, action in controls:
         hand, players, actions = _kings_synthetic_actions()
+        # This is a synthetic 2-7 projection onto a local action stream.
+        hand.gametype["category"] = "27_3draw"
+        action_index = 29 if source_round == 2 else 36
+        actor, bettor = ("Hero", "Player3") if source_round == 2 else ("Player3", "Hero")
+        if source_round == 2:
+            players = {name: value for name, value in players.items() if name != "Player2"}
+            actions = [row for row in actions if row["player"] != "Player2"]
+        actions = [row for row in actions if row["actionNo"] <= action_index]
         for row in actions:
-            if row["actionNo"] == 36:
-                row["actionType"] = action
-        context = next(c for c in decision_contexts(hand, players, actions) if c.action_no == 36)
-        assert (context.facing_player, context.facing_action) == ("Hero", "bets")
-        assert dict(context.opponent_cards_drawn) == {"Hero": 0}
+            if row["actionNo"] == action_index:
+                row.update(actionType=action, facingActionType="bets")
+        context = next(c for c in decision_contexts(hand, players, actions) if c.action_no == action_index)
+        assert (context.player_id, context.draw_number, context.facing_player, context.facing_action) == (
+            actor,
+            source_round,
+            bettor,
+            "bets",
+        )
+        assert dict(context.opponent_cards_drawn) == {bettor: 0}
         decisions.append((context, action))
-    assert summarize_heads_up_draw_decisions(decisions)["a5_3draw"]["fold_vs_pat"] == {
+    assert summarize_heads_up_draw_decisions(decisions)["27_3draw"]["fold_vs_pat"] == {
         "numerator": 2,
         "denominator": 3,
         "unknown": 0,
@@ -426,7 +439,8 @@ def _kings_synthetic_actions():
     return hand, hand.stats.getHandsPlayers(), [dict(row) for row in hand.stats.getHandsActions().values()]
 
 
-def test_standalone_diff_rejects_swapped_native_rounds(tmp_path, monkeypatch):
+@pytest.mark.parametrize("corruption", ["round", "external_hand_id"])
+def test_standalone_diff_rejects_corrupted_native_metadata(tmp_path, monkeypatch, corruption):
     from fpdb_3_legacy.research_draw_advantage import analyze_draw_advantage_hands
     from tools import wave10_statistical_diff as diff
 
@@ -437,7 +451,10 @@ def test_standalone_diff_rejects_swapped_native_rounds(tmp_path, monkeypatch):
         fields, rows = reader.fieldnames, list(reader)
     for row in rows:
         if row["fixture_id"] == "kingsclub-37581342" and row["action_index"] in {"20", "27"}:
-            row["round"] = "2" if row["action_index"] == "20" else "1"
+            if corruption == "round":
+                row["round"] = "2" if row["action_index"] == "20" else "1"
+            else:
+                row["external_hand_id"] = "99999999"
     changed = tmp_path / "ledger.csv"
     with changed.open("w", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=fields)
@@ -470,8 +487,17 @@ def test_intervening_call_keeps_actual_bettor_and_nonpat_fold_excluded():
     # the true bettor drew. The observed fold alone cannot create a PAT.
     hand, _, actions = _kings_synthetic_actions()
     context = next(c for c in decision_contexts(hand, hand.stats.getHandsPlayers(), actions) if c.action_no == 36)
+    observations = tuple(
+        replace(row, cards_drawn=1, explicit_pat=False, reported_num_discarded=1)
+        if row.player_id == "Hero" and row.draw_number == 3
+        else row
+        for row in context.draw_observations
+    )
     context = replace(
-        context, draw_observations=(), opponent_cards_drawn=(("Hero", 1),), opponent_draw_rounds=(("Hero", 3),)
+        context,
+        draw_observations=observations,
+        opponent_cards_drawn=(("Hero", 1),),
+        opponent_draw_rounds=(("Hero", 3),),
     )
     counts = summarize_heads_up_draw_decisions(((context, "folds"),))["a5_3draw"]["fold_vs_pat"]
     assert (counts["numerator"], counts["denominator"], counts["unsupported"]) == (0, 0, 1)

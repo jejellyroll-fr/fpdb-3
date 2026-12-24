@@ -63,6 +63,14 @@ def rate_matches(rate, counts):
     return actual == counts and (rate.state, rate.rate, rate.rule_version) == expected_metadata(counts)
 
 
+def native_site_hand_id(site, external_id):
+    """Normalize only the documented Merge separator in the pinned source ID."""
+    parts = external_id.split("-") if site == "Merge" else [external_id]
+    if not parts or any(not part.isascii() or not part.isdigit() for part in parts):
+        raise ValueError(f"Invalid native decision metadata ID for {site}")
+    return int("".join(parts))
+
+
 def reconcile_decisions(site, report):
     """Match every actual decision and metric to the independent annotations."""
     with LEDGER.open(newline="", encoding="utf-8") as source:
@@ -77,6 +85,7 @@ def reconcile_decisions(site, report):
             result = actual[action_index, metric]
             observed = (
                 result["site_name"],
+                result["site_hand_id"],
                 result["variant"],
                 result["player_id"],
                 result["draw_number"],
@@ -86,6 +95,7 @@ def reconcile_decisions(site, report):
             )
             annotated = (
                 row["site"],
+                native_site_hand_id(site, row["external_hand_id"]),
                 row["variant"],
                 row["player"],
                 int(row["round"]),
