@@ -2,7 +2,7 @@
 
 ## Périmètre et méthode
 
-Base de cette PR `cf9428df4512e3860cba08c2899e3c8b802a8355`. Le cumul local `4831cef9f49b1bf97b93922d878f25cce666d237` a servi à la certification complémentaire. Les résultats attendus viennent de populations synthétiques comptées à la main et de deux séquences natives annotées indépendamment. Les fonctions de production servent uniquement à mesurer les résultats obtenus.
+Base de cette PR `cf9428df4512e3860cba08c2899e3c8b802a8355`. Le cumul local `ece67b840b8c047a4a1e93f2d630cc59f55db196` a servi à la certification complémentaire. Les résultats attendus viennent de populations synthétiques comptées à la main et de deux séquences natives annotées indépendamment. Les fonctions de production servent uniquement à mesurer les résultats obtenus.
 
 Les variantes synthétiques sont `a5_3draw` et `27_3draw`, avec la règle de test `synthetic-wave10-v1`. Les deux mains natives sont des parties cash fixed-limit A-5 Triple Draw, KingsClub et Merge. Leur profil de droits de mise reste UNKNOWN. Ces échantillons historiques ne démontrent pas les règles actuelles des rooms.
 
@@ -57,7 +57,7 @@ Les tests contrôlent également les cas multiway, les adversaires inconnus, les
 
 ## État de cette PR
 
-Sur la base de [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560), les tests statistiques donnent 19 réussites et un test ignoré pour la politique de short all-in de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Le diff natif de 42 lignes et l’inventaire sont reproductibles sur cette base. La campagne de mutations donne 11 essais tués et 14 bloqués. Le rapport de mutation détaille les dépendances. Les contrôles d’import et de reconstruction de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) et les contrats de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568) restent à intégrer avant la validation cumulative. La PR reste en brouillon.
+Sur la base de [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560), les tests statistiques donnent 27 réussites et un test ignoré pour la politique de short all-in de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Le diff natif de 42 lignes et l’inventaire sont reproductibles sur cette base. La campagne de mutations donne 11 essais tués et 14 bloqués. Le rapport de mutation détaille les dépendances. Les contrôles d’import et de reconstruction de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) et les contrats de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568) restent à intégrer avant la validation cumulative. La PR reste en brouillon.
 
 ## Sources natives
 

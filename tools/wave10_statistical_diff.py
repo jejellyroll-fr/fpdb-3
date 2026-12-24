@@ -59,7 +59,7 @@ def main():
     fields = ("numerator", "denominator", "unknown", "unsupported")
     rows = []
     for site, hand_parser, source in SOURCES:
-        config = Configuration.Config(file=str(ROOT / "HUD_config.xml"))
+        config = Configuration.Config(file=str(ROOT / "HUD_config.xml.example"))
         (hand,) = hand_parser(config=config, in_path=str(ROOT / source), autostart=True).getProcessedHands()
         report = analyze_draw_advantage_hands({1: hand})
         actual = {(rate.draw_number, rate.metric): rate for rate in report.rates}
