@@ -58,6 +58,7 @@ class FixedLimitProfile:
             max_full_bets=self.max_full_bets,
             all_in_full_bet_fraction=self.all_in_full_bet_fraction,
             rule_provenance=f"{self.version}; {self.provenance}",
+            heads_up_uncapped=self.heads_up_uncapped,
         )
 
 

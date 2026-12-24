@@ -552,3 +552,127 @@ def test_last_player_only_matches_the_chips_of_a_short_big_blind():
     )
     assert timeline[(0, 3)].to_call == Decimal("0.2")
     assert timeline[(0, 3)].reason == "no_responsive_opponent"
+
+
+@pytest.mark.parametrize(
+    ("heads_up_uncapped", "expected", "reason"),
+    [
+        (True, True, "heads_up_uncapped"),
+        (False, False, "fixed_limit_cap"),
+        (None, None, "heads_up_cap_rule_unknown"),
+    ],
+)
+def test_timeline_propagates_heads_up_cap_policy(heads_up_uncapped, expected, reason):
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "PREFLOP": [
+                ("Hero", "bets", Decimal("1"), Decimal("1"), False),
+                ("Villain", "raises", Decimal("1"), Decimal("2"), Decimal("1"), False),
+                ("Hero", "calls", Decimal("1"), False),
+            ],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {"Hero": Decimal("10"), "Villain": Decimal("10")},
+        {0: Decimal("1")},
+        2,
+        rules_by_street={
+            0: FixedLimitRules(
+                Decimal("1"), 2, heads_up_uncapped=heads_up_uncapped
+            )
+        },
+    )
+
+    assert timeline[(0, 3)].can_raise is expected
+    assert timeline[(0, 3)].reason == reason
+
+
+def test_heads_up_exception_is_applied_when_multiway_action_becomes_heads_up():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "PREFLOP": [
+                ("Hero", "bets", Decimal("1"), Decimal("1"), False),
+                ("Villain", "raises", Decimal("1"), Decimal("2"), Decimal("1"), False),
+                ("Third", "folds"),
+                ("Hero", "calls", Decimal("1"), False),
+            ],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {"Hero": Decimal("10"), "Villain": Decimal("10"), "Third": Decimal("10")},
+        {0: Decimal("1")},
+        2,
+        rules_by_street={0: FixedLimitRules(Decimal("1"), 2, heads_up_uncapped=True)},
+    )
+
+    # Before Third folds the cap applies. Once only Hero and Villain remain,
+    # the explicit profile exception permits a raise if action was reopened.
+    assert timeline[(0, 3)].responders == ("Hero", "Villain")
+    assert timeline[(0, 3)].can_raise is False
+    assert timeline[(0, 4)].responders == ("Villain",)
+    assert timeline[(0, 4)].can_raise is True
+    assert timeline[(0, 4)].reason == "heads_up_uncapped"
+
+
+@pytest.mark.parametrize(
+    ("fraction", "expected"),
+    [("0.49", True), ("0.50", True), ("0.51", False)],
+)
+def test_timeline_propagates_decimal_short_all_in_reopening_threshold(fraction, expected):
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "PREFLOP": [
+                ("Hero", "bets", Decimal("1"), Decimal("1"), False),
+                ("Short", "raises", Decimal("0.5"), Decimal("1.5"), Decimal("0.5"), True),
+                ("Other", "calls", Decimal("1.5"), False),
+                ("Hero", "calls", Decimal("0.5"), False),
+            ],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {"Hero": Decimal("10"), "Short": Decimal("1"), "Other": Decimal("10")},
+        {0: Decimal("1")},
+        4,
+        rules_by_street={
+            0: FixedLimitRules(
+                Decimal("1"), 4, all_in_full_bet_fraction=Decimal(fraction), heads_up_uncapped=False
+            )
+        },
+    )
+
+    assert timeline[(0, 4)].can_raise is expected
+    assert timeline[(0, 4)].reason == ("raise_open" if expected else "action_not_reopened")
+
+
+def test_timeline_accumulates_multiple_short_all_ins_using_full_bet_threshold():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "PREFLOP": [
+                ("Hero", "bets", Decimal("1"), Decimal("1"), False),
+                ("Short1", "raises", Decimal("0.3"), Decimal("1.3"), Decimal("0.3"), True),
+                ("Short2", "raises", Decimal("0.4"), Decimal("1.7"), Decimal("0.4"), True),
+                ("Short3", "raises", Decimal("0.3"), Decimal("2"), Decimal("0.3"), True),
+                ("Other", "calls", Decimal("2"), False),
+                ("Hero", "calls", Decimal("1"), False),
+            ],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {
+            "Hero": Decimal("10"),
+            "Short1": Decimal("1.3"),
+            "Short2": Decimal("1.7"),
+            "Short3": Decimal("2"),
+            "Other": Decimal("10"),
+        },
+        {0: Decimal("1")},
+        4,
+        rules_by_street={
+            0: FixedLimitRules(
+                Decimal("1"), 4, all_in_full_bet_fraction=Decimal("0.75"), heads_up_uncapped=False
+            )
+        },
+    )
+
+    assert timeline[(0, 6)].can_raise is True
+    assert timeline[(0, 6)].reason == "raise_open"

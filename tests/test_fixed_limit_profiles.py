@@ -5,7 +5,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, fixed_limit_timeline
-from fpdb_3_legacy.fixed_limit_profiles import resolve_fixed_limit_profile
+from fpdb_3_legacy.fixed_limit_profiles import (
+    FixedLimitProfile,
+    FixedLimitProfileRules,
+    resolve_fixed_limit_profile,
+)
 from tests.helpers import analytics_golden as golden
 
 
@@ -35,6 +39,8 @@ def test_native_pokerstars_27_3draw_ring_profile_uses_parser_sizing(tmp_path) ->
     }
     assert profile.rules_for_street(2).bet_size == Decimal("0.20")
     assert profile.rules_for_street(2).max_full_bets is None
+    assert profile.rules_for_street(2).heads_up_uncapped is None
+    assert profile.rules_for_street(2).all_in_full_bet_fraction is None
     assert profile.heads_up_uncapped is None
     assert profile.all_in_full_bet_fraction is None
     assert profile.version == "pokerstars-com-27-3draw-fixed-limit-ring-v1"
@@ -105,3 +111,45 @@ def test_resolver_does_not_extend_partial_evidence_to_other_rules() -> None:
         assert resolve_fixed_limit_profile(
             SimpleNamespace(sitename=sitename, gametype=gametype)
         ) is None
+
+
+def test_profile_rules_change_timeline_reopening_rights():
+    def profile_for_threshold(fraction):
+        return FixedLimitProfile(
+            room="TestRoom",
+            variant="test_draw",
+            structure="ring",
+            version=f"test-reopen-{fraction}",
+            bet_sizes_by_street=((0, Decimal("1")),),
+            rules=FixedLimitProfileRules(
+                max_full_bets=4,
+                heads_up_uncapped=False,
+                all_in_full_bet_fraction=Decimal(fraction),
+            ),
+            provenance="explicit synthetic rule fixture",
+        )
+
+    actions = {
+        "BLINDSANTES": [],
+        "PREFLOP": [
+            ("Hero", "bets", Decimal("1"), Decimal("1"), False),
+            ("Short", "raises", Decimal("0.5"), Decimal("1.5"), Decimal("0.5"), True),
+            ("Other", "calls", Decimal("1.5"), False),
+            ("Hero", "calls", Decimal("0.5"), False),
+        ],
+    }
+
+    timelines = {}
+    for fraction in ("0.50", "0.75"):
+        profile = profile_for_threshold(fraction)
+        timelines[fraction] = fixed_limit_timeline(
+            actions,
+            ("BLINDSANTES", "PREFLOP"),
+            {"Hero": Decimal("10"), "Short": Decimal("1"), "Other": Decimal("10")},
+            dict(profile.bet_sizes_by_street),
+            profile.max_full_bets,
+            rules_by_street={0: profile.rules_for_street(0)},
+        )
+
+    assert timelines["0.50"][(0, 4)].can_raise is True
+    assert timelines["0.75"][(0, 4)].can_raise is False

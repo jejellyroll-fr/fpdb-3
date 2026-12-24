@@ -19,6 +19,10 @@ class FixedLimitRules:
     max_full_bets: int | None
     all_in_full_bet_fraction: Decimal | None = None
     rule_provenance: str | None = None
+    # Existing callers that pass an explicit max_full_bets retain the
+    # previously capped behavior. Evidence-backed profiles pass None when a
+    # room's heads-up exception has not been established.
+    heads_up_uncapped: bool | None = False
 
 
 @dataclass(frozen=True)
@@ -101,22 +105,9 @@ class FixedLimitRound:
             or player in self.reopened
             or (rules.bet_size > 0 and self.live_price - last_price >= rules.bet_size)
         )
-        if not actor_can_act:
-            can_raise, reason = False, "actor_cannot_act"
-        elif not responders:
-            can_raise, reason = False, "no_responsive_opponent"
-        elif self.stacks[player] <= due:
-            can_raise, reason = False, "stack_cannot_raise"
-        elif self.cap_accounting_unknown:
-            can_raise, reason = None, "partial_all_in_rule_unknown"
-        elif rules.bet_size <= 0 or rules.max_full_bets is None or rules.max_full_bets <= 0:
-            can_raise, reason = None, "fixed_limit_rule_unknown"
-        elif self.full_bets_used >= rules.max_full_bets:
-            can_raise, reason = False, "fixed_limit_cap"
-        elif not reopened:
-            can_raise, reason = False, "action_not_reopened"
-        else:
-            can_raise, reason = True, "raise_open"
+        can_raise, reason = self._raise_eligibility(
+            player, responders, due, actor_can_act, rules, reopened
+        )
         can_bet = self._can_bet(player, actor_can_act, responders, rules)
         return FixedLimitDecision(
             player=player,
@@ -137,6 +128,46 @@ class FixedLimitRound:
             last_full_raise=rules.bet_size if rules.bet_size > 0 else None,
             cap=rules.max_full_bets,
         )
+
+    def _raise_eligibility(
+        self,
+        player: str,
+        responders: tuple[str, ...],
+        due: Decimal,
+        actor_can_act: bool,
+        rules: FixedLimitRules,
+        reopened: bool,
+    ) -> tuple[bool | None, str]:
+        if not actor_can_act:
+            return False, "actor_cannot_act"
+        if not responders:
+            return False, "no_responsive_opponent"
+        if self.stacks[player] <= due:
+            return False, "stack_cannot_raise"
+        if self.cap_accounting_unknown:
+            return None, "partial_all_in_rule_unknown"
+        if rules.bet_size <= 0:
+            return None, "fixed_limit_rule_unknown"
+        if not reopened:
+            return False, "action_not_reopened"
+        cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
+        if cap_allowed is not True:
+            return cap_allowed, cap_reason or "fixed_limit_rule_unknown"
+        return True, cap_reason or "raise_open"
+
+    def _cap_allows_raise(
+        self, responders: tuple[str, ...], rules: FixedLimitRules
+    ) -> tuple[bool | None, str | None]:
+        heads_up = len(responders) == 1
+        if heads_up and rules.heads_up_uncapped is True:
+            return True, "heads_up_uncapped"
+        if rules.max_full_bets is None or rules.max_full_bets <= 0:
+            return None, "fixed_limit_rule_unknown"
+        if self.full_bets_used < rules.max_full_bets:
+            return True, None
+        if heads_up and rules.heads_up_uncapped is None:
+            return None, "heads_up_cap_rule_unknown"
+        return False, "fixed_limit_cap"
 
     def _can_bet(
         self,
@@ -322,6 +353,8 @@ def fixed_limit_timeline(
     starting_stacks: Mapping[str, Decimal],
     bet_sizes_by_street: Mapping[int, Decimal],
     max_full_bets: int | None,
+    *,
+    rules_by_street: Mapping[int, FixedLimitRules] | None = None,
 ) -> dict[tuple[int, int], FixedLimitDecision]:
     """Replay a parsed hand once and key pre-action decisions by street/actionNo.
 
@@ -329,6 +362,12 @@ def fixed_limit_timeline(
     blind/ante street is -1). ``actionNo`` is the stable one-based hand order,
     including draw events. The map only emits betting decisions. Missing bet
     sizes or a missing/room-dependent cap keep ``can_raise`` as UNKNOWN.
+
+    Existing callers can pass one shared ``max_full_bets`` value. A caller with
+    an evidence-backed room profile should pass ``rules_by_street`` so the
+    street sizing, all-in threshold, heads-up cap rule and provenance travel
+    with each decision. Entries in that mapping override the legacy cap for
+    their street; the sizing map should describe the same profile.
     """
     starting = {player: Decimal(stack) for player, stack in starting_stacks.items()}
     folded: set[str] = set()
@@ -346,7 +385,11 @@ def fixed_limit_timeline(
             # Blinds are live money of the first betting round: without a size
             # of their own they are read against that round's.
             bet_size = bet_sizes_by_street.get(0)
-        rules = FixedLimitRules(Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets)
+        rules = (rules_by_street or {}).get(street_index)
+        if rules is None:
+            rules = FixedLimitRules(
+                Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets
+            )
         for action in actions_by_street.get(street_name, ()):
             action_no += 1
             if len(action) < 2:
