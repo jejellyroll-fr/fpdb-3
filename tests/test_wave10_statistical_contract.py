@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import inspect
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,16 @@ from fpdb_3_legacy.draw_advantage_matrix import DecisionComparison, classify_mul
 from fpdb_3_legacy.draw_response_advantage import DrawBettingAction, summarize_draw_raise_responses
 
 LEDGER = Path(__file__).resolve().parents[1] / "docs/wave10-decision-ledger.csv"
+
+# Action numbers independently transcribed from the two source sequences.
+NATIVE_ACTIONS = {
+    "kingsclub-37581342": (20, 21, 22, 23, 27, 28, 29, 30, 31, 34, 35, 36),
+    "merge-33997611-33": (9, 10, 13, 14, 15, 18, 19, 20),
+}
+
+
+def _ledger_indices_match(rows, fixture_id):
+    return tuple(int(row["action_index"]) for row in rows) == NATIVE_ACTIONS[fixture_id]
 
 
 def _context(own, other, *, variant="a5_3draw", facing=False, can_raise=True, **changes):
@@ -128,9 +139,9 @@ def test_native_decision_facts_match_independent_ledger(fixture_id):
     }[fixture_id]
     with LEDGER.open(newline="", encoding="utf-8") as source:
         expected = [row for row in csv.DictReader(source) if row["fixture_id"] == fixture_id]
-    assert expected
+    assert _ledger_indices_match(expected, fixture_id)
     assert {row["source_hash"] for row in expected} == {hashlib.sha256(path.read_bytes()).hexdigest()}
-    config = Configuration.Config(file="HUD_config.xml")
+    config = Configuration.Config(file="HUD_config.xml.example")
     (hand,) = parser(config=config, in_path=str(path), autostart=True).getProcessedHands()
     hand.stats.getStats(hand)
     actions = hand.stats.getHandsActions()
@@ -178,6 +189,13 @@ def test_zero_discard_without_pat_evidence_is_invalid():
     assert result.count is None
 
 
+@pytest.mark.skipif(
+    "short_raise_events"
+    not in inspect.signature(
+        __import__("fpdb_3_legacy.fixed_limit_eligibility", fromlist=["FixedLimitRound"]).FixedLimitRound
+    ).parameters,
+    reason="requires the #1556 fixed-limit short-all-in policy",
+)
 def test_unknown_short_all_in_threshold_cannot_grant_raise():
     from decimal import Decimal as D
 
@@ -238,3 +256,28 @@ def test_explicitly_impossible_raise_is_not_an_observed_fold_response():
     ctx = _context(1, 0, facing=True, can_raise=False)
     counts = summarize_heads_up_draw_decisions(((ctx, "raises"),))["a5_3draw"]["fold_vs_pat"]
     assert counts == {"numerator": 0, "denominator": 0, "unknown": 1, "unsupported": 0}
+
+
+@pytest.mark.parametrize(
+    ("code", "events", "status"),
+    [
+        (1, [{"phase": "call", "assertion": True, "exception": "AssertionError"}], "KILLED"),
+        (1, [{"phase": "call", "assertion": False, "exception": "ValueError"}], "BLOCKED"),
+        (1, [{"phase": "setup", "assertion": False, "exception": "RuntimeError"}], "BLOCKED"),
+        (2, [{"phase": "collection", "assertion": False, "exception": "collection error"}], "BLOCKED"),
+        (1, None, "BLOCKED"),
+        (0, [], "SURVIVED"),
+    ],
+)
+def test_mutation_failure_requires_test_assertion(code, events, status):
+    from tools.wave10_draw_mutations import classify_execution
+
+    assert classify_execution(code, events)[0] == status
+
+
+@pytest.mark.parametrize("fixture_id", NATIVE_ACTIONS)
+def test_native_ledger_rejects_missing_or_duplicate_actions(fixture_id):
+    rows = [{"action_index": str(index)} for index in NATIVE_ACTIONS[fixture_id]]
+    assert _ledger_indices_match(rows, fixture_id)
+    assert not _ledger_indices_match(rows[:-1], fixture_id)
+    assert not _ledger_indices_match(rows + rows[-1:], fixture_id)

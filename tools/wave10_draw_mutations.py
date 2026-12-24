@@ -208,15 +208,60 @@ MUTATIONS = [
 ]
 
 BOOTSTRAP = """
-import importlib, pathlib, sys
+import importlib, json, pathlib, sys
 import fpdb_3_legacy
 overlay, module, *args = sys.argv[1:]
 fpdb_3_legacy.__path__.insert(0, overlay)
 loaded = importlib.import_module("fpdb_3_legacy." + module)
 assert pathlib.Path(loaded.__file__).resolve().is_relative_to(pathlib.Path(overlay).resolve())
 import pytest
-sys.exit(pytest.main(args))
+
+class Evidence:
+    def __init__(self):
+        self.events = []
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_makereport(self, item, call):
+        outcome = yield
+        report = outcome.get_result()
+        if report.failed:
+            exc = call.excinfo
+            is_test_assertion = False
+            if exc is not None and exc.type is AssertionError and call.when == "call":
+                path = pathlib.Path(str(exc.traceback[-1].path)).resolve()
+                is_test_assertion = path.is_relative_to(pathlib.Path("tests").resolve())
+            self.events.append({
+                "phase": call.when, "assertion": is_test_assertion,
+                "exception": exc.type.__name__ if exc is not None else "unknown",
+                "node": item.nodeid,
+            })
+
+    def pytest_collectreport(self, report):
+        if report.failed:
+            self.events.append({"phase": "collection", "assertion": False, "exception": "collection error"})
+
+evidence = Evidence()
+code = pytest.main(args, plugins=[evidence])
+(pathlib.Path(overlay).parent / "evidence.json").write_text(json.dumps(evidence.events))
+sys.exit(code)
 """
+
+
+def classify_execution(exit_code, events):
+    """Only test assertion failures kill a mutant; infrastructure errors block it."""
+    if events is None:
+        return "BLOCKED", "overlay or pytest exited without evidence"
+    if any(event["phase"] != "call" for event in events):
+        phases = sorted({event["phase"] for event in events if event["phase"] != "call"})
+        return "BLOCKED", "pytest failure in " + ", ".join(phases)
+    if any(not event["assertion"] for event in events):
+        errors = sorted({event["exception"] for event in events if not event["assertion"]})
+        return "BLOCKED", "unexpected test exception: " + ", ".join(errors)
+    if exit_code == 1 and events:
+        return "KILLED", None
+    if exit_code == 0 and not events:
+        return "SURVIVED", None
+    return "BLOCKED", f"unexpected pytest exit code {exit_code}"
 
 
 def run(ids):
@@ -224,19 +269,35 @@ def run(ids):
     for ident, module, old, new, test in MUTATIONS:
         if ids and ident not in ids:
             continue
-        source = (ROOT / "fpdb_3_legacy" / (module + ".py")).read_text()
-        source_hash = hashlib.sha256(source.encode()).hexdigest()
-        if source_hash != SOURCE_SHA256[module]:
-            raise RuntimeError(f"{module} differs from the pinned source fingerprint")
+        path = ROOT / "fpdb_3_legacy" / (module + ".py")
         result = {
             "id": ident,
             "file": "fpdb_3_legacy/" + module + ".py",
             "test": test,
             "reference_sha": REFERENCE,
-            "source_sha256": source_hash,
+            "execution_base_sha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
             "change_from": old,
             "change_to": new,
         }
+        if not path.is_file():
+            result.update(status="BLOCKED", reason="required production module is absent", duration_seconds=0)
+            results.append(result)
+            continue
+        source = path.read_text()
+        source_hash = hashlib.sha256(source.encode()).hexdigest()
+        result["source_sha256"] = source_hash
+        if source_hash != SOURCE_SHA256[module]:
+            result.update(
+                status="BLOCKED",
+                reason="production module differs from pinned cumulative fingerprint",
+                duration_seconds=0,
+            )
+            results.append(result)
+            continue
+        if not (ROOT / test.split("::")[0]).is_file():
+            result.update(status="BLOCKED", reason="target test requires an unmerged dependency", duration_seconds=0)
+            results.append(result)
+            continue
         if old in source:
             line = source[: source.index(old)].count("\n") + 1
             functions = [
@@ -278,13 +339,14 @@ def run(ids):
                     capture_output=True,
                     timeout=120,
                 )
-                failures = [line.split(" - ")[0] for line in proc.stdout.splitlines() if line.startswith("FAILED ")]
-                status = (
-                    "KILLED" if proc.returncode == 1 and failures else "SURVIVED" if proc.returncode == 0 else "BLOCKED"
-                )
+                evidence_path = overlay.parent / "evidence.json"
+                events = json.loads(evidence_path.read_text()) if evidence_path.is_file() else None
+                status, reason = classify_execution(proc.returncode, events)
+                failures = [event["node"] for event in events or [] if event["assertion"]]
                 result.update(status=status, exit_code=proc.returncode, failing_tests=failures)
-                if status == "BLOCKED":
-                    result["reason"] = "pytest or overlay failed before a test assertion"
+                if reason:
+                    result["reason"] = reason
+
             except subprocess.TimeoutExpired:
                 result.update(status="BLOCKED", reason="timeout")
             result["duration_seconds"] = round(time.monotonic() - start, 3)
@@ -293,12 +355,54 @@ def run(ids):
     return results
 
 
+def render_report(results):
+    """Render the checked-in report from the same evidence as the JSON output."""
+    from collections import Counter
+
+    counts = Counter(row["status"] for row in results)
+    head = results[0]["execution_base_sha"] if results else "unknown"
+    lines = [
+        "# Wave 10 — campagne ciblée de mutations",
+        "",
+        f"Révision de départ de cette exécution `{head}`. Les empreintes attendues correspondent au cumul local `{REFERENCE}`. Les modules différents ou absents et les tests non disponibles sont marqués BLOCKED.",
+        "",
+        f"Résultat de cette exécution, {counts['KILLED']} KILLED, {counts['BLOCKED']} BLOCKED, {counts['SURVIVED']} SURVIVED et {counts['EQUIVALENT']} EQUIVALENT.",
+        "",
+        "Seule une assertion échouant dans un test compte comme mutation tuée. Les erreurs de collecte, de préparation, de nettoyage et les exceptions inattendues bloquent le résultat. Cette campagne ciblée ne mesure pas une couverture exhaustive.",
+        "",
+        "Les changements et empreintes figurent dans les [résultats JSON](wave10-mutation-results.json).",
+        "",
+        "| ID | Test prévu | Résultat | Durée (s) | Motif du blocage |",
+        "|---|---|---|---:|---|",
+    ]
+    for row in results:
+        lines.append(
+            f"| {row['id']} | {row['test'].split('::')[-1]} | {row['status']} | {row['duration_seconds']} | {row.get('reason', '')} |"
+        )
+    lines += [
+        "",
+        "## Dépendances et reproduction",
+        "",
+        "Les politiques de plafonds et de blindes dépendent de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Les contrôles natifs dépendent de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571). Les mutations d’origine du PAT dépendent de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568). Après intégration, vérifier les sources avant de renouveler les empreintes et les résultats.",
+        "",
+        "~~~sh",
+        "uv run --no-sync python tools/wave10_draw_mutations.py --output /tmp/wave10-mutation-results.json --report /tmp/wave10-mutation-report.md",
+        "~~~",
+        "",
+        "Un code de sortie non nul signale un mutant bloqué ou survivant.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ids", nargs="*", default=[])
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     results = run(args.ids)
+    if args.report:
+        args.report.write_text(render_report(results))
     output = json.dumps(results, indent=2) + "\n"
     if args.output:
         args.output.write_text(output)
