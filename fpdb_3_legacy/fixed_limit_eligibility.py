@@ -162,14 +162,18 @@ class FixedLimitRound:
     def _cap_allows_raise(
         self, responders: tuple[str, ...], rules: FixedLimitRules
     ) -> tuple[bool | None, str | None]:
-        heads_up = len(responders) == 1
+        # An all-in player remains in the hand even though they cannot respond.
+        # A single responsive opponent does not establish a heads-up hand.
+        heads_up = len(responders) == 1 and len(self.stacks.keys() - self.folded) == 2
         if heads_up and rules.heads_up_uncapped is True:
             return True, "heads_up_uncapped"
         if rules.max_full_bets is None or rules.max_full_bets <= 0:
             return None, "fixed_limit_rule_unknown"
         if self.full_bets_used < rules.max_full_bets:
             return True, None
-        if heads_up and rules.heads_up_uncapped is None:
+        # With one responder but additional all-in players, the room must
+        # specify whether its exception applies to this mixed situation.
+        if len(responders) == 1 and rules.heads_up_uncapped is not False:
             return None, "heads_up_cap_rule_unknown"
         return False, "fixed_limit_cap"
 
