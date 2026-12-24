@@ -311,38 +311,41 @@ def test_only_results_are_toned(key, unit, metric, toned) -> None:
     assert (item.data(TONE_ROLE) is not None) is toned
 
 
-@pytest.mark.usefixtures("palette")
-def test_a_toned_cell_draws_its_text_where_a_plain_one_does(qtbot) -> None:
+def test_the_delegate_draws_text_where_a_plain_cell_does(palette, qtbot) -> None:
+    """In the same ink, so that only the place can differ: two inks do not blend alike on every platform."""
     texts = ("12,345 ¢", "H 84% · F 20%\nΔ +64 pp", "a text much too long for the width of its column")
     table = QTableWidget(len(texts), 2)
     qtbot.addWidget(table)
     install_cell_colors(table)
     for row, text in enumerate(texts):
+        side = Qt.AlignmentFlag.AlignHCenter if row == 1 else Qt.AlignmentFlag.AlignRight
         for column in (0, 1):
             item = QTableWidgetItem(text)
-            item.setTextAlignment((Qt.AlignmentFlag.AlignRight if row != 1 else Qt.AlignmentFlag.AlignHCenter) | Qt.AlignmentFlag.AlignVCenter)
+            item.setTextAlignment(side | Qt.AlignmentFlag.AlignVCenter)
             table.setItem(row, column, item)
-        set_tone(table.item(row, 1), 1)
+            table.setColumnWidth(column, 160)
+        # The second cell goes through the delegate's own painting, the first through Qt's.
+        table.item(row, 1).setForeground(QColor(palette["text"]))
         table.setRowHeight(row, 54)
-        table.setColumnWidth(0, 160)
-        table.setColumnWidth(1, 160)
     table.resize(420, 320)
     _show(table, qtbot)
 
     image = table.viewport().grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
     for row in range(len(texts)):
-        shapes = []
-        for column in (0, 1):
-            rect = table.visualItemRect(table.item(row, column)).adjusted(1, 1, -2, -2)
-            ground = image.pixelColor(rect.topLeft())
-            shapes.append({
-                (x, y)
-                for y in range(rect.height())
-                for x in range(rect.width())
-                if image.pixelColor(rect.left() + x, rect.top() + y) != ground
-            })
-        assert shapes[0], f"row {row} painted nothing"
-        assert shapes[0] == shapes[1], f"row {row}: the toned text is not where the plain one is"
+        plain, painted = (
+            image.copy(table.visualItemRect(table.item(row, column)).adjusted(1, 1, -2, -2)) for column in (0, 1)
+        )
+        assert _inked(plain), f"row {row} painted nothing"
+        moved = _inked(plain) ^ _inked(painted)
+        assert plain == painted, f"row {row}: {len(moved)} pixels are not where the plain text has them"
+
+
+def _inked(image: QImage) -> set[tuple[int, int]]:
+    """The pixels that are not the ground, which the first corner shows."""
+    ground = image.pixelColor(0, 0)
+    return {
+        (x, y) for y in range(image.height()) for x in range(image.width()) if image.pixelColor(x, y) != ground
+    }
 
 
 # -- the heat of a matrix -----------------------------------------------------
