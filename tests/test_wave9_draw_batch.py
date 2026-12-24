@@ -149,3 +149,22 @@ def test_default_loader_keeps_small_populations_on_original_path():
     assert not isinstance(_default_hand_loader(db, tuple(range(MIN_BATCH_HANDS - 1))), BatchHandLoader)
     assert isinstance(_default_hand_loader(db, tuple(range(MIN_BATCH_HANDS))), BatchHandLoader)
     assert MIN_BATCH_HANDS <= BATCH_SIZE
+
+
+def test_reconstructed_prefix_contains_only_prior_actions_on_current_street(importer, fresh_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.research_draw_advantage import _hand_decisions
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    hand = hand_factory(ids[0], legacy_config, fresh_db)
+    decisions, had_rows, _ = _hand_decisions(hand, None, database_hand_id=ids[0])
+    assert had_rows and decisions
+    actions = tuple(hand.stats.getHandsActions().values())
+    nonempty = 0
+    for decision, _ in decisions:
+        expected = sorted(
+            int(row["actionNo"]) for row in actions
+            if int(row.get("street") or 0) == decision.street and int(row["actionNo"]) < decision.action_no
+        )
+        assert [action.action_no for action in decision.prior_actions] == expected
+        nonempty += bool(expected)
+    assert nonempty
