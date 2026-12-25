@@ -505,7 +505,7 @@ def test_run_headless_passes_config_not_quiet_flag_to_hud():
     settings = _make_settings(lock)
     settings["cl_options"] = "-q"  # what GuiAutoImport.main() would set
     config = _make_config()
-    config.file = "/home/user/.fpdb/HUD_config.xml"
+    config.file = "/test profile/.fpdb/HUD_config.xml"
     gui = _make_gui(settings, config)
     gui.updatePaths = MagicMock()
 
@@ -520,7 +520,7 @@ def test_run_headless_passes_config_not_quiet_flag_to_hud():
     with patch.object(sys.modules["fpdb_3_legacy.GuiAutoImport"].time, "sleep", side_effect=KeyboardInterrupt):
         gui.run_headless(launch_hud=True)
 
-    assert captured["cl_options"] == "-c /home/user/.fpdb/HUD_config.xml"
+    assert captured["cl_options"] == ["-c", "/test profile/.fpdb/HUD_config.xml"]
     assert "-q" not in captured["cl_options"]
 
 

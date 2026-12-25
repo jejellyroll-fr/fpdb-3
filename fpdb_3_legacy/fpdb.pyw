@@ -125,7 +125,7 @@ ensure_config_initialized(
 # import GuiStove
 
 
-cl_options = ".".join(sys.argv[1:])
+cl_options = sys.argv[1:]
 (options, argv) = Options.fpdb_options()
 
 
@@ -2240,13 +2240,19 @@ class fpdb(QMainWindow):
 
     def tab_auto_import(self, widget, data=None) -> None:
         """Opens the auto import tab."""
+        autostart = options.autoimport
+        options.autoimport = False  # The command-line request is one-shot.
         new_aimp_thread = self.open_tab(
             "HUD",
             lambda: GuiAutoImport.GuiAutoImport(self.settings, self.config, self.sql, self),
+            allow_multiple=False,
         )
-        if options.autoimport:
-            new_aimp_thread.startClicked(new_aimp_thread.startButton, "autostart")
-            options.autoimport = False
+        if autostart:
+            if new_aimp_thread is None:
+                new_aimp_thread = self.nb.widget(self.nb_tab_names.index("HUD"))
+            # Use the same signal as a manual start. Setting the desired state
+            # also leaves an already running importer alone.
+            new_aimp_thread.startButton.setChecked(True)
 
     def tab_bulk_import(self, widget, data=None) -> None:
         """Opens a tab for bulk importing."""

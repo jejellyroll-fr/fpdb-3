@@ -874,6 +874,12 @@ msgstr ""
 msgid "Auto Import Running..."
 msgstr ""
 
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
