@@ -270,7 +270,9 @@ class _DrawHistory:
             next_count,
             outcome,
             tuple(exposures),
-            all_in=any(event.player_id == player and event.all_in for event in interval),
+            all_in=any(
+                event.player_id == player and event.all_in and event.action_no < boundary for event in self.events
+            ),
             reason="missing_or_ambiguous_next_draw" if outcome == "unknown" else None,
         )
 

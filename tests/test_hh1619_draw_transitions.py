@@ -213,3 +213,58 @@ def test_future_draw_before_call_is_not_a_valid_next_draw():
     ]
     with pytest.raises(ValueError, match="street chronology"):
         transitions(malformed, {4: True})
+
+
+def test_all_in_actor_without_betting_decision_remains_in_transition_filter(importer, fresh_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+    from tests.test_hh1619_draw_research import SYNTHETIC_HAND
+
+    source = SYNTHETIC_HAND.replace("5 Card Draw Limit", "Triple Draw 2-7 Lowball Limit")
+    source = source.replace("Seat 1: Player1 ($100.00 in chips)", "Seat 1: Player1 ($2.00 in chips)")
+    source = source.replace(
+        "Player1: calls $1.00\nPlayer2: calls $0.50\nPlayer3: checks",
+        "Player1: raises $1.00 to $2.00 and is all-in\nPlayer2: folds\nPlayer3: calls $1.00",
+    )
+    source = source.replace(
+        "*** DRAW ***\nPlayer2: stands pat\nPlayer3: discards 1 card\nPlayer1: discards 2 cards\n"
+        "Player2: checks\nPlayer3: checks\nPlayer1: checks",
+        "*** FIRST DRAW ***\nPlayer3: discards 1 card\nPlayer1: stands pat\n"
+        "*** SECOND DRAW ***\nPlayer3: stands pat\nPlayer1: discards 2 cards\n"
+        "*** THIRD DRAW ***\nPlayer3: stands pat\nPlayer1: stands pat",
+    )
+    path = tmp_path / "synthetic-all-in.txt"
+    path.write_text(source, encoding="utf-8")
+    importer.addImportFile(str(path), "PokerStars")
+    assert importer.runImport()[0] == 1
+
+    def report(filters):
+        return run_draw_advantage_research(
+            fresh_db, filters, load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
+            rule_profile_for_hand=lambda _: None,
+        )
+
+    all_rows = report({"game": ["27_3draw"]})
+    selected = report({"game": ["27_3draw"], "player": "Player1"})
+    rows = [r for r in selected.transition_ledger if r["kind"] == "break_pat" and r["draw_number"] == 1]
+    assert len(rows) == 1
+    assert (rows[0]["player_id"], rows[0]["outcome"], rows[0]["next_count"]) == ("Player1", "break", 2)
+    assert rows[0]["all_in"]
+    assert {r["player_id"] for r in selected.transition_ledger} == {"Player1"}
+    assert len({(r["player_id"], r["source_action_no"], r["kind"]) for r in all_rows.transition_ledger}) == len(all_rows.transition_ledger)
+    assert selected.transition_ledger == tuple(r for r in all_rows.transition_ledger if r["player_id"] == "Player1")
+    filtered = report({"game": ["27_3draw"], "player": "Player1", "draw_number": [1, 1], "cards_drawn": [0, 0]})
+    assert [(r["draw_number"], r["outcome"]) for r in filtered.transition_ledger if r["kind"] == "break_pat"] == [(1, "break")]
+    excluded = report({"game": ["27_3draw"], "player": "Player1", "draw_number": [1, 1], "cards_drawn": [2, 2]})
+    assert not excluded.transition_ledger
+
+    missing = source.replace("4234567891", "4234567892").replace("Player1: discards 2 cards\n", "")
+    missing_path = tmp_path / "synthetic-missing.txt"
+    missing_path.write_text(missing, encoding="utf-8")
+    importer.addImportFile(str(missing_path), "PokerStars")
+    assert importer.runImport()[0] == 1
+    unknown = report({"game": ["27_3draw"], "player": "Player1", "draw_number": [1, 1]})
+    first = [r for r in unknown.transition_ledger if r["kind"] == "break_pat"]
+    assert sorted(r["outcome"] for r in first) == ["break", "unknown"]
+    rate = next(r for r in unknown.rates if r.metric == "break_pat" and r.draw_number == 1)
+    assert (rate.numerator, rate.denominator, rate.unknown) == (1, 1, 1)

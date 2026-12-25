@@ -25,6 +25,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, Final, TypeGuard
 
 from .analytics_query import Query, run_decision_ids
@@ -729,11 +730,26 @@ def _filter_draw_evidence(decisions: list[tuple[Any, str]], filters: Mapping[str
     return [(context, action) for context, action in decisions if _matches_draw_evidence(context, filters)]
 
 
+def _select_hand_decisions(
+    decisions: list[tuple[Any, str]], selected: Mapping[int, set[tuple[str, int]]] | None,
+    hand_id: int, draw_filters: Mapping[str, Any],
+) -> list[tuple[Any, str]]:
+    if selected is not None:
+        allowed = selected.get(hand_id, set())
+        decisions = [
+            (context, action_type) for context, action_type in decisions
+            if (context.player_id, context.action_no) in allowed
+        ]
+    return _filter_draw_evidence(decisions, draw_filters)
+
+
 def _collect_draw_decisions(
     hands: Mapping[int, Any],
     rule_profile_for_hand: Callable[[Any], Any | None] | None,
     selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
     draw_filters: Mapping[str, Any] | None = None,
+    *,
+    transition_hands: dict[int, tuple[int | None, str, str]] | None = None,
 ) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, Any]]:
     decisions: list[tuple[Any, str]] = []
     excluded: Counter[str] = Counter()
@@ -776,14 +792,11 @@ def _collect_draw_decisions(
         if not had_rows:
             excluded["no_action_context"] += 1
             continue
-        if selected_decisions is not None:
-            allowed = selected_decisions.get(hand_id, set())
-            hand_decisions = [
-                (context, action_type)
-                for context, action_type in hand_decisions
-                if (context.player_id, context.action_no) in allowed
-            ]
-        hand_decisions = _filter_draw_evidence(hand_decisions, draw_filters or {})
+        if transition_hands is not None:
+            transition_hands[hand_id] = (
+                selected_hand_id, str(gametype.get("category") or ""), profile.version if profile is not None else "UNKNOWN",
+            )
+        hand_decisions = _select_hand_decisions(hand_decisions, selected_decisions, hand_id, draw_filters or {})
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -855,12 +868,15 @@ def _matrix_generation_row(
 
 def _transition_report(
     hands: Mapping[int, Any], decisions: list[tuple[Any, str]],
+    transition_hands: Mapping[int, tuple[int | None, str, str]],
+    selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
+    draw_filters: Mapping[str, Any],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Link full source histories while admitting only the selected decisions.
 
-    A selected betting decision selects its actor's PAT for that round once.
-    Freeze lines additionally require the exact selected call action. Other
-    players' actions stay available as context, never as selected outcomes.
+    A selected source draw or betting decision selects its actor's PAT once.
+    Source draws remain selectable for all-in players who cannot bet. Freeze
+    lines require the exact selected call. Other players' actions are context.
     """
     from .player_situations import enumerate_situations
 
@@ -876,12 +892,11 @@ def _transition_report(
     for hand_key, hand in hands.items():
         if hand is None:
             continue
-        selected_id = _selected_database_hand_id(hand, hand_key, required=False)
-        selected = by_hand.get(selected_id, []) if selected_id is not None else []
-        if not selected:
+        metadata = transition_hands.get(hand_key)
+        if metadata is None:
             continue
-        variant = str(selected[0].variant)
-        version = str(selected[0].rule_version)
+        selected_id, variant, version = metadata
+        selected = by_hand.get(selected_id, []) if selected_id is not None else []
         stats = hand.stats
         players = stats.getHandsPlayers()
         actions = stats.getHandsActions()
@@ -906,15 +921,19 @@ def _transition_report(
         except ValueError as exc:
             errors.append({"database_hand_id": selected_id, "reason": str(exc)})
             continue
-        selected_calls = {(c.player_id, c.action_no) for c in selected}
         selected_rounds = {(c.player_id, c.draw_number) for c in selected}
+        allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
         for row in transitions:
-            admitted = (
-                (row.player_id, row.source_action_no) in selected_calls
-                if row.kind == "call_then_pat"
-                else (row.player_id, row.draw_number) in selected_rounds
-            )
+            source_selected = allowed is None or (row.player_id, row.source_action_no) in allowed
+            round_selected = (row.player_id, row.draw_number) in selected_rounds
+            admitted = source_selected or (row.kind == "break_pat" and round_selected)
             if not admitted:
+                continue
+            context = SimpleNamespace(
+                hand_id=getattr(hand, "handid", None), player_id=row.player_id, variant=variant,
+                draw_number=row.draw_number, cards_drawn=row.previous_count, action_no=row.source_action_no,
+            )
+            if draw_filters and not _matches_draw_evidence(context, draw_filters):
                 continue
             grouped.setdefault((variant, version), []).append(row)
             ledger.append({
@@ -1032,9 +1051,10 @@ def analyze_draw_advantage_hands(
     if min_sample < 0:
         raise ValueError("min_sample must be non-negative")
 
+    draw_filters = {key: value for key, value in (filters or {}).items() if key in _DRAW_EVIDENCE_FILTERS and value is not None}
+    transition_hands: dict[int, tuple[int | None, str, str]] = {}
     decisions, excluded, invalid_exchange_counts, base_coverage = _collect_draw_decisions(
-        hands, rule_profile_for_hand, selected_decisions,
-        {key: value for key, value in (filters or {}).items() if key in _DRAW_EVIDENCE_FILTERS and value is not None},
+        hands, rule_profile_for_hand, selected_decisions, draw_filters, transition_hands=transition_hands,
     )
 
     versions_by_generation: dict[tuple[str, str, int], list[tuple[Any, str]]] = {}
@@ -1073,7 +1093,9 @@ def analyze_draw_advantage_hands(
                     position_decisions, variant, rule_version, draw_number, position
                 )
             )
-    transition_ledger, transition_rates, transition_errors = _transition_report(hands, decisions)
+    transition_ledger, transition_rates, transition_errors = _transition_report(
+        hands, decisions, transition_hands, selected_decisions, draw_filters,
+    )
     transition_rate_rows, transition_details = _transition_research_rows(
         transition_ledger, transition_rates, min_sample,
     )
