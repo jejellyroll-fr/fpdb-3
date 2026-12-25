@@ -229,3 +229,32 @@ def test_99000000011_stored_squeeze_denominators(tmp_path, stack, expected):
     database.rebuild_cache(None, None, "HudCache")
     assert tuple(counters()) == (expected,) * 4
     database.disconnect()
+
+
+def test_fixed_limit_squeeze_without_responsive_opponent():
+    # The opener and caller are both all-in. Big can fold or call, but
+    # cannot raise into a dry side pot. Fixed-limit uses the legacy path.
+    history = _squeeze_history("10")
+    history = (
+        history.replace("Hold'em No Limit", "Hold'em Limit")
+        .replace("Seat 2: Btn ($10 in chips)", "Seat 2: Btn ($0.20 in chips)")
+        .replace("Seat 3: Small ($10 in chips)", "Seat 3: Small ($0.20 in chips)")
+        .replace("Btn: raises $0.20 to $0.30", "Btn: raises $0.10 to $0.20 and is all-in")
+        .replace("Small: calls $0.25", "Small: calls $0.15 and is all-in")
+    )
+    history = (
+        history[: history.index("*** FLOP ***")]
+        + """Small collected $0.50 from pot
+*** SUMMARY ***
+Total pot $0.50 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn showed [As Ad] and lost
+Seat 3: Small showed [Ks Kd] and won ($0.50)
+Seat 4: Big folded before Flop
+"""
+    )
+    hand, stats = _parse(history)
+    assert hand.gametype["limitType"] == "fl"
+    big = stats.handsplayers["Big"]
+    assert bool(big["street0_3BChance"]) is False
+    assert bool(big["street0_SqueezeChance"]) is False
