@@ -194,3 +194,61 @@ class Progress:
     done: int
     total: int
     file_ordinal: int | None = None
+
+
+@dataclass(frozen=True)
+class ConvertedHand:
+    """What the room converter made of one hand, for identity resolution. Private."""
+
+    hand_id: str = field(default="", repr=False)
+    hero: str | None = field(default=None, repr=False)
+    seats: tuple[tuple[int, str], ...] = field(default=(), repr=False)
+
+
+@dataclass(frozen=True)
+class PreviewResult:
+    """A staged, reviewed batch, not yet published.
+
+    Staged outputs are ``staging_dir / "out" / FileResult.output_name``. Only
+    ``report`` may be shown outside the local preview.
+    """
+
+    report: BatchReport
+    items: tuple[SourceItem, ...] = field(default=(), repr=False)
+    staging_dir: Path | None = field(default=None, repr=False)
+    # Private reverse mapping: "names", "tokens", "hand", "tournament", "table".
+    mapping: Mapping[str, Mapping[str, str]] = field(default_factory=dict, repr=False)
+    options: BatchOptions = field(default_factory=BatchOptions)
+
+
+@dataclass(frozen=True)
+class HandEntry:
+    """One hand of a validated output, for selection by local ordinal."""
+
+    file_ordinal: int
+    hand_ordinal: int
+    game: str  # converter category, e.g. "studhi"; never an identifier
+
+
+@dataclass(frozen=True)
+class Selection:
+    file_ordinal: int
+    hand_ordinals: tuple[int, ...] | None = None  # None: the whole file
+    code: str = ""  # optional collection code of #1619, e.g. "S01"
+
+
+@dataclass(frozen=True)
+class PackageResult:
+    path: Path = field(repr=False)  # local destination
+    entries: tuple[str, ...] = ()  # archive member names, all neutral
+    findings: tuple[Finding, ...] = ()
+    offer_text: str = ""  # minimal, non-identifying, never sent anywhere
+
+
+class BatchError(Exception):
+    """A batch operation failed. Carries a finding code only, never source data."""
+
+    def __init__(self, code: str, **params: int | str) -> None:
+        super().__init__(code)
+        self.code = code
+        self.params = params
