@@ -1214,8 +1214,10 @@ def test_cancelled_preview_is_never_exportable(sandbox: Sandbox) -> None:
             preview = wait(job)
         except contracts.BatchError as error:
             assert not leaks(error_text(error))
+            assert error.code == "worker.cancelled"
         else:
             assert not preview.report.ready, "a cancelled batch is marked ready"
+            assert preview.report.cancelled, "a cancelled batch does not say so"
             assert_shareable(preview.report)
         with pytest.raises(contracts.BatchError):
             job.save(destination)
@@ -1338,6 +1340,11 @@ def test_cancelled_or_stale_package_is_not_delivered(sandbox: Sandbox) -> None:
             packaging.close()
         source.write_text(HORSE.replace("raises 10 to 20", "raises 20 to 30"), encoding="utf-8")
         assert_refused(lambda: build_package(sandbox, job, preview, selections, stale), stale)
+        # Only the fingerprint sees an added chat line: the hands still compare equal.
+        one_chat = f'{_A} said, "{CHAT}"\n*** SUMMARY ***'
+        source.write_text(HORSE.replace("*** SUMMARY ***", one_chat, 1), encoding="utf-8")
+        chatted = sandbox.root / "chatted.zip"
+        assert_refused(lambda: build_package(sandbox, job, preview, selections, chatted), chatted)
     finally:
         job.close()
 
