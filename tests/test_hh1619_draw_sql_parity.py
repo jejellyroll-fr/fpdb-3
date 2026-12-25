@@ -397,3 +397,18 @@ def test_draw_research_disposable_sql_parity(tmp_path, monkeypatch, backend):
         return
     actual = _exercise(tmp_path / "server", backend, monkeypatch, settings)
     assert actual == reference
+
+
+def test_exporter_reports_unprovisioned_backends_as_usage_error(tmp_path, monkeypatch, capsys):
+    import sys
+
+    from tools.hh1619_sql_export import main
+
+    output = tmp_path / "not-created"
+    monkeypatch.delenv("FPDB_HH1619_DISPOSABLE", raising=False)
+    monkeypatch.setattr(sys, "argv", ["hh1619_sql_export", "--output", str(output)])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert "disposable" in capsys.readouterr().err
+    assert not output.exists()
