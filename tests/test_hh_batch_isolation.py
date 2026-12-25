@@ -749,7 +749,7 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
         time.sleep(0.01)
 
 
-def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(tmp_path: Path, monkeypatch) -> None:
+def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(monkeypatch) -> None:
     # Windows refuses to remove a process's current directory; POSIX does not.
     job = staging.create_job()
     job.release()
