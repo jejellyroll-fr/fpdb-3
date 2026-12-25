@@ -13,6 +13,7 @@ from helpers import hh_synthetic as synthetic
 
 from fpdb_3_legacy.hh_batch import client
 from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+from fpdb_3_legacy.hh_batch.inventory import CONTRIBUTOR_GAMES
 
 _TOURNAMENT = synthetic.TOURNAMENT_ID
 _TABLE = f"{_TOURNAMENT} {synthetic.TABLE_NUMBER}"
@@ -236,6 +237,7 @@ def test_the_file_validates_and_keeps_no_source_identity(tmp_path: Path, hands: 
         (result,) = preview.report.files
         assert preview.report.ready, [(f.code, f.hand_ordinal, dict(f.params)) for f in result.findings]
         assert result.hands == len(hands)
+        assert set(result.games) <= set(CONTRIBUTOR_GAMES)
         text = (preview.staging_dir / "out" / result.output_name).read_text(encoding="utf-8")
     finally:
         job.close()

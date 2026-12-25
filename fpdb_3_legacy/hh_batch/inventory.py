@@ -35,6 +35,9 @@ def config_template() -> Path:
     return Path(fpdb_3_legacy.__file__).parent / "HUD_config.xml.example"
 
 
+CONTRIBUTOR_GAMES = ("27_3draw", "holdem", "omahahi", "omahahilo", "razz", "studhi", "studhilo")
+
+
 def room_capabilities() -> dict[str, dict[str, dict[str, Any]]]:
     """What each profile can do per room. Only what is tested is declared."""
     capabilities: dict[str, dict[str, dict[str, Any]]] = {}
@@ -45,7 +48,8 @@ def room_capabilities() -> dict[str, dict[str, dict[str, Any]]]:
                 "supported": contributor,
                 "languages": ["en"] if contributor else [],
                 "formats": ["tournament_transcript"] if contributor else [],
-                "games": ["holdem", "omahahilo", "studhi"] if contributor else [],
+                # Each is validated end to end by tests/test_hh_batch_mixed_games.py.
+                "games": list(CONTRIBUTOR_GAMES) if contributor else [],
             },
             "developer_fixture": {"supported": room in FIXTURE_ROOMS},
         }

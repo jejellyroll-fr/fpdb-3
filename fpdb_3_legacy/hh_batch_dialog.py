@@ -6,10 +6,11 @@ package for a private contribution. Nothing is imported into a database,
 originals are never written to, and nothing is sent or copied anywhere.
 
 The work itself happens elsewhere: the preview and the package run in the
-worker process behind :class:`~fpdb_3_legacy.hh_batch.client.BatchJob`, which
-this window only polls; the inventory and the save run in a thread. The GUI
-thread never waits for any of them. :class:`BatchServices` is the seam the
-tests replace.
+worker process behind :class:`~fpdb_3_legacy.hh_batch.qt_job.QtBatchJob`, whose
+signals drive the window; the save and the source listing run in a thread. The
+listing only identifies each file's room: no hand is parsed in this process,
+and the worker scans the files again as part of the batch. The GUI thread never
+waits for any of them. :class:`BatchServices` is the seam the tests replace.
 
 Two rules of the window:
 
