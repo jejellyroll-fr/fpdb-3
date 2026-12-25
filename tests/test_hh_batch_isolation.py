@@ -968,3 +968,117 @@ def test_the_real_engine_runs_in_the_worker(tmp_path: Path) -> None:
         assert preview.items
         assert _snapshot(sources) == originals
     assert _jobs() == []
+
+
+# -- the protocol, as the application reads it --------------------------------
+
+
+def _session() -> client.Session:
+    return client.Session(staging.create_job())
+
+
+def _completed(session: client.Session, data: bytes) -> bytes:
+    (session.job.path / worker.RESULT).write_bytes(data)
+    return protocol.encode(session.job.path.name, "completed", digest=hashlib.sha256(data).hexdigest())
+
+
+def _result_bytes(tmp_path: Path) -> bytes:
+    preview, _ = _preview(tmp_path)
+    return json.dumps(worker.preview_to_json(preview)).encode("ascii")
+
+
+def test_fragmented_messages_are_reassembled(tmp_path: Path) -> None:
+    session = _session()
+    job = session.job.path.name
+    progress = protocol.encode(job, "progress", phase="scan", done=1, total=2, file_ordinal=None)
+    stream = progress + _completed(session, _result_bytes(tmp_path))
+
+    for start in range(len(stream)):
+        session.feed(stream[start : start + 1])
+    session.finish(0)
+
+    assert [(p.stage, p.done) for p in session.poll()] == [("scan", 1)]
+    assert session.outcome().report.ready
+    assert not (session.job.path / worker.RESULT).exists()
+    session.release()
+
+
+def _status(job: str, message_type: str = "progress", **changes) -> bytes:
+    fields = {"phase": "scan", "done": 1, "total": 2, "file_ordinal": None, **changes}
+    return protocol.encode(job, message_type, **fields)
+
+
+BAD_STREAMS = {
+    "not JSON": lambda job: b"Traceback\n",
+    "not an object": lambda job: b"[1]\n",
+    "another job": lambda job: _status("job-other"),
+    "another version": lambda job: _status(job).replace(b'"v": 1', b'"v": 2'),
+    "unknown type": lambda job: _status(job, "log"),
+    "extra field": lambda job: _status(job, path="/private/name"),
+    "text as a phase": lambda job: _status(job, phase="/private/name"),
+    "text as a count": lambda job: _status(job, done="Alice"),
+    "text as a reason": lambda job: protocol.encode(job, "failed", code="Alice broke", params={}),
+    "path as a parameter": lambda job: protocol.encode(job, "failed", code="a.b", params={"x": "/p/x"}),
+    "endless line": lambda job: b"x" * (protocol.MAX_STATUS_LINE + 1),
+    "cancel from the worker": lambda job: protocol.encode(job, "cancel"),
+}
+
+
+@pytest.mark.parametrize("stream", BAD_STREAMS)
+def test_a_malformed_message_never_enables_export(tmp_path: Path, stream: str) -> None:
+    session = _session()
+    session.feed(BAD_STREAMS[stream](session.job.path.name))
+    session.feed(_completed(session, _result_bytes(tmp_path)))  # even a good one afterwards
+
+    session.finish(0)
+
+    assert session.broken
+    assert (session.error.code, session.poll()) == ("worker.protocol", [])
+    with pytest.raises(BatchError):
+        session.save(tmp_path / "saved")
+    assert _jobs() == []
+
+
+@pytest.mark.parametrize(
+    ("ending", "code"),
+    [
+        ("clean exit, nothing said", "worker.protocol"),
+        ("stream cut inside the message", "worker.protocol"),
+        ("message after completion", "worker.protocol"),
+        ("completed, then a failing exit", "worker.crashed"),
+        ("completed, then a signal", "worker.crashed"),
+        ("result altered", "worker.bad_result"),
+    ],
+)
+def test_completion_needs_the_message_and_a_clean_exit(tmp_path: Path, ending: str, code: str) -> None:
+    session = _session()
+    final = _completed(session, _result_bytes(tmp_path))
+    exit_code, crashed = 0, False
+    if ending == "clean exit, nothing said":
+        final = b""
+    elif ending == "stream cut inside the message":
+        final = final[:-5]
+    elif ending == "message after completion":
+        final += _status(session.job.path.name)
+    elif ending == "completed, then a failing exit":
+        exit_code = 1
+    elif ending == "completed, then a signal":
+        exit_code, crashed = 9, True
+    else:
+        (session.job.path / worker.RESULT).write_bytes(b"{}")
+
+    session.feed(final)
+    session.finish(exit_code, crashed=crashed)
+
+    assert session.error.code == code
+    assert _jobs() == []
+
+
+def test_nothing_private_is_on_the_command_line(tmp_path: Path) -> None:
+    session = client.Session.preview(_sources(tmp_path), BatchOptions(hero="Charlie"))
+
+    assert client._worker_command() == [sys.executable, "-u", "-m", worker.MODULE]
+    assert b"Charlie" in session.request  # it goes down stdin instead
+    assert session.environment()["FPDB_DATA_DIR"] == str(session.job.data)
+    assert os.environ.get("FPDB_DATA_DIR") != str(session.job.data)
+    session.release()
