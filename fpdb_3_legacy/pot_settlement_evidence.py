@@ -71,7 +71,7 @@ def _component_error(pot: PotSlice) -> str | None:
     if bool(pot.low) != pot.low_qualified:
         return "low_qualification_mismatch"
     winners = {"hi": pot.high, "low": pot.low}
-    by_side = Counter()
+    by_side: Counter[tuple[str | None, int | None]] = Counter()
     for payment in pot.payments:
         if payment.side not in winners or payment.seat not in winners[payment.side]:
             return "payment_component_mismatch"
@@ -129,8 +129,9 @@ def classify_slice(pot: PotSlice) -> SliceResult:
     error = _slice_error(pot)
     if error:
         return result(*error)
-    paid = Counter()
+    paid: Counter[int] = Counter()
     for payment in pot.payments:
+        assert payment.seat is not None
         paid[payment.seat] += payment.amount
     if len(pot.eligible) == 1:
         return result("uncontested", "single_eligible_seat", paid=paid)
@@ -184,11 +185,12 @@ def _allocation_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) -> tu
         return "conflicting", "invalid_pot_allocation"
     if any(s.status == "insufficient" for s in slices):
         return "insufficient", "unresolved_pot_allocation"
-    expected_seats = Counter()
+    expected_seats: Counter[int] = Counter()
     for item in slices:
         expected_seats.update(item.paid)
-    actual_seats = Counter()
+    actual_seats: Counter[int] = Counter()
     for payment in awards:
+        assert payment.seat is not None
         actual_seats[payment.seat] += payment.amount
     if expected_seats != actual_seats:
         return "conflicting", "seat_award_mismatch"
@@ -327,7 +329,7 @@ def _layer_error(hand, pots, charges, units, seat_for) -> str | None:
     # first layer. Compare the supplied board slices to those layers.
     layers = {i: units(amount) for i, (amount, _) in enumerate(pot.pots)}
     layers[0] += units(sum(pot.common.values()) + pot.stp)
-    net_by_pot = Counter()
+    net_by_pot: Counter[int] = Counter()
     for item in pots:
         net_by_pot[item.pot] += item.net
     if set(net_by_pot) != set(layers) or any(net_by_pot[i] > layers[i] for i in layers):
