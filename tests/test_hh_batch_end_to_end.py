@@ -1,0 +1,77 @@
+"""The real stages together, with no double: preview, select one hand, package, save (#1625)."""
+
+from __future__ import annotations
+
+import zipfile
+from pathlib import Path
+
+import pytest
+from helpers import hh_synthetic as synthetic
+
+from fpdb_3_legacy.hh_batch import client, contracts
+from fpdb_3_legacy.hh_batch.contracts import BatchError, BatchOptions, Selection
+
+
+def _source(tmp_path: Path, text: str) -> Path:
+    folder = tmp_path / "in"
+    folder.mkdir()
+    (folder / synthetic.HORSE_FILENAME).write_text(text, encoding="utf-8")
+    return folder
+
+
+def _preview(folder: Path):
+    job = client.BatchJob.start_preview([folder], BatchOptions())
+    return job, job.result(120)
+
+
+def test_only_the_selected_second_hand_leaves_in_the_package(tmp_path: Path) -> None:
+    folder = _source(tmp_path, synthetic.HORSE_TRANSCRIPT)
+    original = (folder / synthetic.HORSE_FILENAME).read_bytes()
+    job, preview = _preview(folder)
+    try:
+        assert preview.report.ready, [f.code for f in preview.report.files[0].findings]
+        assert [entry.hand_ordinal for entry in preview.hands] == [1, 2, 3]
+        package = client.BatchJob.start_package(
+            preview, [Selection(preview.report.files[0].ordinal, (2,))], tmp_path / "package.zip"
+        )
+        try:
+            package.result(120)
+        finally:
+            package.close()
+    finally:
+        job.close()
+
+    with zipfile.ZipFile(tmp_path / "package.zip") as archive:
+        hands = [name for name in archive.namelist() if name.startswith("hands/")]
+        assert len(hands) == 1
+        text = archive.read(hands[0]).decode("utf-8")
+    # The second hand is the Hold'em one; neither Stud nor Omaha travels with it.
+    assert text.count("PokerStars Hand #") == 1
+    assert "HORSE (Hold'em Limit)" in text
+    assert "7 Card Stud" not in text
+    assert "Omaha" not in text
+    for name in synthetic.PLAYERS:
+        assert name not in text
+    assert synthetic.TOURNAMENT_ID not in text
+    assert (folder / synthetic.HORSE_FILENAME).read_bytes() == original
+
+
+def test_a_blocker_in_the_second_hand_is_reported_as_hand_two(tmp_path: Path) -> None:
+    broken = synthetic.HOLDEM_HAND.replace("David: folds\n", "David: folds\nsomething unexpected here\n", 1)
+    text = "\n\n\n".join((synthetic.STUD_HI_HAND, broken, synthetic.OMAHA_HILO_HAND)) + "\n\n\n"
+    job, preview = _preview(_source(tmp_path, text))
+    try:
+        report = preview.report
+        assert not report.ready
+        numbered = {
+            finding.hand_ordinal
+            for findings in (report.findings, *(result.findings for result in report.files))
+            for finding in findings
+            if finding.severity is contracts.Severity.BLOCKER and finding.hand_ordinal is not None
+        }
+        assert numbered == {2}, [(f.code, f.hand_ordinal) for r in report.files for f in r.findings]
+        with pytest.raises(BatchError):
+            job.save(tmp_path / "saved")
+    finally:
+        job.close()
+    assert not (tmp_path / "saved").exists()

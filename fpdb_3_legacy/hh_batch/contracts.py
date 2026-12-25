@@ -46,7 +46,9 @@ class Finding:
     """One reason, redacted. ``code`` is a stable ``area.reason`` identifier.
 
     The UI owns the translated text of each code. ``params`` holds counts and
-    field names only, never anything read from a source file.
+    field names only, never anything read from a source file. In a report, file
+    and hand ordinals count from 1 (as ``HandEntry`` does); the identity, policy
+    and integrity stages count hands from 0 and the engine converts.
     """
 
     code: str

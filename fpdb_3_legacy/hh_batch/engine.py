@@ -296,7 +296,7 @@ def _scan(run: _Run, policies: Any, policy: Any, file: _File) -> None:
         return
     file.facts = facts
     file.hands = facts.hands
-    file.findings.extend(facts.findings)
+    file.findings.extend(_numbered(facts.findings))
     if not supported and facts.kind != "summary" and not blocks(facts.findings):
         file.reject("privacy.unsupported_content")
     elif facts.kind != "summary" and not facts.hands:
@@ -326,6 +326,14 @@ def _read_hands(run: _Run, config: Any, file: _File) -> None:
     file.games = tuple(sorted({_game(hand) for hand in hands}))
 
 
+def _numbered(findings: Iterable[Finding]) -> list[Finding]:
+    """The stages count hands from 0; everything a report shows counts from 1."""
+    return [
+        finding if finding.hand_ordinal is None else replace(finding, hand_ordinal=finding.hand_ordinal + 1)
+        for finding in findings
+    ]
+
+
 def _resolve(run: _Run, identity: Any, files: list[_File]) -> Any:
     """The batch-wide identity plan; its findings apply to the whole batch."""
     plan = identity.resolve_identities(
@@ -340,7 +348,7 @@ def _resolve(run: _Run, identity: Any, files: list[_File]) -> Any:
         replace(finding, severity=Severity.BLOCKER)
         if run.options.profile is Profile.CONTRIBUTOR and finding.code == "identity.source_seats_unavailable"
         else finding
-        for finding in plan.findings
+        for finding in _numbered(plan.findings)
     )
     return plan
 
@@ -384,7 +392,7 @@ def _rewrite(run: _Run, policies: Any, policy: Any, context: TransformContext, f
     except Exception:
         file.reject("privacy.transform_failed")
         return
-    file.findings.extend(output.findings)
+    file.findings.extend(_numbered(output.findings))
     if output.text is None or blocks(output.findings):
         if not blocks(output.findings):
             file.note("privacy.transform_failed", Severity.BLOCKER)
@@ -430,7 +438,7 @@ def _validate(run: _Run, integrity: Any, config: Any, context: TransformContext,
     except Exception:
         file.reject("integrity.check_failed")
         return
-    file.findings.extend(found)
+    file.findings.extend(_numbered(found))
     if blocks(found):
         file.state = FileState.REJECTED
         return
@@ -457,7 +465,7 @@ def _cross_check(run: _Run, integrity: Any, context: TransformContext, **rules: 
         ([], [], file.text, file.output, file.ordinal) for file in validated
     ]
     try:
-        run.findings.extend(integrity.verify_batch(checks, context, **rules))
+        run.findings.extend(_numbered(integrity.verify_batch(checks, context, **rules)))
     except Exception:
         run.block("integrity.check_failed")
 
@@ -494,7 +502,7 @@ def _contributor_stages(run: _Run) -> tuple[Any, Any, Any, Any] | None:
 def _identities(run: _Run, identity: Any, policy: Any, files: list[_File]) -> Any:
     """Batch-wide identifier and identity checks; None if the batch cannot go on."""
     run.tell("identity", 0, 1)
-    run.findings.extend(policy.check_identifiers([file.facts for file in files]))
+    run.findings.extend(_numbered(policy.check_identifiers([file.facts for file in files])))
     plan = _resolve(run, identity, files)
     unmapped = {name for file in files if file.facts for name in file.facts.names if not plan.aliases.get(name)}
     if unmapped:
@@ -643,7 +651,7 @@ def _fixture_check(
     except Exception:
         file.reject("integrity.check_failed")
         return
-    file.findings.extend(found)
+    file.findings.extend(_numbered(found))
     if blocks(found):
         file.state = FileState.REJECTED
 
