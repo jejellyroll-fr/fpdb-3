@@ -21,3 +21,25 @@ def test_native_pfr_exact_identity_and_unknown_rejection():
         compare_pfr(bridge, fpdb, {}, bridge, expected_corrections=1)
     with pytest.raises(ValueError):
         compare_pfr(bridge, fpdb, native, [])
+
+
+def test_provenance_requires_nonempty_matching_read_only_evidence():
+    from tools.pt4_wave18_native_capture import _same_provenance
+
+    manifest = dict.fromkeys(
+        (
+            "source_fingerprint",
+            "history_fingerprint",
+            "reference_fingerprint",
+            "schema_fingerprint",
+            "definition_fingerprint",
+            "pt4_version",
+            "request",
+        ),
+        "example",
+    )
+    manifest.update(transaction_read_only="on", default_transaction_read_only="on")
+    assert _same_provenance(manifest, manifest)
+    assert not _same_provenance({}, {})
+    assert not _same_provenance(manifest, {**manifest, "transaction_read_only": "off"})
+    assert not _same_provenance(manifest, {**manifest, "source_fingerprint": ""})
