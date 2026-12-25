@@ -96,6 +96,7 @@ def test_mutation_timeout_cleans_parent_owned_cache(tmp_path, monkeypatch):
     cache_paths = []
 
     def make_process(*, target, args):
+        assert target is mutations._pytest_worker
         cache_paths.append(Path(args[-1]))
         assert cache_paths[-1].is_dir()
         return process
