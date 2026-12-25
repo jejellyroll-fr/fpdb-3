@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from typing import TypeAlias
 
 Money: TypeAlias = Decimal | int | str
@@ -27,6 +27,12 @@ def _money(value: Money) -> Decimal:
         raise ValueError("invalid money") from exc
     if not result.is_finite() or result < 0:
         raise ValueError("money must be finite and nonnegative")
+    if result == ZERO:
+        return ZERO
+    # Bound input precision so additions and differences remain exact even
+    # when the caller uses a smaller ambient Decimal context.
+    if result.adjusted() > 17 or int(result.as_tuple().exponent) < -12:
+        raise ValueError("money exceeds supported precision")
     return result
 
 
@@ -134,7 +140,20 @@ def _decision(
     )
 
 
-def reconstruct(  # noqa: C901, PLR0912, PLR0915
+def reconstruct(
+    stacks: Mapping[str, Money],
+    actions: Sequence[Action],
+    *,
+    big_blind: Money,
+    profile: str = PROFILE,
+) -> tuple[Decision, ...]:
+    """Reconstruct using a fixed exact-money context independent of the caller."""
+    with localcontext() as context:
+        context.prec = 40
+        return _reconstruct(stacks, actions, big_blind=big_blind, profile=profile)
+
+
+def _reconstruct(  # noqa: C901, PLR0912, PLR0915
     stacks: Mapping[str, Money],
     actions: Sequence[Action],
     *,

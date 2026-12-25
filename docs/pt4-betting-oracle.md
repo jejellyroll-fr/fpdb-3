@@ -4,6 +4,8 @@
 and actions in independently established logical order. All amounts use exact
 `Decimal`, integer, or decimal-string values. Floats are rejected. No FPDB
 or PT4 statistical counters enter the calculation.
+Amounts are limited to 18 integer and 12 fractional digits. Calculations
+use a fixed 40-digit context, independent of the caller's Decimal precision.
 
 ```python
 from tools.pt4_betting_oracle import Action, reconstruct

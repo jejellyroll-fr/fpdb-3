@@ -1,6 +1,6 @@
 """Hand-calculated boundary cases for the independent betting oracle."""
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
@@ -132,6 +132,24 @@ def test_fold_and_all_in_remove_responsive_players() -> None:
 @pytest.mark.parametrize("money", [1.5, True, "NaN", "Infinity", "-1", "invalid"])
 def test_inexact_or_invalid_money_fails_closed(money) -> None:
     with pytest.raises(ValueError):
+        reconstruct({"a": 100, "b": 100}, [], big_blind=money)
+
+
+def test_money_is_exact_with_low_ambient_precision() -> None:
+    with localcontext() as context:
+        context.prec = 3
+        decision = reconstruct(
+            {"a": "1000.000001", "b": "1000.000001"},
+            [Action("a", "raise", "3.000001"), Action("b", "call")],
+            big_blind="1",
+        )[-1]
+    assert decision.call_price == Decimal("3.000001")
+    assert decision.min_raise_to == Decimal("5.000002")
+
+
+@pytest.mark.parametrize("money", ["1e18", "0.0000000000001"])
+def test_unsupported_precision_fails_closed(money) -> None:
+    with pytest.raises(ValueError, match="precision"):
         reconstruct({"a": 100, "b": 100}, [], big_blind=money)
 
 
