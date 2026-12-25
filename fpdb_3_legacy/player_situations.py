@@ -1509,15 +1509,26 @@ class _SituationWalk:
     # -- the walk ----------------------------------------------------------
 
     def run(self) -> list[PlayerSituation]:
+        # A recorded all-in consumes the actor's remaining chips. On Stud
+        # runouts, later cards do not give that actor another betting choice.
+        # Keep the source rows intact, but do not turn contradictory later
+        # actions into decisions or let them alter the derived betting prefix.
+        stud = self.gametype.get("category") in {"studhi", "studhilo", "razz", "5_studhi", "27_razz"}
+        all_in_players: set[str] = set()
         for index, row in enumerate(self.rows):
             word = _word(row)
             if word is None:
+                continue
+            player = str(row.get("player") or "")
+            if stud and player in all_in_players and word in DECISION_ACTIONS:
                 continue
             street = _round_street(row.get("street"))
             self._advance_street(street)
             if word in DECISION_ACTIONS:
                 self.situations.append(self._situation(row, word, index, street))
             self._record(row, word)
+            if stud and player and word in (DECISION_ACTIONS | FORCED_ACTIONS) and row.get("allIn") == 1:
+                all_in_players.add(player)
         self._finish_round()
         return self.situations
 
