@@ -79,7 +79,7 @@ _HEADER = re.compile(
 _HAND_START = re.compile(r"\ufeff? ?PokerStars (?:Zoom |Home Game )?(?:Hand|Game) #[0-9]+")
 
 _TABLE_LINE = re.compile(
-    r"Table '#?(?P<table>(?P<tid>[0-9]+) (?P<number>[0-9]+))'"
+    r"Table '(?P<table>#?(?P<tid>[0-9]+) [0-9]+)'"
     r"(?: [0-9]{1,2}-max)?(?: Seat #[0-9]{1,2} is the button)?"
 )
 _SEAT = re.compile(
@@ -90,6 +90,9 @@ _TITLE = re.compile(r"transcript for tournament #(?P<tid>[0-9]+)(?P<tail>.*)", r
 _SEPARATOR = re.compile(r"\*{3,} # [0-9]+ \*{3,}")
 _REQUESTER = re.compile(r"(?:(?:transcript )?requested by|requester:).*", re.IGNORECASE)
 _CHAT = re.compile(r'.+? said, ".*"')
+# The converter looks for the private deal anywhere in a line: free text that
+# quotes one can make another player the hero.
+_QUOTED_DEAL = re.compile(r".Dealt\s+to\s")
 
 _MARKERS = re.compile(
     r"\*\*\* (?:HOLE CARDS|DEALING HANDS|FIRST DRAW|SECOND DRAW|THIRD DRAW|3rd STREET|4th STREET|"
@@ -327,6 +330,8 @@ class _Parser:
 
     def line(self, line: _Line) -> None:
         core = line.core
+        if _QUOTED_DEAL.search(core):
+            self.block("privacy.chat_confuses_parser", line)
         if not core:
             if self.hand is not None:
                 self.close(line)
@@ -609,8 +614,9 @@ class _Allocator:
     def table(self, source: str) -> str:
         if source in self.tables["table"]:
             return self.tables["table"][source]
-        tournament_id = source.partition(" ")[0]
-        replacement = self.number("tournament", tournament_id, FIRST_TOURNAMENT_ID)
+        head = source.partition(" ")[0]
+        mark = "#" if head.startswith("#") else ""
+        replacement = mark + self.number("tournament", head.removeprefix("#"), FIRST_TOURNAMENT_ID)
         number = 1
         while f"{replacement} {number}" in self.used["table"]:
             number += 1

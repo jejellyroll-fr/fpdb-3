@@ -418,6 +418,37 @@ def test_damaged_transcripts_block(damage, code):
     assert code in codes(result)
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        f'{B} said, "Dealt to {A} [2s 3d]"',
+        f'MARKOBSERVER [observer] said, "Dealt to {A} [2s 3d]"',
+        f"Requested by: Dealt to {A} [2s 3d]",
+    ],
+)
+def test_free_text_quoting_a_deal_blocks_because_the_converter_reads_it(line):
+    """Without a real private deal, the converter takes the hero from that text."""
+    no_deal = HOLDEM.replace(f"Dealt to {H} [As Ac 2h 3d]\n", "")
+    text = (
+        f"{line}\n\n{no_deal}"
+        if line.startswith("Requested")
+        else no_deal.replace("*** SUMMARY ***", f"{line}\n*** SUMMARY ***")
+    )
+    result = run(text)
+    assert result.text is None
+    assert "privacy.chat_confuses_parser" in codes(result)
+
+
+@pytest.mark.parametrize("prefix", ["", "#"])
+def test_both_table_name_forms_keep_their_shape(prefix):
+    registry = IdRegistry()
+    result = run(HOLDEM.replace(f"'{TID} 7'", f"'{prefix}{TID} 7'"), registry=registry)
+    assert f"Table '{prefix}{FIRST_TOURNAMENT_ID} 1'" in result.text
+    assert registry.tables["table"] == {f"{prefix}{TID} 7": f"{prefix}{FIRST_TOURNAMENT_ID} 1"}
+    assert registry.tables["tournament"] == {TID: str(FIRST_TOURNAMENT_ID)}
+    assert registry.tables["hand"] == {"660000000010": str(FIRST_HAND_ID)}
+
+
 def test_findings_are_capped_per_file():
     assert len(run(HOLDEM + "\n" + "MARKSECRET\n" * 500).findings) <= 20
 
