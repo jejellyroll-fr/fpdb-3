@@ -143,3 +143,20 @@ def test_private_differences_are_exclusive_and_restricted(tmp_path):
     assert stat.S_IMODE(os.stat(path).st_mode) & 0o077 == 0
     with pytest.raises(FileExistsError):
         write_private_differences(tmp_path, {}, [])
+
+
+@pytest.mark.parametrize(
+    ("native", "fpdb", "direction"),
+    [
+        (1, 0, "PT4_ONLY"),
+        (0, 1, "FPDB_ONLY"),
+        (1, 1, "BOTH"),
+        (0, 0, "NEITHER"),
+        (None, 0, "UNKNOWN"),
+        (1, None, "UNKNOWN"),
+    ],
+)
+def test_difference_direction(native, fpdb, direction):
+    from tools.pt4_wave19_fold import difference_direction
+
+    assert difference_direction(native, fpdb) == direction
