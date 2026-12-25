@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -48,7 +48,7 @@ _WEEK = timedelta(weeks=1)
 
 # ------------------------------------------------------------------ grammar
 
-_AMT = r"(?:[$€£¥₹]|Rs\. )?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?"
+_AMT = r"(?:₹[0-9]+ \.[0-9]+|(?:[$€£¥₹]|Rs\. )?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)"
 _CARD = r"(?:[2-9TJQKA]|10)[cdhs]"
 _CARDS = rf"\[(?:{_CARD}(?: {_CARD})*)?\]"
 _ALL_IN = r"(?: and is all-in)?"
@@ -99,9 +99,7 @@ _MARKERS = re.compile(
     r"|The deck is reshuffled|Hand cancelled"
 )
 _SUMMARY_MARKER = "*** SUMMARY ***"
-_TOTAL_POT = re.compile(
-    rf"Total pot {_AMT}(?: Main pot {_AMT}\.(?: Side pot(?:-[0-9]+)? {_AMT}\.)+)? \| Rake {_AMT}"
-)
+_TOTAL_POT = re.compile(rf"Total pot {_AMT}(?: Main pot {_AMT}\.(?: Side pot(?:-[0-9]+)? {_AMT}\.)+)? \| Rake {_AMT}")
 _BOARD = re.compile(rf"Board {_CARDS}")
 
 # What may follow the name of a player dealt into the hand.
@@ -158,7 +156,7 @@ _OUTCOMES = tuple(
         r" folded (?:on|after) the (?:Flop|Turn|River|Draw|1st Draw|2nd Draw|3rd Draw|"
         r"3rd Street|4th Street|5th Street|6th Street|7th Street)(?: \(didn't bet\))?",
         rf" collected \({_AMT}\)",
-        rf" showed {_CARDS} and (?:{_WON}|lost)"
+        rf" showed {_CARDS} and (?:{_WON}|collected \({_AMT}\)|lost)"
         rf"(?: with (?P<desc>.+?)(?:,? and (?:{_WON}|lost) with (?P<desc2>.+))?)?",
         rf" mucked {_CARDS}(?: and lost)?",
         rf" {_WON}(?: with (?P<desc>.+))?",
@@ -332,25 +330,26 @@ class _Parser:
         if not core:
             if self.hand is not None:
                 self.close(line)
-            return
-        if _HAND_START.match(core):
+        elif _HAND_START.match(core):
             self.header(line)
-        elif self.state == "out":
-            self.outside(line)
-        elif self.state == "table":
-            self.table(line)
-        elif self.state == "seats" and (match := _SEAT.fullmatch(core)):
-            self.seat(line, match)
         elif self.state == "seats":
+            self.seat_block(line)
+        elif handler := {"out": self.outside, "table": self.table, "body": self.body, "summary": self.summary}.get(
+            self.state
+        ):
+            handler(line)
+        # "broken": the header was refused, so is the file.
+
+    def seat_block(self, line: _Line) -> None:
+        if _CHAT.fullmatch(line.core):
+            line.drop = "chat_lines"
+        elif match := _SEAT.fullmatch(line.core):
+            self.seat(line, match)
+        else:
             if self.hand is not None and len(self.hand.seats) < 2:
                 self.block("privacy.truncated_hand", line)
             self.state = "body"
             self.body(line)
-        elif self.state == "body":
-            self.body(line)
-        elif self.state == "summary":
-            self.summary(line)
-        # "broken": the header was refused, so is the file.
 
     def header(self, line: _Line) -> None:
         self.close(line)
@@ -436,21 +435,31 @@ class _Parser:
             return
         if _CHAT.fullmatch(core):
             line.drop = "chat_lines"
-        elif core.startswith("Dealt to "):
+        elif not (self.dealt_or_uncalled(line, seated) or self.table_event(line)):
+            self.block("privacy.unknown_line", line)
+
+    def dealt_or_uncalled(self, line: _Line, seated: set[str]) -> bool:
+        core = line.core
+        if core.startswith("Dealt to "):
             rest = core[len("Dealt to ") :]
             found = [name for name in self.prefixes(rest, seated) if _DEALT_TAIL.fullmatch(rest, len(name))]
             self.unique(line, len("Dealt to "), found)
-        elif match := re.fullmatch(rf"Uncalled bet \({_AMT}\) returned to (?P<name>.+)", core):
-            if match["name"] in seated:
-                self.name(line, match.start("name"), match["name"])
-            else:
-                self.block("privacy.unknown_line", line)
-        elif (event := _EVENT.fullmatch(core)) and (": " not in event["name"] or event["name"] in self.known):
+            return True
+        match = re.fullmatch(rf"Uncalled bet \({_AMT}\) returned to (?P<name>.+)", core)
+        if match is None or match["name"] not in seated:
+            return False
+        self.name(line, match.start("name"), match["name"])
+        return True
+
+    def table_event(self, line: _Line) -> bool:
+        """Events and results, whose names may hold no seat in this hand."""
+        core = line.core
+        if (event := _EVENT.fullmatch(core)) and (": " not in event["name"] or event["name"] in self.known):
             self.name(line, 0, event["name"])
-        elif (split := _SPLIT_BOUNTY.fullmatch(core)) and self.split_bounty(line, split):
-            return
-        elif not self.named(line, core, self.known, _RESULTS):
-            self.block("privacy.unknown_line", line)
+            return True
+        if (split := _SPLIT_BOUNTY.fullmatch(core)) and self.split_bounty(line, split):
+            return True
+        return self.named(line, core, self.known, _RESULTS)
 
     def unique(self, line: _Line, start: int, names: list[str]) -> None:
         if len(names) == 1:
@@ -513,28 +522,34 @@ class _Parser:
             return
         if _TOTAL_POT.fullmatch(core):
             self.hand.has_pot = True
+        elif _BOARD.fullmatch(core) or self.summary_seat(line):
             return
-        if _BOARD.fullmatch(core):
-            return
-        if match := re.match(r"Seat ([0-9]{1,2}): ", core):
-            # The seat number says which name it must be: no guessing.
-            name = self.hand.seats.get(int(match[1]))
-            if name is not None and core.startswith(name, match.end()):
-                for template in _OUTCOMES:
-                    outcome = template.fullmatch(core, match.end() + len(name))
-                    if outcome is None:
-                        continue
-                    descriptions = [value for key, value in outcome.groupdict().items() if key.startswith("desc")]
-                    if all(value is None or _is_hand_description(value) for value in descriptions):
-                        self.name(line, match.end(), name)
-                        return
-        if _CHAT.fullmatch(core):
+        elif _CHAT.fullmatch(core):
             line.drop = "chat_lines"
         elif _SEPARATOR.fullmatch(core) or _TITLE.fullmatch(core):
             self.close(line)
             self.outside(line)
         else:
             self.block("privacy.unknown_line", line)
+
+    def summary_seat(self, line: _Line) -> bool:
+        core = line.core
+        match = re.match(r"Seat ([0-9]{1,2}): ", core)
+        if match is None or self.hand is None:
+            return False
+        # The seat number says which name it must be: no guessing.
+        name = self.hand.seats.get(int(match[1]))
+        if name is None or not core.startswith(name, match.end()):
+            return False
+        for template in _OUTCOMES:
+            outcome = template.fullmatch(core, match.end() + len(name))
+            if outcome is None:
+                continue
+            descriptions = [value for key, value in outcome.groupdict().items() if key.startswith("desc")]
+            if all(value is None or _is_hand_description(value) for value in descriptions):
+                self.name(line, match.end(), name)
+                return True
+        return False
 
 
 def _parse(text: str, file_ordinal: int) -> _Document:
@@ -570,27 +585,139 @@ def _detected_skin(text: str) -> str:
     return detector.detectPokerStarsSkin(text)[0]
 
 
-def _allocate(registry: IdRegistry, kind: str, source: str, first: int, reserved: set[str]) -> str:
-    table = registry.tables.setdefault(kind, {})
-    if source not in table:
-        used = set(table.values()) | set(table) | reserved
-        value = first
-        while str(value) in used:
+class _Allocator:
+    """Replacement identifiers, taken from the batch registry or added to it."""
+
+    def __init__(self, registry: IdRegistry, reserved: set[str]) -> None:
+        self.tables = {kind: registry.tables.setdefault(kind, {}) for kind in ("hand", "tournament", "table")}
+        self.used = {kind: set(table.values()) for kind, table in self.tables.items()}
+        self.reserved = reserved  # source identifiers of the batch
+
+    def _take(self, kind: str, source: str, value: str) -> str:
+        self.tables[kind][source] = value
+        self.used[kind].add(value)
+        return value
+
+    def number(self, kind: str, source: str, first: int) -> str:
+        if source in self.tables[kind]:
+            return self.tables[kind][source]
+        value = first + len(self.tables[kind])
+        while str(value) in self.used[kind] or str(value) in self.reserved:
             value += 1
-        table[source] = str(value)
-    return table[source]
+        return self._take(kind, source, str(value))
 
-
-def _allocate_table(registry: IdRegistry, source: str, reserved: set[str]) -> str:
-    tables = registry.tables.setdefault("table", {})
-    if source not in tables:
-        tournament_id, _, _ = source.partition(" ")
-        replacement = _allocate(registry, "tournament", tournament_id, FIRST_TOURNAMENT_ID, reserved)
+    def table(self, source: str) -> str:
+        if source in self.tables["table"]:
+            return self.tables["table"][source]
+        tournament_id = source.partition(" ")[0]
+        replacement = self.number("tournament", tournament_id, FIRST_TOURNAMENT_ID)
         number = 1
-        while f"{replacement} {number}" in tables.values():
+        while f"{replacement} {number}" in self.used["table"]:
             number += 1
-        tables[source] = f"{replacement} {number}"
-    return tables[source]
+        return self._take("table", source, f"{replacement} {number}")
+
+
+# ------------------------------------------------------------------ rewriting
+
+
+_RETAINED = (
+    "cards",
+    "chip_amounts",
+    "stakes",
+    "buy_ins_and_prizes",
+    "game_formats",
+    "action_sequence",
+    "connection_events",
+    "finishing_positions",
+    "weekday_and_time_of_day",
+    "time_zone_labels",
+)
+
+
+class _Refused(Exception):
+    def __init__(self, code: str, **params: int | str) -> None:
+        super().__init__(code)
+        self.code = code
+        self.params = params
+
+
+def _file_aliases(names: Sequence[str], aliases: Mapping[str, str], sources: set[str]) -> set[str]:
+    """The aliases of one file: everyone has one, distinct and nobody's real name."""
+    missing = [name for name in names if not aliases.get(name)]
+    if missing:
+        raise _Refused("privacy.alias_missing", count=len(missing))
+    used = [aliases[name] for name in names]
+    folded = {name.casefold() for name in sources}
+    if len({alias.casefold() for alias in used}) != len(used) or any(
+        alias != alias.strip() or not alias.isprintable() or alias.casefold() in folded for alias in used
+    ):
+        raise _Refused("privacy.alias_invalid")
+    return set(used)
+
+
+class _Writer:
+    """Rewrite the typed fields of parsed lines, and nothing else."""
+
+    def __init__(self, aliases: Mapping[str, str], allocator: _Allocator, shift: timedelta) -> None:
+        self.aliases = aliases
+        self.allocator = allocator
+        self.shift = shift
+        self.masked: Counter[str] = Counter()
+        self.output: list[str] = []
+        self.residue: list[str] = []  # the output with every replaced field blanked
+        self.by_hand: dict[int, list[str]] = {}
+
+    def replacement(self, item: _Field) -> str:
+        if item.kind == NAME:
+            return self.aliases[item.value]
+        if item.kind == HAND:
+            return self.allocator.number("hand", item.value, FIRST_HAND_ID)
+        if item.kind == TOURNAMENT:
+            return self.allocator.number("tournament", item.value, FIRST_TOURNAMENT_ID)
+        if item.kind == TABLE:
+            return self.allocator.table(item.value)
+        if item.kind == TIME:
+            if not self.shift:
+                return item.value
+            try:
+                return _shift_stamp(item.value, self.shift)
+            except OverflowError:
+                raise _Refused("privacy.invalid_time_shift") from None
+        return {CLUB: "Home Game", TICKET: "Prize", CUT: ""}[item.kind]
+
+    def write(self, line: _Line) -> None:
+        if line.drop:
+            self.masked[line.drop] += 1
+            return
+        written, blank, end = [], [], 0
+        for item in sorted(line.fields, key=lambda f: f.start):
+            value = self.replacement(item)
+            if item.kind == TIME and not self.shift:
+                continue  # kept as written, and still searched as fixed text
+            self.masked[item.category] += 1
+            kept = line.core[end : item.start]
+            written += [kept, value]
+            blank += [kept, "\x00"]
+            end = item.end
+        written.append(line.core[end:])
+        blank.append(line.core[end:])
+        result = line.lead + "".join(written) + line.tail
+        self.output.append(result)
+        self.residue.append("".join(blank))
+        if line.hand is not None:
+            self.by_hand.setdefault(line.hand, []).append(result)
+
+
+def _site_changed(text: str, rewritten: str, doc: _Document, by_hand: Mapping[int, list[str]]) -> bool:
+    """A name may steer the converter to another client of the room.
+
+    "max_de" reads as PokerStars.DE: renaming must not change that silently.
+    """
+    pairs = [(text, rewritten)] + [
+        ("\n".join(doc.lines[i].lead + doc.lines[i].core for i in hand.lines), "\n".join(by_hand.get(index, ())))
+        for index, hand in enumerate(doc.hands)
+    ]
+    return any(_detected_skin(before) != _detected_skin(after) for before, after in pairs)
 
 
 # ------------------------------------------------------------------ policy
@@ -665,114 +792,43 @@ class PokerStarsPolicy:
         facts = self.scan(text, file_ordinal)
         if blocks(facts.findings):
             return TransformOutput(None, findings=facts.findings)
+        try:
+            return self._transform(text, context, facts, file_ordinal)
+        except _Refused as refused:
+            finding = Finding(refused.code, Severity.BLOCKER, file_ordinal, params=refused.params)
+            return TransformOutput(None, findings=(finding,))
 
-        def refuse(code: str, **params: int | str) -> TransformOutput:
-            return TransformOutput(None, findings=(Finding(code, Severity.BLOCKER, file_ordinal, params=params),))
-
+    def _transform(
+        self, text: str, context: TransformContext, facts: SourceFacts, file_ordinal: int
+    ) -> TransformOutput:
         doc = _parse(text, file_ordinal)
         aliases = context.identities.aliases
         sources = set(facts.names) | set(aliases)
-        missing = [name for name in facts.names if not aliases.get(name)]
-        if missing:
-            return refuse("privacy.alias_missing", count=len(missing))
-        used = [aliases[name] for name in facts.names]
-        folded_sources = {name.casefold() for name in sources}
-        if len({alias.casefold() for alias in used}) != len(used) or any(
-            alias != alias.strip() or not alias.isprintable() or alias.casefold() in folded_sources for alias in used
-        ):
-            return refuse("privacy.alias_invalid")
-
+        used = _file_aliases(facts.names, aliases, sources)
         shift = context.time_shift
         if shift % _WEEK:
-            return refuse("privacy.invalid_time_shift")
-
+            raise _Refused("privacy.invalid_time_shift")
         registry = context.ids
-        reserved = self._source_ids
-        replaced_already = {value for kind in ("hand", "tournament") for value in registry.tables.get(kind, {}).values()}
-        own_ids = {*facts.ids["hand"], *facts.ids["tournament"], *facts.ids["title"]}
-        if own_ids & replaced_already:
-            return refuse("privacy.id_conflict", field="replacement")
+        replacements = {v for kind in ("hand", "tournament") for v in registry.tables.get(kind, {}).values()}
+        if replacements & {*facts.ids["hand"], *facts.ids["tournament"], *facts.ids["title"]}:
+            raise _Refused("privacy.id_conflict", field="replacement")
 
-        masked: Counter[str] = Counter()
-        output: list[str] = []
-        residue: list[str] = []  # the output with every replaced field blanked
-        by_hand: dict[int, list[str]] = {}
+        writer = _Writer(aliases, _Allocator(registry, self._source_ids), shift)
         for line in doc.lines:
-            if line.drop:
-                masked[line.drop] += 1
-                continue
-            written, blank, end = [], [], 0
-            for item in sorted(line.fields, key=lambda f: f.start):
-                value = item.value
-                if item.kind == NAME:
-                    value = aliases[value]
-                elif item.kind == HAND:
-                    value = _allocate(registry, "hand", value, FIRST_HAND_ID, reserved)
-                elif item.kind == TOURNAMENT:
-                    value = _allocate(registry, "tournament", value, FIRST_TOURNAMENT_ID, reserved)
-                elif item.kind == TABLE:
-                    value = _allocate_table(registry, value, reserved)
-                elif item.kind == CLUB:
-                    value = "Home Game"
-                elif item.kind == TICKET:
-                    value = "Prize"
-                elif item.kind == CUT:
-                    value = ""
-                elif item.kind == TIME:
-                    if not shift:
-                        continue
-                    try:
-                        value = _shift_stamp(value, shift)
-                    except OverflowError:
-                        return refuse("privacy.invalid_time_shift")
-                masked[item.category] += 1
-                kept = line.core[end : item.start]
-                written += [kept, value]
-                blank += [kept, "\x00"]
-                end = item.end
-            written.append(line.core[end:])
-            blank.append(line.core[end:])
-            result = line.lead + "".join(written) + line.tail
-            output.append(result)
-            residue.append("".join(blank))
-            if line.hand is not None:
-                by_hand.setdefault(line.hand, []).append(result)
-        rewritten = doc.bom + "\n".join(output)
-
-        # A name may steer the converter to another client of the room
-        # ("max_de" reads as PokerStars.DE): renaming must not change that.
-        pairs = [(text, rewritten)] + [
-            ("\n".join(doc.lines[i].lead + doc.lines[i].core for i in hand.lines), "\n".join(by_hand.get(index, ())))
-            for index, hand in enumerate(doc.hands)
-        ]
-        if any(_detected_skin(before) != _detected_skin(after) for before, after in pairs):
-            return refuse("privacy.site_detection_changed")
-
-        leftover = self._leftovers(rewritten, "\n".join(residue), facts, sources, set(used), registry, file_ordinal)
+            writer.write(line)
+        rewritten = doc.bom + "\n".join(writer.output)
+        if _site_changed(text, rewritten, doc, writer.by_hand):
+            raise _Refused("privacy.site_detection_changed")
+        leftover = self._leftovers(rewritten, "\n".join(writer.residue), facts, sources, used, registry, file_ordinal)
         if leftover:
-            return refuse("privacy.residual_identifier", field=leftover)
+            raise _Refused("privacy.residual_identifier", field=leftover)
 
-        retained = [
-            "cards",
-            "chip_amounts",
-            "stakes",
-            "buy_ins_and_prizes",
-            "game_formats",
-            "action_sequence",
-            "connection_events",
-            "finishing_positions",
-            "weekday_and_time_of_day",
-            "time_zone_labels",
-        ]
-        if not shift:
-            retained.append("source_timestamps")
-        risk = Finding("privacy.reidentification_risk", Severity.INFO, file_ordinal)
         return TransformOutput(
             rewritten,
             f"transcript-{file_ordinal:04d}.txt",
-            (risk,),
-            dict(masked),
-            tuple(retained),
+            (Finding("privacy.reidentification_risk", Severity.INFO, file_ordinal),),
+            dict(writer.masked),
+            _RETAINED if shift else (*_RETAINED, "source_timestamps"),
         )
 
     def _leftovers(
@@ -798,11 +854,13 @@ class PokerStarsPolicy:
         ):
             if not set(values) <= set(registry.tables.get(kind, {}).values()):
                 return kind
-        telling = sorted((name for name in sources if not _is_grammar_like(name)), key=len, reverse=True)
-        if telling and re.search(rf"(?<![\w-])(?:{'|'.join(map(re.escape, telling))})(?![\w-])", residue):
-            return "name"
-        identifiers = {*facts.ids["hand"], *facts.ids["tournament"], *facts.ids["title"]} - {""}
-        if identifiers and re.search(rf"(?<![0-9])(?:{'|'.join(sorted(identifiers))})(?![0-9])", residue):
+        segments = "\n".join(set(re.split(r"[\x00\n]", residue)))
+        for name in sources:
+            if name in segments and not _is_grammar_like(name):
+                if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", segments):
+                    return "name"
+        identifiers = {*facts.ids["hand"], *facts.ids["tournament"], *facts.ids["title"]}
+        if identifiers & set(re.findall(r"[0-9]+", segments)):
             return "identifier"
         if _PERSONAL.search(residue):
             return "address_or_path"
