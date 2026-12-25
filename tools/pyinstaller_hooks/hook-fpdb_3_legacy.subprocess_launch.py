@@ -1,4 +1,4 @@
-"""Include the HUD backend hidden behind the macOS ``--hud`` dispatcher."""
+"""Include the modules this launcher only reaches by name (``--hud``, ``--run-module``)."""
 
 from PyInstaller import compat
 
@@ -14,3 +14,7 @@ hiddenimports = (
     if compat.is_darwin
     else []
 )
+
+# The bulk anonymizer starts its worker by module name (#1626); the worker
+# imports the engine and the packager, which PyInstaller follows from there.
+hiddenimports += ["fpdb_3_legacy.hh_batch.worker"]
