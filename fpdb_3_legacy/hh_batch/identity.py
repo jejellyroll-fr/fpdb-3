@@ -16,11 +16,13 @@ The hero's alias is always :data:`HERO_ALIAS`. A batch in which a player is
 literally called that way cannot honour it, so it is blocked rather than given
 an alias equal to a source name.
 
-A file may come without raw seating (``SourceFacts.seats`` empty: no room policy
-read it, as for developer fixtures). The converter's hands are then all there is:
+A file may come without any room policy having read it (``SourceFacts`` with no
+``seats`` and no ``ids``, as for developer fixtures). The converter's hands are then all there is:
 their seating is checked for duplicates, the hero for being seated and unique,
 but nothing is compared with the file, and ``ConvertedHand.dealt`` is ignored
-because not every converter limits it to private deals.
+because not every converter limits it to private deals. In a batch made only of
+such files, a hero the room itself already calls :data:`HERO_ALIAS` keeps that
+name: it is the room's own anonymisation, not somebody's screen name.
 """
 
 from __future__ import annotations
@@ -70,11 +72,15 @@ class _HeroSighting:
     hand_ordinal: int
 
 
-def _check_seats(seats: Sequence[tuple[int, str]], file_ordinal: int, hand_ordinal: int) -> list[Finding]:
+def _check_seats(
+    seats: Sequence[tuple[int, str]], file_ordinal: int, hand_ordinal: int, *, scanned: bool
+) -> list[Finding]:
     """One hand's seating: a seat holds one name, a name holds one seat."""
     findings = []
     if any(not name.strip() for _, name in seats):
-        findings.append(_blocker("identity.empty_name", file_ordinal, hand_ordinal))
+        # Some converters seat a blank name; without a policy that is only worth a look.
+        severity = Severity.BLOCKER if scanned else Severity.WARNING
+        findings.append(Finding("identity.empty_name", severity, file_ordinal, hand_ordinal))
     repeated_seats = sum(count for count in Counter(seat for seat, _ in seats).values() if count > 1)
     if repeated_seats:
         findings.append(_blocker("identity.duplicate_seat", file_ordinal, hand_ordinal, players=repeated_seats))
@@ -111,14 +117,18 @@ def _check_hero(
     file_ordinal: int,
     hand_ordinal: int,
     *,
-    private_deals: bool,
+    scanned: bool,
 ) -> list[Finding]:
     findings = []
-    dealt = set(hand.dealt) if private_deals else set()
+    # PokerStars, the only room with a policy, lists private deals only.
+    dealt = set(hand.dealt) if scanned else set()
     if dealt and dealt != {hand.hero}:
         findings.append(_blocker("identity.ambiguous_hero", file_ordinal, hand_ordinal, players=len(dealt)))
     if hand.hero and hand.hero not in {name for _, name in seats}:
-        findings.append(_blocker("identity.hero_not_seated", file_ordinal, hand_ordinal))
+        # Without raw seats this is ordinary: a converter may name the hero from
+        # a header and then drop them from a cash hand they sat out.
+        severity = Severity.BLOCKER if scanned else Severity.INFO
+        findings.append(Finding("identity.hero_not_seated", severity, file_ordinal, hand_ordinal))
     return findings
 
 
@@ -127,26 +137,30 @@ def _seating(source: SourceFacts, hands: Sequence[ConvertedHand]) -> Sequence[Se
     return source.seats or [hand.seats for hand in hands]
 
 
+def _was_scanned(source: SourceFacts) -> bool:
+    """Whether a room policy read the file, even one that found no seat in it."""
+    return bool(source.seats or source.ids)
+
+
 def _check_file(source: SourceFacts, hands: Sequence[ConvertedHand], file_ordinal: int) -> list[Finding]:
     findings: list[Finding] = []
-    scanned = bool(source.seats)
+    scanned = _was_scanned(source)
     if not scanned and hands:
         findings.append(_info("identity.source_seats_unavailable", file_ordinal, hands=len(hands)))
     for hand_ordinal, seats in enumerate(_seating(source, hands)):
-        findings += _check_seats(seats, file_ordinal, hand_ordinal)
+        findings += _check_seats(seats, file_ordinal, hand_ordinal, scanned=scanned)
     aligned = scanned and len(source.seats) == len(hands)
-    if scanned and not aligned:
+    counted = source.hands or len(source.seats)
+    if (scanned and not aligned) or (source.hands and counted != len(hands)):
         # A dropped hand's players were never checked, and the others can no
         # longer be told apart by position.
-        findings.append(
-            _blocker("identity.hand_count_mismatch", file_ordinal, source=len(source.seats), converted=len(hands))
-        )
+        aligned = False
+        findings.append(_blocker("identity.hand_count_mismatch", file_ordinal, source=counted, converted=len(hands)))
     for hand_ordinal, hand in enumerate(hands):
         seats = source.seats[hand_ordinal] if aligned else hand.seats
         if aligned:
             findings += _compare_seats(seats, hand.seats, file_ordinal, hand_ordinal)
-        # PokerStars, the only room with a policy, lists private deals only.
-        findings += _check_hero(hand, seats, file_ordinal, hand_ordinal, private_deals=scanned)
+        findings += _check_hero(hand, seats, file_ordinal, hand_ordinal, scanned=scanned)
     return findings
 
 
@@ -210,7 +224,7 @@ def _usable_entry(real: object, alias: object) -> bool:
 
 
 def _check_mapping(
-    existing: Mapping[str, str], names: Sequence[str], hero: str | None
+    existing: Mapping[str, str], names: Sequence[str], hero: str | None, *, room_hero: bool
 ) -> tuple[dict[str, str], list[Finding]]:
     """The entries of a previous run that can be kept, and what is wrong with the rest."""
     usable = {real: alias for real, alias in existing.items() if _usable_entry(real, alias)}
@@ -224,6 +238,9 @@ def _check_mapping(
         findings.append(_blocker("identity.mapping_alias_collision", entries=collisions))
 
     real_keys = {name_key(name) for name in (*names, *usable)}
+    if room_hero and usable.get(HERO_ALIAS) == HERO_ALIAS:
+        # The room's own label, kept from an earlier run: nobody's screen name.
+        real_keys.discard(name_key(HERO_ALIAS))
     exposing = sum(name_key(alias) in real_keys for alias in usable.values())
     if exposing:
         findings.append(_blocker("identity.mapping_alias_is_source_name", entries=exposing))
@@ -256,6 +273,33 @@ def _first_seat(
             if any(name_key(name) == key for _, name in seats):
                 return file_ordinal, hand_ordinal
     return None, None
+
+
+def _check_hero_label(
+    hero: str | None,
+    kept: Mapping[str, str],
+    reserved: set[str],
+    facts: Sequence[SourceFacts],
+    converted: Sequence[Sequence[ConvertedHand]],
+    ordinals: Sequence[int],
+) -> list[Finding]:
+    """Block when the hero needs :data:`HERO_ALIAS` and somebody's name is that."""
+    key = name_key(HERO_ALIAS)
+    if hero is None or key not in reserved or kept.get(hero) == HERO_ALIAS:
+        return []
+    holder = "hero" if name_key(hero) == key else "opponent"
+    location = _first_seat(facts, converted, key, ordinals)
+    return [_blocker("identity.hero_alias_unavailable", *location, holder=holder)]
+
+
+def _is_room_hero(facts: Sequence[SourceFacts], names: Sequence[str]) -> bool:
+    """Whether :data:`HERO_ALIAS` may be the room's own label: developer fixtures only.
+
+    A policy must have read none of the files, and nobody else may go by a
+    variant of the label.
+    """
+    key = name_key(HERO_ALIAS)
+    return not any(map(_was_scanned, facts)) and all(name == HERO_ALIAS for name in names if name_key(name) == key)
 
 
 def _assign(names: Sequence[str], hero: str | None, kept: Mapping[str, str], reserved: set[str]) -> dict[str, str]:
@@ -335,16 +379,18 @@ def resolve_identities(
         if not sightings and not hero_override:
             findings.append(_warning("identity.hero_unknown"))
 
+    room_hero = _is_room_hero(facts, names)
     existing = dict(existing_aliases or {})
-    kept, mapping_findings = _check_mapping(existing, names, hero)
+    kept, mapping_findings = _check_mapping(existing, names, hero, room_hero=room_hero)
     findings += mapping_findings
 
     # Every name ever seen is out of bounds for a new alias.
     reserved = {name_key(name) for name in (*names, *(real for real in existing if isinstance(real, str)))}
-    if hero is not None and name_key(HERO_ALIAS) in reserved and kept.get(hero) != HERO_ALIAS:
-        location = _first_seat(facts, converted, name_key(HERO_ALIAS), ordinals)
-        holder = "hero" if name_key(hero) == name_key(HERO_ALIAS) else "opponent"
-        findings.append(_blocker("identity.hero_alias_unavailable", *location, holder=holder))
+    if room_hero and hero == HERO_ALIAS:
+        kept[hero] = HERO_ALIAS
+        findings.append(_info("identity.hero_already_named"))
+    else:
+        findings += _check_hero_label(hero, kept, reserved, facts, converted, ordinals)
 
     keys = Counter(name_key(name) for name in {*names, *kept})
     variants = sum(count for count in keys.values() if count > 1)

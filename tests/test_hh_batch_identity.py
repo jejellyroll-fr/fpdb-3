@@ -531,6 +531,63 @@ def test_without_raw_seating_duplicates_and_hero_conflicts_still_block(read):
     assert (finding.file_ordinal, finding.hand_ordinal) == (0, 0)
 
 
+def test_a_room_that_already_calls_its_hero_hero_is_not_blocked_without_a_policy(read):
+    players = ("Alice", "Bob", "Hero", "David", "Emma")
+    first = unscanned(read([flop(1, players=players, hero="Hero")]))
+
+    assert codes(first) == []
+    assert first.hero == "Hero"
+    assert first.aliases["Hero"] == HERO_ALIAS
+    assert len(set(first.aliases.values())) == len(players)
+    assert "identity.hero_already_named" in codes(first, Severity.INFO)
+
+    again = unscanned(read([flop(2, players=players, hero="Hero")]), existing_aliases=dict(first.aliases))
+    assert codes(again) == []
+    assert again.aliases == first.aliases
+
+    sat_out = unscanned(read([flop(3, players=players, hero=None)]), existing_aliases=dict(first.aliases))
+    assert codes(sat_out) == []
+    assert sat_out.aliases == first.aliases
+
+
+def test_the_room_label_exception_covers_nobody_else(read):
+    other_account = unscanned(read([flop(1, players=("Alice", "Hero", "Charlie"))]), existing_aliases={"Hero": "Hero"})
+    case_twin = unscanned(read([flop(2, players=("Alice", "hero", "Hero"), hero="Hero")]))
+
+    assert "identity.mapping_hero_conflict" in codes(other_account)
+    assert "identity.hero_alias_unavailable" in codes(case_twin)
+
+
+def test_a_policy_that_read_no_seat_is_not_mistaken_for_no_policy(read):
+    facts, converted = read([flop(1)])
+
+    empty = resolve_identities([SourceFacts(ids={"hand": facts.names[:1]}, hands=1)], [converted])
+    dropped = resolve_identities([SourceFacts(hands=2)], [converted])
+    counted = resolve_identities([SourceFacts(hands=1)], [converted])
+
+    assert codes(empty) == ["identity.hand_count_mismatch"]
+    assert codes(dropped) == ["identity.hand_count_mismatch"]
+    assert codes(counted) == []
+
+
+def test_converter_quirks_block_only_a_file_a_policy_read(read):
+    # A header hero dropped from the seats (iPoker), a blank seat (Winning).
+    facts, converted = read([flop(1)])
+    dropped = replace(converted[0], seats=tuple(s for s in converted[0].seats if s[1] != "Charlie"), dealt=())
+    blank = replace(converted[0], seats=(*converted[0].seats, (8, " ")))
+
+    for hand, code, severity in (
+        (dropped, "identity.hero_not_seated", Severity.INFO),
+        (blank, "identity.empty_name", Severity.WARNING),
+    ):
+        fixture = resolve_identities([SourceFacts(names=facts.names)], [(hand,)])
+        assert codes(fixture) == []
+        assert code in codes(fixture, severity)
+        assert fixture.aliases["Charlie"] == HERO_ALIAS
+    scanned_blank = replace(facts, seats=((*facts.seats[0], (8, " ")),))
+    assert codes(resolve((scanned_blank, (blank,)))) == ["identity.empty_name"]
+
+
 def test_without_raw_seating_dealt_is_not_trusted(read):
     # Some converters record every Stud player as dealt, not only the hero.
     facts, converted = read([stud(1)])
