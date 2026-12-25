@@ -6,12 +6,12 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from tests.test_wave2_seat_observation import TEXT, Config
 
 from fpdb_3_legacy.anonymize_hh import Anonymizer, Mapping, _parse
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler, get_improved_error_handler
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from tests.test_wave2_seat_observation import TEXT, Config
 
 TIMEOUT = 8
 

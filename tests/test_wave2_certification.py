@@ -6,10 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from tests.test_wave2_seat_observation import TEXT
 
 from fpdb_3_legacy import anonymize_hh
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler, get_improved_error_handler
+from tests.test_wave2_seat_observation import TEXT
 
 ROOT = Path(__file__).resolve().parents[1]
 

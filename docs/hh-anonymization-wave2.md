@@ -52,7 +52,7 @@ require separate integration coverage.
 
 ## Integration
 
-The overlapping anonymizer change must be reconciled with PR 1632 after that
-PR is resolved. Preserve its identity, token, hero, duplicate-content and
-round-trip checks. The Wave 1 worker and its C01–C12 matrix remain separately
-owned. Do not treat same-interpreter tests as worker certification.
+PR 1632 was integrated before the migration. Its identity, token, hero,
+duplicate-content and round-trip checks are preserved. The Wave 1 worker
+and its C01–C12 matrix remain separately owned. Same-interpreter tests
+provide no worker certification.
