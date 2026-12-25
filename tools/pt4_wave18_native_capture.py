@@ -13,6 +13,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -102,6 +103,36 @@ def _same_provenance(before, after):
     )
 
 
+def _write_private_differences(output, bridge, fpdb, counters):
+    """Persist only mismatching rows in the new private run directory."""
+    keyed = {r["cohort_key_hmac"]: r for r in fpdb}
+    differences = []
+    for row in bridge:
+        key = (int(row["pt4_hand_id"]), int(row["pt4_player_id"]))
+        fp = keyed[row["cohort_key_hmac"]]
+        actual = (_flag(fp["street0Aggr"]), _flag(fp["street0AggrChance"]))
+        native = counters[key]
+        observed = (native.events, native.opportunities)
+        if actual != observed:
+            differences.append(
+                {
+                    "pt4_hand_id": key[0],
+                    "pt4_player_id": key[1],
+                    "fpdb_event": actual[0],
+                    "fpdb_opportunity": actual[1],
+                    "native_event": observed[0],
+                    "native_opportunity": observed[1],
+                }
+            )
+    private = output / "private"
+    if private.is_symlink() or not private.is_dir():
+        raise ValueError("private output unavailable")
+    path = private / "pfr-native-differences-private.json"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(differences, stream)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline-run", type=Path, required=True)
@@ -109,6 +140,7 @@ def main():
     parser.add_argument("--corrections-sha256", required=True)
     parser.add_argument("--baseline-manifest-sha256", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--private-diagnostics", action="store_true")
     args = parser.parse_args()
     if not sys.stdin.isatty():
         print(json.dumps({"exit_code": 5, "status": "INTERACTIVE_TTY_REQUIRED"}))
@@ -142,12 +174,12 @@ def main():
         if not _same_provenance(before, after):
             print(json.dumps({"exit_code": 7, "status": "BASELINE_PROVENANCE_MISMATCH"}))
             return 7
-        result = compare_pfr(
-            _csv(_one(args.output_dir, "live-identity-bridge-private.csv")),
-            _csv(_one(args.output_dir, "fpdb-live-keyed-private.csv")),
-            projection.player_hand_counters["pfr"],
-            _csv(args.corrections),
-        )
+        bridge = _csv(_one(args.output_dir, "live-identity-bridge-private.csv"))
+        fpdb = _csv(_one(args.output_dir, "fpdb-live-keyed-private.csv"))
+        counters = projection.player_hand_counters["pfr"]
+        result = compare_pfr(bridge, fpdb, counters, _csv(args.corrections))
+        if args.private_diagnostics:
+            _write_private_differences(args.output_dir, bridge, fpdb, counters)
         result.update(
             exit_code=0,
             status="NATIVE_PFR_COMPARISON_COMPLETE",

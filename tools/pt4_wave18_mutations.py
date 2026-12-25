@@ -221,8 +221,18 @@ MUTATIONS = (
 )
 
 
+def _test_environment(root: Path) -> dict[str, str]:
+    # Do not forward database credentials, pytest options or import overrides.
+    keys = ("PATH", "SystemRoot", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL")
+    env = {key: os.environ[key] for key in keys if key in os.environ}
+    env.update(
+        HOME=str(root), PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1", PYTHONUTF8="1", QT_QPA_PLATFORM="offscreen"
+    )
+    return env
+
+
 def run_tests(root: Path, test: str, xml: Path) -> str:
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", QT_QPA_PLATFORM="offscreen")
+    env = _test_environment(root)
     result = subprocess.run(
         [
             sys.executable,

@@ -43,3 +43,20 @@ def test_provenance_requires_nonempty_matching_read_only_evidence():
     assert not _same_provenance({}, {})
     assert not _same_provenance(manifest, {**manifest, "transaction_read_only": "off"})
     assert not _same_provenance(manifest, {**manifest, "source_fingerprint": ""})
+
+
+def test_private_diagnostics_are_exclusive_and_only_include_differences(tmp_path):
+    import json
+
+    from tools.pt4_wave18_native_capture import _write_private_differences
+
+    (tmp_path / "private").mkdir()
+    bridge = [{"pt4_hand_id": "1", "pt4_player_id": "2", "cohort_key_hmac": "x"}]
+    fpdb = [{"cohort_key_hmac": "x", "street0Aggr": "0", "street0AggrChance": "0"}]
+    native = {(1, 2): SimpleNamespace(events=0, opportunities=1)}
+    _write_private_differences(tmp_path, bridge, fpdb, native)
+    path = tmp_path / "private/pfr-native-differences-private.json"
+    assert len(json.loads(path.read_text())) == 1
+    assert path.stat().st_mode & 0o077 == 0
+    with pytest.raises(FileExistsError):
+        _write_private_differences(tmp_path, bridge, fpdb, native)
