@@ -93,15 +93,17 @@ def main():
             versions[backend] = output.getvalue().split(" version=", 1)[1].split(" canonical_sha256=", 1)[0].strip()
     comparisons = {}
     for backend, snapshot in exports.items():
+        engine = "mariadb" if backend == "mysql" and "mariadb" in versions[backend].lower() else backend
         differences = _differences(exports["sqlite"], snapshot)
-        comparisons[backend] = {
+        comparisons[engine] = {
+            "driver_backend": backend,
             "version": versions[backend],
             "canonical_sha256": _fingerprint(snapshot),
             "difference_count": len(differences),
             "differences": differences,
             "decision_fingerprints": _decision_fingerprints(snapshot),
         }
-        (args.output / f"{backend}-synthetic.json").write_text(
+        (args.output / f"{engine}-synthetic.json").write_text(
             json.dumps(snapshot, ensure_ascii=False, sort_keys=True, indent=2, default=str) + "\n", encoding="utf-8"
         )
     (args.output / "differential-results.json").write_text(
