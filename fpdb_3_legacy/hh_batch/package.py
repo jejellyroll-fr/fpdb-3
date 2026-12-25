@@ -439,13 +439,7 @@ def _entry(number: int, choice: _Choice) -> _Entry:
 
 def _plan(preview: PreviewResult, selections: Sequence[Selection]) -> tuple[list[_Entry], list[Finding]]:
     choices, findings = _choose(preview, selections)
-    entries = [_entry(number, choices[number]) for number in sorted(choices)]
-    findings += [
-        Finding("package.summary_not_reparsed", Severity.INFO, file_ordinal=entry.source.ordinal)
-        for entry in entries
-        if entry.source.is_summary
-    ]
-    return entries, findings
+    return [_entry(number, choices[number]) for number in sorted(choices)], findings
 
 
 # --- manifest and offer --------------------------------------------------------
@@ -618,6 +612,31 @@ def _parse_hands(anonymizer: Any, config: Any, path: Path, blocks_expected: Sequ
     return hands
 
 
+def _require_verified(findings: Sequence[Finding], entry_of: Mapping[int, _Entry]) -> list[Finding]:
+    """Raise on the first blocker; give the others back in the preview's numbering.
+
+    The integrity stage counts hands from 0 within the text it was given, which
+    here is the extract.
+    """
+    renumbered = []
+    for finding in findings:
+        entry = entry_of.get(finding.file_ordinal) if finding.file_ordinal is not None else None
+        position = finding.hand_ordinal
+        hand = None
+        if entry is not None and position is not None and 0 <= position < len(entry.ordinals):
+            hand = entry.ordinals[position]
+        renumbered.append(replace(finding, hand_ordinal=hand))
+    for finding in renumbered:
+        if finding.severity is Severity.BLOCKER:
+            params: dict[str, int | str] = {"first": finding.code}
+            if finding.file_ordinal is not None:
+                params["file"] = finding.file_ordinal
+            if finding.hand_ordinal is not None:
+                params["hand"] = finding.hand_ordinal
+            raise BatchError("package.revalidation_failed", **params)
+    return renumbered
+
+
 def _revalidate(
     preview: PreviewResult,
     entries: Sequence[_Entry],
@@ -626,57 +645,76 @@ def _revalidate(
     work: Path,
     step: Callable[[int, int], None],
 ) -> list[Finding]:
-    """Parse what was packaged and have the integrity stage compare it to its source."""
-    checked = [entry for entry in entries if entry.ordinals]
-    if not checked:
-        return []
+    """Parse what was packaged and have the integrity stage compare it to its source.
+
+    Hands and text are cut identically on both sides. A tournament summary holds
+    no hand, and must belong to hands of the same package.
+    """
     integrity = _integrity_stage()
     anonymizer = importlib.import_module("fpdb_3_legacy.anonymize_hh")
     config = anonymizer._temp_config(work)
     context = _context(preview)
     findings: list[Finding] = []
-    for done, entry in enumerate(checked):
+    checks: list[tuple[list[Any], list[Any], str, str, int]] = []
+    entry_of = {entry.source.ordinal: entry for entry in entries}
+    for done, entry in enumerate(entries):
         number = entry.source.ordinal
         step(done, number)
-        source_path = work / f"source-{number:04d}{entry.source.suffix}"
-        packaged_path = work / f"packaged-{number:04d}{entry.source.suffix}"
-        source_path.write_bytes(sources[number])
-        packaged_path.write_bytes(reopened[entry.name])
-        positions = [entry.source.numbers.index(n) for n in entry.ordinals]
-        selected = [entry.source.blocks[position] for position in positions]
         try:
-            source_blocks = _split(_decode(sources[number], number)[2])
-            if len(source_blocks) != len(entry.source.blocks):
-                raise BatchError("package.source_mismatch")
-            originals = [source_blocks[position] for position in positions]
-            renamed = context.ids.tables["hand"]
-            if any(
-                renamed.get(old.hand_id, new.hand_id) != new.hand_id
-                for old, new in zip(originals, selected, strict=True)
-            ):
-                raise BatchError("package.source_mismatch")
-            every_source_hand = _parse_hands(anonymizer, config, source_path, source_blocks)
-            before = [every_source_hand[position] for position in positions]
-            after = _parse_hands(anonymizer, config, packaged_path, selected)
+            check = _sides(anonymizer, config, context, entry, sources[number], reopened[entry.name], work)
             found = integrity.verify_file(
-                before,
-                after,
-                context,
-                before_text=_plain("".join(block.text for block in originals)),
-                after_text=_plain(_decode(reopened[entry.name], number)[2]),
-                file_ordinal=number,
+                check[0], check[1], context, before_text=check[2], after_text=check[3], file_ordinal=number
             )
         except BatchError as error:
             raise BatchError(error.code, file=number) from None
         except Exception:
             # A converter or validator message may quote the hand: drop it.
             raise BatchError("package.reparse_failed", file=number) from None
-        if blocks(found):
-            first = next(finding for finding in found if finding.severity is Severity.BLOCKER)
-            raise BatchError("package.revalidation_failed", file=number, first=first.code)
-        # Their hand ordinals would count within the extract, not the file.
-        findings += [replace(finding, file_ordinal=number, hand_ordinal=None) for finding in found]
-    return findings
+        checks.append(check)
+        findings += _require_verified([replace(finding, file_ordinal=number) for finding in found], entry_of)
+    try:
+        across = integrity.verify_batch(checks, context)
+    except Exception:
+        raise BatchError("package.reparse_failed") from None
+    return findings + _require_verified(across, entry_of)
+
+
+def _sides(
+    anonymizer: Any,
+    config: Any,
+    context: TransformContext,
+    entry: _Entry,
+    source: bytes,
+    packaged: bytes,
+    work: Path,
+) -> tuple[list[Any], list[Any], str, str, int]:
+    """The hands and text of one member and of the part of its source it came from."""
+    number = entry.source.ordinal
+    source_text = _decode(source, number)[2]
+    after_text = _plain(_decode(packaged, number)[2])
+    if not entry.ordinals:
+        return [], [], _plain(source_text), after_text, number
+    source_path = work / f"source-{number:04d}{entry.source.suffix}"
+    packaged_path = work / f"packaged-{number:04d}{entry.source.suffix}"
+    source_path.write_bytes(source)
+    packaged_path.write_bytes(packaged)
+    positions = [entry.source.numbers.index(n) for n in entry.ordinals]
+    selected = [entry.source.blocks[position] for position in positions]
+    source_blocks = _split(source_text)
+    if len(source_blocks) != len(entry.source.blocks):
+        raise BatchError("package.source_mismatch")
+    originals = [source_blocks[position] for position in positions]
+    renamed = context.ids.tables["hand"]
+    if any(renamed.get(old.hand_id, new.hand_id) != new.hand_id for old, new in zip(originals, selected, strict=True)):
+        raise BatchError("package.source_mismatch")
+    every_source_hand = _parse_hands(anonymizer, config, source_path, source_blocks)
+    return (
+        [every_source_hand[position] for position in positions],
+        _parse_hands(anonymizer, config, packaged_path, selected),
+        _plain("".join(block.text for block in originals)),
+        after_text,
+        number,
+    )
 
 
 # --- publication ---------------------------------------------------------------

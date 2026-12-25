@@ -74,6 +74,7 @@ def validator(monkeypatch):
     """The integrity stage, doubled: records each call and compares the hands."""
     double = types.ModuleType(INTEGRITY)
     double.calls = []
+    double.batches = []
     double.findings = []
 
     def verify_file(before, after, context, *, before_text, after_text, file_ordinal):
@@ -85,7 +86,12 @@ def validator(monkeypatch):
         ]
         return list(double.findings)
 
+    def verify_batch(files, context):
+        double.batches.append(list(files))
+        return []
+
     double.verify_file = verify_file
+    double.verify_batch = verify_batch
     monkeypatch.setitem(sys.modules, INTEGRITY, double)
     return double
 
@@ -337,15 +343,18 @@ def test_a_hand_count_that_differs_from_the_preview_is_refused(tmp_path, validat
     _refused(tmp_path, _preview(tmp_path, hands=(2,)), "package.hand_count_mismatch")
 
 
-def test_a_tournament_summary_is_taken_whole_and_says_it_was_not_reparsed(tmp_path, validator) -> None:
-    preview = _preview(tmp_path, {"file-1.txt": SUMMARY})
+def test_a_tournament_summary_is_taken_whole_and_compared_without_hands(tmp_path, validator) -> None:
+    preview = _preview(tmp_path, {"file-1.txt": HORSE_TRANSCRIPT, "file-2.txt": SUMMARY})
 
-    assert package.list_hands(preview, 1) == []
-    result = _build(tmp_path, preview)
+    assert package.list_hands(preview, 2) == []
+    result = _build(tmp_path, preview, [Selection(1), Selection(2)])
 
-    assert _members(result.path)["hands/file-0001.txt"] == SUMMARY.encode()
-    assert [finding.code for finding in result.findings] == ["package.summary_not_reparsed"]
-    assert validator.calls == []
+    assert _members(result.path)["hands/file-0002.txt"] == SUMMARY.encode()
+    before, after, _context, before_text, after_text, ordinal = validator.calls[1]
+    assert (before, after, ordinal) == ([], [], 2)
+    assert before_text == _original(SUMMARY)
+    assert after_text == SUMMARY
+    assert [check[4] for check in validator.batches[0]] == [1, 2]
 
 
 def test_a_summary_cannot_be_cut_into_hands(tmp_path, validator) -> None:
@@ -511,15 +520,26 @@ def test_a_blocking_integrity_finding_leaves_no_package(tmp_path, validator) -> 
 
     error = _refused(tmp_path, _preview(tmp_path), "package.revalidation_failed")
 
-    assert error.params == {"file": 1, "first": "integrity.seat_changed"}
+    assert error.params == {"file": 1, "hand": 2, "first": "integrity.seat_changed"}
 
 
-def test_integrity_warnings_are_reported_for_the_file(tmp_path, validator) -> None:
+def test_integrity_warnings_are_reported_in_the_preview_numbering(tmp_path, validator) -> None:
+    # The integrity stage counts from 0 within what it was given: the extract.
     validator.findings = [Finding("integrity.note", Severity.WARNING, hand_ordinal=1)]
 
-    result = _build(tmp_path, _preview(tmp_path), [Selection(1, (2,))])
+    result = _build(tmp_path, _preview(tmp_path), [Selection(1, (2, 3))])
 
-    assert result.findings == (Finding("integrity.note", Severity.WARNING, file_ordinal=1),)
+    assert result.findings == (Finding("integrity.note", Severity.WARNING, file_ordinal=1, hand_ordinal=3),)
+
+
+def test_a_blocking_cross_file_finding_leaves_no_package(tmp_path, validator) -> None:
+    validator.verify_batch = lambda files, context: [
+        Finding("integrity.summary_unmatched", Severity.BLOCKER, file_ordinal=1),
+    ]
+
+    error = _refused(tmp_path, _preview(tmp_path), "package.revalidation_failed")
+
+    assert error.params == {"file": 1, "first": "integrity.summary_unmatched"}
 
 
 def test_a_failing_check_never_quotes_the_hand(tmp_path, validator) -> None:
@@ -553,6 +573,19 @@ def test_the_real_integrity_stage_accepts_an_untouched_extraction(tmp_path) -> N
     result = _build(tmp_path, _preview(tmp_path), [Selection(1, (1, 2), "M02")])
 
     assert not [finding for finding in result.findings if finding.severity is Severity.BLOCKER]
+
+
+@pytest.mark.parametrize("with_hands", [True, False], ids=["with-its-hands", "alone"])
+def test_the_real_integrity_stage_wants_a_summary_beside_its_hands(tmp_path, with_hands) -> None:
+    if importlib.util.find_spec(INTEGRITY) is None:
+        pytest.skip("the integrity stage is not part of this tree yet")
+    preview = _preview(tmp_path, {"file-1.txt": HORSE_TRANSCRIPT, "file-2.txt": SUMMARY})
+
+    if with_hands:
+        assert _build(tmp_path, preview, [Selection(1), Selection(2)]).entries[2] == "hands/file-0002.txt"
+    else:
+        error = _refused(tmp_path, preview, "package.revalidation_failed", [Selection(2)])
+        assert error.params["first"] == "integrity.summary_unmatched"
 
 
 # --- only what was reviewed ---------------------------------------------------
