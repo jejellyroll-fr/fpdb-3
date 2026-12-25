@@ -1394,6 +1394,7 @@ def test_verifier_blocks_every_single_alteration(sandbox: Sandbox) -> None:
 def test_verifier_blocks_a_lost_discard(sandbox: Sandbox) -> None:
     output, context, ordinal, aliases = verified_pair(sandbox, DRAW)
     assert not verdict(sandbox, DRAW, output, context, ordinal, "control"), "positive control failed"
+    assert [hand["events"] for hand in read_hands(output)] == [hand["events"] for hand in read_hands(DRAW)]
     altered = drop_discard(output, aliases[2])
     assert altered != output
     assert verdict(sandbox, DRAW, altered, context, ordinal, DRAW_DISCARD), "the verifier accepted a lost discard"
