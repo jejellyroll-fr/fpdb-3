@@ -57,8 +57,12 @@ def test_native_rows_require_exact_schema_and_population(monkeypatch):
         ("enum_p_3bet_action", "character"),
         ("flg_p_3bet_def_opp", "boolean"),
     ]
-    cursor.fetchall.side_effect = [columns, [(1, 2, "F", True), (1, 3, None, False)]]
-    assert native_fold_rows(conn, [1], [(1, 2), (1, 3)]) == {(1, 2): (1, 1), (1, 3): (None, 0)}
+    cursor.fetchall.side_effect = [columns, [(1, 2, "F", True), (1, 3, None, False), (1, 4, "C", None)]]
+    assert native_fold_rows(conn, [1], [(1, 2), (1, 3), (1, 4)]) == {
+        (1, 2): (1, 1),
+        (1, 3): (None, 0),
+        (1, 4): (0, None),
+    }
     assert cursor.execute.call_args.args[1] == ([1],)
     cursor.fetchall.side_effect = [columns, [(1, 2, "F", True), (1, 2, "F", True)]]
     with pytest.raises(ValueError, match="duplicate"):
@@ -66,3 +70,6 @@ def test_native_rows_require_exact_schema_and_population(monkeypatch):
     cursor.fetchall.side_effect = [columns[:-1]]
     with pytest.raises(ValueError, match="schema"):
         native_fold_rows(conn, [1], [(1, 2)])
+    cursor.fetchall.side_effect = [columns, [(1, 2, "F", True)]]
+    with pytest.raises(ValueError, match="population"):
+        native_fold_rows(conn, [1], [(1, 2), (1, 3)])
