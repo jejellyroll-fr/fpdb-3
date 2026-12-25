@@ -52,6 +52,13 @@ python tools/certify_hh1619_mutations.py --worktree /path/to/disposable-worktree
 | M21 | Timeout evidence must match actor and round. Mutant assigns automatic origin across identities. |
 | M22 | Two source names cannot share an alias. Mutant accepts the mapping. |
 
+Stud eligibility changes the global `situations` extractor version from 1 to 2.
+Existing databases retain their old derived rows until the situations are
+rebuilt from stored actions. Run a whole-database situations rebuild with
+`AnalyticsRebuilder` to mark the subsystem current. A hand-scoped rebuild
+updates those hands only and leaves the subsystem stale. This rebuild covers
+all variants because the extractor version is shared.
+
 ## Disposable SQL comparison
 
 The opt-in `test_hh1619_live_persistence.py` uses a six-hand synthetic rotation, with six duplicate reimports, independent reconnect, action-by-action source comparison and a rebuilt HudCache comparison. The existing SQLite rotation test also passed. PostgreSQL 16.16 and MariaDB 13.1.2 each passed the new test on isolated loopback servers. Both servers were stopped after testing. The initial PostgreSQL run exposed a case-sensitive cursor-metadata assumption in the test helper, which the final test handles.
@@ -73,3 +80,11 @@ The MySQL driver may connect to MariaDB in a local test. The export identifies
 the server from its reported version. The hosted MySQL job requires Oracle
 MySQL 8.4. A separate fresh marked database is required for each exercise.
 The current loader has no batch mode, so batch fallback is outside this check.
+
+## Native evidence boundary
+
+The requested named native hand could not be independently located and verified
+in the authorized corpus. The transition regression uses a synthetic hand and
+does not establish native evidence. Actor-ambiguous hands remain excluded from
+actor-dependent certification. The private evidence register records the
+qualification and collection gaps without publishing hand identifiers.

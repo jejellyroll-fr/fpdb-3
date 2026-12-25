@@ -100,7 +100,7 @@ MUTATIONS = (
         "M07",
         "prior all-in player assigned a later voluntary decision",
         "player_situations.py",
-        "if stud and player in all_in_players and word in DECISION_ACTIONS:",
+        "if player in all_in and word in DECISION_ACTIONS:",
         "if False:",
         "tests/test_stud_all_in_eligibility.py::test_m07_ante_all_in_never_emits_a_seventh_street_call",
     ),
