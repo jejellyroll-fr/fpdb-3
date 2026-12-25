@@ -277,9 +277,18 @@ class Anonymizer:
             self.mapping.reserved_names.add(name)
         self.mapping.reserved_names.update(match.group("NAME") for match in event_names)
 
+    def reserve_input(self, path: Path) -> Parsed:
+        """Parse and reserve names across the whole batch before assigning aliases."""
+        parsed = _parse(self.converter, self.config, path)
+        _, text, _ = _decode(path.read_bytes())
+        self._reserve_names(parsed.players(), self._summary_name_matches(text), self._event_name_matches(text))
+        return parsed
+
     def collect(self, path: Path, hero: str | None) -> Parsed:
         """Learn the names and tokens of one file; returns what the converter made of it."""
-        parsed = _parse(self.converter, self.config, path)
+        return self._collect_prepared(path, hero, self.reserve_input(path))
+
+    def _collect_prepared(self, path: Path, hero: str | None, parsed: Parsed) -> Parsed:
         _, text, _ = _decode(path.read_bytes())
         summaries = self._summary_name_matches(text)
         event_names = self._event_name_matches(text)
@@ -413,18 +422,21 @@ def anonymize_text(text: str, room: str, names: Iterable[str], hero: str | None 
     """
     mapping = Mapping()
     known_names = dict.fromkeys(str(name).strip() for name in names if name and str(name).strip())
-    mapping.reserved_names.update(known_names)
-    for name in known_names:
-        mapping.add_name(name, hero=name == hero)
-
     extras = ROOMS.get(room, RoomExtras())
+    discovered = []
     for pattern in extras.summary_names + extras.event_names:
         for match in pattern.finditer(text):
             name = match.group("NAME")
             stripped = name
             if pattern in extras.summary_names and extras.token is not None:
                 stripped = re.sub(rf"\[{extras.token.pattern}\]$", "", name)
-            mapping.add_name(stripped, hero=stripped == hero or stripped != name)
+            discovered.append((stripped, stripped == hero or stripped != name))
+    mapping.reserved_names.update(known_names)
+    mapping.reserved_names.update(name for name, _ in discovered)
+    for name in known_names:
+        mapping.add_name(name, hero=name == hero)
+    for name, is_hero in discovered:
+        mapping.add_name(name, hero=is_hero)
     if extras.token is not None:
         for match in extras.token.finditer(text):
             mapping.add_token(match.group("TOKEN"), extras.fake_token)
@@ -465,25 +477,30 @@ def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | No
     mapping = Mapping.load(map_path)
     with tempfile.TemporaryDirectory() as tmp:
         anonymizer = Anonymizer(room, mapping, Path(tmp))
-        parsed = {path: anonymizer.collect(path, hero) for path in files}
+        prepared = {path: anonymizer.reserve_input(path) for path in files}
+        parsed = {path: anonymizer._collect_prepared(path, hero, prepared[path]) for path in files}
         # A repeated source ID can be a duplicate export. Conflicting game or
         # tournament identities cannot describe the same hand.
         hand_identities: dict[str, tuple[object, ...]] = {}
         hand_records: dict[str, Hand] = {}
         for parsed_result in parsed.values():
             for hand in parsed_result.hands:
-                identity = (
-                    hand.tourNo,
-                    hand.gametype.get("type"),
-                    hand.gametype.get("category"),
-                    hand.gametype.get("limitType"),
-                )
+                identity = (hand.tourNo, hand.gametype)
                 if hand_identities.setdefault(str(hand.handid), identity) != identity:
                     raise ValueError("a source hand ID has conflicting game or tournament identities")
                 previous = hand_records.setdefault(str(hand.handid), hand)
                 if previous is not hand and any(
                     getattr(previous, field) != getattr(hand, field)
-                    for field in ("players", "actions", "board", "holecards", "discards", "collectees")
+                    for field in (
+                        "players",
+                        "actions",
+                        "board",
+                        "holecards",
+                        "discards",
+                        "collectees",
+                        "collected",
+                        "winningHand",
+                    )
                 ):
                     raise ValueError("a source hand ID has conflicting hand contents")
         results = []

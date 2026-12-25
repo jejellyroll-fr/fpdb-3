@@ -215,6 +215,65 @@ def test_existing_nonhero_alias_cannot_silently_hide_a_hero_role() -> None:
     assert mapping.names == {"source-one": "alice", "source-two": "Hero"}
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_batch_reserves_later_source_names_before_assigning_aliases(tmp_path: Path, reverse: bool) -> None:
+    history = _rotation()[0]
+    for index, name in enumerate(("alice", "bob", "carol", "dave", "erin", "frank")):
+        history = history.replace(name, f"source{index}")
+    other = history.replace("Hand #990001", "Hand #990099").replace("source1", "alice")
+    paths = [tmp_path / "first.txt", tmp_path / "second.txt"]
+    for path, content in zip(paths, (history, other), strict=True):
+        path.write_text(content, encoding="utf-8")
+    if reverse:
+        paths.reverse()
+    mapping = tmp_path / "mapping.json"
+    anonymize_hh.run("PokerStars", paths, tmp_path / "out", mapping)
+    names = json.loads(mapping.read_text(encoding="utf-8"))["names"]
+    assert names["source1"] != "alice"
+    assert "alice" in names
+
+
+def test_debugger_reserves_event_names_before_masking() -> None:
+    text, leftovers = anonymize_hh.anonymize_text(
+        "RealName folds\nalice joins the table at seat #3\n", "PokerStars", ["RealName"]
+    )
+    assert not leftovers
+    assert "RealName" not in text
+    assert "alice" not in text
+
+
+@pytest.mark.parametrize("changed", ["currency", "winningHand"])
+def test_duplicate_ids_compare_full_game_and_showdown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed: str
+) -> None:
+    base = dict(
+        handid="990001",
+        tourNo="990000",
+        gametype={"category": "razz", "currency": "USD"},
+        players=[],
+        actions={},
+        board={},
+        holecards={},
+        discards={},
+        collectees={},
+        collected=[],
+        winningHand={},
+        hero=None,
+    )
+    second = dict(base)
+    if changed == "currency":
+        second["gametype"] = {"category": "razz", "currency": "EUR"}
+    else:
+        second["winningHand"] = {"source": ["Ac"]}
+    hands = iter((SimpleNamespace(**base), SimpleNamespace(**second)))
+    monkeypatch.setattr(anonymize_hh, "_parse", lambda *_: anonymize_hh.Parsed([next(hands)], [], 0))
+    paths = [tmp_path / "first.txt", tmp_path / "second.txt"]
+    for path in paths:
+        path.write_text("synthetic", encoding="utf-8")
+    with pytest.raises(ValueError, match="conflicting"):
+        anonymize_hh.run("PokerStars", paths, tmp_path / "out", tmp_path / "mapping.json")
+
+
 def test_real_parser_rejects_a_collapsed_seat_alias_before_export(tmp_path: Path) -> None:
     source = tmp_path / "synthetic.txt"
     source.write_text(_rotation()[0].replace("bob", "alice"), encoding="utf-8")
