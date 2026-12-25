@@ -320,4 +320,4 @@ def test_s10_holdem_final_call_is_not_a_stud_call(fresh_db, legacy_config, tmp_p
     )
     assert cursor.fetchall() == [("p2", 3)]
     definition = analytics_definitions.load_default_registry().resolve("stud7_final_street_call_win_frequency_v1")
-    assert analytics_definitions.run_definition(fresh_db, definition).rows == []
+    assert not analytics_definitions.run_definition(fresh_db, definition).rows
