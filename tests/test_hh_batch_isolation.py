@@ -4,6 +4,9 @@ Everything is synthetic. The worker process is real; its engine and packager
 are doubles (``tests/helpers/hh_isolation_double.py``).
 """
 
+# An assertion names the empty value it expects.
+# pylint: disable=use-implicit-booleaness-not-comparison,too-many-lines
+
 from __future__ import annotations
 
 import hashlib
@@ -226,7 +229,7 @@ def test_what_a_killed_process_left_behind_is_swept(tmp_path: Path) -> None:
         "print(job.path, flush=True)\n"
         "time.sleep(600)\n"
     )
-    owner = subprocess.Popen(  # pylint: disable=consider-using-with
+    owner = subprocess.Popen(  # pylint: disable=consider-using-with  # nosemgrep
         [sys.executable, "-c", script, str(tmp_path), str(keep)], cwd=REPO, stdout=subprocess.PIPE, text=True
     )
     try:
@@ -722,7 +725,7 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
         "print(job._session.job.path, job._process.pid, flush=True)\n"
         "time.sleep(600)\n"
     )
-    owner = subprocess.Popen(  # pylint: disable=consider-using-with
+    owner = subprocess.Popen(  # pylint: disable=consider-using-with  # nosemgrep
         [sys.executable, "-c", script, *map(str, sources)],
         cwd=REPO,
         env={**os.environ, "HH_DOUBLE": "hang"},
@@ -743,7 +746,7 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
 
 def _run_worker_directly(job: staging.Job, request: dict, argv: list[str], mode: str) -> subprocess.CompletedProcess:
     line = protocol.encode(job.path.name, "request", job_dir=str(job.path), **request)
-    return subprocess.run(
+    return subprocess.run(  # nosemgrep
         argv, input=line, cwd=REPO, env={**os.environ, "HH_DOUBLE": mode}, capture_output=True, timeout=120, check=False
     )
 
@@ -755,7 +758,7 @@ def _messages(done: subprocess.CompletedProcess, job: staging.Job) -> list[dict]
 def test_nothing_a_converter_says_leaves_the_worker(tmp_path: Path) -> None:
     unreadable = _write(tmp_path / "in" / "bad.txt", f"PokerStars Hand #880000000009: {MARKER} broken\n\n")
     # Control: the converter does write that line to stderr when nothing stops it.
-    control = subprocess.run(
+    control = subprocess.run(  # nosemgrep
         [
             sys.executable,
             "-c",
@@ -876,7 +879,9 @@ def test_the_gui_side_imports_no_converter() -> None:
         "print([name for name in banned if f'fpdb_3_legacy.{name}' in sys.modules])\n"
         "print('PySide6.QtCore' in sys.modules)\n"
     )
-    done = subprocess.run([sys.executable, "-c", script], cwd=REPO, capture_output=True, text=True, check=True)
+    done = subprocess.run(
+        [sys.executable, "-c", script], cwd=REPO, capture_output=True, text=True, check=True
+    )  # nosemgrep
 
     assert done.stdout.split() == ["[]", "False"]  # nor Qt: the CLI must not need it
 

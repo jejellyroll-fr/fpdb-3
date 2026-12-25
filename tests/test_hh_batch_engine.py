@@ -5,6 +5,9 @@ so this file tests the engine's own rules; each stage has its own tests. The
 PokerStars converter is the real one.
 """
 
+# An assertion names the empty value it expects.
+# pylint: disable=use-implicit-booleaness-not-comparison
+
 from __future__ import annotations
 
 import hashlib
