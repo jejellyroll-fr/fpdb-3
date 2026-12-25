@@ -256,7 +256,7 @@ def stud_bring_in_responses(
 
 
 def _poster_response(actions, start, poster, opener, action_nos, street_index, decisions):
-    callers = []
+    callers: list[str] = []
     for index in range(start, len(actions)):
         raw = actions[index]
         if len(raw) < 2:
