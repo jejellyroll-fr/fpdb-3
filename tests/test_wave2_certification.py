@@ -1,8 +1,7 @@
 """Independent controls for the Wave 2 migration and its historical defect."""
 
 import ast
-import subprocess
-import sys
+import multiprocessing
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -33,7 +32,16 @@ def test_no_production_addplayer_replacement():
 
 def test_historical_overlap_reproduced_in_isolated_process():
     # Reproduce the old save/install/restore sequence in a disposable interpreter.
-    subprocess.run([sys.executable, "-m", "tests.helpers.wave2_historical_hook"], cwd=ROOT, check=True, timeout=15)
+    from tests.helpers.wave2_historical_hook import reproduce_historical_hook
+
+    process = multiprocessing.get_context("spawn").Process(target=reproduce_historical_hook)
+    process.start()
+    process.join(15)
+    if process.is_alive():
+        process.terminate()
+        process.join(5)
+        pytest.fail("historical reproduction timed out")
+    assert process.exitcode == 0
 
 
 def test_seat_reassignment_in_reparse_is_rejected(tmp_path, monkeypatch):

@@ -12,7 +12,6 @@ from fpdb_3_legacy.anonymize_hh import Anonymizer, Mapping, _parse
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler, get_improved_error_handler
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from tests.helpers.parser_regression import hand_fingerprint
 
 TIMEOUT = 8
 
@@ -69,6 +68,8 @@ def _gated_converter(actor, *, handlers, streams, references, barrier, release, 
 
 def _overlap(tmp_path, *, first, failure=None, late=False, same_path=False, cancel=False):
     """Hold both parsers inside their first observation while a live parse runs."""
+    from tests.helpers.parser_regression import hand_fingerprint
+
     original = Hand.addPlayer
     barrier = threading.Barrier(3, timeout=TIMEOUT)
     release = {actor: threading.Event() for actor in ("A", "B")}
