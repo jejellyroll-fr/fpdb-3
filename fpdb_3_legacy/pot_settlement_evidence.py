@@ -51,61 +51,51 @@ def _amount(value: object) -> bool:
     return type(value) is int and value >= 0
 
 
-def classify_slice(pot: PotSlice) -> SliceResult:
-    """Classify only completely observed, conserved contested side awards.
-
-    Winner sets must come from recorded evidence, including ties. Fractions
-    describe entitlement before odd-chip distribution. Variant adapters must
-    establish what high and low mean and whether a low qualifies.
-    """
-    def result(status, reason, outcomes=None, quarters=frozenset(), paid=None):
-        return SliceResult(pot.pot, pot.board, status, reason, outcomes or {}, quarters, paid or {})
-
+def _slice_error(pot: PotSlice) -> tuple[str, str] | None:
     if not _amount(pot.net) or not pot.eligible:
-        return result("conflicting", "invalid_pot")
+        return "conflicting", "invalid_pot"
     if any(not _amount(p.amount) for p in pot.payments):
-        return result("conflicting", "invalid_payment")
+        return "conflicting", "invalid_payment"
     if any(p.seat is not None and p.seat not in pot.eligible for p in pot.payments):
-        return result("conflicting", "ineligible_payment")
+        return "conflicting", "ineligible_payment"
     if any(p.seat is None for p in pot.payments):
-        return result("insufficient", "unresolved_seat")
+        return "insufficient", "unresolved_seat"
     if sum(p.amount for p in pot.payments) != pot.net:
-        return result("conflicting", "slice_not_conserved")
-    paid = Counter()
-    for payment in pot.payments:
-        paid[payment.seat] += payment.amount
-    if len(pot.eligible) == 1:
-        return result("uncontested", "single_eligible_seat", paid=paid)
-    if not pot.source or pot.high is None or pot.low is None or pot.low_qualified is None:
-        return result("insufficient", "missing_component_evidence", paid=paid)
-    if not pot.high or not pot.high <= pot.eligible or not pot.low <= pot.eligible:
-        return result("conflicting", "invalid_winner_set", paid=paid)
+        return "conflicting", "slice_not_conserved"
+    return None
+
+
+def _component_error(pot: PotSlice) -> str | None:
+    if not pot.high or pot.low is None or not pot.high <= pot.eligible or not pot.low <= pot.eligible:
+        return "invalid_winner_set"
     if bool(pot.low) != pot.low_qualified:
-        return result("conflicting", "low_qualification_mismatch", paid=paid)
+        return "low_qualification_mismatch"
     winners = {"hi": pot.high, "low": pot.low}
     by_side = Counter()
     for payment in pot.payments:
         if payment.side not in winners or payment.seat not in winners[payment.side]:
-            return result("conflicting", "payment_component_mismatch", paid=paid)
+            return "payment_component_mismatch"
         by_side[payment.side, payment.seat] += payment.amount
     # The high side receives the odd chip in a split. Within a tied side,
     # either seat can receive the odd chip unless seat priority is evidenced.
-    side_amounts = {"hi": (pot.net + 1) // 2, "low": pot.net // 2} if pot.low else {"hi": pot.net, "low": 0}
+    amounts = {"hi": (pot.net + 1) // 2, "low": pot.net // 2} if pot.low else {"hi": pot.net, "low": 0}
     for side, seats in winners.items():
         if not seats:
             continue
-        base, odd = divmod(side_amounts[side], len(seats))
+        base, odd = divmod(amounts[side], len(seats))
         values = [by_side[side, seat] for seat in seats]
-        if sum(values) != side_amounts[side] or any(v not in {base, base + bool(odd)} for v in values):
-            return result("conflicting", "component_amount_mismatch", paid=paid)
+        if sum(values) != amounts[side] or any(v not in {base, base + bool(odd)} for v in values):
+            return "component_amount_mismatch"
+    return None
+
+
+def _slice_outcomes(pot: PotSlice) -> tuple[dict[int, str], frozenset[int]]:
+    assert pot.high and pot.low is not None
     outcomes = {}
     quarters = set()
     for seat in pot.eligible:
-        hi = seat in pot.high
-        lo = seat in pot.low
-        share = (Fraction(1, 2 * len(pot.high)) if hi else Fraction(0)) if pot.low else (
-            Fraction(1, len(pot.high)) if hi else Fraction(0)
-        )
+        hi, lo = seat in pot.high, seat in pot.low
+        share = Fraction(1, (2 if pot.low else 1) * len(pot.high)) if hi else Fraction(0)
         if lo:
             share += Fraction(1, 2 * len(pot.low))
         if share == 1:
@@ -122,7 +112,35 @@ def classify_slice(pot: PotSlice) -> SliceResult:
             outcomes[seat] = "no_award"
         if share == Fraction(1, 4):
             quarters.add(seat)
-    return result("resolved", "recorded_components", outcomes, frozenset(quarters), paid)
+    return outcomes, frozenset(quarters)
+
+
+def classify_slice(pot: PotSlice) -> SliceResult:
+    """Classify completely observed, conserved contested side awards.
+
+    Winner sets must come from recorded evidence, including ties. Fractions
+    describe entitlement before odd-chip distribution. Variant adapters must
+    establish what high and low mean and whether a low qualifies.
+    """
+
+    def result(status, reason, outcomes=None, quarters=frozenset(), paid=None):
+        return SliceResult(pot.pot, pot.board, status, reason, outcomes or {}, quarters, paid or {})
+
+    error = _slice_error(pot)
+    if error:
+        return result(*error)
+    paid = Counter()
+    for payment in pot.payments:
+        paid[payment.seat] += payment.amount
+    if len(pot.eligible) == 1:
+        return result("uncontested", "single_eligible_seat", paid=paid)
+    if not pot.source or pot.high is None or pot.low is None or pot.low_qualified is None:
+        return result("insufficient", "missing_component_evidence", paid=paid)
+    reason = _component_error(pot)
+    if reason:
+        return result("conflicting", reason, paid=paid)
+    outcomes, quarters = _slice_outcomes(pot)
+    return result("resolved", "recorded_components", outcomes, quarters, paid)
 
 
 def classify_slices(pots: Sequence[PotSlice]) -> tuple[SliceResult, ...]:
@@ -157,6 +175,41 @@ class Reconciliation:
     seat_checked: bool = False
 
 
+def _allocation_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) -> tuple[str, str] | None:
+    try:
+        slices = classify_slices(pots)
+    except ValueError:
+        return "conflicting", "duplicate_pot_board"
+    if any(s.status == "conflicting" for s in slices):
+        return "conflicting", "invalid_pot_allocation"
+    if any(s.status == "insufficient" for s in slices):
+        return "insufficient", "unresolved_pot_allocation"
+    expected_seats = Counter()
+    for item in slices:
+        expected_seats.update(item.paid)
+    actual_seats = Counter()
+    for payment in awards:
+        actual_seats[payment.seat] += payment.amount
+    if expected_seats != actual_seats:
+        return "conflicting", "seat_award_mismatch"
+    return None
+
+
+def _summary_error(declared, convention, source, gross, returned, external) -> tuple[str, str] | None:
+    if convention not in {None, "gross", "net"}:
+        return "unsupported", "unknown_summary_convention"
+    if declared is None:
+        return None
+    if not source:
+        return "insufficient", "missing_summary_source"
+    if convention is None:
+        return "insufficient", "unknown_summary_convention"
+    expected = gross + external - (returned if convention == "net" else 0)
+    if declared != expected:
+        return "conflicting", "declared_total_mismatch"
+    return None
+
+
 def reconcile_ledger(
     contributions: Sequence[Payment],
     returns: Sequence[Payment],
@@ -176,49 +229,35 @@ def reconcile_ledger(
     returns and before charges. Source identifies a convention, never a hand.
     """
     entries = (*contributions, *returns, *awards)
-    gross = sum(p.amount for p in contributions)
-    returned = sum(p.amount for p in returns)
-    paid = sum(p.amount for p in awards)
-    residual = None if charges is None else gross + external - returned - paid - charges
+    valid = (
+        all(_amount(p.amount) for p in entries)
+        and _amount(external)
+        and (charges is None or _amount(charges))
+        and (declared is None or _amount(declared))
+    )
+    gross = sum(p.amount for p in contributions) if valid else 0
+    returned = sum(p.amount for p in returns) if valid else 0
+    paid = sum(p.amount for p in awards) if valid else 0
+    residual = None if charges is None or not valid else gross + external - returned - paid - charges
 
     def result(status, reason, seat_checked=False):
-        return Reconciliation(status, reason, convention, source, gross, returned, paid, charges, external, residual, seat_checked)
+        return Reconciliation(
+            status, reason, convention, source, gross, returned, paid, charges, external, residual, seat_checked
+        )
 
-    if any(not _amount(p.amount) for p in entries) or not _amount(external) or (
-        charges is not None and not _amount(charges)
-    ) or (declared is not None and not _amount(declared)):
+    if not valid:
         return result("conflicting", "invalid_amount")
-    if convention not in {None, "gross", "net"}:
-        return result("unsupported", "unknown_summary_convention")
-    if declared is not None:
-        if not source:
-            return result("insufficient", "missing_summary_source")
-        if convention is None:
-            return result("insufficient", "unknown_summary_convention")
-        expected = gross + external - (returned if convention == "net" else 0)
-        if declared != expected:
-            return result("conflicting", "declared_total_mismatch")
+    error = _summary_error(declared, convention, source, gross, returned, external)
+    if error:
+        return result(*error)
     if residual is not None and residual != 0:
         return result("conflicting", "ledger_total_mismatch")
     if any(p.seat is None for p in entries):
         return result("insufficient", "unresolved_seat")
     if pots:
-        try:
-            slices = classify_slices(pots)
-        except ValueError:
-            return result("conflicting", "duplicate_pot_board")
-        if any(s.status == "conflicting" for s in slices):
-            return result("conflicting", "invalid_pot_allocation")
-        if any(s.status == "insufficient" for s in slices):
-            return result("insufficient", "unresolved_pot_allocation")
-        expected_seats = Counter()
-        for s in slices:
-            expected_seats.update(s.paid)
-        actual_seats = Counter()
-        for payment in awards:
-            actual_seats[payment.seat] += payment.amount
-        if expected_seats != actual_seats:
-            return result("conflicting", "seat_award_mismatch")
+        error = _allocation_error(pots, awards)
+        if error:
+            return result(*error)
     if charges is None:
         return result("insufficient", "undocumented_charges")
     return result("balanced", "ledger_balanced", seat_checked=bool(pots))
@@ -263,30 +302,46 @@ def reconcile_hand(
     returns = [Payment(seat_for(name), units(amount)) for name, amount in pot.returned.items()]
     awards = [Payment(seat_for(name), units(amount)) for name, amount in hand.collected]
     check = reconcile_ledger(
-        contributions, returns, awards, charges=charges, external=units(pot.stp),
-        declared=declared, convention=convention, source=source, pots=pots,
+        contributions,
+        returns,
+        awards,
+        charges=charges,
+        external=units(pot.stp),
+        declared=declared,
+        convention=convention,
+        source=source,
+        pots=pots,
     )
     if getattr(hand, "cashOutAmounts", None):
         return replace(check, status="unsupported", reason="cashout_requires_separate_evidence", seat_checked=False)
     if pots and pot.pots:
-        # totalPot stores common money and the house addition outside its
-        # first layer. Compare the supplied board slices to those layers.
-        layers = {i: units(amount) for i, (amount, _) in enumerate(pot.pots)}
-        layers[0] += units(sum(pot.common.values()) + pot.stp)
-        net_by_pot = Counter()
-        for item in pots:
-            net_by_pot[item.pot] += item.net
-        if set(net_by_pot) != set(layers) or any(net_by_pot[i] > layers[i] for i in layers):
-            return replace(check, status="conflicting", reason="pot_layer_mismatch", seat_checked=False)
-        if charges is not None and sum(layers.values()) - sum(net_by_pot.values()) != charges:
-            return replace(check, status="conflicting", reason="pot_charge_mismatch", seat_checked=False)
-        for item in pots:
-            contributors = {seat_for(name) for name in pot.pots[item.pot][1] if name in pot.contenders}
-            if item.pot == 0:
-                contributors.update(
-                    seat_for(name) for name, amount in pot.common.items()
-                    if amount > 0 and name not in getattr(hand, "folded", ())
-                )
-            if not item.eligible <= contributors:
-                return replace(check, status="conflicting", reason="pot_eligibility_mismatch", seat_checked=False)
+        reason = _layer_error(hand, pots, charges, units, seat_for)
+        if reason:
+            return replace(check, status="conflicting", reason=reason, seat_checked=False)
     return check
+
+
+def _layer_error(hand, pots, charges, units, seat_for) -> str | None:
+    pot = hand.pot
+    # totalPot stores common money and the house addition outside its
+    # first layer. Compare the supplied board slices to those layers.
+    layers = {i: units(amount) for i, (amount, _) in enumerate(pot.pots)}
+    layers[0] += units(sum(pot.common.values()) + pot.stp)
+    net_by_pot = Counter()
+    for item in pots:
+        net_by_pot[item.pot] += item.net
+    if set(net_by_pot) != set(layers) or any(net_by_pot[i] > layers[i] for i in layers):
+        return "pot_layer_mismatch"
+    if charges is not None and sum(layers.values()) - sum(net_by_pot.values()) != charges:
+        return "pot_charge_mismatch"
+    for item in pots:
+        contributors = {seat_for(name) for name in pot.pots[item.pot][1] if name in pot.contenders}
+        if item.pot == 0:
+            contributors.update(
+                seat_for(name)
+                for name, amount in pot.common.items()
+                if amount > 0 and name not in getattr(hand, "folded", ())
+            )
+        if not item.eligible <= contributors:
+            return "pot_eligibility_mismatch"
+    return None
