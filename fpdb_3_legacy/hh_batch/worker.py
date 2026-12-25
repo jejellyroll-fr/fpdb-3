@@ -13,13 +13,13 @@ Importing this module imports no converter; the GUI uses its serialisation.
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import importlib
 import json
 import logging
 import os
 import select
+import subprocess
 import sys
 import tempfile
 import threading
@@ -49,6 +49,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
     Severity,
     SourceItem,
 )
+from fpdb_3_legacy.subprocess_launch import python_module_command
 
 MODULE = "fpdb_3_legacy.hh_batch.worker"
 RESULT = "result.json"
@@ -56,6 +57,7 @@ RESULT = "result.json"
 _PROGRESS_INTERVAL = 0.05
 _WATCH_INTERVAL = 0.5
 _ORPHAN_WAIT = 5.0
+_PUBLICATION_LOCK = threading.Lock()
 
 
 # -- serialisation: plain JSON, nothing is ever unpickled from disk -----------
@@ -317,35 +319,130 @@ def _watch_owner(job_dir: Path) -> None:
     def watch() -> None:
         while not staging.abandoned(job_dir):
             time.sleep(_WATCH_INTERVAL)
-        _leave(job_dir)
+        if sys.platform == "win32":
+            _schedule_reaper(job_dir)
+            os._exit(3)
+        # Never recover a transaction while this worker is still publishing.
+        # If it cannot stop promptly, leave its journal for the next sweep.
+        if _PUBLICATION_LOCK.acquire(timeout=_ORPHAN_WAIT):
+            try:
+                _leave(job_dir)
+            finally:
+                os._exit(3)
+                _PUBLICATION_LOCK.release()  # only reached when _exit is replaced in tests
+            return
         os._exit(3)
 
     threading.Thread(target=watch, daemon=True).start()
 
 
 def _leave(job_dir: Path) -> None:
-    """Remove a job nobody holds any more."""
-    # The worker runs inside its job, and Windows keeps a current directory.
-    with contextlib.suppress(OSError):
+    """Best effort cleanup; a failed removal retains the journal for a sweep."""
+    try:
         os.chdir(job_dir.parent)
-    staging.discard(job_dir)
+    except OSError:
+        return
+    try:
+        staging.discard(job_dir)
+    except BatchError:
+        pass
+
+
+def _schedule_reaper(job_dir: Path) -> None:
+    """On Windows, inherit a handle to this worker and reap after it has exited."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel.OpenProcess(0x00100000, True, os.getpid())  # SYNCHRONIZE
+    if not handle:
+        return
+    try:
+        startup = subprocess.STARTUPINFO()
+        startup.lpAttributeList = {"handle_list": [handle]}
+        child = subprocess.Popen(  # nosec B603  # nosemgrep  # pylint: disable=consider-using-with
+            python_module_command(MODULE, "--reap"),
+            cwd=job_dir.parent,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            startupinfo=startup,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+            close_fds=True,
+        )
+        if child.stdin is not None:
+            with child.stdin as stream:
+                stream.write(json.dumps({"job": str(job_dir), "handle": int(handle)}).encode("ascii"))
+    except OSError:
+        # The next startup can retry cleanup from the retained journal.
+        pass
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def _reap() -> int:
+    """Wait for the inherited worker handle before attempting any deletion."""
+    if sys.platform != "win32":
+        return 1
+    import ctypes
+    from ctypes import wintypes
+
+    try:
+        with os.fdopen(os.dup(0), "rb") as stream:
+            data = json.loads(stream.read(65536))
+        job_dir, handle = Path(data["job"]), int(data["handle"])
+        if (
+            not job_dir.is_absolute()
+            or job_dir.parent.name != "fpdb-hh-anon"
+            or len(job_dir.name) != 20
+            or not job_dir.name.startswith("job-")
+            or not all(char in "0123456789abcdef" for char in job_dir.name[4:])
+            or not staging.lock_path(job_dir).exists()
+        ):
+            return 1
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel.WaitForSingleObject.restype = wintypes.DWORD
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        try:
+            if kernel.WaitForSingleObject(handle, 15000) != 0:
+                return 1
+        finally:
+            kernel.CloseHandle(handle)
+        for _attempt in range(30):
+            try:
+                if staging.discard(job_dir):
+                    return 0
+            except BatchError:
+                pass
+            time.sleep(0.1)
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return 1
 
 
 def _deliver(channel: int, message: bytes, job_dir: Path) -> None:
-    """Send the last message, or take the job along if nobody is left to read it."""
+    """Handle a broken pipe that precedes the owner lock being released."""
     try:
         _send(channel, message)
     except OSError:
-        # A broken pipe can beat the watchdog, and Windows frees a dead
-        # process's lock a moment after its pipes.
         deadline = time.monotonic() + _ORPHAN_WAIT
         while staging.lock_path(job_dir).exists():
             if staging.abandoned(job_dir):
-                _leave(job_dir)
-            elif time.monotonic() < deadline:
-                time.sleep(0.05)
-                continue
-            break
+                if sys.platform == "win32":
+                    _schedule_reaper(job_dir)
+                else:
+                    with _PUBLICATION_LOCK:
+                        _leave(job_dir)
+                break
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.05)
         raise
 
 
@@ -370,6 +467,13 @@ def _run(
         return preview_to_json(preview)
 
     preview = preview_from_json(request["preview"], Path(request["staging_dir"]))
+    if request["kind"] == "save":
+        progress(Progress("save", 0, 1))
+        with _PUBLICATION_LOCK:
+            staging.commit(
+                preview, Path(request["destination"]), should_cancel=cancelled, transaction_dir=job_dir / "stage"
+            )
+        return {"saved": True}
     staging.check_sources(preview)
     staging.read_validated_outputs(preview)
     package = importlib.import_module("fpdb_3_legacy.hh_batch.package")
@@ -414,6 +518,8 @@ def _outcome(job: str, request: Mapping[str, Any], channel: int, inbox: _Inbox) 
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--reap"]:
+        return _reap()
     try:
         channel = os.dup(1)  # the protocol keeps the original stdout
         _silence()

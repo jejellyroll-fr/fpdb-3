@@ -812,11 +812,15 @@ def test_a_partial_copy_that_cannot_be_removed_stays_noted(tmp_path: Path, monke
     staging.journal(job.stage, partial)
     (job.stage / "private.txt").write_text("private", encoding="utf-8")
     # As on Windows while another process holds a file open.
-    with monkeypatch.context() as patched:
-        patched.setattr(staging, "_remove", lambda _path: None)
-        job.release()
+    def held(_path):
+        raise PermissionError
 
-    assert not (job.stage / "private.txt").exists()
+    with monkeypatch.context() as patched:
+        patched.setattr(staging, "_remove", held)
+        with pytest.raises(BatchError, match="worker.cleanup_failed"):
+            job.release()
+
+    assert (job.stage / "private.txt").exists()
     assert staging.lock_path(job.path).exists()
     staging.sweep_stale()
     assert not partial.exists()
@@ -1037,6 +1041,9 @@ def test_the_temporary_config_is_found_in_a_bundle(
     (bundle / "fpdb_3_legacy").mkdir(parents=True)
     folder = bundle / "fpdb_3_legacy" if shipped == "beside the package" else bundle
     shutil.copy(REPO / "HUD_config.xml.example", folder / "HUD_config.xml.example")
+    marker = b"\n<!-- synthetic bundled configuration -->\n"
+    with (folder / "HUD_config.xml.example").open("ab") as stream:
+        stream.write(marker)
     monkeypatch.setattr(anonymize_hh, "REPO", bundle)
     monkeypatch.setattr(anonymize_hh, "__file__", str(bundle / "fpdb_3_legacy" / "anonymize_hh.pyc"))
     (tmp_path / "work").mkdir()
@@ -1044,6 +1051,7 @@ def test_the_temporary_config_is_found_in_a_bundle(
     anonymize_hh._temp_config(tmp_path / "work")
 
     assert (tmp_path / "work" / "HUD_config.xml").is_file()
+    assert marker in (tmp_path / "work" / "HUD_config.xml").read_bytes()
 
 
 def test_the_real_engine_runs_in_the_worker(tmp_path: Path) -> None:

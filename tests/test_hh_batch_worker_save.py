@@ -1,0 +1,375 @@
+"""Publication runs in the real worker, including source checks and cancellation."""
+
+import hashlib
+import json
+import sys
+import tempfile
+import threading
+import time
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from fpdb_3_legacy.hh_batch import client, staging
+from fpdb_3_legacy.hh_batch.contracts import (
+    BatchError,
+    BatchOptions,
+    BatchReport,
+    FileResult,
+    FileState,
+    InputStatus,
+    PreviewResult,
+    Profile,
+    SourceItem,
+)
+
+
+@pytest.fixture
+def reviewed(tmp_path, monkeypatch):
+    private = tmp_path / "private"
+    private.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(private))
+    for key in ("TMPDIR", "TEMP", "TMP", "HOME", "USERPROFILE", "FPDB_DATA_DIR"):
+        monkeypatch.setenv(key, str(private))
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"synthetic source")
+    owner = staging.create_job()
+    (owner.stage / "out").mkdir()
+    output = owner.stage / "out" / "hands_0.txt"
+    output.write_bytes(b"masked output")
+    staging.record_inputs(owner.stage, [source])
+    mapping = tmp_path / "private-map.json"
+    mapping.write_text('{"format":"fpdb-hh-batch-map/1","names":{"Synthetic":"alice"}}', encoding="utf-8")
+    preview = PreviewResult(
+        report=BatchReport(Profile.CONTRIBUTOR, (FileResult(0, FileState.VALIDATED, "hands_0.txt", hands=1),)),
+        items=(SourceItem(0, source, InputStatus.SUPPORTED, sha256=hashlib.sha256(source.read_bytes()).hexdigest()),),
+        staging_dir=owner.stage,
+        mapping={"names": {"Synthetic": "alice"}},
+        options=BatchOptions(mapping_path=mapping),
+        output_sha256={0: hashlib.sha256(output.read_bytes()).hexdigest()},
+    )
+    yield preview, source, output, mapping
+    owner.release()
+
+
+def test_save_checks_sources_only_in_worker(tmp_path, reviewed, monkeypatch):
+    preview, source, output, mapping = reviewed
+    original_open = Path.open
+
+    def forbid_private_reads(path, *args, **kwargs):
+        assert path not in (source, output), "the caller read private hand data"
+        return original_open(path, *args, **kwargs)
+
+    destination = tmp_path / "saved"
+    with monkeypatch.context() as guarded:
+        guarded.setattr(Path, "open", forbid_private_reads)
+        with client.BatchJob.start_save(preview, destination) as job:
+            result = job.result(30)
+            assert isinstance(result, BatchReport) and result == preview.report
+    assert (destination / "hands_0.txt").read_bytes() == b"masked output"
+    assert source.read_bytes() == b"synthetic source"
+    assert mapping.exists()
+
+
+def test_save_rejects_source_changed_after_review(tmp_path, reviewed):
+    preview, source, _output, mapping = reviewed
+    previous_mapping = mapping.read_bytes()
+    source.write_bytes(b"changed")
+    destination = tmp_path / "saved"
+    with client.BatchJob.start_save(preview, destination) as job:
+        with pytest.raises(BatchError, match="save.source_changed"):
+            job.result(30)
+    assert not destination.exists()
+    assert mapping.read_bytes() == previous_mapping
+    assert not list(tmp_path.glob(f"{staging.PARTIAL_PREFIX}*"))
+
+
+_BLOCK_BEFORE_COMMIT = """
+import os, time
+from pathlib import Path
+from fpdb_3_legacy.hh_batch import staging, worker
+check = staging.check_sources
+def blocked(preview, *, should_cancel=None):
+    Path(os.environ["SAVE_READY"]).touch()
+    deadline = time.monotonic() + 30
+    while not should_cancel():
+        if time.monotonic() > deadline:
+            raise TimeoutError
+        time.sleep(0.01)
+    return check(preview, should_cancel=should_cancel)
+staging.check_sources = blocked
+raise SystemExit(worker.main())
+"""
+
+
+def test_cancel_before_publication_removes_staging(tmp_path, reviewed, monkeypatch):
+    preview, source, _output, mapping = reviewed
+    previous_mapping = mapping.read_bytes()
+    ready = tmp_path / "ready"
+    monkeypatch.setenv("SAVE_READY", str(ready))
+    monkeypatch.setattr(client, "_worker_command", lambda: [sys.executable, "-c", _BLOCK_BEFORE_COMMIT])
+    destination = tmp_path / "saved"
+    with client.BatchJob.start_save(preview, destination) as job:
+        deadline = time.monotonic() + 30
+        while not ready.exists() and not job.done():
+            assert time.monotonic() < deadline, "save worker did not reach the barrier"
+            time.sleep(0.01)
+        assert ready.exists() and not destination.exists()
+        job.cancel()
+        with pytest.raises(BatchError, match="worker.cancelled"):
+            job.result(30)
+    assert not destination.exists()
+    assert mapping.read_bytes() == previous_mapping
+    assert source.read_bytes() == b"synthetic source"
+    assert not list(tmp_path.glob(f"{staging.PARTIAL_PREFIX}*"))
+
+
+def test_qt_save_uses_a_real_qprocess(tmp_path, reviewed, qtbot):
+    from PySide6.QtCore import QProcess
+
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    preview, _source, _output, _mapping = reviewed
+    job = QtBatchJob.start_save(preview, tmp_path / "saved")
+    try:
+        qtbot.waitUntil(job.done, timeout=30_000)
+        assert job._process.state() == QProcess.ProcessState.NotRunning
+        assert job.result() == preview.report
+        assert (tmp_path / "saved" / "hands_0.txt").read_bytes() == b"masked output"
+    finally:
+        job.close()
+
+
+@pytest.mark.parametrize("close_during_finish", [False, True])
+def test_qt_finalization_keeps_event_loop_responsive(tmp_path, reviewed, qtbot, monkeypatch, close_during_finish):
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    preview, _source, _output, _mapping = reviewed
+    entered, proceed = threading.Event(), threading.Event()
+    finish = client.Session.finish
+
+    def blocked(session, *args, **kwargs):
+        entered.set()
+        assert proceed.wait(10)
+        return finish(session, *args, **kwargs)
+
+    monkeypatch.setattr(client.Session, "finish", blocked)
+    job = QtBatchJob.start_save(preview, tmp_path / "saved")
+    signals = []
+    job.finished.connect(lambda: signals.append("finished"))
+    job.failed.connect(lambda _code: signals.append("failed"))
+    try:
+        qtbot.waitUntil(entered.is_set, timeout=30_000)
+        assert not job.done() and not signals
+        job.cancel()  # The worker has already exited.
+        if close_during_finish:
+            timer = threading.Timer(0.1, proceed.set)
+            timer.start()
+            job.close()
+            qtbot.wait(50)
+            assert not signals
+        else:
+            proceed.set()
+            qtbot.waitUntil(lambda: bool(signals), timeout=10_000)
+            assert signals == ["finished"]
+            assert job.result() == preview.report
+    finally:
+        proceed.set()
+        job.close()
+
+
+def test_qt_close_timeout_preserves_job_until_finalization_stops(tmp_path, reviewed, qtbot, monkeypatch):
+    from fpdb_3_legacy.hh_batch import qt_job
+
+    preview, _source, _output, _mapping = reviewed
+    entered, proceed = threading.Event(), threading.Event()
+    finish = client.Session.finish
+
+    def blocked(session, *args, **kwargs):
+        entered.set()
+        assert proceed.wait(10)
+        return finish(session, *args, **kwargs)
+
+    monkeypatch.setattr(client.Session, "finish", blocked)
+    monkeypatch.setattr(qt_job, "_KILL_WAIT_MS", 50)
+    job = qt_job.QtBatchJob.start_save(preview, tmp_path / "saved")
+    try:
+        qtbot.waitUntil(entered.is_set, timeout=30_000)
+        directory = job._session.job.path
+        with pytest.raises(BatchError, match="worker.cleanup_failed"):
+            job.close()
+        # The worker may already have published; the job remains owned until
+        # its finalizer can safely finish.
+        assert job in client._open_jobs
+        proceed.set()
+        qtbot.waitUntil(lambda: job._session.finished, timeout=10_000)
+        job.close()
+        assert not directory.exists() and not staging.lock_path(directory).exists()
+    finally:
+        proceed.set()
+        job.close()
+
+
+def test_synchronous_save_remains_compatible(tmp_path, reviewed):
+    preview, _source, _output, _mapping = reviewed
+    session = client.Session(staging.create_job())
+    session._result = preview
+    session.finished = True
+    try:
+        assert session.save(tmp_path / "saved") == preview.report
+    finally:
+        session.release()
+
+
+@pytest.mark.parametrize("kind", ["hand", "tournament", "table"])
+def test_stale_previews_cannot_reuse_an_allocated_alias(tmp_path, reviewed, kind):
+    preview, _source, _output, mapping = reviewed
+    first = replace(preview, mapping={kind: {"source-a": "1"}})
+    stale = replace(preview, mapping={kind: {"source-b": "1"}})
+    with client.BatchJob.start_save(first, tmp_path / "first") as job:
+        job.result(30)
+    saved_mapping = mapping.read_bytes()
+    with client.BatchJob.start_save(stale, tmp_path / "second") as job:
+        with pytest.raises(BatchError, match="save.mapping_conflict"):
+            job.result(30)
+    assert mapping.read_bytes() == saved_mapping
+    assert (tmp_path / "first" / "hands_0.txt").is_file()
+    assert not (tmp_path / "second").exists()
+
+
+_KILL_BOUNDARY = """
+import os, time
+from pathlib import Path
+from fpdb_3_legacy.hh_batch import staging, worker
+phase = os.environ["SAVE_PHASE"]
+target = Path(os.environ["SAVE_TARGET"])
+mapping = Path(os.environ["SAVE_MAPPING"])
+publish = staging._publish_directory
+replace = staging.os.replace
+def barrier():
+    Path(os.environ["SAVE_READY"]).touch()
+    time.sleep(600)
+def publish_boundary(source, destination):
+    if destination == target:
+        if phase == "before_publish":
+            barrier()
+        publish(source, destination)
+        if phase == "after_publish":
+            barrier()
+    else:
+        publish(source, destination)
+def replace_boundary(source, destination):
+    replace(source, destination)
+    if destination == mapping and phase == "after_mapping":
+        barrier()
+staging._publish_directory = publish_boundary
+staging.os.replace = replace_boundary
+raise SystemExit(worker.main())
+"""
+
+
+@pytest.mark.parametrize("phase", ["before_publish", "after_publish", "after_mapping", "foreign_output", "unmapped"])
+def test_killed_save_recovers_only_its_own_publication(tmp_path, reviewed, monkeypatch, phase):
+    preview, source, _output, mapping = reviewed
+    if phase == "unmapped":
+        preview = replace(preview, options=replace(preview.options, mapping_path=None))
+    old_mapping = mapping.read_bytes()
+    ready = tmp_path / "ready"
+    destination = tmp_path / "saved"
+    monkeypatch.setenv("SAVE_READY", str(ready))
+    monkeypatch.setenv("SAVE_TARGET", str(destination))
+    monkeypatch.setenv("SAVE_MAPPING", str(mapping))
+    monkeypatch.setenv("SAVE_PHASE", "after_publish" if phase in ("foreign_output", "unmapped") else phase)
+    monkeypatch.setattr(client, "_worker_command", lambda: [sys.executable, "-c", _KILL_BOUNDARY])
+    job = client.BatchJob.start_save(preview, destination)
+    job_dir = job._session.job.path
+    try:
+        deadline = time.monotonic() + 30
+        while not ready.exists() and not job.done():
+            assert time.monotonic() < deadline, "save worker did not reach the barrier"
+            time.sleep(0.01)
+        assert ready.exists()
+        if phase == "foreign_output":
+            (destination / "foreign.txt").write_bytes(b"foreign")
+        job._process.kill()
+        job._process.wait(timeout=15)
+        code = {
+            "foreign_output": "worker.cleanup_failed",
+            "after_mapping": "save.commit_uncertain",
+            "unmapped": "save.commit_uncertain",
+        }.get(phase, "worker.crashed")
+        with pytest.raises(BatchError, match=code):
+            job.result(30)
+        if phase == "foreign_output":
+            assert (destination / "foreign.txt").read_bytes() == b"foreign"
+            assert job_dir.exists() and staging.lock_path(job_dir).exists()
+            # Remove only the test's own addition, then retry the journal.
+            (destination / "foreign.txt").unlink()
+            assert staging.sweep_stale() == 1
+        assert not job_dir.exists()
+        assert not staging.lock_path(job_dir).exists()
+        assert not list(tmp_path.glob(f"{staging.PARTIAL_PREFIX}*"))
+        assert source.read_bytes() == b"synthetic source"
+        if phase == "unmapped":
+            assert (destination / "hands_0.txt").read_bytes() == b"masked output"
+            assert mapping.read_bytes() == old_mapping
+        elif phase == "after_mapping":
+            assert (destination / "hands_0.txt").read_bytes() == b"masked output"
+            assert json.loads(mapping.read_bytes())["names"] == {"Synthetic": "alice"}
+            assert mapping.read_bytes() != old_mapping
+        else:
+            assert not destination.exists()
+            assert mapping.read_bytes() == old_mapping
+    finally:
+        job.close()
+
+
+def test_completed_receipt_survives_a_later_mapping_update(tmp_path, reviewed):
+    preview, _source, _output, mapping = reviewed
+    first = client.BatchJob.start_save(preview, tmp_path / "first")
+    try:
+        # Deliberately delay collection of A until B has committed.
+        assert first._process.wait(timeout=30) == 0
+        second_preview = replace(preview, mapping={"names": {"Other": "bob"}})
+        with client.BatchJob.start_save(second_preview, tmp_path / "second") as second:
+            second.result(30)
+        assert first.result(30) == preview.report
+        assert json.loads(mapping.read_bytes())["names"] == {"Synthetic": "alice", "Other": "bob"}
+        assert (tmp_path / "first" / "hands_0.txt").is_file()
+        assert (tmp_path / "second" / "hands_0.txt").is_file()
+    finally:
+        first.close()
+
+
+def test_interrupted_publication_blocks_later_mapping_until_recovered(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    original = mapping.read_bytes()
+    ready = tmp_path / "ready"
+    monkeypatch.setenv("SAVE_READY", str(ready))
+    monkeypatch.setenv("SAVE_TARGET", str(tmp_path / "first"))
+    monkeypatch.setenv("SAVE_MAPPING", str(mapping))
+    monkeypatch.setenv("SAVE_PHASE", "after_publish")
+    with monkeypatch.context() as patched:
+        patched.setattr(client, "_worker_command", lambda: [sys.executable, "-c", _KILL_BOUNDARY])
+        first = client.BatchJob.start_save(preview, tmp_path / "first")
+    try:
+        deadline = time.monotonic() + 30
+        while not ready.exists() and not first.done():
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        assert ready.exists()
+        first._process.kill()
+        first._process.wait(timeout=15)
+        with client.BatchJob.start_save(preview, tmp_path / "second") as second:
+            with pytest.raises(BatchError, match="save.mapping_conflict"):
+                second.result(30)
+        with pytest.raises(BatchError, match="worker.crashed"):
+            first.result(30)
+        assert not (tmp_path / "first").exists()
+        assert not (tmp_path / "second").exists()
+        assert mapping.read_bytes() == original
+        with client.BatchJob.start_save(preview, tmp_path / "second") as retry:
+            retry.result(30)
+    finally:
+        first.close()

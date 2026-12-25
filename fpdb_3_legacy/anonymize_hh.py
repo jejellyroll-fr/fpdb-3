@@ -231,7 +231,9 @@ def _name_pattern(name: str, *, filename: bool = False) -> re.Pattern[str]:
 def _temp_config(directory: Path) -> Config:
     """A throwaway configuration: never the user's own HUD_config.xml."""
     example = Path(__file__).resolve().with_name("HUD_config.xml.example")
-    if not example.is_file():  # frozen builds may ship it outside the package
+    if not example.is_file():  # frozen builds may ship it at the bundle root
+        example = REPO / "HUD_config.xml.example"
+    if not example.is_file():
         example = Path(_find_example_config("HUD_config.xml"))
     shutil.copy(example, directory / "HUD_config.xml")
     config = Config(file=str(directory / "HUD_config.xml"))

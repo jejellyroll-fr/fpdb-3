@@ -6,7 +6,7 @@ missing, raises or cannot finish blocks the batch. Outputs that validated are in
 ``staging_dir/"out"``; publishing them is :mod:`staging`'s job.
 
 The converters quote paths and hand text in their log records and exception
-messages, so logging is off while a batch runs and no exception text is ever
+messages, so FPDB logging is suppressed in the parsing context and no exception text is ever
 copied into a finding or a :class:`BatchError`.
 """
 
@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hashlib
 import importlib
-import logging
 import re
 import secrets
 import shutil
@@ -25,6 +24,8 @@ from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+
+from fpdb_3_legacy.parse_logging import private_parse_logging
 
 from . import inventory, staging
 from .contracts import (
@@ -165,12 +166,10 @@ class _Run:  # pylint: disable=too-many-instance-attributes
 
 @contextmanager
 def _silenced_logs() -> Iterator[None]:
-    previous = logging.root.manager.disable
-    logging.disable(logging.CRITICAL)
-    try:
+    # A direct engine caller may share an interpreter with ordinary imports.
+    # Never change the process-wide logging level for that other caller.
+    with private_parse_logging():
         yield
-    finally:
-        logging.disable(previous)
 
 
 def _digest(data: bytes) -> str:

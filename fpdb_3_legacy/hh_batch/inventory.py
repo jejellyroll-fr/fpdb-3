@@ -2,9 +2,9 @@
 
 :func:`collect_inputs` walks the selection, reads every file once and says, per
 file, whether a profile can process it and why not. It recognises rooms with the
-importer's own :class:`~fpdb_3_legacy.IdentifySite.IdentifySite`, without any
-user configuration, and writes nothing and changes no global state, so a GUI
-may call it from a background thread.
+importer's own :class:`~fpdb_3_legacy.IdentifySite.IdentifySite`, without user
+configuration. The batch worker owns traversal, file reads and detection so
+the application does not share converter state or read history content.
 """
 
 from __future__ import annotations
@@ -32,13 +32,15 @@ MAX_FILE_SIZE = 200 * 1024 * 1024
 
 def config_template() -> Path:
     """The example configuration: in the package, or where the application finds it."""
-    template = Path(fpdb_3_legacy.__file__).parent / "HUD_config.xml.example"
-    if template.is_file():
-        return template
+    package = Path(fpdb_3_legacy.__file__).resolve().parent
+    for template in (package / "HUD_config.xml.example", package.parent / "HUD_config.xml.example"):
+        if template.is_file():
+            return template
     # PyOxidizer and build_fpdb.sh builds ship it outside the package.
     from fpdb_3_legacy.Configuration import _find_example_config
 
     return Path(_find_example_config("HUD_config.xml"))
+
 
 # No game is declared before the integrity stage and its tests ship (#1629).
 CONTRIBUTOR_GAMES: tuple[str, ...] = ()

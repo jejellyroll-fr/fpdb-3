@@ -58,6 +58,16 @@ def _worker_environment(job: staging.Job) -> dict[str, str]:
     return environment
 
 
+def _check_save_acknowledgement(data: bytes) -> None:
+    acknowledgement = json.loads(data)
+    if (
+        not isinstance(acknowledgement, dict)
+        or set(acknowledgement) != {"saved"}
+        or acknowledgement["saved"] is not True
+    ):
+        raise BatchError("worker.bad_result")
+
+
 class Session:  # pylint: disable=too-many-instance-attributes
     """One job, whatever drives its process. Call :meth:`release` when done."""
 
@@ -69,7 +79,8 @@ class Session:  # pylint: disable=too-many-instance-attributes
         self.finished = False
         self.closed = False
         self.error: BatchError | None = None
-        self._result: PreviewResult | PackageResult | None = None
+        self._result: PreviewResult | PackageResult | BatchReport | None = None
+        self._save_report: BatchReport | None = None
         self._lines = protocol.Lines(protocol.MAX_STATUS_LINE)
         self._progress: deque[Progress] = deque()
         self._final: dict[str, Any] | None = None
@@ -113,6 +124,22 @@ class Session:  # pylint: disable=too-many-instance-attributes
                 selections=[worker.selection_to_json(selection) for selection in selections],
                 archive=str(session._partial_archive),
                 descriptors=descriptors,
+            )
+        return session
+
+    @classmethod
+    def start_save(cls, preview: PreviewResult, destination: Path) -> Session:
+        """Ask a worker to recheck and publish a reviewed preview."""
+        session = cls(staging.create_job())
+        with session._preparing():
+            if preview.staging_dir is None:
+                raise BatchError("save.staging_invalid")
+            session._save_report = preview.report
+            session._ask(
+                kind="save",
+                preview=worker.preview_to_json(preview),
+                staging_dir=str(preview.staging_dir),
+                destination=str(Path(destination).absolute()),
             )
         return session
 
@@ -174,19 +201,29 @@ class Session:  # pylint: disable=too-many-instance-attributes
             self.error = error.with_traceback(None)
         except Exception:  # an unreadable or foreign result; its content stays here
             self.error = BatchError("worker.bad_result")
-        self.finished = True
+        if self.error is not None and self._save_report is not None and staging.publication_committed(self.job.stage):
+            self.error = BatchError("save.commit_uncertain")
         # Nothing to review or keep after a failure; an archive is already out.
-        if self.error is not None or self._archive is not None:
-            self.job.release()
+        if self.error is not None or self._archive is not None or self._save_report is not None:
+            self._release_job()
+        self.finished = True
 
     def fail(self, code: str) -> None:
         if not self.finished:
             self.error = BatchError(code)
             self.finished = True
-            self.job.release()
+            self._release_job()
 
-    def _collect(self, exit_code: int, *, crashed: bool) -> PreviewResult | PackageResult:
-        if self.cancelled:
+    def _release_job(self) -> None:
+        try:
+            self.job.release()
+        except BatchError as error:
+            self.error = error.with_traceback(None)
+
+    def _collect(self, exit_code: int, *, crashed: bool) -> PreviewResult | PackageResult | BatchReport:
+        # A save that reached its commit point may complete just as cancellation
+        # arrives. Accept only its valid result and clean exit in that case.
+        if self.cancelled and self._save_report is None:
             raise BatchError("worker.cancelled")
         if self.broken:
             raise BatchError("worker.protocol")
@@ -194,6 +231,8 @@ class Session:  # pylint: disable=too-many-instance-attributes
         if final is not None and final["type"] == "failed":
             raise BatchError(final["code"], **final["params"])
         if crashed or exit_code != 0:
+            if self.cancelled:
+                raise BatchError("worker.cancelled")
             raise BatchError("worker.crashed", exit=exit_code)
         if final is None or self._lines.pending:  # the stream ended too early
             raise BatchError("worker.protocol")
@@ -202,8 +241,15 @@ class Session:  # pylint: disable=too-many-instance-attributes
         result_file.unlink()  # it holds the private mapping
         if hashlib.sha256(data).hexdigest() != final["digest"]:
             raise BatchError("worker.bad_result")
+        if self._save_report is not None:
+            _check_save_acknowledgement(data)
+            return self._save_report
         if self._archive is None:
             return worker.preview_from_json(json.loads(data), self.job.stage)
+        return self._collect_archive(data)
+
+    def _collect_archive(self, data: bytes) -> PackageResult:
+        assert self._archive is not None  # nosec B101
         assert self._partial_archive is not None  # nosec B101
         result = worker.package_from_json(json.loads(data))
         if not self._partial_archive.is_file():
@@ -213,7 +259,7 @@ class Session:  # pylint: disable=too-many-instance-attributes
 
     # -- using ------------------------------------------------------------
 
-    def outcome(self) -> PreviewResult | PackageResult:
+    def outcome(self) -> PreviewResult | PackageResult | BatchReport:
         if not self.finished and not self.closed:
             raise BatchError("worker.still_running")
         if self.error is not None:
@@ -223,11 +269,15 @@ class Session:  # pylint: disable=too-many-instance-attributes
         return self._result
 
     def save(self, destination: Path) -> BatchReport:
-        """Publish the reviewed preview. Synchronous: it hashes and copies every file."""
+        """Synchronously publish through a separate worker for API compatibility."""
         preview = self.outcome()
         if not isinstance(preview, PreviewResult):
             raise BatchError("save.not_ready")
-        return staging.commit(preview, Path(destination))
+        with BatchJob.start_save(preview, destination) as job:
+            result = job.result()
+            if not isinstance(result, BatchReport):
+                raise BatchError("worker.bad_result")
+            return result
 
     def release(self) -> None:
         """Remove everything private."""
@@ -248,7 +298,7 @@ class BatchJob:
             # Our own interpreter and module name: nothing here comes from a file.
             self._process = subprocess.Popen(  # nosec B603  # nosemgrep  # pylint: disable=consider-using-with
                 _worker_command(),
-                cwd=session.job.path,
+                cwd=session.job.path.parent,
                 env=session.environment(),
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
@@ -278,6 +328,10 @@ class BatchJob:
     ) -> BatchJob:
         return cls(Session.package(preview, selections, destination_zip, descriptors=descriptors))
 
+    @classmethod
+    def start_save(cls, preview: PreviewResult, destination: Path) -> BatchJob:
+        return cls(Session.start_save(preview, destination))
+
     def _write(self, data: bytes) -> None:
         assert self._process.stdin is not None  # nosec B101
         with contextlib.suppress(OSError, ValueError):  # the worker may be gone
@@ -303,7 +357,7 @@ class BatchJob:
             self._finish()
         return self._session.finished
 
-    def result(self, timeout: float | None = None) -> PreviewResult | PackageResult:
+    def result(self, timeout: float | None = None) -> PreviewResult | PackageResult | BatchReport:
         """What the job produced. It waits, so a GUI calls this after :meth:`done`."""
         if not self._session.finished and not self._session.closed:
             try:
@@ -348,8 +402,10 @@ class BatchJob:
             self._process.kill()
             self._finish()
         self._stop_timers()
-        self._session.release()
-        _open_jobs.discard(self)
+        try:
+            self._session.release()
+        finally:
+            _open_jobs.discard(self)
 
     def _stop_timers(self) -> None:
         for timer in self._timers:
@@ -367,4 +423,9 @@ class BatchJob:
 def close_all() -> None:
     """Remove the private files of every job still open when the application exits."""
     for job in list(_open_jobs):
-        job.close()
+        try:
+            job.close()
+        except BatchError:
+            import warnings
+
+            warnings.warn("A private batch could not be closed safely.", RuntimeWarning, stacklevel=2)
