@@ -95,6 +95,9 @@ def test_private_error_handler_is_installed_before_autostart():
     handler = object()
 
     class Probe(PokerStars):
+        def parseHeader(self, *_args):
+            raise NotImplementedError
+
         def start(self):
             assert self.error_handler is handler
             assert self.seat_observer is None
@@ -123,7 +126,7 @@ def test_private_parse_diagnostics_do_not_include_hand_text(caplog):
         parser.start()
     assert parser.numErrors == 1
     assert parser.parsing_issues == ["[ERROR] Hand 1"]
-    assert captured == []
+    assert not captured
     assert "SYNTHETIC_PRIVATE" not in caplog.text
 
 
