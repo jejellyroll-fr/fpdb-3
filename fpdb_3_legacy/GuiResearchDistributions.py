@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from .color_contrast import theme_ink
 from .research_distributions import DistributionBin, DistributionSeries
 from .responsive_layout import refresh_theme_inks, set_theme_ink
-from .ring_stats.styles import get_theme_palette
+from .ring_stats.styles import apply_plot_theme, get_theme_palette
 
 
 class DistributionChartWidget(QWidget):
@@ -39,7 +39,7 @@ class DistributionChartWidget(QWidget):
         self.plot = pg.PlotWidget()
         self.plot.setMinimumHeight(220)
         self.plot.setMaximumHeight(340)
-        self.plot.setBackground(palette.get("sidebar", "#1a202c"))
+        apply_plot_theme(self.plot, palette)
         self.plot.setLabel("left", "Percent")
         self.plot.showGrid(x=False, y=True, alpha=0.2)
         self.plot.scene().sigMouseClicked.connect(self._scene_clicked)
@@ -78,7 +78,7 @@ class DistributionChartWidget(QWidget):
         """
         refresh_theme_inks(self._ink_sites, colors)
         palette = colors or get_theme_palette()
-        self.plot.setBackground(palette.get("sidebar", "#1a202c"))
+        apply_plot_theme(self.plot, palette)
         if self._bins:
             for bars, color in zip(self._bar_items, self._series_colors(palette), strict=False):
                 bars.setOpts(brush=pg.mkBrush(color=color), pen=pg.mkPen(color=color))

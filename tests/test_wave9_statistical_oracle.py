@@ -43,8 +43,9 @@ def rows():
 def _pairs(value):
     if not value:
         return ()
-    return tuple((name, None if count == "?" else int(count))
-                 for name, count in (part.split(":") for part in value.split("|")))
+    return tuple(
+        (name, None if count == "?" else int(count)) for name, count in (part.split(":") for part in value.split("|"))
+    )
 
 
 def context(row):
@@ -57,15 +58,29 @@ def context(row):
     if not row["prefix"]:
         prefix = []
     return SimpleNamespace(
-        hand_id="synthetic", database_hand_id=81, player_id="Hero", street=3,
-        street_action_index=2, action_no=12, variant=row["variant"], draw_number=2,
-        cards_drawn=int(row["hero"]), opponent_cards_drawn=opponents,
-        opponent_draw_rounds=_pairs(row["rounds"]), active_opponents=tuple(name for name, _ in opponents),
+        hand_id="synthetic",
+        database_hand_id=81,
+        player_id="Hero",
+        street=3,
+        street_action_index=2,
+        action_no=12,
+        variant=row["variant"],
+        draw_number=2,
+        cards_drawn=int(row["hero"]),
+        opponent_cards_drawn=opponents,
+        opponent_draw_rounds=_pairs(row["rounds"]),
+        active_opponents=tuple(name for name, _ in opponents),
         opponents_able_to_respond=tuple(name for name, _ in opponents),
-        facing_player=row["facing_player"] or None, facing_action="bets" if row["facing_player"] else None,
-        to_call=1 if row["facing_player"] else 0, can_bet=True, can_check=True,
+        facing_player=row["facing_player"] or None,
+        facing_action="bets" if row["facing_player"] else None,
+        to_call=1 if row["facing_player"] else 0,
+        can_bet=True,
+        can_check=True,
         can_raise={"true": True, "false": False, "?": None}[row["can_raise"]],
-        can_call=True, can_fold=True, rule_version="synthetic-fixed-limit-v1", prior_actions=tuple(prefix),
+        can_call=True,
+        can_fold=True,
+        rule_version="synthetic-fixed-limit-v1",
+        prior_actions=tuple(prefix),
     )
 
 
@@ -75,15 +90,20 @@ def observed(row):
         result = _matrix_generation_row([(ctx, action)], row["variant"], "fixture", 2, None)
         evidence = _opponent_evidence(ctx)["opponent_evidence_status"]
         reason = next((item["reason"] for item in evidence if item["reason"]), None)
-        return {"category": next(iter(result["multiway_counts"])), "pair_cells": result["pairwise_cell_count"],
-                "decision_count": result["decision_count"], "reason": reason}
+        return {
+            "category": next(iter(result["multiway_counts"])),
+            "pair_cells": result["pairwise_cell_count"],
+            "decision_count": result["decision_count"],
+            "reason": reason,
+        }
     if metric in OPENING or metric == "fold_vs_pat":
         counts = summarize_heads_up_draw_decisions([(ctx, action)])[row["variant"]][metric]
         result = classify_heads_up_draw_bet(ctx, action) if metric in OPENING else fold_vs_pat(ctx, action)
     else:
         counts = summarize_draw_raise_responses([(ctx, action)])[row["variant"]]["synthetic-fixed-limit-v1"][metric]
-        result = (classify_raise_pat_vs_draw if metric == "raise_pat_vs_draw"
-                  else classify_check_raise_draw_disadvantage)(ctx, action)
+        result = (
+            classify_raise_pat_vs_draw if metric == "raise_pat_vs_draw" else classify_check_raise_draw_disadvantage
+        )(ctx, action)
     return counts | {"reason": result.reason}
 
 
@@ -100,8 +120,7 @@ def test_hand_annotated_decision(row):
             assert actual[key] == int(row[key])
 
 
-@pytest.mark.parametrize("row", [row for row in rows() if row["metric"] == "matrix"],
-                         ids=lambda row: row["case_id"])
+@pytest.mark.parametrize("row", [row for row in rows() if row["metric"] == "matrix"], ids=lambda row: row["case_id"])
 def test_matrix_permutations_preserve_one_decision(row):
     original = context(row)
     for ordering in permutations(original.active_opponents):
@@ -118,7 +137,9 @@ def test_matrix_permutations_preserve_one_decision(row):
         assert result["pairwise_cell_count"] == int(row["pair_cells"])
 
 
-@pytest.mark.parametrize("metric", sorted(OPENING | {"fold_vs_pat", "raise_pat_vs_draw", "check_raise_draw_disadvantage"}))
+@pytest.mark.parametrize(
+    "metric", sorted(OPENING | {"fold_vs_pat", "raise_pat_vs_draw", "check_raise_draw_disadvantage"})
+)
 @pytest.mark.parametrize("variant", ["27_3draw", "a5_3draw"])
 def test_disjoint_decisions_sum_to_annotated_population(metric, variant):
     selected = [row for row in rows() if row["metric"] == metric and row["variant"] == variant]
@@ -136,11 +157,19 @@ def test_disjoint_decisions_sum_to_annotated_population(metric, variant):
 def test_oracle_covers_all_seven_metrics_and_all_multiway_categories():
     cases = rows()
     assert {row["metric"] for row in cases} == OPENING | {
-        "fold_vs_pat", "raise_pat_vs_draw", "check_raise_draw_disadvantage", "matrix"
+        "fold_vs_pat",
+        "raise_pat_vs_draw",
+        "check_raise_draw_disadvantage",
+        "matrix",
     }
     assert {row["category"] for row in cases if row["metric"] == "matrix"} == {
-        "strictly_fewer_than_all", "strictly_more_than_all", "equal_to_all",
-        "partial_tie_and_fewer_than_rest", "partial_tie_and_more_than_rest", "mixed_better_and_worse",
-        "unknown", "no_opponents",
+        "strictly_fewer_than_all",
+        "strictly_more_than_all",
+        "equal_to_all",
+        "partial_tie_and_fewer_than_rest",
+        "partial_tie_and_more_than_rest",
+        "mixed_better_and_worse",
+        "unknown",
+        "no_opponents",
     }
     assert len({row["case_id"] for row in cases}) == len(cases)

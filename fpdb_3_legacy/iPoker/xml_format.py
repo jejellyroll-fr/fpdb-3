@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter
 from fpdb_3_legacy.iPoker.gametype_text import read_gametype
+from fpdb_3_legacy.iPoker.money import amount_currency, parse_amount, parse_entry
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 if TYPE_CHECKING:
@@ -250,50 +251,23 @@ class IPokerXMLFormatMixin:
         return self.info
 
     def _clean_currency_amount(self, amount_str: str) -> str:
-        """Clean currency amount string for parsing.
+        """Normalize complete amounts without silently dropping invalid terms."""
+        amount_currency(amount_str)
+        return str(sum((parse_amount(part) for part in amount_str.split("+")), Decimal(0)))
 
-        Handles European format (comma as decimal separator) and removes currency symbols.
-        Also handles complex formats like '0€ + 0,02€ + 0,23€'.
-        Example: '0,25€' -> '0.25'
-        Example: '0€ + 0,02€ + 0,23€' -> '0.25'
-        """
-        if not amount_str:
-            return "0"
-
-        # Handle complex format with multiple amounts (e.g., "0€ + 0,02€ + 0,23€")
-        if "+" in amount_str:
-            parts = amount_str.split("+")
-            total = Decimal(0)
-            for part_str in parts:
-                part = part_str.strip()
-                if part:
-                    # Remove currency symbols
-                    cleaned = re.sub(r"[€$£¥]", "", part)
-                    # Replace comma with dot for decimal separator
-                    cleaned = cleaned.replace(",", ".")
-                    # Remove any remaining non-digit, non-dot characters
-                    cleaned = re.sub(r"[^\d.]", "", cleaned)
-                    if cleaned:
-                        try:
-                            total += Decimal(cleaned)
-                        except decimal.InvalidOperation:
-                            continue
-            return str(total)
-        # Simple format
-        # Remove currency symbols
-        cleaned = re.sub(r"[€$£¥]", "", amount_str)
-
-        # Replace comma with dot for decimal separator (European format)
-        cleaned = cleaned.replace(",", ".")
-
-        # Remove any remaining non-digit, non-dot characters
-        cleaned = re.sub(r"[^\d.]", "", cleaned)
-
-        # Handle empty string
-        if not cleaned:
-            return "0"
-
-        return cleaned
+    def _set_xml_entry(self) -> None:
+        """Set registration fields from the session, including on the regex path."""
+        values = {}
+        for key in ("buyin", "birake", "totalbuyin", "currency"):
+            match = re.search(rf"<{key}>([^<]*)</{key}>", self.whole_file)
+            values[key] = match.group(1) if match else None
+        entry = parse_entry(values["buyin"], values["birake"], values["totalbuyin"], values["currency"])
+        self.tinfo["buyin"] = int(entry.buyin * 100) if entry.buyin is not None else None
+        self.tinfo["fee"] = int(entry.fee * 100) if entry.fee is not None else None
+        self.tinfo["currency"] = values["currency"]
+        self.tinfo["buyinCurrency"] = entry.currency
+        if entry.buyin is None:
+            log.warning("Unknown or ambiguous iPoker entry: %r, fee: %r", values["buyin"], values["birake"])
 
     def _initialize_xml_tournament_info(self) -> None:  # noqa: C901, PLR0912, PLR0915
         """Initialize tournament info for XML format tournaments."""
@@ -367,60 +341,8 @@ class IPokerXMLFormatMixin:
         # Set tournament info
         self.tinfo["tourName"] = tourney_info.get("tournamentname", "Unknown Tournament")
 
-        # Parse buyin info - handle both old and new formats
-        buyin_str = tourney_info.get("buyin", "0")
-        birake_str = tourney_info.get("birake", "0")
-        totalbuyin_str = tourney_info.get("totalbuyin", "0")
-
-        # Parse amounts using European decimal format (comma as decimal separator)
-        try:
-            if buyin_str and buyin_str != "0":
-                # Handle old format like "$0.22+$0.03" or new format like "0,22€"
-                if "+" in buyin_str:
-                    # Old format: "$0.22+$0.03"
-                    parts = buyin_str.split("+")
-                    min_parts = 2
-                    if len(parts) >= min_parts:
-                        buyin_clean = self._clean_currency_amount(parts[0])
-                        fee_clean = self._clean_currency_amount(parts[1])
-                        self.tinfo["buyin"] = int(Decimal(buyin_clean) * 100)
-                        self.tinfo["fee"] = int(Decimal(fee_clean) * 100)
-                    else:
-                        buyin_clean = self._clean_currency_amount(buyin_str)
-                        self.tinfo["buyin"] = int(Decimal(buyin_clean) * 100)
-                        self.tinfo["fee"] = 0
-                else:
-                    # New format: "0,22€"
-                    buyin_clean = self._clean_currency_amount(buyin_str)
-                    self.tinfo["buyin"] = int(Decimal(buyin_clean) * 100)
-                    self.tinfo["fee"] = 0
-            else:
-                self.tinfo["buyin"] = 0
-                self.tinfo["fee"] = 0
-
-            # Handle separate fee (birake) field
-            if birake_str and birake_str != "0":
-                birake_clean = self._clean_currency_amount(birake_str)
-                self.tinfo["fee"] = int(Decimal(birake_clean) * 100)
-
-            # If no buyin/fee but totalbuyin exists, use totalbuyin as buyin
-            if self.tinfo["buyin"] == 0 and self.tinfo["fee"] == 0 and totalbuyin_str and totalbuyin_str != "0":
-                totalbuyin_clean = self._clean_currency_amount(totalbuyin_str)
-                self.tinfo["buyin"] = int(Decimal(totalbuyin_clean) * 100)
-                self.tinfo["fee"] = 0
-                log.debug("Using totalbuyin as buyin: %s", self.tinfo["buyin"])
-
-        except (ValueError, TypeError, decimal.InvalidOperation) as e:
-            log.warning("Error parsing buyin amounts: %s", e)
-            self.tinfo["buyin"] = 0
-            self.tinfo["fee"] = 0
-
-        # Set currency
-        self.tinfo["currency"] = tourney_info.get("currency", "EUR")
-        self.tinfo["buyinCurrency"] = self.tinfo["currency"]
-
-        if self.tinfo["buyin"] == 0:
-            self.tinfo["buyinCurrency"] = "FREE"
+        # Parse the same entry representation used by the results path.
+        self._set_xml_entry()
 
         # Set hero (player nickname)
         if tourney_info.get("nickname"):
@@ -452,7 +374,7 @@ class IPokerXMLFormatMixin:
             self.tinfo["rewarddrawn_cents"] = 0
 
         # Calculate Twister multiplier (rewarddrawn / buyin)
-        if self.tinfo["rewarddrawn"] > 0 and self.tinfo["buyin"] > 0:
+        if self.tinfo["rewarddrawn"] > 0 and self.tinfo["buyin"] is not None and self.tinfo["buyin"] > 0:
             # Convert buyin from cents to euros for calculation
             buyin_euros = Decimal(self.tinfo["buyin"]) / 100
             self.tinfo["multiplier"] = self.tinfo["rewarddrawn"] / buyin_euros

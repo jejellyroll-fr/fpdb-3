@@ -147,11 +147,11 @@ CONTROL_LINES = {
     (
         "regression-tour/iPoker/Stud/7-StudHi-USD-STT-5-201103.txt",
         "4044858766",
-    ): "PokerStars Game #4044858766: Tournament #699476041, 550 7 Card Stud Limit - <TIMESTAMP>",
+    ): "PokerStars Game #4044858766: Tournament #699476041, 500 7 Card Stud Limit - <TIMESTAMP>",
     (
         "regression-tour/iPoker/Stud/7-StudHi-USD-STT-5-201103.txt",
         "4044858923",
-    ): "PokerStars Game #4044858923: Tournament #699476041, 550 7 Card Stud Limit - (0/0) - <TIMESTAMP>",
+    ): "PokerStars Game #4044858923: Tournament #699476041, 500 7 Card Stud Limit - (0/0) - <TIMESTAMP>",
     (
         "regression-tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml",
         "364872421",
@@ -278,10 +278,12 @@ def test_conflicting_posts_keep_missing_stakes(key: str, handid: str, legacy_con
 
 @pytest.mark.parametrize(("key", "handid"), sorted(CONTROL_LINES))
 def test_control_hands_stay_byte_identical(key: str, handid: str, legacy_config: Any) -> None:
-    """Pop-B stud hands, the pre-existing iPoker '(0/0)' quirk, and Merge-parsed
-    HORSE rounds must render exactly as before the fix."""
+    """Preserve stakes while displaying the corrected iPoker entry (500 cents
+    plus 50 cents fee) for the two Stud controls."""
     hands = parse_case(key, legacy_config)
     (hand,) = [h for h in hands if h.handid == handid]
+    if key == "regression-tour/iPoker/Stud/7-StudHi-USD-STT-5-201103.txt":
+        assert (hand.buyin, hand.fee, hand.buyinCurrency) == (500, 50, "USD")
     assert normalize_game_line(export(hand).splitlines()[0]) == CONTROL_LINES[(key, handid)]
 
 

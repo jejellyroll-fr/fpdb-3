@@ -168,7 +168,7 @@ def test_every_shipped_configuration_declares_the_room() -> None:
 
 
 def test_the_last_migration_reaches_the_current_version() -> None:
-    assert MIGRATIONS[-1][1] == CONFIG_VERSION == 106
+    assert MIGRATIONS[-1][1] == CONFIG_VERSION == 107
 
 
 def test_v105_adds_the_room_without_a_converter_entry_of_its_own() -> None:
@@ -188,7 +188,7 @@ def test_v105_adds_the_room_without_a_converter_entry_of_its_own() -> None:
     assert sites[RO].getAttribute("network") == "PokerStars"
     assert sites["PokerStars"].getAttribute("HH_path") == "/my/stars"
     hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
-    assert hhcs == {"PokerStars": "PokerStarsToFpdb", "ChipZen": "ChipZenToFpdb"}
+    assert hhcs == {"PokerStars": "PokerStarsToFpdb", "ChipZen": "ChipZenToFpdb", "Phenom": "PhenomToFpdb"}
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
 

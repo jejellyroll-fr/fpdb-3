@@ -87,8 +87,9 @@ class MockHand:
         self.players.append([seat, name, Decimal(str(chips))])
         self.stacks[name] = Decimal(str(chips))
 
-    def addBlind(self, player: str, blindtype: str, amount: float | None) -> None:
+    def addBlind(self, player: str, blindtype: str, amount: float | None, *, actual_post=False) -> None:
         """Add a blind bet to the hand."""
+        _ = actual_post  # This mock records postings without calculating pot contributions.
         if amount is not None:
             self.posted.append({"player": player, "type": blindtype, "amount": Decimal(str(amount))})
 

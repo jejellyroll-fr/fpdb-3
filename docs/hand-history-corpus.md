@@ -114,7 +114,9 @@ Each hand becomes one *case* of the report:
 
 `crash` is an exception the converter did not expect: an fpdb bug rather than a
 bad source hand. A native converter stops at a crash, so the hands after it in
-that file are not reached.
+that file are not reached. The PHH adapter records it on the hand it was building
+and goes on with the next one; `malformed` and `partial` are left to the hands it
+refuses on purpose. `--verbose` prints the traceback.
 
 ## The import and round-trip stages
 
@@ -210,8 +212,17 @@ or absolute path, so the same input gives the same bytes. A stored report is a
 baseline. `--baseline FILE` compares the run with it and exits 1 on a
 regression — a case whose status got worse or that disappeared — or a change —
 same status, but another digest, category, hand number or parser. Improvements
-and new cases are listed and pass. Without `--corpus`, the run takes its
-selection from the baseline:
+and new cases are listed and pass.
+
+A run without `--baseline`, whatever its selection, exits 1 when a case is
+`rejected/crash` or when `--stats` finds a broken invariant: neither needs a
+baseline to be worth a look. The report is written first, and the summary lists the crashes
+before the other rejected cases. Hands that are `malformed`, `partial`,
+`parse-error` or skipped do not fail it, and neither do the outcomes of the
+import, round-trip, PokerKit and replay stages or a statistics query that
+failed: only a baseline tells whether they are new.
+
+Without `--corpus`, a run with `--baseline` takes its selection from the baseline:
 
 ```bash
 uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json --import-db --round-trip
@@ -298,7 +309,7 @@ stabilization sequence and tracked on #384.
 | --- | --- | --- | --- | --- |
 | 1 — tiny fixtures | pull_request — **deferred** | the `tiny.json` baseline selection | import + round-trip | baseline comparison |
 | 2 — sampled external | manual workflow dispatch, optional | 500 seeded, stratified PHH hands | import + round-trip + replay + stats | sample baseline |
-| 3 — full committed corpora | schedule, weekly | every file of both committed corpora | import + round-trip + replay + stats | crash-free completion, report artifact |
+| 3 — full committed corpora | schedule, weekly | every file of both committed corpora | import + round-trip + replay + stats | no parser crash, no broken invariant, report artifact |
 
 **Tier 1 — tiny committed fixtures in normal CI — deferred.** Would validate
 every hand of `tests/fixtures/hands` and the PHH fixtures through the parser,
@@ -320,9 +331,10 @@ The selection and seed are recorded in
 **Tier 3 — full committed corpora, weekly — this workflow.** Validates every
 hand of `fpdb-native-fixtures` and `fpdb-phh-fixtures` through the parser, the
 throwaway-database import, PHH round-trip, replay and stats, once a week, keeping
-the report as an artifact. Gates on crash-free completion only: no baseline covers
-the full selection yet, so divergences and refusals are recorded, not failed —
-triage them from the artifact. Does not validate downloaded external corpora
+the report as an artifact, also when it fails. It fails on a parser crash
+(`rejected/crash`) or a broken statistical invariant only: no baseline covers the
+full selection yet, so divergences, refusals and stage errors are recorded, not
+failed — triage them from the artifact. Does not validate downloaded external corpora
 (the job uses no network), or apply regression gating until a full-corpus
 baseline exists.
 

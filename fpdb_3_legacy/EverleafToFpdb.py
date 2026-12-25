@@ -66,7 +66,9 @@ class Everleaf(HandHistoryConverter):
     re_TailSplitHands = re.compile(r"(\n\n\n+)")
     re_HID = re.compile(r"(Game\s\#|partie\s)(?P<HID>[0-9]+)")
     re_GameInfo = re.compile(
-        r"^(Blinds )? ?(?P<CURRENCY>[{LS}]?)(?P<SB>[{NUM}]+) ?/ ? ?[{LS}]?(?P<BB>[{NUM}]+) (?P<LIMIT>NL|PL|) ?(?P<GAME>(Hold\'em|Omaha|7\sCard\sStud))".format(**substitutions),
+        r"^(Blinds )? ?(?P<CURRENCY>[{LS}]?)(?P<SB>[{NUM}]+) ?/ ? ?[{LS}]?(?P<BB>[{NUM}]+) (?P<LIMIT>NL|PL|) ?(?P<GAME>Hold\'em|Omaha(?: Hi/Lo)?|7\sCard\sStud(?: Hi/Lo)?|Razz)(?=[ \t]*(?:-|$))".format(
+            **substitutions
+        ),
         re.MULTILINE,
     )
     re_HandInfo = re.compile(
@@ -197,8 +199,10 @@ class Everleaf(HandHistoryConverter):
         games = {  # base, category
             "Hold'em": ("hold", "holdem"),
             "Omaha": ("hold", "omahahi"),
+            "Omaha Hi/Lo": ("hold", "omahahilo"),
             "Razz": ("stud", "razz"),
             "7 Card Stud": ("stud", "studhi"),
+            "7 Card Stud Hi/Lo": ("stud", "studhilo"),
         }
         currencies = {"ˆ": "EUR", "€": "EUR", "$": "USD", "": "T$"}
         if "LIMIT" in mg:
@@ -289,16 +293,34 @@ class Everleaf(HandHistoryConverter):
                 re.DOTALL,
             )
         elif hand.gametype["base"] == "stud":
-            m = re.search(
-                r"(?P<ANTES>.+(?=\*\* Dealing down cards \*\*)|.+)"
-                r"(\*\* Dealing down cards \*\*(?P<THIRD>.+(?=\*\*\*\* dealing 4th street \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing 4th street \*\*\*\*(?P<FOURTH>.+(?=\*\*\*\* dealing 5th street \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing 5th street \*\*\*\*(?P<FIFTH>.+(?=\*\*\*\* dealing 6th street \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing 6th street \*\*\*\*(?P<SIXTH>.+(?=\*\*\*\* dealing river \*\*\*\*)|.+))?"
-                r"(\*\*\*\* dealing river \*\*\*\*(?P<SEVENTH>.+))?",
-                hand.handText,
-                re.DOTALL,
-            )
+            # Everleaf used both two-star title-case and four-star lower-case
+            # markers. Split at complete lines before assigning any actions.
+            markers = list(re.finditer(r"(?im)^[ \t]*\*+\s*dealing\b[^\r\n]*", hand.handText))
+            names = {
+                "down cards": "THIRD",
+                "4th street": "FOURTH",
+                "5th street": "FIFTH",
+                "6th street": "SIXTH",
+                "7th street": "SEVENTH",
+                "river": "SEVENTH",
+            }
+            streets = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+            boundaries: list[tuple[str, int, int]] = []
+            for marker in markers:
+                match = re.fullmatch(r"(\*{2}|\*{4})[ \t]+dealing[ \t]+(.+?)[ \t]+\1", marker.group().strip(), re.I)
+                street = names.get(match.group(2).lower()) if match else None
+                if street is None or len(boundaries) >= len(streets) or street != streets[len(boundaries)]:
+                    hand.addStreets(None)
+                    return
+                boundaries.append((street, marker.start(), marker.end()))
+            if not boundaries:
+                hand.addStreets(None)
+                return
+            hand.streets["ANTES"] = hand.handText[: boundaries[0][1]]
+            for index, (street, _, end) in enumerate(boundaries):
+                next_start = boundaries[index + 1][1] if index + 1 < len(boundaries) else len(hand.handText)
+                hand.streets[street] = hand.handText[end:next_start]
+            return
         hand.addStreets(m)
 
     def readCommunityCards(self, hand, street):  # street has been matched by markStreets, so exists in this hand
@@ -347,6 +369,9 @@ class Everleaf(HandHistoryConverter):
         hand.buttonpos = int(button_match.group("BUTTON"))
 
     def readHoleCards(self, hand):
+        if hand.gametype["base"] == "stud":
+            self._read_stud_deals(hand)
+            return
         m = self.re_HeroCards.search(hand.handText)
         if m:
             hand.hero = m.group("PNAME")
@@ -361,17 +386,45 @@ class Everleaf(HandHistoryConverter):
             # Not involved in hand
             hand.involved = False
 
+    def _read_stud_deals(self, hand):
+        """Keep each observed Stud deal on its own street and visibility slot."""
+        private_holders = set()
+        deal = re.compile(r"^Dealt to (?P<PNAME>.+?) \[ (?P<CARDS>.*?) \]\.?[ \t\r]*$", re.MULTILINE)
+        for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
+            for match in deal.finditer(hand.streets.get(street) or ""):
+                player = match.group("PNAME")
+                cards = [card.strip() for card in match.group("CARDS").split(",")]
+                if not all(re.fullmatch(r"[2-9TJQKA][cdhs]", card) for card in cards):
+                    raise FpdbParseError("Invalid Everleaf Stud deal")
+                if street == "THIRD" and len(cards) == 3:
+                    # The native format lists the two downcards before the door card.
+                    private_holders.add(player)
+                    hand.addHoleCards(street, player, open=cards[2:], closed=cards[:2], dealt=True)
+                elif len(cards) == 1:
+                    if street == "SEVENTH":
+                        hand.addHoleCards(street, player, closed=cards)
+                    else:
+                        hand.addHoleCards(street, player, open=cards)
+                else:
+                    raise FpdbParseError("Invalid Everleaf Stud deal length")
+        if len(private_holders) == 1:
+            hand.hero = next(iter(private_holders))
+        else:
+            hand.involved = False
+
     def readStudPlayerCards(self, hand, street):
         log.warning(_("%s cannot read all stud/razz hands yet.") % hand.sitename)
 
     def readAction(self, hand, street):
         log.debug(f"readAction ({street})")
+        actions = list(self.re_Action.finditer(hand.streets[street]))
         if street == "THIRD":
-            m = self.re_Completes.finditer(hand.streets[street])
-            for action in m:
+            actions.extend(self.re_Completes.finditer(hand.streets[street]))
+            actions.sort(key=lambda action: action.start())
+        for action in actions:
+            if action.re is self.re_Completes:
                 hand.addComplete(street, action.group("PNAME"), action.group("BET"))
-        m = self.re_Action.finditer(hand.streets[street])
-        for action in m:
+                continue
             # log.error("%s %s" % (action.group('ATYPE'), action.groupdict()))
             if action.group("ATYPE") == " folds":
                 hand.addFold(street, action.group("PNAME"))
