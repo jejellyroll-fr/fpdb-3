@@ -693,14 +693,16 @@ def test_a_partial_folder_that_cannot_be_journaled_is_removed(tmp_path: Path, mo
     assert list(tmp_path.iterdir()) == []
 
 
-def test_the_template_is_found_where_a_bundle_keeps_it_at_its_root(tmp_path: Path, monkeypatch) -> None:
-    # PyOxidizer and build_fpdb.sh ship the template at the root only.
+def test_the_template_is_found_where_a_bundle_keeps_it_outside_the_package(tmp_path: Path, monkeypatch) -> None:
+    # PyOxidizer and build_fpdb.sh ship the template outside the package.
     (tmp_path / "package").mkdir()
     (tmp_path / "HUD_config.xml.example").write_text("<FreePokerToolsConfig/>", encoding="utf-8")
     module = types.SimpleNamespace(__file__=str(tmp_path / "package" / "__init__.py"))
     monkeypatch.setattr(inventory, "fpdb_3_legacy", module)
+    template = str(tmp_path / "HUD_config.xml.example")
+    monkeypatch.setattr(Configuration, "_find_example_config", lambda _name: template)
 
-    assert inventory.config_template() == tmp_path / "HUD_config.xml.example"
+    assert inventory.config_template() == Path(template)
 
 
 def test_creating_a_folder_another_process_has_just_made_is_not_an_error(tmp_path: Path, monkeypatch) -> None:

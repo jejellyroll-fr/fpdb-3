@@ -38,7 +38,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.Configuration import Config, _find_example_config
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler  # pylint: disable=no-name-in-module
 from fpdb_3_legacy.parse_logging import private_parse_logging  # pylint: disable=no-name-in-module
@@ -231,8 +231,8 @@ def _name_pattern(name: str, *, filename: bool = False) -> re.Pattern[str]:
 def _temp_config(directory: Path) -> Config:
     """A throwaway configuration: never the user's own HUD_config.xml."""
     example = Path(__file__).resolve().with_name("HUD_config.xml.example")
-    if not example.is_file():  # frozen builds may ship only the package copy, or only the root one
-        example = REPO / "HUD_config.xml.example"
+    if not example.is_file():  # frozen builds may ship it outside the package
+        example = Path(_find_example_config("HUD_config.xml"))
     shutil.copy(example, directory / "HUD_config.xml")
     config = Config(file=str(directory / "HUD_config.xml"))
     config.dir_database = str(directory)

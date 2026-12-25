@@ -879,9 +879,9 @@ def test_the_gui_side_imports_no_converter() -> None:
         "print([name for name in banned if f'fpdb_3_legacy.{name}' in sys.modules])\n"
         "print('PySide6.QtCore' in sys.modules)\n"
     )
-    done = subprocess.run(
+    done = subprocess.run(  # nosemgrep
         [sys.executable, "-c", script], cwd=REPO, capture_output=True, text=True, check=True
-    )  # nosemgrep
+    )
 
     assert done.stdout.split() == ["[]", "False"]  # nor Qt: the CLI must not need it
 

@@ -31,11 +31,14 @@ MAX_FILE_SIZE = 200 * 1024 * 1024
 
 
 def config_template() -> Path:
-    """The example configuration: in the package, or at the root of the install."""
-    package = Path(fpdb_3_legacy.__file__).parent
-    template = package / "HUD_config.xml.example"
-    # PyOxidizer and build_fpdb.sh builds ship it at the root only.
-    return template if template.is_file() else package.parent / template.name
+    """The example configuration: in the package, or where the application finds it."""
+    template = Path(fpdb_3_legacy.__file__).parent / "HUD_config.xml.example"
+    if template.is_file():
+        return template
+    # PyOxidizer and build_fpdb.sh builds ship it outside the package.
+    from fpdb_3_legacy.Configuration import _find_example_config
+
+    return Path(_find_example_config("HUD_config.xml"))
 
 # No game is declared before the integrity stage and its tests ship (#1629).
 CONTRIBUTOR_GAMES: tuple[str, ...] = ()
