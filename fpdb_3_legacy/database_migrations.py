@@ -508,6 +508,11 @@ HANDS_PLAYERS_KEYS = [
 # migration can give them a char column instead of the INT default.
 ACTION_ENUM_COLUMNS = [key for key in HANDS_PLAYERS_KEYS if key.startswith("enum_")]
 
+# HandsPlayers stores per-hand observations. HudCache stores integer totals.
+CHECK_RAISE_V2_COLUMNS = tuple(
+    f"street{street}CheckRaise{suffix}V2" for street in range(1, 5) for suffix in ("Chance", "Done")
+)
+
 # Just like STATS_KEYS, this lets us efficiently add data at the
 # "beginning" later.
 HANDS_PLAYERS_KEYS.reverse()
@@ -757,8 +762,9 @@ class DatabaseMigrationsMixin:
             return {row[0] for row in c.fetchall()}
 
         c.execute(
-            "SELECT column_name FROM information_schema.columns WHERE table_name = %s OR table_name = %s",
-            (table, table.lower()),
+            "SELECT attname FROM pg_catalog.pg_attribute "
+            "WHERE attrelid = pg_catalog.to_regclass(%s) AND attnum > 0 AND NOT attisdropped",
+            (table,),
         )
         return {row[0] for row in c.fetchall()}
 
@@ -782,13 +788,18 @@ class DatabaseMigrationsMixin:
         definitions["street0OpenLimpChance"] = (
             "INT" if self.backend == self.MYSQL_INNODB else "BOOLEAN"
         )
+        if self.backend == self.PGSQL:
+            # Match the nullable columns in a freshly created PostgreSQL schema.
+            definitions.update(dict.fromkeys(CHECK_RAISE_V2_COLUMNS, "BOOLEAN"))
         # The PT4 action enums store a single response char, not a counter.
         definitions.update({column: "CHAR(1) DEFAULT 'N'" for column in ACTION_ENUM_COLUMNS})
         definitions["allInEVCalculated"] = "BOOLEAN DEFAULT FALSE"
         definitions["handString"] = "TEXT"
         definitions["cashOutFee"] = "INT DEFAULT 0"
-        definitions["isCashOut"] = "BOOLEAN DEFAULT 0"
+        definitions["isCashOut"] = "BOOLEAN DEFAULT FALSE" if self.backend == self.PGSQL else "BOOLEAN DEFAULT 0"
         self._ensure_table_columns("HandsPlayers", definitions)
+        if self.backend == self.PGSQL:
+            self._repair_check_raise_v2_types()
         if invalidate_legacy_limp_cache:
             # Before this source column existed, the HudCache chance was rebuilt
             # from RFI. Clear only these derived aggregates once, after the source
@@ -818,6 +829,76 @@ class DatabaseMigrationsMixin:
             except Exception:  # noqa: BLE001 - retry the idempotent invalidation on a later connection.
                 self.rollback()
                 log.warning("Could not invalidate legacy limp cache values; will retry on next connection", exc_info=True)
+
+    @staticmethod
+    def _pg_check_raise_v2_column_types(cursor: Any) -> dict[str, tuple[str, str | None]]:
+        cursor.execute(
+            "SELECT a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod), "
+            "pg_catalog.pg_get_expr(d.adbin, d.adrelid) "
+            "FROM pg_catalog.pg_attribute a LEFT JOIN pg_catalog.pg_attrdef d "
+            "ON d.adrelid = a.attrelid AND d.adnum = a.attnum "
+            "WHERE a.attrelid = pg_catalog.to_regclass('handsplayers') "
+            "AND NOT a.attisdropped AND a.attname = ANY(%s)",
+            ([column.lower() for column in CHECK_RAISE_V2_COLUMNS],),
+        )
+        return {name: (kind, default) for name, kind, default in cursor.fetchall()}
+
+    def _repair_check_raise_v2_types(self) -> None:
+        """Repair integer columns from older PostgreSQL migrations, preserving defaults and NULLs.
+
+        A single TYPE statement rewrites the table once. The caller bounds lock
+        waits and retries failed migrations on a later connection.
+        """
+
+        try:
+            c = self.get_cursor()
+            types = self._pg_check_raise_v2_column_types(c)
+            if not any(kind in {"smallint", "integer", "bigint"} for kind, _ in types.values()):
+                return
+            # Recheck under the lock so concurrent inserts or migrations cannot
+            # change the data between validation and conversion.
+            c.execute("LOCK TABLE HandsPlayers IN ACCESS EXCLUSIVE MODE")
+            types = self._pg_check_raise_v2_column_types(c)
+            columns = self._convert_pg_check_raise_v2_columns(c, types)
+            self.commit()
+            if columns:
+                log.info("Repaired PostgreSQL Check-Raise V2 columns: %s", ", ".join(columns))
+        except Exception:  # noqa: BLE001 - preserve data and retry on the next connection.
+            self.rollback()
+            log.warning("Could not repair PostgreSQL Check-Raise V2 columns", exc_info=True)
+
+    def _convert_pg_check_raise_v2_columns(self, c: Any, types: dict[str, tuple[str, str | None]]) -> list[str]:
+        """Validate and convert columns while the caller holds an exclusive lock."""
+        columns = []
+        defaults = {}
+        for name, (kind, default) in types.items():
+            if kind == "boolean":
+                continue
+            if kind not in {"smallint", "integer", "bigint"}:
+                raise ValueError(f"Unexpected type {kind} for {name}")
+            if default not in {None, "0", "1", "NULL::integer", "NULL::bigint", "NULL::smallint"}:
+                raise ValueError(f"Unexpected default {default} for {name}")
+            columns.append(name)
+            if default in {"0", "1"}:
+                defaults[name] = "FALSE" if default == "0" else "TRUE"
+        if not columns:
+            return columns
+        # Names come from the fixed list above, as returned by PostgreSQL.
+        invalid = " OR ".join(f"{name} NOT IN (0, 1)" for name in columns)
+        c.execute(f"SELECT 1 FROM HandsPlayers WHERE {invalid} LIMIT 1")  # nosemgrep
+        if c.fetchone() is not None:
+            raise ValueError("Check-Raise V2 contains values other than 0, 1 or NULL")
+        drops = ", ".join(f"ALTER COLUMN {name} DROP DEFAULT" for name in columns)
+        c.execute(f"ALTER TABLE HandsPlayers {drops}")  # nosemgrep
+        conversions = ", ".join(f"ALTER COLUMN {name} TYPE BOOLEAN USING ({name} <> 0)" for name in columns)
+        c.execute(f"ALTER TABLE HandsPlayers {conversions}")  # nosemgrep
+        if defaults:
+            restores = ", ".join(f"ALTER COLUMN {name} SET DEFAULT {value}" for name, value in defaults.items())
+            c.execute(f"ALTER TABLE HandsPlayers {restores}")  # nosemgrep
+        repaired = self._pg_check_raise_v2_column_types(c)
+        if any(repaired.get(name, (None,))[0] != "boolean" for name in columns):
+            raise ValueError("Check-Raise V2 type verification failed")
+        return columns
 
     def ensure_hands_columns(self) -> None:
         """Add missing additive Hands columns for databases created by older code."""
