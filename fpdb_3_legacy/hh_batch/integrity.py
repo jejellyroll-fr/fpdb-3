@@ -43,7 +43,7 @@ FileCheck = tuple[Sequence[Any], Sequence[Any], str, str, int]
 _HAND_HEADER = re.compile(r"^PokerStars\b.*?\b(?:Hand|Game) #(\d+):")
 _SUMMARY_TITLE = re.compile(r"^PokerStars Tournament #(\d+)")
 _HAND_ID = re.compile(r"(?<=(?:Hand|Game) #)\d+")
-_TOURNAMENT_ID = re.compile(r"(?<=Tournament #)\d+")
+_TOURNAMENT_ID = re.compile(r"(?:(?<=Tournament #)|(?<=TOURNAMENT #))\d+")
 _TABLE_LINE = re.compile(r"^(Table ')(.*)('.*)$")
 _DATETIME = re.compile(r"(\d{4})/(\d{1,2})/(\d{1,2})[ -]+(\d{1,2}):(\d{2}):(\d{2})")
 _SEAT_LINE = re.compile(r"^Seat (\d+): (.+) \([^()\d]{0,3}[\d,.]+ in chips[^()]*\)")

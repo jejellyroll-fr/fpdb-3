@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 19:51+0100\n"
+"POT-Creation-Date: 2026-12-25 20:15+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -6904,6 +6904,12 @@ msgid "A tournament summary has no matching hands in the batch."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"A value that was masked appears again in a selected file, so no package was "
+"made."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
 msgid "Add the hand history of this tournament, or remove the summary."
 msgstr ""
 
@@ -6975,6 +6981,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch/messages.py
 msgid "Hands cannot be extracted safely from this file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Leave that file out of the package. Do not share it."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch/messages.py

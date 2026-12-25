@@ -128,7 +128,7 @@ _DEALT_TAIL = re.compile(rf" {_CARDS}(?: {_CARDS})?")
 
 # Table events: the line may name someone who holds no seat in the hand.
 _EVENT = re.compile(
-    r"(?P<name>.+?)(?: is sitting out| sits out| has returned| is connected| is disconnected|"
+    r"(?P<name>.+?):?(?: is sitting out| sits out| has returned| is connected| is disconnected|"
     r" has timed out(?: while (?:being )?disconnected)?| leaves the table|"
     r" joins the table at seat #[0-9]{1,2}| was removed from the table for failing to post|"
     r" will be allowed to play after the button)"
@@ -198,11 +198,13 @@ _GRAMMAR_WORDS = _HAND_WORDS | frozenset(
     "removed reshuffled returned RIVER Round seat Seat show showed SHOW DOWN shows sits sitting small split "
     "splitting stands STREET Stud SUMMARY table Table THIRD SECOND ticket Ticket timed timeout Total tournament "
     "Tournament Transcript transcript TURN Uncalled was while will wins won Zoom Freeroll Draw Lowball Triple "
-    "Single Card HORSE HOSE USD EUR GBP CAD CNY INR SC FPP StarsCoin ET CET WET EET UTC MSK t s em".split()
+    "Single Card HORSE HOSE USD EUR GBP CAD CNY INR SC FPP StarsCoin ET CET WET EET UTC MSK t s em "
+    "Board check checks Flop Prize raises River Turn with".split()
 )
 
 
-def _is_grammar_like(name: str) -> bool:
+def is_grammar_like(name: str) -> bool:
+    """Whether a text search cannot tell this name from what the templates write."""
     tokens = re.findall(r"[^\W_]+", name)
     return all(
         token in _GRAMMAR_WORDS
@@ -862,7 +864,7 @@ class PokerStarsPolicy:
                 return kind
         segments = "\n".join(set(re.split(r"[\x00\n]", residue)))
         for name in sources:
-            if name in segments and not _is_grammar_like(name):
+            if name in segments and not is_grammar_like(name):
                 if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", segments):
                     return "name"
         identifiers = {*facts.ids["hand"], *facts.ids["tournament"], *facts.ids["title"]}

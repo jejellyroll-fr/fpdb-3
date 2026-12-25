@@ -367,7 +367,6 @@ _GROUPS: tuple[tuple[tuple[str, ...], str, str], ...] = (
     ),
     (
         (
-            "package.private_value_found",
             "package.reopen_failed",
             "package.reparse_failed",
             "package.revalidation_failed",
@@ -376,6 +375,11 @@ _GROUPS: tuple[tuple[tuple[str, ...], str, str], ...] = (
         ),
         N_("The package failed its final check and was discarded."),
         N_("Do not share it. Preview the batch again."),
+    ),
+    (
+        ("package.private_value_found",),
+        N_("A value that was masked appears again in a selected file, so no package was made."),
+        N_("Leave that file out of the package. Do not share it."),
     ),
     (("package.write_failed",), N_("The package could not be written."), _RETRY),
     (

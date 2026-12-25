@@ -93,3 +93,43 @@ def test_a_club_name_and_a_ticket_name_are_replaced_and_still_validate(tmp_path:
 
     assert "{Home Game}" in text and "'Prize' ticket" in text
     assert "Synthetic" not in text
+
+
+@pytest.mark.parametrize("word", ["Hand", "Rake", "Board", "raises", "100"])
+def test_a_player_named_like_a_template_word_can_still_be_packaged(tmp_path: Path, word: str) -> None:
+    hand = synthetic.HOLDEM_HAND.replace("David", word)
+    job, preview = _preview(_source(tmp_path, hand + "\n\n\n"))
+    try:
+        (result,) = preview.report.files
+        assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
+        package = client.BatchJob.start_package(preview, [Selection(result.ordinal, None)], tmp_path / "p.zip")
+        try:
+            package.result(120)
+        finally:
+            package.close()
+    finally:
+        job.close()
+
+    with zipfile.ZipFile(tmp_path / "p.zip") as archive:
+        (name,) = [name for name in archive.namelist() if name.startswith("hands/")]
+        text = archive.read(name).decode("utf-8")
+    assert f": {word} (" not in text
+    assert f"\n{word}: " not in text
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(("*** HOLE CARDS ***", "David: sits out\n*** HOLE CARDS ***"), id="sits-out-before-the-deal"),
+        pytest.param((": Tournament #", ": TOURNAMENT #"), id="upper-case-header"),
+    ],
+)
+def test_a_line_variant_of_the_client_validates(tmp_path: Path, change: tuple[str, str]) -> None:
+    hand = synthetic.HOLDEM_HAND.replace(*change, 1)
+    assert hand != synthetic.HOLDEM_HAND
+    job, preview = _preview(_source(tmp_path, hand + "\n\n\n"))
+    try:
+        (result,) = preview.report.files
+        assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
+    finally:
+        job.close()

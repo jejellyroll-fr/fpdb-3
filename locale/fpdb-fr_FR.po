@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 19:51+0100\n"
+"POT-Creation-Date: 2026-12-25 20:15+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -6258,6 +6258,14 @@ msgid "A tournament summary has no matching hands in the batch."
 msgstr "Un résumé de tournoi n'a aucune main correspondante dans le lot."
 
 #: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"A value that was masked appears again in a selected file, so no package was "
+"made."
+msgstr ""
+"Une valeur masquée réapparaît dans un fichier sélectionné : aucun paquet n'a "
+"été créé."
+
+#: fpdb_3_legacy/hh_batch/messages.py
 msgid "Add the hand history of this tournament, or remove the summary."
 msgstr "Ajoutez l'historique de ce tournoi, ou retirez le résumé."
 
@@ -6340,6 +6348,10 @@ msgstr "Des numéros de main, de tournoi ou de table se contredisent."
 #: fpdb_3_legacy/hh_batch/messages.py
 msgid "Hands cannot be extracted safely from this file."
 msgstr "Les mains de ce fichier ne peuvent pas être extraites de façon sûre."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Leave that file out of the package. Do not share it."
+msgstr "Écartez ce fichier du paquet. Ne le partagez pas."
 
 #: fpdb_3_legacy/hh_batch/messages.py
 msgid "Nothing to do, unless you know the Hero and want to enter it."

@@ -49,6 +49,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
     TransformContext,
     blocks,
 )
+from fpdb_3_legacy.hh_batch.policy_pokerstars import is_grammar_like
 
 HANDLING = "Private handoff only; public reuse and CI need separate approval."
 MANIFEST_NAME = "manifest.json"
@@ -554,11 +555,16 @@ def _private_patterns(preview: PreviewResult) -> list[re.Pattern[str]]:
             if not original or original == replacement:
                 continue
             if kind in ("names", "tokens"):
+                # "Hand", "Rake" or "100" are also written by every hand. The
+                # policy checked the name fields; a text search would refuse all.
+                if is_grammar_like(original):
+                    continue
                 patterns.append(rf"(?<![\w-]){re.escape(original)}(?![\w-])")
             elif len(original) >= _SWEPT_ID_LENGTH:
                 patterns.append(rf"(?<![0-9A-Za-z]){re.escape(original)}(?![0-9A-Za-z])")
-    if preview.hero and preview.mapping.get("names", {}).get(preview.hero) != preview.hero:
-        patterns.append(rf"(?<![\w-]){re.escape(preview.hero)}(?![\w-])")
+    hero = preview.hero
+    if hero and preview.mapping.get("names", {}).get(hero) != hero and not is_grammar_like(hero):
+        patterns.append(rf"(?<![\w-]){re.escape(hero)}(?![\w-])")
     paths = [preview.staging_dir, preview.options.mapping_path, Path.home()]
     for item in preview.items:
         paths += [item.path, item.path.parent]

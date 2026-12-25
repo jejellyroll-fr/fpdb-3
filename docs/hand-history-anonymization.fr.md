@@ -21,7 +21,8 @@ personne le droit de publier vos mains.
 
 Une room, une langue ou un format hors du profil contributeur est refusé, résumés
 de tournois compris. L'autre profil n'est jamais appliqué à sa place. La fenêtre
-indique ce qui est pris en charge pour chaque fichier. Le profil développeur est celui de
+indique la room reconnue pour chaque fichier ; l'aperçu dit ensuite quels
+fichiers sont refusés et pourquoi. Le profil développeur est celui de
 [l'outil de fixtures](../tools/anonymize_hh.py).
 
 ## Étapes
@@ -120,3 +121,16 @@ Chacune s'accorde séparément et aucune ne découle de la précédente
 - Les noms de remplacement sont cohérents : ils montrent encore qui a joué avec qui.
 
 Relisez vous-même les copies avant de les partager.
+
+## Limites connues
+
+- Un joueur ou un compte déjà nommé `Hero` est refusé.
+- Un message de chat qui cite une distribution, un siège ou un en-tête de main
+  bloque son fichier.
+- Les fichiers UTF-16 et CP1252, les résumés de tournois et les parties en argent
+  sont refusés. Un fichier refusé mais reconnu bloque tout le lot : retirez-le.
+- Certaines anciennes formes d'en-tête PokerStars sont refusées.
+- Un paquet communautaire ne peut pas être écrit dans le dossier d'un fichier
+  sélectionné.
+- Les cartes, les montants et l'ordre du jeu sont conservés et peuvent identifier
+  une partie.

@@ -118,6 +118,10 @@ class Mapping:
         if not path.exists():
             return cls()
         data = json.loads(path.read_text(encoding="utf-8"))
+        if "format" in data:
+            # A batch mapping also keeps identifiers and dates: saving here would drop them.
+            msg = "the mapping belongs to the batch anonymizer and is not rewritten by this command"
+            raise ValueError(msg)
         mapping = cls(names=dict(data.get("names", {})), tokens=dict(data.get("tokens", {})))
         if len(set(mapping.names.values())) != len(mapping.names):
             raise ValueError("the mapping assigns the same alias to multiple players")

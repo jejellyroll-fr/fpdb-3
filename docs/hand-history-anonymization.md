@@ -20,7 +20,8 @@ gives nobody the right to publish your hands.
 
 A room, language or format outside the contributor profile is refused, tournament
 summary files included. It is never handled by the other profile in its place. The
-dialog shows what is supported for each file. The developer profile is the one behind
+dialog shows the room recognised for each file; the preview then says which
+files are refused and why. The developer profile is the one behind
 [the fixture tool](../tools/anonymize_hh.py).
 
 ## Steps
@@ -108,3 +109,13 @@ Each one is given separately, and none follows from the previous one
 - Replacement names are consistent, so they still show who played with whom.
 
 Read the copies yourself before you share them.
+
+## Known limits
+
+- A player or account already called `Hero` is refused.
+- Chat that quotes a deal, a seat line or a hand header blocks its file.
+- UTF-16 and CP1252 files, tournament summaries and cash game histories are refused.
+  A refused file that was recognised still blocks the whole batch: remove it.
+- Some older PokerStars header layouts are refused.
+- A community package cannot be written inside the folder of a selected file.
+- Cards, amounts and the order of play are kept and can identify a game.
