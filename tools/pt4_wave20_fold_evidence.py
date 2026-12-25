@@ -31,7 +31,7 @@ def validate_row(row):
         raise ValueError("complete must be boolean")
     for field in FIELDS:
         value = row.get(field)
-        if value is not None and (type(value) is not int or value not in (0, 1)):
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value not in (0, 1)):
             raise ValueError("counter must be 0, 1 or null")
     target = row.get("target")
     actions = row.get("actions")
