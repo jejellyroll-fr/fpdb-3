@@ -8,17 +8,17 @@ Dix agents ont été lancés en vagues, avec trois enfants et l’orchestrateur 
 maximum. La référence initiale de development est
 `468d6683b1bcf8c81cd861b2ee5cef947df723b9`. Le
 [manifeste](wave10-execution-manifest.json) indique la référence cumulative,
-la révision de development et les résultats des contrôles. Huit PR ont été
+la révision de development et les résultats des contrôles. Neuf PR ont été
 créées et deux PR existantes corrigées. Les fusions réalisées et les décisions
 figurent dans le [rapport de fusion](wave10-merge-report.md). Aucune issue
 globale n’est clôturée sur la seule base de ces travaux.
 
-Quatre PR ont été fusionnées par squash, #1567 à
+Cinq PR ont été fusionnées par squash, #1567 à
 `b6020fe8bbfa41374e5d94a6386b8fe8d27776b0`, #1568 à
 `562441914280c0db88ce4713af32ebc53e8c74b5`, #1561 à
 `11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3` et #1570 à
 `07e4ad6e20a4b96e81e77bdc1a9afa890acb64fd`. Les 94 tests du moteur
-ont réussi sur le SHA intégré de #1570. Les exécutions CI post-fusion ont été remplacées ou annulées lors des avancées de development. Les tests critiques ont été exécutés localement sur les SHA intégrés.
+ont réussi sur le SHA intégré de #1570. #1572 a été fusionnée à `1f5a36d2d9f6e68afc326380f3bed30b8d03f1ea` et ses 105 tests ciblés ont réussi. Les exécutions CI post-fusion ont été remplacées ou annulées lors des avancées de development. Les tests critiques ont été exécutés localement sur les SHA intégrés.
 
 La suite complète hors PT4, Qt, performance et manuel a réussi 20 504 tests sur la révision stable `40fb616c1cc6f48e3b5e857dd892e3bab83a4331`, avec 102 ignorés, un échec attendu et 3 835 désélectionnés. Les corrections ultérieures et le moteur Fixed Limit ont été vérifiés par 413 tests ciblés sur le cumul actualisé. La suite complète n’a pas été répétée après ces derniers changements.
 
@@ -148,7 +148,7 @@ validation finale. Voir [le rapport de fusion](wave10-merge-report.md).
 ## L. Isolation PT4
 
 Les 27 chemins protégés ont été comparés au diff cumulatif. Aucun n’a été
-modifié par la campagne. La PR PT4 ouverte #1553 a évolué de `bbc232000` à `9e7654f41` pendant les travaux. La campagne n’a effectué aucune écriture sur cette branche. Des références locales concurrentes ont évolué, détaillées dans le manifeste. Aucun audit privé, script de comparaison ou service PT4 n’a été
+modifié par la campagne. La PR PT4 #1553 a évolué pendant les travaux puis a été fusionnée indépendamment dans development à `186226e83`. Les changements protégés hérités de cette fusion sont distingués des changements de la campagne dans le manifeste. La campagne n’a effectué aucune écriture sur cette branche. Des références locales concurrentes ont évolué, détaillées dans le manifeste. Aucun audit privé, script de comparaison ou service PT4 n’a été
 utilisé. Voir [le contrôle d’isolation](wave10-pt4-isolation.md).
 
 ## M. Suite nécessaire

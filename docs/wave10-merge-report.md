@@ -14,6 +14,10 @@ development. Les 30 tests du contrat ont réussi après fusion. La [CI de ce SHA
 
 #1560 a été réconciliée avec ce moteur à `af2c871761d7cc37dbd9f1b1be402ffaf4d4e0a3`. Les 334 tests de sa base réconciliée, Ruff et mypy ont réussi. Une revue indépendante confirme la conservation des observations de tirage et des faits pré-action. Le HEAD a ensuite avancé à `be596e42e4980fb88224a1c5a70fe14b7857abed` pour normaliser les décimales du ledger entre bases SQL. La revue indépendante et les 240 tests du merge sur development `0f7b4b94a` ont réussi. #1572 a été reciblée sur development à `9cdb7c5f779a2412f9c37aba5a5b76bf5341923e`.  Sa revue indépendante et 108 tests réussissent. Les nouveaux checks doivent réussir sur chacun de ces HEAD avant fusion.
 
+[#1572](https://github.com/jejellyroll-fr/fpdb-3/pull/1572) a été fusionnée à `1f5a36d2d9f6e68afc326380f3bed30b8d03f1ea` après réussite des checks applicables. Les 105 tests ciblés passent après fusion.
+
+La CI Linux de #1560 a atteint trois fois la limite Qt de 40 minutes, à 90 %, 75 % et 86 %. [#1624](https://github.com/jejellyroll-fr/fpdb-3/pull/1624) propose de porter uniquement cette limite à 70 minutes. Les tests, la couverture et les contrôles restent inchangés. Cette PR porte aussi le plafond du job Linux à 150 minutes et conserve 100 minutes ailleurs. Une observation Qodo sur le plafond global a été corrigée. La revue indépendante et actionlint passent sur `652f1ece52a29340d8ec4f825e9133e83646bf70`. La CI complète reste attendue.
+
 Les décisions et SHA exacts figurent dans le [tableau des reviews](wave10-pr-review-matrix.md).
 Les checks applicables doivent réussir sur le HEAD courant. Une annulation,
 une erreur, un état en attente ou un résultat neutre inexpliqué bloque la fusion.

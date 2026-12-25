@@ -19,7 +19,7 @@ pas été modifiée.
 Les métadonnées des 330 worktrees préexistants ont été comparées. Six
 références locales ont évolué sur des branches Wave 9 ou de correction
 indépendante. Le manifeste conserve les SHA observés. Aucun changement de
-fichiers n’a été effectué dans ces worktrees. La PR PT4 #1553 a évolué pendant la campagne, de `bbc232000927ba937e13abe51e08eed557189b09` à `9e7654f41439a28a794cfa7e27eb199d8e0e465a`. Le commit distant est daté du 24 décembre à 14 h 13 UTC. La campagne Mixed Games n’a effectué aucune écriture sur cette branche. Le journal Git indique aussi une avance de la référence de suivi locale `origin/codex/pt4-wave17-top20-live` par `fetch origin` à 17 h 01 UTC+1. Aucun worktree ni branche locale PT4 n’a été modifié par la campagne. Les PR #1479, #1493 et #1555 étaient déjà fusionnées.
+fichiers n’a été effectué dans ces worktrees. La PR PT4 #1553 a évolué pendant la campagne, puis a été fusionnée indépendamment à `186226e836c7a7c4ec7296b3eed56d4b0a5f1b36`. Douze chemins protégés sont hérités de cette fusion amont. Le diff de la campagne contre development ne modifie aucun chemin protégé. Le commit distant est daté du 24 décembre à 14 h 13 UTC. La campagne Mixed Games n’a effectué aucune écriture sur cette branche. Le journal Git indique aussi une avance de la référence de suivi locale `origin/codex/pt4-wave17-top20-live` par `fetch origin` à 17 h 01 UTC+1. Aucun worktree ni branche locale PT4 n’a été modifié par la campagne. Les PR #1479, #1493 et #1555 étaient déjà fusionnées.
 
 La vérification de fraîcheur du Stats Guide a réussi. Le générateur officiel
 calcule ses comparaisons synthétiques en mémoire. Aucun script d’audit PT4

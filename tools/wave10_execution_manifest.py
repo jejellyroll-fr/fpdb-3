@@ -35,7 +35,7 @@ def review_matrix(prs: list[dict]) -> str:
         )
         codacy = ", ".join(c["result"] for c in checks if "Codacy" in c["name"]) or "absent"
         snyk = ", ".join(c["result"] for c in checks if "snyk" in c["name"].lower()) or "absent"
-        deps = {1570: [1561], 1571: [1560], 1572: [1570], 1573: [1560], 1575: [1560, 1568, 1570, 1571]}
+        deps = {1560: [1624], 1570: [1561], 1571: [1560], 1572: [1570], 1573: [1560], 1575: [1560, 1568, 1570, 1571]}
         remaining = [number for number in deps.get(pr["number"], []) if number not in merged]
         gate = "attendre " + ", ".join(f"#{number}" for number in remaining) if remaining else "contrôle final"
         names = {c["name"] for c in checks}
@@ -94,7 +94,8 @@ def main() -> None:
     initial = json.loads(args.initial.read_text())
     prs = json.loads(args.status.read_text())
     isolation = json.loads(args.isolation.read_text())
-    changed = set(git("diff", "--name-only", initial["development"], "HEAD").splitlines())
+    changed = set(git("diff", "--name-only", isolation["development"], "HEAD").splitlines())
+    upstream = set(git("diff", "--name-only", initial["development"], isolation["development"]).splitlines())
     protected = initial["protected_paths"]
     manifest = {
         "snapshot_utc": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -114,7 +115,7 @@ def main() -> None:
             "docs/wave10-*": "orchestrator, with scoped agent contributions",
         },
         "dependencies": {
-            "1560": [],
+            "1560": [1624],
             "1561": [],
             "1567": [],
             "1568": [],
@@ -124,6 +125,7 @@ def main() -> None:
             "1572": [1570],
             "1573": [1560],
             "1575": [1560, 1568, 1570, 1571],
+            "1624": [],
             "statistical_certification": [1560, 1568, 1570, 1571],
         },
         "pull_requests": prs,
@@ -133,6 +135,7 @@ def main() -> None:
             **isolation,
             "protected_paths": protected,
             "changed_protected_paths": sorted(changed.intersection(protected)),
+            "inherited_upstream_protected_paths": sorted(upstream.intersection(protected)),
             "pt4_initial_open_pr_heads": {str(pr["number"]): pr["head"]["sha"] for pr in initial["pt4_open_prs"]},
         },
         "tests": {

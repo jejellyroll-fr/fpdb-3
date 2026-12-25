@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-25T00:17:02+00:00",
+  "snapshot_utc": "2026-12-25T04:43:41+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
-  "development_at_snapshot": "0f7b4b94a7e59715bbe120def71e3863c4bbb0c1",
-  "cumulative_code_reference": "7fc4d2aebf70ea5166b4bf73868a17c2b73b47e1",
+  "development_at_snapshot": "186226e836c7a7c4ec7296b3eed56d4b0a5f1b36",
+  "cumulative_code_reference": "8edc5bcc6ce289ae34e52a09faf9b9a4ce9e15f5",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -16,7 +16,9 @@
     "docs/wave10-*": "orchestrator, with scoped agent contributions"
   },
   "dependencies": {
-    "1560": [],
+    "1560": [
+      1624
+    ],
     "1561": [],
     "1567": [],
     "1568": [],
@@ -39,6 +41,7 @@
       1570,
       1571
     ],
+    "1624": [],
     "statistical_certification": [
       1560,
       1568,
@@ -78,15 +81,15 @@
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "FAILURE"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "CANCELLED"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
@@ -94,6 +97,10 @@
         },
         {
           "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "coverage-badge",
           "result": "SKIPPED"
         },
         {
@@ -106,6 +113,10 @@
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Publish the GitHub release",
           "result": "SKIPPED"
         },
         {
@@ -122,7 +133,7 @@
         }
       ],
       "review_count": 4,
-      "comment_count": 12,
+      "comment_count": 13,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -401,8 +412,8 @@
       "baseRefName": "development",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -577,8 +588,8 @@
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -602,12 +613,14 @@
       "headRefOid": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e",
       "headRefName": "codex/wave10-a5-profile-pr",
       "baseRefName": "development",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "UNSTABLE",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
-      "mergeCommit": null,
+      "mergeCommit": {
+        "oid": "1f5a36d2d9f6e68afc326380f3bed30b8d03f1ea"
+      },
       "checks": [
         {
           "name": "config-version",
@@ -631,7 +644,7 @@
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "test (windows-latest, 3.11)",
@@ -646,6 +659,10 @@
           "result": "SKIPPED"
         },
         {
+          "name": "coverage-badge",
+          "result": "SKIPPED"
+        },
+        {
           "name": "Build with PyInstaller (Linux x64)",
           "result": "SUCCESS"
         },
@@ -655,6 +672,10 @@
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Publish the GitHub release",
           "result": "SKIPPED"
         },
         {
@@ -683,8 +704,8 @@
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -710,8 +731,8 @@
       "baseRefName": "codex/wave9-draw-evidence",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -726,6 +747,45 @@
       ],
       "review_count": 14,
       "comment_count": 10,
+      "unresolved_threads": 0,
+      "thread_pagination": false
+    },
+    {
+      "number": 1624,
+      "title": "ci: allow slow Linux Qt regression runs to complete",
+      "headRefOid": "652f1ece52a29340d8ec4f825e9133e83646bf70",
+      "headRefName": "codex/wave10-qt-ci-time-budget",
+      "baseRefName": "development",
+      "state": "OPEN",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "",
+      "mergeCommit": null,
+      "checks": [
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "CodeQL",
+          "result": "NEUTRAL"
+        },
+        {
+          "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "security/snyk (jejellyroll-fr)",
+          "result": "SUCCESS"
+        }
+      ],
+      "review_count": 2,
+      "comment_count": 4,
       "unresolved_threads": 0,
       "thread_pagination": false
     }
@@ -758,21 +818,28 @@
       "status": "completed",
       "conclusion": "cancelled",
       "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51684616498"
+    },
+    {
+      "sha": "1f5a36d2d9f6e68afc326380f3bed30b8d03f1ea",
+      "workflow": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51706454850"
     }
   ],
   "merge_tree_validation": [
     {
       "pr": 1560,
       "head": "be596e42e4980fb88224a1c5a70fe14b7857abed",
-      "base": "0f7b4b94a7e59715bbe120def71e3863c4bbb0c1",
+      "base": "186226e836c7a7c4ec7296b3eed56d4b0a5f1b36",
       "base_name": "development",
-      "merge_tree": "cf6b42b4848dd4ff65ddfe40343ea441c8347778",
+      "merge_tree": "ecb080a20291b672c1c46b384e6f1162a6bdc38a",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 240 passed, 10 warnings in 1.04s ======================="
+            "======================= 240 passed, 10 warnings in 1.12s ======================="
           ]
         }
       ]
@@ -929,7 +996,7 @@
     }
   ],
   "isolation": {
-    "development": "0f7b4b94a7e59715bbe120def71e3863c4bbb0c1",
+    "development": "186226e836c7a7c4ec7296b3eed56d4b0a5f1b36",
     "original_workspace_status_unchanged": true,
     "initial_worktree_count": 330,
     "initial_worktrees_changed_or_missing": 6,
@@ -991,7 +1058,7 @@
         "head": "647bb170abb9576df47e4a96d43114ae49a9999b",
         "initial_local_ref": "d2910876807d8cf1bfc9d5463d030c813c7524a3",
         "initial_remote_pr_head": "bbc232000927ba937e13abe51e08eed557189b09",
-        "state": "OPEN",
+        "state": "MERGED",
         "remote_pr_unchanged": false
       },
       {
@@ -1035,6 +1102,20 @@
       "tools/pt4_top20_report.py"
     ],
     "changed_protected_paths": [],
+    "inherited_upstream_protected_paths": [
+      "docs/hud-stats-guide.md",
+      "fpdb_3_legacy/pt4_adapter/live_extract.py",
+      "fpdb_3_legacy/pt4_adapter/native_statistics.py",
+      "fpdb_3_legacy/stats_guide_data.py",
+      "tests/test_pt4_fresh_export.py",
+      "tests/test_pt4_live_extract.py",
+      "tests/test_pt4_native_statistics.py",
+      "tests/test_pt4_top20_live.py",
+      "tests/test_pt4_top20_report.py",
+      "tools/pt4_fresh_export.py",
+      "tools/pt4_top20_live.py",
+      "tools/pt4_top20_report.py"
+    ],
     "pt4_initial_open_pr_heads": {
       "1553": "bbc232000927ba937e13abe51e08eed557189b09"
     }
