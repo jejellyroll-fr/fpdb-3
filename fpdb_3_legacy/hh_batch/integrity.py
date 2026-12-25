@@ -328,7 +328,26 @@ def _diff_lines(expected: list[str], found: list[str], source: list[str], out: _
         out.add("structure", hand, field=_line_kind(line, start), section=section, line=start)
 
 
+# The two free-text values the contributor policy replaces with fixed words.
+_CLUB_NAME = re.compile(r"\{[^{}]*\}(?= (?:Zoom )?(?:Tournament|TOURNAMENT) #)")
+_TICKET_NAME = re.compile(r"( wins an? ').*(' ticket\s*)$")
+
+
+def _declared_words(before: list[str], after: list[str]) -> list[str]:
+    """The source lines with a fixed word wherever the copy carries that word.
+
+    Only then: a copy that keeps the source text (developer fixture) compares
+    unchanged, and one that replaces it with anything else still differs.
+    """
+    if after and "{Home Game}" in after[0]:
+        before = [_CLUB_NAME.sub("{Home Game}", before[0]), *before[1:]]
+    if any("'Prize' ticket" in line for line in after):
+        before = [_TICKET_NAME.sub(r"\g<1>Prize\2", line) for line in before]
+    return before
+
+
 def _check_block(before: list[str], after: list[str], declared: _Declared, hand: int) -> None:
+    before = _declared_words(before, after)
     seats = [(int(m[1]), m[2]) for m in map(_SEAT_LINE.match, before) if m]
     names: dict[str, int] = {}
     masked: dict[str, int] = {}

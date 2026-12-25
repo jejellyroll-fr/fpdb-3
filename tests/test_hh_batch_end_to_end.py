@@ -75,3 +75,21 @@ def test_a_blocker_in_the_second_hand_is_reported_as_hand_two(tmp_path: Path) ->
     finally:
         job.close()
     assert not (tmp_path / "saved").exists()
+
+
+def test_a_club_name_and_a_ticket_name_are_replaced_and_still_validate(tmp_path: Path) -> None:
+    hand = (
+        synthetic.HOLDEM_HAND.replace("PokerStars Hand #", "PokerStars Home Game Hand #", 1)
+        .replace(": Tournament", ": {Synthetic Club} Tournament", 1)
+        .replace("*** SUMMARY ***", "Charlie wins a '$11 Synthetic Series' ticket\n*** SUMMARY ***", 1)
+    )
+    job, preview = _preview(_source(tmp_path, hand + "\n\n\n"))
+    try:
+        (result,) = preview.report.files
+        assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
+        text = (preview.staging_dir / "out" / result.output_name).read_text(encoding="utf-8")
+    finally:
+        job.close()
+
+    assert "{Home Game}" in text and "'Prize' ticket" in text
+    assert "Synthetic" not in text
