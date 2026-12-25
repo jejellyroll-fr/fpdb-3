@@ -106,6 +106,14 @@ def test_d03_heads_up_opening_choices_and_exact_counts():
         "bet_equal_draw": (0, 1),
         "bet_pat_vs_draw": (1, 2),
     }
+    for metric, eligible in (
+        ("bet_draw_advantage", 4),
+        ("bet_draw_disadvantage", 3),
+        ("bet_equal_draw", 1),
+        ("bet_pat_vs_draw", 2),
+    ):
+        assert counts[metric][2:] == (0, 0)
+        assert sum(r["metric"] == metric and r["state"] == "out_of_scope" for r in rows) == 8 - eligible
     assert display_exchange_group(3, "27_3draw") == display_exchange_group(4, "27_3draw") == "D3+"
     assert next(r for r in rows if r["hand_id"] == "D03-4" and r["metric"] == "bet_draw_advantage")["numerator"]
     # Once a bet is made, the response is never another opening choice.

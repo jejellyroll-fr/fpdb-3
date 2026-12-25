@@ -145,22 +145,20 @@ def test_terminal_pat_and_missing_draw_do_not_invent_a_break():
     assert second.previous_cards_drawn == 0
 
 
-@pytest.mark.parametrize("first_count,last_count", [(1, 1), (2, 0)])
-def test_call_then_pat_keeps_the_callers_identity(first_count, last_count):
-    # D15: A calls the raise in position; B also pats on the final draw.
+@pytest.mark.parametrize("second_count,last_count", [(1, 1), (2, 0)])
+def test_call_then_pat_keeps_the_callers_identity(second_count, last_count):
+    # D15: A calls B's second-draw bet in position, then draws or pats.
     final_action = "stands pat" if last_count == 0 else "discards"
     contexts, situations = _contexts(
         [
-            _event(0, "A", "discards", numDiscarded=first_count),
+            _event(0, "A", "stands pat"),
             _event(0, "B", "discards", numDiscarded=1),
             _event(0, "B", "checks", toCall=0),
             _event(0, "A", "checks", toCall=0),
-            _event(1, "A", "stands pat"),
+            _event(1, "A", "discards", numDiscarded=second_count),
             _event(1, "B", "stands pat"),
             _event(1, "B", "bets", toCall=0),
-            _event(1, "C", "raises", toCall=2, facingActionType="bets"),
-            _event(1, "A", "calls", toCall=4, facingActionType="raises", inPosition=True),
-            _event(1, "B", "calls", toCall=2, facingActionType="raises"),
+            _event(1, "A", "calls", toCall=2, facingActionType="bets", inPosition=True),
             _event(2, "B", "stands pat"),
             _event(2, "A", final_action, numDiscarded=last_count),
             _event(2, "A", "checks", toCall=0),
@@ -168,11 +166,11 @@ def test_call_then_pat_keeps_the_callers_identity(first_count, last_count):
         ],
         with_situations=True,
     )
-    call = next(c for c in contexts if c.player_id == "A" and c.facing_action == "raises")
+    call = next(c for c in contexts if c.player_id == "A" and c.facing_action == "bets")
     final = next(c for c in contexts if c.player_id == "A" and c.draw_number == 3)
-    assert (call.draw_number, call.cards_drawn, call.facing_player) == (2, 0, "C")
+    assert (call.draw_number, call.cards_drawn, call.facing_player) == (2, second_count, "B")
     assert next(s for s in situations if s.action_no == call.action_no).in_position
-    assert (final.previous_cards_drawn, final.cards_drawn) == (0, last_count)
+    assert (final.previous_cards_drawn, final.cards_drawn) == (second_count, last_count)
     assert call.action_no < final.action_no
     assert next(c for c in contexts if c.player_id == "B" and c.draw_number == 3).cards_drawn == 0
 
