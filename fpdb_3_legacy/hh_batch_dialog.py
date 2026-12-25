@@ -91,7 +91,7 @@ _STEP_TITLES = (N_("1. Sources"), N_("2. Privacy"), N_("3. Review"), N_("4. Expo
 _STATUS_LABELS = {
     InputStatus.SUPPORTED: N_("Supported"),
     InputStatus.UNSUPPORTED: N_("Not supported"),
-    InputStatus.DUPLICATE: N_("Duplicate"),
+    InputStatus.DUPLICATE: N_("Duplicate file"),
     InputStatus.UNREADABLE: N_("Unreadable"),
     InputStatus.EMPTY: N_("Empty"),
 }

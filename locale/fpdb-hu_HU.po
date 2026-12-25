@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-25 14:30+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -77,6 +77,7 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -797,6 +798,12 @@ msgstr "Nem találtam játékosokat a(z) %s leosztásban."
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
 "Database damaged. Auto Import stopped; no hand history was moved or marked "
 "as read. Back up the .db, -wal and -shm files together, then repair or "
 "restore the database and start Auto Import again."
@@ -970,12 +977,6 @@ msgstr ""
 msgid "Time between imports (seconds):"
 msgstr "Idő az importálások között (másodperc):"
 
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid ""
-"\n"
-"Could not start Auto Import. See the log for details."
-msgstr ""
-
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
@@ -1023,7 +1024,8 @@ msgstr "Próbafuttatás"
 msgid "Dry Run DB"
 msgstr "Próbafuttatás az adatbázison"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "File"
 msgstr "Fájl"
@@ -1114,7 +1116,8 @@ msgid "Search"
 msgstr "Keresés"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Site"
@@ -1922,7 +1925,8 @@ msgstr "Passzolt"
 msgid "Choose hands…"
 msgstr "Kezek kiválasztása…"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Clear"
 msgstr "Törlés"
@@ -2664,7 +2668,7 @@ msgstr ""
 msgid "More options…"
 msgstr "Termek keresése..."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Next"
 msgstr "Következő"
@@ -3230,7 +3234,8 @@ msgstr ""
 msgid "Rates"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -4122,7 +4127,8 @@ msgid "From the PokerTracker 4 database"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
 msgstr "Hős"
@@ -4200,7 +4206,7 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "Room"
 msgstr ""
 
@@ -4473,6 +4479,7 @@ msgstr "Változások automatikus mentése"
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -6825,6 +6832,747 @@ msgstr ""
 msgid "This guide is not installed in this build"
 msgstr ""
 
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "1. Sources"
+msgstr "Adatforrások"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "2. Privacy"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "3. Review"
+msgstr "Elemzés:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "4. Export"
+msgstr "Exportálás…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A new folder, outside the sources, that receives the anonymized copies:"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add a hand history folder"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add files…"
+msgstr "Minden fájl"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add folder…"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add hand history files"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "After (masked copy)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Anonymize Hand Histories"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Assigning pseudonyms"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Automatic detection"
+msgstr "Automatikus jegyzetek"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Back"
+msgstr "Háttérrendszer"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Before (original)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Blocking"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Cancelled. Nothing was exported."
+msgstr "Automatikus importálás leállítása..."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Cancelling…"
+msgstr "Mégse"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Change the selection or the destination, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the Hero name on the Privacy step, then preview again."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the destination folder and the free disk space, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file, or remove it from the selection."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Checking the poker content"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a new folder for the anonymized copies."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose a profile"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose a profile."
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose a room"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose the room of the developer fixture."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Choose validated files or whole hands for a local package to hand over "
+"privately. Nothing is sent, published or copied to the clipboard."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose where to create the destination folder"
+msgstr "Célmappa kiválasztása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose where to keep the private mapping file, or untick it."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose…"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Collection code (optional):"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Contributor (recommended)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Contributor is not available: none of the selected files is in a format it "
+"supports."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Contributor masks names, identifiers, chat and other metadata, and checks "
+"each copy."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Contributor: hand, tournament and table identifiers are replaced, dates are "
+"shifted, chat and file names are removed. Cards, stacks and actions are "
+"kept, as the hands must still replay."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Create package…"
+msgstr "Adatbázis létrehozása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Description"
+msgid "Destination"
+msgstr "Leírás"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Destination folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Detected files"
+msgstr "Alapértelmezett profil"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixture replaces only player names and account tokens. Hand and "
+"tournament numbers, table names, dates, times, stakes and chat are kept, so "
+"the games and the players can be traced."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixture — not for sharing"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixture: identifiers, table names, dates, times, stakes and chat "
+"are kept. Use it only to reproduce a parser problem privately."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Duplicate file"
+msgstr "Ismétlődő szabály"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Empty"
+msgstr "Üres leosztástörténet"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Everything happens on this computer. The original files are never changed, "
+"no database is used and nothing is sent anywhere."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "File to review"
+msgstr "HUD előnézet"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy, python-brace-format
+msgid "File {file}"
+msgstr "Minden fájl"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "File {file} — {state}, hands: {hands}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "File {file}, hand {hand}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Files and hands of the package"
+msgstr "Fájl vége"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "Files found: {total}. Supported: {supported}. Skipped: {skipped}."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "Files of the selection it does not support: {count}."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Findings"
+msgstr "kombinációk"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Findings:"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Give the full path of the destination folder."
+msgstr "Megad egy konfigurációs fájlt."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Give the full path of the private mapping file."
+msgstr "Megad egy konfigurációs fájlt."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "Hand {hand} — {game}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Hero screen name"
+msgstr "Játékosnév:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "I reviewed the copies, the findings and what is kept"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Version Information:"
+msgid "Information"
+msgstr "Verzióinformáció:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Keep a private mapping file"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Looking at the selected files…"
+msgstr "Egyetlen leosztás sem felel meg a kiválasztott szűrőknek."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Making the package…"
+msgstr "Adatbázis átköltöztetése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked copy"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid ""
+"Masked: {masked}\n"
+"Kept on purpose: {retained}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masking"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Metadata"
+msgstr "Szabály metaadatai"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "No Hero was identified in this batch."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "No copy was produced for this file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "No findings."
+msgstr "Hiba az aktuális szék keresése közben."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "No"
+msgid "No."
+msgstr "Nem"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "None of the selected files can be processed with this profile."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Not supported"
+msgstr "Hiba bejelentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Offer text"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Offer text, to copy yourself if you decide to propose the hands:"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Optional. It reuses the same pseudonyms in later batches. It also undoes the "
+"anonymization: keep it private, outside the destination, and never share it."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Original text"
+msgstr "Egyszerű szöveg"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid ""
+"Package for private handoff: {path}\n"
+"It holds: {entries}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preparing the preview…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Preview changes"
+msgstr "Leosztás mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy report"
+msgstr "Jelentés másolása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Private community contribution (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Private mapping file"
+msgstr "Játékosok a leosztásban"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Profile"
+msgstr "HUD-profil"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Progress"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Pseudonyms"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Reading the files"
+msgstr "Hősprofilok"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Rejected"
+msgstr "{} osztály kiválasztva"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Remove"
+msgstr "Eltávolítás"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove the file from the selection, or report the format without sharing the "
+"file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Remove the file from the selection. Do not share a copy of it."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Residual risk: someone who played at the table, or the room itself, may "
+"recognise the hands from their cards, amounts and order. A successful export "
+"grants no right to publish them."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Residual risk: with identifiers and dates kept, anyone who can look the "
+"games up can name the players. Do not publish these copies."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retry"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retry, or remove the file concerned from the selection."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retry. If it fails again, process fewer files at once."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Room of the developer fixture:"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Save anonymized copies"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Save the private package"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid ""
+"Saved files: {count}\n"
+"Destination: {destination}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Saving"
+msgstr "Újratöltés..."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Saving the copies…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Selected files and folders"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Show the original text (stays on this computer)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Something in the file may still identify a person or a game."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/pack_gallery_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/stat_packs_dialog.py
+msgid "Status"
+msgstr "Állapot"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Supported"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The anonymized copies are saved on this computer."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"The batch cannot be exported: fix the blocking findings, then preview again."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The batch passed the checks. Review it, then tick the box below."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Please report this problem."
+msgid "The batch reported a problem."
+msgstr "Kérlek jelentsd be ezt a problémát."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"The converter finds the Hero by itself. Type your screen name only if that "
+"is wrong or ambiguous; it stays on this computer."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The copies could not be saved."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The destination must be outside the selected sources."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The masked copy does not replay like the original."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The package could not be made."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The package was refused."
+msgstr ""
+"A csomag állapota nem változott:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The parent folder of the destination does not exist."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The players could not be told apart with certainty."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The preview is out of date: preview the changes again."
+msgstr "Annak a játékosnak a helye, akivel szemben a lépés történt."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The privacy report could not be produced."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The private mapping file must not be inside the destination."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The processing stopped before it finished."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The window closes when the copies are saved."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "This copy cannot be read."
+msgstr "Ez a csomag nem telepíthető:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "This destination cannot be read."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "This file cannot be read."
+msgstr "Ez a csomag nem telepíthető:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "This folder already exists. Give the name of a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "This input could not be taken into the batch."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Unreadable"
+msgstr "Előnézet frissítése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "Validated files: {validated}. Rejected: {rejected}. Skipped: {skipped}."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Warning:"
+msgid "Warning"
+msgstr "Figyelmeztetés:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Whole batch"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Working"
+msgstr "Munkakönyvtár"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Your Hero appears as “Hero” in the copies."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Your Hero is renamed “Hero”. Every other player gets one pseudonym, the same "
+"in every file and game of the batch."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "Your Hero, {name}, appears as “Hero” in the copies."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "[Only the beginning of the file is shown.]"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "tournament summary"
+msgstr "Verseny dollár"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "{message} What to do: {remedy}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid ""
+"{severity} — {place}: {message}\n"
+"What to do: {remedy}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "{stage}, file {file}: {done} of {total}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "{stage}: {done} of {total}"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "{status}: contributor"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-brace-format
+msgid "{status}: developer fixture only"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
 msgstr ""
@@ -7018,6 +7766,11 @@ msgid ""
 msgstr ""
 "Figyelmeztetések a futó sessionhöz: veszteség, nyereség, időtartam, "
 "leosztások, visszaesés"
+
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Anonymize Hand Histories…"
+msgstr "A leosztástörténetek útvonala"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Ask GitHub whether a newer fpdb release is out"
@@ -7230,6 +7983,10 @@ msgstr "Naplózási fejlesztői eszköz"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Make local copies of hand histories with names and identifiers masked"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8737,12 +9494,6 @@ msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Eltávolítás"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Rename"
 msgstr "Szabály neve"
@@ -8984,13 +9735,6 @@ msgstr "Kijelölt frissítése"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Use thresholds"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-#| msgid "Warning:"
-msgid "Warning"
-msgstr "Figyelmeztetés:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -9438,11 +10182,6 @@ msgstr "Statisztikacsomag"
 #, fuzzy
 msgid "Stats:"
 msgstr "Statisztikák:"
-
-#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
-msgid "Status"
-msgstr "Állapot"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 msgid "The gallery could not be reached; showing the copy from the last visit."
@@ -14894,10 +15633,6 @@ msgstr ""
 #~ msgid "Error during vacuum:"
 #~ msgstr "Hiba vacuum közben:"
 
-#, fuzzy
-#~ msgid "Error finding hero seat."
-#~ msgstr "Hiba az aktuális szék keresése közben."
-
 #~ msgid "Error in printing Hand object"
 #~ msgstr "Hiba egy Hand objektum kiírása közben"
 
@@ -16057,9 +16792,6 @@ msgstr ""
 #~ msgid "Please enter 1 or 2"
 #~ msgstr "Kérlek 1-et vagy 2-t adj meg"
 
-#~ msgid "Please report this problem."
-#~ msgstr "Kérlek jelentsd be ezt a problémát."
-
 #~ msgid ""
 #~ "Please right click fpdb.exe and HUD_main.exe, select properties, and set "
 #~ "them both to run as admin."
@@ -16265,10 +16997,6 @@ msgstr ""
 #~ msgid "Restart This HUD"
 #~ msgstr "Ezen HUD kilövése"
 
-#, fuzzy
-#~ msgid "Review"
-#~ msgstr "Elemzés:"
-
 #~ msgid "Ring Player Stats (tabulated view, not on pgsql)"
 #~ msgstr "Készpénzes statisztikák (táblázat; Postgre-vel nem)"
 
@@ -16383,10 +17111,6 @@ msgstr ""
 
 #~ msgid "Specifies a database name."
 #~ msgstr "Megad egy adatbázis-nevet."
-
-#, fuzzy
-#~ msgid "Specifies the full path to a configuration file."
-#~ msgstr "Megad egy konfigurációs fájlt."
 
 #~ msgid "Spent"
 #~ msgstr "Fizetett"
@@ -16596,10 +17320,6 @@ msgstr ""
 
 #~ msgid "Too many deadlocks - failed to store hand"
 #~ msgstr "Túl sok deadlock - nem sikerült tárolni a leosztást"
-
-#, fuzzy
-#~ msgid "Tournament Summary Path"
-#~ msgstr "Verseny dollár"
 
 #~ msgid "Tournament not found."
 #~ msgstr "Verseny nem található."
