@@ -168,6 +168,14 @@ VARIANTS = (
     ("transcript-title", (TITLE_LINES + HORSE).encode(), "masked_or_rejected"),
     ("tournament-summary", SUMMARY_TEXT.encode(), "masked_or_rejected"),
     ("lowercase-tournament", HORSE.replace(": Tournament #", ": tournament #").encode(), "masked_or_rejected"),
+    # The archive format of the room: numbered separators between the hands.
+    (
+        "archive-separators",
+        "".join(
+            f"*********** # {i} **************\n{h}\n\n\n" for i, h in enumerate((STUD, HOLDEM, OMAHA), 1)
+        ).encode(),
+        "validated",
+    ),
     ("bom-crlf", b"\xef\xbb\xbf" + HORSE.replace("\n", "\r\n").encode(), "validated"),
     ("undecodable", HORSE.encode() + b"zzprivbytes \x81\x8d\x8f\xff\xfe\n", "rejected"),
     (
@@ -1436,3 +1444,102 @@ def test_verifier_blocks_a_lost_discard(sandbox: Sandbox) -> None:
     altered = drop_discard(output, aliases[2])
     assert altered != output
     assert verdict(sandbox, DRAW, altered, context, ordinal, DRAW_DISCARD), "the verifier accepted a lost discard"
+
+
+# ==========================================================================
+# Cases added by the mutation run: each isolates one layer of a defence.
+
+
+def test_policy_rewrites_the_title_and_drops_the_requester() -> None:
+    """At policy level: the service currently refuses titled transcripts."""
+    need("policies", "policy_pokerstars")
+    contracts = load("contracts")
+    policy = load("policies").policy_for("PokerStars")
+    text = TITLE_LINES + HORSE
+    facts = policy.scan(text, 0)
+    assert not contracts.blocks(facts.findings)
+    aliases = {name: f"p{index}x" for index, name in enumerate(facts.names)}
+    context = contracts.TransformContext(contracts.IdentityPlan(aliases, HERO), contracts.IdRegistry())
+    output = policy.transform(text, context, 0)
+    assert output.text is not None, [finding.code for finding in output.findings]
+    assert not leaks(output.text)
+    title = output.text.split("\n", 1)[0]
+    assert title == f"Transcript for Tournament #{read_hands(output.text)[0]['tournament']}"
+
+
+@pytest.mark.parametrize("marker", ["*** HOLE CARDS ***\n", "*** 3rd STREET ***\n"], ids=["holdem", "stud"])
+def test_a_hand_only_the_converter_refuses_is_never_ignored(sandbox: Sandbox, marker: str) -> None:
+    need(*PIPELINE, "policies", "policy_pokerstars")
+    text = HORSE.replace(marker, "", 1)
+    # Positive control of the isolation: the room rules alone accept this file.
+    assert not load("contracts").blocks(load("policies").policy_for("PokerStars").scan(text, 0).findings)
+    _hands, failed = convert(text, sandbox.root / "control")
+    assert failed
+    sandbox.private_source(text)
+    job = load("client").BatchJob.start_preview([sandbox.sources], options())
+    try:
+        preview = wait(job)
+        assert not preview.report.ready
+        codes = {finding.code for result in preview.report.files for finding in result.findings}
+        assert "integrity.converter_rejected_hands" in codes
+    finally:
+        job.close()
+
+
+def test_two_batches_in_one_process_share_nothing(sandbox: Sandbox) -> None:
+    """Separate workers would hide state kept in a module: run the engine here."""
+    need(*PIPELINE)
+    engine = load("engine")
+    other = transcript(
+        *(private_hand(h, OTHER_RUN_NAMES, tournament="8642097777") for h in (base.STUD_HI_HAND, base.HOLDEM_HAND))
+    )
+    previews = []
+    for label, content in (("one", HORSE), ("two", other)):
+        path = sandbox.source(f"{label}/hands.txt", content)
+        previews.append(engine.build_preview([path], options(), sandbox.root / f"stage-{label}"))
+    first, second = previews
+    assert first.report.ready
+    assert second.report.ready
+    for preview, own, others in ((first, NAMES, OTHER_RUN_NAMES), (second, OTHER_RUN_NAMES, NAMES)):
+        held = {*preview.mapping["names"], *preview.mapping["names"].values()}
+        assert set(own) <= held
+        assert not set(others) & held, "a batch kept the previous batch's players"
+    assert len(second.mapping["tournament"]) == 1
+
+
+def layer_verdicts(sandbox: Sandbox, output: str, altered: str, context, ordinal: int, label: str) -> tuple[bool, bool]:
+    """(written text alone blocks, converter hands alone block) for one alteration."""
+    integrity = load("integrity")
+    blocks = load("contracts").blocks
+    before, _ = convert(HORSE, sandbox.root / f"b-{label}")
+    good, _ = convert(output, sandbox.root / f"g-{label}")
+    bad, _ = convert(altered, sandbox.root / f"a-{label}")
+    common = {"before_text": HORSE, "file_ordinal": ordinal}
+    text_only = integrity.verify_file(before, good, context, after_text=altered, **common)
+    good, _ = convert(output, sandbox.root / f"h-{label}")
+    before, _ = convert(HORSE, sandbox.root / f"c-{label}")
+    hands_only = integrity.verify_file(before, bad, context, after_text=output, **common)
+    return blocks(text_only), blocks(hands_only)
+
+
+#: Alterations the parsed hands reveal by themselves. A payout moved on its action line alone is not one.
+#: Nor are a repeated return or an added "shows" line: only the text comparison holds those.
+SEEN_BY_THE_CONVERTER = {
+    "M12-hand-dropped",
+    "M13-actors-swapped",
+    "M14-card-changed",
+    "M16-amount-changed",
+}
+
+
+def test_each_verifier_layer_blocks_on_its_own(sandbox: Sandbox) -> None:
+    output, context, ordinal, aliases = verified_pair(sandbox, HORSE)
+    text_missed, hands_missed = [], []
+    for label, tamper in tampers(aliases).items():
+        by_text, by_hands = layer_verdicts(sandbox, output, tamper(output), context, ordinal, label)
+        if not by_text:
+            text_missed.append(label)
+        if not by_hands and label in SEEN_BY_THE_CONVERTER:
+            hands_missed.append(label)
+    assert not text_missed, f"the text comparison accepted: {text_missed}"
+    assert not hands_missed, f"the converter comparison accepted: {hands_missed}"
