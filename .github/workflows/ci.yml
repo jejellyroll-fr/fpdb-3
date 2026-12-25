@@ -511,6 +511,7 @@ jobs:
           tests/test_research_longitudinal_postgres.py
           tests/test_research_preflop_opportunities_postgres.py
           tests/test_pt4_schema_discovery_postgres.py
+          tests/test_hh1619_live_persistence.py
       - name: Compare stored replay contexts across database backends (#1390)
         env:
           FPDB_TEST_DATABASES: postgresql,mysql
