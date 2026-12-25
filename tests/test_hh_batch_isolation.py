@@ -758,15 +758,69 @@ def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(monkeypatch)
     monkeypatch.chdir(job.path)
     seen: list[Path] = []
     left = threading.Event()
-    monkeypatch.setattr(worker.staging, "discard", lambda _job_dir: seen.append(Path.cwd()))
-    monkeypatch.setattr(worker.os, "_exit", lambda _code: left.set())
 
-    worker._watch_owner(job.path)
+    with monkeypatch.context() as patched:
+        patched.setattr(worker.staging, "discard", lambda _job_dir: seen.append(Path.cwd()))
+        patched.setattr(worker.os, "_exit", lambda _code: left.set())
+        worker._watch_owner(job.path)
+        assert left.wait(10)
 
-    assert left.wait(10)
     assert seen == [job.path.parent.resolve()]
-    monkeypatch.undo()
     staging.discard(job.path)
+
+
+def test_an_orphaned_worker_that_cannot_answer_takes_its_job_along(monkeypatch) -> None:
+    # The broken pipe reaches the worker before its watchdog looks again.
+    job = staging.create_job()
+    job.release()
+    job.path.mkdir()
+    (job.path / "result.json").write_text("{}", encoding="utf-8")
+    staging.lock_path(job.path).touch()
+    monkeypatch.chdir(job.path)
+    read_end, write_end = os.pipe()
+    os.close(read_end)
+
+    try:
+        with pytest.raises(OSError, match=""):
+            worker._deliver(write_end, b"done\n", job.path)
+    finally:
+        os.close(write_end)
+
+    assert not job.path.exists()
+    assert not staging.lock_path(job.path).exists()
+
+
+def test_a_worker_whose_owner_lives_keeps_its_job_when_the_answer_fails(monkeypatch) -> None:
+    monkeypatch.setattr(worker, "_ORPHAN_WAIT", 0.1)
+    job = staging.create_job()
+    read_end, write_end = os.pipe()
+    os.close(read_end)
+
+    try:
+        with pytest.raises(OSError, match=""):
+            worker._deliver(write_end, b"done\n", job.path)
+        assert job.path.is_dir()
+    finally:
+        os.close(write_end)
+        job.release()
+
+
+def test_a_partial_copy_that_cannot_be_removed_stays_noted(tmp_path: Path, monkeypatch) -> None:
+    job = staging.create_job()
+    partial = tmp_path / f"{staging.PARTIAL_PREFIX}partial-held"
+    partial.mkdir()
+    staging.journal(job.stage, partial)
+    (job.stage / "private.txt").write_text("private", encoding="utf-8")
+    # As on Windows while another process holds a file open.
+    with monkeypatch.context() as patched:
+        patched.setattr(staging, "_remove", lambda _path: None)
+        job.release()
+
+    assert not (job.stage / "private.txt").exists()
+    assert staging.lock_path(job.path).exists()
+    staging.sweep_stale()
+    assert not partial.exists()
+    assert not job.path.exists()
 
 
 def _run_worker_directly(job: staging.Job, request: dict, argv: list[str], mode: str) -> subprocess.CompletedProcess:

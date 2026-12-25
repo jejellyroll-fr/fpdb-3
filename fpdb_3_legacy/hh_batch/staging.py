@@ -192,12 +192,20 @@ def _purge(job_dir: Path) -> bool:
         journaled = (job_dir / "stage" / _JOURNAL).read_text(encoding="utf-8")
     except (OSError, ValueError):
         journaled = ""
+    left: list[Path] = []
     for line in journaled.splitlines():
         with contextlib.suppress(ValueError, TypeError):
             partial = Path(json.loads(line))
             if partial.name.startswith(PARTIAL_PREFIX):
                 _remove(partial)
+                if partial.exists():
+                    left.append(partial)
     shutil.rmtree(job_dir, ignore_errors=True)
+    if left:  # still open somewhere, on Windows: keep the note for the next sweep
+        for directory in (job_dir, job_dir / "stage"):
+            directory.mkdir(mode=0o700, exist_ok=True)
+        for partial in dict.fromkeys(left):
+            journal(job_dir / "stage", partial)
     return not job_dir.exists()
 
 
