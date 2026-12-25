@@ -126,7 +126,7 @@ def test_private_handler_is_installed_before_autostart():
     handler = ScopedParseErrorHandler()
 
     class Probe(PokerStars):
-        def parseHeader(self, *_args):
+        def parseHeader(self, *_args):  # noqa: N802  # pylint: disable=invalid-name
             raise NotImplementedError
 
         def start(self):
@@ -192,19 +192,19 @@ def test_private_failed_parse_does_not_log_source(tmp_path, caplog):
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     class Broken(PokerStars):
-        def parseHeader(self, *_args, **_kwargs):
+        def parseHeader(self, *_args, **_kwargs):  # noqa: N802  # pylint: disable=invalid-name
             raise AssertionError("Unexpected header parsing in this test")
 
-        def sanityCheck(self):
+        def sanityCheck(self):  # noqa: N802  # pylint: disable=invalid-name
             return True
 
-        def allHandsAsList(self):
+        def allHandsAsList(self):  # noqa: N802  # pylint: disable=invalid-name
             return ["SYNTH_PRIVATE_TEXT"]
 
-        def isSummary(self, _text):
+        def isSummary(self, _text):  # noqa: N802  # pylint: disable=invalid-name
             return False
 
-        def processHand(self, _text):
+        def processHand(self, _text):  # noqa: N802  # pylint: disable=invalid-name
             raise FpdbParseError("SYNTH_PRIVATE_EXCEPTION")
 
     with caplog.at_level(logging.DEBUG):
