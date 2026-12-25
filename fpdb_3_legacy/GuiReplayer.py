@@ -91,9 +91,9 @@ from fpdb_3_legacy.replay_context import (
     ReplayStep,
     stored_table_size,
 )
-from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT
+from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
 from fpdb_3_legacy.replay_felt import FeltContour
-from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
+from fpdb_3_legacy.replay_history import ACTION, PHASE, phase_heading, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
 from fpdb_3_legacy.replay_hud_reader import HUD_ERROR, ReplayHudService, live_session_reason
 from fpdb_3_legacy.replay_hud_stats import ReplayHudQuestion
@@ -2618,15 +2618,16 @@ class GuiReplayer(QWidget):
             self.prevButton.setEnabled(self.stateSlider.value() > 0)
             self.nextButton.setEnabled(self.stateSlider.value() < self.stateSlider.maximum())
             return
-        current_state = self.states[self.stateSlider.value()] if self.states else None
+        index = self._frame_on_screen() if self.states else 0
+        current_state = self.states[index] if self.states else None
         current_street = self._button_street_name(getattr(current_state, "street", None))
         for street, button in getattr(self, "streetButtons", {}).items():
             active = self._button_street_name(street) == current_street
             button.setProperty("streetActive", active)
             button.style().unpolish(button)
             button.style().polish(button)
-        self.prevButton.setEnabled(self.stateSlider.value() > 0)
-        self.nextButton.setEnabled(self.stateSlider.value() < self.stateSlider.maximum())
+        self.prevButton.setEnabled(index > 0)
+        self.nextButton.setEnabled(index < self.stateSlider.maximum())
         self._refresh_inspector()
 
     def _setup_compact_options(self) -> None:
@@ -2943,6 +2944,9 @@ class GuiReplayer(QWidget):
     def _current_action_summary(self, frame: ReplayFrame) -> str:
         acted = [player for player in frame.players if player.justacted and player.action]
         if not acted:
+            index = self._frame_on_screen()
+            if index > 0 and index < len(self.states) and not self.states[index].ended:
+                return phase_heading(self.states[index])
             return _("Start of hand")
         player = acted[-1]
         if player.action == "collected" and player.chips:
@@ -3468,10 +3472,12 @@ class GuiReplayer(QWidget):
             raise IndexError(f"replay frame {index} is out of range for a hand of {count} frame(s)")
         if getattr(self, "replay_mode", "hand") != "hand":
             return
+        self._clear_replay_animations(index)
         self.frame_index = index
         # The inspector and the HUD's panels explain the frame on screen, not the
         # one the slider still holds.
-        self._refresh_inspector()
+        self._sync_replayer_controls()
+        self._refresh_history()
         self._hud_step()
         self.canvas.update()
         self.update()
@@ -3704,6 +3710,7 @@ class GuiReplayer(QWidget):
                 self.shared_hero = self.Heroes
         self.info = self.replay_model.info
         self.states = self.replay_model.states
+        self._clear_replay_animations(0)
         self.shareButton.setEnabled(self.shared_hand is not None)
         self.reviewButton.setEnabled(self.shared_hand is not None)
         self.payoutsButton.setEnabled(self.shared_tourney_id is not None)
@@ -3812,15 +3819,14 @@ class GuiReplayer(QWidget):
     def share_clicked(self) -> None:
         if self.shared_hand is not None:
             self._pause_playback()
-            # #1118: the selected step is passed explicitly -- the slider value
-            # and the replay model it indexes -- so the dialog exports the
+            # #1118: the displayed step and its replay model are passed so the dialog exports the
             # decision this frame waits for, not some guessed spot.
             HandShareDialog(
                 self.shared_hand,
                 self,
                 hero=self.shared_hero,
                 model=getattr(self, "replay_model", None),
-                frame_index=self.stateSlider.value() if getattr(self, "states", None) else None,
+                frame_index=self._frame_on_screen() if getattr(self, "states", None) else None,
             ).exec()
 
     def preflop_actions_shown(self) -> int:
@@ -4230,16 +4236,25 @@ class GuiReplayer(QWidget):
         if dialog is None or not dialog.isVisible():
             return
         blind = self._history_blind()
+        index = self._frame_on_screen()
         if rebuild or blind != dialog.blind:
-            dialog.set_entries(self._history_entries(), self.stateSlider.value(), blind)
+            dialog.set_entries(self._history_entries(), index, blind)
         else:
-            dialog.sync(self.stateSlider.value())
+            dialog.sync(index)
 
     def history_seek(self, index: int) -> None:
         """Show the state an entry of the history points at."""
         if self.playing:
             self.play_clicked(False)
-        self.stateSlider.setValue(max(0, min(self.stateSlider.maximum(), index)))
+        self._seek_slider(max(0, min(self.stateSlider.maximum(), index)))
+
+    def _seek_slider(self, index: int, *, animate: bool = False) -> None:
+        """Move the slider and the displayed frame, including after an indexed selection."""
+        self.stateSlider.setValue(index)
+        if self._frame_on_screen() != index:
+            self.slider_changed(index)
+        if not animate:
+            self._clear_replay_animations(index)
 
     def history_clicked(self, _checked: bool = False) -> None:
         """Open the action history, or close it when it is already open."""
@@ -4259,13 +4274,25 @@ class GuiReplayer(QWidget):
         self.history_dialog.raise_()
         self.history_dialog.activateWindow()
 
+    def _clear_replay_animations(self, frame_index: int) -> None:
+        """Discard animation state belonging to a different frame or hand."""
+        self._fold_anim.clear()
+        self._discard_anim.clear()
+        self._fold_timer.stop()
+        self._fold_anim_value = frame_index
+
     def _maybe_start_fold_animation(self, value) -> None:
         """Trigger fold (muck) and draw (discard) animations for this frame."""
         if getattr(self, "replay_mode", "hand") == "ofc":
             return
         if value == self._fold_anim_value:
             return
-        self._fold_anim_value = value
+        forward_step = self._fold_anim_value is not None and value == self._fold_anim_value + 1
+        self._clear_replay_animations(value)
+        # A jump or reverse step already represents the requested frame. Do not
+        # replay the transition or leave an earlier animation on the table.
+        if not forward_step:
+            return
         states = getattr(self, "states", None)
         if not states or value < 0 or value >= len(states):
             return
@@ -4328,16 +4355,16 @@ class GuiReplayer(QWidget):
             QWidget.keyPressEvent(self, event)
 
     def start_clicked(self, checkState) -> None:
-        self.stateSlider.setValue(0)
+        self._seek_slider(0)
 
     def end_clicked(self, checkState) -> None:
-        self.stateSlider.setValue(self.stateSlider.maximum())
+        self._seek_slider(self.stateSlider.maximum())
 
     def prev_clicked(self, checkState) -> None:
-        self.stateSlider.setValue(max(0, self.stateSlider.value() - 1))
+        self._seek_slider(max(0, self._frame_on_screen() - 1))
 
     def next_clicked(self, checkState) -> None:
-        self.stateSlider.setValue(min(self.stateSlider.maximum(), self.stateSlider.value() + 1))
+        self._seek_slider(min(self.stateSlider.maximum(), self._frame_on_screen() + 1), animate=True)
 
     def street_clicked(self, checkState, street) -> None:
         if getattr(self, "replay_mode", "hand") == "ofc" and str(street).startswith("ROUND"):
@@ -4348,7 +4375,7 @@ class GuiReplayer(QWidget):
             return
         for i, state in enumerate(self.states):
             if self._button_street_name(state.street) == self._button_street_name(street):
-                self.stateSlider.setValue(i)
+                self._seek_slider(i)
                 break
 
 
@@ -4602,6 +4629,8 @@ class TableState:
                 # Fall back to the player's current holecards if the final street
                 # has no per-street draw cards (e.g. the hand ended before a draw).
                 player.holecards = player.streetcards.get(self.street, player.holecards)
+            elif self.gamebase == "stud":
+                player.holecards = player.showdown_holecards
         for name, amount in list(collectees.items()):
             player = self.players[name]
             player.chips += amount
@@ -4653,8 +4682,18 @@ class Player:
                 )
             self.holecards = self.streetcards[hand.actionStreets[1]]
         elif hand.gametype["base"] == "stud":
+            # A showdown can populate the stored down cards of an opponent.
+            # Keep those cards for the end frame, and expose only the up cards
+            # while stepping through the hand.
+            self.showdown_holecards = list(self.holecards)
+            private_slots = down_card_slots("stud", hand.gametype["category"])
+            opening_count = 2 if hand.gametype["category"] == "5_studhi" else 3
             for i, street in enumerate(hand.actionStreets[1:]):
-                self.streetcards[street] = self.holecards[: i + 3]
+                self.streetcards[street] = self.holecards[: i + opening_count]
+                if name != getattr(hand, "hero", None):
+                    self.streetcards[street] = [
+                        "0x" if index in private_slots else card for index, card in enumerate(self.streetcards[street])
+                    ]
             self.holecards = self.streetcards[hand.actionStreets[1]]
         log.debug(f"Seat: {seat}")
         self.x = 0.5 * cos(2 * self.seat * pi / hand.maxseats)

@@ -192,6 +192,15 @@ def build_replay_model(
         # .get() guards a DB-reconstructed hand that lists a street in
         # allStreets without an actions entry.
         street_actions = [(item, action) for item in group for action in hand.actions.get(item, [])]
+        # An all-in does not establish that an unrecorded draw occurred. Pure
+        # draw games have no board runout to reveal after the last source event.
+        if (
+            hand.gametype.get("base") == "draw"
+            and not getattr(hand, "drawBoardStreets", None)
+            and idx > last_shown_idx
+            and not street_actions
+        ):
+            break
         # Stop only once we are past the last street worth showing (and not
         # all-in / run-it), not at the first empty intermediate street.
         if not street_actions and not state.allin and not is_run_it and idx > last_shown_idx:
