@@ -17,7 +17,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fpdb_3_legacy.pt4_adapter import live_extract
-from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
+from fpdb_3_legacy.pt4_adapter.connection import Pt4Config, connect_pt4
+from fpdb_3_legacy.pt4_adapter.native_statistics import PT4_4191_VERSION
 from tools.pt4_fold_threebet_support import resolve_definition
 from tools.pt4_top20_live import _read_csv
 
@@ -80,6 +81,9 @@ def run(output, config, request, baseline):
     if definition is None:
         raise ValueError("stock definition unavailable")
     resolve_definition(definition.read_bytes())
+    _, version = live_extract._installed_pt4_definitions()
+    if version != PT4_4191_VERSION:
+        raise ValueError("unsupported installed version")
     if output.exists() or output.is_symlink():
         raise ValueError("output must be new")
     output.mkdir(mode=0o700)
@@ -93,7 +97,10 @@ def run(output, config, request, baseline):
         capture["rows"] = native_fold_rows(conn, result[0], result[2])
         return result
 
-    with patch.object(live_extract, "_fetch_population", side_effect=observe):
+    with (
+        patch.object(live_extract, "_fetch_population", side_effect=observe),
+        patch.object(live_extract, "connect_pt4", side_effect=lambda config: connect_pt4(config, connect_timeout=10)),
+    ):
         extraction = live_extract.extract_live_bundle(config, request, private / "pt4")
     before = json.loads(baseline.read_text())
     after = json.loads(_one(private, "live-extraction-manifest.json").read_text())
