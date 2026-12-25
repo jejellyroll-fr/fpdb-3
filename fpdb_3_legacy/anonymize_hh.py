@@ -281,7 +281,7 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
         seated.append(name)
 
     cancelled = False
-    hands = None
+    hands: list = []
     try:
         with private_parse_logging():
             parser = converter(
