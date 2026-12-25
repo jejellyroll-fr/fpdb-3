@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from defusedxml import ElementTree as ET
 
 BASELINE = "81f979dd86dd6f8665874a0e60d43e26cdb28663"
 TEST = "tests/test_hh_batch_isolation.py::test_the_worker_leaves_when_its_owner_is_killed"
@@ -17,14 +19,19 @@ TEST = "tests/test_hh_batch_isolation.py::test_the_worker_leaves_when_its_owner_
 def main() -> int:
     if sys.platform != "win32":
         raise SystemExit("This reproduction requires Windows")
-    available = subprocess.run(["git", "cat-file", "-e", BASELINE + "^{commit}"], check=False)
+    git = shutil.which("git")
+    if git is None:
+        raise SystemExit("Git is required for the historical reproduction")
+    available = subprocess.run(  # nosec B603
+        [git, "cat-file", "-e", BASELINE + "^{commit}"], check=False
+    )
     if available.returncode:
-        subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", BASELINE], check=True)
+        subprocess.run([git, "fetch", "--no-tags", "--depth=1", "origin", BASELINE], check=True)  # nosec B603
     with tempfile.TemporaryDirectory(prefix="fpdb-wave3-baseline-") as directory:
         root = Path(directory)
         archive = root / "baseline.tar"
         with archive.open("wb") as stream:
-            subprocess.run(["git", "archive", BASELINE], stdout=stream, check=True)
+            subprocess.run([git, "archive", BASELINE], stdout=stream, check=True)  # nosec B603
         checkout = root / "checkout"
         checkout.mkdir()
         with tarfile.open(archive) as source:
@@ -48,7 +55,7 @@ def main() -> int:
             QT_QPA_PLATFORM="offscreen",
         )
         result = root / "result.xml"
-        run = subprocess.run(
+        run = subprocess.run(  # nosec B603  # fixed interpreter and test identifier
             [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", "--junitxml=" + str(result), TEST],
             cwd=checkout,
             env=env,

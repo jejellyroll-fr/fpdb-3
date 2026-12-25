@@ -14,6 +14,8 @@ import pytest
 from fpdb_3_legacy.hh_batch import client, staging
 from fpdb_3_legacy.hh_batch.contracts import BatchError, BatchOptions, PreviewResult
 
+pytestmark = pytest.mark.usefixtures("private_temp")
+
 
 @pytest.fixture
 def private_temp(tmp_path, monkeypatch):
@@ -89,7 +91,7 @@ sys.stdin.buffer.read()
 
 
 @pytest.mark.parametrize("iteration", range(20 if sys.platform == "win32" else 1))
-def test_w01_owner_killed_worker_exits_and_cleans_without_sweep(tmp_path, private_temp, iteration):
+def test_w01_owner_killed_worker_exits_and_cleans_without_sweep(tmp_path, iteration):
     _exercise_owner_kill(tmp_path, iteration, _OWNER)
 
 
@@ -133,7 +135,7 @@ def _exercise_owner_kill(tmp_path, iteration, owner_code, *, held=False):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="requires Windows open-file sharing semantics")
-def test_w01_windows_orphan_reaper_waits_for_open_worker_handle(tmp_path, private_temp, monkeypatch):
+def test_w01_windows_orphan_reaper_waits_for_open_worker_handle(tmp_path, monkeypatch):
     worker_code = """
 import time
 from fpdb_3_legacy.hh_batch import worker
@@ -155,7 +157,7 @@ raise SystemExit(worker.main())
     _exercise_owner_kill(tmp_path, 0, owner_code, held=True)
 
 
-def test_w09_active_jobs_are_never_discarded(private_temp):
+def test_w09_active_jobs_are_never_discarded():
     first, second = staging.create_job(), staging.create_job()
     try:
         staging.discard(first.path)
@@ -169,7 +171,7 @@ def test_w09_active_jobs_are_never_discarded(private_temp):
     assert not staging.lock_path(second.path).exists()
 
 
-def test_w05_w06_w08_w11_failed_cleanup_is_reported_and_retried(private_temp, monkeypatch):
+def test_w05_w06_w08_w11_failed_cleanup_is_reported_and_retried(monkeypatch):
     job = staging.create_job()
     # Simulate the OS closing the owner's handle after an abrupt exit.
     assert job._handle is not None
@@ -194,7 +196,7 @@ def test_w05_w06_w08_w11_failed_cleanup_is_reported_and_retried(private_temp, mo
 
 
 @pytest.mark.parametrize("transport", ["subprocess", "qt"])
-def test_w03_worker_cwd_is_outside_its_job(tmp_path, private_temp, monkeypatch, request, transport):
+def test_w03_worker_cwd_is_outside_its_job(tmp_path, monkeypatch, request, transport):
     marker = tmp_path / "cwd.json"
     code = "import os; from pathlib import Path; Path(os.environ['CWD_MARKER']).write_text(os.getcwd())"
     monkeypatch.setenv("CWD_MARKER", str(marker))
@@ -238,7 +240,7 @@ def _started(job):
     assert events, "worker exited before reaching its barrier"
 
 
-def test_w02_killed_worker_is_reaped_without_publication(tmp_path, private_temp, monkeypatch):
+def test_w02_killed_worker_is_reaped_without_publication(tmp_path, monkeypatch):
     _double(monkeypatch, "hang")
     source = tmp_path / "source.txt"
     source.write_text("synthetic", encoding="utf-8")
@@ -263,7 +265,7 @@ def test_w02_killed_worker_is_reaped_without_publication(tmp_path, private_temp,
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="requires Windows file sharing semantics")
-def test_w04_open_file_blocks_purge_until_handle_is_closed(private_temp):
+def test_w04_open_file_blocks_purge_until_handle_is_closed():
     job = staging.create_job()
     path = job.tmp / "held.txt"
     path.write_text("synthetic", encoding="utf-8")
@@ -278,7 +280,7 @@ def test_w04_open_file_blocks_purge_until_handle_is_closed(private_temp):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="requires Windows current-directory locking")
-def test_w03_windows_current_directory_lock_is_real(private_temp, tmp_path):
+def test_w03_windows_current_directory_lock_is_real(tmp_path):
     job = staging.create_job()
     ready = tmp_path / "ready"
     child = subprocess.Popen(  # nosemgrep  # pylint: disable=consider-using-with
@@ -306,7 +308,7 @@ def test_w03_windows_current_directory_lock_is_real(private_temp, tmp_path):
     assert not job.path.exists() and not staging.lock_path(job.path).exists()
 
 
-def test_w07_w10_releasing_one_job_preserves_the_other(private_temp):
+def test_w07_w10_releasing_one_job_preserves_the_other():
     first, second = staging.create_job(), staging.create_job()
     first.release()
     try:
@@ -318,7 +320,7 @@ def test_w07_w10_releasing_one_job_preserves_the_other(private_temp):
     assert not second.path.exists() and not staging.lock_path(second.path).exists()
 
 
-def test_w12_cancel_then_retry_has_fresh_state(tmp_path, private_temp, monkeypatch):
+def test_w12_cancel_then_retry_has_fresh_state(tmp_path, monkeypatch):
     _double(monkeypatch, "hang")
     monkeypatch.setattr(client, "CANCEL_GRACE_SECONDS", 0.1)
     source = tmp_path / "source.txt"

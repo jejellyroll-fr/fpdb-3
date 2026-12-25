@@ -15,7 +15,7 @@ def test_runs_do_not_share_mapping_state(tmp_path):
     a = engine._Run(BatchOptions(), (), tmp_path / "a", tmp_path / "a-out", None, None)
     b = engine._Run(BatchOptions(), (), tmp_path / "b", tmp_path / "b-out", None, None)
     a.mapping["names"] = {"SyntheticAlice": "Hero"}
-    assert b.mapping == {}
+    assert not b.mapping
     b.mapping["names"] = {"SyntheticAlice": "alice"}
     assert a.mapping["names"]["SyntheticAlice"] == "Hero"
 

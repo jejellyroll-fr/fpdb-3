@@ -318,24 +318,19 @@ def _recover_transaction(stage: Path) -> bool:
         identity = record["identity"]
         if not partial.name.startswith(PARTIAL_PREFIX) or not identity or not identity[1]:
             return False
-        if _identity(partial) == identity:
-            # Publication never occurred.
-            pass
-        elif _identity(destination) != identity:
-            # The output was moved or replaced by another process.
-            return False
-        elif _committed_record(stage, record):
-            # The mapping was installed, or no mapping was requested.
-            pass
-        else:
-            mapping = record["mapping"]
-            # An unrelated mapping update makes the commit state ambiguous.
-            if mapping is None or _stamp(Path(mapping)) != record["mapping_old"]:
+        if _identity(partial) != identity:
+            if _identity(destination) != identity:
+                # The output was moved or replaced by another process.
                 return False
-            # Withdraw only the exact, unchanged directory that we published.
-            if _tree(destination) != record["tree"]:
-                return False
-            _publish_directory(destination, partial)
+            if not _committed_record(stage, record):
+                mapping = record["mapping"]
+                # An unrelated mapping update makes the commit state ambiguous.
+                if mapping is None or _stamp(Path(mapping)) != record["mapping_old"]:
+                    return False
+                # Withdraw only the exact, unchanged directory that we published.
+                if _tree(destination) != record["tree"]:
+                    return False
+                _publish_directory(partial=destination, destination=partial)
         transaction.unlink()
         (stage / _COMMITTED).unlink(missing_ok=True)
     except (OSError, ValueError, TypeError, KeyError, IndexError):

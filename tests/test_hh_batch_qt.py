@@ -273,7 +273,7 @@ def test_c07_live_error_history_is_unchanged(tmp_path, qtbot, isolated_qt_jobs):
 
 def test_c08_no_marker_in_status_or_failure(tmp_path, qtbot, isolated_qt_jobs):
     source = source_file(tmp_path, f"{MARKER}.txt", STUD_HI_HAND.replace("Alice", MARKER))
-    job, gate = isolated_qt_jobs(source, "double-leak")
+    job, _gate = isolated_qt_jobs(source, "double-leak")
     wait_done(qtbot, job)
     preview = job.result()
     assert MARKER not in repr(preview.report)
@@ -286,7 +286,8 @@ def test_c08_no_marker_in_status_or_failure(tmp_path, qtbot, isolated_qt_jobs):
     assert_clean(job)
 
 
-def test_c09_real_source_worker_dispatch_fails_closed_or_validates(tmp_path, qtbot, isolated_qt_jobs, monkeypatch):
+@pytest.mark.usefixtures("isolated_qt_jobs")
+def test_c09_real_source_worker_dispatch_fails_closed_or_validates(tmp_path, qtbot, monkeypatch):
     command = client.python_module_command(worker.MODULE)
     monkeypatch.setattr(client, "_worker_command", lambda: command)
     job = QtBatchJob.start_preview([source_file(tmp_path)], BatchOptions())

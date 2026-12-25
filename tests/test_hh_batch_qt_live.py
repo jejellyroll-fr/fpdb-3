@@ -14,9 +14,9 @@ from tests.test_hh_batch_qt import (
     wait_done,
     wait_file,
 )
-from tests.test_hh_batch_qt import (
-    isolated_qt_jobs as isolated_qt_jobs,
-)
+from tests.test_hh_batch_qt import isolated_qt_jobs as _isolated_qt_jobs
+
+isolated_qt_jobs = _isolated_qt_jobs
 
 pytestmark = pytest.mark.qt
 

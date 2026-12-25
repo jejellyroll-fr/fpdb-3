@@ -19,7 +19,7 @@ import json
 import logging
 import os
 import select
-import subprocess
+import subprocess  # nosec B404  # subprocesses use the fixed worker dispatcher
 import sys
 import tempfile
 import threading
@@ -327,7 +327,7 @@ def _watch_owner(job_dir: Path) -> None:
                 pass
             finally:
                 os._exit(3)
-            return
+            return  # pylint: disable=unreachable  # exercised with a replaced _exit
         # Never recover a transaction while this worker is still publishing.
         # If it cannot stop promptly, leave its journal for the next sweep.
         if _PUBLICATION_LOCK.acquire(timeout=_ORPHAN_WAIT):
@@ -335,7 +335,7 @@ def _watch_owner(job_dir: Path) -> None:
                 _leave(job_dir)
             finally:
                 os._exit(3)
-                _PUBLICATION_LOCK.release()  # only reached when _exit is replaced in tests
+                _PUBLICATION_LOCK.release()  # pylint: disable=unreachable  # exercised with a replaced _exit
             return
         os._exit(3)
 
@@ -369,7 +369,7 @@ def _schedule_reaper(job_dir: Path) -> None:
     if not handle:
         return
     try:
-        startup = subprocess.STARTUPINFO()
+        startup = subprocess.STARTUPINFO()  # nosemgrep  # Windows handle inheritance, fixed dispatcher
         startup.lpAttributeList = {"handle_list": [handle]}
         child = subprocess.Popen(  # nosec B603  # nosemgrep  # pylint: disable=consider-using-with
             python_module_command(MODULE, "--reap"),
@@ -402,14 +402,11 @@ def _reap() -> int:
         with os.fdopen(os.dup(0), "rb") as stream:
             data = json.loads(stream.read(65536))
         job_dir, handle = Path(data["job"]), int(data["handle"])
-        if (
-            not job_dir.is_absolute()
-            or job_dir.parent.name != "fpdb-hh-anon"
-            or len(job_dir.name) != 20
-            or not job_dir.name.startswith("job-")
-            or not all(char in "0123456789abcdef" for char in job_dir.name[4:])
-            or not staging.lock_path(job_dir).exists()
-        ):
+        valid_name = len(job_dir.name) == 20 and job_dir.name.startswith("job-")
+        valid_name = valid_name and all(char in "0123456789abcdef" for char in job_dir.name[4:])
+        if not job_dir.is_absolute() or job_dir.parent.name != "fpdb-hh-anon" or not valid_name:
+            return 1
+        if not staging.lock_path(job_dir).exists():
             return 1
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)

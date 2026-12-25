@@ -187,7 +187,8 @@ def run_bundle(bundle: Path) -> int:
                 TMP=str(root / "tmp"),
                 QT_QPA_PLATFORM="offscreen",
             )
-            process = subprocess.run(
+            # The selected bundle is executed directly with fixed dispatcher arguments.
+            process = subprocess.run(  # nosec B603  # nosemgrep
                 [str(executable), "--run-module", "hh_wave3_frozen_smoke"],
                 cwd=root,
                 env=env,

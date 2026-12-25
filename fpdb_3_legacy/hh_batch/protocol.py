@@ -185,21 +185,18 @@ def is_code(code: str) -> bool:
 
 
 def _allowed_params(code: str) -> frozenset[str]:
-    if code == "worker.internal":
-        return frozenset({"error"})
-    if code == "worker.crashed":
-        return frozenset({"exit"})
     if code in _ORDINAL_CODES:
         return frozenset({"file_ordinal"})
     if code in _PACKAGE_FILE_CODES:
         return frozenset({"file"})
     if code in _PACKAGE_WINDOW_CODES:
         return frozenset({"file", "case"})
-    if code == "package.revalidation_failed":
-        return frozenset({"file", "hand"})
-    if code == "package.descriptor_rejected":
-        return frozenset({"field"})
-    return frozenset()
+    return {
+        "worker.internal": frozenset({"error"}),
+        "worker.crashed": frozenset({"exit"}),
+        "package.revalidation_failed": frozenset({"file", "hand"}),
+        "package.descriptor_rejected": frozenset({"field"}),
+    }.get(code, frozenset())
 
 
 def _valid(message: Mapping[str, Any]) -> bool:

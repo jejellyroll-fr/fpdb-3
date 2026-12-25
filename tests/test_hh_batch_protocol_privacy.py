@@ -9,7 +9,7 @@ from fpdb_3_legacy.hh_batch import engine, protocol
 from fpdb_3_legacy.loggingFpdb import FpdbLogger
 from fpdb_3_legacy.parse_logging import private_parse_logging_active
 
-SECRET = "SYNTH_SECRET_PLAYER"
+SYNTHETIC_MARKER = "SYNTHETIC_PLAYER_MARKER"
 
 
 @pytest.mark.parametrize(
@@ -17,8 +17,8 @@ SECRET = "SYNTH_SECRET_PLAYER"
     [
         ("progress", {"phase": "secret_player", "done": 0, "total": 1, "file_ordinal": None}),
         ("failed", {"code": "private.secret", "params": {}}),
-        ("failed", {"code": "worker.internal", "params": {"error": SECRET}}),
-        ("failed", {"code": "worker.internal", "params": {SECRET: 3}}),
+        ("failed", {"code": "worker.internal", "params": {"error": SYNTHETIC_MARKER}}),
+        ("failed", {"code": "worker.internal", "params": {SYNTHETIC_MARKER: 3}}),
         ("failed", {"code": "worker.internal", "params": {"file_ordinal": 1}}),
         ("progress", {"phase": "scan", "done": -1, "total": 1, "file_ordinal": None}),
     ],
@@ -31,7 +31,9 @@ def test_status_rejects_private_or_unexpected_fields(kind, fields):
 def test_status_sanitizes_unknown_values_without_exposing_them():
     assert protocol.safe_phase("secret_player") == "working"
     assert not protocol.is_code("private.secret")
-    assert protocol.safe_params({"error": SECRET, SECRET: 3, "file_ordinal": 2}) == {"file_ordinal": 2}
+    assert protocol.safe_params({"error": SYNTHETIC_MARKER, SYNTHETIC_MARKER: 3, "file_ordinal": 2}) == {
+        "file_ordinal": 2
+    }
     assert protocol.safe_params({"error": "ValueError"}) == {"error": "ValueError"}
     assert protocol.decode(
         protocol.encode("job", "failed", code="save.source_changed", params={"file_ordinal": 2}), "job"
@@ -57,7 +59,7 @@ def test_private_engine_logging_does_not_change_live_import_logging(caplog):
     def private_parse():
         with engine._silenced_logs():
             states.append(private_parse_logging_active())
-            logger.warning(SECRET)
+            logger.warning(SYNTHETIC_MARKER)
             private_started.set()
             assert live_finished.wait(5)
 
@@ -75,5 +77,5 @@ def test_private_engine_logging_does_not_change_live_import_logging(caplog):
     assert not thread.is_alive()
     assert states == [True]
     assert "synthetic live import" in caplog.text
-    assert SECRET not in caplog.text
+    assert SYNTHETIC_MARKER not in caplog.text
     assert logging.root.manager.disable == original_disable

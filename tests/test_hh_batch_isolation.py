@@ -750,6 +750,8 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
 
 
 def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(monkeypatch) -> None:
+    # Exercise the POSIX cleanup path on every OS. Windows reaping has separate tests.
+    monkeypatch.setattr(worker, "sys", types.SimpleNamespace(platform="linux"))
     # Windows refuses to remove a process's current directory; POSIX does not.
     job = staging.create_job()
     job.release()
@@ -770,6 +772,7 @@ def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(monkeypatch)
 
 
 def test_an_orphaned_worker_that_cannot_answer_takes_its_job_along(monkeypatch) -> None:
+    monkeypatch.setattr(worker, "sys", types.SimpleNamespace(platform="linux"))
     # The broken pipe reaches the worker before its watchdog looks again.
     job = staging.create_job()
     job.release()

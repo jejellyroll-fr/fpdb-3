@@ -19,7 +19,7 @@ def _signal(name: str, value: object) -> None:
     double._signal(name, value)
 
 
-def _held_parse(path, progress, should_cancel):
+def _held_parse(path, _progress, _should_cancel):
     if os.environ.get("HH_QT_MODE") == "double-fail":
         _fault_parse(path, collision=False)
     else:
@@ -63,7 +63,7 @@ def _fault_parse(path, *, collision: bool):
             raise
 
 
-def _colliding_parse(path, progress, should_cancel):
+def _colliding_parse(path, _progress, _should_cancel):
     _fault_parse(path, collision=True)
 
 
@@ -81,7 +81,7 @@ def _real_seat_gate(*, fail: bool = False) -> None:
         if room != "PokerStars":
             return get_parser(room)
 
-        class Gated(PokerStars):
+        class Gated(PokerStars):  # pylint: disable=abstract-method  # inherited concrete parser methods
             def __init__(self, **kwargs):
                 previous = kwargs.get("seat_observer")
 
@@ -124,9 +124,8 @@ def _real_phase_gate(phase: str) -> None:
         accept = engine._accept
 
         def held_accept(*args, **kwargs):
-            result = accept(*args, **kwargs)
+            accept(*args, **kwargs)
             gate()
-            return result
 
         setattr(engine, "_accept", held_accept)
     else:
@@ -157,7 +156,7 @@ def _real_reparse_gate() -> None:
     original = Hand.addPlayer
     get_parser = parser_registry.get_parser_class
 
-    class Gated(PokerStars):
+    class Gated(PokerStars):  # pylint: disable=abstract-method  # inherited concrete parser methods
         def __init__(self, **kwargs):
             previous = kwargs.get("seat_observer")
             output = str(kwargs["in_path"]).endswith("-copy.txt")
@@ -191,7 +190,7 @@ def _configure_double(mode: str) -> None:
     if mode == "double-phase":
         phase = os.environ["HH_QT_PHASE"]
 
-        def gated_build(paths, options, staging_dir, *, progress, should_cancel):
+        def gated_build(_paths, _options, staging_dir, *, progress, should_cancel):
             # Exercise cancellation at deterministic boundaries of the double.
             progress(double.contracts.Progress(phase, 0, 1))
             if phase == "staging":

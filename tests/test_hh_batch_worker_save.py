@@ -243,7 +243,7 @@ def test_qt_close_waits_for_finisher_even_if_session_is_finished(tmp_path, revie
         job.close()
 
 
-def test_concurrent_job_release_is_idempotent(tmp_path, monkeypatch):
+def test_concurrent_job_release_is_idempotent(monkeypatch):
     job = staging.create_job()
     barrier = threading.Barrier(2)
     locked = staging._locked
@@ -438,7 +438,7 @@ def test_qt_finalization_failure_is_sanitized_and_announced(tmp_path, reviewed, 
     monkeypatch.setattr(client.Session, "finish", broken)
     job = QtBatchJob.start_save(preview, tmp_path / "saved")
     signals = []
-    job.failed.connect(lambda code: signals.append(code))
+    job.failed.connect(signals.append)
     try:
         qtbot.waitUntil(job.done, timeout=30_000)
         assert signals == ["save.commit_uncertain"]
