@@ -118,3 +118,98 @@ def test_private_logging_is_context_local_and_restored(caplog):
     assert "SYNTH_PRIVATE" not in caplog.text
     assert "SYNTH_PUBLIC_CONTROL" in caplog.text
     assert "SYNTH_PUBLIC_RESTORED" in caplog.text
+
+
+def test_private_handler_is_installed_before_autostart():
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    handler = ScopedParseErrorHandler()
+
+    class Probe(PokerStars):
+        def parseHeader(self, *_args):
+            raise NotImplementedError
+
+        def start(self):
+            assert self.error_handler is handler
+
+    Probe(config=_private_config(), error_handler=handler)
+
+
+def _private_config():
+    class Config:
+        def get_import_parameters(self):
+            return {
+                "saveActions": True,
+                "callFpdbHud": False,
+                "cacheSessions": False,
+                "publicDB": False,
+                "importFilters": [],
+                "handCount": 0,
+                "fastFold": False,
+            }
+
+        def get_site_id(self, _site):
+            return 32
+
+    return Config()
+
+
+def test_private_real_parse_does_not_log_source(tmp_path, caplog):
+    import logging
+
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    source = tmp_path / "SYNTH_PRIVATE_PATH.txt"
+    source.write_text(
+        """PokerStars Hand #100001:  Hold\x27em No Limit ($0.05/$0.10 USD) - 2026/01/01 12:00:00 ET
+Table \x27Synthetic\x27 6-max Seat #1 is the button
+Seat 1: SYNTH_PRIVATE_ALPHA ($10 in chips)
+Seat 2: SYNTH_PRIVATE_BETA ($10 in chips)
+SYNTH_PRIVATE_BETA: posts small blind $0.05
+SYNTH_PRIVATE_ALPHA: posts big blind $0.10
+*** HOLE CARDS ***
+SYNTH_PRIVATE_BETA: folds
+Uncalled bet ($0.05) returned to SYNTH_PRIVATE_ALPHA
+SYNTH_PRIVATE_ALPHA collected $0.10 from pot
+*** SUMMARY ***
+Total pot $0.10 | Rake $0
+Seat 1: SYNTH_PRIVATE_ALPHA collected ($0.10)
+Seat 2: SYNTH_PRIVATE_BETA folded before Flop
+""",
+        encoding="utf-8",
+    )
+    with caplog.at_level(logging.DEBUG):
+        parser = PokerStars(config=_private_config(), in_path=str(source), error_handler=ScopedParseErrorHandler())
+    assert len(parser.getProcessedHands()) == 1
+    assert "SYNTH_PRIVATE" not in caplog.text
+    assert "SYNTH_PRIVATE" not in repr(parser.parsing_issues)
+
+
+def test_private_failed_parse_does_not_log_source(tmp_path, caplog):
+    import logging
+
+    from fpdb_3_legacy.Exceptions import FpdbParseError
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    class Broken(PokerStars):
+        def sanityCheck(self):
+            return True
+
+        def allHandsAsList(self):
+            return ["SYNTH_PRIVATE_TEXT"]
+
+        def isSummary(self, _text):
+            return False
+
+        def processHand(self, _text):
+            raise FpdbParseError("SYNTH_PRIVATE_EXCEPTION")
+
+    with caplog.at_level(logging.DEBUG):
+        parser = Broken(
+            config=_private_config(),
+            in_path=str(tmp_path / "SYNTH_PRIVATE_PATH"),
+            error_handler=ScopedParseErrorHandler(),
+        )
+    assert parser.numErrors == 1
+    assert parser.parsing_issues == ["[ERROR] Hand 1"]
+    assert "SYNTH_PRIVATE" not in caplog.text
