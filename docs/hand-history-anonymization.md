@@ -14,12 +14,13 @@ gives nobody the right to publish your hands.
 | | Contributor profile | Developer fixture profile |
 | --- | --- | --- |
 | Meant for | sharing privately with a maintainer | writing parser test files |
-| Rooms | PokerStars, English client, tournament histories (the first targets are HORSE and 8-Game) | rooms fpdb has a converter for |
+| Rooms | PokerStars, English client, tournament hand histories (HORSE and 8-Game are the first targets) | rooms fpdb has a converter for |
 | Room identifiers | replaced | kept |
 | Private handoff package | yes | no |
 
-A room, language or format outside the contributor profile is refused. It is never
-handled by the other profile in its place. The developer profile is the one behind
+A room, language or format outside the contributor profile is refused, tournament
+summary files included. It is never handled by the other profile in its place. The
+dialog shows what is supported for each file. The developer profile is the one behind
 [the fixture tool](../tools/anonymize_hh.py).
 
 ## Steps
@@ -32,15 +33,18 @@ handled by the other profile in its place. The developer profile is the one behi
    because their up cards are public: only you are the Hero.
 4. Preview. A batch is ready only when nothing blocks it. Read the message of each
    blocked file, remove or fix it, and preview again.
-5. Save the copies to a new folder, outside the folders you added.
-6. Read the privacy report. It gives counts, the kinds of fields masked and kept,
+5. Confirm that you reviewed the copies, the findings and what is kept.
+6. Save the copies to a new folder, outside the folders you added.
+7. Read the privacy report. It gives counts, the kinds of fields masked and kept,
    what could not be checked and what still identifies the hands.
 
 A synthetic example of the kind of change to expect, with invented names:
 
 ```text
-Before:  Seat 3: RiverOtter (1500 in chips)
-After:   Seat 3: Hero (1500 in chips)
+Before:  Seat 2: MapleFox (1500 in chips)
+         Seat 3: RiverOtter (1500 in chips)
+After:   Seat 2: Villain1 (1500 in chips)
+         Seat 3: Hero (1500 in chips)
 ```
 
 The hand number, the tournament number and the table are replaced too. Cards,
@@ -63,7 +67,7 @@ The package is a `.zip` file made for one person to read. It is optional.
 The archive holds `manifest.json` (counts, hand numbers, game types and case codes)
 and the selected histories under neutral names such as `hands/file-0001.txt`. It
 holds no original, no list of replacements, no log, no screenshot and none of the
-hands you left out. A tournament summary can only be taken whole.
+hands you left out.
 
 Before the file is written, fpdb reads the archive back, parses the hands again and
 compares them with your originals. If a file changed since the preview, if a check

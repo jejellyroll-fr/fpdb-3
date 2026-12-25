@@ -15,12 +15,13 @@ personne le droit de publier vos mains.
 | | Profil contributeur | Profil fixture développeur |
 | --- | --- | --- |
 | Usage | partage privé avec un mainteneur | écriture de fichiers de test des parsers |
-| Rooms | PokerStars, client en anglais, historiques de tournois (HORSE et 8-Game en premier) | les rooms pour lesquelles fpdb a un convertisseur |
+| Rooms | PokerStars, client en anglais, historiques de mains de tournois (HORSE et 8-Game en premier) | les rooms pour lesquelles fpdb a un convertisseur |
 | Identifiants de la room | remplacés | conservés |
 | Package de remise privée | oui | non |
 
-Une room, une langue ou un format hors du profil contributeur est refusé. L'autre
-profil n'est jamais appliqué à sa place. Le profil développeur est celui de
+Une room, une langue ou un format hors du profil contributeur est refusé, résumés
+de tournois compris. L'autre profil n'est jamais appliqué à sa place. La fenêtre
+indique ce qui est pris en charge pour chaque fichier. Le profil développeur est celui de
 [l'outil de fixtures](../tools/anonymize_hh.py).
 
 ## Étapes
@@ -37,16 +38,20 @@ Les textes de l'interface dépendent de la langue choisie dans fpdb.
    c'est vous seul.
 4. Lancez l'aperçu. Un lot n'est prêt que si rien ne le bloque. Lisez le message de
    chaque fichier bloqué, retirez-le ou corrigez-le, puis relancez l'aperçu.
-5. Enregistrez les copies dans un nouveau dossier, hors des dossiers ajoutés.
-6. Lisez le rapport de confidentialité (rédigé en anglais). Il donne les compteurs,
+5. Confirmez que vous avez relu les copies, les points signalés et ce qui est
+   conservé.
+6. Enregistrez les copies dans un nouveau dossier, hors des dossiers ajoutés.
+7. Lisez le rapport de confidentialité (rédigé en anglais). Il donne les compteurs,
    les types de champs masqués et conservés, ce qui n'a pas pu être vérifié et ce
    qui permet encore d'identifier les mains.
 
 Un exemple synthétique du type de changement attendu, avec des noms inventés :
 
 ```text
-Avant :  Seat 3: RiverOtter (1500 in chips)
-Après :  Seat 3: Hero (1500 in chips)
+Avant :  Seat 2: MapleFox (1500 in chips)
+         Seat 3: RiverOtter (1500 in chips)
+Après :  Seat 2: Villain1 (1500 in chips)
+         Seat 3: Hero (1500 in chips)
 ```
 
 Le numéro de main, le numéro de tournoi et la table sont aussi remplacés. Les
@@ -71,8 +76,7 @@ facultatif.
 L'archive contient `manifest.json` (compteurs, numéros de mains, types de jeu et
 codes) et les historiques choisis sous des noms neutres comme
 `hands/file-0001.txt`. Elle ne contient ni original, ni liste des remplacements, ni
-journal, ni capture d'écran, ni aucune des mains écartées. Un résumé de tournoi ne
-peut être pris qu'en entier.
+journal, ni capture d'écran, ni aucune des mains écartées.
 
 Avant d'écrire le fichier, fpdb relit l'archive, analyse de nouveau les mains et les
 compare à vos originaux. Si un fichier a changé depuis l'aperçu, si un contrôle
