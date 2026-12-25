@@ -78,7 +78,9 @@ def test_research_labels_distinguish_opening_bet_coverage(qtbot, legacy_config, 
     browser = gui.GuiResearchBrowser(legacy_config, None, None, db=fresh_db)
     qtbot.addWidget(browser)
     report = DrawAdvantageResearchReport(
-        filters={}, min_sample=1, rates=(),
+        filters={},
+        min_sample=1,
+        rates=(),
         coverage={"candidate_hands": 1, "opening_advantage_known": 0, "opening_advantage_unknown": 2},
     )
     browser._render_draw_advantage(report)
