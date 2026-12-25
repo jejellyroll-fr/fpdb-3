@@ -71,11 +71,12 @@ def pipeline(tmp_path, monkeypatch):
         calls.append("bridge")
         output.mkdir()
         (output / "live-identity-bridge-private.csv").write_text(
-            "pt4_hand_id,pt4_player_id,cohort_key_hmac\n1,2,a\n1,3,b\n"
+            "pt4_hand_id,pt4_player_id,cohort_key_hmac,player_anon\n1,2,a,p1\n1,3,b,p2\n"
         )
         (output / "fpdb-live-keyed-private.csv").write_text(
-            "cohort_key_hmac,fold_to_3bet_done,fold_to_3bet_opp\na,1,1\nb,0,0\n"
+            "cohort_key_hmac,fold_to_3bet_done,fold_to_3bet_opp,position\na,1,1,S\nb,0,0,B\n"
         )
+        (output / "pt4-live-keyed-private.csv").write_text("cohort_key_hmac,position\na,9\nb,8\n")
 
     monkeypatch.setattr(fold.live_extract, "_fetch_population", population)
     monkeypatch.setattr(fold.live_extract, "extract_live_bundle", extract)
@@ -94,6 +95,9 @@ def test_pipeline_binds_snapshot_and_keeps_unknown(pipeline):
     assert result["player_hand_rows"] == 2
     assert result["event_matches"] == 1 and result["event_unknown"] == 1
     assert result["opportunity_matches"] == 2
+    assert result["by_position"]["SB"]["event"] == {"BOTH": 1}
+    assert result["by_position"]["BB"]["event"] == {"UNKNOWN": 1}
+    assert (pipeline.output / "private/fold-differences-private.json").is_file()
     assert result["provenance_verified"] and not result["semantic_certification"]
 
 
