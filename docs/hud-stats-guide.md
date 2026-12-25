@@ -316,7 +316,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
 - **Note**: Historical estimate of the four-bet range: the four-bet rate multiplied by the share of hands that were preflop raises.
 
 ### How often the player folded when facing a preflop 3-bet. — `fold_to_3bet_preflop`
@@ -591,7 +591,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
 
 ### Open Limp — `open_limp`
 
@@ -726,7 +726,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: PFR — `(street0Aggr / street0AggrChance) * 100` (same formula)
 - **PT4 difference**: PT4 counts a preflop raise opportunity from the player's preflop actions and stack; fpdb's street0AggrChance is any preflop decision with a raise still possible.
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
 - **XML titles**: `PFR`
 - **Note**: The HUD abbreviation `p` is shared with: `playerprofile`, `profit100`.
 
@@ -1137,7 +1137,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
 - **Note**: A plain ratio of the two percentages (not multiplied by 100); shows infinity when PFR is 0.
 
 ## Steal and blinds
