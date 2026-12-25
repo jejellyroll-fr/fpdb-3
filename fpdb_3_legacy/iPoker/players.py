@@ -110,6 +110,17 @@ def iter_player_entries(text: str) -> Iterator[tuple[dict[str, str], list[dict[s
     yield from records
 
 
+def iter_source_seats(text: str) -> Iterator[tuple[int, str, str | None]]:
+    """Read occupied source rows before validation or tournament seat remapping."""
+    for element, tag in _player_elements(text):
+        attrs = element.attrib
+        if not attrs.get("seat", "").isdigit() or not attrs.get("name", "").strip():
+            continue
+        seat = int(attrs["seat"])
+        chips = player_money(attrs["chips"], "chips", seat) if attrs.get("chips", "").strip() else None
+        yield seat, _raw_player_name(tag), chips
+
+
 def iter_player_records(text: str) -> Iterator[dict[str, str]]:
     """Yield the attributes of each occupied player in one hand."""
     for attrs, _knockouts in iter_player_entries(text):

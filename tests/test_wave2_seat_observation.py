@@ -91,43 +91,8 @@ def test_real_parser_scopes_tokens_and_preserves_output():
     assert expected.seat_observation_token is None
 
 
-def test_private_error_handler_is_installed_before_autostart():
-    handler = object()
-
-    class Probe(PokerStars):
-        def parseHeader(self, *_args):
-            raise NotImplementedError
-
-        def start(self):
-            assert self.error_handler is handler
-            assert self.seat_observer is None
-
-    Probe(Config(), error_handler=handler)
 
 
-def test_private_parse_diagnostics_do_not_include_hand_text(caplog):
-    import logging
-
-    class PrivateHandler:
-        redact_diagnostics = True
-
-        def record_error(self, *_args):
-            return object()
-
-    parser = PokerStars(Config(), in_path="SYNTHETIC_PRIVATE_PATH", autostart=False, error_handler=PrivateHandler())
-    parser.sanityCheck = lambda: True
-    parser.allHandsAsList = lambda: ["SYNTHETIC_PRIVATE_TEXT"]
-    parser.isSummary = lambda _text: False
-    parser.isPartial = lambda _text: False
-    parser.determineGameType = lambda _text: None
-    captured = []
-    parser.failed_hand_callback = lambda **kwargs: captured.append(kwargs)
-    with caplog.at_level(logging.DEBUG):
-        parser.start()
-    assert parser.numErrors == 1
-    assert parser.parsing_issues == ["[ERROR] Hand 1"]
-    assert not captured
-    assert "SYNTHETIC_PRIVATE" not in caplog.text
 
 
 def test_synchronized_observations_do_not_change_live_import():
@@ -179,4 +144,129 @@ def test_registered_constructors_accept_scoped_options():
     for converter in PARSER_CLASS_REGISTRY.values():
         parameters = inspect.signature(converter).parameters
         accepts_kwargs = any(parameter.kind == inspect.Parameter.VAR_KEYWORD for parameter in parameters.values())
-        assert accepts_kwargs or {"seat_observer", "error_handler"} <= parameters.keys()
+        assert accepts_kwargs or "seat_observer" in parameters
+
+
+def _empty_hand(observer, text):
+    hand = Hand.__new__(Hand)
+    hand._seat_observer = observer
+    hand.seat_observation_token = object()
+    hand.handText = text
+    hand.gametype = {"type": "ring"}
+    hand.handid = "synthetic"
+    hand.players = []
+    hand.stacks = {}
+    hand.sitout = set()
+    hand.actionStreets = []
+    hand.pot = SimpleNamespace(addPlayer=lambda _name: None)
+    return hand
+
+
+def test_fulltilt_observes_cash_seats_before_sitting_out_filter():
+    from fpdb_3_legacy.FulltiltToFpdb import Fulltilt
+
+    events = []
+    text = """Seat 1: SyntheticAlpha ($10)
+Seat 3: SyntheticIdle ($10)
+Seat 2: SyntheticBeta ($10)
+*** SUMMARY ***
+Seat 3: SyntheticIdle is sitting out
+"""
+    hand = _empty_hand(lambda *event: events.append(event), text)
+    Fulltilt.__new__(Fulltilt).readPlayerStacks(hand)
+    assert [(event[1], event[2]) for event in events] == [
+        (1, "SyntheticAlpha"),
+        (3, "SyntheticIdle"),
+        (2, "SyntheticBeta"),
+    ]
+    assert [player[1] for player in hand.players] == ["SyntheticAlpha", "SyntheticBeta"]
+    assert events[1][-1] is True
+
+
+def test_ipoker_reports_source_tournament_seats_before_remapping():
+    from fpdb_3_legacy.iPoker.hand_info import IPokerHandInfoMixin
+
+    events = []
+    text = """<players>
+    <player seat="3" name="SyntheticAlpha" chips="10" win="0" dealer="1"/>
+    <player seat="7" name="SyntheticBeta" chips="10" win="0" dealer="0"/>
+    </players>"""
+    hand = _empty_hand(lambda *event: events.append(event), text)
+    hand.rake = 0
+    parser = IPokerHandInfoMixin.__new__(IPokerHandInfoMixin)
+    parser.info = {"type": "tour"}
+    parser.seat_mapping = {}
+    parser.playerWinnings = {}
+    plist, seats = parser._extract_player_info(hand)
+    parser._remap_tournament_seats(plist, seats, hand)
+    parser._add_players_to_hand(plist, hand)
+    assert [(event[1], event[2]) for event in events] == [(3, "SyntheticAlpha"), (7, "SyntheticBeta")]
+    assert [(player[0], player[1]) for player in hand.players] == [(1, "SyntheticAlpha"), (2, "SyntheticBeta")]
+
+
+def test_reused_native_id_and_late_arrival_preserve_separate_evidence():
+    events = []
+    first = _empty_hand(lambda *event: events.append(event), "")
+    second = _empty_hand(lambda *event: events.append(event), "")
+    first.addPlayer(3, "SyntheticAlpha", "10", sitout=True)
+    first.addPlayer(5, "SyntheticLate", "0")
+    second.addPlayer(5, "SyntheticAlpha", "10")
+    assert first.handid == second.handid
+    assert events[0][0] is events[1][0] and events[2][0] is not events[0][0]
+    assert [(event[1], event[2]) for event in events] == [
+        (3, "SyntheticAlpha"),
+        (5, "SyntheticLate"),
+        (5, "SyntheticAlpha"),
+    ]
+    assert first.sitout == {"SyntheticAlpha"}
+    assert [player[1] for player in first.players] == ["SyntheticAlpha", "SyntheticLate"]
+
+
+def test_ipoker_reports_duplicate_source_seats_before_rejection():
+    from fpdb_3_legacy.Exceptions import FpdbParseError
+    from fpdb_3_legacy.iPoker.hand_info import IPokerHandInfoMixin
+
+    events = []
+    text = """<players>
+    <player seat="3" name="SyntheticAlpha" chips="10"/>
+    <player seat="3" name="SyntheticBeta" chips="10"/>
+    </players>"""
+    hand = _empty_hand(lambda *event: events.append(event), text)
+    parser = IPokerHandInfoMixin.__new__(IPokerHandInfoMixin)
+    with pytest.raises(FpdbParseError):
+        parser._extract_player_info(hand)
+    assert [(event[1], event[2]) for event in events] == [(3, "SyntheticAlpha"), (3, "SyntheticBeta")]
+
+
+def test_action_only_names_do_not_claim_source_seats():
+    events = []
+    hand = _empty_hand(lambda *event: events.append(event), "")
+    hand.addPlayer(1, "SyntheticActionOnly", "0", source_seat=None)
+    assert events[0][1:3] == (None, "SyntheticActionOnly")
+    assert hand.players[0][:2] == [1, "SyntheticActionOnly"]
+
+
+def test_failed_parse_releases_its_observer():
+    import gc
+    import weakref
+
+    class Observer:
+        def __call__(self, *event):
+            raise RuntimeError("synthetic failure")
+
+    def fail():
+        observer = Observer()
+        reference = weakref.ref(observer)
+        parser = PokerStars(Config(), autostart=False, seat_observer=observer)
+        try:
+            parser.processHand(TEXT)
+        except RuntimeError:
+            pass
+        else:
+            pytest.fail("expected the observer failure")
+        return reference
+
+    reference = fail()
+    gc.collect()
+    assert reference() is None
+    assert PokerStars(Config(), autostart=False).processHand(TEXT).players

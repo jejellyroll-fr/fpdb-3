@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
-from fpdb_3_legacy.iPoker.players import dead_button_seat, iter_player_records, player_money
+from fpdb_3_legacy.iPoker.players import dead_button_seat, iter_player_records, iter_source_seats, player_money
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -337,13 +337,15 @@ class IPokerHandInfoMixin:
         original_seats: list[int] = []
         found_dealer = False
 
+        # Observe before validation rejects duplicate seats or identities.
+        if getattr(hand, "_seat_observer", None) is not None:
+            for seat, name, chips in iter_source_seats(hand.handText):
+                hand.observeSeat(seat, name, chips)
+
         for attrs in iter_player_records(hand.handText):
             player_name = attrs["name"]
             seat_number = int(attrs["seat"])
             cash = player_money(attrs["chips"], "chips", seat_number)
-            # Preserve source seats before tournament renumbering or name deduplication.
-            if getattr(hand, "_seat_observer", None) is not None:
-                hand.observeSeat(seat_number, player_name, cash)
             win = player_money(attrs["win"], "win", seat_number) if "win" in attrs else "0"
             if "rakeamount" in attrs:
                 hand.rake += Decimal(player_money(attrs["rakeamount"], "rakeamount", seat_number))

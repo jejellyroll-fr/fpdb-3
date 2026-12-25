@@ -145,7 +145,6 @@ class HandHistoryConverter(ABC):
         ftpArchive=False,
         sitename=None,
         seat_observer=None,
-        error_handler=None,
     ) -> None:
         """\
 in_path   (default '-' = sys.stdin)
@@ -157,12 +156,9 @@ in_path   (default '-' = sys.stdin)
             self.sitename = getattr(self, "sitename", "PokerStars")
         else:
             self.sitename = sitename
-        if getattr(error_handler, "redact_diagnostics", False):
-            log.info("HandHistory init - private parse")
-        else:
-            log.info(
-                f"HandHistory init - {self.sitename} site, {self.__class__} subclass, in_path '{in_path}'; out_path '{out_path}'",
-            )  # should use self.filter, not self.sitename
+        log.info(
+            f"HandHistory init - {self.sitename} site, {self.__class__} subclass, in_path '{in_path}'; out_path '{out_path}'",
+        )  # should use self.filter, not self.sitename
 
         self.index = index
         self.starsArchive = starsArchive
@@ -194,7 +190,7 @@ in_path   (default '-' = sys.stdin)
         self.autoPop = False
 
         # Initialize improved error handler
-        self.error_handler = error_handler if error_handler is not None else get_improved_error_handler()
+        self.error_handler = get_improved_error_handler()
         self.seat_observer = seat_observer
 
         # Tourney object used to store TourneyInfo when called to deal with a Summary file
@@ -240,8 +236,7 @@ HandHistoryConverter: '{sitename}'
         self.numErrors = 0
         lastParsed = None
         handsList = self.allHandsAsList()
-        if not getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
-            log.debug(f"Hands list is: {handsList}")
+        log.debug(f"Hands list is: {handsList}")
         log.info(f"Parsing {len(handsList)} hands")
         # Determine if we're dealing with a HH file or a Summary file
         # quick fix : empty files make the handsList[0] fail ==> If empty file, go on with HH parsing
@@ -262,12 +257,8 @@ HandHistoryConverter: '{sitename}'
                         hand_text,
                     )
                     self._capture_failed_hand(hand_index, hand_text, "partial", str(e), e)
-                    if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
-                        self.parsing_issues.append(f"[PARTIAL] Hand {hand_index}")
-                        log.info("Partial hand %d", hand_index)
-                    else:
-                        self.parsing_issues.append(f"[PARTIAL] Hand starting with '{hand_text[:30]}...': {e}")
-                        log.info(f"partial {e}")
+                    self.parsing_issues.append(f"[PARTIAL] Hand starting with '{hand_text[:30]}...': {e}")
+                    log.info(f"partial {e}")
                 except FpdbHandSkipped:
                     self.numSkipped += 1
                     lastParsed = "skipped"
@@ -281,12 +272,8 @@ HandHistoryConverter: '{sitename}'
                         hand_text,
                     )
                     self._capture_failed_hand(hand_index, hand_text, "error", str(e), e)
-                    if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
-                        self.parsing_issues.append(f"[ERROR] Hand {hand_index}")
-                        log.info("Parse error in hand %d", hand_index)
-                    else:
-                        self.parsing_issues.append(f"[ERROR] Hand starting with '{hand_text[:30]}...': {e}")
-                        log.exception(f"FpdbParseError for file '{self.in_path}'")
+                    self.parsing_issues.append(f"[ERROR] Hand starting with '{hand_text[:30]}...': {e}")
+                    log.exception(f"FpdbParseError for file '{self.in_path}'")
 
                 # Parsing a whole file happens before the importer's database
                 # transaction. Let background importers yield only after a
@@ -336,9 +323,6 @@ HandHistoryConverter: '{sitename}'
         self, hand_index: int, hand_text: str, failure_type: str, message: str, error: Exception
     ) -> None:
         """Publish the complete failed hand only when an importer requested capture."""
-        # Parser Debugger capture is deliberately disabled for private parses.
-        if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
-            return
         callback = self.failed_hand_callback
         if callback is None:
             return
@@ -485,11 +469,8 @@ HandHistoryConverter: '{sitename}'
         game_details = None
 
         if gametype is None:
-            if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
-                log.error("Could not determine game type in private parse")
-            else:
-                preview = "\n".join(handText.splitlines()[:5])
-                log.error("%s could not determine a game type. Hand text preview:\n%s", self.sitename, preview)
+            preview = "\n".join(handText.splitlines()[:5])
+            log.error("%s could not determine a game type. Hand text preview:\n%s", self.sitename, preview)
             msg = f"Could not determine game type for {self.sitename} hand"
             raise FpdbParseError(msg)
         else:
@@ -880,17 +861,10 @@ or None if we fail to get the info """
             )
             # The import summary sorts issues by their tag; the log line already
             # carries its level, so it must not repeat it (#869).
-            if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
-                self.parsing_issues.append("[WARNING] Incomplete parsed hand")
-                log.warning("Incomplete parsed hand")
-            else:
-                self.parsing_issues.append(f"[WARNING] {msg}")
-                log.warning(msg)
+            self.parsing_issues.append(f"[WARNING] {msg}")
+            log.warning(msg)
         except Exception as exc:
-            if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
-                log.warning("Unable to validate parsed hand completeness")
-            else:
-                log.warning("Unable to validate parsed hand completeness: %s", exc)
+            log.warning("Unable to validate parsed hand completeness: %s", exc)
 
     @staticmethod
     def _is_walk(hand) -> bool:
