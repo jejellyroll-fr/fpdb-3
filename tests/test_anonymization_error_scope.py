@@ -213,3 +213,15 @@ def test_private_failed_parse_does_not_log_source(tmp_path, caplog):
     assert parser.numErrors == 1
     assert parser.parsing_issues == ["[ERROR] Hand 1"]
     assert "SYNTH_PRIVATE" not in caplog.text
+
+
+def test_private_completeness_warning_redacts_hand_identifier(monkeypatch):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy import HandHistoryConverter as module
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    parser = PokerStars(config=_private_config(), autostart=False, error_handler=ScopedParseErrorHandler())
+    monkeypatch.setattr(module.parser_contract, "completeness_issues", lambda _hand: ["synthetic"])
+    parser._warn_if_hand_missing_expected_data(SimpleNamespace(handid="SYNTH_PRIVATE_ID"))
+    assert parser.parsing_issues == ["[WARNING] Incomplete parsed hand"]

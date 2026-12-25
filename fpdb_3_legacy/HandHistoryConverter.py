@@ -880,10 +880,16 @@ or None if we fail to get the info """
             )
             # The import summary sorts issues by their tag; the log line already
             # carries its level, so it must not repeat it (#869).
-            self.parsing_issues.append(f"[WARNING] {msg}")
-            log.warning(msg)
+            if getattr(self.error_handler, "redact_diagnostics", False):
+                self.parsing_issues.append("[WARNING] Incomplete parsed hand")
+            else:
+                self.parsing_issues.append(f"[WARNING] {msg}")
+                log.warning(msg)
         except Exception as exc:
-            log.warning("Unable to validate parsed hand completeness: %s", exc)
+            if getattr(self.error_handler, "redact_diagnostics", False):
+                log.warning("Unable to validate parsed hand completeness")
+            else:
+                log.warning("Unable to validate parsed hand completeness: %s", exc)
 
     @staticmethod
     def _is_walk(hand) -> bool:
