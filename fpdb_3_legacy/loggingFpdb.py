@@ -36,6 +36,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from fpdb_3_legacy.parse_logging import private_parse_logging_active
+
 LOG_CONFIG_SAVE_ERRORS = (OSError, TypeError, ValueError)
 LOG_CONFIG_LOAD_ERRORS = (OSError, json.JSONDecodeError, TypeError, ValueError)
 LOG_CONFIG_APPLY_ERRORS = (
@@ -1603,7 +1605,7 @@ class FpdbLogger:
         # Each method checks its level before _get_stacklevel(): that walk of the
         # Python stack ran for every call, even a disabled one whose record is then
         # dropped -- and most loggers run above DEBUG (#940).
-        if not self.logger.isEnabledFor(logging.DEBUG):
+        if private_parse_logging_active() or not self.logger.isEnabledFor(logging.DEBUG):
             return
         stacklevel = self._get_stacklevel()  # Calculate stack level for accurate information
         self.logger.debug(msg, *args, stacklevel=stacklevel, **kwargs)
@@ -1617,7 +1619,7 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
-        if not self.logger.isEnabledFor(logging.INFO):
+        if private_parse_logging_active() or not self.logger.isEnabledFor(logging.INFO):
             return
         stacklevel = self._get_stacklevel()
         self.logger.info(msg, *args, stacklevel=stacklevel, **kwargs)
@@ -1631,7 +1633,7 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
-        if not self.logger.isEnabledFor(logging.WARNING):
+        if private_parse_logging_active() or not self.logger.isEnabledFor(logging.WARNING):
             return
         stacklevel = self._get_stacklevel()
         self.logger.warning(msg, *args, stacklevel=stacklevel, **kwargs)
@@ -1645,7 +1647,7 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
-        if not self.logger.isEnabledFor(logging.ERROR):
+        if private_parse_logging_active() or not self.logger.isEnabledFor(logging.ERROR):
             return
         stacklevel = self._get_stacklevel()
         self.logger.error(msg, *args, stacklevel=stacklevel, **kwargs)
@@ -1659,7 +1661,7 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
-        if not self.logger.isEnabledFor(logging.ERROR):
+        if private_parse_logging_active() or not self.logger.isEnabledFor(logging.ERROR):
             return
         stacklevel = self._get_stacklevel()
         self.logger.exception(msg, *args, stacklevel=stacklevel, **kwargs)
@@ -1681,7 +1683,7 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
-        if not self.logger.isEnabledFor(level):
+        if private_parse_logging_active() or not self.logger.isEnabledFor(level):
             return
         stacklevel = self._get_stacklevel()
         self.logger.log(level, msg, *args, stacklevel=stacklevel, **kwargs)
@@ -1709,7 +1711,7 @@ class FpdbLogger:
 
         Lets a caller skip building an expensive message (#940).
         """
-        return self.logger.isEnabledFor(level)
+        return not private_parse_logging_active() and self.logger.isEnabledFor(level)
 
     def _get_stacklevel(self) -> int:
         """Calculate the stack level to pass to the underlying logger.

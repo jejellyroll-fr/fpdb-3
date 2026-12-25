@@ -16,6 +16,7 @@ import re
 from decimal import Decimal
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
+from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 
 _HEADER = re.compile(r"^Phenom Poker Hand #(?P<id>[0-9a-f]{12}):", re.MULTILINE)
 _CASH = re.compile(
@@ -78,6 +79,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         del whole_file
         return self.determineGameType(handText)
 
+    @scoped_private_hand_parse
     def processHand(self, handText):
         hand = super().processHand(handText)
         summary = list(_SUMMARY_MONEY.finditer(handText))

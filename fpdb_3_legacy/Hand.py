@@ -860,7 +860,7 @@ class Hand:
                 str(row["chips"]),
                 str(row["position"]),
                 row["sitout"],
-                str(row["bounty"]),
+                None if row["bounty"] is None else str(row["bounty"]),
             )
             # A progressive bounty the hand raised (#447): the HUD shows it at its new value.
             # In hundredths, as the parsers keep endBounty.

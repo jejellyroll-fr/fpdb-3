@@ -68,6 +68,7 @@ from fpdb_3_legacy.iPoker.streets_actions import IPokerStreetsActionsMixin
 from fpdb_3_legacy.iPoker.tournament_results import IPokerTournamentResultsMixin
 from fpdb_3_legacy.iPoker.xml_format import IPokerXMLFormatMixin
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 from fpdb_3_legacy.TourneySummary import TourneySummary
 
 log = get_logger("ipoker_parser")
@@ -78,6 +79,7 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
 
     tinfo: dict[str, Any]
 
+    @scoped_private_hand_parse
     def processHand(self, handText):
         """Parse one hand, then derive sb/bb from its blind posts when missing (#1299).
 
