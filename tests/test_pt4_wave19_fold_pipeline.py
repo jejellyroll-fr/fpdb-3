@@ -43,7 +43,7 @@ def pipeline(tmp_path, monkeypatch):
         calls.append("native")
         return {(1, 2): (1, 1), (1, 3): (None, 0)}
 
-    def extract(config, request, output):
+    def extract(_config, _request, output):
         output.mkdir()
         fold.live_extract._fetch_population(connection)
         (output / "live-extraction-manifest.json").write_text(json.dumps(manifest))
@@ -61,12 +61,13 @@ def pipeline(tmp_path, monkeypatch):
         calls.append("import")
         return {"persisted_hands": 1, "foreign_key_violations": 0}
 
-    def export(database, output, *, expected_hands):
+    def export(_database, _output, *, expected_hands):
         assert expected_hands == 1
         calls.append("export")
         return {"handsplayers_sha256": "same", "handsplayers_rows": 2, "player_export_path": "rows.csv"}
 
-    def bridge(reference_path, export_path, index, output, *, pseudonym_key):
+    def bridge(_reference_path, _export_path, _index, output, *, pseudonym_key):
+        assert isinstance(pseudonym_key, bytes)
         calls.append("bridge")
         output.mkdir()
         (output / "live-identity-bridge-private.csv").write_text(
@@ -82,7 +83,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(pt4_fresh_export, "materialize_pt4_histories", materialize)
     monkeypatch.setattr(pt4_audit_pipeline, "import_disposable", import_disposable)
     monkeypatch.setattr(pt4_fresh_export, "export_fresh_fpdb", export)
-    monkeypatch.setattr(pt4_live_pipeline, "rebuild_disposable_hudcache", lambda path: calls.append("cache"))
+    monkeypatch.setattr(pt4_live_pipeline, "rebuild_disposable_hudcache", lambda _path: calls.append("cache"))
     monkeypatch.setattr(pt4_fresh_export, "build_live_identity_bridge", bridge)
     return SimpleNamespace(baseline=baseline, manifest=manifest, calls=calls, output=tmp_path / "run")
 

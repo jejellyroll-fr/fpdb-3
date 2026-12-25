@@ -82,3 +82,6 @@ def test_native_rows_require_exact_schema_and_population(monkeypatch):
     cursor.fetchall.side_effect = [columns, [(1, 2, "F", True)]]
     with pytest.raises(ValueError, match="population"):
         native_fold_rows(conn, [1], [(1, 2), (1, 3)])
+    cursor.fetchall.side_effect = [columns, [(True, 2, "F", True)]]
+    with pytest.raises(ValueError, match="identity"):
+        native_fold_rows(conn, [1], [(1, 2)])

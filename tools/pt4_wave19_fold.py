@@ -55,11 +55,17 @@ def native_fold_rows(conn, selected, reference):
     result = {}
     for hand, player, action, opportunity in records:
         key = (hand, player)
-        if type(hand) is not int or type(player) is not int or key in result:  # noqa: E721
+        if (
+            not isinstance(hand, int)
+            or isinstance(hand, bool)
+            or not isinstance(player, int)
+            or isinstance(player, bool)
+            or key in result
+        ):
             raise ValueError("invalid or duplicate native identity")
         if action is not None and (not isinstance(action, str) or len(action) > 1):
             raise ValueError("invalid native action")
-        if opportunity is not None and type(opportunity) is not bool:  # noqa: E721
+        if opportunity is not None and not isinstance(opportunity, bool):
             raise ValueError("invalid native opportunity")
         result[key] = (
             None if action is None else int(action == "F"),
