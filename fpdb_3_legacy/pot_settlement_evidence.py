@@ -9,10 +9,14 @@ own, proof of a recorded side award. Callers must establish provenance first.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from fpdb_3_legacy.Hand import Hand
 
 
 @dataclass(frozen=True)
@@ -48,7 +52,7 @@ class SliceResult:
 
 
 def _amount(value: object) -> bool:
-    return type(value) is int and value >= 0
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 def _slice_error(pot: PotSlice) -> tuple[str, str] | None:
@@ -89,18 +93,17 @@ def _component_error(pot: PotSlice) -> str | None:
     return None
 
 
-def _slice_outcomes(pot: PotSlice) -> tuple[dict[int, str], frozenset[int]]:
-    assert pot.high and pot.low is not None
+def _slice_outcomes(pot: PotSlice, high: frozenset[int], low: frozenset[int]) -> tuple[dict[int, str], frozenset[int]]:
     outcomes = {}
     quarters = set()
     for seat in pot.eligible:
-        hi, lo = seat in pot.high, seat in pot.low
-        share = Fraction(1, (2 if pot.low else 1) * len(pot.high)) if hi else Fraction(0)
+        hi, lo = seat in high, seat in low
+        share = Fraction(1, (2 if low else 1) * len(high)) if hi else Fraction(0)
         if lo:
-            share += Fraction(1, 2 * len(pot.low))
+            share += Fraction(1, 2 * len(low))
         if share == 1:
-            outcomes[seat] = "scoop" if pot.low else "scoop_no_low"
-        elif not pot.low and hi:
+            outcomes[seat] = "scoop" if low else "scoop_no_low"
+        elif not low and hi:
             outcomes[seat] = "partial_no_low"
         elif hi and lo:
             outcomes[seat] = "partial_both"
@@ -123,7 +126,10 @@ def classify_slice(pot: PotSlice) -> SliceResult:
     establish what high and low mean and whether a low qualifies.
     """
 
-    def result(status, reason, outcomes=None, quarters=frozenset(), paid=None):
+    def result(
+        status: str, reason: str, outcomes: Mapping[int, str] | None = None,
+        quarters: frozenset[int] = frozenset(), paid: Mapping[int, int] | None = None,
+    ) -> SliceResult:
         return SliceResult(pot.pot, pot.board, status, reason, outcomes or {}, quarters, paid or {})
 
     error = _slice_error(pot)
@@ -131,7 +137,8 @@ def classify_slice(pot: PotSlice) -> SliceResult:
         return result(*error)
     paid: Counter[int] = Counter()
     for payment in pot.payments:
-        assert payment.seat is not None
+        if payment.seat is None:
+            return result("insufficient", "unresolved_seat")
         paid[payment.seat] += payment.amount
     if len(pot.eligible) == 1:
         return result("uncontested", "single_eligible_seat", paid=paid)
@@ -140,7 +147,7 @@ def classify_slice(pot: PotSlice) -> SliceResult:
     reason = _component_error(pot)
     if reason:
         return result("conflicting", reason, paid=paid)
-    outcomes, quarters = _slice_outcomes(pot)
+    outcomes, quarters = _slice_outcomes(pot, pot.high, pot.low)
     return result("resolved", "recorded_components", outcomes, quarters, paid)
 
 
@@ -190,14 +197,17 @@ def _allocation_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) -> tu
         expected_seats.update(item.paid)
     actual_seats: Counter[int] = Counter()
     for payment in awards:
-        assert payment.seat is not None
+        if payment.seat is None:
+            return "insufficient", "unresolved_seat"
         actual_seats[payment.seat] += payment.amount
     if expected_seats != actual_seats:
         return "conflicting", "seat_award_mismatch"
     return None
 
 
-def _summary_error(declared, convention, source, gross, returned, external) -> tuple[str, str] | None:
+def _summary_error(
+    declared: int | None, convention: str | None, source: str | None, gross: int, returned: int, external: int,
+) -> tuple[str, str] | None:
     if convention not in {None, "gross", "net"}:
         return "unsupported", "unknown_summary_convention"
     if declared is None:
@@ -216,15 +226,19 @@ def _refund_mismatch(contributions: Sequence[Payment], returns: Sequence[Payment
     committed_by_seat: Counter[int] = Counter()
     returned_by_seat: Counter[int] = Counter()
     for payment in contributions:
-        assert payment.seat is not None
+        if payment.seat is None:
+            raise ValueError("unresolved contribution seat")
         committed_by_seat[payment.seat] += payment.amount
     for payment in returns:
-        assert payment.seat is not None
+        if payment.seat is None:
+            raise ValueError("unresolved return seat")
         returned_by_seat[payment.seat] += payment.amount
     return any(amount > committed_by_seat[seat] for seat, amount in returned_by_seat.items())
 
 
-def _seat_error(entries, contributions, returns) -> tuple[str, str] | None:
+def _seat_error(
+    entries: Sequence[Payment], contributions: Sequence[Payment], returns: Sequence[Payment],
+) -> tuple[str, str] | None:
     if any(p.seat is None for p in entries):
         return "insufficient", "unresolved_seat"
     if _refund_mismatch(contributions, returns):
@@ -232,7 +246,7 @@ def _seat_error(entries, contributions, returns) -> tuple[str, str] | None:
     return None
 
 
-def _valid_amounts(entries, external, charges, declared) -> bool:
+def _valid_amounts(entries: Sequence[Payment], external: int, charges: int | None, declared: int | None) -> bool:
     return (
         all(_amount(p.amount) for p in entries)
         and _amount(external)
@@ -266,7 +280,7 @@ def reconcile_ledger(
     paid = sum(p.amount for p in awards) if valid else 0
     residual = None if charges is None or not valid else gross + external - returned - paid - charges
 
-    def result(status, reason, seat_checked=False):
+    def result(status: str, reason: str, seat_checked: bool = False) -> Reconciliation:
         return Reconciliation(
             status, reason, convention, source, gross, returned, paid, charges, external, residual, seat_checked
         )
@@ -274,26 +288,21 @@ def reconcile_ledger(
     if not valid:
         return result("conflicting", "invalid_amount")
     error = _summary_error(declared, convention, source, gross, returned, external)
-    if error:
-        return result(*error)
-    if residual is not None and residual != 0:
-        return result("conflicting", "ledger_total_mismatch")
-    error = _seat_error(entries, contributions, returns)
-    if error:
-        return result(*error)
-    if pots:
+    if not error and residual is not None and residual != 0:
+        error = "conflicting", "ledger_total_mismatch"
+    if not error:
+        error = _seat_error(entries, contributions, returns)
+    if not error and pots:
         error = _allocation_error(pots, awards)
-        if error:
-            return result(*error)
+    if error:
+        return result(*error)
     if charges is None:
         return result("insufficient", "undocumented_charges")
-    if not pots:
-        return result("totals_balanced", "seat_awards_unverified")
-    return result("balanced", "ledger_balanced", seat_checked=True)
+    return result("balanced", "ledger_balanced", True) if pots else result("totals_balanced", "seat_awards_unverified")
 
 
 def reconcile_hand(
-    hand,
+    hand: Hand,
     *,
     scale: int,
     charges: int | None,
@@ -310,10 +319,10 @@ def reconcile_hand(
     money, so add them back to gross exactly once. Cashouts mix insurance and
     awards in ``collected`` and require a separate source adapter.
     """
-    if type(scale) is not int or scale <= 0:
+    if not isinstance(scale, int) or isinstance(scale, bool) or scale <= 0:
         raise ValueError("scale must be a positive integer")
 
-    def units(value):
+    def units(value: Decimal | int | str) -> int:
         scaled = Decimal(str(value)) * scale
         if scaled != scaled.to_integral_value():
             raise ValueError("amount is not representable in the supplied scale")
@@ -348,7 +357,10 @@ def reconcile_hand(
     return _check_hand_layers(check, hand, pots, charges, units, seat_for)
 
 
-def _check_hand_layers(check, hand, pots, charges, units, seat_for) -> Reconciliation:
+def _check_hand_layers(
+    check: Reconciliation, hand: Hand, pots: Sequence[PotSlice], charges: int | None,
+    units: Callable[[Decimal | int | str], int], seat_for: Callable[[str], int | None],
+) -> Reconciliation:
     if not pots:
         return check
     if not hand.pot.pots:
@@ -361,7 +373,10 @@ def _check_hand_layers(check, hand, pots, charges, units, seat_for) -> Reconcili
     return check
 
 
-def _layer_error(hand, pots, charges, units, seat_for) -> str | None:
+def _layer_error(
+    hand: Hand, pots: Sequence[PotSlice], charges: int | None,
+    units: Callable[[Decimal | int | str], int], seat_for: Callable[[str], int | None],
+) -> str | None:
     pot = hand.pot
     # totalPot stores common money and the house addition outside its
     # first layer. Compare the supplied board slices to those layers.

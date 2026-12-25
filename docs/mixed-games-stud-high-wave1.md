@@ -24,3 +24,14 @@ double-bet rights or a one-size-only Stud High profile. The requested #1503
 contextual rates and their HUD/report aggregation remain unimplemented. These
 tests establish the underlying observations and existing #1497 metric only.
 No live histories, external databases or additional database backends were used.
+
+## Settlement code review notes
+
+The Codacy summary for PR #1639 reported security, complexity, best-practice
+and unused-code findings. Runtime validation uses explicit branches, and the
+settlement helpers have typed arguments. The unused importer fixture arguments
+were removed from the Stud tests. The result and input dataclasses retain their
+fields because each records a distinct part of the evidence or diagnostic.
+The classification branches distinguish separate settlement outcomes and the
+ledger checks preserve their ordering. The public summary does not identify
+individual remaining findings, so the latest Codacy result requires a new scan.

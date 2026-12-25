@@ -162,7 +162,7 @@ def _showdown_phh(*, shared=False, early_all_in=False, sixth_only=False):
 
 @pytest.mark.parametrize("shared", [False, True])
 @pytest.mark.parametrize("case", ["raised", "sixth_only", "early_all_in"])
-def test_s10_s12_final_calls_are_distinct_player_hands(importer, fresh_db, legacy_config, tmp_path, shared, case):
+def test_s10_s12_final_calls_are_distinct_player_hands(fresh_db, legacy_config, tmp_path, shared, case):
     path = tmp_path / "synthetic.phh"
     path.write_text(
         _showdown_phh(shared=shared, early_all_in=case == "early_all_in", sixth_only=case == "sixth_only"),
@@ -192,7 +192,7 @@ def test_s10_s12_final_calls_are_distinct_player_hands(importer, fresh_db, legac
     assert cursor.fetchall() == [("p1", 38, 25), ("p2", 34, 1)]
 
 
-def test_s10_short_seventh_call_returns_unmatched_bet(importer, fresh_db, legacy_config, tmp_path):
+def test_s10_short_seventh_call_returns_unmatched_bet(fresh_db, legacy_config, tmp_path):
     raw = _showdown_phh()
     # p2 has five chips left after investing 26 on prior streets.
     raw = raw.replace("starting_stacks = [100, 100]", "starting_stacks = [100, 31]")
@@ -216,7 +216,7 @@ def test_s10_short_seventh_call_returns_unmatched_bet(importer, fresh_db, legacy
     assert cursor.fetchall() == [(500, 1)]
 
 
-def test_s10_positive_split_counts_caller_once(importer, fresh_db, legacy_config, tmp_path):
+def test_s10_positive_split_counts_caller_once(fresh_db, legacy_config, tmp_path):
     raw = _showdown_phh(shared=True).replace("QsQh9c", "AcAd9c")
     # Both players hold aces and kings with a queen kicker. The seventh
     # is private for this split, with matching queen ranks in different suits.
@@ -284,7 +284,7 @@ def test_s11_early_all_in_does_not_hide_other_players_final_call(fresh_db, legac
 
     # Catalog applicability control only. Five-card Stud has no seventh street.
     cursor.execute("UPDATE Gametypes SET category='5_studhi'")
-    assert analytics_definitions.run_definition(fresh_db, definition).rows == []
+    assert not analytics_definitions.run_definition(fresh_db, definition).rows
 
 
 def test_s10_holdem_final_call_is_not_a_stud_call(fresh_db, legacy_config, tmp_path):
