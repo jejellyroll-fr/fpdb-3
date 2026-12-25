@@ -298,6 +298,7 @@ _GROUPS: tuple[tuple[tuple[str, ...], str, str], ...] = (
             "worker.internal",
             "worker.io_error",
             "worker.out_of_memory",
+            "worker.protocol",
             "worker.staging_not_empty",
             "worker.staging_unavailable",
             "worker.still_running",

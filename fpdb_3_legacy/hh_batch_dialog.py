@@ -1680,6 +1680,13 @@ class HandHistoryAnonymizerDialog(QDialog):
 
 def show_hand_history_anonymizer(parent: QWidget | None = None) -> HandHistoryAnonymizerDialog:
     """Open the anonymizer, modeless."""
+    from fpdb_3_legacy.hh_batch.staging import sweep_stale
+
+    # Copies left by a killed run are removed now, not when the next job starts.
+    try:
+        sweep_stale()
+    except OSError as error:
+        log.warning("Could not remove stale anonymization files: %s", type(error).__name__)
     dialog = HandHistoryAnonymizerDialog(parent)
     dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
     dialog.show()

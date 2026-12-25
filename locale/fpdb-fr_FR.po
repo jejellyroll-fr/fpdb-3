@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:31+0100\n"
+"POT-Creation-Date: 2026-12-25 19:41+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -6213,6 +6213,490 @@ msgstr "Ce guide n'a pas pu être lu"
 msgid "This guide is not installed in this build"
 msgstr "Ce guide n'est pas installé dans cette version"
 
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A chat message quotes a deal and would mislead the Hero detection."
+msgstr ""
+"Un message de chat cite une distribution et tromperait la détection du héros."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A line of the file is not one that can be masked safely."
+msgstr "Une ligne du fichier ne peut pas être masquée de façon sûre."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A link leads outside the selected folders and was not followed."
+msgstr "Un lien mène hors des dossiers choisis et n'a pas été suivi."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A link points to a file that does not exist."
+msgstr "Un lien pointe vers un fichier qui n'existe pas."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A player could not be matched to a pseudonym."
+msgstr "Un joueur n'a pas pu être associé à un pseudonyme."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"A player is already called Hero, so the pseudonym Hero would be ambiguous."
+msgstr "Un joueur s'appelle déjà Hero : le pseudonyme Hero serait ambigu."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A player or a number could not be replaced consistently."
+msgstr "Un joueur ou un numéro n'a pas pu être remplacé de façon cohérente."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A required check is missing from this installation."
+msgstr "Un contrôle indispensable manque dans cette installation."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A source file changed while it was being read."
+msgstr "Un fichier source a changé pendant sa lecture."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A tournament summary has no matching hands in the batch."
+msgstr "Un résumé de tournoi n'a aucune main correspondante dans le lot."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Add the hand history of this tournament, or remove the summary."
+msgstr "Ajoutez l'historique de ce tournoi, ou retirez le résumé."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Add the target file itself if it belongs to the batch."
+msgstr "Ajoutez le fichier visé lui-même s'il fait partie du lot."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "An identifying value would remain in the copy."
+msgstr "Une donnée identifiante resterait dans la copie."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Cards, amounts and the order of play are kept and may still identify a game."
+msgstr ""
+"Les cartes, les montants et l'ordre du jeu sont conservés et peuvent encore "
+"permettre d'identifier une partie."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Change the selection of files or hands, then retry."
+msgstr "Modifiez la sélection de fichiers ou de mains, puis réessayez."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Check that it exists and that you are allowed to open it."
+msgstr "Vérifiez qu'il existe et que vous avez le droit de l'ouvrir."
+
+#: fpdb_3_legacy/hh_batch/messages.py fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the Hero name on the Privacy step, then preview again."
+msgstr ""
+"Vérifiez le pseudo du Héros à l'étape Confidentialité, puis relancez la "
+"prévisualisation."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Check the free disk space and the destination, then retry."
+msgstr "Vérifiez l'espace disque libre et la destination, puis réessayez."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose a code and listed values only."
+msgstr "Choisissez un code et uniquement des valeurs de la liste."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose a new folder or file name outside the selected files."
+msgstr ""
+"Choisissez un nouveau nom de dossier ou de fichier, hors des fichiers "
+"sélectionnés."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose another private mapping file, or continue without one."
+msgstr ""
+"Choisissez un autre fichier de correspondance privé, ou continuez sans."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose the room on the Privacy step."
+msgstr "Choisissez la salle à l'étape Confidentialité."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Delete that chat line from a copy of the file, or remove the file."
+msgstr ""
+"Supprimez cette ligne de chat dans une copie du fichier, ou retirez le "
+"fichier."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Do not share it. Preview the batch again."
+msgstr "Ne le partagez pas. Relancez l'aperçu du lot."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Fix the problems listed for it, or remove it."
+msgstr "Corrigez les problèmes signalés pour ce fichier, ou retirez-le."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Get the original export from the poker client, then preview again."
+msgstr ""
+"Récupérez l'export d'origine depuis le logiciel de poker, puis relancez "
+"l'aperçu."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Hand, tournament or table numbers contradict each other."
+msgstr "Des numéros de main, de tournoi ou de table se contredisent."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Hands cannot be extracted safely from this file."
+msgstr "Les mains de ce fichier ne peuvent pas être extraites de façon sûre."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Nothing to do, unless you know the Hero and want to enter it."
+msgstr "Rien à faire, sauf si vous connaissez le héros et voulez le saisir."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Nothing to do."
+msgstr "Rien à faire."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Only a validated contributor batch can be packaged."
+msgstr "Seul un lot validé en profil contributeur peut être mis en paquet."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Preview the batch again."
+msgstr "Relancez l'aperçu du lot."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Preview with the contributor profile and fix every blocking finding first."
+msgstr ""
+"Lancez d'abord un aperçu avec le profil contributeur et corrigez chaque "
+"problème bloquant."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Process the files of one account at a time."
+msgstr "Traitez les fichiers d'un seul compte à la fois."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Reinstall FPDB. Nothing can be exported without this check."
+msgstr "Réinstallez FPDB. Rien ne peut être exporté sans ce contrôle."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Remove one of the conflicting exports."
+msgstr "Retirez l'un des exports en conflit."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Remove this file from the selection."
+msgstr "Retirez ce fichier de la sélection."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Remove this file from the selection. Do not share a copy of it."
+msgstr "Retirez ce fichier de la sélection. N'en partagez aucune copie."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Remove this file, or report the format with a synthetic example. Never share "
+"the real file."
+msgstr ""
+"Retirez ce fichier, ou signalez le format avec un exemple synthétique. Ne "
+"partagez jamais le vrai fichier."
+
+#: fpdb_3_legacy/hh_batch/messages.py fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retry. If it fails again, process fewer files at once."
+msgstr ""
+"Réessayez. En cas de nouvel échec, traitez moins de fichiers à la fois."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Select the whole file, or leave it out."
+msgstr "Sélectionnez le fichier entier, ou écartez-le."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Share the copy only with people you trust."
+msgstr "Ne partagez la copie qu'avec des personnes de confiance."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Some hands do not show who the account holder is."
+msgstr "Certaines mains ne montrent pas qui est le titulaire du compte."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Some names differ only by their case. They stay distinct players."
+msgstr ""
+"Certains noms ne diffèrent que par la casse. Ils restent des joueurs "
+"distincts."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Split the export, then retry."
+msgstr "Découpez l'export, puis réessayez."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The Hero entered does not match what the files show."
+msgstr "Le héros saisi ne correspond pas à ce que montrent les fichiers."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The batch holds hands of more than one account."
+msgstr "Le lot contient des mains de plusieurs comptes."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The contributor profile does not support this file yet."
+msgstr "Le profil contributeur ne prend pas encore ce fichier en charge."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The copies could not be written. Nothing was published."
+msgstr "Les copies n'ont pas pu être écrites. Rien n'a été publié."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The copy does not hold the same hands as the original."
+msgstr "La copie ne contient pas les mêmes mains que l'original."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The copy would be read as coming from another poker site."
+msgstr "La copie serait lue comme venant d'un autre site de poker."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The copy would change what happened in a hand."
+msgstr "La copie modifierait le déroulement d'une main."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The destination already exists."
+msgstr "La destination existe déjà."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The destination cannot be used."
+msgstr "La destination est inutilisable."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file cannot be read."
+msgstr "Le fichier ne peut pas être lu."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file is empty."
+msgstr "Le fichier est vide."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file is not recognised as a supported hand history."
+msgstr "Le fichier n'est pas reconnu comme un historique pris en charge."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file is too large to be processed."
+msgstr "Le fichier est trop volumineux pour être traité."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file lies inside the destination."
+msgstr "Le fichier se trouve dans la destination."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The files already look anonymised."
+msgstr "Les fichiers semblent déjà anonymisés."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"The fixture profile keeps hand, tournament and table numbers, and dates."
+msgstr ""
+"Le profil de test conserve les numéros de main, de tournoi et de table, "
+"ainsi que les dates."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The fixture profile needs a room."
+msgstr "Le profil de test exige une salle."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The hands of this file could not all be read and checked."
+msgstr "Les mains de ce fichier n'ont pas toutes pu être lues et vérifiées."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The masking could not be completed."
+msgstr "Le masquage n'a pas pu aboutir."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The offer text needs a collection code and values from the lists."
+msgstr ""
+"Le texte de proposition exige un code de collecte et des valeurs issues des "
+"listes."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The package cannot be written there."
+msgstr "Le paquet ne peut pas être écrit à cet endroit."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The package could not be written."
+msgstr "Le paquet n'a pas pu être écrit."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The package failed its final check and was discarded."
+msgstr "Le paquet a échoué au dernier contrôle et a été supprimé."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The package was cancelled. No file was written."
+msgstr "La création du paquet a été annulée. Aucun fichier n'a été écrit."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The players of a hand cannot be told apart with certainty."
+msgstr "Les joueurs d'une main ne peuvent pas être distingués avec certitude."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The private mapping could not be written. Nothing was published."
+msgstr "La correspondance privée n'a pas pu être écrite. Rien n'a été publié."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The private mapping does not fit these files."
+msgstr "La correspondance privée ne convient pas à ces fichiers."
+
+#: fpdb_3_legacy/hh_batch/messages.py fpdb_3_legacy/hh_batch_dialog.py
+msgid "The processing stopped before it finished."
+msgstr "Le traitement s'est arrêté avant la fin."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The processing was cancelled. Nothing was exported."
+msgstr "Le traitement a été annulé. Rien n'a été exporté."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The reviewed copies are no longer complete and up to date."
+msgstr "Les copies vérifiées ne sont plus complètes et à jour."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The reviewed copies changed or are missing."
+msgstr "Les copies vérifiées ont changé ou ont disparu."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The same hand appears twice in the source."
+msgstr "La même main apparaît deux fois dans la source."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The selection does not fit the requested package."
+msgstr "La sélection ne convient pas au paquet demandé."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The step could not be completed."
+msgstr "L'étape n'a pas pu aboutir."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The text encoding of the file is not supported."
+msgstr "L'encodage du fichier n'est pas pris en charge."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "This copy was probably masked by another tool. Use the original export."
+msgstr ""
+"Cette copie a sans doute été masquée par un autre outil. Utilisez l'export "
+"d'origine."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "This file has the same content as another one."
+msgstr "Ce fichier a le même contenu qu'un autre."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "This file was not validated."
+msgstr "Ce fichier n'a pas été validé."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "This room is not supported by the chosen profile."
+msgstr "Cette salle n'est pas prise en charge par le profil choisi."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two different hands share one hand number."
+msgstr "Deux mains différentes portent le même numéro."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two files would be written under one name."
+msgstr "Deux fichiers seraient écrits sous le même nom."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two output names would collide."
+msgstr "Deux noms de sortie entreraient en collision."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two players sit on one seat."
+msgstr "Deux joueurs occupent le même siège."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two seats carry the same name, or a seat has no name."
+msgstr "Deux sièges portent le même nom, ou un siège n'a pas de nom."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Use the contributor profile for a copy you intend to share."
+msgstr ""
+"Utilisez le profil contributeur pour une copie destinée à être partagée."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Use the original export, or the developer fixture profile for an already "
+"masked file."
+msgstr ""
+"Utilisez l'export d'origine, ou le profil de test pour un fichier déjà "
+"masqué."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "account tokens"
+msgstr "identifiants de compte"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "buy-ins and prizes"
+msgstr "droits d'entrée et gains"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "cards"
+msgstr "cartes"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "chat messages"
+msgstr "messages de chat"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "chip amounts"
+msgstr "montants en jetons"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "club names"
+msgstr "noms de clubs"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "connection events"
+msgstr "événements de connexion"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "dates and times"
+msgstr "dates et heures"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "finishing positions"
+msgstr "places finales"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "game formats"
+msgstr "formats de jeu"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "hand numbers"
+msgstr "numéros de main"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "order of play"
+msgstr "ordre du jeu"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "original dates and times"
+msgstr "dates et heures d'origine"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "player names"
+msgstr "noms des joueurs"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "requester details"
+msgstr "informations du demandeur"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "stakes"
+msgstr "enjeux"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "table numbers"
+msgstr "numéros de table"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "ticket names"
+msgstr "noms de tickets"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "time zone labels"
+msgstr "libellés de fuseau horaire"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "tournament numbers"
+msgstr "numéros de tournoi"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "weekday and time of day"
+msgstr "jour de semaine et heure"
+
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "1. Sources"
 msgstr "1. Sources"
@@ -6306,12 +6790,6 @@ msgstr "Annulation…"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Change the selection or the destination, then retry."
 msgstr "Modifiez la sélection ou la destination, puis réessayez."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the Hero name on the Privacy step, then preview again."
-msgstr ""
-"Vérifiez le pseudo du Héros à l'étape Confidentialité, puis relancez la "
-"prévisualisation."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Check the destination folder and the free disk space, then retry."
@@ -6712,11 +7190,6 @@ msgid "Retry, or remove the file concerned from the selection."
 msgstr "Réessayez, ou retirez de la sélection le fichier concerné."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Retry. If it fails again, process fewer files at once."
-msgstr ""
-"Réessayez. En cas de nouvel échec, traitez moins de fichiers à la fois."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Room of the developer fixture:"
 msgstr "Room de la fixture développeur :"
 
@@ -6840,10 +7313,6 @@ msgid "The private mapping file must not be inside the destination."
 msgstr ""
 "Le fichier de correspondance privé ne doit pas se trouver dans la "
 "destination."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "The processing stopped before it finished."
-msgstr "Le traitement s'est arrêté avant la fin."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The window closes when the copies are saved."
@@ -9513,10 +9982,6 @@ msgid "Anonymization incomplete"
 msgstr "Anonymisation incomplète"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."
-msgstr "Impossible d’attribuer des pseudonymes distincts. Vérifiez les noms des joueurs et le héros dans la main d’origine, puis réessayez."
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr "Anonymiser la fixture"
 
@@ -9583,6 +10048,14 @@ msgstr "Convertisseur"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Copy bug report"
 msgstr "Copier le rapport de bug"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
+msgstr ""
+"Impossible d’attribuer des pseudonymes distincts. Vérifiez les noms des "
+"joueurs et le héros dans la main d’origine, puis réessayez."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Could not save fixture"
@@ -14144,9 +14617,6 @@ msgstr ""
 
 #~ msgid "Fetch Type"
 #~ msgstr "Type d'acquisition"
-
-#~ msgid "File name: %s"
-#~ msgstr "Nom de fichier: '%s'"
 
 #~ msgid "File not found"
 #~ msgstr "Fichier non trouvé"

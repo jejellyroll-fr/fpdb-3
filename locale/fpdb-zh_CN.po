@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:31+0100\n"
+"POT-Creation-Date: 2026-12-25 19:41+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -6812,6 +6812,522 @@ msgstr ""
 msgid "This guide is not installed in this build"
 msgstr ""
 
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A chat message quotes a deal and would mislead the Hero detection."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A line of the file is not one that can be masked safely."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A link leads outside the selected folders and was not followed."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A link points to a file that does not exist."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "A player could not be matched to a pseudonym."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"A player is already called Hero, so the pseudonym Hero would be ambiguous."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A player or a number could not be replaced consistently."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A required check is missing from this installation."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A source file changed while it was being read."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "A tournament summary has no matching hands in the batch."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Add the hand history of this tournament, or remove the summary."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Add the target file itself if it belongs to the batch."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "An identifying value would remain in the copy."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Cards, amounts and the order of play are kept and may still identify a game."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Change the selection of files or hands, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Check that it exists and that you are allowed to open it."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the Hero name on the Privacy step, then preview again."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "Check the free disk space and the destination, then retry."
+msgstr "选择目标文件夹"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose a code and listed values only."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose a new folder or file name outside the selected files."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose another private mapping file, or continue without one."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Choose the room on the Privacy step."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Delete that chat line from a copy of the file, or remove the file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Do not share it. Preview the batch again."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Fix the problems listed for it, or remove it."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Get the original export from the poker client, then preview again."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Hand, tournament or table numbers contradict each other."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Hands cannot be extracted safely from this file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Nothing to do, unless you know the Hero and want to enter it."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "Nothing to do."
+msgstr "正在停止自动导入..."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Only a validated contributor batch can be packaged."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "Preview the batch again."
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Preview with the contributor profile and fix every blocking finding first."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Process the files of one account at a time."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Reinstall FPDB. Nothing can be exported without this check."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "Remove one of the conflicting exports."
+msgstr "添加或删除一个已知值。"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "Remove this file from the selection."
+msgstr "这些选择条件下生效的档案"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Remove this file from the selection. Do not share a copy of it."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Remove this file, or report the format with a synthetic example. Never share "
+"the real file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retry. If it fails again, process fewer files at once."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Select the whole file, or leave it out."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Share the copy only with people you trust."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Some hands do not show who the account holder is."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Some names differ only by their case. They stay distinct players."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Split the export, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The Hero entered does not match what the files show."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The batch holds hands of more than one account."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The contributor profile does not support this file yet."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The copies could not be written. Nothing was published."
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The copy does not hold the same hands as the original."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The copy would be read as coming from another poker site."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The copy would change what happened in a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The destination already exists."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The destination cannot be used."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The file cannot be read."
+msgstr "无法安装此统计包:"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file is empty."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file is not recognised as a supported hand history."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The file is too large to be processed."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The file lies inside the destination."
+msgstr "三名或更多玩家参与了该决策。"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The files already look anonymised."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"The fixture profile keeps hand, tournament and table numbers, and dates."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The fixture profile needs a room."
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The hands of this file could not all be read and checked."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The masking could not be completed."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The offer text needs a collection code and values from the lists."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The package cannot be written there."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The package could not be written."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The package failed its final check and was discarded."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The package was cancelled. No file was written."
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The players of a hand cannot be told apart with certainty."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The private mapping could not be written. Nothing was published."
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The private mapping does not fit these files."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py fpdb_3_legacy/hh_batch_dialog.py
+msgid "The processing stopped before it finished."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The processing was cancelled. Nothing was exported."
+msgstr "正在停止自动导入..."
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The reviewed copies are no longer complete and up to date."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The reviewed copies changed or are missing."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The same hand appears twice in the source."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The selection does not fit the requested package."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "The step could not be completed."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "The text encoding of the file is not supported."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "This copy was probably masked by another tool. Use the original export."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "This file has the same content as another one."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "This file was not validated."
+msgstr "无法安装此统计包:"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "This room is not supported by the chosen profile."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two different hands share one hand number."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two files would be written under one name."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two output names would collide."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "Two players sit on one seat."
+msgstr "牌局 %s 中未发现玩家。"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Two seats carry the same name, or a seat has no name."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "Use the contributor profile for a copy you intend to share."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid ""
+"Use the original export, or the developer fixture profile for an already "
+"masked file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "account tokens"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "buy-ins and prizes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "cards"
+msgstr "牌:"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "chat messages"
+msgstr "日志消息"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "chip amounts"
+msgstr "金额"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "club names"
+msgstr "技术名称"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "connection events"
+msgstr "测试连接"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "dates and times"
+msgstr "日期和时间"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "finishing positions"
+msgstr "有利位置"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "game formats"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "hand numbers"
+msgstr "手牌编号"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "order of play"
+msgstr "人数:"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "original dates and times"
+msgstr "日期和时间"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "player names"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "requester details"
+msgstr "对子详情"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "stakes"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "table numbers"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "ticket names"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "time zone labels"
+msgstr "扑克术语"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+#, fuzzy
+msgid "tournament numbers"
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/hh_batch/messages.py
+msgid "weekday and time of day"
+msgstr ""
+
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "1. Sources"
@@ -6915,10 +7431,6 @@ msgstr "取消"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Change the selection or the destination, then retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the Hero name on the Privacy step, then preview again."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7307,10 +7819,6 @@ msgid "Retry, or remove the file concerned from the selection."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Retry. If it fails again, process fewer files at once."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Room of the developer fixture:"
 msgstr ""
 
@@ -7443,10 +7951,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The private mapping file must not be inside the destination."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "The processing stopped before it finished."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10288,12 +10792,6 @@ msgid "Anonymization incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid ""
-"Could not assign distinct aliases. Check the player names and Hero in the "
-"original hand, then try again."
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr ""
 
@@ -10367,6 +10865,12 @@ msgstr "反选"
 #, fuzzy
 msgid "Copy bug report"
 msgstr "复制报告"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
+msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy

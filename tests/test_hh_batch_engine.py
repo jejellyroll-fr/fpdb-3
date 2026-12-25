@@ -22,7 +22,7 @@ from fpdb_3_legacy import anonymize_hh
 from fpdb_3_legacy.Exceptions import FpdbHandSkipped
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter
-from fpdb_3_legacy.hh_batch import engine
+from fpdb_3_legacy.hh_batch import engine, staging
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -485,7 +485,14 @@ def test_a_stored_mapping_is_reused(tmp_path: Path, stages) -> None:
     write(tmp_path / "in" / "a.txt")
     mapping = write(
         tmp_path / "map.json",
-        json.dumps({"names": {"Zoe": "anonnine"}, "hand": {"1": "100"}, "time_shift": {"s": "-1209600"}}),
+        json.dumps(
+            {
+                "format": staging.MAPPING_FORMAT,
+                "names": {"Zoe": "anonnine"},
+                "hand": {"1": "100"},
+                "time_shift": {"s": "-1209600"},
+            }
+        ),
     )
 
     result = preview(tmp_path, options=BatchOptions(mapping_path=mapping))
@@ -495,7 +502,7 @@ def test_a_stored_mapping_is_reused(tmp_path: Path, stages) -> None:
     assert result.mapping["hand"]["1"] == "100"
 
 
-@pytest.mark.parametrize("damaged", ["{", "[]", '{"names": {"a": 1}}'])
+@pytest.mark.parametrize("damaged", ["{", "[]", '{"names": {"a": 1}}', '{"names": {}, "tokens": {}}'])
 def test_a_damaged_mapping_blocks_and_is_left_alone(tmp_path: Path, stages, damaged: str) -> None:
     write(tmp_path / "in" / "a.txt")
     mapping = write(tmp_path / "map.json", damaged)

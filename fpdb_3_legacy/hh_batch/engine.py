@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hashlib
 import importlib
-import json
 import logging
 import re
 import secrets
@@ -27,7 +26,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from . import inventory
+from . import inventory, staging
 from .contracts import (
     BatchError,
     BatchOptions,
@@ -187,19 +186,6 @@ def _stage(name: str, *attributes: str) -> Any:
     except Exception:  # missing or broken alike
         return None
     return module
-
-
-def _load_mapping(path: Path | None) -> dict[str, dict[str, str]]:
-    """The private mapping of earlier runs; a damaged one is not silently replaced."""
-    if path is None or not path.exists():
-        return {}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if isinstance(data, dict):
-        tables = {key: data.get(key, {}) for key in ("names", "tokens", *ID_KINDS, SHIFT_TABLE)}
-        if all(isinstance(t, dict) and all(isinstance(v, str) for v in t.values()) for t in tables.values()):
-            return {key: dict(table) for key, table in tables.items() if table}
-    msg = "not a mapping"
-    raise ValueError(msg)
 
 
 def _config(directory: Path) -> Any:
@@ -764,11 +750,13 @@ def _process(run: _Run) -> None:
     run.checkpoint()
     items = inventory.collect_inputs(run.paths, exclude=run.work.parent)
     run.files = [_File(item) for item in items]
-    try:
-        run.mapping = _load_mapping(run.options.mapping_path)
-    except (OSError, ValueError):
-        run.block("identity.mapping_unreadable")
-        return
+    if run.options.mapping_path is not None:
+        try:
+            # The same rules as the publication, so a preview never reuses a file that a save would refuse.
+            run.mapping = staging.load_mapping(run.options.mapping_path, run.options.profile)
+        except BatchError:
+            run.block("identity.mapping_unreadable")
+            return
     if run.options.profile is Profile.DEVELOPER_FIXTURE:
         _developer_fixture(run)
     elif run.options.profile is Profile.CONTRIBUTOR:
