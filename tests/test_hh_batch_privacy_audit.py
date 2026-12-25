@@ -1543,3 +1543,35 @@ def test_each_verifier_layer_blocks_on_its_own(sandbox: Sandbox) -> None:
             hands_missed.append(label)
     assert not text_missed, f"the text comparison accepted: {text_missed}"
     assert not hands_missed, f"the converter comparison accepted: {hands_missed}"
+
+
+CLUB_AND_TICKET = transcript(
+    with_line(STUD, f"{HERO} wins a 'zzprivticket' ticket\n").replace(
+        f": Tournament #{TOURNAMENT_ID}", f": {{zzprivclub}} Tournament #{TOURNAMENT_ID}"
+    ),
+    HOLDEM,
+    OMAHA,
+)
+
+
+def test_club_and_ticket_names_and_source_dates_leave_the_copy(sandbox: Sandbox) -> None:
+    """With the default options the dates move by whole weeks and keep their spacing."""
+    need(*PIPELINE)
+    sandbox.private_source(CLUB_AND_TICKET)
+    contracts = load("contracts")
+    job = load("client").BatchJob.start_preview([sandbox.sources], contracts.BatchOptions())
+    try:
+        preview = wait(job)
+        assert preview.report.ready, [f.code for result in preview.report.files for f in result.findings]
+        [staged] = staged_outputs(preview)
+        output = staged.read_text(encoding="utf-8")
+    finally:
+        job.close()
+    assert not leaks(output)
+    written = re.findall(r"- (\d{4}/\d{2}/\d{2} \d{1,2}:\d{2}:\d{2}) ET", output)
+    moved = [datetime.datetime.strptime(value, "%Y/%m/%d %H:%M:%S") for value in written]  # noqa: DTZ007
+    first = datetime.datetime(2024, 1, 15, 12, 0, 0)  # noqa: DTZ001
+    shift = moved[0] - first
+    assert shift < datetime.timedelta(0)
+    assert not shift % datetime.timedelta(weeks=1)
+    assert [value - moved[0] for value in moved] == [datetime.timedelta(minutes=m) for m in (0, 3, 7)]
