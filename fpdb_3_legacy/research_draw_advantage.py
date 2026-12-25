@@ -272,12 +272,31 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
     if not observations or draw_number is None:
         return context
 
+    # A repeated copy of the same source action is one observation. Distinct
+    # action numbers remain ambiguous even when their counts agree. Check
+    # types as well as equality because bool and int compare equal in Python.
+    unique_observations: list[Any] = []
+    for observation in observations:
+        if not any(
+            observation == prior
+            and type(getattr(observation, "cards_drawn", None)) is type(getattr(prior, "cards_drawn", None))
+            and type(getattr(observation, "reported_num_discarded", None))
+            is type(getattr(prior, "reported_num_discarded", None))
+            for prior in unique_observations
+        ):
+            unique_observations.append(observation)
+    observations = tuple(unique_observations)
+
     def observation_count(observation: Any) -> Any:
-        if bool(getattr(observation, "explicit_pat", False)):
-            reported = getattr(observation, "reported_num_discarded", None)
-            return 0 if reported in (None, 0) else None
         count = getattr(observation, "cards_drawn", None)
-        if count == 0:
+        reported = getattr(observation, "reported_num_discarded", None)
+        if bool(getattr(observation, "explicit_pat", False)):
+            valid_count = count is None or (type(count) is int and count == 0)
+            valid_report = reported is None or (type(reported) is int and reported == 0)
+            return 0 if valid_count and valid_report else None
+        if type(count) is not int or count <= 0:
+            return None
+        if reported is not None and (type(reported) is not int or reported != count):
             return None
         return count
 
