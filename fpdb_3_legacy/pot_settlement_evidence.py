@@ -27,16 +27,23 @@ class Payment:
 
 
 @dataclass(frozen=True)
+class PotComponents:
+    """Recorded high/low winners and low qualification for one pot slice."""
+
+    high: frozenset[int] | None = None
+    low: frozenset[int] | None = None
+    # None means qualification is unknown. An empty low set means no low.
+    low_qualified: bool | None = None
+
+
+@dataclass(frozen=True)
 class PotSlice:
     pot: int
     board: int
     net: int
     eligible: frozenset[int]
     payments: tuple[Payment, ...]
-    high: frozenset[int] | None = None
-    low: frozenset[int] | None = None
-    # None means qualification is unknown. An empty low set means no low.
-    low_qualified: bool | None = None
+    components: PotComponents = PotComponents()
     source: str | None = None
 
 
@@ -70,11 +77,11 @@ def _slice_error(pot: PotSlice) -> tuple[str, str] | None:
 
 
 def _component_error(pot: PotSlice) -> str | None:
-    if not pot.high or pot.low is None or not pot.high <= pot.eligible or not pot.low <= pot.eligible:
+    if not pot.components.high or pot.components.low is None or not pot.components.high <= pot.eligible or not pot.components.low <= pot.eligible:
         return "invalid_winner_set"
-    if bool(pot.low) != pot.low_qualified:
+    if bool(pot.components.low) != pot.components.low_qualified:
         return "low_qualification_mismatch"
-    winners = {"hi": pot.high, "low": pot.low}
+    winners = {"hi": pot.components.high, "low": pot.components.low}
     by_side: Counter[tuple[str | None, int | None]] = Counter()
     for payment in pot.payments:
         if payment.side not in winners or payment.seat not in winners[payment.side]:
@@ -82,7 +89,7 @@ def _component_error(pot: PotSlice) -> str | None:
         by_side[payment.side, payment.seat] += payment.amount
     # The high side receives the odd chip in a split. Within a tied side,
     # either seat can receive the odd chip unless seat priority is evidenced.
-    amounts = {"hi": (pot.net + 1) // 2, "low": pot.net // 2} if pot.low else {"hi": pot.net, "low": 0}
+    amounts = {"hi": (pot.net + 1) // 2, "low": pot.net // 2} if pot.components.low else {"hi": pot.net, "low": 0}
     for side, seats in winners.items():
         if not seats:
             continue
@@ -142,12 +149,12 @@ def classify_slice(pot: PotSlice) -> SliceResult:
         paid[payment.seat] += payment.amount
     if len(pot.eligible) == 1:
         return result("uncontested", "single_eligible_seat", paid=paid)
-    if not pot.source or pot.high is None or pot.low is None or pot.low_qualified is None:
+    if not pot.source or pot.components.high is None or pot.components.low is None or pot.components.low_qualified is None:
         return result("insufficient", "missing_component_evidence", paid=paid)
     reason = _component_error(pot)
     if reason:
         return result("conflicting", reason, paid=paid)
-    outcomes, quarters = _slice_outcomes(pot, pot.high, pot.low)
+    outcomes, quarters = _slice_outcomes(pot, pot.components.high, pot.components.low)
     return result("resolved", "recorded_components", outcomes, quarters, paid)
 
 
@@ -169,17 +176,24 @@ def hand_scoop(pots: Sequence[PotSlice], seat: int) -> bool | None:
 
 
 @dataclass(frozen=True)
-class Reconciliation:
-    status: str
-    reason: str
-    convention: str | None
-    source: str | None
+class ReconciliationAmounts:
+    """Amounts compared under the recorded ledger convention."""
+
     gross: int
     returned: int
     paid: int
     charges: int | None
     external: int
     residual: int | None
+
+
+@dataclass(frozen=True)
+class Reconciliation:
+    status: str
+    reason: str
+    convention: str | None
+    source: str | None
+    amounts: ReconciliationAmounts
     seat_checked: bool = False
 
 
@@ -282,7 +296,8 @@ def reconcile_ledger(
 
     def result(status: str, reason: str, seat_checked: bool = False) -> Reconciliation:
         return Reconciliation(
-            status, reason, convention, source, gross, returned, paid, charges, external, residual, seat_checked
+            status, reason, convention, source,
+            ReconciliationAmounts(gross, returned, paid, charges, external, residual), seat_checked,
         )
 
     if not valid:

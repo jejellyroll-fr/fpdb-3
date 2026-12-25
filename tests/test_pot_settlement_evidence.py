@@ -8,6 +8,7 @@ import pytest
 from fpdb_3_legacy.Hand import Hand, Pot
 from fpdb_3_legacy.pot_settlement_evidence import (
     Payment,
+    PotComponents,
     PotSlice,
     classify_slice,
     classify_slices,
@@ -24,9 +25,7 @@ def split(pot, board, net, eligible, high, low, payments):
         net,
         frozenset(eligible),
         tuple(Payment(*p) for p in payments),
-        frozenset(high),
-        frozenset(low),
-        bool(low),
+        PotComponents(frozenset(high), frozenset(low), bool(low)),
         "synthetic_recorded_awards",
     )
 
@@ -57,7 +56,7 @@ def test_s15_s16_s17_side_pots_are_seat_and_component_specific():
         source="synthetic",
         pots=pots,
     )
-    assert (check.status, check.gross, check.paid, check.residual, check.seat_checked) == (
+    assert (check.status, check.amounts.gross, check.amounts.paid, check.amounts.residual, check.seat_checked) == (
         "balanced",
         141,
         141,
@@ -69,7 +68,7 @@ def test_s15_s16_s17_side_pots_are_seat_and_component_specific():
 def test_change_side_only_does_not_change_main():
     main, side = side_pots()
     changed = replace(
-        side, high=frozenset([3]), low=frozenset([2]), payments=(Payment(3, 20, "hi"), Payment(2, 20, "low"))
+        side, components=PotComponents(frozenset([3]), frozenset([2]), True), payments=(Payment(3, 20, "hi"), Payment(2, 20, "low"))
     )
     assert classify_slice(main) == classify_slices((main, changed))[0]
     assert classify_slice(changed).outcomes == {2: "low_only", 3: "high_only"}
@@ -109,7 +108,7 @@ def test_multiboard_rake_uncontested_and_unknown_components():
     solo = PotSlice(1, 0, 10, frozenset([2]), (Payment(2, 10),))
     assert hand_scoop((one, two, solo), 1) is True
     assert hand_scoop((one, two, solo), 2) is False
-    missing = replace(two, high=None, source=None)
+    missing = replace(two, components=replace(two.components, high=None), source=None)
     assert classify_slice(missing).reason == "missing_component_evidence"
     assert hand_scoop((one, missing, solo), 1) is None
     assert classify_slice(solo).status == "uncontested"
@@ -123,7 +122,7 @@ def test_multiboard_rake_uncontested_and_unknown_components():
 def test_aliases_missing_sides_and_invalid_awards_stay_unresolved():
     main, side = side_pots()
     assert classify_slice(replace(main, payments=(Payment(None, 101),))).reason == "unresolved_seat"
-    assert classify_slice(replace(main, low_qualified=None)).status == "insufficient"
+    assert classify_slice(replace(main, components=replace(main.components, low_qualified=None))).status == "insufficient"
     assert classify_slice(replace(main, payments=(Payment(1, 101),))).reason == "payment_component_mismatch"
     assert (
         classify_slice(replace(side, payments=(Payment(1, 20, "hi"), Payment(3, 20, "low")))).reason
@@ -145,7 +144,7 @@ def test_identical_currency_totals_do_not_identify_components():
     assert first.outcomes[2] == "low_only"
     assert second.outcomes[2] == "high_only"
     aggregate = replace(
-        high_wins, high=None, low=None, low_qualified=None, source=None, payments=(Payment(1, 75), Payment(2, 25))
+        high_wins, components=PotComponents(), source=None, payments=(Payment(1, 75), Payment(2, 25))
     )
     assert classify_slice(aggregate).status == "insufficient"
 
@@ -170,7 +169,7 @@ def test_gross_net_summary_and_returns(declared, convention, status):
         source="synthetic_phenom",
     )
     assert result.status == status
-    assert (result.gross, result.returned, result.paid, result.residual) == (80000, 20000, 59775, 0)
+    assert (result.amounts.gross, result.amounts.returned, result.amounts.paid, result.amounts.residual) == (80000, 20000, 59775, 0)
     assert not result.seat_checked
 
 
@@ -207,7 +206,7 @@ def test_repeated_payments_are_preserved_and_solo_excluded():
     hand.cashOutAmounts = {}
     solo = PotSlice(0, 0, 228, frozenset([1]), (Payment(1, 114), Payment(1, 114)))
     check = reconcile_hand(hand, scale=1, charges=0, pots=(solo,))
-    assert (check.status, check.paid, check.seat_checked) == ("balanced", 228, True)
+    assert (check.status, check.amounts.paid, check.seat_checked) == ("balanced", 228, True)
     assert hand_scoop((solo,), 1) is None
     assert len(hand.collected) == 2
 
@@ -223,7 +222,7 @@ def test_existing_pot_return_is_not_subtracted_twice():
     hand.collected = [("B", "80")]
     hand.cashOutAmounts = {}
     check = reconcile_hand(hand, scale=1, charges=0, declared=80, convention="net", source="synthetic")
-    assert (check.status, check.gross, check.returned, check.paid) == ("totals_balanced", 140, 60, 80)
+    assert (check.status, check.amounts.gross, check.amounts.returned, check.amounts.paid) == ("totals_balanced", 140, 60, 80)
     hand.players.append((3, "B", 10))
     assert reconcile_hand(hand, scale=1, charges=0).reason == "unresolved_seat"
 
@@ -239,7 +238,7 @@ def test_house_addition_and_tournament_chips_are_separate():
         convention="net",
         source="synthetic",
     )
-    assert (result.status, result.external, result.residual) == ("totals_balanced", 20, 0)
+    assert (result.status, result.amounts.external, result.amounts.residual) == ("totals_balanced", 20, 0)
     assert reconcile_ledger([Payment(1, 40), Payment(2, 40)], [], [Payment(1, 100)], charges=0).status == "conflicting"
 
 
