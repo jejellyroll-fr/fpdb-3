@@ -63,6 +63,7 @@ from fpdb_3_legacy.iPoker.accounting import set_knockout_flags, validate_cashout
 from fpdb_3_legacy.iPoker.dispatcher import detect_skin, resolve_site_id
 from fpdb_3_legacy.iPoker.gametype_text import GAMES, GAMETYPE_VALUE, LIMITS, SUBSTITUTIONS, soko_gametype
 from fpdb_3_legacy.iPoker.hand_info import IPokerHandInfoMixin
+from fpdb_3_legacy.iPoker.money import parse_amount
 from fpdb_3_legacy.iPoker.streets_actions import IPokerStreetsActionsMixin
 from fpdb_3_legacy.iPoker.tournament_results import IPokerTournamentResultsMixin
 from fpdb_3_legacy.iPoker.xml_format import IPokerXMLFormatMixin
@@ -584,10 +585,10 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
             # Set basic tournament info
             summary.tourNo = tournament_data.get("tourno")
             summary.tourneyName = tournament_data.get("tournament_name", "Unknown")
-            summary.buyin = int(tournament_data.get("buyin_amount", Decimal(0)) * 100)
-            summary.fee = int(tournament_data.get("fee_amount", Decimal(0)) * 100)
-            summary.buyinCurrency = tournament_data.get("currency_symbol", "EUR")
-            summary.currency = summary.buyinCurrency
+            summary.buyin = hand.buyin
+            summary.fee = hand.fee
+            summary.buyinCurrency = hand.buyinCurrency
+            summary.currency = (getattr(self, "tinfo", None) or {}).get("currency") or hand.buyinCurrency
 
             # TourneyTypes.category/limitType are NOT NULL. Left at the
             # TourneySummary defaults (None) the insert failed with
@@ -614,7 +615,6 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
             # Get hero data from session/general
             hero_name_match = re.search(r"<nickname>([^<]*)</nickname>", xml_source)
             hero_place = re.search(r"<place>([^<]*)</place>", xml_source)
-            hero_win = re.search(r"<win>([^<]*)</win>", xml_source)
 
             if hero_name_match:
                 hero_name = hero_name_match.group(1)
@@ -627,20 +627,15 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
                     except (ValueError, TypeError):
                         hero_rank = None
 
-                # Get hero winnings (0 if not found)
-                hero_winnings = 0
-                if hero_win and hero_win.group(1) != "N/A":
-                    try:
-                        # Convert "0€" to 0 cents, "1€" to 100 cents, etc.
-                        win_str = hero_win.group(1).replace("€", "").replace(",", ".")
-                        hero_winnings = int(float(win_str) * 100) if win_str else 0
-                    except (ValueError, TypeError):
-                        hero_winnings = 0
+                # The hand and summary must share the same parsed tournament
+                # prize. Re-parsing here used to discard dollar-denominated wins.
+                hero_winnings = hand.hero_winnings
+                winnings_currency = hand.hero_winnings_currency
 
                 log.info("Hero data: %s, rank=%s, winnings=%s cents", hero_name, hero_rank, hero_winnings)
 
                 # Add hero to tournament
-                summary.addPlayer(hero_rank, hero_name, hero_winnings, summary.currency, None, None, None)
+                summary.addPlayer(hero_rank, hero_name, hero_winnings, winnings_currency, None, None, None)
 
                 # Get all other players from game/players but only their names (no wins/ranks)
                 other_players = set()
@@ -653,10 +648,10 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
 
                 log.info("Other players found: %s", list(other_players))
 
-                # Add other players with unknown rank and no winnings
+                # Other players' prizes are not supplied by the session header.
                 for player_name in other_players:
-                    log.debug("Adding other player %s: rank=None, winnings=0", player_name)
-                    summary.addPlayer(None, player_name, 0, summary.currency, None, None, None)
+                    log.debug("Adding other player %s: rank and winnings unknown", player_name)
+                    summary.addPlayer(None, player_name, None, None, None, None, None)
 
             else:
                 log.error("No hero found in XML")
@@ -804,9 +799,13 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         self._fill_tournament_info(mg)
 
         # Process buy-in information
-        self._process_buyin_info(mg, hand_text)
+        if getattr(self, "whole_file", None) and "<gametype>" in self.whole_file:
+            # The legacy match groups truncate grouped and multi-part amounts.
+            self._set_xml_entry()
+        else:
+            self._process_buyin_info(mg, hand_text)
 
-        if self.tinfo["buyin"] == 0:
+        if self.tinfo["buyin"] == 0 and self.tinfo["fee"] == 0:
             self.tinfo["buyinCurrency"] = "FREE"
             log.debug("No buyin found, setting buyinCurrency=FREE")
 
@@ -990,19 +989,14 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
             self.tinfo["rank"] = int(mg["PLACE"])
             log.debug("Set rank=%s", self.tinfo["rank"])
 
-        if "winnings" not in self.tinfo:
-            self.tinfo["winnings"] = 0
-            log.debug("Initialized winnings=0")
-
-        if mg.get("WIN") and mg["WIN"] != "N/A":
-            try:
-                winnings = int(100 * Decimal(self.cleanIPokerMoney(mg["WIN"])))
-                self.tinfo["winnings"] += winnings
-                log.debug("Added winnings: %s, total: %s", winnings, self.tinfo["winnings"])
-            except Exception as e:
-                log.exception("Error parsing WIN: %s", mg.get("WIN"))
-                msg = "Error parsing winnings."
-                raise FpdbParseError(msg) from e
+        # WIN is a tournament-wide result repeated in each hand header.
+        # It must never be accumulated as if it were a hand pot award.
+        try:
+            win = mg.get("WIN")
+            self.tinfo["winnings"] = int(100 * parse_amount(win)) if win and win.strip().upper() != "N/A" else None
+        except ValueError:
+            log.warning("Invalid iPoker tournament prize: %r", mg.get("WIN"))
+            self.tinfo["winnings"] = None
 
     def _process_buyin_info(self, mg: dict, hand_text: str) -> None:
         """Process buy-in information."""
