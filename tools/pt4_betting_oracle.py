@@ -134,7 +134,7 @@ def _decision(
     )
 
 
-def reconstruct(
+def reconstruct(  # noqa: C901, PLR0912, PLR0915
     stacks: Mapping[str, Money],
     actions: Sequence[Action],
     *,
