@@ -275,6 +275,10 @@ def _unique_draw_observations(observations: tuple[Any, ...]) -> tuple[Any, ...]:
     return tuple(unique_observations)
 
 
+def _is_draw_integer(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _context_with_source_draw_evidence(context: Any) -> Any:
     """Retain source duplicate rows for the current draw decision.
 
@@ -305,12 +309,12 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
         count = getattr(observation, "cards_drawn", None)
         reported = getattr(observation, "reported_num_discarded", None)
         if bool(getattr(observation, "explicit_pat", False)):
-            valid_count = count is None or (type(count) is int and count == 0)
-            valid_report = reported is None or (type(reported) is int and reported == 0)
+            valid_count = count is None or (_is_draw_integer(count) and count == 0)
+            valid_report = reported is None or (_is_draw_integer(reported) and reported == 0)
             return 0 if valid_count and valid_report else None
-        if type(count) is not int or count <= 0:
+        if not _is_draw_integer(count) or count <= 0:
             return None
-        if reported is not None and (type(reported) is not int or reported != count):
+        if reported is not None and (not _is_draw_integer(reported) or reported != count):
             return None
         return count
 
