@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:30+0100\n"
+"POT-Creation-Date: 2026-12-25 14:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -477,6 +477,7 @@ msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 msgid "Format"
@@ -568,7 +569,8 @@ msgid "Back to every value; nothing is loaded until you apply."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1620,6 +1622,7 @@ msgid "Net"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 msgid "Game"
@@ -2833,7 +2836,7 @@ msgstr ""
 msgid "equal"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "mixed"
 msgstr ""
 
@@ -6040,6 +6043,42 @@ msgid "This destination cannot be read."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Betting limit"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Year"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/menu_layout.py
+msgid "Language"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "tournament"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "cash game"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "micro stakes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "low stakes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "mid stakes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "high stakes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Anonymize Hand Histories"
 msgstr ""
 
@@ -6240,10 +6279,6 @@ msgid "Files and hands of the package"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Collection code (optional):"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Create package…"
 msgstr ""
 
@@ -6253,6 +6288,18 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Offer text"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Collection code (optional):"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "No code"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Also write an offer text (needs a collection code)"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6418,6 +6465,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A community package is made from the contributor profile only."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Residual risk: with identifiers and dates kept, anyone who can look the "
 "games up can name the players. Do not publish these copies."
@@ -6481,6 +6532,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Save the private package"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "This file already exists. Give the package a new name."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6974,10 +7029,6 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Themes"
-msgstr ""
-
-#: fpdb_3_legacy/menu_layout.py
-msgid "Language"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py

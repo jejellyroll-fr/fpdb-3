@@ -117,6 +117,10 @@ class FakeServices(BatchServices):
         self.jobs: list[FakeJob] = []
         self.packages: list[tuple[Any, Path]] = []
         self.package_findings: tuple[Finding, ...] = ()
+        self.descriptors: list[Any] = []
+
+    def package_choices(self):
+        return {"S01", "M02"}, {"room": ("PokerStars",), "format": ("tournament", "cash")}
 
     def collect_inputs(self, paths):
         time.sleep(self.scan_delay)
@@ -151,8 +155,9 @@ class FakeServices(BatchServices):
         self.jobs.append(job)
         return job
 
-    def start_package(self, preview, selections, destination_zip) -> FakeJob:
+    def start_package(self, preview, selections, destination_zip, *, descriptors=None) -> FakeJob:
         self.packages.append((selections, destination_zip))
+        self.descriptors.append(descriptors)
         result = PackageResult(
             destination_zip,
             ("hands/hands-001.txt", "manifest.json"),
@@ -673,7 +678,8 @@ def test_a_package_takes_whole_files_or_chosen_hands(qtbot, dialog, source, serv
     node.setExpanded(True)
     assert node.child(0).text(0) == "Hand 1 — razz"
     node.child(1).setCheckState(0, Qt.CheckState.Unchecked)
-    dialog.code_edit.setText("S01")
+    assert [dialog.code_combo.itemData(row) for row in range(dialog.code_combo.count())] == ["", "M02", "S01"]
+    dialog.code_combo.setCurrentIndex(dialog.code_combo.findData("S01"))
 
     dialog.package_button.click()
     _idle(qtbot, dialog)
@@ -684,7 +690,55 @@ def test_a_package_takes_whole_files_or_chosen_hands(qtbot, dialog, source, serv
     assert "hands/hands-001.txt, manifest.json" in dialog.package_result_label.text()
     assert dialog.offer_view.toPlainText() == "Case S01: razz"
     assert dialog.offer_view.isVisible()
+    assert services.descriptors == [None], "no offer text unless the user asks for one"
     assert not services.jobs[0].closed, "the staged copies stay until the window closes"
+
+
+def test_the_offer_text_is_opt_in_and_chosen_from_closed_lists(
+    qtbot, dialog, source, services, tmp_path, monkeypatch
+) -> None:
+    _approved(qtbot, dialog, source, tmp_path)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path / "offer"), ""))
+    dialog.hand_tree.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+    dialog.offer_check.click()
+    assert dialog.descriptors() is None, "an offer needs a collection code"
+    dialog.code_combo.setCurrentIndex(dialog.code_combo.findData("S01"))
+    combo = dialog.descriptor_combos["format"]
+    combo.setCurrentIndex(combo.findData("cash"))
+    assert combo.currentText() == "cash game"
+
+    dialog.package_button.click()
+    _idle(qtbot, dialog)
+
+    assert services.descriptors == [{"format": "cash"}]
+    assert services.packages[0][1] == tmp_path / "offer.zip"
+
+
+def test_a_package_never_overwrites_a_file(qtbot, dialog, source, services, tmp_path, monkeypatch) -> None:
+    _approved(qtbot, dialog, source, tmp_path)
+    existing = tmp_path / "old.zip"
+    existing.write_bytes(b"old")
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(existing), ""))
+    dialog.hand_tree.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+
+    dialog.package_button.click()
+
+    assert not services.packages
+    assert "already exists" in dialog.status_label.text()
+    assert existing.read_bytes() == b"old"
+
+
+def test_a_developer_fixture_offers_no_community_package(qtbot, dialog, source, tmp_path) -> None:
+    _ready_to_preview(qtbot, dialog, source, tmp_path)
+    _choose(dialog, Profile.DEVELOPER_FIXTURE)
+    dialog.preview_button.click()
+    _idle(qtbot, dialog)
+    dialog.approve_check.click()
+    dialog.tabs.setCurrentIndex(STEP_EXPORT)
+
+    assert not dialog.package_box.isVisible()
+    assert "contributor profile only" in dialog.package_note.text()
+    assert "Do not publish" in dialog.risks_label.text()
 
 
 def test_a_refused_package_shows_no_offer(qtbot, dialog, source, services, tmp_path, monkeypatch) -> None:

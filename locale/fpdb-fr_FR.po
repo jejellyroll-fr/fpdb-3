@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:30+0100\n"
+"POT-Creation-Date: 2026-12-25 14:31+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -460,6 +460,7 @@ msgstr "Euro"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 msgid "Format"
@@ -644,7 +645,8 @@ msgid "Some filter values are no longer available."
 msgstr "Certaines valeurs de filtre ne sont plus disponibles."
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr "Limites"
 
@@ -1840,6 +1842,7 @@ msgid "Folded"
 msgstr "Couché"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 msgid "Game"
@@ -3131,7 +3134,7 @@ msgstr "moins"
 msgid "from"
 msgstr "de"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "mixed"
 msgstr "mixte"
 
@@ -6227,6 +6230,11 @@ msgid "4. Export"
 msgstr "4. Export"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A community package is made from the contributor profile only."
+msgstr ""
+"Un paquet communautaire se crée uniquement avec le profil Contributeur."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new folder, outside the sources, that receives the anonymized copies:"
 msgstr ""
 "Un nouveau dossier, hors des sources, qui reçoit les copies anonymisées :"
@@ -6256,6 +6264,10 @@ msgid "After (masked copy)"
 msgstr "Après (copie masquée)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Also write an offer text (needs a collection code)"
+msgstr "Rédiger aussi un texte de proposition (nécessite un code de collecte)"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Anonymize Hand Histories"
 msgstr "Anonymiser des historiques de mains"
 
@@ -6274,6 +6286,10 @@ msgstr "Précédent"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Before (original)"
 msgstr "Avant (original)"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Betting limit"
+msgstr "Type de limite"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Blocking"
@@ -6517,6 +6533,10 @@ msgstr "Information"
 msgid "Keep a private mapping file"
 msgstr "Conserver un fichier de correspondance privé"
 
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/menu_layout.py
+msgid "Language"
+msgstr "Langue"
+
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Looking at the selected files…"
 msgstr "Examen des fichiers sélectionnés…"
@@ -6549,6 +6569,10 @@ msgstr "Métadonnées"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "No Hero was identified in this batch."
 msgstr "Aucun Héros n'a été identifié dans ce lot."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "No code"
+msgstr "Aucun code"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "No copy was produced for this file."
@@ -6834,6 +6858,10 @@ msgid "This destination cannot be read."
 msgstr "Impossible de lire cette destination."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "This file already exists. Give the package a new name."
+msgstr "Ce fichier existe déjà. Donnez un nouveau nom au paquet."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "This file cannot be read."
 msgstr "Impossible de lire ce fichier."
 
@@ -6874,6 +6902,10 @@ msgid "Working"
 msgstr "Traitement en cours"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Year"
+msgstr "Année"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Your Hero appears as “Hero” in the copies."
 msgstr "Votre Héros apparaît sous le nom « Hero » dans les copies."
 
@@ -6893,6 +6925,30 @@ msgstr "Votre Héros, {name}, apparaît sous le nom « Hero » dans les copies."
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "[Only the beginning of the file is shown.]"
 msgstr "[Seul le début du fichier est affiché.]"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "cash game"
+msgstr "cash game"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "high stakes"
+msgstr "limites élevées"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "low stakes"
+msgstr "petites limites"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "micro stakes"
+msgstr "micro-limites"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "mid stakes"
+msgstr "limites moyennes"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "tournament"
+msgstr "tournoi"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "tournament summary"
@@ -7304,10 +7360,6 @@ msgstr ""
 #: fpdb_3_legacy/menu_layout.py
 msgid "Install HUDs and stat packs shared by other players"
 msgstr "Installer des HUD et des packs de stats partagés par d'autres joueurs"
-
-#: fpdb_3_legacy/menu_layout.py
-msgid "Language"
-msgstr "Langue"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Launch SwC HTTP Capture"
@@ -15412,12 +15464,6 @@ msgstr ""
 
 #~ msgid "addDB.run: response is %s, accept is %s"
 #~ msgstr "addDB.run: réponse : %s, accepter : %s"
-
-#~ msgid "any game"
-#~ msgstr "tout jeu"
-
-#~ msgid "any limit"
-#~ msgstr "toute limite"
 
 #~ msgid "bad number in xalignment was ignored"
 #~ msgstr "mauvais chiffre dans xalignment a été ignoré"

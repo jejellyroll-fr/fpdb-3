@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:30+0100\n"
+"POT-Creation-Date: 2026-12-25 14:31+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -488,6 +488,7 @@ msgstr "Euro"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -703,7 +704,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -2058,6 +2060,7 @@ msgid "Folded"
 msgstr "S'ha retirat"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -3509,7 +3512,7 @@ msgstr ""
 msgid "from"
 msgstr "des de"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "mixed"
 msgstr ""
 
@@ -6873,6 +6876,10 @@ msgid "4. Export"
 msgstr "Exporta…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A community package is made from the contributor profile only."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new folder, outside the sources, that receives the anonymized copies:"
 msgstr ""
 
@@ -6905,6 +6912,10 @@ msgid "After (masked copy)"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Also write an offer text (needs a collection code)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Anonymize Hand Histories"
 msgstr "Camí dels historials de mans"
@@ -6926,6 +6937,11 @@ msgstr "Motor"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Before (original)"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Betting limit"
+msgstr "Paràmetre"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Blocking"
@@ -7158,6 +7174,11 @@ msgstr "Accions"
 msgid "Keep a private mapping file"
 msgstr ""
 
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Language"
+msgstr "Idioma"
+
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Looking at the selected files…"
@@ -7190,6 +7211,10 @@ msgstr "Metadades de la regla"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "No Hero was identified in this batch."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "No code"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7485,6 +7510,10 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "This file already exists. Give the package a new name."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "This file cannot be read."
 msgstr "Aquest paquet no es pot instal·lar:"
@@ -7530,6 +7559,10 @@ msgid "Working"
 msgstr "Arbre de treball"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Year"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Your Hero appears as “Hero” in the copies."
 msgstr ""
 
@@ -7547,6 +7580,34 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "[Only the beginning of the file is shown.]"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "cash game"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "high stakes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "low stakes"
+msgstr "Sala desconeguda"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "micro stakes"
+msgstr "Sala desconeguda"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "mid stakes"
+msgstr "Joc i stake"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "tournament"
+msgstr "Tornei"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7964,11 +8025,6 @@ msgstr ""
 #: fpdb_3_legacy/menu_layout.py
 msgid "Install HUDs and stat packs shared by other players"
 msgstr ""
-
-#: fpdb_3_legacy/menu_layout.py
-#, fuzzy
-msgid "Language"
-msgstr "Idioma"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy

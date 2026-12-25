@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import contextlib
 import threading
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -261,6 +261,27 @@ _NAMED_WIDGETS = (
     "reveal_check",
 )
 
+#: Captions of the descriptors an offer text may carry, by ``package.DESCRIPTOR_CHOICES`` key.
+_DESCRIPTOR_LABELS = {
+    "room": N_("Room"),
+    "game": N_("Game"),
+    "format": N_("Format"),
+    "limit": N_("Betting limit"),
+    "stakes": N_("Stakes"),
+    "year": N_("Year"),
+    "language": N_("Language"),
+}
+#: Descriptor values shown translated; the offer itself keeps the English value.
+_DESCRIPTOR_VALUE_LABELS = {
+    "tournament": N_("tournament"),
+    "cash": N_("cash game"),
+    "mixed": N_("mixed"),
+    "micro stakes": N_("micro stakes"),
+    "low stakes": N_("low stakes"),
+    "mid stakes": N_("mid stakes"),
+    "high stakes": N_("high stakes"),
+}
+
 
 class BatchServices:
     """What the window asks of the batch anonymizer; imported when first used."""
@@ -280,10 +301,23 @@ class BatchServices:
 
         return BatchJob.start_preview(paths, options)
 
-    def start_package(self, preview: PreviewResult, selections: Sequence[Selection], destination_zip: Path) -> Any:
+    def start_package(
+        self,
+        preview: PreviewResult,
+        selections: Sequence[Selection],
+        destination_zip: Path,
+        *,
+        descriptors: dict[str, str] | None = None,
+    ) -> Any:
         from fpdb_3_legacy.hh_batch.client import BatchJob
 
-        return BatchJob.start_package(preview, selections, destination_zip)
+        return BatchJob.start_package(preview, selections, destination_zip, descriptors=descriptors)
+
+    def package_choices(self) -> tuple[Iterable[str], Mapping[str, Sequence[str]]]:
+        """The collection codes, and the closed list of values an offer may carry."""
+        from fpdb_3_legacy.hh_batch.package import CASE_CODES, DESCRIPTOR_CHOICES
+
+        return CASE_CODES, DESCRIPTOR_CHOICES
 
     def list_hands(self, preview: PreviewResult, file_ordinal: int) -> Sequence[Any]:
         from fpdb_3_legacy.hh_batch.package import list_hands
@@ -701,6 +735,8 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.report_view.setVisible(False)
         layout.addWidget(self.report_view, 1)
 
+        self.package_note = _wrapped()
+        layout.addWidget(self.package_note)
         self.package_box = QGroupBox(_("Private community contribution (optional)"))
         package_layout = QVBoxLayout(self.package_box)
         package_layout.addWidget(
@@ -717,16 +753,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.hand_tree.setMinimumHeight(self.hand_tree.fontMetrics().height() * 7)
         package_layout.addWidget(self.hand_tree, 1)
 
-        grid = QGridLayout()
-        code_label = _wrapped(_("Collection code (optional):"))
-        self.code_edit = QLineEdit()
-        self.code_edit.setMaxLength(16)
-        self.code_edit.setPlaceholderText("S01")
-        code_label.setBuddy(self.code_edit)
-        grid.addWidget(code_label, 0, 0)
-        grid.addWidget(self.code_edit, 0, 1)
-        grid.setColumnStretch(1, 1)
-        package_layout.addLayout(grid)
+        self._build_offer_options(package_layout)
 
         self.package_button = _button(_("Create package…"), self.create_package)
         package_layout.addWidget(self.package_button, 0, Qt.AlignmentFlag.AlignLeft)
@@ -744,6 +771,57 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.hand_tree.itemExpanded.connect(self._load_hands)
         self.hand_tree.itemChanged.connect(self._refresh)
         return page
+
+    def _build_offer_options(self, package_layout: QVBoxLayout) -> None:
+        """The collection code and the opt-in offer text, both chosen from closed lists."""
+        code_label = _wrapped(_("Collection code (optional):"))
+        self.code_combo = QComboBox()
+        self.code_combo.addItem(_("No code"), "")
+        code_label.setBuddy(self.code_combo)
+        package_layout.addWidget(code_label)
+        package_layout.addWidget(self.code_combo, 0, Qt.AlignmentFlag.AlignLeft)
+
+        self.offer_check = QCheckBox(_("Also write an offer text (needs a collection code)"))
+        package_layout.addWidget(self.offer_check)
+        self.descriptor_box = QWidget()
+        self.descriptor_grid = QGridLayout(self.descriptor_box)
+        self.descriptor_grid.setContentsMargins(0, 0, 0, 0)
+        self.descriptor_grid.setColumnStretch(1, 1)
+        self.descriptor_box.setVisible(False)
+        package_layout.addWidget(self.descriptor_box)
+        self.descriptor_combos: dict[str, QComboBox] = {}
+
+        self.code_combo.currentIndexChanged.connect(self._refresh)
+        self.offer_check.toggled.connect(self.descriptor_box.setVisible)
+
+    def _fill_offer_options(self) -> None:
+        """Read the closed lists once, when there is a first preview."""
+        if self.code_combo.count() > 1:
+            return
+        try:
+            codes, choices = self.services.package_choices()
+        except Exception as error:  # noqa: BLE001 - a package without a code is still possible
+            log.warning("Could not read the package choices: %s", type(error).__name__)
+            return
+        for code in sorted(codes):
+            self.code_combo.addItem(code, code)
+        for row, (key, values) in enumerate(choices.items()):
+            label = QLabel(_(_DESCRIPTOR_LABELS[key]) if key in _DESCRIPTOR_LABELS else key)
+            combo = QComboBox()
+            combo.addItem("—", "")
+            for value in values:
+                text = _(_DESCRIPTOR_VALUE_LABELS[value]) if value in _DESCRIPTOR_VALUE_LABELS else value
+                combo.addItem(text, value)
+            label.setBuddy(combo)
+            self.descriptor_grid.addWidget(label, row, 0)
+            self.descriptor_grid.addWidget(combo, row, 1, Qt.AlignmentFlag.AlignLeft)
+            self.descriptor_combos[key] = combo
+
+    def descriptors(self) -> dict[str, str] | None:
+        """What the offer text may say; None when the user did not ask for one."""
+        if not self.offer_check.isChecked() or not self.code_combo.currentData():
+            return None
+        return {key: combo.currentData() for key, combo in self.descriptor_combos.items() if combo.currentData()}
 
     # ---------------------------------------------------------------- sources
 
@@ -1140,6 +1218,7 @@ class HandHistoryAnonymizerDialog(QDialog):
             self.export_summary,
             self.save_result_label,
             self.package_result_label,
+            self.package_note,
         ):
             widget.clear()
         for widget in (self.report_view, self.offer_label, self.offer_view):
@@ -1203,6 +1282,13 @@ class HandHistoryAnonymizerDialog(QDialog):
             ),
         )
         self.risks_label.setText(self._risk_text(preview.options.profile))
+        contributor = preview.options.profile is Profile.CONTRIBUTOR
+        self.package_note.setText(
+            "" if contributor else _("A community package is made from the contributor profile only."),
+        )
+        self.package_box.setVisible(contributor)
+        if contributor:
+            self._fill_offer_options()
         self._fill_hand_tree(report)
         self.status_label.clear()
         self._refresh()
@@ -1372,7 +1458,7 @@ class HandHistoryAnonymizerDialog(QDialog):
 
     def selections(self) -> list[Selection]:
         """The chosen files and hands, by local ordinal."""
-        code = self.code_edit.text().strip()
+        code = self.code_combo.currentData()
         chosen: list[Selection] = []
         for row in range(self.hand_tree.topLevelItemCount()):
             node = self.hand_tree.topLevelItem(row)
@@ -1392,14 +1478,23 @@ class HandHistoryAnonymizerDialog(QDialog):
     def create_package(self) -> None:
         if self.busy or not self.approved or not self.selections():
             return
+        # A package is never written over a file: no overwrite question to ask.
         path, _filter = QFileDialog.getSaveFileName(
             self,
             _("Save the private package"),
             "private-contribution.zip",
             "ZIP (*.zip)",
+            options=QFileDialog.Option.DontConfirmOverwrite,
         )
-        if path:
-            self._package_to(Path(path))
+        if not path:
+            return
+        destination = Path(path)
+        if destination.suffix.lower() != ".zip":
+            destination = destination.with_name(destination.name + ".zip")
+        if destination.exists() or destination.is_symlink():
+            self.status_label.setText(_("This file already exists. Give the package a new name."))
+            return
+        self._package_to(destination)
 
     def _package_to(self, destination: Path) -> None:
         selections = self.selections()
@@ -1412,7 +1507,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.offer_label.setVisible(False)
         self._retry = lambda: self._package_to(destination)
         try:
-            job = self.services.start_package(self.preview, selections, destination)
+            job = self.services.start_package(self.preview, selections, destination, descriptors=self.descriptors())
         except Exception as error:  # noqa: BLE001 - reported by its code
             self._report_failure(error, "package.start_failed")
             return
@@ -1471,7 +1566,9 @@ class HandHistoryAnonymizerDialog(QDialog):
             self.profile_combo,
             self.review_file_combo,
             self.hand_tree,
-            self.code_edit,
+            self.code_combo,
+            self.offer_check,
+            self.descriptor_box,
         ):
             widget.setEnabled(not busy)
         self.room_combo.setEnabled(not busy and self.profile is Profile.DEVELOPER_FIXTURE)
