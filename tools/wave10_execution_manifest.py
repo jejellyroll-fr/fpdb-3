@@ -63,6 +63,8 @@ def review_matrix(prs: list[dict]) -> str:
             gate = "brouillon, checks et dépendances à valider"
         if pr["state"] == "MERGED":
             gate = f"fusionnée `{pr['mergeCommit']['oid']}`"
+            if pr["number"] == 1569:
+                gate += " · fusion observée hors GO, Codacy et provenance à suivre"
         lines.append(
             f"| [#{pr['number']}](https://github.com/jejellyroll-fr/fpdb-3/pull/{pr['number']}) "
             f"| `{pr['headRefOid']}` | `{pr['baseRefName']}` | {actions} | {codacy} | {snyk} "
@@ -129,6 +131,8 @@ def main() -> None:
             "statistical_certification": [1560, 1568, 1570, 1571],
         },
         "pull_requests": prs,
+        "merges_observed_outside_orchestrator": {"1560": "bc5b11fb7878578a0f5f3cadc393b70efde4402b", "1569": "f383391a846e311ad5fddf16a2ba8eaf58cfba93"},
+        "merge_gate_exceptions": {"1569": "Codacy ACTION_REQUIRED and independent native provenance and redistribution permission unverified at observed merge"},
         "post_merge_ci": json.loads(args.post_merge.read_text()) if args.post_merge else [],
         "merge_tree_validation": json.loads(args.validation.read_text()),
         "isolation": {
@@ -141,7 +145,7 @@ def main() -> None:
         "tests": {
             "earlier_focused_cumulative_pytest": {"passed": 977, "skipped": 10},
             "stable_revision_focused_pytest": {"passed": 612, "skipped": 4},
-            "latest_cumulative_focused_pytest": {"passed": 413, "skipped": 0},
+            "latest_cumulative_focused_pytest": {"passed": 479, "skipped": 0},
             "shared_hand_after_native_winamax": {"passed": 107, "skipped": 0},
             "stable_revision_focused_qt": {"passed": 242, "skipped": 1},
             "packaging": "24 tests passed, wheel built, shell syntax checked",

@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-25T08:10:55+00:00",
+  "snapshot_utc": "2026-12-25T09:47:09+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
-  "development_at_snapshot": "869b45b110bba1f666d2eb767d89e699527823de",
-  "cumulative_code_reference": "e7ae3da23671573af4b215ebb135839f63235439",
+  "development_at_snapshot": "f383391a846e311ad5fddf16a2ba8eaf58cfba93",
+  "cumulative_code_reference": "c891c58393e11663eed80a0be72fbe28f05f5686",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -56,12 +56,14 @@
       "headRefOid": "30a09489ad8f6e03e84163ae445fd760a3d0be20",
       "headRefName": "codex/wave9-draw-evidence",
       "baseRefName": "development",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "UNSTABLE",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
-      "mergeCommit": null,
+      "mergeCommit": {
+        "oid": "bc5b11fb7878578a0f5f3cadc393b70efde4402b"
+      },
       "checks": [
         {
           "name": "config-version",
@@ -85,7 +87,7 @@
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "QUEUED"
+          "result": "SUCCESS"
         },
         {
           "name": "test (windows-latest, 3.11)",
@@ -100,6 +102,10 @@
           "result": "SKIPPED"
         },
         {
+          "name": "coverage-badge",
+          "result": "SKIPPED"
+        },
+        {
           "name": "Build with PyInstaller (Linux x64)",
           "result": "SUCCESS"
         },
@@ -109,6 +115,10 @@
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Publish the GitHub release",
           "result": "SKIPPED"
         },
         {
@@ -125,7 +135,7 @@
         }
       ],
       "review_count": 4,
-      "comment_count": 15,
+      "comment_count": 16,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -402,12 +412,14 @@
       "headRefOid": "e72cb1a4339210e86ede209e6290349d299fa5ce",
       "headRefName": "codex/wave10-phenom-pr",
       "baseRefName": "development",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
       "mergeable": "UNKNOWN",
       "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
-      "mergeCommit": null,
+      "mergeCommit": {
+        "oid": "f383391a846e311ad5fddf16a2ba8eaf58cfba93"
+      },
       "checks": [
         {
           "name": "config-version",
@@ -479,7 +491,7 @@
         }
       ],
       "review_count": 17,
-      "comment_count": 7,
+      "comment_count": 8,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -575,18 +587,70 @@
     {
       "number": 1571,
       "title": "Certify historical native A-5 draw decisions",
-      "headRefOid": "f1ebbbb49ef5811cf94bd65d1763b6ab48db8c7a",
+      "headRefOid": "3706ae3b6e0c813f29a1226840c9694304fe10ef",
       "headRefName": "codex/wave10-native-a5-pr",
-      "baseRefName": "codex/wave9-draw-evidence",
+      "baseRefName": "development",
       "state": "OPEN",
       "isDraft": false,
       "mergeable": "MERGEABLE",
-      "mergeStateStatus": "CLEAN",
+      "mergeStateStatus": "UNSTABLE",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
         {
+          "name": "config-version",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Analyze (actions)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "quality",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (ubuntu-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (macos-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "test (windows-latest, 3.11)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "database-integration",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Draft the GitHub release",
+          "result": "SKIPPED"
+        },
+        {
+          "name": "Build with PyInstaller (Linux x64)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Build with PyInstaller (Windows x64)",
+          "result": "IN_PROGRESS"
+        },
+        {
+          "name": "Build with PyOxidizer (${{ matrix.label }})",
+          "result": "SKIPPED"
+        },
+        {
           "name": "Codacy Static Code Analysis",
+          "result": "SUCCESS"
+        },
+        {
+          "name": "CodeQL",
           "result": "SUCCESS"
         },
         {
@@ -691,19 +755,23 @@
     {
       "number": 1573,
       "title": "Fix Research draw filters and compact layouts",
-      "headRefOid": "ebe0635eddedd295ac9a4b919d2c25c96cba8e2b",
+      "headRefOid": "d0abc6684ac6fea09b689f313cd5ee6c965200ee",
       "headRefName": "codex/wave10-research-qa-pr",
-      "baseRefName": "codex/wave9-draw-evidence",
+      "baseRefName": "development",
       "state": "OPEN",
       "isDraft": false,
       "mergeable": "MERGEABLE",
-      "mergeStateStatus": "CLEAN",
+      "mergeStateStatus": "UNSTABLE",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
         {
-          "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "name": "Analyze (actions)",
+          "result": "QUEUED"
+        },
+        {
+          "name": "Analyze (python)",
+          "result": "QUEUED"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
@@ -711,7 +779,7 @@
         }
       ],
       "review_count": 4,
-      "comment_count": 4,
+      "comment_count": 5,
       "unresolved_threads": 0,
       "thread_pagination": false
     },
@@ -832,6 +900,13 @@
       "thread_pagination": false
     }
   ],
+  "merges_observed_outside_orchestrator": {
+    "1560": "bc5b11fb7878578a0f5f3cadc393b70efde4402b",
+    "1569": "f383391a846e311ad5fddf16a2ba8eaf58cfba93"
+  },
+  "merge_gate_exceptions": {
+    "1569": "Codacy ACTION_REQUIRED and independent native provenance and redistribution permission unverified at observed merge"
+  },
   "post_merge_ci": [
     {
       "sha": "b6020fe8bbfa41374e5d94a6386b8fe8d27776b0",
@@ -874,21 +949,35 @@
       "status": "queued",
       "conclusion": null,
       "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51739989335"
+    },
+    {
+      "sha": "bc5b11fb7878578a0f5f3cadc393b70efde4402b",
+      "workflow": "CI",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51757128508"
+    },
+    {
+      "sha": "f383391a846e311ad5fddf16a2ba8eaf58cfba93",
+      "workflow": "CI",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/jejellyroll-fr/fpdb-3/actions/runs/51757176737"
     }
   ],
   "merge_tree_validation": [
     {
       "pr": 1560,
       "head": "30a09489ad8f6e03e84163ae445fd760a3d0be20",
-      "base": "869b45b110bba1f666d2eb767d89e699527823de",
+      "base": "f383391a846e311ad5fddf16a2ba8eaf58cfba93",
       "base_name": "development",
-      "merge_tree": "34ca99151bea573e8b8c1b91dcb149eeb9c7835f",
+      "merge_tree": "36689791da0defac1853e2d1e9c1c99343c2c391",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 240 passed, 10 warnings in 0.97s ======================="
+            "======================= 240 passed, 10 warnings in 2.34s ======================="
           ]
         }
       ]
@@ -1045,7 +1134,7 @@
     }
   ],
   "isolation": {
-    "development": "869b45b110bba1f666d2eb767d89e699527823de",
+    "development": "f383391a846e311ad5fddf16a2ba8eaf58cfba93",
     "original_workspace_status_unchanged": true,
     "initial_worktree_count": 330,
     "initial_worktrees_changed_or_missing": 6,
@@ -1179,7 +1268,7 @@
       "skipped": 4
     },
     "latest_cumulative_focused_pytest": {
-      "passed": 413,
+      "passed": 479,
       "skipped": 0
     },
     "shared_hand_after_native_winamax": {
