@@ -358,6 +358,7 @@ class PartyPoker(HandHistoryConverter):
         ftpArchive=False,
         sitename="PartyPoker",
         error_handler=None,
+        seat_observer=None,
     ) -> None:
         if not getattr(error_handler, "redact_diagnostics", False):
             log.debug(
@@ -388,6 +389,7 @@ class PartyPoker(HandHistoryConverter):
             starsArchive,
             ftpArchive,
             sitename,
+            seat_observer=seat_observer,
             error_handler=error_handler,
         )
 
@@ -1101,7 +1103,7 @@ class PartyPoker(HandHistoryConverter):
             if len(real_player_names) == len(placeholder_seats):
                 # Assign real player names to placeholder seats in order
                 for (seat, cash), pname in zip(placeholder_seats, real_player_names, strict=False):
-                    hand.addPlayer(seat, pname, cash)
+                    hand.addPlayer(seat, pname, cash, source_seat=None)
                     log.debug(
                         f"Assigned real name to seat player: {pname}, seat: {seat}, stack: {cash}",
                     )
@@ -1113,7 +1115,7 @@ class PartyPoker(HandHistoryConverter):
                 )
                 for seat_info, pname in zip(placeholder_seats, real_player_names, strict=False):
                     seat, cash = seat_info
-                    hand.addPlayer(seat, pname, cash)
+                    hand.addPlayer(seat, pname, cash, source_seat=None)
                     log.debug(
                         f"Assigned real name to seat arbitrarily player: {pname}, seat: {seat}, stack: {cash}",
                     )
@@ -1123,7 +1125,7 @@ class PartyPoker(HandHistoryConverter):
             if len(real_player_names) > len(placeholder_seats):
                 for pname in real_player_names[len(placeholder_seats) :]:
                     seat = self._findFirstEmptySeat(hand, 1)
-                    hand.addPlayer(seat, pname, "0")
+                    hand.addPlayer(seat, pname, "0", source_seat=None)
                     log.debug(
                         f"Added extra player without seat info player: {pname}, seat: {seat}, stack: Unknown",
                     )
@@ -1251,7 +1253,7 @@ class PartyPoker(HandHistoryConverter):
 
         for player in unseated_players:
             new_seat = self._findFirstEmptySeat(hand, 1)
-            hand.addPlayer(new_seat, player, str(max_stack))
+            hand.addPlayer(new_seat, player, str(max_stack), source_seat=None)
             log.debug(
                 f"Added unseated player player: {player}, seat: {new_seat}, stack: {max_stack}",
             )

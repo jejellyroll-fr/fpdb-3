@@ -33,7 +33,7 @@ Use `can_raise`, `can_full_raise`, `can_short_all_in`, `reopened` and
 
 ## Transition specification
 
-The supported profile, `NLHE_CASH_CUMULATIVE`, starts with a nominal big-blind
+The default profile, `NLHE_CASH_CUMULATIVE`, starts with a nominal big-blind
 price and minimum increment. A full raise updates the minimum increment to
 the increase over the previous price. A short increase is legal only as an
 all-in and leaves that increment unchanged. A player who has acted regains
@@ -43,6 +43,31 @@ rights. A raise also requires chips beyond the call price and an opponent
 able to contest an increase. Forced posts do not count as voluntary actions.
 `raise_level` counts observed price increases, including short all-ins.
 It is not a PT4 or FPDB statistical bet-level classification.
+
+## Explicit pot-limit cash profile
+
+Select `PLO_CASH_POT_LIMIT_CUMULATIVE` explicitly for preflop pot-limit
+reconstruction. The default remains the no-limit profile. The caller must
+verify the room's reopening convention independently. The pot-limit maximum
+raise-to is the lesser of the player's total available live contribution and
+the current bet plus the pot after the payable call. The decision exposes
+`pot_before` and `pot_after_call`. Live blinds, voluntary contributions, and
+dead money all enter the pot. Dead money does not increase live contribution.
+An under-minimum raise is permitted only when it consumes the actual stack.
+Reaching the pot cap alone does not make a short raise legal.
+
+For example, with blinds of 1 and 2, the first player faces 2 into a pot of 3.
+The pot after calling is 5, so the maximum raise-to is 7. A subsequent player
+facing 7 into a pot of 10 can raise to 24 if they have no prior contribution.
+The [PokerStars Omaha rules](https://www.pokerstars.com/poker/games/omaha/high-low/)
+describe the pot after the call. The general formula does not establish a
+historical room's reopening policy.
+
+The caller supplies explicit blind posts. Straddles are unsupported. A
+`return` with an exact unmatched live amount is accepted only as a terminal
+action after betting is complete. Raises must be expressed as raise-to totals.
+The profile does not infer missing actions, validate seat order, settle side
+pots, or establish that a historical PLO hand used these rules.
 
 The profile follows the cumulative reopening convention described in
 [Robert's Rules of Poker, no-limit rules](https://www.pagat.com/docs/RobsPkrRules11.pdf).
@@ -56,8 +81,8 @@ must be independently matched to this profile before certifying a decision.
 The caller must verify original action ordering, seat order, room rules,
 initial stacks and the conversion from source amounts. This module does not
 parse histories, validate seating order, infer missing posts or establish
-statistical opportunity definitions. It does not model returned amounts,
-side-pot settlement, straddles, limit or pot-limit rules, tournament rules,
+statistical opportunity definitions. It does not model side-pot settlement,
+straddles, fixed-limit rules, tournament rules,
 or floor rulings. Reject unsupported inputs or retain an unresolved verdict
 when these affect a decision. A short big blind uses the nominal bring-in.
 Unknown profiles and inconsistent actions raise `ValueError`.

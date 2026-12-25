@@ -33,12 +33,15 @@ import re
 import shutil
 import sys
 import tempfile
+from asyncio import CancelledError
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Hand import Hand
+from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler  # pylint: disable=no-name-in-module
+from fpdb_3_legacy.parse_logging import private_parse_logging  # pylint: disable=no-name-in-module
 from fpdb_3_legacy.parser_registry import get_parser_class
 
 REPO = Path(__file__).resolve().parent.parent
@@ -244,6 +247,8 @@ class Parsed:
     # Hands the converter could not read (errors and partial hands): their
     # players may appear nowhere else.
     failed: int
+    # Ordered attempts grouped by parse-local hand token, including inactive seats.
+    seat_evidence: list[list[tuple]] = field(default_factory=list)
 
     def players(self) -> list[tuple[str, bool]]:
         """Each seated player once, in order, with whether they are the hero."""
@@ -256,32 +261,57 @@ class Parsed:
 
 def _parse(converter, config: Config, path: Path) -> Parsed:
     seated: list[str] = []
-    # Track identities per hand, since a player can move seats between hands.
-    # A converter may still produce balanced totals after collapsing two seats.
-    identities: dict[Hand, dict] = {}
+    # Tokens identify individual Hand instances even when native IDs repeat.
+    # Neither the observer nor its records retain a Hand object.
+    identities: dict[object, dict] = {}
+    evidence: dict[object, list[tuple]] = {}
     collision = False
-    add_player = Hand.addPlayer
 
-    def record(hand, seat, name, *args, **kwargs):
+    def record(hand_token, seat, name, _chips, _position, _sitout):
         nonlocal collision
-        seats = identities.setdefault(hand, {})
+        seats = identities.setdefault(hand_token, {})
+        evidence.setdefault(hand_token, []).append((seat, name))
+        # Some converters admit action-only names using an invented internal
+        # seat. Preserve the name for masking without treating it as source evidence.
+        if seat is None:
+            seated.append(name)
+            return
         if (seat in seats and seats[seat] != name) or any(
             other_seat != seat and other_name == name for other_seat, other_name in seats.items()
         ):
             collision = True
         seats[seat] = name
         seated.append(name)
-        return add_player(hand, seat, name, *args, **kwargs)
 
-    Hand.addPlayer = record  # type: ignore[assignment]
+    cancelled = False
+    hands: list = []
     try:
-        parser = converter(config=config, in_path=str(path), autostart=True)
-    finally:
-        Hand.addPlayer = add_player  # type: ignore[assignment]
+        with private_parse_logging():
+            parser = converter(
+                config=config,
+                in_path=str(path),
+                autostart=True,
+                seat_observer=record,
+                error_handler=ScopedParseErrorHandler(),
+            )
+            failed = int(getattr(parser, "numErrors", 0) or 0) + int(getattr(parser, "numPartial", 0) or 0)
+            hands = parser.getProcessedHands()
+    except CancelledError:
+        cancelled = True
+        parser = None
+    except Exception:  # noqa: BLE001 - never expose raw converter exceptions
+        parser = None
+    if parser is None:
+        # Raising outside the handler avoids retaining the converter traceback.
+        # Clear the frame's private references before exposing this exception.
+        del record, seated, identities, evidence, converter, config, path, parser, hands
+        if cancelled:
+            raise CancelledError from None
+        raise ValueError("private hand parsing failed") from None
     if collision:
+        del record, seated, identities, evidence, converter, config, path, parser, hands
         raise ValueError("a hand has conflicting seat identities; obtain a consistently masked source")
-    failed = int(getattr(parser, "numErrors", 0) or 0) + int(getattr(parser, "numPartial", 0) or 0)
-    return Parsed(parser.getProcessedHands(), list(dict.fromkeys(seated)), failed)
+    return Parsed(hands, list(dict.fromkeys(seated)), failed, list(evidence.values()))
 
 
 @dataclass
@@ -434,6 +464,11 @@ class Anonymizer:
         no_failed_hands = not again.failed or is_summary
         same_players = [{player[1] for player in hand.players} for hand in again.hands] == expected
         same_seated_players = again.seated == [self.mapping.names.get(name, name) for name in parsed.seated]
+        expected_seats = [
+            [(seat, self.mapping.names.get(name, name)) for seat, name in hand]
+            for hand in parsed.seat_evidence
+        ]
+        same_seats = again.seat_evidence == expected_seats
         same_gametypes = [hand.gametype for hand in again.hands] == expected_gametypes
         same_actions = [hand.actions for hand in again.hands] == expected_actions
         same_boards = [hand.board for hand in again.hands] == expected_boards
@@ -445,6 +480,7 @@ class Anonymizer:
                 no_failed_hands,
                 same_players,
                 same_seated_players,
+                same_seats,
                 same_gametypes,
                 same_actions,
                 same_boards,

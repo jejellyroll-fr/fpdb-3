@@ -1157,7 +1157,7 @@ class Winning(HandHistoryConverter):
                 seat = 1
                 while seat in used_seats:
                     seat += 1
-                hand.addPlayer(seat, pname, "0.00")
+                hand.addPlayer(seat, pname, "0.00", source_seat=None)
             ante = player.group("ANTE")
             hand.addAnte(pname, ante)
             log.debug(f"Added ante for player: {pname}, Ante: {ante}")
@@ -1174,7 +1174,7 @@ class Winning(HandHistoryConverter):
                 seat = 1
                 while seat in used_seats:
                     seat += 1
-                hand.addPlayer(seat, pname, "0.00")
+                hand.addPlayer(seat, pname, "0.00", source_seat=None)
             ante = player.group("ANTE")
             hand.addAnte(pname, ante)
             log.debug(f"Added ante for player: {pname}, Ante: {ante}")
@@ -1478,7 +1478,7 @@ class Winning(HandHistoryConverter):
                 seat = 1
                 while seat in used_seats:
                     seat += 1
-                hand.addPlayer(seat, uncalled_player, "0.00")
+                hand.addPlayer(seat, uncalled_player, "0.00", source_seat=None)
             uncalled_amount = self.clearMoneyString(m.group("BET"))
             hand.addUncalled(street, uncalled_player, uncalled_amount)
 
@@ -1522,7 +1522,7 @@ class Winning(HandHistoryConverter):
                 seat = 1
                 while seat in used_seats:
                     seat += 1
-                hand.addPlayer(seat, player, "0.00")
+                hand.addPlayer(seat, player, "0.00", source_seat=None)
             action_type = action.group("ATYPE")
             log.debug(f"Processing action: {action_type}, Player: {player}")
 
@@ -1607,7 +1607,7 @@ class Winning(HandHistoryConverter):
                 seat = 1
                 while seat in used_seats:
                     seat += 1
-                hand.addPlayer(seat, player, "0.00")
+                hand.addPlayer(seat, player, "0.00", source_seat=None)
             action_type = action.group("ATYPE").strip()
             log.debug(f"Processing action: {action_type}, Player: {player}")
 
