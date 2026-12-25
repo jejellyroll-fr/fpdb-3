@@ -106,7 +106,7 @@ def test_shared_seventh_card_stays_on_the_table_in_the_replayer():
         join_holecards=lambda _name, asList=False: [*private, "8s"],
     )
 
-    player = Player(hand, "Hero", 100, 0)
+    player = Player(hand, "Hero", 100, 0, hero_name="Hero")
 
     assert player.holecards == private[:3]
     assert player.streetcards["SIXTH"] == private
