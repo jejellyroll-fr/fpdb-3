@@ -27,6 +27,7 @@ repository: it is the one file that undoes the anonymisation.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -38,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler
 from fpdb_3_legacy.parse_logging import private_parse_logging
 from fpdb_3_legacy.parser_registry import get_parser_class
@@ -107,13 +109,26 @@ class Mapping:
 
     names: dict[str, str] = field(default_factory=dict)
     tokens: dict[str, str] = field(default_factory=dict)
+    reserved_names: set[str] = field(default_factory=set, repr=False)
+    reserved_tokens: set[str] = field(default_factory=set, repr=False)
+    reserved_heroes: set[str] = field(default_factory=set, repr=False)
 
     @classmethod
     def load(cls, path: Path) -> Mapping:
         if not path.exists():
             return cls()
         data = json.loads(path.read_text(encoding="utf-8"))
-        return cls(names=dict(data.get("names", {})), tokens=dict(data.get("tokens", {})))
+        mapping = cls(names=dict(data.get("names", {})), tokens=dict(data.get("tokens", {})))
+        if len(set(mapping.names.values())) != len(mapping.names):
+            raise ValueError("the mapping assigns the same alias to multiple players")
+        overlap = set(mapping.names) & set(mapping.names.values())
+        # "Hero" is the fixed role label, including in already masked files.
+        if mapping.names.get(HERO) == HERO:
+            overlap.discard(HERO)
+        if overlap:
+            raise ValueError("a real name is also used as an alias")
+        mapping._validate_tokens()
+        return mapping
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,13 +137,25 @@ class Mapping:
     def add_name(self, real: str, *, hero: bool = False) -> None:
         if not real.strip():
             return
+        # A summary or join event may precede the hand that identifies the hero.
+        hero = hero or real in self.reserved_heroes
+        if self.names.get(real) == real == HERO:
+            return
+        if real in self.names.values() or (
+            hero and real != HERO and (HERO in self.names or HERO in self.reserved_names)
+        ):
+            raise ValueError("a real name is also used as an alias")
+        if hero and real in self.names and self.names[real] != HERO:
+            raise ValueError("a source name has a conflicting hero role")
         if real in self.names and self.names[real] != real:
             return
         if hero:
+            if any(name != real and alias == HERO for name, alias in self.names.items()):
+                raise ValueError("the mapping assigns the same alias to multiple players")
             self.names[real] = HERO
             return
         # A fake name is never one a real player goes by.
-        taken = set(self.names.values()) | set(self.names) | {real}
+        taken = set(self.names.values()) | set(self.names) | self.reserved_names | {real}
         fake = next((name for name in FAKE_NAMES if name not in taken), None)
         n = 0
         while fake is None or fake in taken:
@@ -136,9 +163,43 @@ class Mapping:
             fake = f"player{n}"
         self.names[real] = fake
 
+    def _validate_tokens(self) -> None:
+        sources = [token.casefold() for token in self.tokens]
+        aliases = [token.casefold() for token in self.tokens.values()]
+        if any(not token for token in sources + aliases) or len(set(aliases)) != len(aliases):
+            raise ValueError("the token mapping contains empty or duplicate tokens")
+        if any(source in alias or alias in source for source in sources for alias in aliases):
+            raise ValueError("a real token overlaps an alias")
+        if any(a in b or b in a for i, a in enumerate(aliases) for b in aliases[i + 1 :]):
+            raise ValueError("token aliases overlap")
+
+    def reserve_tokens(self, tokens: Iterable[str]) -> None:
+        self.reserved_tokens.update(tokens)
+        if any(
+            source.casefold() in alias.casefold() or alias.casefold() in source.casefold()
+            for source in self.reserved_tokens
+            for alias in self.tokens.values()
+        ):
+            raise ValueError("a real token overlaps an existing alias")
+
     def add_token(self, real: str, template: str) -> None:
-        if real not in self.tokens:
-            self.tokens[real] = template.format(len(self.tokens) + 1)
+        self.reserve_tokens([real])
+        if real in self.tokens:
+            return
+        # Try the usual sequential alias first. A source may itself be that
+        # alias, or a substring of it, so use deterministic alternatives.
+        sources = [token.casefold() for token in self.reserved_tokens | set(self.tokens)]
+        aliases = [token.casefold() for token in self.tokens.values()]
+        for attempt in range(1024):
+            number = len(self.tokens) + 1 if attempt == 0 else int.from_bytes(
+                hashlib.sha256(f"account-alias:{len(self.tokens)}:{attempt}".encode()).digest()[:8], "big"
+            )
+            candidate = template.format(number)
+            folded = candidate.casefold()
+            if folded and not any(folded in value or value in folded for value in sources + aliases):
+                self.tokens[real] = candidate
+                return
+        raise ValueError("cannot allocate a disjoint token alias")
 
 
 def _decode(raw: bytes) -> tuple[bytes, str, str]:
@@ -274,9 +335,33 @@ class Anonymizer:
         """Rename player keys while leaving card data untouched."""
         return {self.mapping.names.get(name, name): cards for name, cards in players.items()}
 
+    def _reserve_names(self, players, summaries, event_names) -> None:
+        """Avoid assigning a source name as another player's generated alias."""
+        self.mapping.reserved_names.update(name for name, _ in players)
+        self.mapping.reserved_heroes.update(name for name, is_hero in players if is_hero)
+        for match in summaries:
+            name = match.group("NAME")
+            if self.extras.token is not None:
+                name = re.sub(rf"\[{self.extras.token.pattern}\]$", "", name)
+                if name != match.group("NAME"):
+                    self.mapping.reserved_heroes.add(name)
+            self.mapping.reserved_names.add(name)
+        self.mapping.reserved_names.update(match.group("NAME") for match in event_names)
+
+    def reserve_input(self, path: Path) -> Parsed:
+        """Parse and reserve names across the whole batch before assigning aliases."""
+        parsed = _parse(self.converter, self.config, path)
+        _, text, _ = _decode(path.read_bytes())
+        self._reserve_names(parsed.players(), self._summary_name_matches(text), self._event_name_matches(text))
+        if self.extras.token is not None:
+            self.mapping.reserve_tokens(match.group("TOKEN") for match in self.extras.token.finditer(text))
+        return parsed
+
     def collect(self, path: Path, hero: str | None) -> Parsed:
         """Learn the names and tokens of one file; returns what the converter made of it."""
-        parsed = _parse(self.converter, self.config, path)
+        return self._collect_prepared(path, hero, self.reserve_input(path))
+
+    def _collect_prepared(self, path: Path, hero: str | None, parsed: Parsed) -> Parsed:
         _, text, _ = _decode(path.read_bytes())
         summaries = self._summary_name_matches(text)
         event_names = self._event_name_matches(text)
@@ -286,9 +371,10 @@ class Anonymizer:
         is_summary = bool(summaries) and not parsed.hands
         if parsed.failed and not is_summary:
             # A hand the converter drops is a hand whose names it never reads.
-            msg = f"{parsed.failed} hand(s) could not be read; remove them or fix the converter first"
+            msg = f"{path.name}: {parsed.failed} hand(s) could not be read; remove them or fix the converter first"
             raise ValueError(msg)
         players = parsed.players()
+        self._reserve_names(players, summaries, event_names)
         if hero:
             players = [(name, name == hero or is_hero) for name, is_hero in players]
         for name, is_hero in players:
@@ -304,7 +390,7 @@ class Anonymizer:
             name = match.group("NAME")
             self.mapping.add_name(name, hero=name == hero)
         if not parsed.hands and not summaries:
-            msg = "neither a hand nor a tournament summary this room's tools recognise"
+            msg = f"{path.name}: neither a hand nor a tournament summary this room's tools recognise"
             raise ValueError(msg)
         if self.extras.token is not None:
             for match in self.extras.token.finditer(text):
@@ -332,8 +418,7 @@ class Anonymizer:
             for real in self.mapping.names
             if real not in fakes and _name_pattern(real, filename=filename).search(text)
         ]
-        fake_tokens = set(self.mapping.tokens.values())
-        found += [real for real in self.mapping.tokens if real not in fake_tokens and real in text]
+        found += [real for real in self.mapping.tokens if real in text]
         return found
 
     def anonymize(self, source: Path, target: Path, parsed: Parsed) -> Result:
@@ -341,7 +426,7 @@ class Anonymizer:
         rewritten = self.rewrite(text)
         left = self.leftovers(rewritten)
         if left:
-            msg = f"{len(left)} real name(s) or token(s) would survive"
+            msg = f"{source.name}: {len(left)} real name(s) or token(s) would survive"
             raise ValueError(msg)
         staged = self.workdir / target.name
         staged.write_bytes(bom + rewritten.encode(codec))
@@ -399,7 +484,7 @@ class Anonymizer:
                 same_winning_hands,
             )
         ):
-            msg = "the anonymised file no longer parses into the same hands, players, game types, actions and cards"
+            msg = f"{source.name}: the anonymised file no longer parses into the same hands, players, game types, actions and cards"
             raise ValueError(msg)
         return Result(source, target, len(again.hands))
 
@@ -414,18 +499,25 @@ def anonymize_text(text: str, room: str, names: Iterable[str], hero: str | None 
     returned text before committing a fixture.
     """
     mapping = Mapping()
-    for name in dict.fromkeys(str(name).strip() for name in names if name and str(name).strip()):
-        mapping.add_name(name, hero=name == hero)
-
+    known_names = dict.fromkeys(str(name).strip() for name in names if name and str(name).strip())
     extras = ROOMS.get(room, RoomExtras())
+    discovered = []
     for pattern in extras.summary_names + extras.event_names:
         for match in pattern.finditer(text):
             name = match.group("NAME")
             stripped = name
             if pattern in extras.summary_names and extras.token is not None:
                 stripped = re.sub(rf"\[{extras.token.pattern}\]$", "", name)
-            mapping.add_name(stripped, hero=stripped == hero or stripped != name)
+            discovered.append((stripped, stripped == hero or stripped != name))
+    mapping.reserved_names.update(known_names)
+    mapping.reserved_names.update(name for name, _ in discovered)
+    mapping.reserved_heroes.update(name for name, is_hero in discovered if is_hero)
+    for name in known_names:
+        mapping.add_name(name, hero=name == hero)
+    for name, is_hero in discovered:
+        mapping.add_name(name, hero=is_hero)
     if extras.token is not None:
+        mapping.reserve_tokens(match.group("TOKEN") for match in extras.token.finditer(text))
         for match in extras.token.finditer(text):
             mapping.add_token(match.group("TOKEN"), extras.fake_token)
 
@@ -443,7 +535,7 @@ def _inputs(paths: Iterable[Path]) -> list[Path]:
         elif path.is_file():
             files.append(path)
         else:
-            msg = "no such input file or folder"
+            msg = f"no such file or folder: {path}"
             raise SystemExit(msg)
     return files
 
@@ -465,7 +557,32 @@ def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | No
     mapping = Mapping.load(map_path)
     with tempfile.TemporaryDirectory() as tmp:
         anonymizer = Anonymizer(room, mapping, Path(tmp))
-        parsed = {path: anonymizer.collect(path, hero) for path in files}
+        prepared = {path: anonymizer.reserve_input(path) for path in files}
+        parsed = {path: anonymizer._collect_prepared(path, hero, prepared[path]) for path in files}
+        # A repeated source ID can be a duplicate export. Conflicting game or
+        # tournament identities cannot describe the same hand.
+        hand_identities: dict[str, tuple[object, ...]] = {}
+        hand_records: dict[str, Hand] = {}
+        for parsed_result in parsed.values():
+            for hand in parsed_result.hands:
+                identity = (hand.tourNo, hand.gametype)
+                if hand_identities.setdefault(str(hand.handid), identity) != identity:
+                    raise ValueError("a source hand ID has conflicting game or tournament identities")
+                previous = hand_records.setdefault(str(hand.handid), hand)
+                if previous is not hand and any(
+                    getattr(previous, field) != getattr(hand, field)
+                    for field in (
+                        "players",
+                        "actions",
+                        "board",
+                        "holecards",
+                        "discards",
+                        "collectees",
+                        "collected",
+                        "winningHand",
+                    )
+                ):
+                    raise ValueError("a source hand ID has conflicting hand contents")
         results = []
         for path in files:
             name = anonymizer.rewrite(path.name, filename=True)
