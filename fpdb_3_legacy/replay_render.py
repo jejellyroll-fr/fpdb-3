@@ -146,6 +146,7 @@ def build_replay_model(
     hand: Any,
     *,
     info: str,
+    hero_name: str | None = None,
     run_it_streets: frozenset[str] = RUN_IT_STREETS,
     open_streets: tuple[str, ...] = (),
 ) -> ReplayModel:
@@ -163,7 +164,7 @@ def build_replay_model(
     steps: list[ReplayStep] = []
     applied = 0
     seen_streets: list[str] = []
-    state = TableState(hand)
+    state = TableState(hand, hero_name=hero_name)
     # Index of the last street worth showing: one that carries actions OR has
     # board cards dealt. Keep showing up to this street even if an intermediate
     # (or trailing) street has no betting -- e.g. an unbet DEAL before a draw, or
@@ -192,6 +193,15 @@ def build_replay_model(
         # .get() guards a DB-reconstructed hand that lists a street in
         # allStreets without an actions entry.
         street_actions = [(item, action) for item in group for action in hand.actions.get(item, [])]
+        # An all-in does not establish that an unrecorded draw occurred. Pure
+        # draw games have no board runout to reveal after the last source event.
+        if (
+            hand.gametype.get("base") == "draw"
+            and not getattr(hand, "drawBoardStreets", None)
+            and idx > last_shown_idx
+            and not street_actions
+        ):
+            break
         # Stop only once we are past the last street worth showing (and not
         # all-in / run-it), not at the first empty intermediate street.
         if not street_actions and not state.allin and not is_run_it and idx > last_shown_idx:
@@ -572,7 +582,9 @@ def _render_frame_image_impl(
     if _cancelled():
         raise RenderCancelled("cancelled before prepare")
 
-    model = build_replay_model(hand, info=format_hand_info(hand, options.big_blind), open_streets=open_streets)
+    model = build_replay_model(
+        hand, info=format_hand_info(hand, options.big_blind), hero_name=options.hero_name, open_streets=open_streets
+    )
     frame_count = len(model.states)
     if frame_index < 0 or frame_index >= frame_count:
         raise RenderError(f"frame index {frame_index} out of range 0..{frame_count - 1}")
