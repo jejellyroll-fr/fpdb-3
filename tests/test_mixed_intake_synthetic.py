@@ -55,7 +55,7 @@ def _rotation() -> list[str]:
         "Triple Draw 2-7 Lowball Limit",
         "Hold'em Limit",
     )
-    rng = random.Random(1619)  # nosec B311  # nosemgrep  # deterministic invented cards
+    rng = random.Random(1619)  # deterministic invented cards
     histories = []
     for index, game in enumerate(games):
         table = Table(990001 + index, game, (100, 200), 6, 1, tournament=990000, mixed="8-Game")
