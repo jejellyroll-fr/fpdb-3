@@ -517,6 +517,34 @@ jobs:
         run: >-
           python -m pytest -q -s -p no:pytest-qt
           tests/test_replay_context.py::test_stored_hand_gives_the_parsed_hand_context
+      # Wave 10 refuses to initialize a nonempty database. Keep its scratch
+      # databases separate from the shared schemas used by the other tests.
+      - name: Create empty Wave 10 scratch databases
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          python - <<'PY'
+          import psycopg
+
+          with psycopg.connect(host="127.0.0.1", dbname="fpdb", user="fpdb", password="fpdb", autocommit=True) as db:
+              db.execute("CREATE DATABASE fpdb_wave10_ci")
+          PY
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
+            "CREATE DATABASE fpdb_wave10_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_wave10_ci.* TO 'fpdb'@'%'"
+      - name: Compare Wave 10 draw research across database backends
+        env:
+          FPDB_TEST_DATABASES: postgresql,mysql
+          FPDB_POSTGRES_DB: fpdb_wave10_ci
+          FPDB_POSTGRES_PORT: "5432"
+          FPDB_POSTGRES_USER: fpdb
+          FPDB_POSTGRES_PASSWORD: fpdb
+          FPDB_MYSQL_DB: fpdb_wave10_ci
+          FPDB_MYSQL_PORT: "3306"
+          FPDB_MYSQL_USER: fpdb
+          FPDB_MYSQL_PASSWORD: fpdb
+        run: >-
+          python -m pytest -q -rs -p no:pytest-qt
+          tests/test_wave10_backend_parity.py
 
   release:
     name: Draft the GitHub release

@@ -48,6 +48,9 @@ class FixedLimitRules:
     # which explicitly supplied only all_in_full_bet_fraction.
     partial_all_in_counts_toward_cap: bool | None | Literal["legacy"] = "legacy"
     cumulative_short_all_ins: bool | None = None
+    # Explicit Stud policy. Absence leaves full-completion rights unverified.
+    stud_bring_in: Decimal | None = None
+    completion_counts_toward_cap: bool | None | Literal["opening"] = "opening"
 
 
 @dataclass(frozen=True)
@@ -72,6 +75,10 @@ class FixedLimitDecision:
     last_full_raise: Decimal | None = None
     cap: int | None = None
     can_complete: bool | None = None
+    completion_target: Decimal | None = None
+    completion_required: Decimal | None = None
+    completion_reason: str | None = None
+    short_completion_all_in: bool | None = None
     dealt_count: int = 0
     nonfolded_count: int = 0
     responder_count: int = 0
@@ -129,6 +136,12 @@ class FixedLimitDecision:
             if rules and rules.all_in_full_bet_fraction is not None
             else None,
             "cumulative_short_all_ins": rules.cumulative_short_all_ins if rules else None,
+            "stud_bring_in": str(rules.stud_bring_in) if rules and rules.stud_bring_in is not None else None,
+            "completion_counts_toward_cap": rules.completion_counts_toward_cap if rules else None,
+            "completion_target": str(self.completion_target) if self.completion_target is not None else None,
+            "completion_required": str(self.completion_required) if self.completion_required is not None else None,
+            "completion_reason": self.completion_reason,
+            "short_completion_all_in": self.short_completion_all_in,
         }
 
 
@@ -154,6 +167,7 @@ class FixedLimitRound:
     # although the price moved by less than one whole bet size.
     reopened: set[str] = field(default_factory=set)
     bring_in_posted: bool = False
+    completion_cap_already_accounted: bool = False
     cap_accounting_reason: str | None = None
     uncertain_cap_units: int = 0
     unbounded_cap_uncertainty: bool = False
@@ -208,6 +222,9 @@ class FixedLimitRound:
         reopened = self._action_reopened(player, rules)
         can_raise, reason = self._raise_eligibility(player, responders, due, actor_can_act, rules, reopened)
         can_bet = self._can_bet(player, actor_can_act, responders, rules)
+        complete, target, required, completion_reason, short_all_in = self._completion_eligibility(
+            player, actor_can_act, responders, rules, reopened
+        )
         return FixedLimitDecision(
             player=player,
             to_call=due,
@@ -217,6 +234,11 @@ class FixedLimitRound:
             can_call=actor_can_act and due > 0 and self.stacks[player] > 0,
             can_fold=actor_can_act and due > 0,
             can_raise=can_raise,
+            can_complete=complete,
+            completion_target=target,
+            completion_required=required,
+            completion_reason=completion_reason,
+            short_completion_all_in=short_all_in,
             full_bets_used=self.full_bets_used,
             responders=responders,
             reason=reason,
@@ -245,6 +267,57 @@ class FixedLimitRound:
             cap_accounting_reason=self.cap_accounting_reason,
             uncertain_cap_units=self.uncertain_cap_units,
         )
+
+    def _completion_window(self, rules: FixedLimitRules) -> tuple | None:
+        if not self.bring_in_posted:
+            if rules.stud_bring_in is None:
+                return None, None, None, "stud_completion_rule_unknown", None
+            return False, None, None, "no_live_bring_in", False
+        if not _valid_stud_completion_rules(rules):
+            return None, None, None, "stud_completion_rule_unknown", None
+        if self.live_price >= rules.bet_size:
+            return False, None, None, "completion_already_made", False
+        return None
+
+    def _completion_eligibility(
+        self,
+        player: str,
+        actor_can_act: bool,
+        responders: tuple[str, ...],
+        rules: FixedLimitRules,
+        reopened: bool | None,
+    ) -> tuple[bool | None, Decimal | None, Decimal | None, str, bool | None]:
+        """Evaluate a full Stud completion from the prefix and explicit policy."""
+        window = self._completion_window(rules)
+        if window is not None:
+            return window
+        target = rules.bet_size
+        required = max(Decimal(0), target - self.commitments[player])
+        block = self._completion_actor_block(actor_can_act, responders, reopened)
+        if block is not None:
+            allowed, reason = block
+            return allowed, target, required, reason, allowed
+        cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
+        if cap_allowed is not True:
+            return cap_allowed, target, required, cap_reason or "fixed_limit_rule_unknown", cap_allowed
+        if self.stacks[player] < required:
+            short = self.stacks[player] > max(Decimal(0), self.live_price - self.commitments[player])
+            return False, target, required, "stack_cannot_complete", short
+        return True, target, required, "completion_open", False
+
+    @staticmethod
+    def _completion_actor_block(
+        actor_can_act: bool, responders: tuple[str, ...], reopened: bool | None
+    ) -> tuple[bool | None, str] | None:
+        if not actor_can_act:
+            return False, "actor_cannot_act"
+        if not responders:
+            return False, "no_responsive_opponent"
+        if reopened is None:
+            return None, "reopening_rule_unknown"
+        if not reopened:
+            return False, "action_not_reopened"
+        return None
 
     def _action_reopened(self, player: str, rules: FixedLimitRules) -> bool | None:
         last_price = self.last_action_price.get(player)
@@ -478,9 +551,8 @@ class FixedLimitRound:
             return
         # PokerStars writes a Stud completion as a raise-to the full bet, so a
         # raise that first reaches it over a bring-in is a completion as well.
-        completion = previous_price < rules.bet_size <= target and (
-            kind in {"complete", "completes"}
-            or (kind in {"raise", "raises"} and self.bring_in_posted and self.full_bets_used == 0)
+        completion = previous_price < rules.bet_size == target and (
+            kind in {"complete", "completes"} or (kind in {"raise", "raises"} and self.bring_in_posted)
         )
         partial_all_in = all_in and 0 < increment < rules.bet_size and not completion
         qualifying_partial_all_in = (
@@ -495,7 +567,7 @@ class FixedLimitRound:
             if previous_price == 0:
                 self._account_short_opening(increment, rules)
             else:
-                self._account_partial_cap(increment, rules)
+                self._account_partial_completion(increment, target, rules)
         elif 0 < increment < rules.bet_size and not completion:
             # A non-all-in partial wager cannot establish a full cap unit.
             self.cap_accounting_unknown = True
@@ -503,7 +575,7 @@ class FixedLimitRound:
             self.cap_accounting_reason = self.cap_accounting_reason or "invalid_wager_sequence"
         if completion or qualifying_partial_all_in:
             if completion:
-                self._record_full_bet(rules.opening_bet_counts_toward_cap)
+                self._account_completion(rules)
             else:
                 self._reset_short_raise_state()
             self.reopened = set(self.stacks) - {player}
@@ -515,6 +587,20 @@ class FixedLimitRound:
                 self.full_bets_used += max(1, int(increment / rules.bet_size))
             self._reset_short_raise_state()
             self.reopened = set(self.stacks) - {player}
+
+    def _account_partial_completion(self, increment: Decimal, target: Decimal, rules: FixedLimitRules) -> None:
+        previous_units = self.full_bets_used, self.uncertain_cap_units
+        self._account_partial_cap(increment, rules)
+        if self.bring_in_posted and target < rules.bet_size:
+            self.completion_cap_already_accounted |= previous_units != (self.full_bets_used, self.uncertain_cap_units)
+
+    def _account_completion(self, rules: FixedLimitRules) -> None:
+        counts = rules.completion_counts_toward_cap
+        if self.completion_cap_already_accounted:
+            self._reset_short_raise_state()
+        else:
+            self._record_full_bet(rules.opening_bet_counts_toward_cap if counts == "opening" else counts)
+        self.completion_cap_already_accounted = False
 
     def _account_short_opening(self, increment: Decimal, rules: FixedLimitRules) -> None:
         if rules.opening_bet_counts_toward_cap is False:
@@ -587,6 +673,10 @@ def decision_from_prior_actions(
         last_action_price=dict(last_action_price or {}),
     )
     return state.decision(actor, rules)
+
+
+def _valid_stud_completion_rules(rules: FixedLimitRules) -> bool:
+    return rules.stud_bring_in is not None and Decimal(0) < rules.stud_bring_in < rules.bet_size
 
 
 def _valid_rule_values(rules: FixedLimitRules) -> bool:
@@ -741,6 +831,11 @@ def _apply_forced_post(
         live_amount=live_amount,
         rules=rules,
     )
+    if kind in {"bring-in", "bring in", "bringin"} and player in state.all_in:
+        # A short forced post does not lower the price for players behind when
+        # the nominal bring-in is established by the room profile.
+        if rules.stud_bring_in is not None and 0 < rules.stud_bring_in < rules.bet_size:
+            state.live_price = max(state.live_price, rules.stud_bring_in)
     if kind in {"big blind", "both"} and player in state.all_in:
         # An all-in for less still sets the nominal price for the players behind,
         # while the poster stays committed only for the chips posted.

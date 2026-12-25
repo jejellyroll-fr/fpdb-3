@@ -85,7 +85,8 @@ def test_stud_cfi_unknown_legal_choices_do_not_enter_known_denominator():
         [("BringIn", "bringin"), ("A", "folds"), ("B", "completes")], variant="7stud"
     )
     result = summarize_stud_cfi(decisions)
-    assert (result.numerator, result.denominator, result.unknown) == (1, 1, 1)
+    assert (result.numerator, result.denominator, result.unknown) == (0, 0, 2)
+    assert result.observed_completions == 1
     assert result.value is None
 
 
@@ -103,7 +104,7 @@ def test_native_raise_to_small_bet_is_completion_and_closes_window():
     )
     assert decisions is not None
     assert [(decision.action_index, decision.completed, decision.opportunity) for decision in decisions] == [
-        (4, True, True)
+        (4, True, None)
     ]
 
 
@@ -127,7 +128,7 @@ def test_stud_cfi_does_not_infer_full_completion_from_generic_raise_right():
     timeline = fixed_limit_timeline(
         {"BLINDSANTES": [], "THIRD": actions},
         ["BLINDSANTES", "THIRD"],
-        {"A": Decimal("10"), "B": Decimal("10")},
+        {"BringIn": Decimal("10"), "A": Decimal("10"), "B": Decimal("10")},
         {0: Decimal("1")},
         max_full_bets=4,
     )
@@ -163,7 +164,7 @@ def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
             variant="7stud",
             action_nos=[0, 1, 2, 3],
             street_index=0,
-            full_completion_legal={(0, 1): True},
+            full_completion_legal={(0, 1): True, (0, 2): True},
         )
     )
     assert (result.numerator, result.denominator, result.unknown) == (1, 2, 0)
@@ -249,7 +250,7 @@ def test_native_razz_completion_raise_to_small_bet_is_recorded(importer, fresh_d
     )
     assert decisions is not None
     assert [(decision.action_index, decision.completed, decision.opportunity) for decision in decisions] == [
-        (4, True, True)
+        (4, True, None)
     ]
     result = analytics_definitions.run_definition(
         fresh_db, analytics_definitions.load_default_registry().resolve("stud_cfi")

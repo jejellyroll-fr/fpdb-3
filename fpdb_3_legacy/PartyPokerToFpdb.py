@@ -357,10 +357,12 @@ class PartyPoker(HandHistoryConverter):
         starsArchive=False,
         ftpArchive=False,
         sitename="PartyPoker",
+        error_handler=None,
     ) -> None:
-        log.debug(
-            f"Initializing PartyPoker parser in_path: {in_path}, out_path: {out_path}, index: {index}, sitename: {sitename}",
-        )
+        if not getattr(error_handler, "redact_diagnostics", False):
+            log.debug(
+                f"Initializing PartyPoker parser in_path: {in_path}, out_path: {out_path}, index: {index}, sitename: {sitename}",
+            )
 
         # Initialize instance variables BEFORE super().__init__() because
         # autostart=True triggers start() which uses these attributes
@@ -386,6 +388,7 @@ class PartyPoker(HandHistoryConverter):
             starsArchive,
             ftpArchive,
             sitename,
+            error_handler=error_handler,
         )
 
         log.info("Initialized base parser")
