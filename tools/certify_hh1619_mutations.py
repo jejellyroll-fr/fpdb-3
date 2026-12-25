@@ -23,7 +23,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from dulwich import index as git_index
 from dulwich import porcelain
 from dulwich.repo import Repo
 
@@ -287,31 +286,68 @@ def registered_worktrees(source: Path) -> set[Path]:
     return {Path(info.path).resolve() for info in porcelain.worktree_list(common)}
 
 
+def _blob_matches(path: Path, entry) -> bool:
+    """Hash actual contents even when index size and timestamps still match."""
+    before = path.lstat()
+    kind = stat.S_IFMT(entry.mode)
+    if kind == stat.S_IFLNK:
+        if not stat.S_ISLNK(before.st_mode):
+            return False
+        data = os.readlink(os.fsencode(path))
+        blob = hashlib.sha1(f"blob {len(data)}\0".encode() + data, usedforsecurity=False)
+    elif kind == stat.S_IFREG:
+        if not stat.S_ISREG(before.st_mode):
+            return False
+        if os.name == "posix" and bool(before.st_mode & stat.S_IXUSR) != bool(entry.mode & stat.S_IXUSR):
+            return False
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        with os.fdopen(os.open(path, flags), "rb") as handle:
+            opened = os.fstat(handle.fileno())
+            if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+                return False
+            blob = hashlib.sha1(f"blob {opened.st_size}\0".encode(), usedforsecurity=False)
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                blob.update(block)
+    else:
+        return False
+    after = path.lstat()
+    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (
+        after.st_dev,
+        after.st_ino,
+        after.st_size,
+        after.st_mtime_ns,
+    ):
+        return False
+    return blob.hexdigest().encode("ascii") == entry.sha
+
+
 def repository_clean(root: Path) -> bool:
-    """Compare Git objects and the index without invoking Git or external filters."""
+    """Verify all tracked bytes and reject every untracked or ignored file."""
+    root = root.resolve()
     with Repo(root) as repo:
         index = repo.open_index()
-        staged = porcelain.get_tree_changes(repo, index)
-        if any(staged.values()) or next(git_index.get_unstaged_changes(index, repo.path), None) is not None:
+        if any(porcelain.get_tree_changes(repo, index).values()):
             return False
-        tracked = set(index)
-        gitlinks = {os.fsdecode(name) for name, entry in index.items() if entry.mode & 0o170000 == 0o160000}
+        entries = dict(index.items())
+    actual = {}
     for directory, dirs, files in os.walk(root, followlinks=False):
         relative = Path(directory).relative_to(root)
         if relative == Path("."):
             dirs[:] = [name for name in dirs if name != ".git"]
             files = [name for name in files if name != ".git"]
         for name in list(dirs):
-            path = relative / name
-            if path.as_posix() in gitlinks:
-                dirs.remove(name)
-            elif (Path(directory) / name).is_symlink():
+            if (Path(directory) / name).is_symlink():
                 dirs.remove(name)
                 files.append(name)
         for name in files:
-            if os.fsencode((relative / name).as_posix()) not in tracked:
+            path = Path(directory) / name
+            key = os.fsencode((relative / name).as_posix())
+            if key not in entries:
                 return False
-    return True
+            actual[key] = path
+    if actual.keys() != entries.keys():
+        return False
+    return all(_blob_matches(actual[name], entry) for name, entry in entries.items())
 
 
 def validate_certification_source(source: Path) -> None:
@@ -380,7 +416,7 @@ def isolated_spawn_environment(environment: dict[str, str]):
         os.environ.update(previous)
 
 
-def _pytest_worker(root: str, test: str, report: str, nonce: str) -> None:
+def _pytest_worker(root: str, test: str, report: str, nonce: str, channel) -> None:
     if os.name == "posix":
         os.setsid()
     os.chdir(root)
@@ -400,22 +436,36 @@ def _pytest_worker(root: str, test: str, report: str, nonce: str) -> None:
             code = pytest.main(
                 ["-q", "-o", "addopts=", "-p", "tools.hh1619_mutation_oracle", "-p", "no:cacheprovider", test]
             )
-    raise SystemExit(int(code))
+    # Stay alive until the parent terminates this process group, including any
+    # test descendants. The result is sent separately from the pytest report.
+    channel.send(int(code))
+    channel.recv()
 
 
 def start_pytest_process(root: Path, test: str, report: Path, nonce: str):
-    process = multiprocessing.get_context("spawn").Process(
-        target=_pytest_worker, args=(str(root), test, str(report), nonce)
-    )
-    with isolated_spawn_environment(execution_env(report.parent)):
-        process.start()
-    return process
+    context = multiprocessing.get_context("spawn")
+    parent, child = context.Pipe(duplex=True)
+    process = context.Process(target=_pytest_worker, args=(str(root), test, str(report), nonce, child))
+    try:
+        with isolated_spawn_environment(execution_env(report.parent)):
+            process.start()
+    except BaseException:
+        parent.close()
+        raise
+    finally:
+        child.close()
+    return process, parent
 
 
 def stop_process(process) -> None:
+    # The worker waits for the parent after reporting, so its process ID remains
+    # reserved while the group is stopped. On Windows only the worker is stopped.
     if os.name == "posix":
         try:
-            os.killpg(process.pid, signal.SIGKILL)
+            if os.getpgid(process.pid) == process.pid:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.join()
+                return
         except ProcessLookupError:
             pass
     if process.is_alive():
@@ -437,19 +487,19 @@ def run_test(
         report = Path(tmp) / "report.json"
         nonce = uuid.uuid4().hex
         try:
-            process = start_pytest_process(root, test, report, nonce)
+            process, channel = start_pytest_process(root, test, report, nonce)
         except (OSError, RuntimeError) as exc:
             return {"status": "INVALID", "cause": f"pytest launch failed: {type(exc).__name__}", "phase": "process"}
         try:
-            process.join(TIMEOUT_SECONDS)
-            if process.is_alive():
-                stop_process(process)
+            if not channel.poll(TIMEOUT_SECONDS):
                 return {"status": "UNKNOWN", "cause": "pytest timed out", "phase": "process"}
-            exit_code = process.exitcode
-        except BaseException:
-            stop_process(process)
-            raise
+            try:
+                exit_code = channel.recv()
+            except (EOFError, OSError):
+                return {"status": "INVALID", "cause": "pytest worker exited without a result", "phase": "process"}
         finally:
+            stop_process(process)
+            channel.close()
             process.close()
         return classify_report(
             report, nonce, test, expected_failure, exit_code, baseline=baseline, expected_items=expected_items

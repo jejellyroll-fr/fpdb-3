@@ -106,20 +106,26 @@ def test_timeout_stops_process_and_is_never_a_kill(tmp_path, monkeypatch):
         def kill(self):
             calls.append("kill")
 
+    class TimedOutChannel:
+        def poll(self, _timeout):
+            return False
+
+        def close(self):
+            calls.append("channel closed")
+
     def launch(root, test, report, nonce):
         assert root == tmp_path
         assert test == runner.MUTATIONS[0].test
         calls.append("launch")
-        return TimedOutProcess()
+        return TimedOutProcess(), TimedOutChannel()
 
     monkeypatch.setattr(runner, "start_pytest_process", launch)
-    if os.name == "posix":
-        monkeypatch.setattr(runner.os, "killpg", lambda pid, sig: calls.append((pid, sig)))
+    monkeypatch.setattr(runner, "stop_process", lambda process: process.kill())
     result = runner.run_test(tmp_path, runner.MUTATIONS[0].test, "assert True", baseline=False)
     assert result["status"] == "UNKNOWN"
     assert result["phase"] == "process"
     assert calls[0] == "launch"
-    assert "kill" in calls and "close" in calls
+    assert "kill" in calls and "close" in calls and "channel closed" in calls
 
 
 def test_spawn_environment_drops_and_restores_secrets(monkeypatch, tmp_path):
@@ -211,3 +217,40 @@ def test_preserves_concurrent_edit_during_baseline(tmp_path, monkeypatch):
     result = runner.run_mutation(tmp_path, mutation, "head")
     assert result["status"] == "INVALID"
     assert source.read_bytes() == sentinel
+
+
+def test_repository_guard_hashes_even_when_size_and_mtime_match(linked_tree):
+    _source, target = linked_tree
+    path = target / "tools" / "hh1619_mutation_oracle.py"
+    previous = path.stat()
+    original = path.read_bytes()
+    path.write_bytes(b"X" * len(original))
+    os.utime(path, ns=(previous.st_atime_ns, previous.st_mtime_ns))
+    assert not runner.repository_clean(target)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="process-group cleanup is POSIX-specific")
+def test_success_stops_test_descendants(tmp_path):
+    import time
+
+    root = tmp_path / "synthetic"
+    (root / "tools").mkdir(parents=True)
+    (root / "tests").mkdir()
+    oracle = runner.SOURCE_ROOT / "tools" / "hh1619_mutation_oracle.py"
+    (root / "tools" / oracle.name).write_bytes(oracle.read_bytes())
+    node = runner.MUTATIONS[0].test
+    filename, _, function = node.partition("::")
+    marker = tmp_path / "orphan-marker"
+    (root / filename).write_text(
+        "import os, time\nfrom pathlib import Path\n"
+        f"def {function}():\n"
+        "    if os.fork() == 0:\n"
+        "        time.sleep(1)\n"
+        f"        Path({str(marker)!r}).write_text('orphan')\n"
+        "        os._exit(0)\n",
+        encoding="utf-8",
+    )
+    result = runner.run_test(root, node, "assert True", baseline=True)
+    assert result["status"] == "PASS", result
+    time.sleep(1.2)
+    assert not marker.exists()
