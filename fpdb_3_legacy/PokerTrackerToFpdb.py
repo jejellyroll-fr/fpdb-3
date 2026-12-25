@@ -26,6 +26,7 @@ from typing import Any, ClassVar
 from fpdb_3_legacy import MergeStructures, ipoker_rooms
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 
 # import L10n
 # _ = L10n.get_translation()
@@ -40,6 +41,7 @@ class PokerTracker(HandHistoryConverter):
     # Class Variables
     Structures = None
 
+    @scoped_private_hand_parse
     def processHand(self, handText):
         """Parse one hand, then derive sb/bb from its blind posts when missing (#1299).
 

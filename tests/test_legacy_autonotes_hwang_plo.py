@@ -1642,13 +1642,14 @@ def test_replayer_receives_native_hero_seventh_card_from_joined_hand():
     from fpdb_3_legacy.GuiReplayer import Player as ReplayPlayer
 
     native_hand = native_pokerstars_stud_hand("razz.txt")
-    replayer_player = ReplayPlayer(native_hand, "Player1", 1.50, 0)
+    replayer_player = ReplayPlayer(native_hand, "Player1", 1.50, 0, hero_name="Player1")
     assert replayer_player.streetcards["SEVENTH"] == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
 
     # Player2 folded before seventh; the replayer keeps the six known cards
     # and does not manufacture a seventh card for a non-Hero player.
-    opponent = ReplayPlayer(native_hand, "Player2", 2.00, 0)
-    assert opponent.streetcards["SEVENTH"] == ["Ah", "5c", "8d", "Kd", "Ts", "Jc"]
+    opponent = ReplayPlayer(native_hand, "Player2", 2.00, 0, hero_name="Player1")
+    assert opponent.streetcards["SEVENTH"] == ["0x", "0x", "8d", "Kd", "Ts", "Jc"]
+    assert opponent.showdown_holecards == ["Ah", "5c", "8d", "Kd", "Ts", "Jc"]
 
 
 def test_unknown_final_stud_card_remains_unknown_not_a_public_card():
@@ -1701,10 +1702,11 @@ def test_native_razz_roundtrip_keeps_door_and_seventh_across_replayer_and_autono
     # explicit; it does not invent a card for the player who folded earlier.
     assert restored.join_holecards("Player2", asList=True) == ["Ah", "5c", "8d", "Kd", "Ts", "Jc", "0x"]
 
-    replay_player = ReplayPlayer(restored, "Player1", 1.50, 0)
+    replay_player = ReplayPlayer(restored, "Player1", 1.50, 0, hero_name="Player1")
     assert replay_player.streetcards["SEVENTH"] == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
-    folded_player = ReplayPlayer(restored, "Player2", 2.00, 0)
-    assert folded_player.streetcards["SEVENTH"] == ["Ah", "5c", "8d", "Kd", "Ts", "Jc", "0x"]
+    folded_player = ReplayPlayer(restored, "Player2", 2.00, 0, hero_name="Player1")
+    assert folded_player.streetcards["SEVENTH"] == ["0x", "0x", "8d", "Kd", "Ts", "Jc", "0x"]
+    assert folded_player.showdown_holecards == ["Ah", "5c", "8d", "Kd", "Ts", "Jc", "0x"]
     # AutoNotes consumes the restored Hand's original street card; full rule
     # generation from the native parser input is separately covered above.
     assert _stud_door_card(restored, "Player1") == "7s"

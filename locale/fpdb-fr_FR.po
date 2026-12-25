@@ -8743,6 +8743,10 @@ msgid "Anonymization incomplete"
 msgstr "Anonymisation incomplète"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."
+msgstr "Impossible d’attribuer des pseudonymes distincts. Vérifiez les noms des joueurs et le héros dans la main d’origine, puis réessayez."
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr "Anonymiser la fixture"
 
