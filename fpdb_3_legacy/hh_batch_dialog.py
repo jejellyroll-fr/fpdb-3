@@ -1130,6 +1130,8 @@ class HandHistoryAnonymizerDialog(QDialog):
 
     def _finish_scan(self) -> None:
         task, self._scan = self._scan, None
+        if task is None:
+            return
         if task.error is not None:
             self._retry = self._sources_changed
             self._fill_inventory()
@@ -1168,7 +1170,7 @@ class HandHistoryAnonymizerDialog(QDialog):
                 self._show_progress(events)
             if not job.done():
                 return
-            result = None if self._cancelling else job.result()
+            result: Any = None if self._cancelling else job.result()
         except Exception as error:  # noqa: BLE001 - reported by its code
             cancelled = self._cancelling
             self._end_job(close=True)
@@ -1177,7 +1179,7 @@ class HandHistoryAnonymizerDialog(QDialog):
             else:
                 self._report_failure(error, "package.failed" if kind == "package" else "worker.failed")
             return
-        if self._cancelling or (kind == "preview" and result.report.cancelled):
+        if result is None or (kind == "preview" and result.report.cancelled):
             self._end_job(close=True)
             self._report_cancelled()
         elif kind == "preview":
@@ -1355,7 +1357,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.hero_result_label.setText(self._hero_text(with_name=False))
         name = result.output_name
         text = ""
-        if self.preview.staging_dir is not None and name and Path(name).name == name:
+        if self.preview is not None and self.preview.staging_dir is not None and name and Path(name).name == name:
             try:
                 text = read_preview_text(self.preview.staging_dir / "out" / name)
             except OSError:
@@ -1416,6 +1418,8 @@ class HandHistoryAnonymizerDialog(QDialog):
 
     def _finish_save(self) -> None:
         task, self._save = self._save, None
+        if task is None:
+            return
         self.progress_bar.setVisible(False)
         if task.error is not None:
             self._report_failure(task.error, "save.failed")
@@ -1466,7 +1470,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         if node.parent() is not None or node.childCount() or self.preview is None:
             return
         ordinal = node.data(0, Qt.ItemDataRole.UserRole)
-        hands = [hand for hand in self.preview.hands if hand.file_ordinal == ordinal]
+        hands: Sequence[Any] = [hand for hand in self.preview.hands if hand.file_ordinal == ordinal]
         if not hands:
             try:
                 hands = self.services.list_hands(self.preview, ordinal)
@@ -1527,7 +1531,7 @@ class HandHistoryAnonymizerDialog(QDialog):
 
     def _package_to(self, destination: Path) -> None:
         selections = self.selections()
-        if self.busy or not self.approved or not selections:
+        if self.busy or not self.approved or not selections or self.preview is None:
             return
         self.package_result = None
         self.package_result_label.clear()

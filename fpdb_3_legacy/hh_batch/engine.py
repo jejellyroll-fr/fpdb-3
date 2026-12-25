@@ -453,7 +453,9 @@ def _cross_check(run: _Run, integrity: Any, context: TransformContext, **rules: 
     if not validated:
         return
     # The cross-file checks read the text only, so the hands are not kept in memory.
-    checks = [([], [], file.text, file.output, file.ordinal) for file in validated]
+    checks: list[tuple[list[Any], list[Any], str, str, int]] = [
+        ([], [], file.text, file.output, file.ordinal) for file in validated
+    ]
     try:
         run.findings.extend(integrity.verify_batch(checks, context, **rules))
     except Exception:
@@ -494,7 +496,7 @@ def _identities(run: _Run, identity: Any, policy: Any, files: list[_File]) -> An
     run.tell("identity", 0, 1)
     run.findings.extend(policy.check_identifiers([file.facts for file in files]))
     plan = _resolve(run, identity, files)
-    unmapped = {name for file in files for name in file.facts.names if not plan.aliases.get(name)}
+    unmapped = {name for file in files if file.facts for name in file.facts.names if not plan.aliases.get(name)}
     if unmapped:
         run.block("identity.unmapped_name", players=len(unmapped))
     run.tell("identity", 1, 1)
@@ -703,9 +705,9 @@ def _developer_fixture(run: _Run) -> None:
     prepared = {file.ordinal: _reserve(run, anonymizer, file) for file in run.each("scan", files)}
     reserved = [file for file in files if file.open]
     # Two accounts cannot both become Hero: say so before the CLI's own refusal.
-    heroes = {hand.hero.casefold() for file in reserved for hand in prepared[file.ordinal].hands if hand.hero}
-    if len(heroes) > 1:
-        run.block("identity.multiple_heroes", players=len(heroes))
+    accounts = {hand.hero.casefold() for file in reserved for hand in prepared[file.ordinal].hands if hand.hero}
+    if len(accounts) > 1:
+        run.block("identity.multiple_heroes", players=len(accounts))
         return
     parsed = {file.ordinal: _collect(run, anonymizer, file, prepared[file.ordinal]) for file in reserved}
     readable = [file for file in files if file.open]
@@ -721,7 +723,7 @@ def _developer_fixture(run: _Run) -> None:
     # The CLI maps every hero it meets to the same alias, and keeps the alias a
     # later hero already had as an opponent: neither is one person called Hero.
     heroes = [real for real, alias in anonymizer.mapping.names.items() if alias == anonymize_hh.HERO]
-    heroes += [hand.hero for file in readable for hand in file.converted if hand.hero]
+    heroes = [*heroes, *(hand.hero for file in readable for hand in file.converted if hand.hero)]
     people = {name.casefold() for name in heroes}
     if len(people) > 1:
         run.block("identity.multiple_heroes", players=len(people))
