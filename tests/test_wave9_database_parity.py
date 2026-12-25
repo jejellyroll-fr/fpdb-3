@@ -73,6 +73,16 @@ def test_mariadb_bootstrap_requires_socket_authentication(tmp_path, monkeypatch)
     assert "--auth-root-authentication-method=normal" not in command
 
 
+def test_mysql_rejects_unexpected_executable_before_probing(tmp_path, monkeypatch):
+    from tools import wave9_database_parity as parity
+
+    monkeypatch.setattr(parity, "_binary", lambda name: str(tmp_path / "bin" / "other"))
+    monkeypatch.setattr(parity.subprocess, "check_output", lambda *a, **kw: pytest.fail("unexpected probe"))
+    with pytest.raises(ValueError, match="mysqld"):
+        with parity._server("mysql", tmp_path, "mysqld"):
+            pytest.fail("unexpected launch")
+
+
 @pytest.mark.parametrize("engine", ["postgresql", "mysql"])
 @pytest.mark.parametrize("fail", [False, True])
 def test_secret_transport(tmp_path, monkeypatch, engine, fail):
@@ -108,8 +118,9 @@ def test_secret_transport(tmp_path, monkeypatch, engine, fail):
     monkeypatch.setattr(pymysql, "connect", admin)
     server = parity._server(engine, tmp_path, str(tmp_path / "bin" / "mysqld"))
     if fail:
-        with pytest.raises(subprocess.CalledProcessError) as error, server:
-            pytest.fail("A failed initializer must not launch a server")
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            with server:
+                pytest.fail("A failed initializer must not launch a server")
         assert marker not in str(error.value)
         assert not launches
     else:

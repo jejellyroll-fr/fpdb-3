@@ -83,6 +83,20 @@ def _stop(process: subprocess.Popen) -> None:
             process.wait(timeout=10)
 
 
+def _initialize_via_stdin(command: list[str], payload: str, env: dict[str, str]) -> None:
+    """Pass secrets only through a pipe to a database initializer, never a shell."""
+    if Path(command[0]).name not in {"initdb", "mysqld"}:
+        raise ValueError("Unexpected database initializer")
+    subprocess.run(  # nosec B603
+        command,
+        input=payload.encode("ascii"),
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=env,
+    )
+
+
 @contextmanager
 def _postgres_server(directory: Path):
     import psycopg
@@ -95,16 +109,13 @@ def _postgres_server(directory: Path):
     process = None
     with (directory / "server.log").open("wb") as log:
         try:
-            subprocess.run(  # nosec B603  # nosemgrep
+            _initialize_via_stdin(
                 [
                     _binary("initdb"), "-D", str(data), "-A", "scram-sha-256", "-U", name,
                     "--pwfile=/dev/stdin", "--no-locale", "--encoding=UTF8",
                 ],
-                input=(password + "\n").encode("ascii"),
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                env=env,
+                password + "\n",
+                env,
             )
             process = subprocess.Popen(  # nosec B603  # nosemgrep
                 [
@@ -183,24 +194,18 @@ def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, st
     # mysqld --initialize also emits its temporary root password to stderr.
     # Supply the replacement through a pipe and keep both streams out of the log.
     statement = f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n"
-    subprocess.run(  # nosec B603  # nosemgrep
-        [
-            binary,
-            "--no-defaults",
-            "--initialize",
-            "--init-file=/dev/stdin",
-            f"--basedir={basedir}",
-            f"--datadir={data}",
-            f"--secure-file-priv={private_files}",
-            "--mysqlx=0",
-            "--skip-log-bin",
-        ],
-        input=statement.encode("ascii"),
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        env=_server_env(data.parent),
-    )
+    command = [
+        binary,
+        "--no-defaults",
+        "--initialize",
+        "--init-file=/dev/stdin",
+        f"--basedir={basedir}",
+        f"--datadir={data}",
+        f"--secure-file-priv={private_files}",
+        "--mysqlx=0",
+        "--skip-log-bin",
+    ]
+    _initialize_via_stdin(command, statement, _server_env(data.parent))
     return {"user": "root", "password": admin_secret}
 
 
@@ -208,7 +213,11 @@ def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, st
 def _mysql_server(engine: str, directory: Path, mysql_binary: str | None):
     import pymysql
 
-    binary = _binary((mysql_binary or "mysqld") if engine == "mysql" else "mariadbd")
+    executable = "mysqld" if engine == "mysql" else "mariadbd"
+    candidate = mysql_binary if engine == "mysql" and mysql_binary else executable
+    binary = str(Path(_binary(candidate)).resolve())
+    if Path(binary).name != executable:
+        raise ValueError(f"Expected a local {executable} executable")
     port = _port()
     name = "w9_" + secrets.token_hex(8)
     password = secrets.token_urlsafe(24)
