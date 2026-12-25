@@ -1,6 +1,8 @@
+from unittest.mock import MagicMock
+
 import pytest
 
-from tools.pt4_wave19_fold import compare_fold
+from tools.pt4_wave19_fold import compare_fold, native_fold_rows
 
 
 def fixture():
@@ -35,3 +37,32 @@ def test_duplicate_and_missing_rejected():
         compare_fold(bridge + bridge[:1], fpdb, native)
     with pytest.raises(ValueError):
         compare_fold(bridge, fpdb, {(1, 2): (1, 0)})
+
+
+def test_native_rows_require_read_only(monkeypatch):
+    monkeypatch.setattr("tools.pt4_wave19_fold.live_extract._gate", lambda conn: ("off", "on"))
+    conn = MagicMock()
+    with pytest.raises(ValueError, match="read-only"):
+        native_fold_rows(conn, [1], [(1, 2)])
+    conn.cursor.assert_not_called()
+
+
+def test_native_rows_require_exact_schema_and_population(monkeypatch):
+    monkeypatch.setattr("tools.pt4_wave19_fold.live_extract._gate", lambda conn: ("on", "on"))
+    conn = MagicMock()
+    cursor = conn.cursor.return_value.__enter__.return_value
+    columns = [
+        ("id_hand", "integer"),
+        ("id_player", "integer"),
+        ("enum_p_3bet_action", "character"),
+        ("flg_p_3bet_def_opp", "boolean"),
+    ]
+    cursor.fetchall.side_effect = [columns, [(1, 2, "F", True), (1, 3, None, False)]]
+    assert native_fold_rows(conn, [1], [(1, 2), (1, 3)]) == {(1, 2): (1, 1), (1, 3): (None, 0)}
+    assert cursor.execute.call_args.args[1] == ([1],)
+    cursor.fetchall.side_effect = [columns, [(1, 2, "F", True), (1, 2, "F", True)]]
+    with pytest.raises(ValueError, match="duplicate"):
+        native_fold_rows(conn, [1], [(1, 2)])
+    cursor.fetchall.side_effect = [columns[:-1]]
+    with pytest.raises(ValueError, match="schema"):
+        native_fold_rows(conn, [1], [(1, 2)])
