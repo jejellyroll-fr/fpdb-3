@@ -2581,6 +2581,7 @@ class GuiReplayer(QWidget):
         return build_replay_model(
             hand,
             info=self._format_hand_info(hand),
+            hero_name=self.Heroes,
             run_it_streets=self._RUN_IT_STREETS,
         )
 
@@ -4390,7 +4391,7 @@ def _table_cap(hand) -> Decimal:
 
 
 class TableState:
-    def __init__(self, hand) -> None:
+    def __init__(self, hand, *, hero_name=None) -> None:
         self.pot = Decimal(0)
         self.street: str | None = None
         self.board = hand.board
@@ -4432,7 +4433,7 @@ class TableState:
             # print (items[2])
             # print (items[3])
 
-            self.players[items[1]] = Player(hand, items[1], items[2], int(items[0]))
+            self.players[items[1]] = Player(hand, items[1], items[2], int(items[0]), hero_name=hero_name)
             log.debug(f"Items player: {self.players[items[1]]}")
 
     def startPhase(self, phase) -> None:
@@ -4648,7 +4649,7 @@ class TableState:
 
 
 class Player:
-    def __init__(self, hand, name, stack, seat) -> None:
+    def __init__(self, hand, name, stack, seat, *, hero_name=None) -> None:
         self.stack = Decimal(stack)
         self.startStack = Decimal(stack)
         self.chips = Decimal(0)
@@ -4690,7 +4691,7 @@ class Player:
             opening_count = 2 if hand.gametype["category"] == "5_studhi" else 3
             for i, street in enumerate(hand.actionStreets[1:]):
                 self.streetcards[street] = self.holecards[: i + opening_count]
-                if name != getattr(hand, "hero", None):
+                if name != (hero_name or getattr(hand, "hero", None)):
                     self.streetcards[street] = [
                         "0x" if index in private_slots else card for index, card in enumerate(self.streetcards[street])
                     ]

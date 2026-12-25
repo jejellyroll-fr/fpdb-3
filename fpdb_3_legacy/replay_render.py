@@ -146,6 +146,7 @@ def build_replay_model(
     hand: Any,
     *,
     info: str,
+    hero_name: str | None = None,
     run_it_streets: frozenset[str] = RUN_IT_STREETS,
     open_streets: tuple[str, ...] = (),
 ) -> ReplayModel:
@@ -163,7 +164,7 @@ def build_replay_model(
     steps: list[ReplayStep] = []
     applied = 0
     seen_streets: list[str] = []
-    state = TableState(hand)
+    state = TableState(hand, hero_name=hero_name)
     # Index of the last street worth showing: one that carries actions OR has
     # board cards dealt. Keep showing up to this street even if an intermediate
     # (or trailing) street has no betting -- e.g. an unbet DEAL before a draw, or
@@ -581,7 +582,9 @@ def _render_frame_image_impl(
     if _cancelled():
         raise RenderCancelled("cancelled before prepare")
 
-    model = build_replay_model(hand, info=format_hand_info(hand, options.big_blind), open_streets=open_streets)
+    model = build_replay_model(
+        hand, info=format_hand_info(hand, options.big_blind), hero_name=options.hero_name, open_streets=open_streets
+    )
     frame_count = len(model.states)
     if frame_index < 0 or frame_index >= frame_count:
         raise RenderError(f"frame index {frame_index} out of range 0..{frame_count - 1}")

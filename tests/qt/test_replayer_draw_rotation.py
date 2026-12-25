@@ -205,6 +205,20 @@ def test_stud_future_downcards_do_not_change_earlier_frames(rotation):
     assert frame_from_state(original, rotation.states[-1]) != frame_from_state(changed, replay.states[-1])
 
 
+def test_stud_configured_hero_keeps_only_own_downcards_visible(rotation, monkeypatch):
+    rotation.play_hand(3)
+    hand = copy.copy(rotation.shared_hand)
+    hand.hero = None
+    monkeypatch.setattr("fpdb_3_legacy.GuiReplayer.Hand.hand_factory", lambda *args: hand)
+    monkeypatch.setattr(rotation, "_resolve_hero", lambda _site: "alice")
+    rotation.play_hand(3)
+    frame = frame_from_state(hand, rotation.states[1])
+    alice = next(player for player in frame.players if player.name == "alice")
+    bob = next(player for player in frame.players if player.name == "bob")
+    assert alice.holecards[:2] != ["0x", "0x"]
+    assert bob.holecards[:2] == ["0x", "0x"]
+
+
 def test_history_and_controls_follow_direct_selection(rotation):
     rotation.play_hand(1)
     rotation.history_clicked()
