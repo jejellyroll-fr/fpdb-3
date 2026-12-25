@@ -19,6 +19,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
 import zipfile
@@ -741,7 +742,31 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
         owner.wait()
 
     # No sweep from here: the orphaned worker removes its own job and exits.
-    _until(lambda: not job_dir.exists() and not staging.lock_path(job_dir).exists())
+    deadline = time.monotonic() + 30
+    while job_dir.exists() or staging.lock_path(job_dir).exists():
+        left = [path.relative_to(job_dir).as_posix() for path in job_dir.rglob("*")]
+        assert time.monotonic() < deadline, f"job still there: {job_dir.exists()}, holding {left}"
+        time.sleep(0.01)
+
+
+def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(tmp_path: Path, monkeypatch) -> None:
+    # Windows refuses to remove a process's current directory; POSIX does not.
+    job = staging.create_job()
+    job.release()
+    job.path.mkdir()
+    staging.lock_path(job.path).touch()
+    monkeypatch.chdir(job.path)
+    seen: list[Path] = []
+    left = threading.Event()
+    monkeypatch.setattr(worker.staging, "discard", lambda _job_dir: seen.append(Path.cwd()))
+    monkeypatch.setattr(worker.os, "_exit", lambda _code: left.set())
+
+    worker._watch_owner(job.path)
+
+    assert left.wait(10)
+    assert seen == [job.path.parent.resolve()]
+    monkeypatch.undo()
+    staging.discard(job.path)
 
 
 def _run_worker_directly(job: staging.Job, request: dict, argv: list[str], mode: str) -> subprocess.CompletedProcess:

@@ -13,6 +13,7 @@ Importing this module imports no converter; the GUI uses its serialisation.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib
 import json
@@ -315,6 +316,9 @@ def _watch_owner(job_dir: Path) -> None:
     def watch() -> None:
         while not staging.abandoned(job_dir):
             time.sleep(_WATCH_INTERVAL)
+        # The worker runs inside its job, and Windows keeps a current directory.
+        with contextlib.suppress(OSError):
+            os.chdir(job_dir.parent)
         staging.discard(job_dir)
         os._exit(3)
 
