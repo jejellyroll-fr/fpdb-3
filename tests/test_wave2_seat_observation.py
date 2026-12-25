@@ -317,3 +317,17 @@ def test_completed_hand_does_not_retain_converter_or_private_collector():
     assert parser_ref() is None
     assert collector_ref() is None
     assert hand.seat_observation_token is token
+
+
+@pytest.mark.parametrize("converter_name", ["base", "party"])
+def test_seat_observer_preserves_positional_error_handler(converter_name):
+    import inspect
+
+    from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter
+    from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
+
+    converter = HandHistoryConverter if converter_name == "base" else PartyPoker
+    signature = inspect.signature(converter.__init__)
+    handler = object()
+    bound = signature.bind(None, None, "-", "-", 0, False, False, False, "site", handler)
+    assert bound.arguments["error_handler"] is handler

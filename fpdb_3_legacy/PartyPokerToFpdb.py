@@ -357,8 +357,8 @@ class PartyPoker(HandHistoryConverter):
         starsArchive=False,
         ftpArchive=False,
         sitename="PartyPoker",
-        seat_observer=None,
         error_handler=None,
+        seat_observer=None,
     ) -> None:
         if not getattr(error_handler, "redact_diagnostics", False):
             log.debug(

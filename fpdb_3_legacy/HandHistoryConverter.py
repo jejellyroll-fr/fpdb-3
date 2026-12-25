@@ -145,8 +145,8 @@ class HandHistoryConverter(ABC):
         starsArchive=False,
         ftpArchive=False,
         sitename=None,
-        seat_observer=None,
         error_handler=None,
+        seat_observer=None,
     ) -> None:
         """\
 in_path   (default '-' = sys.stdin)
