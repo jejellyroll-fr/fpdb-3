@@ -11,6 +11,7 @@ import pytest
 from fpdb_3_legacy.draw_advantage import summarize_heads_up_draw_decisions
 from fpdb_3_legacy.draw_advantage_matrix import DecisionComparison, classify_multiway, summarize_decisions
 from fpdb_3_legacy.draw_response_advantage import DrawBettingAction, summarize_draw_raise_responses
+from tools.wave10_corpus_inventory import canonical_source_bytes
 
 LEDGER = Path(__file__).resolve().parents[1] / "docs/wave10-decision-ledger.csv"
 
@@ -212,7 +213,9 @@ def test_native_decision_facts_match_independent_ledger(fixture_id):
     with LEDGER.open(newline="", encoding="utf-8") as source:
         expected = [row for row in csv.DictReader(source) if row["fixture_id"] == fixture_id]
     assert _ledger_indices_match(expected, fixture_id)
-    assert {row["source_hash"] for row in expected} == {hashlib.sha256(path.read_bytes()).hexdigest()}
+    assert {row["source_hash"] for row in expected} == {
+        hashlib.sha256(canonical_source_bytes(path.read_bytes())).hexdigest()
+    }
     config = Configuration.Config(file="HUD_config.xml.example")
     (hand,) = parser(config=config, in_path=str(path), autostart=True).getProcessedHands()
     hand.stats.getStats(hand)

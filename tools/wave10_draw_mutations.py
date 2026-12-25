@@ -18,7 +18,7 @@ else:
     from wave10_mutation_worker import run_pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = "2ea949ea6632d5b1dc7c1dbce702d9b188eefb59"
+REFERENCE = "4ccd209605a891d829d89238481501eb4d62b726"
 # Source fingerprints allow replay after a temporary integration branch is removed.
 SOURCE_SHA256 = {
     "draw_advantage": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
