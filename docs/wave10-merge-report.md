@@ -71,3 +71,7 @@ Sur `b944293e4`, le job macOS de #1570 a compté 9 battements Qt pour un minimum
 ## Reprise après correction du budget CI
 
 #1560 est désormais à `30a09489ad8f6e03e84163ae445fd760a3d0be20` après fusion non forcée de development `81d621243`. Les 345 tests ciblés passent. Le diff contient 20 fichiers, sans chemin PT4 ni workflow. La revue indépendante confirme que le code fonctionnel reste identique à `be596e42`. La CI de ce nouveau HEAD reste requise.
+
+## Évolution partagée Winamax
+
+La fusion indépendante #1602 a modifié `Hand.py` sur development `869b45b11`. La fusion cumulative conserve l’opt-in des blindes réellement postées et la correction des primes de replay. Les 107 tests ciblés Winamax, A-5, replay et Fixed Limit passent ensemble. Le merge-tree actuel de #1560 passe 240 tests. Le job macOS de #1560, annulé avant ses étapes, a été relancé seul et reste en file.

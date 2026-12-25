@@ -142,6 +142,7 @@ def main() -> None:
             "earlier_focused_cumulative_pytest": {"passed": 977, "skipped": 10},
             "stable_revision_focused_pytest": {"passed": 612, "skipped": 4},
             "latest_cumulative_focused_pytest": {"passed": 413, "skipped": 0},
+            "shared_hand_after_native_winamax": {"passed": 107, "skipped": 0},
             "stable_revision_focused_qt": {"passed": 242, "skipped": 1},
             "packaging": "24 tests passed, wheel built, shell syntax checked",
             "targeted_mutations": {"killed": 25, "survived": 0, "equivalent": 0, "blocked": 0},

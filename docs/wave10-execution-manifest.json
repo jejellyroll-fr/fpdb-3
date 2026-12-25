@@ -1,8 +1,8 @@
 {
-  "snapshot_utc": "2026-12-25T06:34:04+00:00",
+  "snapshot_utc": "2026-12-25T08:10:55+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
-  "development_at_snapshot": "81d621243cce1d73fa20b840c0b578907c4925a3",
-  "cumulative_code_reference": "38483a0f87a98f9157c4b78e882caecf33ba5f79",
+  "development_at_snapshot": "869b45b110bba1f666d2eb767d89e699527823de",
+  "cumulative_code_reference": "e7ae3da23671573af4b215ebb135839f63235439",
   "agents_launched": 10,
   "maximum_concurrent_children": 3,
   "maximum_concurrent_including_orchestrator": 4,
@@ -81,7 +81,7 @@
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "test (macos-latest, 3.11)",
@@ -89,11 +89,11 @@
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "database-integration",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "Draft the GitHub release",
@@ -105,7 +105,7 @@
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "IN_PROGRESS"
+          "result": "SUCCESS"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
@@ -404,8 +404,8 @@
       "baseRefName": "development",
       "state": "OPEN",
       "isDraft": false,
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "UNSTABLE",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "mergeCommit": null,
       "checks": [
@@ -880,15 +880,15 @@
     {
       "pr": 1560,
       "head": "30a09489ad8f6e03e84163ae445fd760a3d0be20",
-      "base": "81d621243cce1d73fa20b840c0b578907c4925a3",
+      "base": "869b45b110bba1f666d2eb767d89e699527823de",
       "base_name": "development",
-      "merge_tree": "634e20ddd3e6ddc12fdb8e1c922525f6a867084c",
+      "merge_tree": "34ca99151bea573e8b8c1b91dcb149eeb9c7835f",
       "protected_changes": [],
       "tests": [
         {
           "exit_code": 0,
           "summary": [
-            "======================= 240 passed, 10 warnings in 1.13s ======================="
+            "======================= 240 passed, 10 warnings in 0.97s ======================="
           ]
         }
       ]
@@ -1045,7 +1045,7 @@
     }
   ],
   "isolation": {
-    "development": "81d621243cce1d73fa20b840c0b578907c4925a3",
+    "development": "869b45b110bba1f666d2eb767d89e699527823de",
     "original_workspace_status_unchanged": true,
     "initial_worktree_count": 330,
     "initial_worktrees_changed_or_missing": 6,
@@ -1180,6 +1180,10 @@
     },
     "latest_cumulative_focused_pytest": {
       "passed": 413,
+      "skipped": 0
+    },
+    "shared_hand_after_native_winamax": {
+      "passed": 107,
       "skipped": 0
     },
     "stable_revision_focused_qt": {
