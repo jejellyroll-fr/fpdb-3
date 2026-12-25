@@ -5,12 +5,12 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from tests.test_mixed_intake_synthetic import _parse, _rotation
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from tests.test_database_backend_integration import _connection, _reset_schema, require_disposable_backend
+from tests.test_mixed_intake_synthetic import _parse, _rotation
 from tools.make_demo_db import write_config
 
 
