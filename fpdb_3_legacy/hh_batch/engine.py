@@ -570,13 +570,22 @@ def _fixture_inputs(run: _Run) -> list[_File]:
     return chosen
 
 
-def _collect(run: _Run, anonymizer: Any, file: _File) -> Any:
+def _reserve(run: _Run, anonymizer: Any, file: _File) -> Any:
+    """Parse one file and reserve its names, as the CLI does for all of them first."""
     raw = _read_source(file)
     if raw is None:
         return None
     try:
         file.text = _cli_text(raw)
-        parsed = anonymizer.collect(file.item.path, run.options.hero)
+        return anonymizer.reserve_input(file.item.path)
+    except Exception:  # the CLI's message names the file
+        file.reject("integrity.converter_rejected")
+        return None
+
+
+def _collect(run: _Run, anonymizer: Any, file: _File, prepared: Any) -> Any:
+    try:
+        parsed = anonymizer._collect_prepared(file.item.path, run.options.hero, prepared)
     except Exception:  # the CLI's message names the file
         file.reject("integrity.converter_rejected")
         return None
@@ -691,9 +700,21 @@ def _developer_fixture(run: _Run) -> None:
         run.block("inventory.room_unknown")
         return
 
-    parsed = {file.ordinal: _collect(run, anonymizer, file) for file in run.each("scan", files)}
+    prepared = {file.ordinal: _reserve(run, anonymizer, file) for file in run.each("scan", files)}
+    reserved = [file for file in files if file.open]
+    # Two accounts cannot both become Hero: say so before the CLI's own refusal.
+    heroes = {hand.hero.casefold() for file in reserved for hand in prepared[file.ordinal].hands if hand.hero}
+    if len(heroes) > 1:
+        run.block("identity.multiple_heroes", players=len(heroes))
+        return
+    parsed = {file.ordinal: _collect(run, anonymizer, file, prepared[file.ordinal]) for file in reserved}
     readable = [file for file in files if file.open]
     if not readable:
+        return
+    try:
+        anonymize_hh.check_hand_consistency(parsed[file.ordinal] for file in readable)
+    except ValueError:
+        run.block("identity.conflicting_hand_id")
         return
     run.tell("identity", 0, 1)
     _resolve(run, identity, readable)

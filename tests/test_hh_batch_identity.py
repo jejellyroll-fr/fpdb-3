@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.anonymize_hh import HERO, _parse, _temp_config
+from fpdb_3_legacy.anonymize_hh import HERO, _temp_config
 from fpdb_3_legacy.hh_batch.contracts import ConvertedHand, IdentityPlan, Severity, SourceFacts, blocks
 from fpdb_3_legacy.hh_batch.identity import HERO_ALIAS, name_key, resolve_identities
 from fpdb_3_legacy.parser_registry import get_parser_class
@@ -169,9 +169,11 @@ def read(tmp_path_factory):
 
     def _read(hands: Sequence[str], *, failures: int = 0):
         path.write_text("\n\n\n".join(hands) + "\n\n\n", encoding="utf-8")
-        parsed = _parse(converter, config, path)
-        assert parsed.failed == failures
-        assert len(parsed.hands) == len(hands) - failures
+        # The converter alone: these tests feed it collisions that the CLI refuses earlier.
+        parsed = converter(config=config, in_path=str(path), autostart=True)
+        converted_hands = parsed.getProcessedHands()
+        assert parsed.numErrors + parsed.numPartial == failures
+        assert len(converted_hands) == len(hands) - failures
         converted = tuple(
             ConvertedHand(
                 hand_id=hand.handid,
@@ -179,7 +181,7 @@ def read(tmp_path_factory):
                 seats=tuple((int(player[0]), player[1]) for player in hand.players),
                 dealt=tuple(sorted(hand.dealt)),
             )
-            for hand in parsed.hands
+            for hand in converted_hands
         )
         return _scan(hands), converted
 
