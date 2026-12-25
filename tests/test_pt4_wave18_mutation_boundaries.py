@@ -55,3 +55,9 @@ def test_blinds_are_distinct():
     assert _position("8", "B") == "BB"
     assert _position("9", "S") == "SB"
     assert _position("8", "S") == "UNMAPPED"
+
+
+def test_opponent_with_only_call_price_cannot_respond_to_raise():
+    decision = reconstruct({"a": 100, "b": 10}, [Action("a", "call")], big_blind=10)[0]
+    assert not decision.responsive_opponent
+    assert not decision.can_raise
