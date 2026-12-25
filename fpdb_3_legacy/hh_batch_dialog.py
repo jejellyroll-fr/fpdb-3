@@ -72,6 +72,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
     Severity,
     SourceItem,
 )
+from fpdb_3_legacy.hh_batch.messages import CATEGORY_LABELS, FINDING_TEXTS
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -114,9 +115,6 @@ _STAGE_LABELS = {
     "save": N_("Saving"),
 }
 
-#: Translated text of a finding code: (what happened, what the user can do).
-FINDING_TEXTS: dict[str, tuple[str, str]] = {}
-
 #: What is said of a code FINDING_TEXTS does not know, by its ``area.`` prefix.
 _AREA_TEXTS = {
     "inventory": (
@@ -152,6 +150,11 @@ _UNKNOWN_TEXT = (
     N_("The batch reported a problem."),
     N_("Retry, or remove the file concerned from the selection."),
 )
+
+
+def _category(key: str) -> str:
+    """The translated name of a masked or retained category, or its key."""
+    return _(CATEGORY_LABELS[key]) if key in CATEGORY_LABELS else key
 
 
 def describe_finding(code: str, params: Any = None) -> tuple[str, str]:
@@ -1299,11 +1302,11 @@ class HandHistoryAnonymizerDialog(QDialog):
         if not self.findings_list.count():
             self.findings_list.addItem(_("No findings."))
 
-        masked = ", ".join(f"{name}: {count}" for name, count in sorted(report.masked.items()))
+        masked = ", ".join(f"{_category(name)}: {count}" for name, count in sorted(report.masked.items()))
         self.categories_label.setText(
             _("Masked: {masked}\nKept on purpose: {retained}").format(
                 masked=masked or "—",
-                retained=", ".join(report.retained) or "—",
+                retained=", ".join(_category(name) for name in report.retained) or "—",
             ),
         )
         self.risks_label.setText(self._risk_text(preview.options.profile))
