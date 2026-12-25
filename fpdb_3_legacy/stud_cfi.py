@@ -202,13 +202,19 @@ class StudBringInResponse:
     action_index: int
     action: str
     to_call: Decimal | None
-    defended: bool
-    reraised: bool
     reraise_legal: bool | None
     intervening_callers: tuple[str, ...]
 
+    @property
+    def defended(self) -> bool:
+        return self.action not in {"fold", "folds"}
 
-def stud_bring_in_responses(  # noqa: C901, PLR0912
+    @property
+    def reraised(self) -> bool:
+        return self.action in {"raise", "raises"}
+
+
+def stud_bring_in_responses(
     actions: Sequence[Sequence[Any]],
     *,
     variant: str,
@@ -223,13 +229,11 @@ def stud_bring_in_responses(  # noqa: C901, PLR0912
     A poster facing a subsequent raise is outside this response population.
     The pre-action decision supplies the price and independent reraise right.
     """
-    if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"}:
+    if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"} or (
+        action_nos is not None and len(action_nos) != len(actions)
+    ):
         return None
-    if action_nos is not None and len(action_nos) != len(actions):
-        return None
-    poster = opener = None
-    callers: list[str] = []
-    raised_again = False
+    poster = None
     for index, raw in enumerate(actions):
         if len(raw) < 2:
             return None
@@ -239,26 +243,30 @@ def stud_bring_in_responses(  # noqa: C901, PLR0912
             continue
         if poster is None:
             continue
-        if opener is None:
-            if action not in {"complete", "completes", "raise", "raises"}:
-                continue
-            target = _wager_target(raw)
-            if player == poster:
-                return ()
-            if small_bet is None or (target is None and action in {"raise", "raises"}):
-                return None
-            full = small_bet is not None and (
-                target == small_bet or (target is None and action in {"complete", "completes"})
-            )
-            if full:
-                opener = player
+        if action not in {"complete", "completes", "raise", "raises"}:
             continue
         if player == poster:
-            if raised_again or action not in {"fold", "folds", "call", "calls", "raise", "raises"}:
+            return ()
+        target = _wager_target(raw)
+        if small_bet is None or (target is None and action in {"raise", "raises"}):
+            return None
+        if target == small_bet or (target is None and action in {"complete", "completes"}):
+            return _poster_response(actions, index + 1, poster, player, action_nos, street_index, decisions)
+    return ()
+
+
+def _poster_response(actions, start, poster, opener, action_nos, street_index, decisions):
+    callers = []
+    for index in range(start, len(actions)):
+        raw = actions[index]
+        if len(raw) < 2:
+            return None
+        player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "").replace("-", "")
+        if player == poster:
+            if action not in {"fold", "folds", "call", "calls", "raise", "raises"}:
                 return ()
             action_no = action_nos[index] if action_nos is not None else index
             right = (decisions or {}).get((street_index, action_no))
-            reraised = action in {"raise", "raises"}
             return (
                 StudBringInResponse(
                     player,
@@ -266,8 +274,6 @@ def stud_bring_in_responses(  # noqa: C901, PLR0912
                     action_no,
                     action,
                     right.to_call if right else None,
-                    action not in {"fold", "folds"},
-                    reraised,
                     right.can_raise if right else None,
                     tuple(callers),
                 ),
@@ -275,7 +281,7 @@ def stud_bring_in_responses(  # noqa: C901, PLR0912
         if action in {"call", "calls"}:
             callers.append(player)
         elif action in {"raise", "raises", "complete", "completes", "bet", "bets"}:
-            raised_again = True
+            return ()
     return ()
 
 

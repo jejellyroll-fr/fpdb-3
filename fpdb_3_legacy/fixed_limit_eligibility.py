@@ -259,15 +259,7 @@ class FixedLimitRound:
             uncertain_cap_units=self.uncertain_cap_units,
         )
 
-    def _completion_eligibility(  # noqa: C901
-        self,
-        player: str,
-        actor_can_act: bool,
-        responders: tuple[str, ...],
-        rules: FixedLimitRules,
-        reopened: bool | None,
-    ) -> tuple[bool | None, Decimal | None, Decimal | None, str, bool | None]:
-        """Evaluate a full Stud completion from the prefix and explicit policy."""
+    def _completion_window(self, rules: FixedLimitRules) -> tuple | None:
         if not self.bring_in_posted:
             if rules.stud_bring_in is None:
                 return None, None, None, "stud_completion_rule_unknown", None
@@ -276,6 +268,20 @@ class FixedLimitRound:
             return None, None, None, "stud_completion_rule_unknown", None
         if self.live_price >= rules.bet_size:
             return False, None, None, "completion_already_made", False
+        return None
+
+    def _completion_eligibility(
+        self,
+        player: str,
+        actor_can_act: bool,
+        responders: tuple[str, ...],
+        rules: FixedLimitRules,
+        reopened: bool | None,
+    ) -> tuple[bool | None, Decimal | None, Decimal | None, str, bool | None]:
+        """Evaluate a full Stud completion from the prefix and explicit policy."""
+        window = self._completion_window(rules)
+        if window is not None:
+            return window
         target = rules.bet_size
         required = max(Decimal(0), target - self.commitments[player])
         if not actor_can_act:
