@@ -5,13 +5,36 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from tests.test_mixed_intake_synthetic import _parse, _rotation
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from tests.test_database_backend_integration import _connection, _reset_schema, require_disposable_backend
 from tools.make_demo_db import write_config
+
+
+def _source_actions(source, config):
+    from tests.test_mixed_intake_synthetic import _parse
+
+    expected = []
+    for hand in _parse(source, config):
+        hand.stats.getStats(hand)
+        for action in hand.stats.getHandsActions().values():
+            expected.append(
+                (
+                    str(hand.handid),
+                    hand.gametype["category"],
+                    action["player"],
+                    action["street"],
+                    action["actionNo"],
+                    action["actionType"],
+                    action["amount"],
+                    action["numDiscarded"],
+                    action["toCall"],
+                    action["potBefore"],
+                )
+            )
+    return expected
 
 
 def _hud_rows(db):
@@ -37,6 +60,8 @@ def _hud_rows(db):
 @pytest.mark.parametrize("backend", ["postgresql", "mysql"])
 def test_synthetic_rotation_persists_and_rebuilds_on_disposable_server(backend, tmp_path, monkeypatch):
     settings = require_disposable_backend(backend)
+    from tests.test_mixed_intake_synthetic import _rotation
+
     example = Path(__file__).resolve().parents[1] / "HUD_config.xml.example"
     config = Config(file=str(write_config(tmp_path, example)))
     params = config.get_db_parameters()
@@ -80,24 +105,7 @@ def test_synthetic_rotation_persists_and_rebuilds_on_disposable_server(backend, 
             importer.close()
 
     # Reconnect independently and compare every action to the parsed source.
-    expected = []
-    for hand in _parse(source, config):
-        hand.stats.getStats(hand)
-        for action in hand.stats.getHandsActions().values():
-            expected.append(
-                (
-                    str(hand.handid),
-                    hand.gametype["category"],
-                    action["player"],
-                    action["street"],
-                    action["actionNo"],
-                    action["actionType"],
-                    action["amount"],
-                    action["numDiscarded"],
-                    action["toCall"],
-                    action["potBefore"],
-                )
-            )
+    expected = _source_actions(source, config)
     db = Database(config)
     try:
         with closing(db.get_cursor()) as cursor:
