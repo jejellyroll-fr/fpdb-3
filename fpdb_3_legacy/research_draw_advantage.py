@@ -259,6 +259,22 @@ def _variant_validated_context(context: Any) -> tuple[Any, tuple[str, ...]]:
     return context, tuple(invalid)
 
 
+def _unique_draw_observations(observations: tuple[Any, ...]) -> tuple[Any, ...]:
+    """Collapse identical source rows without equating booleans and integers."""
+    unique_observations: list[Any] = []
+    for observation in observations:
+        if not any(
+            observation == prior
+            and all(
+                type(getattr(observation, field, None)) is type(getattr(prior, field, None))
+                for field in ("cards_drawn", "reported_num_discarded", "source_action_no")
+            )
+            for prior in unique_observations
+        ):
+            unique_observations.append(observation)
+    return tuple(unique_observations)
+
+
 def _context_with_source_draw_evidence(context: Any) -> Any:
     """Retain source duplicate rows for the current draw decision.
 
@@ -275,19 +291,17 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
     # A repeated copy of the same source action is one observation. Distinct
     # action numbers remain ambiguous even when their counts agree. Check
     # types as well as equality because bool and int compare equal in Python.
-    unique_observations: list[Any] = []
-    for observation in observations:
-        if not any(
-            observation == prior
-            and type(getattr(observation, "cards_drawn", None)) is type(getattr(prior, "cards_drawn", None))
-            and type(getattr(observation, "reported_num_discarded", None))
-            is type(getattr(prior, "reported_num_discarded", None))
-            for prior in unique_observations
-        ):
-            unique_observations.append(observation)
-    observations = tuple(unique_observations)
+    observations = _unique_draw_observations(observations)
 
     def observation_count(observation: Any) -> Any:
+        action_no = getattr(observation, "source_action_no", None)
+        if (
+            not isinstance(action_no, int)
+            or isinstance(action_no, bool)
+            or action_no <= 0
+            or sum(getattr(row, "source_action_no", None) == action_no for row in observations) != 1
+        ):
+            return None
         count = getattr(observation, "cards_drawn", None)
         reported = getattr(observation, "reported_num_discarded", None)
         if bool(getattr(observation, "explicit_pat", False)):

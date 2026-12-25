@@ -166,6 +166,20 @@ def test_repeated_same_source_is_idempotent_but_conflict_is_unknown(synthetic_ha
     assert prepared.cards_drawn is None
 
 
+def test_source_action_cannot_belong_to_two_players_or_rounds(synthetic_hand):
+    decisions, _, _ = _hand_decisions(synthetic_hand, _profile(synthetic_hand))
+    base = next(dec.context for dec, _ in decisions if dec.context.street == 1)
+    own = DrawObservation(base.player_id, 1, 0, True, 11, 0)
+    opponent = DrawObservation(base.active_opponents[0], 1, 2, False, 11, 2)
+    for ordering in permutations((own, opponent)):
+        prepared = _context_with_source_draw_evidence(replace(base, draw_observations=ordering))
+        assert prepared.cards_drawn is None
+        assert dict(prepared.opponent_cards_drawn)[opponent.player_id] is None
+    other_round = replace(opponent, draw_number=2)
+    prepared = _context_with_source_draw_evidence(replace(base, draw_observations=(own, other_round)))
+    assert prepared.cards_drawn is None
+
+
 def test_persisted_multiway_filter_drilldown_and_rebuild(importer, fresh_db, legacy_config, tmp_path):
     def report(filters):
         return run_draw_advantage_research(
