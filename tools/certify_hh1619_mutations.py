@@ -97,6 +97,14 @@ MUTATIONS = (
         "tests/test_final_street_call_analytics.py::test_sixth_street_call_with_known_showdown_is_not_final_call",
     ),
     m(
+        "M07",
+        "prior all-in player assigned a later voluntary decision",
+        "player_situations.py",
+        "if stud and player in all_in_players and word in DECISION_ACTIONS:",
+        "if False:",
+        "tests/test_stud_all_in_eligibility.py::test_m07_ante_all_in_never_emits_a_seventh_street_call",
+    ),
+    m(
         "M08",
         "multiple payments treated as separate scoops",
         "pot_settlement_evidence.py",
@@ -177,6 +185,14 @@ MUTATIONS = (
         "tests/test_draw_advantage_matrix.py::test_global_summary_counts_one_category_per_decision_not_per_pair",
     ),
     m(
+        "M18",
+        "bet misclassified as raise pressure for a PAT transition",
+        "draw_transitions.py",
+        "if pressure is not None and pressure.kind in RAISE_PRESSURES:",
+        'if pressure is not None and pressure.kind in RAISE_PRESSURES | {"bet"}:',
+        "tests/test_hh1619_draw_transitions.py::test_m18_only_real_raise_exposes_pat_to_raise",
+    ),
+    m(
         "M19",
         "cash heads-up exception inferred from tournament field",
         "fixed_limit_profiles.py",
@@ -210,10 +226,7 @@ MUTATIONS = (
     ),
 )
 
-UNIMPLEMENTED = {
-    "M07": "No actionless all-in call classifier is exercised by these controls.",
-    "M18": "Break pressure is exposed as context; no dedicated persisted break metric is implemented.",
-}
+UNIMPLEMENTED = {}
 
 
 # Exact statements at which each historical business assertion must fail.
@@ -225,6 +238,7 @@ EXPECTED_FAILURES = {
     "M04": "assert (folded.highest_remaining, folded.higher, folded.tied, folded.dead_doors) == (",
     "M05": "assert original.exposed_upcards == changed.exposed_upcards",
     "M06": "assert analytics_definitions.run_definition(fresh_db, definition).rows == []",
+    "M07": 'assert [(s.player, s.response) for s in enumerate_situations(_hand(), PLAYERS, rows)] == [("B", "bet")]',
     "M08": "assert result.outcomes == outcomes",
     "M09": "assert result.quarters == quarters",
     "M10": (
@@ -238,6 +252,7 @@ EXPECTED_FAILURES = {
     "M15": 'assert no_check.reason == "unsupported_missing_initial_check"',
     "M16": 'assert compare_pair(3, 4, "27_td") is PairOutcome.HERO_FEWER',
     "M17": "assert summarize_decisions(decisions) == {",
+    "M18": 'assert (pat.outcome, pat.next_count, pat.pressure_exposures) == ("break", 4, ())',
     "M19": 'assert profile.rules_for_street(1).heads_up_timing == "round_start"',
     "M20": 'with pytest.raises(ValueError, match="one variant"):',
     "M21": "assert result.origin == ChoiceOrigin.UNKNOWN",
