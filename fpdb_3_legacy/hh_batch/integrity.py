@@ -49,7 +49,28 @@ _DATETIME = re.compile(r"(\d{4})/(\d{1,2})/(\d{1,2})[ -]+(\d{1,2}):(\d{2}):(\d{2
 _SEAT_LINE = re.compile(r"^Seat (\d+): (.+) \([^()\d]{0,3}[\d,.]+ in chips[^()]*\)")
 _RANKING_LINE = re.compile(r"^\s*\d+: (.+?)(?: \[\d+\])? \([^()]*\),")
 _RANKING_COUNTRY = re.compile(r"^(\s*\d+: \x00\d+\x00(?: \[\d+\])?) \([^()]*\),")
-_SECTION = re.compile(r"^\*\*\* ([A-Za-z0-9 ]+?) \*\*\*")
+_SECTION = re.compile(r"^\*\*\* (.+?) \*\*\*")
+# Findings name a section from this list only: the text between the asterisks is
+# the file's.
+_SECTIONS = frozenset(
+    {
+        "HOLE CARDS",
+        "FLOP",
+        "TURN",
+        "RIVER",
+        "SHOW DOWN",
+        "SUMMARY",
+        "3rd STREET",
+        "4th STREET",
+        "5th STREET",
+        "6th STREET",
+        "DEALING HANDS",
+        "DRAW",
+        "FIRST DRAW",
+        "SECOND DRAW",
+        "THIRD DRAW",
+    }
+)
 # The only lines a copy may drop or keep as it likes: none of them says anything
 # about the poker. Every other line must match.
 _IGNORABLE = (
@@ -301,7 +322,9 @@ def _diff_lines(expected: list[str], found: list[str], source: list[str], out: _
             continue
         line = source[start] if tag != "insert" else found[other_start]
         sections = [match.group(1) for match in map(_SECTION.match, source[: start + 1]) if match]
-        section = sections[-1].lower().replace(" ", "_") if sections else "start"
+        section = "start"
+        if sections:
+            section = sections[-1].lower().replace(" ", "_") if sections[-1] in _SECTIONS else "other"
         out.add("structure", hand, field=_line_kind(line, start), section=section, line=start)
 
 
@@ -504,6 +527,17 @@ def _missing_exchanges(hand: Any) -> list[tuple[str, int]]:
     return missing
 
 
+def _wrong_hero(before: Any, after: Any, context: TransformContext) -> bool:
+    """The declared hero plays this hand, and one side does not see them as hero.
+
+    Comparing the sides alone would pass a hero lost, or misread, in both.
+    """
+    hero = context.identities.hero
+    if hero is None or hero in before.sitout or hero not in {player[1] for player in before.players}:
+        return False
+    return before.hero != hero or after.hero != context.identities.aliases.get(hero)
+
+
 def _check_hand(before: Any, after: Any, declared: _Declared, hand: int) -> None:
     out = declared.out
     hero_declared = declared.context.identities.hero is not None
@@ -512,6 +546,9 @@ def _check_hand(before: Any, after: Any, declared: _Declared, hand: int) -> None
             out.add("missing_field", hand, field=field, side=side)
         for street, seat in _missing_exchanges(value):
             out.add("exchange_missing", hand, street=street, seat=seat, side=side)
+
+    if _wrong_hero(before, after, declared.context):
+        out.add("hero", hand, field="declared_hero")
 
     expected = _projection(
         before,
