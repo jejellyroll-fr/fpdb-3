@@ -72,6 +72,11 @@ en charge sont refusées. Il ne vérifie pas l’exhaustivité du manifeste ni
 l’état de l’index ou des fichiers de travail. Comparer les CSV à l’inventaire publié et régénérer le manifeste
 depuis le même checkout pour vérifier la reproduction.
 
+Les empreintes SHA-256 des fichiers texte de l’inventaire sont calculées après
+conversion des fins de ligne CRLF en LF. Les fichiers sources restent inchangés.
+Cette convention rend les empreintes comparables entre les checkouts Windows et
+Unix. Les doublons sont identifiés selon la même convention.
+
 Les tests contrôlent également les cas multiway, les adversaires inconnus, les droits contradictoires et l’invariance face aux informations futures. Les tests de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) vérifient les séquences natives et leur persistance après intégration. Le diff natif couvre seulement les deux mains indiquées.
 
 ## État de cette PR

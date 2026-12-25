@@ -2,7 +2,13 @@
 
 import pytest
 
-from tools.wave10_corpus_inventory import fixture_paths, inventory, read_manifest, validate_source_sha
+from tools.wave10_corpus_inventory import (
+    canonical_source_bytes,
+    fixture_paths,
+    inventory,
+    read_manifest,
+    validate_source_sha,
+)
 
 
 @pytest.mark.parametrize(
@@ -40,3 +46,8 @@ def test_partial_manifest_cannot_generate_inventory():
 def test_tracker_names_are_excluded_without_reading_files():
     raw = b"regression-test-files/cash/PT4/Draw/a.txt\0"
     assert fixture_paths(raw) == []
+
+
+def test_text_fingerprints_are_independent_of_checkout_line_endings():
+    assert canonical_source_bytes(b"first\r\nsecond\r\n") == canonical_source_bytes(b"first\nsecond\n")
+    assert canonical_source_bytes(b"bare\rreturn") == b"bare\rreturn"

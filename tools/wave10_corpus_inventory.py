@@ -100,6 +100,11 @@ def fixture_paths(raw):
     )
 
 
+def canonical_source_bytes(data):
+    """Normalize checkout line endings for portable text fixture fingerprints."""
+    return data.replace(b"\r\n", b"\n")
+
+
 def inventory(raw):
     seen = {}
     paths = fixture_paths(raw)
@@ -109,7 +114,7 @@ def inventory(raw):
         source = ROOT / path
         if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(ROOT):
             raise ValueError("fixture must be a regular repository file")
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        digest = hashlib.sha256(canonical_source_bytes(source.read_bytes())).hexdigest()
         row = dict.fromkeys(FIELDS, "")
         parts = Path(path).parts
         site = parts[2] if parts[0] == "regression-test-files" else parts[3]
@@ -143,7 +148,7 @@ def inventory(raw):
                 exclusions="Room betting rights unknown; see statistical certification",
             )
         elif digest in seen:
-            row.update(status="DUPLICATE", exclusions=f"Byte-identical to {seen[digest]}")
+            row.update(status="DUPLICATE", exclusions=f"Identical after newline normalization to {seen[digest]}")
         seen.setdefault(digest, path)
         yield row
 
