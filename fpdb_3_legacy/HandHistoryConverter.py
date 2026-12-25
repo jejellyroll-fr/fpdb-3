@@ -880,13 +880,13 @@ or None if we fail to get the info """
             )
             # The import summary sorts issues by their tag; the log line already
             # carries its level, so it must not repeat it (#869).
-            if getattr(self.error_handler, "redact_diagnostics", False):
+            if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
                 self.parsing_issues.append("[WARNING] Incomplete parsed hand")
             else:
                 self.parsing_issues.append(f"[WARNING] {msg}")
                 log.warning(msg)
         except Exception as exc:
-            if getattr(self.error_handler, "redact_diagnostics", False):
+            if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
                 log.warning("Unable to validate parsed hand completeness")
             else:
                 log.warning("Unable to validate parsed hand completeness: %s", exc)
