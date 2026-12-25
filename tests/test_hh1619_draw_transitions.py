@@ -118,11 +118,51 @@ def test_call_then_pat_requires_same_actor_position_and_final_draw():
     assert next(r for r in transitions(missing, {4: True}) if r.kind == "call_then_pat").outcome == "unknown"
 
 
+def test_call_then_pat_uses_last_qualifying_call_per_actor_round():
+    rows = transitions(
+        [
+            event(1, 2, "A", "discards", 2),
+            event(2, 2, "B", "stands pat"),
+            event(3, 2, "C", "discards", 1),
+            event(4, 2, "B", "bets", price=0),
+            event(5, 2, "A", "calls", price=2),
+            event(6, 2, "C", "raises", price=2),
+            event(7, 2, "A", "calls", price=4),
+            event(8, 3, "B", "discards", 1),
+            event(9, 3, "A", "stands pat"),
+        ],
+        {5: True, 7: True},
+    )
+    calls = [r for r in rows if r.kind == "call_then_pat" and r.player_id == "A"]
+    assert [(r.source_action_no, r.facing_kind, r.bettor, r.outcome) for r in calls] == [
+        (7, "raise", "C", "pat")
+    ]
+    summary = [r for r in summarize_draw_transitions(rows) if r["metric"] == "call_then_pat"]
+    assert [(r["facing_kind"], r["numerator"], r["denominator"]) for r in summary] == [("raise", 1, 1)]
+
+
+def test_second_draw_pat_can_continue_to_third_draw_pat():
+    rows = transitions(
+        [
+            event(1, 1, "A", "stands pat"),
+            event(2, 1, "A", "checks", price=0),
+            event(3, 2, "A", "stands pat"),
+            event(4, 2, "A", "checks", price=0),
+            event(5, 3, "A", "stands pat"),
+        ]
+    )
+    assert [(r.draw_number, r.outcome, r.next_action_no) for r in rows if r.kind == "break_pat"] == [
+        (1, "pat", 3), (2, "pat", 5), (3, "terminal", None)
+    ]
+    summary = next(r for r in summarize_draw_transitions(rows) if r["metric"] == "break_pat" and r["draw_number"] == 2)
+    assert (summary["numerator"], summary["denominator"], summary["pat"]) == (0, 1, 1)
+
+
 def test_persisted_research_transition_reconnect_and_rebuild(importer, fresh_db, legacy_config, tmp_path):
     from decimal import Decimal
 
     from fpdb_3_legacy.Hand import hand_factory
-    from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+    from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawRuleProfile, run_draw_advantage_research
     from tests.test_hh1619_draw_research import SYNTHETIC_HAND
 
     source = SYNTHETIC_HAND.replace("5 Card Draw Limit", "Triple Draw 2-7 Lowball Limit")
@@ -157,7 +197,8 @@ def test_persisted_research_transition_reconnect_and_rebuild(importer, fresh_db,
     assert call["next_action_no"] > call["source_action_no"]
     rate = next(r for r in initial.rates if r.metric == "call_then_pat_facing_bet" and r.draw_number == 2)
     assert (rate.numerator, rate.denominator) == (1, 1)
-    detail = next(r for r in initial.decision_ledger if r["metric"] == rate.metric and r["player_id"] == "Player1")
+    assert all(r["metric"] in DRAW_METRICS for r in initial.decision_ledger)
+    detail = next(r for r in initial.transition_details if r["metric"] == rate.metric and r["player_id"] == "Player1")
     assert (detail["next_count"], detail["outcome"], detail["database_hand_id"]) == (0, "pat", 1)
     breakdown = next(row for row in initial.transition_breakdown if row["facing_kind"] == "bet" and row["denominator"])
     assert (breakdown["previous_count"], breakdown["bettor_next_count"], breakdown["numerator"]) == (1, 1, 1)

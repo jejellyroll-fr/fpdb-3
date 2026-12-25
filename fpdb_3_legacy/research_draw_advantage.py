@@ -200,6 +200,7 @@ class DrawAdvantageResearchReport:
     transition_ledger: tuple[Mapping[str, Any], ...] = ()
     transition_rates: tuple[Mapping[str, Any], ...] = ()
     transition_breakdown: tuple[Mapping[str, Any], ...] = ()
+    transition_details: tuple[Mapping[str, Any], ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -214,6 +215,7 @@ class DrawAdvantageResearchReport:
             "transition_ledger": [dict(row) for row in self.transition_ledger],
             "transition_rates": [dict(row) for row in self.transition_rates],
             "transition_breakdown": [dict(row) for row in self.transition_breakdown],
+            "transition_details": [dict(row) for row in self.transition_details],
             "limitations": [
                 "Opening-bet rates require known draw counts and proven betting rights.",
                 "Fold vs Pat counts observed responses to a same-round PAT opening bet, including raises with unknown rights.",
@@ -1100,7 +1102,6 @@ def analyze_draw_advantage_hands(
         transition_ledger, transition_rates, min_sample,
     )
     rate_rows.extend(transition_rate_rows)
-    decision_ledger.extend(transition_details)
     rates = tuple(rate_rows)
     known = sum(rate.denominator for rate in rates if rate.metric == "bet_draw_advantage")
     unknown = sum(rate.unknown for rate in rates if rate.metric == "bet_draw_advantage")
@@ -1124,6 +1125,7 @@ def analyze_draw_advantage_hands(
         transition_ledger=tuple(transition_ledger),
         transition_rates=tuple(transition_rates),
         transition_breakdown=tuple(_transition_breakdown(transition_ledger)),
+        transition_details=tuple(transition_details),
     )
 
 
@@ -1196,6 +1198,7 @@ def run_draw_advantage_research(
         transition_ledger=report.transition_ledger,
         transition_rates=report.transition_rates,
         transition_breakdown=report.transition_breakdown,
+        transition_details=report.transition_details,
     )
 
 
