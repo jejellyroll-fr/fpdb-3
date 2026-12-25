@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from fpdb_3_legacy.anonymize_hh import Anonymizer, Mapping, anonymize_text
+from fpdb_3_legacy.anonymize_hh import Anonymizer, Mapping, anonymize_text, run
 
 
 def test_source_equal_to_first_generated_token_is_replaced():
@@ -61,3 +61,19 @@ def test_leftover_scan_never_exempts_source_token():
     anonymizer = Anonymizer.__new__(Anonymizer)
     anonymizer.mapping = Mapping(tokens={"0000000000000001": "0000000000000001"})
     assert anonymizer.leftovers("Unibet_0000000000000001") == ["0000000000000001"]
+
+
+def test_late_account_token_marks_hero_before_plain_ranking(tmp_path):
+    plain, tagged = tmp_path / "plain.txt", tmp_path / "tagged.txt"
+    plain.write_text("1: Synthetic finished\n", encoding="utf-8")
+    text = "1: Synthetic[Unibet_deadbeefdeadbeef] finished\n"
+    tagged.write_text(text, encoding="utf-8")
+    out = tmp_path / "out"
+
+    run("Unibet", [plain, tagged], out, tmp_path / "mapping.json")
+
+    assert (out / plain.name).read_text(encoding="utf-8") == "1: Hero finished\n"
+    masked = (out / tagged.name).read_text(encoding="utf-8")
+    assert masked.startswith("1: Hero[Unibet_")
+    assert "deadbeefdeadbeef" not in masked
+    assert anonymize_text(text, "Unibet", ["Synthetic"]) == (masked, [])

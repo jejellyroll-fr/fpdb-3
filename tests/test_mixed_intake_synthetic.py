@@ -361,3 +361,36 @@ def test_reseating_across_hands_is_not_an_alias_collision(tmp_path: Path, monkey
         return SimpleNamespace(numErrors=0, numPartial=0, getProcessedHands=lambda: hands)
 
     assert len(anonymize_hh._parse(converter, None, tmp_path / "synthetic.txt").hands) == 2
+
+
+@pytest.mark.parametrize("summary_first", [True, False])
+def test_summary_and_history_share_hero_in_either_order(tmp_path: Path, summary_first: bool) -> None:
+    summary = tmp_path / "summary.txt"
+    summary.write_text("  1: alice (France), $3.00 (100%)\n  2: bob (Belgium),\n", encoding="utf-8")
+    history = tmp_path / "history.txt"
+    history.write_text(_rotation()[0], encoding="utf-8")
+    inputs = [summary, history] if summary_first else [history, summary]
+    mapping = tmp_path / "mapping.json"
+    out = tmp_path / "out"
+
+    anonymize_hh.run("PokerStars", inputs, out, mapping)
+
+    names = json.loads(mapping.read_text(encoding="utf-8"))["names"]
+    assert names["alice"] == "Hero"
+    assert names["bob"] != "Hero"
+    assert "1: Hero (France)" in (out / summary.name).read_text(encoding="utf-8")
+    assert "Dealt to Hero [" in (out / history.name).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("explicit_hero", [None, "alice"])
+def test_conflicting_batch_heroes_still_refuse_export(tmp_path: Path, explicit_hero: str | None) -> None:
+    first, second = tmp_path / "first.txt", tmp_path / "second.txt"
+    first.write_text(_rotation()[0], encoding="utf-8")
+    second.write_text(_rotation()[1].replace("alice", "Casey"), encoding="utf-8")
+    mapping = tmp_path / "mapping.json"
+    out = tmp_path / "out"
+
+    with pytest.raises(ValueError, match="same alias"):
+        anonymize_hh.run("PokerStars", [first, second], out, mapping, hero=explicit_hero)
+    assert not out.exists()
+    assert not mapping.exists()

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QFileDialog, QHeaderView, QLabel, QTreeWidgetItem
+from PySide6.QtWidgets import QFileDialog, QHeaderView, QInputDialog, QLabel, QMessageBox, QTreeWidgetItem
 
 from fpdb_3_legacy import parser_debug
 from fpdb_3_legacy.Configuration import Config
@@ -295,3 +295,36 @@ def test_show_parser_debugger_opens_a_modeless_window(qtbot, config) -> None:
 
     assert window.isVisible()
     assert not window.isModal()
+
+
+def test_fixture_alias_conflict_warns_before_save_and_allows_retry(dialog, monkeypatch, tmp_path) -> None:
+    original = STARS.read_text(encoding="utf-8").replace("Hero", "Casey")
+    dialog.input.setPlainText(original)
+    dialog.run()
+    target = tmp_path / "fixture.txt"
+    warnings = []
+    requests = []
+    extra_names = iter(["Hero", ""])
+
+    def choose_destination(*args):
+        requests.append(target)
+        return str(target), ""
+
+    monkeypatch.setattr(QInputDialog, "getMultiLineText", staticmethod(lambda *args: (next(extra_names), True)))
+    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda parent, title, text: warnings.append(text)))
+    monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *args: None))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(choose_destination))
+
+    dialog.save_fixture()
+    assert len(warnings) == 1
+    assert "Casey" not in warnings[0]
+    assert not requests
+    assert not target.exists()
+    assert dialog.input.toPlainText() == original
+
+    dialog.save_fixture()
+    assert len(warnings) == 1
+    assert requests == [target]
+    masked = target.read_text(encoding="utf-8")
+    assert "Casey" not in masked
+    assert "Dealt to Hero [" in masked

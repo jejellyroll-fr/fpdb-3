@@ -108,6 +108,7 @@ class Mapping:
     tokens: dict[str, str] = field(default_factory=dict)
     reserved_names: set[str] = field(default_factory=set, repr=False)
     reserved_tokens: set[str] = field(default_factory=set, repr=False)
+    reserved_heroes: set[str] = field(default_factory=set, repr=False)
 
     @classmethod
     def load(cls, path: Path) -> Mapping:
@@ -133,6 +134,8 @@ class Mapping:
     def add_name(self, real: str, *, hero: bool = False) -> None:
         if not real.strip():
             return
+        # A summary or join event may precede the hand that identifies the hero.
+        hero = hero or real in self.reserved_heroes
         if self.names.get(real) == real == HERO:
             return
         if real in self.names.values() or (
@@ -307,10 +310,13 @@ class Anonymizer:
     def _reserve_names(self, players, summaries, event_names) -> None:
         """Avoid assigning a source name as another player's generated alias."""
         self.mapping.reserved_names.update(name for name, _ in players)
+        self.mapping.reserved_heroes.update(name for name, is_hero in players if is_hero)
         for match in summaries:
             name = match.group("NAME")
             if self.extras.token is not None:
                 name = re.sub(rf"\[{self.extras.token.pattern}\]$", "", name)
+                if name != match.group("NAME"):
+                    self.mapping.reserved_heroes.add(name)
             self.mapping.reserved_names.add(name)
         self.mapping.reserved_names.update(match.group("NAME") for match in event_names)
 
@@ -471,6 +477,7 @@ def anonymize_text(text: str, room: str, names: Iterable[str], hero: str | None 
             discovered.append((stripped, stripped == hero or stripped != name))
     mapping.reserved_names.update(known_names)
     mapping.reserved_names.update(name for name, _ in discovered)
+    mapping.reserved_heroes.update(name for name, is_hero in discovered if is_hero)
     for name in known_names:
         mapping.add_name(name, hero=name == hero)
     for name, is_hero in discovered:
