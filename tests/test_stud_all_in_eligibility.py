@@ -225,3 +225,41 @@ def test_capture_import_rolls_back_if_situation_or_strength_write_fails(
         "(SELECT COUNT(*) FROM HandStates)"
     )
     assert cursor.fetchone() == (0, 0, 0, 0, 0)
+
+
+def test_m07_scoped_rebuild_removes_previously_persisted_impossible_decisions(fresh_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder, RebuildScope
+    from fpdb_3_legacy.phh_import import import_file
+    from tests.test_stud_high_wave1 import _showdown_phh
+
+    path = tmp_path / "old-derived-rows.phh"
+    path.write_text(_showdown_phh(), encoding="utf-8")
+    result = import_file(fresh_db, legacy_config, path)
+    assert result.imported == 1, result
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Hands")
+    (hand_id,) = cursor.fetchone()
+    # Model a previously persisted contradictory source and derived rows.
+    cursor.execute(
+        "UPDATE HandsActions SET allIn=1 WHERE street=3 AND actionType='bets' "
+        "AND playerId IN (SELECT id FROM Players WHERE name='p1')"
+    )
+    assert cursor.rowcount == 1
+    fresh_db.commit()
+
+    def final_p1_count(table):
+        sql = {
+            "HandsSituations": "SELECT COUNT(*) FROM HandsSituations S JOIN Players P ON P.id=S.playerId "
+            "WHERE S.street=4 AND P.name='p1'",
+            "HandsActions": "SELECT COUNT(*) FROM HandsActions S JOIN Players P ON P.id=S.playerId "
+            "WHERE S.street=4 AND P.name='p1'",
+        }
+        cursor.execute(sql[table])
+        return cursor.fetchone()[0]
+
+    assert final_p1_count("HandsSituations") == 2
+    assert final_p1_count("HandsActions") == 2
+    rebuilt = AnalyticsRebuilder(fresh_db, None).run(["situations"], scope=RebuildScope(hand_ids=[hand_id]))
+    assert (rebuilt.rebuilt, rebuilt.failed) == (1, 0)
+    assert final_p1_count("HandsSituations") == 0
+    assert final_p1_count("HandsActions") == 2
