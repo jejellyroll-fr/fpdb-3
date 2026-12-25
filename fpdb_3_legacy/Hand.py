@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime
 import pprint
 import sys
+import weakref
 from decimal import Decimal, InvalidOperation
 from typing import Any, TextIO
 
@@ -181,11 +182,13 @@ class Hand:
         "cashout": 17,
     }
 
-    def __init__(self, config, sitename, gametype, handText, builtFrom="HHC", seat_observer=None) -> None:
+    def __init__(self, config, sitename, gametype, handText, builtFrom="HHC", seat_observer_owner=None) -> None:
         # The token identifies this parse instance even when native hand IDs
         # are reused. It deliberately has no reference back to the Hand.
-        self._seat_observer = seat_observer
-        self.seat_observation_token = object() if seat_observer is not None else None
+        # Hands can outlive their converter. Do not retain its observer or
+        # the private collection it owns through a completed/partial Hand.
+        self._seat_observer_owner = weakref.ref(seat_observer_owner) if seat_observer_owner is not None else None
+        self.seat_observation_token = object() if seat_observer_owner is not None else None
         self.config = config
         self.saveActions = self.config.get_import_parameters().get("saveActions")
         self.callHud = self.config.get_import_parameters().get("callFpdbHud")
@@ -1267,6 +1270,12 @@ class Hand:
                 self.bets[street][name] = []
             if sitout:
                 self.sitout.add(name)
+
+    @property
+    def _seat_observer(self):
+        owner_ref = getattr(self, "_seat_observer_owner", None)
+        owner = owner_ref() if owner_ref is not None else None
+        return owner.seat_observer if owner is not None else None
 
     def observeSeat(self, seat, name, chips, position=None, sitout=False) -> None:
         """Report source evidence. A None seat denotes a name without a source seat."""
@@ -2420,7 +2429,7 @@ class HoldemOmahaHand(Hand):
             gametype,
             handText,
             builtFrom="HHC",
-            seat_observer=getattr(hhc, "seat_observer", None) if builtFrom == "HHC" else None,
+            seat_observer_owner=hhc if builtFrom == "HHC" and getattr(hhc, "seat_observer", None) is not None else None,
         )
 
         # Initialize specific attributes for HoldemOmahaHand
@@ -2838,7 +2847,7 @@ class DrawHand(Hand):
             sitename,
             gametype,
             handText,
-            seat_observer=getattr(hhc, "seat_observer", None) if builtFrom == "HHC" else None,
+            seat_observer_owner=hhc if builtFrom == "HHC" and getattr(hhc, "seat_observer", None) is not None else None,
         )
         # The board streets of a hybrid are not action streets, so seed them
         # here as the flop games get theirs (empty until dealt).
@@ -3167,7 +3176,7 @@ class StudHand(Hand):
             sitename,
             gametype,
             handText,
-            seat_observer=getattr(hhc, "seat_observer", None) if builtFrom == "HHC" else None,
+            seat_observer_owner=hhc if builtFrom == "HHC" and getattr(hhc, "seat_observer", None) is not None else None,
         )
         self.sb = gametype["sb"]
         self.bb = gametype["bb"]

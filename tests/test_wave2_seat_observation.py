@@ -48,7 +48,14 @@ Seat 3: SyntheticIdle is sitting out
 def test_observation_precedes_filter_and_rejection():
     events = []
     hand = Hand.__new__(Hand)
-    hand._seat_observer = lambda *event: events.append(event)
+    import weakref
+
+    class Owner:
+        pass
+
+    owner = Owner()
+    owner.seat_observer = lambda *event: events.append(event)
+    hand._seat_observer_owner = weakref.ref(owner)
     hand.seat_observation_token = object()
     hand.players = []
     hand.stacks = {}
@@ -149,7 +156,15 @@ def test_registered_constructors_accept_scoped_options():
 
 def _empty_hand(observer, text):
     hand = Hand.__new__(Hand)
-    hand._seat_observer = observer
+    import weakref
+
+    class Owner:
+        pass
+
+    owner = Owner()
+    owner.seat_observer = observer
+    hand._test_owner = owner
+    hand._seat_observer_owner = weakref.ref(owner)
     hand.seat_observation_token = object()
     hand.handText = text
     hand.gametype = {"type": "ring"}
@@ -270,3 +285,35 @@ def test_failed_parse_releases_its_observer():
     gc.collect()
     assert reference() is None
     assert PokerStars(Config(), autostart=False).processHand(TEXT).players
+
+def test_completed_hand_does_not_retain_converter_or_private_collector():
+    import gc
+    import weakref
+
+    class Collector:
+        def __init__(self):
+            self.events = []
+
+        def __call__(self, *event):
+            self.events.append(event)
+
+    collector = Collector()
+    collector_ref = weakref.ref(collector)
+    parser = PokerStars(Config(), autostart=False, seat_observer=collector)
+    parser_ref = weakref.ref(parser)
+    hand = parser.processHand(TEXT)
+    token = hand.seat_observation_token
+    assert collector.events
+    # Late observations remain associated with this hand while its converter
+    # is live, even after another hand has completed.
+    other = parser.processHand(TEXT)
+    with pytest.raises(FpdbHandPartial):
+        hand.addPlayer(hand.players[0][0], "SyntheticLate", "1")
+    assert collector.events[-1][0] is token
+    assert collector.events[-1][2] == "SyntheticLate"
+    assert other.seat_observation_token is not token
+    del parser, collector
+    gc.collect()
+    assert parser_ref() is None
+    assert collector_ref() is None
+    assert hand.seat_observation_token is token
