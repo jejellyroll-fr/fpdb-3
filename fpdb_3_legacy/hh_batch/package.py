@@ -93,13 +93,14 @@ DESCRIPTOR_CHOICES: Mapping[str, tuple[str, ...]] = {
     "language": ("English",),
 }
 
-_HAND_HEADER = re.compile(r"^PokerStars (?:Home Game |Zoom )?(?:Hand|Game) #(?P<hand>[0-9]+):", re.MULTILINE)
+# Archived transcripts indent every line by one space.
+_HAND_HEADER = re.compile(r"^ ?PokerStars (?:Home Game |Zoom )?(?:Hand|Game) #(?P<hand>[0-9]+):", re.MULTILINE)
 _SUMMARY_HEADER = re.compile(r"PokerStars Tournament #[0-9]+,")
 _TOURNAMENT = re.compile(r"Tournament #(?P<id>[0-9]+)")
 # The lines a transcript may carry outside its hands: an archive's title, request
 # and separators. A source may say more on them than a reviewed copy may keep.
-_SEPARATOR = r"\*{3,} # [0-9]+ \*{3,}"
-_SOURCE_HEADING = rf" ?(?:{_SEPARATOR}|transcript for tournament #[0-9]+.*|requested by:.*)"
+_SEPARATOR = r"\*{3,} # [0-9]{1,6} \*{3,}"
+_SOURCE_HEADING = rf" ?(?:{_SEPARATOR}|transcript for tournament #[0-9]+.*|(?:transcript )?requested by.*|requester:.*)"
 _TRAILING_HEADING = re.compile(
     rf"^{_SOURCE_HEADING}[ \t\r]*(?:\n(?:[ \t\r]*|{_SOURCE_HEADING}[ \t\r]*))*\Z",
     re.IGNORECASE | re.MULTILINE,
@@ -108,9 +109,10 @@ _PUBLISHED_HEADING = re.compile(
     rf" ?(?:{_SEPARATOR}|transcript for tournament #(?P<id>[0-9]+))?[ \t\r]*",
     re.IGNORECASE,
 )
-_SEAT = re.compile(r"^Seat [0-9]+: .+ \(.+ in chips", re.MULTILINE)
-_SUMMARY_SECTION = re.compile(r"^\*\*\* SUMMARY \*\*\*", re.MULTILINE)
-_TOTAL_POT = re.compile(r"^Total pot ", re.MULTILINE)
+_SEAT = re.compile(r"^ ?Seat [0-9]+: .+ \(.+ in chips", re.MULTILINE)
+_SUMMARY_SECTION = re.compile(r"^ ?\*\*\* SUMMARY \*\*\*", re.MULTILINE)
+_TOTAL_POT = re.compile(r"^ ?Total pot ", re.MULTILINE)
+_ARCHIVED = re.compile(rf"^ ?{_SEPARATOR}[ \t\r]*$", re.MULTILINE)
 _GAMES: Mapping[str, str] = {
     "7 card stud hi/lo": "studhilo",
     "7 card stud": "studhi",
@@ -300,6 +302,14 @@ def _split(text: str) -> tuple[_Block, ...]:
         )
         for match, end in zip(starts, ends[: len(starts)], strict=True)
     )
+
+
+def _hands_text(blocks: Sequence[_Block], source: str) -> str:
+    """The hands of these blocks as a converter reads them, without an archive's indent."""
+    text = "".join(block.body for block in blocks)
+    if _ARCHIVED.search(source):
+        text = "\n".join(line.removeprefix(" ") for line in text.split("\n"))
+    return text
 
 
 def _sha256(data: bytes) -> str:
@@ -762,8 +772,8 @@ def _sides(
     # A converter counts a heading as a hand it could not read: parse hands only.
     source_path = work / f"source-{number:04d}{entry.source.suffix}"
     packaged_path = work / f"packaged-{number:04d}{entry.source.suffix}"
-    source_path.write_bytes("".join(block.body for block in source_blocks).encode("utf-8"))
-    packaged_path.write_bytes("".join(block.body for block in selected).encode("utf-8"))
+    source_path.write_bytes(_hands_text(source_blocks, source_text).encode("utf-8"))
+    packaged_path.write_bytes(_hands_text(selected, source_text).encode("utf-8"))
     originals = [source_blocks[position] for position in positions]
     renamed = context.ids.tables["hand"]
     if any(renamed.get(old.hand_id, new.hand_id) != new.hand_id for old, new in zip(originals, selected, strict=True)):
@@ -772,8 +782,8 @@ def _sides(
     return (
         [every_source_hand[position] for position in positions],
         _parse_hands(anonymizer, config, packaged_path, selected),
-        _plain("".join(block.body for block in originals)),
-        _plain("".join(block.body for block in selected)),
+        _plain(_hands_text(originals, source_text)),
+        _plain(_hands_text(selected, source_text)),
         number,
     )
 

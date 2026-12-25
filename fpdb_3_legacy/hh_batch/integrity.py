@@ -77,7 +77,9 @@ _SECTIONS = frozenset(
 # after it, and drops the requester line. Archives indent every line by one space.
 _TITLE_LINE = re.compile(r"^(transcript for tournament #)(\d+).*$", re.IGNORECASE)
 _REQUEST_LINE = re.compile(r"^(?:(?:transcript )?requested by|requester:).*$", re.IGNORECASE)
-_ARCHIVE_SEPARATOR = re.compile(r"^\s*\*{3,} # \d+ \*{3,}\s*$", re.MULTILINE)
+_ARCHIVE_SEPARATOR = re.compile(r"^\s*\*{3,} # \d{1,6} \*{3,}\s*$", re.MULTILINE)
+# What may follow "*** SUMMARY ***": any other line is outside the hand.
+_SUMMARY_LINE = re.compile(r"^(?:Total pot |(?:[A-Z]+ )?Board |Seat \d+: |Hand was run )")
 
 _IGNORABLE = (
     re.compile(r'^.+? said, ".*$'),
@@ -86,7 +88,7 @@ _IGNORABLE = (
         r"|is disconnected|is connected|has returned|will be allowed to play after the button"
         r"|was removed from the table for failing to post)$"
     ),
-    re.compile(r"^\*{3,} # \d+ \*{3,}$"),
+    re.compile(r"^\*{3,} # \d{1,6} \*{3,}$"),
 )
 # Lines that never start with a player name, whatever a player calls themselves.
 _NAMELESS = ("*** ", "Table '", "Board [", "Total pot ", "PokerStars ", "Uncalled bet ")
@@ -236,13 +238,25 @@ def _lines(text: str) -> list[str]:
 
 
 def _declared_headings(lines: list[str], declared: _Declared) -> list[str]:
-    """The source lines with each transcript heading as the copy must write it."""
+    """The source lines with each transcript heading as the copy must write it.
+
+    Only outside a hand: a player may be called "Requester", and their actions
+    must stay in the comparison.
+    """
     expected = []
+    in_hand = summary = False
     for line in lines:
-        if _REQUEST_LINE.match(line):
-            continue
-        if match := _TITLE_LINE.match(line):
-            line = match[1] + declared.identifier("tournament", match[2], None)
+        if _HAND_HEADER.match(line):
+            in_hand, summary = True, False
+        elif line.startswith("*** SUMMARY ***"):
+            summary = True
+        elif summary and not _SUMMARY_LINE.match(line):
+            in_hand = summary = False
+        if not in_hand:
+            if _REQUEST_LINE.match(line):
+                continue
+            if match := _TITLE_LINE.match(line):
+                line = match[1] + declared.identifier("tournament", match[2], None)
         expected.append(line)
     return expected
 

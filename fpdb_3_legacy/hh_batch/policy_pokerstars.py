@@ -87,7 +87,7 @@ _SEAT = re.compile(
     r"(?: is sitting out| out of hand \(moved from another table into small blind\))?"
 )
 _TITLE = re.compile(r"transcript for tournament #(?P<tid>[0-9]+)(?P<tail>.*)", re.IGNORECASE)
-_SEPARATOR = re.compile(r"\*{3,} # [0-9]+ \*{3,}")
+_SEPARATOR = re.compile(r"\*{3,} # [0-9]{1,6} \*{3,}")
 _REQUESTER = re.compile(r"(?:(?:transcript )?requested by|requester:).*", re.IGNORECASE)
 _CHAT = re.compile(r'.+? said, ".*"')
 # The converter looks for the private deal anywhere in a line: free text that
@@ -128,7 +128,7 @@ _DEALT_TAIL = re.compile(rf" {_CARDS}(?: {_CARDS})?")
 
 # Table events: the line may name someone who holds no seat in the hand.
 _EVENT = re.compile(
-    r"(?P<name>.+?):?(?: is sitting out| sits out| has returned| is connected| is disconnected|"
+    r"(?P<name>.+?)(?: is sitting out| sits out| has returned| is connected| is disconnected|"
     r" has timed out(?: while (?:being )?disconnected)?| leaves the table|"
     r" joins the table at seat #[0-9]{1,2}| was removed from the table for failing to post|"
     r" will be allowed to play after the button)"
@@ -239,6 +239,7 @@ class _Line:
     tail: str  # trailing blanks and the carriage return
     fields: list[_Field] = field(default_factory=list)
     drop: str = ""  # masked category of a removed line
+    heading: bool = False  # title, requester or separator, outside any hand
     hand: int | None = None
 
 
@@ -288,8 +289,9 @@ class _Parser:
         for line in self.doc.lines:
             if match := _SEAT.fullmatch(line.core):
                 self.known.add(match["name"])
-            elif (match := _EVENT.fullmatch(line.core)) and ": " not in match["name"]:
-                self.known.add(match["name"])
+        for line in self.doc.lines:
+            if (match := _EVENT.fullmatch(line.core)) and ": " not in (name := self.event_name(match["name"])):
+                self.known.add(name)
         self.state = "out"
         self.hand: _Hand | None = None
         self.title_id = ""
@@ -388,6 +390,7 @@ class _Parser:
 
     def outside(self, line: _Line) -> None:
         core = line.core
+        line.heading = bool(_TITLE.fullmatch(core) or _REQUESTER.fullmatch(core) or _SEPARATOR.fullmatch(core))
         if match := _TITLE.fullmatch(core):
             self.title_id = match["tid"]
             self.doc.title_ids.append(match["tid"])
@@ -461,12 +464,18 @@ class _Parser:
     def table_event(self, line: _Line) -> bool:
         """Events and results, whose names may hold no seat in this hand."""
         core = line.core
-        if (event := _EVENT.fullmatch(core)) and (": " not in event["name"] or event["name"] in self.known):
-            self.name(line, 0, event["name"])
-            return True
+        if event := _EVENT.fullmatch(core):
+            name = self.event_name(event["name"])
+            if ": " not in name or name in self.known:
+                self.name(line, 0, name)
+                return True
         if (split := _SPLIT_BOUNTY.fullmatch(core)) and self.split_bounty(line, split):
             return True
         return self.named(line, core, self.known, _RESULTS)
+
+    def event_name(self, written: str) -> str:
+        """``Name: sits out`` is about ``Name``, unless someone is called ``Name:``."""
+        return written if written in self.known else written.removesuffix(":")
 
     def unique(self, line: _Line, start: int, names: list[str]) -> None:
         if len(names) == 1:
@@ -749,14 +758,11 @@ class PokerStarsPolicy:
     def converter_view(self, text: str) -> str:
         """The hands alone: the converter reads a heading or a separator as a broken hand."""
         lines = text.split("\n")
+        # Only the parser knows where a hand ends: "Requester: folds" is an action.
+        headings = {line.number - 1 for line in _Parser(text, 0).run().lines if line.heading}
         # Archived transcripts indent every line by one space.
         archive = any(_SEPARATOR.fullmatch(line.strip()) for line in lines)
-        kept = []
-        for line in lines:
-            core = line.lstrip("\ufeff").strip()
-            if _SEPARATOR.fullmatch(core) or _TITLE.fullmatch(core) or _REQUESTER.fullmatch(core):
-                continue
-            kept.append(line.removeprefix(" ") if archive else line)
+        kept = [line.removeprefix(" ") if archive else line for i, line in enumerate(lines) if i not in headings]
         return "\n".join(kept).lstrip("\ufeff\r\n ")
 
     def scan(self, text: str, file_ordinal: int) -> SourceFacts:
