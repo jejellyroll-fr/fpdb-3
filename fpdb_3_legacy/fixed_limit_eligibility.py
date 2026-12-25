@@ -284,14 +284,10 @@ class FixedLimitRound:
             return window
         target = rules.bet_size
         required = max(Decimal(0), target - self.commitments[player])
-        if not actor_can_act:
-            return False, target, required, "actor_cannot_act", False
-        if not responders:
-            return False, target, required, "no_responsive_opponent", False
-        if reopened is None:
-            return None, target, required, "reopening_rule_unknown", None
-        if not reopened:
-            return False, target, required, "action_not_reopened", False
+        block = self._completion_actor_block(actor_can_act, responders, reopened)
+        if block is not None:
+            allowed, reason = block
+            return allowed, target, required, reason, allowed
         cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
         if cap_allowed is not True:
             return cap_allowed, target, required, cap_reason or "fixed_limit_rule_unknown", cap_allowed
@@ -299,6 +295,20 @@ class FixedLimitRound:
             short = self.stacks[player] > max(Decimal(0), self.live_price - self.commitments[player])
             return False, target, required, "stack_cannot_complete", short
         return True, target, required, "completion_open", False
+
+    @staticmethod
+    def _completion_actor_block(
+        actor_can_act: bool, responders: tuple[str, ...], reopened: bool | None
+    ) -> tuple[bool | None, str] | None:
+        if not actor_can_act:
+            return False, "actor_cannot_act"
+        if not responders:
+            return False, "no_responsive_opponent"
+        if reopened is None:
+            return None, "reopening_rule_unknown"
+        if not reopened:
+            return False, "action_not_reopened"
+        return None
 
     def _action_reopened(self, player: str, rules: FixedLimitRules) -> bool | None:
         last_price = self.last_action_price.get(player)
