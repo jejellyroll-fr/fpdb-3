@@ -13,19 +13,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import cast
 
-_MAX_DRAW_BY_VARIANT = {
-    # Test/API aliases retained alongside normalized hand-category values.
-    "27_td": 5,
-    "a5_td": 5,
-    "27_1draw": 5,
-    "27_3draw": 5,
-    "a5_1draw": 5,
-    "a5_3draw": 5,
-    "fivedraw": 5,
-    "badugi": 4,
-    "badacey": 5,
-    "badeucey": 5,
-}
+from .draw_evidence import MAX_DRAW_BY_VARIANT, EvidenceState, resolve_hero_draw, resolve_opponent_draw
+
 _RESPONSES = frozenset({"calls", "folds", "raises"})
 
 
@@ -63,7 +52,7 @@ def _decision_identity(context) -> tuple[str, str, int] | DrawResponseResult:
     bettor = getattr(context, "facing_player", None)
     active = getattr(context, "active_opponents", None)
     checks = (
-        (variant not in _MAX_DRAW_BY_VARIANT, _unsupported("variant")),
+        (variant not in MAX_DRAW_BY_VARIANT, _unsupported("variant")),
         (not isinstance(draw_round, int) or isinstance(draw_round, bool) or draw_round not in (1, 2, 3), _unknown("draw_round")),
         (not isinstance(hero_id, str) or not hero_id, _unknown("hero_identity")),
         (not isinstance(bettor, str) or not bettor or bettor == hero_id, _unknown("facing_bettor")),
@@ -76,38 +65,20 @@ def _decision_identity(context) -> tuple[str, str, int] | DrawResponseResult:
     return cast(tuple[str, str, int], (hero_id, bettor, draw_round))
 
 
-def _unique_evidence(rows, player: str, reason: str):
-    if not isinstance(rows, (tuple, list)):
-        return _unknown(reason)
-    matches = [value for row_player, value in rows if row_player == player]
-    if len(matches) != 1:
-        return _unknown(reason)
-    return matches[0]
-
-
 def _draw_pair(context) -> tuple[str, int, int] | DrawResponseResult:
     identity = _decision_identity(context)
     if isinstance(identity, DrawResponseResult):
         return identity
-    _hero_id, bettor, draw_round = identity
-
-    hero_count = getattr(context, "cards_drawn", None)
-    max_draw = _MAX_DRAW_BY_VARIANT[context.variant]
-    if not isinstance(hero_count, int) or isinstance(hero_count, bool) or not 0 <= hero_count <= max_draw:
+    _hero_id, bettor, _draw_round = identity
+    hero = resolve_hero_draw(context)
+    if hero.state != EvidenceState.KNOWN or hero.count is None:
         return _unknown("hero_draw_count")
-
-    opponent_count = _unique_evidence(getattr(context, "opponent_cards_drawn", None), bettor, "bettor_draw_count")
-    opponent_round = _unique_evidence(getattr(context, "opponent_draw_rounds", None), bettor, "bettor_round")
-    errors = (
-        (isinstance(opponent_count, DrawResponseResult), opponent_count),
-        (not isinstance(opponent_count, int) or isinstance(opponent_count, bool) or not 0 <= opponent_count <= max_draw, _unknown("bettor_draw_count")),
-        (isinstance(opponent_round, DrawResponseResult), opponent_round),
-        (not isinstance(opponent_round, int) or isinstance(opponent_round, bool) or opponent_round != draw_round, _unknown("bettor_round")),
-    )
-    error = next((result for invalid, result in errors if invalid), None)
-    if error is not None:
-        return error
-    return bettor, hero_count, opponent_count
+    opponent = resolve_opponent_draw(context, bettor)
+    if opponent.state != EvidenceState.KNOWN or opponent.count is None:
+        return _unknown(
+            "bettor_round" if opponent.reason == "draw_round_unknown_or_mismatched" else "bettor_draw_count"
+        )
+    return bettor, hero.count, opponent.count
 
 
 def _response_gate(context, action_type: str) -> DrawResponseResult | None:

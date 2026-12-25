@@ -25,10 +25,11 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
-from typing import Any, Final
+from typing import Any, Final, TypeGuard
 
 from .analytics_query import Query, run_decision_ids
 from .draw_advantage import (
+    FOLD_UNKNOWN_REASONS,
     DrawRateEstimate,
     _opening_evidence_unknown,
     classify_heads_up_draw_bet,
@@ -42,6 +43,7 @@ from .draw_advantage_matrix import (
     pairwise_matrix_cells,
     summarize_decisions,
 )
+from .draw_evidence import resolve_hero_draw, resolve_opponent_draw
 from .draw_response_advantage import (
     DrawBettingAction,
     classify_check_raise_draw_disadvantage,
@@ -76,6 +78,7 @@ DRAW_EXCHANGE_LIMITS: Final = {
     "badeucey": 5,
 }
 DRAW_BETTING_ACTIONS: Final = frozenset({"bets", "checks", "calls", "folds", "raises"})
+_DRAW_EVIDENCE_FILTERS: Final = frozenset({"draw_number", "cards_drawn", "draw_count_known"})
 log = get_logger("research_draw_advantage")
 
 
@@ -204,8 +207,10 @@ class DrawAdvantageResearchReport:
             "decision_ledger": [dict(row) for row in self.decision_ledger],
             "draw_matrix": [dict(row) for row in self.draw_matrix],
             "limitations": [
-                "Rates use only heads-up draw decisions with known counts and known legal opening rights.",
-                "Missing room/cap rule profiles remain UNKNOWN and never produce 0%.",
+                "Opening-bet rates require known draw counts and proven betting rights.",
+                "Fold vs Pat counts observed responses to a same-round PAT opening bet, including raises with unknown rights.",
+                "Raise and check-raise rates require proven legal raise rights. Missing rules remain UNKNOWN.",
+                "A-5 never inherits a 2-7 room profile. Missing evidence does not produce 0%.",
                 "Rates are reconstructed from persisted hand/action rows on demand; large-history throughput remains unbenchmarked.",
             ],
         }
@@ -259,6 +264,26 @@ def _variant_validated_context(context: Any) -> tuple[Any, tuple[str, ...]]:
     return context, tuple(invalid)
 
 
+def _unique_draw_observations(observations: tuple[Any, ...]) -> tuple[Any, ...]:
+    """Collapse identical source rows without equating booleans and integers."""
+    unique_observations: list[Any] = []
+    for observation in observations:
+        if not any(
+            observation == prior
+            and all(
+                type(getattr(observation, field, None)) is type(getattr(prior, field, None))
+                for field in ("cards_drawn", "reported_num_discarded", "source_action_no")
+            )
+            for prior in unique_observations
+        ):
+            unique_observations.append(observation)
+    return tuple(unique_observations)
+
+
+def _is_draw_integer(value: Any) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _context_with_source_draw_evidence(context: Any) -> Any:
     """Retain source duplicate rows for the current draw decision.
 
@@ -272,12 +297,29 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
     if not observations or draw_number is None:
         return context
 
+    # A repeated copy of the same source action is one observation. Distinct
+    # action numbers remain ambiguous even when their counts agree. Check
+    # types as well as equality because bool and int compare equal in Python.
+    observations = _unique_draw_observations(observations)
+
     def observation_count(observation: Any) -> Any:
-        if bool(getattr(observation, "explicit_pat", False)):
-            reported = getattr(observation, "reported_num_discarded", None)
-            return 0 if reported in (None, 0) else None
+        action_no = getattr(observation, "source_action_no", None)
+        if (
+            not isinstance(action_no, int)
+            or isinstance(action_no, bool)
+            or action_no <= 0
+            or sum(getattr(row, "source_action_no", None) == action_no for row in observations) != 1
+        ):
+            return None
         count = getattr(observation, "cards_drawn", None)
-        if count == 0:
+        reported = getattr(observation, "reported_num_discarded", None)
+        if bool(getattr(observation, "explicit_pat", False)):
+            valid_count = count is None or (_is_draw_integer(count) and count == 0)
+            valid_report = reported is None or (_is_draw_integer(reported) and reported == 0)
+            return 0 if valid_count and valid_report else None
+        if not _is_draw_integer(count) or count <= 0:
+            return None
+        if reported is not None and (not _is_draw_integer(reported) or reported != count):
             return None
         return count
 
@@ -466,11 +508,7 @@ def _fold_metric_fact(fold: Any) -> tuple[str, bool, str | None]:
     if fold.eligible:
         return "eligible", fold.bet, None
     reason = fold.reason
-    state = "unknown" if reason in {
-        "bettor_draw_unknown", "bettor_draw_ambiguous",
-        "bettor_round_unknown_or_mismatched", "facing_action_unknown",
-        "fold_not_legal", "call_not_legal", "raise_not_legal",
-    } else "unsupported"
+    state = "unknown" if reason in FOLD_UNKNOWN_REASONS else "unsupported"
     return state, False, reason
 
 
@@ -490,20 +528,39 @@ def _ledger_metric_fact(metric: str, opening: Any, fold: Any, responses: Mapping
 
 
 def _opponent_evidence(context: Any) -> dict[str, Any]:
-    """Return unique opponent facts and retain duplicate/missing evidence visibly."""
+    """Expose validated counts alongside the original evidence for audit."""
     raw_active = getattr(context, "active_opponents", ()) or ()
     active_values = (raw_active,) if isinstance(raw_active, str) else tuple(raw_active)
     active = tuple(sorted(str(player) for player in active_values))
     count_rows = tuple(getattr(context, "opponent_cards_drawn", ()) or ())
     round_rows = tuple(getattr(context, "opponent_draw_rounds", ()) or ())
+    source_rows = tuple(getattr(context, "draw_observations", ()) or ())
     observed = {str(player) for player, _count in count_rows} | {str(player) for player, _round in round_rows}
     identities = sorted(set(active) | observed)
     details = []
+    statuses = []
     for opponent_id in identities:
         counts = [count for player, count in count_rows if str(player) == opponent_id]
         rounds = [draw_round for player, draw_round in round_rows if str(player) == opponent_id]
-        count = counts[0] if len(counts) == 1 else None
-        draw_round = rounds[0] if len(rounds) == 1 else None
+        evidence = resolve_opponent_draw(context, opponent_id)
+        count = evidence.count
+        draw_round = evidence.draw_number if count is not None else None
+        statuses.append({
+            "opponent_id": opponent_id,
+            "state": str(evidence.state),
+            "reason": evidence.reason,
+            "source_action_no": evidence.source_action_no,
+            "source_observations": [
+                {
+                    "draw_number": row.draw_number,
+                    "source_action_no": row.source_action_no,
+                    "explicit_pat": row.explicit_pat,
+                    "cards_drawn": row.cards_drawn,
+                    "reported_num_discarded": row.reported_num_discarded,
+                }
+                for row in source_rows if str(row.player_id) == opponent_id
+            ],
+        })
         details.append({
             "opponent_id": opponent_id,
             "active": opponent_id in active,
@@ -511,7 +568,7 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
             "draw_number": draw_round,
             "count_evidence": counts,
             "round_evidence": rounds,
-            "ambiguous": len(counts) > 1 or len(rounds) > 1,
+            "ambiguous": str(evidence.state) == "ambiguous" or len(counts) > 1 or len(rounds) > 1,
         })
 
     sole_opponent = active[0] if len(active) == 1 else None
@@ -523,6 +580,7 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
         "opponent_draw_number": sole_detail["draw_number"] if sole_detail is not None else None,
         "opponent_evidence_ambiguous": any(detail["ambiguous"] for detail in details),
         "opponent_evidence": details,
+        "opponent_evidence_status": statuses,
     }
 
 
@@ -539,6 +597,7 @@ def _decision_ledger_rows(
             "check_raise_draw_disadvantage": classify_check_raise_draw_disadvantage(context, action_type),
         }
         opponents = _opponent_evidence(context)
+        hero_evidence = resolve_hero_draw(context)
         for metric in DRAW_METRICS:
             state, numerator, reason = _ledger_metric_fact(metric, opening, fold, response_results)
             decision_key = getattr(context, "decision_key", None)
@@ -573,7 +632,10 @@ def _decision_ledger_rows(
                 "metric": metric,
                 "action_no": getattr(context, "action_no", None),
                 "street": getattr(context, "street", None),
-                "cards_drawn": getattr(context, "cards_drawn", None),
+                "cards_drawn": hero_evidence.count,
+                "hero_draw_state": str(hero_evidence.state),
+                "hero_draw_reason": hero_evidence.reason,
+                "hero_draw_source_action_no": hero_evidence.source_action_no,
                 "facing_player": getattr(context, "facing_player", None),
                 **opponents,
                 "facing_action": getattr(context, "facing_action", None),
@@ -609,10 +671,62 @@ def _unreconciled_decision_rows(
     ]
 
 
+def _matches_draw_number(number: int, value: Any) -> bool:
+    """Apply a draw-round filter to a reconstructed betting decision."""
+    if value is None:
+        return True
+    if isinstance(value, Mapping):
+        if set(value) == {"is_null"}:
+            return not value["is_null"]
+        low, high = value.get("min"), value.get("max")
+    elif isinstance(value, (tuple, list)) and len(value) == 2:
+        low, high = value
+    else:
+        raise ValueError("A draw number filter needs [low, high] or {min, max}")
+    return (low is None or number >= Decimal(str(low))) and (high is None or number <= Decimal(str(high)))
+
+
+def _matches_draw_evidence(context: Any, filters: Mapping[str, Any]) -> bool:
+    """Match the actor's proven draw in the strict prefix of this betting decision."""
+    if not _matches_draw_number(context.draw_number, filters.get("draw_number")):
+        return False
+    if "cards_drawn" not in filters and "draw_count_known" not in filters:
+        return True
+    evidence = resolve_hero_draw(context)
+    known = evidence.count is not None
+    known_filter = filters.get("draw_count_known")
+    if isinstance(known_filter, Mapping) and set(known_filter) == {"is_null"}:
+        if known_filter["is_null"]:
+            return False
+    elif known_filter is not None and known != bool(known_filter):
+        return False
+    return _matches_draw_count(evidence.count, filters.get("cards_drawn"))
+
+
+def _matches_draw_count(count: int | None, count_filter: Any) -> bool:
+    known = count is not None
+    if isinstance(count_filter, Mapping) and set(count_filter) == {"is_null"}:
+        return (not known) == bool(count_filter["is_null"])
+    if count_filter is None:
+        return True
+    if isinstance(count_filter, (tuple, list)) and list(count_filter) == [None, None]:
+        return True
+    if isinstance(count_filter, Mapping) and count_filter.get("min") is None and count_filter.get("max") is None:
+        return True
+    return count is not None and _matches_draw_number(count, count_filter)
+
+
+def _filter_draw_evidence(decisions: list[tuple[Any, str]], filters: Mapping[str, Any]) -> list[tuple[Any, str]]:
+    if not filters:
+        return decisions
+    return [(context, action) for context, action in decisions if _matches_draw_evidence(context, filters)]
+
+
 def _collect_draw_decisions(
     hands: Mapping[int, Any],
     rule_profile_for_hand: Callable[[Any], Any | None] | None,
     selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
+    draw_filters: Mapping[str, Any] | None = None,
 ) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, Any]]:
     decisions: list[tuple[Any, str]] = []
     excluded: Counter[str] = Counter()
@@ -662,6 +776,7 @@ def _collect_draw_decisions(
                 for context, action_type in hand_decisions
                 if (context.player_id, context.action_no) in allowed
             ]
+        hand_decisions = _filter_draw_evidence(hand_decisions, draw_filters or {})
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -683,12 +798,11 @@ def _matrix_generation_row(
         if _action_type not in DRAW_BETTING_ACTIONS:
             continue
         evidence = _opponent_evidence(context)
-        unique_counts = {
-            row["opponent_id"]: row["count"] for row in evidence["opponent_evidence"]
-        }
+        validated_counts = {row["opponent_id"]: row["count"] for row in evidence["opponent_evidence"]}
         opponent_counts = {
-            opponent: unique_counts.get(opponent) for opponent in evidence["active_opponents"]
+            opponent: validated_counts.get(opponent) for opponent in evidence["active_opponents"]
         }
+        hero_count = resolve_hero_draw(context).count
         database_hand_id = getattr(context, "database_hand_id", None)
         site_hand_id = getattr(context, "hand_id", None)
         decision_id = (
@@ -700,9 +814,9 @@ def _matrix_generation_row(
             context.action_no,
             draw_number,
         )
-        comparison = DecisionComparison(decision_id, context.cards_drawn, opponent_counts, variant=variant)
+        comparison = DecisionComparison(decision_id, hero_count, opponent_counts, variant=variant)
         comparisons.append(comparison)
-        cells = pairwise_matrix_cells(context.cards_drawn, opponent_counts, variant)
+        cells = pairwise_matrix_cells(hero_count, opponent_counts, variant)
         pairwise_counts.update(cell.outcome.value for cell in cells)
         pairwise_details.extend({
             "decision_id": list(decision_id),
@@ -712,6 +826,7 @@ def _matrix_generation_row(
             "site_name": getattr(context, "site_name", None),
             "player_id": context.player_id,
             "position": position,
+            "draw_number": draw_number,
             "opponent_id": cell.opponent_id,
             "hero_count": cell.hero_count,
             "opponent_count": cell.opponent_count,
@@ -752,7 +867,8 @@ def analyze_draw_advantage_hands(
         raise ValueError("min_sample must be non-negative")
 
     decisions, excluded, invalid_exchange_counts, base_coverage = _collect_draw_decisions(
-        hands, rule_profile_for_hand, selected_decisions
+        hands, rule_profile_for_hand, selected_decisions,
+        {key: value for key, value in (filters or {}).items() if key in _DRAW_EVIDENCE_FILTERS and value is not None},
     )
 
     versions_by_generation: dict[tuple[str, str, int], list[tuple[Any, str]]] = {}
@@ -831,7 +947,10 @@ def run_draw_advantage_research(
     effective_filters = dict(filters)
     if "game" not in effective_filters:
         effective_filters["game"] = DRAW_GAME_CATEGORIES
-    selected_ids = run_decision_ids(db, Query(metric="opportunities", filters=effective_filters))
+    # These analytics fields belong to exchange actions. Research measures
+    # betting decisions, so apply them to the reconstructed strict prefix.
+    action_filters = {key: value for key, value in effective_filters.items() if key not in _DRAW_EVIDENCE_FILTERS}
+    selected_ids = run_decision_ids(db, Query(metric="opportunities", filters=action_filters))
     selected_decisions: dict[int, set[tuple[str, int]]] = {}
     for hand_id, player_name, action_no in selected_ids:
         selected_decisions.setdefault(hand_id, set()).add((player_name, action_no))

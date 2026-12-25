@@ -9,7 +9,19 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from typing import Any
+
+from .fixed_limit_eligibility import FixedLimitDecision
+
+
+def _wager_target(raw: Sequence[Any]) -> Decimal | None:
+    if len(raw) < 4 or raw[3] is None or isinstance(raw[3], bool):
+        return None
+    try:
+        return Decimal(str(raw[3]))
+    except InvalidOperation:
+        return None
 
 
 @dataclass(frozen=True)
@@ -27,12 +39,27 @@ class StudCFIRate:
     numerator: int
     denominator: int
     unknown: int
+    observed_completions: int = 0
 
     @property
     def value(self) -> float | None:
         if not self.denominator or self.unknown:
             return None
         return self.numerator / self.denominator
+
+
+def _observed_completion(raw, action, small_bet, bring_in_player) -> bool:
+    if action not in {"complete", "completes", "raise", "raises"}:
+        return False
+    target = _wager_target(raw)
+    if action in {"complete", "completes"}:
+        return small_bet is None or target is None or target == small_bet
+    return (
+        action in {"raise", "raises"}
+        and small_bet is not None
+        and target == small_bet
+        and bring_in_player is not None
+    )
 
 
 def stud_cfi_decisions(
@@ -66,42 +93,34 @@ def stud_cfi_decisions(
 
     result: list[StudCFIDecision] = []
     first_in_open = True
+    bring_in_player: str | None = None
     for action_index, raw in enumerate(actions):
         if len(raw) < 2:
             return None
         action_no = action_nos[action_index] if action_nos is not None else action_index
-        player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "")
-        if action in {"bringin", "bring-in", "ante", "antes", "post", "posts"}:
+        player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "").replace("-", "")
+        if action == "bringin":
+            bring_in_player = player
             continue
-        if not first_in_open:
+        if action in {"ante", "antes", "post", "posts"} or not first_in_open:
             continue
         if action in {"fold", "folds", "call", "calls", "complete", "completes", "raise", "raises"}:
-            explicit_completion = action in {"complete", "completes"}
-            native_completion = (
-                action in {"raise", "raises"}
-                and small_bet is not None
-                and len(raw) >= 4
-                and raw[3] is not None
-                and int(raw[3]) == small_bet
-                and any(
-                    str(prior[1]).lower().replace(" ", "") in {"bringin", "bring-in"}
-                    for prior in actions[:action_index]
-                )
-            )
-            completion = explicit_completion or native_completion
+            completion = _observed_completion(raw, action, small_bet, bring_in_player)
             key = (street_index, action_no) if street_index is not None else None
             can_complete = (full_completion_legal or {}).get(key) if key is not None else None
-            opportunity = True if completion else can_complete
-            result.append(
-                StudCFIDecision(
-                    player=player,
-                    action_index=action_no,
-                    action=action,
-                    opportunity=opportunity,
-                    completed=completion,
-                    reason="first_in_completion_choice",
+            # The poster's immediate full opening is a separate choice. An
+            # observed completion never establishes the pre-action right.
+            if player != bring_in_player:
+                result.append(
+                    StudCFIDecision(
+                        player=player,
+                        action_index=action_no,
+                        action=action,
+                        opportunity=can_complete,
+                        completed=completion,
+                        reason="first_in_completion_choice",
+                    )
                 )
-            )
             if action in {"call", "calls", "complete", "completes", "raise", "raises"}:
                 first_in_open = False
     return tuple(result)
@@ -115,4 +134,224 @@ def summarize_stud_cfi(decisions: Sequence[StudCFIDecision] | None) -> StudCFIRa
         numerator=sum(decision.completed for decision in decisions if decision.opportunity is True),
         denominator=sum(decision.opportunity is True for decision in decisions),
         unknown=sum(decision.opportunity is None for decision in decisions),
+        observed_completions=sum(decision.completed for decision in decisions),
     )
+
+
+@dataclass(frozen=True)
+class StudDoorComparison:
+    actor_door: str | None
+    highest_remaining: bool | None
+    higher: tuple[str, ...]
+    tied: tuple[str, ...]
+    lower: tuple[str, ...]
+    unknown: tuple[str, ...]
+    dead_doors: tuple[tuple[str, str], ...]
+
+
+def stud_door_comparison(
+    player: str,
+    doors: Mapping[str, str | None],
+    *,
+    remaining: Sequence[str],
+    folded: Sequence[str],
+    variant: str,
+) -> StudDoorComparison | None:
+    """Compare verified public third-street doors among the remaining actors.
+
+    The caller supplies prefix-visible doors and the actors yet to act. Folded
+    doors remain dead-card evidence. A tie is highest when no higher door is
+    known, with ties reported separately. Unknown doors prevent a positive
+    highest-door claim unless a known higher door already disproves it.
+    """
+    variant = variant.lower()
+    if variant not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"}:
+        return None
+    ranks = {rank: index for index, rank in enumerate("23456789TJQKA", start=2)}
+    if variant == "razz":
+        ranks["A"] = 1
+
+    def rank_of(seat: str) -> str | None:
+        card = (doors.get(seat) or "").strip().upper()
+        rank = card[:-1] if len(card) in {2, 3} and card[-1] in "CDHS" else card
+        rank = "T" if rank == "10" else rank
+        return rank if rank in ranks else None
+
+    own = rank_of(player)
+    live = set(remaining) - set(folded) - {player}
+    higher, tied, lower, unknown = [], [], [], []
+    for seat in sorted(live):
+        rank = rank_of(seat)
+        if own is None or rank is None:
+            unknown.append(seat)
+        elif ranks[rank] > ranks[own] if variant != "razz" else ranks[rank] < ranks[own]:
+            higher.append(seat)
+        elif rank == own:
+            tied.append(seat)
+        else:
+            lower.append(seat)
+    highest = (
+        False if higher else None if own is None or unknown or player not in remaining or player in folded else True
+    )
+    dead = tuple((seat, rank) for seat in sorted(set(folded)) if (rank := rank_of(seat)) is not None)
+    return StudDoorComparison(own, highest, tuple(higher), tuple(tied), tuple(lower), tuple(unknown), dead)
+
+
+@dataclass(frozen=True)
+class StudBringInResponse:
+    player: str
+    opener: str
+    action_index: int
+    action: str
+    to_call: Decimal | None
+    reraise_legal: bool | None
+    intervening_callers: tuple[str, ...]
+
+    @property
+    def defended(self) -> bool:
+        return self.action not in {"fold", "folds"}
+
+    @property
+    def reraised(self) -> bool:
+        return self.action in {"raise", "raises"}
+
+
+def stud_bring_in_responses(
+    actions: Sequence[Sequence[Any]],
+    *,
+    variant: str,
+    small_bet: Decimal | None,
+    action_nos: Sequence[int] | None = None,
+    street_index: int = 0,
+    decisions: Mapping[tuple[int, int], FixedLimitDecision] | None = None,
+) -> tuple[StudBringInResponse, ...] | None:
+    """Return poster responses to a full completion before any further raise.
+
+    Calls between the completion and poster are retained for split statistics.
+    A poster facing a subsequent raise is outside this response population.
+    The pre-action decision supplies the price and independent reraise right.
+    """
+    if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"} or (
+        action_nos is not None and len(action_nos) != len(actions)
+    ):
+        return None
+    poster = None
+    for index, raw in enumerate(actions):
+        if len(raw) < 2:
+            return None
+        player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "").replace("-", "")
+        if action == "bringin":
+            poster = player
+            continue
+        if poster is None:
+            continue
+        if action not in {"complete", "completes", "raise", "raises"}:
+            continue
+        if player == poster:
+            return ()
+        target = _wager_target(raw)
+        if small_bet is None or (target is None and action in {"raise", "raises"}):
+            return None
+        if target == small_bet or (target is None and action in {"complete", "completes"}):
+            return _poster_response(actions, index + 1, poster, player, action_nos, street_index, decisions)
+    return ()
+
+
+def _poster_response(actions, start, poster, opener, action_nos, street_index, decisions):
+    callers: list[str] = []
+    for index in range(start, len(actions)):
+        raw = actions[index]
+        if len(raw) < 2:
+            return None
+        player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "").replace("-", "")
+        if player == poster:
+            if action not in {"fold", "folds", "call", "calls", "raise", "raises"}:
+                return ()
+            action_no = action_nos[index] if action_nos is not None else index
+            right = (decisions or {}).get((street_index, action_no))
+            return (
+                StudBringInResponse(
+                    player,
+                    opener,
+                    action_no,
+                    action,
+                    right.to_call if right else None,
+                    right.can_raise if right else None,
+                    tuple(callers),
+                ),
+            )
+        if action in {"call", "calls"}:
+            callers.append(player)
+        elif action in {"raise", "raises", "complete", "completes", "bet", "bets"}:
+            return ()
+    return ()
+
+
+@dataclass(frozen=True)
+class StudThirdStreetWager:
+    player: str
+    action_index: int
+    kind: str
+    target: Decimal | None
+    first_in: bool
+
+
+def _third_street_wager_kind(action, player, poster, completed, target, small_bet) -> str | None:
+    if poster is None or action in {"ante", "antes", "post", "posts", "fold", "folds", "check", "checks"}:
+        return None
+    if action in {"call", "calls"}:
+        return "call_completion" if completed else "call_bring_in"
+    if action not in {"complete", "completes", "raise", "raises"}:
+        return None
+    if completed:
+        return "raise"
+    reaches_full = small_bet is not None and (
+        target == small_bet or (target is None and action in {"complete", "completes"})
+    )
+    if reaches_full:
+        return "poster_opening" if player == poster else "completion"
+    return "unknown_wager" if target is None or small_bet is None else "short_increase"
+
+
+def stud_third_street_wagers(
+    actions: Sequence[Sequence[Any]],
+    *,
+    variant: str,
+    small_bet: Decimal | None,
+    action_nos: Sequence[int] | None = None,
+) -> tuple[StudThirdStreetWager, ...] | None:
+    """Classify observed Third Street wagers independently of legal rights.
+
+    Native raise-to rows and explicit completions share the same target.
+    Missing targets on raise rows remain unresolved. First-in applies only to
+    a non-poster completing before any voluntary wager or call.
+    """
+    if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"}:
+        return None
+    if action_nos is not None and len(action_nos) != len(actions):
+        return None
+    poster = None
+    voluntary = False
+    completed = False
+    result = []
+    for index, raw in enumerate(actions):
+        if len(raw) < 2:
+            return None
+        player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "").replace("-", "")
+        action_no = action_nos[index] if action_nos is not None else index
+        target = _wager_target(raw)
+        if action == "bringin":
+            poster = player
+            kind = "forced_bring_in"
+        else:
+            wager_kind = _third_street_wager_kind(action, player, poster, completed, target, small_bet)
+            if wager_kind is None:
+                continue
+            kind = wager_kind
+            if kind in {"poster_opening", "completion"}:
+                completed = True
+        first_in = kind == "completion" and not voluntary
+        result.append(StudThirdStreetWager(player, action_no, kind, target, first_in))
+        if kind != "forced_bring_in":
+            voluntary = True
+    return tuple(result)

@@ -97,6 +97,7 @@ $FILES = @(
     "iPokerSummary.py",
     "iPokerToFpdb.py",
     "KingsClubToFpdb.py",
+    "PhenomToFpdb.py",
     "L10n.py",
     "Mucked.py",
     "Options.py",

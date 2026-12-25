@@ -26,7 +26,26 @@ from fpdb_3_legacy.sql_queries_cache_rebuild import (
     SESSION_REBUILD_NEXT_HANDS,
     SESSION_REBUILD_ORPHAN_PERIODS,
 )
+from tests.helpers.native_wave2_sql import _server_settings, certify_native_tournament_sql_roundtrip
 from tests.test_tourney_type_identity import tournament  # pylint: disable=import-error
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("backend", ["postgresql", "mysql"])
+@pytest.mark.parametrize("cached", [False, True])
+def test_native_tournament_sql_roundtrip(tmp_path, monkeypatch, backend, cached):
+    certify_native_tournament_sql_roundtrip(tmp_path, monkeypatch, backend, cached)
+
+
+@pytest.mark.parametrize("requested,host", [("", "127.0.0.1"), ("postgresql", "example.invalid")])
+def test_native_ci_rejects_missing_or_unsafe_services(monkeypatch, requested, host):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
+    monkeypatch.setenv("GITHUB_JOB", "database-integration")
+    monkeypatch.setenv("FPDB_TEST_DATABASES", requested)
+    monkeypatch.setenv("FPDB_POSTGRES_HOST", host)
+    with pytest.raises(pytest.fail.Exception, match="invalid disposable"):
+        _server_settings("postgresql")
 
 SCHEMA_KEYS = (
     "createSettingsTable",

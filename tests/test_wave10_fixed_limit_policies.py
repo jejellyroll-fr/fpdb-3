@@ -256,14 +256,16 @@ def test_response_does_not_change_its_own_pre_action_opportunity(response):
     assert timeline[(0, 2)] == reference[(0, 2)]
 
 
-def test_pre_action_facts_and_research_ledger_are_json_safe():
+def test_pre_action_facts_and_research_ledger_are_json_safe(tmp_path):
     from fpdb_3_legacy import Configuration
     from fpdb_3_legacy.player_situations import decision_contexts
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
     from fpdb_3_legacy.research_draw_advantage import _decision_ledger_rows
 
     fixture = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
-    config = Configuration.Config(file="HUD_config.xml")
+    config_path = tmp_path / "HUD_config.xml"
+    config_path.write_bytes((Path(__file__).resolve().parents[1] / "HUD_config.xml.example").read_bytes())
+    config = Configuration.Config(file=str(config_path))
     (hand,) = PokerStars(config=config, in_path=str(fixture), autostart=True).getProcessedHands()
     hand.stats.getStats(hand)
     actions = hand.stats.getHandsActions()
@@ -279,6 +281,7 @@ def test_pre_action_facts_and_research_ledger_are_json_safe():
     context = next(
         c for c in decision_contexts(hand, hand.stats.getHandsPlayers(), actions, timeline) if c.action_no == 7
     )
+    assert context.draw_observations_authoritative is True
     facts = context.fixed_limit_facts
     assert facts["dealt_count"] == 2
     assert facts["round_start_count"] == 2

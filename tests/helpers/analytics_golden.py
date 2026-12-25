@@ -508,12 +508,14 @@ class GoldenCorpus(NamedTuple):
         return [row for row in rows if row["street"] == street] if street is not None else rows
 
 
-def build_config(tmp_dir: Path) -> Any:
+def build_config(tmp_dir: Path, *, config_file: str | Path | None = None) -> Any:
     """A throwaway SQLite configuration, shared by importing and parsing."""
     from fpdb_3_legacy.Configuration import Config
 
     db_file = tmp_dir / "golden.sqlite3"
-    config = Config(file="HUD_config.xml")
+    if config_file is not None and not Path(config_file).is_file():
+        raise FileNotFoundError(config_file)
+    config = Config(file=str(config_file) if config_file is not None else "HUD_config.xml")
     params = config.get_db_parameters()
     params.update(
         {

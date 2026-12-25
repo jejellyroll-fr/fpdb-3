@@ -76,6 +76,7 @@ SITES_ADDED_LATER: tuple[tuple[int, str, str], ...] = (
     (152, "ChampionPoker", "IP"),  # #926: ChampionPoker on iPoker
     (153, "PokerStars.RO", "PS"),  # #990: the Romanian PokerStars client
     (141, "ChipZen", "CZ"),  # #284: normalized offline hand-history import
+    (154, "Phenom", "PH"),  # Phenom Poker fixed-limit Triple Draw histories
 )
 INSERT_SITE_QMARK = "INSERT INTO Sites (id,name,code) VALUES (?,?,?)"
 INSERT_SITE_FORMAT = "INSERT INTO Sites (id,name,code) VALUES (%s,%s,%s)"

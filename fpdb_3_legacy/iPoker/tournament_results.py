@@ -5,6 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
+from fpdb_3_legacy.iPoker.money import amount_currency, parse_amount, parse_entry
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -34,7 +35,7 @@ class IPokerTournamentResultsMixin:
             "buyin_amount": Decimal(0),
             "fee_amount": Decimal(0),
             "totbuyin_amount": Decimal(0),
-            "currency_symbol": "EUR",
+            "currency_symbol": None,
             "tourno": None,
             "rank": None,
             "tournament_name": None,
@@ -85,7 +86,6 @@ class IPokerTournamentResultsMixin:
         )
         tournament_data["tournament_name"] = tourney_info.get("tournamentname")
         tournament_data["rank"] = tourney_info.get("place")
-        tournament_data["currency_symbol"] = tourney_info.get("currency", "EUR")
 
         # Extended tournament data
         tournament_data["gamecount"] = tourney_info.get("gamecount", "0")
@@ -100,30 +100,23 @@ class IPokerTournamentResultsMixin:
         tournament_data["chipsin"] = tourney_info.get("chipsin", "0")
         tournament_data["chipsout"] = tourney_info.get("chipsout", "0")
 
-        # Parse buyin amounts
+        entry = parse_entry(
+            tourney_info.get("buyin"), tourney_info.get("birake"),
+            tourney_info.get("totalbuyin"), tourney_info.get("currency"),
+        )
+        tournament_data["buyin_amount"] = entry.buyin
+        tournament_data["fee_amount"] = entry.fee
+        tournament_data["currency_symbol"] = entry.currency
+        if entry.buyin is None:
+            log.warning("Unknown or ambiguous iPoker entry: %r, fee: %r",
+                        tourney_info.get("buyin"), tourney_info.get("birake"))
+        totalbuyin_str = tourney_info.get("totalbuyin")
+        if totalbuyin_str:
+            try:
+                tournament_data["totbuyin_amount"] = Decimal(self._clean_currency_amount(totalbuyin_str))
+            except (ValueError, decimal.InvalidOperation):
+                log.warning("Invalid iPoker totalbuyin: %r", totalbuyin_str)
         try:
-            buyin_str = tourney_info.get("buyin", "0")
-            if buyin_str and buyin_str != "0":
-                buyin_clean = self._clean_currency_amount(buyin_str)
-                tournament_data["buyin_amount"] = Decimal(buyin_clean)
-
-            birake_str = tourney_info.get("birake", "0")
-            if birake_str and birake_str != "0":
-                birake_clean = self._clean_currency_amount(birake_str)
-                tournament_data["fee_amount"] = Decimal(birake_clean)
-
-            totalbuyin_str = tourney_info.get("totalbuyin", "0")
-            if totalbuyin_str and totalbuyin_str != "0":
-                totalbuyin_clean = self._clean_currency_amount(totalbuyin_str)
-                tournament_data["totbuyin_amount"] = Decimal(totalbuyin_clean)
-
-            # Parse hero winnings
-            win_str = tourney_info.get("win", "0")
-            if win_str and win_str != "0":
-                win_clean = self._clean_currency_amount(win_str)
-                tournament_data["hero_winnings"] = Decimal(win_clean)
-            else:
-                tournament_data["hero_winnings"] = Decimal(0)
 
             # Parse reward drawn (Twister prize pool)
             rewarddrawn_str = tourney_info.get("rewarddrawn", "0")
@@ -134,7 +127,7 @@ class IPokerTournamentResultsMixin:
                 tournament_data["rewarddrawn"] = Decimal(0)
 
             # Calculate Twister multiplier (rewarddrawn / buyin)
-            if tournament_data["rewarddrawn"] > 0 and tournament_data["buyin_amount"] > 0:
+            if tournament_data["rewarddrawn"] > 0 and tournament_data["buyin_amount"] is not None and tournament_data["buyin_amount"] > 0:
                 tournament_data["multiplier"] = tournament_data["rewarddrawn"] / tournament_data["buyin_amount"]
                 log.debug(
                     "Calculated Twister multiplier: %s (rewarddrawn: %s / buyin: %s)",
@@ -163,6 +156,19 @@ class IPokerTournamentResultsMixin:
         except (ValueError, TypeError, decimal.InvalidOperation) as e:
             log.warning("Error parsing tournament buyin amounts: %s", e)
 
+        # A missing or malformed prize is unknown. A literal zero is evidence
+        # of a zero prize and must survive the summary write as such.
+        win_str = tourney_info.get("win")
+        try:
+            tournament_data["hero_winnings"] = parse_amount(win_str) if win_str else None
+        except ValueError:
+            log.warning("Invalid iPoker tournament prize: %r", win_str)
+            tournament_data["hero_winnings"] = None
+        tournament_data["hero_winnings_currency"] = (
+            amount_currency(win_str, tourney_info.get("currency"))
+            if tournament_data["hero_winnings"] is not None
+            else None
+        )
         self._validate_tournament_data(tournament_data)
         return tournament_data
 
@@ -237,25 +243,17 @@ class IPokerTournamentResultsMixin:
                 log.exception("Failed to convert TOTBUYIN to Decimal: %s", totbuy_str)
 
     def _validate_tournament_data(self, tournament_data: dict[str, Any]) -> None:
-        """Validate and adjust tournament data."""
-        if (
-            tournament_data["totbuyin_amount"] > 0
-            and tournament_data["buyin_amount"] == 0
-            and tournament_data["fee_amount"] == 0
-        ):
-            tournament_data["buyin_amount"] = tournament_data["totbuyin_amount"]
-            tournament_data["fee_amount"] = Decimal(0)
-            log.debug("Using TOTBUYIN as buy-in amount since BIAMT and fees were missing.")
+        """Total contributions may include rebuys and cannot replace an unknown entry."""
 
     def _set_tournament_attributes(self, tournament_data: dict[str, Any], hand: Any) -> None:
         """Set tournament attributes from parsed data."""
         # readHandInfo may already have resolved the number; never replace it
         # with nothing, or the hand is stored with no tournament at all.
         hand.tourNo = tournament_data["tourno"] or getattr(hand, "tourNo", None)
-        hand.buyin = int(tournament_data["buyin_amount"] * 100)
-        hand.fee = int(tournament_data["fee_amount"] * 100)
+        hand.buyin = int(tournament_data["buyin_amount"] * 100) if tournament_data["buyin_amount"] is not None else None
+        hand.fee = int(tournament_data["fee_amount"] * 100) if tournament_data["fee_amount"] is not None else None
         hand.buyinCurrency = tournament_data["currency_symbol"]
-        hand.currency = tournament_data["currency_symbol"]
+        hand.currency = "T$"
         hand.isTournament = True
         hand.tourneyName = tournament_data["tournament_name"] if tournament_data["tournament_name"] else hand.tablename
         hand.isSng = True
@@ -281,7 +279,9 @@ class IPokerTournamentResultsMixin:
         hand.chipsout = tournament_data.get("chipsout", "0")
 
         # Hero winnings (in cents)
-        hand.hero_winnings = int(tournament_data.get("hero_winnings", Decimal(0)) * 100)
+        prize = tournament_data.get("hero_winnings")
+        hand.hero_winnings = int(prize * 100) if prize is not None else None
+        hand.hero_winnings_currency = tournament_data.get("hero_winnings_currency")
 
         # Reward drawn (Twister prize pool) in cents
         hand.rewarddrawn = int(tournament_data.get("rewarddrawn", Decimal(0)) * 100)
@@ -311,7 +311,7 @@ class IPokerTournamentResultsMixin:
             player_name = player[1]
             hand.playersIn.append(player_name)
             hand.ranks[player_name] = 0
-            hand.winnings[player_name] = 0
+            hand.winnings[player_name] = None
 
         # Set rank for specific player if available
         if tournament_data["rank"] and tournament_data["rank"] != "N/A":
@@ -325,25 +325,15 @@ class IPokerTournamentResultsMixin:
 
         # Set hero winnings from tournament data
         if hasattr(self, "hero") and self.hero and self.hero in hand.winnings:
-            hero_winnings_cents = int(tournament_data.get("hero_winnings", Decimal(0)) * 100)
+            hero_winnings_cents = hand.hero_winnings
             hand.winnings[self.hero] = hero_winnings_cents
             log.debug("Set winnings for hero %s: %s cents", self.hero, hero_winnings_cents)
         else:
             log.error("Hero %s not found in hand.winnings: %s", getattr(self, "hero", "None"), hand.winnings)
 
-        # For Twister tournaments, calculate other players' winnings based on Twister rules
-        if tournament_data.get("multiplier", Decimal(0)) > 1:
-            # In Twister, only the winner gets the prize pool, others get 0
-            if hasattr(self, "hero") and self.hero and self.hero in hand.ranks and hand.ranks[self.hero] == 1:
-                # Hero is the winner, already set above
-                pass
-            elif hasattr(self, "hero") and self.hero and self.hero in hand.winnings:
-                hand.winnings[self.hero] = 0
-                log.debug("Set winnings for hero %s to 0 (non-winner in Twister)", self.hero)
-
         # Set hand statistics
         hand.entries = len(hand.playersIn)
-        hand.prizepool = sum(hand.winnings.values())
+        hand.prizepool = sum(value for value in hand.winnings.values() if value is not None)
 
         # Tournament summary will be handled by iPokerSummary parser automatically
         # when summary_in_file = True and summaryImporter="iPokerSummary" in config

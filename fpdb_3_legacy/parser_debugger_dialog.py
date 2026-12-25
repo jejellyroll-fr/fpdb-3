@@ -758,7 +758,15 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         from fpdb_3_legacy.anonymize_hh import anonymize_text
 
         fixture_text = _standalone_fixture_text(self.report, hand) if self.report is not None else hand.text
-        anonymized, leftovers = anonymize_text(fixture_text, room or "", names, hero if hero in names else None)
+        try:
+            anonymized, leftovers = anonymize_text(fixture_text, room or "", names, hero if hero in names else None)
+        except ValueError:
+            QMessageBox.warning(
+                self,
+                _("Anonymization incomplete"),
+                _("Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."),
+            )
+            return
         if leftovers:
             QMessageBox.warning(
                 self,
