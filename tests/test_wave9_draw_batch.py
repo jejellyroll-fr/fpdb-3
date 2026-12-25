@@ -248,7 +248,8 @@ def test_missing_splash_column_preserves_caller_transaction(fresh_db, monkeypatc
     query = fresh_db.sql.query[key].replace("hp.splashWinnings", "hp.missing_splash")
     monkeypatch.setitem(fresh_db.sql.query, key, query)
     batch = _BatchDatabase(fresh_db, (1,))
-    assert batch.get_hands_splash(1) == {}
+    result = batch.get_hands_splash(1)
+    assert isinstance(result, dict) and not result
     assert batch.disabled == {key}
     cursor.execute("SELECT value FROM pending_entry")
     assert cursor.fetchone()[0] == 73

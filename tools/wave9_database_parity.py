@@ -205,7 +205,7 @@ def _mysql_server(engine: str, directory: Path, mysql_binary: str | None):
         try:
             _initialize_mysql(engine, binary, data, log)
             admin = _mariadb_admin() if engine == "mariadb" else "root"
-            admin_secret = ""
+            admin_options = {"unix_socket": str(sock), "user": admin}
             extra = [f"--secure-file-priv={directory / 'files'}"]
             if engine == "mariadb":
                 (directory / "files").mkdir(mode=0o700)
@@ -213,6 +213,7 @@ def _mysql_server(engine: str, directory: Path, mysql_binary: str | None):
                 # Reset MySQL's generated initial password inside the private
                 # data directory before accepting connections.
                 admin_secret = secrets.token_hex(24)
+                admin_options["password"] = admin_secret
                 init = directory / "init.sql"
                 init.write_text(f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n", encoding="ascii")
                 extra.extend([f"--basedir={Path(binary).resolve().parents[1]}", f"--init-file={init}", "--mysqlx=0"])
@@ -234,11 +235,11 @@ def _mysql_server(engine: str, directory: Path, mysql_binary: str | None):
             process = subprocess.Popen(command, stdout=log, stderr=log, env=_server_env(directory))  # nosec B603  # nosemgrep
 
             def ready():
-                conn = pymysql.connect(unix_socket=str(sock), user=admin, password=admin_secret, connect_timeout=1)
+                conn = pymysql.connect(**admin_options, connect_timeout=1)
                 conn.close()
 
             _wait(process, ready)
-            conn = pymysql.connect(unix_socket=str(sock), user=admin, password=admin_secret, autocommit=True)
+            conn = pymysql.connect(**admin_options, autocommit=True)
             try:
                 with conn.cursor() as cursor:
                     # The identifier is generated locally and validated by _mysql_identifier.
@@ -406,7 +407,8 @@ def _check_postgresql_optional_recovery(db: Any) -> None:
         missing = db.sql.query[key].replace("p.name", "p.nonexistent_wave9_column")
         with patch.dict(db.sql.query, {key: missing}):
             batch = _BatchDatabase(db, ids)
-            _require(getattr(batch, key)(ids[0]) == {}, f"Expected an empty optional result for {key}")
+            result = getattr(batch, key)(ids[0])
+            _require(isinstance(result, dict) and not result, f"Expected an empty optional result for {key}")
             _require(batch.disabled == {key}, f"Expected failed batch and fallback for {key}")
         cursor = db.get_cursor()
         cursor.execute("SELECT value FROM wave9_sentinel")
