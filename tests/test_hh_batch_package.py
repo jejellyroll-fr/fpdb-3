@@ -170,6 +170,15 @@ def _rewrite_output(preview: PreviewResult, text: str, number: int = 1, name: st
     return replace(preview, output_sha256={**preview.output_sha256, number: hashlib.sha256(data).hexdigest()})
 
 
+def _rewrite_source(preview: PreviewResult, text: str, number: int = 1) -> PreviewResult:
+    """A preview whose source was this text."""
+    item = preview.items[number - 1]
+    item.path.write_bytes(text.encode("utf-8"))
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    items = tuple(replace(other, sha256=digest) if other is item else other for other in preview.items)
+    return replace(preview, items=items)
+
+
 def _build(tmp_path: Path, preview: PreviewResult, selections=None, **kwargs):
     destination = tmp_path / "delivery"
     destination.mkdir(exist_ok=True)
@@ -327,16 +336,97 @@ def test_no_selection_is_refused(tmp_path, validator) -> None:
         package.build_package(_preview(tmp_path), [], tmp_path / "delivery" / "handoff.zip")
 
 
+def test_an_incomplete_extraction_is_refused(tmp_path, validator) -> None:
+    cut = HORSE_TRANSCRIPT.replace("*** SUMMARY ***\nTotal pot 45 | Rake 0\n", "")
+
+    _refused(tmp_path, _preview(tmp_path, {"file-1.txt": cut}), "package.incomplete_hand", [Selection(1, (1,))])
+
+
 @pytest.mark.parametrize(
-    "broken",
+    "heading",
     [
-        HORSE_TRANSCRIPT.replace("*** SUMMARY ***\nTotal pot 45 | Rake 0\n", ""),
-        "a line nobody reviewed\n\n" + HORSE_TRANSCRIPT,
+        "a line nobody reviewed\n\n",
+        "Transcript for Tournament #9900000001, requested by somebody\n\n",
+        "Transcript for Tournament #9900000009\n\n",
+        "Requested by: somebody\n\n",
     ],
-    ids=["cut-hand", "text-before-the-first-hand"],
+    ids=["unknown-line", "title-with-a-tail", "another-tournament", "requester"],
 )
-def test_an_incomplete_extraction_is_refused(tmp_path, validator, broken) -> None:
-    _refused(tmp_path, _preview(tmp_path, {"file-1.txt": broken}), "package.incomplete_hand", [Selection(1, (1,))])
+def test_a_heading_that_was_not_masked_is_refused(tmp_path, validator, heading) -> None:
+    preview = _preview(tmp_path, {"file-1.txt": heading + HORSE_TRANSCRIPT})
+
+    _refused(tmp_path, preview, "package.unrecognised_heading")
+
+
+def _separator(number: int) -> str:
+    return f"*********** # {number} **************\n\n"
+
+
+HEADED_OUTPUT = "Transcript for Tournament #9900000001\n\n" + "".join(
+    _separator(number) + hand for number, hand in enumerate((STUD, HOLDEM, OMAHA), start=1)
+)
+HEADED_SOURCE = f"Requested by: {REAL_HERO}\n" + _original(HEADED_OUTPUT).replace(
+    f"#{REAL_TOURNAMENT_ID}\n\n",
+    f"#{REAL_TOURNAMENT_ID}, requested by {REAL_HERO} (someone@example.org)\n\n",
+    1,
+)
+
+
+def _headed(tmp_path: Path) -> PreviewResult:
+    return _rewrite_source(_preview(tmp_path, {"file-1.txt": HEADED_OUTPUT}), HEADED_SOURCE)
+
+
+def test_a_headed_transcript_is_packaged_whole_with_its_heading(tmp_path, validator) -> None:
+    result = _build(tmp_path, _headed(tmp_path))
+
+    assert _members(result.path)["hands/file-0001.txt"] == HEADED_OUTPUT.encode()
+    _before, after, _context, before_text, after_text, _ordinal = validator.calls[0]
+    assert len(after) == 3
+    assert after_text == STUD + HOLDEM + OMAHA
+    assert before_text == _original(STUD + HOLDEM + OMAHA)
+
+
+def test_an_extract_of_a_headed_transcript_holds_hands_only(tmp_path, validator) -> None:
+    result = _build(tmp_path, _headed(tmp_path), [Selection(1, (1, 2), "M02")])
+
+    assert _members(result.path)["hands/file-0001.txt"] == (STUD + HOLDEM).encode()
+
+
+@pytest.mark.parametrize("code", ["M02", "M04"])
+def test_a_window_never_spans_two_tournaments(tmp_path, validator, code) -> None:
+    other = HOLDEM.replace("Tournament #9900000001", "Tournament #9900000002")
+
+    preview = _preview(tmp_path, {"file-1.txt": STUD + other})
+
+    _refused(tmp_path, preview, "package.window_across_tournaments", [Selection(1, None, code)])
+
+
+def test_a_hero_who_keeps_their_name_does_not_block_the_package(tmp_path, validator) -> None:
+    preview = _preview(tmp_path)
+    names = {**preview.mapping["names"], "Emma": "Emma"}
+    preview = replace(preview, hero="Emma", mapping={**preview.mapping, "names": names})
+
+    assert _build(tmp_path, preview).path.is_file()
+
+
+@pytest.mark.parametrize(
+    "refusal,code",
+    [
+        ("save.destination_inside_input", "package.destination_in_input"),
+        ("save.destination_unsafe", "package.destination_invalid"),
+    ],
+)
+def test_the_folders_recorded_by_the_staging_stage_are_respected(
+    tmp_path, validator, monkeypatch, refusal, code
+) -> None:
+    def check_destination(preview, destination):
+        raise BatchError(refusal)
+
+    double = types.ModuleType("fpdb_3_legacy.hh_batch.staging")
+    double.check_destination = check_destination
+    monkeypatch.setitem(sys.modules, double.__name__, double)
+
+    _refused(tmp_path, _preview(tmp_path), code)
 
 
 def test_a_hand_count_that_differs_from_the_preview_is_refused(tmp_path, validator) -> None:

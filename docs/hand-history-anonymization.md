@@ -14,7 +14,7 @@ gives nobody the right to publish your hands.
 | | Contributor profile | Developer fixture profile |
 | --- | --- | --- |
 | Meant for | sharing privately with a maintainer | writing parser test files |
-| Rooms | PokerStars, English client, tournament hand histories (HORSE and 8-Game are the first targets) | rooms fpdb has a converter for |
+| Rooms | PokerStars, English client, tournament hand histories (HORSE and 8-Game are the first targets) | the rooms listed as supported in the dialog |
 | Room identifiers | replaced | kept |
 | Private handoff package | yes | no |
 

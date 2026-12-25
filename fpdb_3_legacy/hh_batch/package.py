@@ -95,7 +95,18 @@ DESCRIPTOR_CHOICES: Mapping[str, tuple[str, ...]] = {
 _HAND_HEADER = re.compile(r"^PokerStars (?:Home Game |Zoom )?(?:Hand|Game) #(?P<hand>[0-9]+):", re.MULTILINE)
 _SUMMARY_HEADER = re.compile(r"PokerStars Tournament #[0-9]+,")
 _TOURNAMENT = re.compile(r"Tournament #(?P<id>[0-9]+)")
-_TABLE = re.compile(r"^Table '(?P<table>[^'\n]+)'", re.MULTILINE)
+# The lines a transcript may carry outside its hands: an archive's title, request
+# and separators. A source may say more on them than a reviewed copy may keep.
+_SEPARATOR = r"\*{3,} # [0-9]+ \*{3,}"
+_SOURCE_HEADING = rf" ?(?:{_SEPARATOR}|transcript for tournament #[0-9]+.*|requested by:.*)"
+_TRAILING_HEADING = re.compile(
+    rf"^{_SOURCE_HEADING}[ \t\r]*(?:\n(?:[ \t\r]*|{_SOURCE_HEADING}[ \t\r]*))*\Z",
+    re.IGNORECASE | re.MULTILINE,
+)
+_PUBLISHED_HEADING = re.compile(
+    rf" ?(?:{_SEPARATOR}|transcript for tournament #(?P<id>[0-9]+))?[ \t\r]*",
+    re.IGNORECASE,
+)
 _SEAT = re.compile(r"^Seat [0-9]+: .+ \(.+ in chips", re.MULTILINE)
 _SUMMARY_SECTION = re.compile(r"^\*\*\* SUMMARY \*\*\*", re.MULTILINE)
 _TOTAL_POT = re.compile(r"^Total pot ", re.MULTILINE)
@@ -136,6 +147,16 @@ class _Block:
     game: str
 
     @property
+    def body(self) -> str:
+        """The hand and its blank lines, without a heading that belongs to the next one."""
+        return _TRAILING_HEADING.sub("", self.text)
+
+    @property
+    def tournament(self) -> str:
+        match = _TOURNAMENT.search(self.text.partition("\n")[0])
+        return match.group("id") if match else ""
+
+    @property
     def complete(self) -> bool:
         return (
             len(_SEAT.findall(self.text)) >= 2
@@ -168,7 +189,18 @@ class _Reviewed:
         return self.blocks[self.numbers.index(number)]
 
     def extract(self, ordinals: Sequence[int]) -> str:
-        return "".join(self.block(number).text for number in ordinals)
+        return "".join(self.block(number).body for number in ordinals)
+
+    @property
+    def heading_reviewable(self) -> bool:
+        """Whether what lies outside the hands is only a masked title and separators."""
+        outside = [self.preamble, *(block.text[len(block.body) :] for block in self.blocks)]
+        tournaments = {block.tournament for block in self.blocks}
+        for line in "\n".join(outside).split("\n"):
+            match = _PUBLISHED_HEADING.fullmatch(line)
+            if match is None or (match["id"] and match["id"] not in tournaments):
+                return False
+        return True
 
 
 @dataclass(frozen=True)
@@ -369,9 +401,12 @@ def _check_window(code: str, ordinals: tuple[int, ...], reviewed: _Reviewed) -> 
         return []
     if not ordinals or ordinals[-1] - ordinals[0] + 1 != len(ordinals):
         raise BatchError("package.window_not_consecutive", file=reviewed.ordinal, case=code)
+    window = [reviewed.block(number) for number in ordinals]
+    if len({block.tournament for block in window}) != 1:
+        raise BatchError("package.window_across_tournaments", file=reviewed.ordinal, case=code)
     if code != GAME_CHANGE_CODE:
         return []
-    games = [reviewed.block(number).game for number in ordinals]
+    games = [block.game for block in window]
     if "" in games or len(set(games)) < 2:
         raise BatchError("package.window_without_game_change", file=reviewed.ordinal, case=code)
     if len(ordinals) <= GAME_CHANGE_MAX_HANDS:
@@ -424,7 +459,9 @@ def _entry(number: int, choice: _Choice) -> _Entry:
     """The archive member of one file: its own bytes, or whole hands cut from them."""
     source = choice.source
     ordinals = tuple(sorted(choice.ordinals))
-    if source.preamble.strip() or any(not source.block(n).complete for n in ordinals):
+    if source.blocks and not source.heading_reviewable:
+        raise BatchError("package.unrecognised_heading", file=number)
+    if any(not source.block(n).complete for n in ordinals):
         raise BatchError("package.incomplete_hand", file=number)
     whole = choice.whole or len(ordinals) == len(source.numbers)
     return _Entry(
@@ -520,7 +557,7 @@ def _private_patterns(preview: PreviewResult) -> list[re.Pattern[str]]:
                 patterns.append(rf"(?<![\w-]){re.escape(original)}(?![\w-])")
             elif len(original) >= _SWEPT_ID_LENGTH:
                 patterns.append(rf"(?<![0-9A-Za-z]){re.escape(original)}(?![0-9A-Za-z])")
-    if preview.hero:
+    if preview.hero and preview.mapping.get("names", {}).get(preview.hero) != preview.hero:
         patterns.append(rf"(?<![\w-]){re.escape(preview.hero)}(?![\w-])")
     paths = [preview.staging_dir, preview.options.mapping_path, Path.home()]
     for item in preview.items:
@@ -552,6 +589,24 @@ def _check_destination(preview: PreviewResult, destination: Path) -> None:
         raise BatchError("package.destination_invalid")
     if any(resolved.is_relative_to(item.path.resolve().parent) for item in preview.items):
         raise BatchError("package.destination_in_input")
+    _check_selected_roots(preview, destination)
+
+
+def _check_selected_roots(preview: PreviewResult, destination: Path) -> None:
+    """Stay out of the folders the user selected, which may hold no source directly.
+
+    The staging stage records them; without it, the folders of the sources,
+    checked by the caller, are all that is known.
+    """
+    try:
+        staging = importlib.import_module("fpdb_3_legacy.hh_batch.staging")
+    except ImportError:
+        return
+    try:
+        staging.check_destination(preview, destination)
+    except BatchError as error:
+        inside = error.code == "save.destination_inside_input"
+        raise BatchError("package.destination_in_input" if inside else "package.destination_invalid") from None
 
 
 # --- reopening and reparsing ---------------------------------------------------
@@ -691,18 +746,18 @@ def _sides(
     """The hands and text of one member and of the part of its source it came from."""
     number = entry.source.ordinal
     source_text = _decode(source, number)[2]
-    after_text = _plain(_decode(packaged, number)[2])
+    packaged_text = _decode(packaged, number)[2]
     if not entry.ordinals:
-        return [], [], _plain(source_text), after_text, number
+        return [], [], _plain(source_text), _plain(packaged_text), number
+    positions = [entry.source.numbers.index(n) for n in entry.ordinals]
+    source_blocks, selected = _split(source_text), _split(packaged_text)
+    if len(source_blocks) != len(entry.source.blocks) or len(selected) != len(positions):
+        raise BatchError("package.source_mismatch")
+    # A converter counts a heading as a hand it could not read: parse hands only.
     source_path = work / f"source-{number:04d}{entry.source.suffix}"
     packaged_path = work / f"packaged-{number:04d}{entry.source.suffix}"
-    source_path.write_bytes(source)
-    packaged_path.write_bytes(packaged)
-    positions = [entry.source.numbers.index(n) for n in entry.ordinals]
-    selected = [entry.source.blocks[position] for position in positions]
-    source_blocks = _split(source_text)
-    if len(source_blocks) != len(entry.source.blocks):
-        raise BatchError("package.source_mismatch")
+    source_path.write_bytes("".join(block.body for block in source_blocks).encode("utf-8"))
+    packaged_path.write_bytes("".join(block.body for block in selected).encode("utf-8"))
     originals = [source_blocks[position] for position in positions]
     renamed = context.ids.tables["hand"]
     if any(renamed.get(old.hand_id, new.hand_id) != new.hand_id for old, new in zip(originals, selected, strict=True)):
@@ -711,8 +766,8 @@ def _sides(
     return (
         [every_source_hand[position] for position in positions],
         _parse_hands(anonymizer, config, packaged_path, selected),
-        _plain("".join(block.text for block in originals)),
-        after_text,
+        _plain("".join(block.body for block in originals)),
+        _plain("".join(block.body for block in selected)),
         number,
     )
 

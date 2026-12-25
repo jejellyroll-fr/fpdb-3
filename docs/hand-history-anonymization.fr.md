@@ -15,7 +15,7 @@ personne le droit de publier vos mains.
 | | Profil contributeur | Profil fixture développeur |
 | --- | --- | --- |
 | Usage | partage privé avec un mainteneur | écriture de fichiers de test des parsers |
-| Rooms | PokerStars, client en anglais, historiques de mains de tournois (HORSE et 8-Game en premier) | les rooms pour lesquelles fpdb a un convertisseur |
+| Rooms | PokerStars, client en anglais, historiques de mains de tournois (HORSE et 8-Game en premier) | les rooms indiquées comme prises en charge dans la fenêtre |
 | Identifiants de la room | remplacés | conservés |
 | Package de remise privée | oui | non |
 
