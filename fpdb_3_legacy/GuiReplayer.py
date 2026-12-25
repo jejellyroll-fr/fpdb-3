@@ -2581,7 +2581,7 @@ class GuiReplayer(QWidget):
         return build_replay_model(
             hand,
             info=self._format_hand_info(hand),
-            hero_name=self.Heroes,
+            hero_name=getattr(self, "Heroes", None) or getattr(hand, "hero", None),
             run_it_streets=self._RUN_IT_STREETS,
         )
 
