@@ -1,20 +1,23 @@
 """The process that parses and rewrites hand histories for one job (#1626).
 
-Run as ``python -m fpdb_3_legacy.hh_batch.worker <job directory>`` (or through
-``--run-module`` in a frozen build). ``anonymize_hh`` replaces ``Hand.addPlayer``
-and converters write raw hand extracts, names and paths to their logs: both
-stay in this process. Logging and the standard streams are cut before any
-converter is imported, and the only things that cross back are the files of the
-private job directory: progress counts, then a result or a reason code.
+Run as ``python -m fpdb_3_legacy.hh_batch.worker`` (or through ``--run-module``
+in a frozen build), with nothing on the command line: the request arrives on
+stdin (:mod:`protocol`). Converters write raw hand extracts, names and paths to
+their logs and share process-wide state such as the error handler: all of it
+stays in this process (#1625). The original stdout is kept for the protocol;
+logging, stdout and stderr are cut before any converter is imported. Private
+results go through a file of the private job directory.
 
 Importing this module imports no converter; the GUI uses its serialisation.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
+import select
 import sys
 import tempfile
 import threading
@@ -26,7 +29,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from fpdb_3_legacy.hh_batch import staging
+from fpdb_3_legacy.hh_batch import protocol, staging
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -46,10 +49,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
 )
 
 MODULE = "fpdb_3_legacy.hh_batch.worker"
-REQUEST = "request.json"
 RESULT = "result.json"
-PROGRESS = "progress.jsonl"
-CANCEL = "cancel"
 
 _PROGRESS_INTERVAL = 0.05
 _WATCH_INTERVAL = 0.5
@@ -216,7 +216,72 @@ def _silence() -> None:
     sys.stdout = sys.stderr = devnull
 
 
-def _reporter(path: Path) -> Callable[[Progress], None]:
+def _send(channel: int, data: bytes) -> None:
+    view = memoryview(data)
+    while view:
+        view = view[os.write(channel, view) :]
+
+
+class _Inbox:
+    """The lines the application writes to stdin, read without a thread.
+
+    A thread blocked on stdin can hang imports on Windows, so the worker looks
+    only when asked, and only when something is there.
+    """
+
+    def __init__(self) -> None:
+        self._lines = protocol.Lines()
+        self._ready: list[bytes] = []
+        self._open = True
+
+    def _read(self) -> None:
+        try:
+            data = os.read(0, 1 << 16)
+        except OSError:
+            data = b""
+        self._open = bool(data)
+        self._ready += self._lines.feed(data)
+
+    def _readable(self) -> bool:
+        try:
+            if sys.platform == "win32":
+                import _winapi
+                import msvcrt
+
+                return _winapi.PeekNamedPipe(msvcrt.get_osfhandle(0))[0] > 0
+            return bool(select.select([0], [], [], 0)[0])
+        except OSError:
+            self._open = False
+            return False
+
+    def first(self) -> bytes:
+        while not self._ready and self._open:
+            self._read()
+        return self._ready.pop(0)
+
+    def pending(self) -> list[bytes]:
+        while self._open and self._readable():
+            self._read()
+        lines, self._ready = self._ready, []
+        return lines
+
+
+def _cancellation(inbox: _Inbox, job: str) -> Callable[[], bool]:
+    cancelled = False
+
+    def should_cancel() -> bool:
+        nonlocal cancelled
+        for line in inbox.pending():
+            try:
+                cancelled |= protocol.decode(line, job)["type"] == "cancel"
+            except protocol.ProtocolError:
+                continue
+        return cancelled
+
+    return should_cancel
+
+
+def _reporter(channel: int, job: str) -> Callable[[Progress], None]:
     last_stage, last_time = "", 0.0
 
     def report(progress: Progress) -> None:
@@ -225,8 +290,18 @@ def _reporter(path: Path) -> Callable[[Progress], None]:
         if progress.stage == last_stage and progress.done < progress.total and now - last_time < _PROGRESS_INTERVAL:
             return
         last_stage, last_time = progress.stage, now
-        with path.open("a", encoding="ascii") as handle:
-            handle.write(json.dumps(asdict(progress)) + "\n")
+        ordinal = progress.file_ordinal
+        _send(
+            channel,
+            protocol.encode(
+                job,
+                "progress",
+                phase=protocol.safe_phase(progress.stage),
+                done=int(progress.done),
+                total=int(progress.total),
+                file_ordinal=None if ordinal is None else int(ordinal),
+            ),
+        )
 
     return report
 
@@ -245,9 +320,12 @@ def _watch_owner(job_dir: Path) -> None:
     threading.Thread(target=watch, daemon=True).start()
 
 
-def _run(job_dir: Path, request: Mapping[str, Any]) -> dict[str, Any]:
-    progress = _reporter(job_dir / PROGRESS)
-    cancelled = (job_dir / CANCEL).exists
+def _run(
+    job_dir: Path,
+    request: Mapping[str, Any],
+    progress: Callable[[Progress], None],
+    cancelled: Callable[[], bool],
+) -> dict[str, Any]:
     # The imports stay literal so that PyInstaller collects both modules.
     if request["kind"] == "preview":
         from fpdb_3_legacy.hh_batch import engine
@@ -277,36 +355,51 @@ def _run(job_dir: Path, request: Mapping[str, Any]) -> dict[str, Any]:
     return package_to_json(result)
 
 
-def _failure(code: str, params: Mapping[str, Any] | None = None) -> dict[str, Any]:
-    return {"ok": False, "code": code, "params": dict(params or {})}
-
-
-def main(argv: list[str] | None = None) -> int:
-    _silence()
-    argv = sys.argv[1:] if argv is None else argv
-    job_dir = Path(argv[0])
-    # Never the user's configuration folder, and no temporary file elsewhere.
-    os.environ["FPDB_DATA_DIR"] = str(job_dir / "data")
-    os.environ["FPDB_HUD_NOTIFY"] = "0"
-    tempfile.tempdir = str(job_dir / "tmp")
+def _outcome(job: str, request: Mapping[str, Any], channel: int, inbox: _Inbox) -> bytes:
+    """The final message: the result file's digest, or a reason code."""
+    code, params = "worker.internal", {}
     try:
-        request = json.loads((job_dir / REQUEST).read_bytes())
-        (job_dir / REQUEST).unlink()
+        job_dir = Path(request["job_dir"])
+        # Never the user's configuration folder, and no temporary file elsewhere.
+        os.environ["FPDB_DATA_DIR"] = str(job_dir / "data")
+        tempfile.tempdir = str(job_dir / "tmp")
         _watch_owner(job_dir)
-        payload = {"ok": True, "result": _run(job_dir, request)}
+        produced = _run(job_dir, request, _reporter(channel, job), _cancellation(inbox, job))
+        data = json.dumps(produced).encode("ascii")
+        temporary = job_dir / f"{RESULT}.tmp"
+        staging.write_private(temporary, data)
+        os.replace(temporary, job_dir / RESULT)
+        return protocol.encode(job, "completed", digest=hashlib.sha256(data).hexdigest())
     except BatchError as error:
-        payload = _failure(error.code, error.params)
+        if protocol.is_code(error.code):
+            code, params = error.code, protocol.safe_params(error.params)
     except MemoryError:
-        payload = _failure("worker.out_of_memory")
+        code = "worker.out_of_memory"
     except OSError:
-        payload = _failure("worker.io_error")
+        code = "worker.io_error"
     # Everything else, SystemExit included: its message may name a file or a
     # player, so only the type of the error is reported.
-    except BaseException as error:  # noqa: BLE001
-        payload = _failure("worker.internal", {"error": type(error).__name__})
-    temporary = job_dir / f"{RESULT}.tmp"
-    staging.write_private(temporary, json.dumps(payload).encode("ascii"))
-    os.replace(temporary, job_dir / RESULT)
+    except BaseException as error:
+        params = protocol.safe_params({"error": type(error).__name__})
+    return protocol.encode(job, "failed", code=code, params=params)
+
+
+def main() -> int:
+    try:
+        channel = os.dup(1)  # the protocol keeps the original stdout
+        _silence()
+        os.umask(0o077)  # whatever the engine creates is its owner's only
+        os.environ["FPDB_HUD_NOTIFY"] = "0"
+        inbox = _Inbox()
+        request = json.loads(inbox.first())
+        if request["v"] != protocol.VERSION or request["type"] != "request":
+            return 1
+        job = request["job"]
+        _send(channel, _outcome(job, request, channel, inbox))
+    # No traceback: a windowed build could show it. The application reports
+    # the missing final message.
+    except BaseException:
+        return 1
     return 0
 
 

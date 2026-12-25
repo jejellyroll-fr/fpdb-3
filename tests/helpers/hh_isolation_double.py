@@ -12,6 +12,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import sys
 import tempfile
 import time
@@ -42,8 +43,8 @@ def _wait_for(name: str) -> None:
         time.sleep(0.01)
 
 
-def _parse_under_the_patch(path: Path) -> None:
-    """Hold ``anonymize_hh``'s replaced ``Hand.addPlayer`` until the test says go."""
+def _parse_behind_a_barrier(path: Path) -> None:
+    """Stop at the first seat the converter reports, until the test says go."""
     from fpdb_3_legacy import anonymize_hh
     from fpdb_3_legacy.Hand import Hand
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -51,13 +52,22 @@ def _parse_under_the_patch(path: Path) -> None:
     original = Hand.addPlayer
 
     def converter(**kwargs):
-        _signal("patched", Hand.addPlayer is not original)
-        _wait_for("go")
-        return PokerStars(**kwargs)
+        observe = kwargs["seat_observer"]
+        held = []
+
+        def holding(*args, **observed):
+            if not held:
+                held.append(True)
+                _signal("collecting", Hand.addPlayer is original)
+                _wait_for("go")
+            return observe(*args, **observed)
+
+        return PokerStars(**{**kwargs, "seat_observer": holding})
 
     with tempfile.TemporaryDirectory() as folder:
         parsed = anonymize_hh._parse(converter, anonymize_hh._temp_config(Path(folder)), path)
     _signal("seated", parsed.seated)
+    _signal("unpatched", Hand.addPlayer is original)
 
 
 def _leak(path: Path) -> None:
@@ -103,6 +113,20 @@ def _leak_then_succeed(path: Path, progress, should_cancel) -> None:
         pass
 
 
+def _fail_after_collecting(path: Path, progress, should_cancel) -> None:
+    """A converter that dies once it has reported seats, naming what it read."""
+    from fpdb_3_legacy import anonymize_hh
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    def converter(**kwargs):
+        PokerStars(**kwargs)
+        _signal("collected", True)
+        raise RuntimeError(f"{path}: {MARKER}")
+
+    with tempfile.TemporaryDirectory() as folder:
+        anonymize_hh._parse(converter, anonymize_hh._temp_config(Path(folder)), path)
+
+
 _BEHAVIOURS = {
     "block": _block,
     "hang": _hang,
@@ -110,9 +134,45 @@ _BEHAVIOURS = {
     "crash": lambda *_: os._exit(9),
     "boom": lambda path, *_: _raise(ValueError, path),
     "exit": lambda path, *_: _raise(SystemExit, path),
+    "leak": lambda path, *_: _leak(path),
     "leak-then-succeed": _leak_then_succeed,
-    "parse": lambda path, *_: _parse_under_the_patch(path),
+    "parse": lambda path, *_: _parse_behind_a_barrier(path),
+    "fail-after-collecting": _fail_after_collecting,
 }
+
+
+def _pseudonymise(path: Path, source: bytes) -> tuple[bytes, dict[str, str]]:
+    text = source.decode("utf-8")
+    seated = sorted(set(re.findall(r"^Seat \d+: (\w+) \(", text, re.MULTILINE)))
+    names = {name: ALIASES.get(name, f"q{number}") for number, name in enumerate(seated)}
+    for real, alias in names.items():
+        text = text.replace(real, alias)
+    return text.encode("utf-8"), names
+
+
+def _fixture(path: Path, source: bytes) -> tuple[bytes, dict[str, str]]:
+    """The developer fixture engine (#735) itself, inside the worker."""
+    from fpdb_3_legacy import anonymize_hh
+
+    folder = Path(tempfile.mkdtemp())
+    anonymize_hh.run("Unibet", [path], folder / "out", folder / "map.json")
+    names = json.loads((folder / "map.json").read_text(encoding="utf-8"))["names"]
+    return (folder / "out" / path.name).read_bytes(), names
+
+
+def _stage(ordinal: int, out: Path, data: bytes, should_cancel) -> None:
+    mode = os.environ.get("HH_DOUBLE")
+    target = out / f"hands_{ordinal}.txt"
+    if mode == "write-barrier":  # killed, or released, with half a file on disk
+        target.write_bytes(data[: len(data) // 2])
+        _signal("writing", True)
+        _wait_for("go")
+    target.write_bytes(data)
+    if mode == "cancel-while-staging":
+        _signal("staged", True)
+        while not should_cancel():
+            time.sleep(0.01)
+        raise contracts.BatchError("inventory.cancelled")
 
 
 def build_preview(paths, options, staging_dir, *, progress=None, should_cancel=None):
@@ -120,11 +180,14 @@ def build_preview(paths, options, staging_dir, *, progress=None, should_cancel=N
     behaviour = _BEHAVIOURS.get(os.environ.get("HH_DOUBLE", "ok"))
     if behaviour is not None:
         behaviour(paths[0], progress, should_cancel)
+    transform = _fixture if os.environ.get("HH_DOUBLE") == "fixture" else _pseudonymise
 
     out = staging_dir / "out"
     out.mkdir(exist_ok=True)
-    items, results, digests = [], [], {}
+    items, results, digests, mapping = [], [], {}, {}
     for ordinal, path in enumerate(paths):
+        if ordinal and os.environ.get("HH_DOUBLE") == "late":  # output 0 is staged
+            _raise(ValueError, path)
         source = path.read_bytes()
         items.append(
             contracts.SourceItem(
@@ -136,20 +199,18 @@ def build_preview(paths, options, staging_dir, *, progress=None, should_cancel=N
                 size=len(source),
             )
         )
-        text = source.decode("utf-8")
-        for real, alias in ALIASES.items():
-            text = text.replace(real, alias)
-        data = text.encode("utf-8")
-        name = f"hands_{ordinal}.txt"
-        (out / name).write_bytes(data)
+        data, names = transform(path, source)
+        mapping.update(names)
+        _stage(ordinal, out, data, should_cancel)
         digests[ordinal] = hashlib.sha256(data).hexdigest()
+        name = f"hands_{ordinal}.txt"
         results.append(contracts.FileResult(ordinal, contracts.FileState.VALIDATED, name, hands=1))
         progress(contracts.Progress("transform", ordinal + 1, len(paths), ordinal))
     return contracts.PreviewResult(
         report=contracts.BatchReport(options.profile, tuple(results)),
         items=tuple(items),
         staging_dir=staging_dir,
-        mapping={"names": dict(ALIASES)},
+        mapping={"names": mapping},
         options=options,
         hero="Charlie",
         output_sha256=digests,

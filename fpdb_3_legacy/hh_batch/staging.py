@@ -40,7 +40,8 @@ MAPPING_FORMAT = "fpdb-hh-batch-map/1"
 # never be talked into removing something else.
 PARTIAL_PREFIX = ".fpdb-anon-"
 
-_KINDS = ("names", "tokens", "hand", "tournament", "table")
+# "time_shift" holds the date shift of the engine, so a later run reuses it.
+_KINDS = ("names", "tokens", "hand", "tournament", "table", "time_shift")
 _DEVELOPER_KINDS = ("names", "tokens")
 _HERO_ALIAS = "hero"
 _INPUTS = ".inputs.json"
@@ -210,7 +211,8 @@ def _remove(path: Path) -> None:
 
 def journal(stage: Path, partial: Path) -> None:
     """Note a temporary copy made outside the job, so a sweep can remove it."""
-    with (stage / _JOURNAL).open("a", encoding="utf-8") as handle:
+    descriptor = os.open(stage / _JOURNAL, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(str(partial)) + "\n")
 
 
