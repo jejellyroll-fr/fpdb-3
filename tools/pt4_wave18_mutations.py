@@ -8,20 +8,17 @@ fragment and runs the named tests. Failures are distinguished from errors.
 from __future__ import annotations
 
 import argparse
-import io
+import contextlib
 import json
+import multiprocessing
 import os
-import subprocess
-import sys
 import tarfile
 import tempfile
-import xml.etree.ElementTree as ET
-from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 
-@dataclass(frozen=True)
-class Mutation:
+class Mutation(NamedTuple):
     id: str
     file: str
     before: str
@@ -64,8 +61,8 @@ MUTATIONS = (
     Mutation(
         "M03",
         ORACLE,
-        "if increase >= last_full_raise:",
-        "if increase > ZERO:",
+        "last_full_raise = max(last_full_raise, increase)",
+        "last_full_raise = increase",
         OT,
         "Short raise replaces full increment",
     ),
@@ -231,57 +228,81 @@ def _test_environment(root: Path) -> dict[str, str]:
     return env
 
 
-def run_tests(root: Path, test: str, xml: Path) -> str:
+class _TestResults:
+    def __init__(self):
+        self.failures = 0
+        self.errors = 0
+        self.calls = 0
+
+    def pytest_collectreport(self, report):
+        self.errors += int(report.failed)
+
+    def pytest_runtest_logreport(self, report):
+        if report.when == "call":
+            self.calls += 1
+            self.failures += int(report.failed)
+        else:
+            self.errors += int(report.failed)
+
+
+def _pytest_worker(root: Path, test: str, connection) -> None:
+    import sys
+
     env = _test_environment(root)
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-B",
-            "-m",
-            "pytest",
-            "-q",
-            "-p",
-            "no:cacheprovider",
-            "--disable-warnings",
-            f"--junitxml={xml}",
-            *test.split(),
-        ],
-        cwd=root,
-        env=env,
-        capture_output=True,
-        timeout=120,
-        check=False,
-    )
-    if not xml.exists():
+    os.environ.clear()
+    os.environ.update(env)
+    os.chdir(root)
+    sys.path.insert(0, str(root))
+    import pytest
+
+    results = _TestResults()
+    with open(os.devnull, "w", encoding="utf-8") as sink:
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            code = pytest.main(["-q", "-p", "no:cacheprovider", "--disable-warnings", *test.split()], plugins=[results])
+    status = "ERROR"
+    if not results.errors and results.calls:
+        if code == 0:
+            status = "SURVIVED"
+        elif code == 1 and results.failures:
+            status = "KILLED"
+    connection.send(status)
+    connection.close()
+
+
+def run_tests(root: Path, test: str) -> str:
+    context = multiprocessing.get_context("spawn")
+    reader, writer = context.Pipe(duplex=False)
+    process = context.Process(target=_pytest_worker, args=(root, test, writer))
+    process.start()
+    writer.close()
+    try:
+        if not reader.poll(120):
+            return "ERROR"
+        return reader.recv()
+    except EOFError:
         return "ERROR"
-    tree = ET.parse(xml)
-    suites = tree.findall(".//testsuite")
-    failures = sum(int(s.get("failures", "0")) for s in suites)
-    errors = sum(int(s.get("errors", "0")) for s in suites)
-    xml.unlink()
-    if errors or result.returncode not in (0, 1):
-        return "ERROR"
-    if result.returncode == 1 and failures:
-        return "KILLED"
-    return "SURVIVED" if result.returncode == 0 else "ERROR"
+    finally:
+        reader.close()
+        process.join(timeout=5)
+        if process.is_alive():
+            process.terminate()
+            process.join()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo", type=Path, default=Path.cwd())
+    parser.add_argument("--archive", type=Path, required=True, help="Trusted git archive of the candidate commit")
     args = parser.parse_args()
-    archive = subprocess.run(["git", "-C", str(args.repo), "archive", "HEAD"], capture_output=True, check=True).stdout
     results = []
     with tempfile.TemporaryDirectory(prefix="fpdb-mutations-") as temp:
         root = Path(temp)
-        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        with tarfile.open(args.archive) as tar:
             tar.extractall(root, filter="data")
         for mutation in MUTATIONS:
             path = root / mutation.file
             original = path.read_text()
-            xml = root / "mutation-results.xml"
             try:
-                baseline = run_tests(root, mutation.tests, xml)
+                baseline = run_tests(root, mutation.tests)
                 if (
                     baseline != "SURVIVED"
                     or original.count(mutation.before) != 1
@@ -293,12 +314,11 @@ def main() -> None:
                     if mutation.extra_before:
                         mutated = mutated.replace(mutation.extra_before, mutation.extra_after, 1)
                     path.write_text(mutated)
-                    status = run_tests(root, mutation.tests, xml)
-            except (OSError, subprocess.SubprocessError, ET.ParseError):
+                    status = run_tests(root, mutation.tests)
+            except (OSError, ValueError):
                 status = "ERROR"
             finally:
                 path.write_text(original)
-                xml.unlink(missing_ok=True)
             results.append(
                 {
                     "id": mutation.id,

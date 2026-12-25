@@ -59,9 +59,9 @@ def project_leaves(action: str | None, opportunity: bool | None) -> FoldProjecti
     SQL conditional sums count only TRUE. Missing leaves are separately
     reported and must not be interpreted as verified negative observations.
     """
-    if action is not None and (type(action) is not str or len(action) != 1):
+    if action is not None and (not isinstance(action, str) or len(action) != 1):
         raise ValueError("expected a single-character native action or null")
-    if opportunity is not None and type(opportunity) is not bool:
+    if opportunity is not None and not isinstance(opportunity, bool):
         raise ValueError("expected a native boolean opportunity or null")
     event = int(action == "F")
     chance = int(opportunity is True)

@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Context, Decimal, DivisionByZero, InvalidOperation, Overflow, localcontext
-from typing import TypeAlias
+from typing import NamedTuple, TypeAlias
 
 Money: TypeAlias = Decimal | int | str
 PROFILE = "NLHE_CASH_CUMULATIVE"
@@ -45,8 +45,7 @@ class Action:
     amount: Money | None = None
 
 
-@dataclass(frozen=True)
-class Decision:
+class Decision(NamedTuple):
     """State immediately before a voluntary action."""
 
     index: int
@@ -230,8 +229,7 @@ def _reconstruct(  # noqa: C901, PLR0912, PLR0915
             increase = target - current_bet
             if increase < last_full_raise and target != decision.max_raise_to:
                 raise ValueError("under-minimum raise must be all-in")
-            if increase >= last_full_raise:
-                last_full_raise = increase
+            last_full_raise = max(last_full_raise, increase)
             player.remaining -= target - player.live
             player.live = target
             current_bet = target

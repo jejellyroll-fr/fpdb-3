@@ -30,7 +30,7 @@ class Flags:
     opportunity: bool | None
 
     def __post_init__(self) -> None:
-        if any(value is not None and type(value) is not bool for value in (self.event, self.opportunity)):
+        if any(value is not None and not isinstance(value, bool) for value in (self.event, self.opportunity)):
             raise ValueError("flags must be boolean or null")
 
 
