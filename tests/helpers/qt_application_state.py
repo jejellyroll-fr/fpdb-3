@@ -94,6 +94,10 @@ def _restore(app: QApplication, stylesheet: str, palette, font, style: QStyle, f
 @contextlib.contextmanager
 def application_state() -> Iterator[None]:
     """Put the application back as it was found, whatever the block did to it."""
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    manager = ThemeManager()
+    theme_state = (manager._qt_material_theme, manager._popup_theme, manager._applied_qt_theme)
     app = application()
     stylesheet = app.styleSheet() or ""
     palette = app.palette()
@@ -113,6 +117,8 @@ def application_state() -> Iterator[None]:
         raise
     else:
         _restore(app, stylesheet, palette, font, style, factory_key, style_name, properties)
+    finally:
+        manager._qt_material_theme, manager._popup_theme, manager._applied_qt_theme = theme_state
 
 
 def switch_theme_like_the_app(target: str) -> None:
