@@ -170,11 +170,15 @@ class _DrawHistory:
     """Index source actions once and keep ambiguous observations explicit."""
 
     def __init__(self, events: Sequence[DrawTransitionEvent], maximum: int):
-        self.events = sorted(events, key=lambda event: event.action_no)
-        if any(not _integer(event.action_no) or event.action_no <= 0 or not event.player_id for event in self.events):
+        if any(not _integer(event.action_no) or event.action_no <= 0 or not event.player_id for event in events):
             raise ValueError("invalid action identity")
+        self.events = sorted(events, key=lambda event: event.action_no)
         if len({event.action_no for event in self.events}) != len(self.events):
             raise ValueError("duplicate action identity")
+        if any(not _integer(event.street) or not 0 <= event.street <= 3 for event in self.events):
+            raise ValueError("invalid street chronology")
+        if any(left.street > right.street for left, right in zip(self.events, self.events[1:], strict=False)):
+            raise ValueError("invalid street chronology")
         self.maximum = maximum
         self.draws: dict[tuple[str, int], list[DrawTransitionEvent]] = defaultdict(list)
         for event in self.events:
@@ -288,7 +292,10 @@ class _DrawHistory:
         elif position is not True:
             outcome = "unknown_position"
         bettor_draws = self.draws.get((pressure.aggressor, 3), [])
-        bettor_count = _count(bettor_draws[0], self.maximum) if len(bettor_draws) == 1 else None
+        bettor_count = (
+            _count(bettor_draws[0], self.maximum)
+            if len(bettor_draws) == 1 and bettor_draws[0].action_no > event.action_no else None
+        )
         return DrawTransition(
             "call_then_pat",
             event.player_id,

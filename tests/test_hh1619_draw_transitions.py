@@ -189,3 +189,27 @@ def test_folded_actor_and_draw_after_betting_remain_unknown():
         ]
     )
     assert late[0].outcome == "unknown"
+
+
+def test_future_round_before_call_cannot_supply_bettor_or_caller_evidence():
+    malformed = [
+        event(1, 2, "A", "discards", 2),
+        event(2, 2, "B", "stands pat"),
+        event(3, 2, "B", "bets", price=0),
+        event(4, 3, "B", "discards", 1),
+        event(5, 2, "A", "calls", price=2),
+        event(6, 3, "A", "stands pat"),
+    ]
+    with pytest.raises(ValueError, match="street chronology"):
+        transitions(malformed, {5: True})
+
+
+def test_future_draw_before_call_is_not_a_valid_next_draw():
+    malformed = [
+        event(1, 2, "A", "stands pat"),
+        event(2, 2, "B", "bets", price=0),
+        event(3, 3, "A", "discards", 2),
+        event(4, 2, "A", "calls", price=2),
+    ]
+    with pytest.raises(ValueError, match="street chronology"):
+        transitions(malformed, {4: True})
