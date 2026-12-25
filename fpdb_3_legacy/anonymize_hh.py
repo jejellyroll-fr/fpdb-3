@@ -105,6 +105,7 @@ class Mapping:
 
     names: dict[str, str] = field(default_factory=dict)
     tokens: dict[str, str] = field(default_factory=dict)
+    reserved_names: set[str] = field(default_factory=set, repr=False)
 
     @classmethod
     def load(cls, path: Path) -> Mapping:
@@ -114,6 +115,12 @@ class Mapping:
         mapping = cls(names=dict(data.get("names", {})), tokens=dict(data.get("tokens", {})))
         if len(set(mapping.names.values())) != len(mapping.names):
             raise ValueError("the mapping assigns the same alias to multiple players")
+        overlap = set(mapping.names) & set(mapping.names.values())
+        # "Hero" is the fixed role label, including in already masked files.
+        if mapping.names.get(HERO) == HERO:
+            overlap.discard(HERO)
+        if overlap:
+            raise ValueError("a real name is also used as an alias")
         return mapping
 
     def save(self, path: Path) -> None:
@@ -123,6 +130,12 @@ class Mapping:
     def add_name(self, real: str, *, hero: bool = False) -> None:
         if not real.strip():
             return
+        if self.names.get(real) == real == HERO:
+            return
+        if real in self.names.values() or (
+            hero and real != HERO and (HERO in self.names or HERO in self.reserved_names)
+        ):
+            raise ValueError("a real name is also used as an alias")
         if real in self.names and self.names[real] != real:
             return
         if hero:
@@ -131,7 +144,7 @@ class Mapping:
             self.names[real] = HERO
             return
         # A fake name is never one a real player goes by.
-        taken = set(self.names.values()) | set(self.names) | {real}
+        taken = set(self.names.values()) | set(self.names) | self.reserved_names | {real}
         fake = next((name for name in FAKE_NAMES if name not in taken), None)
         n = 0
         while fake is None or fake in taken:
@@ -252,6 +265,16 @@ class Anonymizer:
         """Rename player keys while leaving card data untouched."""
         return {self.mapping.names.get(name, name): cards for name, cards in players.items()}
 
+    def _reserve_names(self, players, summaries, event_names) -> None:
+        """Avoid assigning a source name as another player's generated alias."""
+        self.mapping.reserved_names.update(name for name, _ in players)
+        for match in summaries:
+            name = match.group("NAME")
+            if self.extras.token is not None:
+                name = re.sub(rf"\[{self.extras.token.pattern}\]$", "", name)
+            self.mapping.reserved_names.add(name)
+        self.mapping.reserved_names.update(match.group("NAME") for match in event_names)
+
     def collect(self, path: Path, hero: str | None) -> Parsed:
         """Learn the names and tokens of one file; returns what the converter made of it."""
         parsed = _parse(self.converter, self.config, path)
@@ -267,6 +290,7 @@ class Anonymizer:
             msg = f"{path.name}: {parsed.failed} hand(s) could not be read; remove them or fix the converter first"
             raise ValueError(msg)
         players = parsed.players()
+        self._reserve_names(players, summaries, event_names)
         if hero:
             players = [(name, name == hero or is_hero) for name, is_hero in players]
         for name, is_hero in players:
@@ -386,7 +410,9 @@ def anonymize_text(text: str, room: str, names: Iterable[str], hero: str | None 
     returned text before committing a fixture.
     """
     mapping = Mapping()
-    for name in dict.fromkeys(str(name).strip() for name in names if name and str(name).strip()):
+    known_names = dict.fromkeys(str(name).strip() for name in names if name and str(name).strip())
+    mapping.reserved_names.update(known_names)
+    for name in known_names:
         mapping.add_name(name, hero=name == hero)
 
     extras = ROOMS.get(room, RoomExtras())
@@ -441,6 +467,7 @@ def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | No
         # A repeated source ID can be a duplicate export. Conflicting game or
         # tournament identities cannot describe the same hand.
         hand_identities = {}
+        hand_records = {}
         for result in parsed.values():
             for hand in result.hands:
                 identity = (
@@ -451,6 +478,12 @@ def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | No
                 )
                 if hand_identities.setdefault(str(hand.handid), identity) != identity:
                     raise ValueError("a source hand ID has conflicting game or tournament identities")
+                previous = hand_records.setdefault(str(hand.handid), hand)
+                if previous is not hand and any(
+                    getattr(previous, field) != getattr(hand, field)
+                    for field in ("players", "actions", "board", "holecards", "discards", "collectees")
+                ):
+                    raise ValueError("a source hand ID has conflicting hand contents")
         results = []
         for path in files:
             name = anonymizer.rewrite(path.name, filename=True)

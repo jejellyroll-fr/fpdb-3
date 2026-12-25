@@ -194,6 +194,20 @@ def test_hero_assignment_cannot_reuse_another_players_alias() -> None:
     assert mapping.names == {"previous": "Hero"}
 
 
+def test_mapping_rejects_real_names_used_as_aliases(tmp_path: Path) -> None:
+    path = tmp_path / "mapping.json"
+    path.write_text(json.dumps({"names": {"source-one": "source-two", "source-two": "alice"}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="real name"):
+        anonymize_hh.Mapping.load(path)
+
+
+def test_new_source_name_cannot_equal_a_previous_alias() -> None:
+    mapping = anonymize_hh.Mapping(names={"source-one": "alice"})
+    with pytest.raises(ValueError, match="real name"):
+        mapping.add_name("alice")
+    assert mapping.names == {"source-one": "alice"}
+
+
 def test_real_parser_rejects_a_collapsed_seat_alias_before_export(tmp_path: Path) -> None:
     source = tmp_path / "synthetic.txt"
     source.write_text(_rotation()[0].replace("bob", "alice"), encoding="utf-8")
@@ -217,6 +231,18 @@ def test_reused_hand_id_with_different_game_is_quarantined(tmp_path: Path, separ
         paths[0].write_text("\n".join(histories), encoding="utf-8")
     out, mapping = tmp_path / "out", tmp_path / "mapping.json"
     with pytest.raises(ValueError, match="conflicting game or tournament identities"):
+        anonymize_hh.run("PokerStars", paths, out, mapping)
+    assert not out.exists()
+    assert not mapping.exists()
+
+
+def test_reused_hand_id_with_conflicting_seats_is_quarantined(tmp_path: Path) -> None:
+    history = _rotation()[0]
+    paths = [tmp_path / "first.txt", tmp_path / "second.txt"]
+    paths[0].write_text(history, encoding="utf-8")
+    paths[1].write_text(history.replace("Seat 1: alice (30000", "Seat 1: alice (31000"), encoding="utf-8")
+    out, mapping = tmp_path / "out", tmp_path / "mapping.json"
+    with pytest.raises(ValueError, match="conflicting hand contents"):
         anonymize_hh.run("PokerStars", paths, out, mapping)
     assert not out.exists()
     assert not mapping.exists()
