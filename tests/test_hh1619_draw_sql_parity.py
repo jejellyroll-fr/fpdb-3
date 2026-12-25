@@ -135,6 +135,11 @@ def _snapshot(config):
             report = run_draw_advantage_research(
                 db, filters, load_hand=lambda hid: hand_factory(hid, config, db), rule_profile_for_hand=rules
             )
+            if label == "all":
+                # Exercise the supported default loader as well as an explicit
+                # individual loader. No batch loader exists on this baseline.
+                default_report = run_draw_advantage_research(db, filters, rule_profile_for_hand=rules)
+                assert default_report == report
             payload = report.as_dict()
             payload = _canonical(payload, hand_ids)
             for key in (
@@ -298,6 +303,49 @@ def _check_rebuilds(config, incremental):
     return rebuilt
 
 
+def _check_source_edit(config, baseline):
+    """A committed action edit must survive an independent reload and restore."""
+    db = Database(config)
+    try:
+        hand_id, action_no, original_type, original_count = _rows(
+            db,
+            """SELECT a.handId, a.actionNo, a.actionType, a.numDiscarded
+            FROM HandsActions a JOIN Hands h ON h.id=a.handId
+            WHERE h.siteHandNo=991000000001 AND a.actionNo=6""",
+        )[0]
+        assert (original_type, original_count) == ("stands pat", 0)
+        placeholder = db.sql.query["placeholder"]
+        update = (
+            f"UPDATE HandsActions SET actionType={placeholder}, numDiscarded={placeholder} "
+            f"WHERE handId={placeholder} AND actionNo={placeholder}"
+        )
+        with db.transaction(), closing(db.get_cursor()) as cursor:
+            cursor.execute(update, ("discards", 1, hand_id, action_no))
+            assert cursor.rowcount == 1
+    finally:
+        db.disconnect()
+    try:
+        edited = _snapshot(config)
+        changed = [
+            (before, after)
+            for before, after in zip(baseline["actions"], edited["actions"], strict=True)
+            if before != after
+        ]
+        assert len(changed) == 1
+        assert changed[0][0][5:7] == ["stands pat", 0]
+        assert changed[0][1][5:7] == ["discards", 1]
+        assert edited["reports"]["all"]["decision_ledger"] != baseline["reports"]["all"]["decision_ledger"]
+    finally:
+        db = Database(config)
+        try:
+            with db.transaction(), closing(db.get_cursor()) as cursor:
+                cursor.execute(update, (original_type, original_count, hand_id, action_no))
+                assert cursor.rowcount == 1
+        finally:
+            db.disconnect()
+    assert _snapshot(config) == baseline
+
+
 def _exercise(tmp_path: Path, backend: str, monkeypatch, settings=None):
     config = _config(tmp_path, backend, monkeypatch, settings)
     db = Database(config)
@@ -329,6 +377,7 @@ def _exercise(tmp_path: Path, backend: str, monkeypatch, settings=None):
     assert _import(config, first) == (0, 1)
     assert _snapshot(config) == incremental
     rebuilt = _check_rebuilds(config, incremental)
+    _check_source_edit(config, rebuilt)
     digest = hashlib.sha256(json.dumps(rebuilt, sort_keys=True, default=str).encode()).hexdigest()
     print(f"HH1619 SQL {backend} version={version} canonical_sha256={digest}")
     return rebuilt
