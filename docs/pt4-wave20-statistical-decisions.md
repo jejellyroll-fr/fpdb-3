@@ -4,7 +4,11 @@ The opt-in `fold_to_3bet_after_open` projection uses the existing
 `PlayerSituation` labels and a matching `DecisionContext`. The situation
 records the factual action prefix, player, street, aggression and response.
 The context supplies supported legal rights, amounts and rule provenance.
-The projection checks the shared hand, player, street and action identity.
+The projection checks the shared hand, player, street and action identity,
+variant and factual price/facing fields. Supply legal decisions keyed by
+`(hand_id, player, street, street_action_index, action_no)` when calling
+`decision_contexts`. The caller must bind the legal timeline to that exact
+pre-action prefix. Matching fields alone cannot establish provenance.
 
 An opener facing the third bet has an opportunity when the legal context
 establishes that folding is available. The event is a fold in that opportunity.

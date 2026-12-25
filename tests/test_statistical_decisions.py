@@ -92,3 +92,20 @@ def test_unsupported_betting_structures_remain_unknown(game, limit):
     projected = fold_to_3bet_after_open(situation, contexts[-1])
     assert (projected.event, projected.opportunity) == (None, None)
     assert projected.exclusion_reason == "UNSUPPORTED_BETTING_STRUCTURE"
+
+
+@pytest.mark.parametrize("change", [{"variant": "omaha"}, {"to_call": 999}, {"facing_player": "other"}])
+def test_mismatched_factual_context_is_rejected(change):
+    situations, contexts = fixture_decisions()
+    with pytest.raises(ValueError, match="context"):
+        fold_to_3bet_after_open(situations[-1], replace(contexts[-1], **change))
+
+
+@pytest.mark.parametrize(
+    "response,rights",
+    [("raise", {"can_raise": False}), ("call", {"can_call": False}), ("bet", {}), ("complete", {})],
+)
+def test_contradictory_response_remains_unknown(response, rights):
+    situations, contexts = fixture_decisions()
+    result = fold_to_3bet_after_open(replace(situations[-1], response=response), replace(contexts[-1], **rights))
+    assert (result.event, result.opportunity, result.exclusion_reason) == (None, None, "RESPONSE_UNSUPPORTED")

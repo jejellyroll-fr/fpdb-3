@@ -45,10 +45,29 @@ def fold_to_3bet_after_open(situation: PlayerSituation, legality: DecisionContex
         return FoldAfterOpenDecision(situation, legality, False, False, "OUTSIDE_CONTRACT")
     if situation.game != "holdem" or situation.limit_type != "nl":
         return FoldAfterOpenDecision(situation, legality, None, None, "UNSUPPORTED_BETTING_STRUCTURE")
+    if legality is not None and (
+        legality.variant,
+        legality.to_call,
+        legality.facing_action,
+        legality.facing_player,
+        legality.facing_all_in,
+    ) != (
+        situation.game,
+        situation.to_call,
+        situation.facing_action,
+        situation.facing_player,
+        situation.facing_all_in,
+    ):
+        raise ValueError("situation and legal context facts differ")
     if legality is None or legality.can_fold is None or not legality.rule_provenance:
         return FoldAfterOpenDecision(situation, legality, None, None, "LEGALITY_UNKNOWN")
     if not legality.can_fold:
         return FoldAfterOpenDecision(situation, legality, False, False, "FOLD_UNAVAILABLE")
-    if situation.response not in {"fold", "call", "raise", "bet", "complete"}:
-        return FoldAfterOpenDecision(situation, legality, None, None, "RESPONSE_UNKNOWN")
+    response_supported = situation.to_call > 0 and (
+        situation.response == "fold"
+        or (situation.response == "call" and legality.can_call is True)
+        or (situation.response == "raise" and legality.can_raise is True)
+    )
+    if not response_supported:
+        return FoldAfterOpenDecision(situation, legality, None, None, "RESPONSE_UNSUPPORTED")
     return FoldAfterOpenDecision(situation, legality, situation.response == "fold", True, None)
