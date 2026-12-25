@@ -465,7 +465,7 @@ def _projection(
     take("identifier", "table", "tablename", table)
     take("seating", "seats", "players", lambda v: [(p[0], name(p[1]), _amount(p[2]), p[3], p[4]) for p in v])
     take("seating", "max_seats", "maxseats")
-    take("seating", "button", "buttonpos", lambda v: int(v))
+    take("seating", "button", "buttonpos", int)
     take("seating", "sitting_out", "sitout", names)
     take("seating", "stacks_after", "stacks", lambda v: _named(v, name, _amount))
     take("hero", "hero", "hero", lambda v: name(v) if v else "")

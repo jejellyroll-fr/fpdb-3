@@ -4,6 +4,9 @@ Every hand here is invented. ``_mask`` stands for the privacy policy: a few
 literal replacements written for these hands, sharing no code with the checker.
 """
 
+# An assertion names the empty value it expects.
+# pylint: disable=use-implicit-booleaness-not-comparison
+
 from __future__ import annotations
 
 import re

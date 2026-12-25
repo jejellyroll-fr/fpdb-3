@@ -5,6 +5,9 @@ alone says who the hero is. ``_scan`` stands in for a room policy's ``scan``:
 it reads the seating exactly as written.
 """
 
+# An assertion names the empty value it expects.
+# pylint: disable=use-implicit-booleaness-not-comparison
+
 from __future__ import annotations
 
 import re

@@ -288,7 +288,9 @@ def test_c06_a_player_sitting_out_is_masked_and_absent_from_the_active_players(t
 def test_c07_a_private_parse_failure_leaves_the_live_error_history_alone(tmp_path: Path, start) -> None:
     config = _config(tmp_path)
     # A good hand, then one still being written: the retry and reset case.
-    shared = _write(tmp_path / "in" / "hh.txt", HOLDEM_HAND + "\n\n" + STUD_HI_HAND.split("*** SUMMARY ***")[0])
+    shared = _write(
+        tmp_path / "in" / "hh.txt", HOLDEM_HAND + "\n\n" + STUD_HI_HAND.split("*** SUMMARY ***", maxsplit=1)[0]
+    )
     handler = get_improved_error_handler()
 
     def import_once() -> tuple:

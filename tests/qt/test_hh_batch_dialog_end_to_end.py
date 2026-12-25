@@ -45,7 +45,7 @@ def test_preview_save_and_reread(qtbot, tmp_path: Path) -> None:
         dialog.resize(1280, 720)
         dialog.show()
         dialog.tabs.setCurrentIndex(2)
-        qtbot.waitUntil(lambda: dialog.approve_check.isVisible(), timeout=_WAIT_MS)
+        qtbot.waitUntil(lambda: dialog.approve_check.isVisible(), timeout=_WAIT_MS)  # pylint: disable=unnecessary-lambda
         assert not dialog.approve_check.visibleRegion().isEmpty()
 
         dialog.approve_check.setChecked(True)

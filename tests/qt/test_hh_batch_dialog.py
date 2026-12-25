@@ -813,7 +813,7 @@ def test_the_tools_menu_opens_one_anonymizer(qtbot) -> None:
     ]
     namespace: dict[str, Any] = {"QMainWindow": QMainWindow}
     module = ast.fix_missing_locations(ast.Module(body=[source_class], type_ignores=[]))
-    exec(compile(module, "fpdb.pyw", "exec"), namespace)  # noqa: S102 - one method of the application's own source
+    exec(compile(module, "fpdb.pyw", "exec"), namespace)  # noqa: S102 - one method of the application's own source  # pylint: disable=exec-used  # nosemgrep
     window = namespace["fpdb"]()
     qtbot.addWidget(window)
     tools = next(menu for menu in menu_layout.menu_layout() if menu.title == "Tools")

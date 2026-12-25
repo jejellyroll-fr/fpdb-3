@@ -11,6 +11,9 @@ The integrity stage is replaced by a small double, except in the one test that
 runs the real module when it is present.
 """
 
+# An assertion names the empty value it expects.
+# pylint: disable=use-implicit-booleaness-not-comparison,too-many-lines
+
 from __future__ import annotations
 
 import ast
@@ -821,7 +824,7 @@ def test_cancelling_at_any_point_leaves_no_package(tmp_path) -> None:
     for stop in range(1, total + 1):
         seen = []
 
-        def cancel(stop=stop, seen=seen) -> bool:
+        def cancel(stop=stop, seen=seen) -> bool:  # pylint: disable=dangerous-default-value
             seen.append(None)
             return len(seen) >= stop
 

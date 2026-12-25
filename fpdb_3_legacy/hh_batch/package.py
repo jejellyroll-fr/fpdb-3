@@ -237,7 +237,7 @@ def _staged_path(preview: PreviewResult, result: FileResult) -> Path:
     unsafe = BatchError("package.unsafe_entry", file=result.ordinal)
     name = result.output_name
     relative = PurePosixPath(name)
-    if (
+    if (  # pylint: disable=too-many-boolean-expressions
         preview.staging_dir is None
         or not name
         or "\\" in name
@@ -538,7 +538,7 @@ def offer_text(code: str, descriptors: dict) -> str:
     if any(key not in DESCRIPTOR_CHOICES for key in descriptors):
         raise BatchError("package.descriptor_rejected", field="unknown")
     parts = [code]
-    for key in DESCRIPTOR_CHOICES:
+    for key in DESCRIPTOR_CHOICES:  # pylint: disable=consider-using-dict-items
         if key not in descriptors:
             continue
         value = descriptors[key]

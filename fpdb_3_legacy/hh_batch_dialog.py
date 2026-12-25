@@ -22,6 +22,9 @@ Two rules of the window:
   private is logged.
 """
 
+# One window and its pages, kept in one place.
+# pylint: disable=too-many-lines
+
 from __future__ import annotations
 
 import contextlib
@@ -415,7 +418,7 @@ def _findings_list(name: str) -> QListWidget:
     return widget
 
 
-class HandHistoryAnonymizerDialog(QDialog):  # pylint: disable=too-many-instance-attributes
+class HandHistoryAnonymizerDialog(QDialog):  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """The four steps of a batch anonymization."""
 
     def __init__(self, parent: QWidget | None = None, *, services: BatchServices | None = None) -> None:

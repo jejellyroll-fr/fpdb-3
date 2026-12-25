@@ -4,6 +4,9 @@ Every hand here is invented. Each sensitive field carries its own artificial
 marker, so a marker found in an output says which field leaked.
 """
 
+# An assertion names the empty value it expects.
+# pylint: disable=use-implicit-booleaness-not-comparison
+
 from __future__ import annotations
 
 import re

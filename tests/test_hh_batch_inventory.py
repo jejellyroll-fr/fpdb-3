@@ -155,7 +155,7 @@ def test_link_loops_end_and_links_never_widen_the_selection(tmp_path: Path) -> N
 def test_items_do_not_show_paths_or_fingerprints(tmp_path: Path) -> None:
     write(tmp_path / "Alice_secret" / "a.txt")
 
-    (item,) = inventory.collect_inputs([tmp_path / "Alice_secret"])
+    (item,) = inventory.collect_inputs([tmp_path / "Alice_secret"])  # pylint: disable=unbalanced-tuple-unpacking
 
     assert "Alice" not in repr(item)
     assert item.sha256 not in repr(item)

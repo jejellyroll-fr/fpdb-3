@@ -12,6 +12,9 @@ Tests named ``test_oracle_*`` check the oracles themselves and always run. The
 others skip, with the missing module named, while it does not exist yet.
 """
 
+# One audit, kept in one place.
+# pylint: disable=too-many-lines
+
 from __future__ import annotations
 
 import ast
@@ -805,7 +808,7 @@ def test_oracle_worker_spy_sees_logs_stderr_names_and_launches(sandbox: Sandbox)
         "subprocess.run([sys.executable, '-c', 'pass'], check=True)\n",
         encoding="utf-8",
     )
-    subprocess.run([sys.executable, str(child)], check=True, capture_output=True, env=dict(os.environ))
+    subprocess.run([sys.executable, str(child)], check=True, capture_output=True, env=dict(os.environ))  # nosemgrep
     records = read_spy(sandbox.spy_file)
     assert not spied(records, "spy-error")
     assert "zzprivarg" in " ".join(spied(records, "log"))
@@ -1506,7 +1509,7 @@ def test_two_batches_in_one_process_share_nothing(sandbox: Sandbox) -> None:
     for label, content in (("one", HORSE), ("two", other)):
         path = sandbox.source(f"{label}/hands.txt", content)
         previews.append(engine.build_preview([path], options(), sandbox.root / f"stage-{label}"))
-    first, second = previews
+    first, second = previews  # pylint: disable=unbalanced-tuple-unpacking
     assert first.report.ready
     assert second.report.ready
     for preview, own, others in ((first, NAMES, OTHER_RUN_NAMES), (second, OTHER_RUN_NAMES, NAMES)):
