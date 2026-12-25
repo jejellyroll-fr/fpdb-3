@@ -1717,7 +1717,7 @@ texture*. The label already existed; nothing called it. Technical names
         self.sample_label.setText(
             _("No matching Triple Draw hands. Adjust the player, game, or date filters.")
             if candidate_hands == 0
-            else _("{count} candidate hands; {known} known opportunities; {unknown} unknown").format(
+            else _("{count} candidate hands; {known} known opening-bet opportunities; {unknown} opening-bet unknown").format(
                 count=candidate_hands,
                 known=report.coverage.get("opening_advantage_known", 0),
                 unknown=report.coverage.get("opening_advantage_unknown", 0),
@@ -1726,7 +1726,7 @@ texture*. The label already existed; nothing called it. Technical names
         self.elapsed_label.setText("")
         headers = (
             _("Variant"), _("Rule version"), _("Round"), _("Measure"), _("State"), _("Rate"),
-            _("Bet / opportunities"), _("Unknown"), _("Unsupported"),
+            _("Events / opportunities"), _("Unknown"), _("Unsupported"),
         )
         self.result_table.setRowCount(len(report.rates))
         self.result_table.setColumnCount(len(headers))

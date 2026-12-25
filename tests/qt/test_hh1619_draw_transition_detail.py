@@ -72,3 +72,16 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     assert dialog.table.item(0, headers.index("Raise exposures")).text() == "raise B #8"
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
     assert opened == [[81]]
+
+
+def test_research_labels_distinguish_opening_bet_coverage(qtbot, legacy_config, fresh_db):
+    browser = gui.GuiResearchBrowser(legacy_config, None, None, db=fresh_db)
+    qtbot.addWidget(browser)
+    report = DrawAdvantageResearchReport(
+        filters={}, min_sample=1, rates=(),
+        coverage={"candidate_hands": 1, "opening_advantage_known": 0, "opening_advantage_unknown": 2},
+    )
+    browser._render_draw_advantage(report)
+    assert browser.sample_label.text() == "1 candidate hands; 0 known opening-bet opportunities; 2 opening-bet unknown"
+    headers = [browser.result_table.horizontalHeaderItem(i).text() for i in range(browser.result_table.columnCount())]
+    assert "Events / opportunities" in headers
