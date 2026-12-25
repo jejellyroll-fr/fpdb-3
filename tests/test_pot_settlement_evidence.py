@@ -19,8 +19,15 @@ from fpdb_3_legacy.pot_settlement_evidence import (
 
 def split(pot, board, net, eligible, high, low, payments):
     return PotSlice(
-        pot, board, net, frozenset(eligible), tuple(Payment(*p) for p in payments),
-        frozenset(high), frozenset(low), bool(low), "synthetic_recorded_awards",
+        pot,
+        board,
+        net,
+        frozenset(eligible),
+        tuple(Payment(*p) for p in payments),
+        frozenset(high),
+        frozenset(low),
+        bool(low),
+        "synthetic_recorded_awards",
     )
 
 
@@ -41,31 +48,48 @@ def test_s15_s16_s17_side_pots_are_seat_and_component_specific():
     assert not any(r.quarters for r in results)
     assert [hand_scoop(pots, s) for s in (1, 2, 3)] == [False, False, False]
     check = reconcile_ledger(
-        [Payment(1, 33), Payment(2, 53), Payment(3, 55)], [],
+        [Payment(1, 33), Payment(2, 53), Payment(3, 55)],
+        [],
         [Payment(1, 51), Payment(2, 20), Payment(3, 50), Payment(3, 20)],
-        charges=0, declared=141, convention="net", source="synthetic", pots=pots,
+        charges=0,
+        declared=141,
+        convention="net",
+        source="synthetic",
+        pots=pots,
     )
     assert (check.status, check.gross, check.paid, check.residual, check.seat_checked) == (
-        "balanced", 141, 141, 0, True,
+        "balanced",
+        141,
+        141,
+        0,
+        True,
     )
 
 
 def test_change_side_only_does_not_change_main():
     main, side = side_pots()
-    changed = replace(side, high=frozenset([3]), low=frozenset([2]),
-                      payments=(Payment(3, 20, "hi"), Payment(2, 20, "low")))
+    changed = replace(
+        side, high=frozenset([3]), low=frozenset([2]), payments=(Payment(3, 20, "hi"), Payment(2, 20, "low"))
+    )
     assert classify_slice(main) == classify_slices((main, changed))[0]
     assert classify_slice(changed).outcomes == {2: "low_only", 3: "high_only"}
 
 
-@pytest.mark.parametrize("high,low,payments,outcomes,quarters", [
-    ([1], [1], [(1, 51, "hi"), (1, 50, "low")], {1: "scoop", 2: "no_award"}, set()),
-    ([1], [], [(1, 101, "hi")], {1: "scoop_no_low", 2: "no_award"}, set()),
-    ([1], [1, 2], [(1, 51, "hi"), (1, 25, "low"), (2, 25, "low")],
-     {1: "partial_both", 2: "low_only"}, {2}),
-    ([1, 2], [1, 2], [(1, 26, "hi"), (2, 25, "hi"), (1, 25, "low"), (2, 25, "low")],
-     {1: "partial_both", 2: "partial_both"}, set()),
-])
+@pytest.mark.parametrize(
+    "high,low,payments,outcomes,quarters",
+    [
+        ([1], [1], [(1, 51, "hi"), (1, 50, "low")], {1: "scoop", 2: "no_award"}, set()),
+        ([1], [], [(1, 101, "hi")], {1: "scoop_no_low", 2: "no_award"}, set()),
+        ([1], [1, 2], [(1, 51, "hi"), (1, 25, "low"), (2, 25, "low")], {1: "partial_both", 2: "low_only"}, {2}),
+        (
+            [1, 2],
+            [1, 2],
+            [(1, 26, "hi"), (2, 25, "hi"), (1, 25, "low"), (2, 25, "low")],
+            {1: "partial_both", 2: "partial_both"},
+            set(),
+        ),
+    ],
+)
 def test_scoops_ties_and_true_quarters(high, low, payments, outcomes, quarters):
     result = classify_slice(split(0, 0, 101, [1, 2], high, low, payments))
     assert result.status == "resolved"
@@ -90,8 +114,9 @@ def test_multiboard_rake_uncontested_and_unknown_components():
     assert hand_scoop((one, missing, solo), 1) is None
     assert classify_slice(solo).status == "uncontested"
     assert hand_scoop((solo,), 2) is None
-    check = reconcile_ledger([Payment(1, 55), Payment(2, 55)], [],
-                             [Payment(1, 99), Payment(2, 10)], charges=1, pots=(one, two, solo))
+    check = reconcile_ledger(
+        [Payment(1, 55), Payment(2, 55)], [], [Payment(1, 99), Payment(2, 10)], charges=1, pots=(one, two, solo)
+    )
     assert check.status == "balanced"
 
 
@@ -100,34 +125,50 @@ def test_aliases_missing_sides_and_invalid_awards_stay_unresolved():
     assert classify_slice(replace(main, payments=(Payment(None, 101),))).reason == "unresolved_seat"
     assert classify_slice(replace(main, low_qualified=None)).status == "insufficient"
     assert classify_slice(replace(main, payments=(Payment(1, 101),))).reason == "payment_component_mismatch"
-    assert classify_slice(replace(side, payments=(Payment(1, 20, "hi"), Payment(3, 20, "low")))).reason == "ineligible_payment"
-    assert classify_slice(replace(main, payments=(Payment(1, 50, "hi"), Payment(3, 51, "low")))).reason == "component_amount_mismatch"
+    assert (
+        classify_slice(replace(side, payments=(Payment(1, 20, "hi"), Payment(3, 20, "low")))).reason
+        == "ineligible_payment"
+    )
+    assert (
+        classify_slice(replace(main, payments=(Payment(1, 50, "hi"), Payment(3, 51, "low")))).reason
+        == "component_amount_mismatch"
+    )
     with pytest.raises(ValueError, match="duplicate"):
         classify_slices((main, main))
 
 
 def test_identical_currency_totals_do_not_identify_components():
-    high_wins = split(0, 0, 100, [1, 2], [1], [1, 2],
-                      [(1, 50, "hi"), (1, 25, "low"), (2, 25, "low")])
-    low_wins = split(0, 0, 100, [1, 2], [1, 2], [1],
-                     [(1, 25, "hi"), (2, 25, "hi"), (1, 50, "low")])
+    high_wins = split(0, 0, 100, [1, 2], [1], [1, 2], [(1, 50, "hi"), (1, 25, "low"), (2, 25, "low")])
+    low_wins = split(0, 0, 100, [1, 2], [1, 2], [1], [(1, 25, "hi"), (2, 25, "hi"), (1, 50, "low")])
     first, second = classify_slice(high_wins), classify_slice(low_wins)
     assert first.paid == second.paid == {1: 75, 2: 25}
     assert first.outcomes[2] == "low_only"
     assert second.outcomes[2] == "high_only"
-    aggregate = replace(high_wins, high=None, low=None, low_qualified=None, source=None,
-                        payments=(Payment(1, 75), Payment(2, 25)))
+    aggregate = replace(
+        high_wins, high=None, low=None, low_qualified=None, source=None, payments=(Payment(1, 75), Payment(2, 25))
+    )
     assert classify_slice(aggregate).status == "insufficient"
 
 
-@pytest.mark.parametrize("declared,convention,status", [
-    (80000, "gross", "balanced"), (60000, "net", "balanced"),
-    (60000, "gross", "conflicting"), (80000, "net", "conflicting"),
-])
+@pytest.mark.parametrize(
+    "declared,convention,status",
+    [
+        (80000, "gross", "balanced"),
+        (60000, "net", "balanced"),
+        (60000, "gross", "conflicting"),
+        (80000, "net", "conflicting"),
+    ],
+)
 def test_gross_net_summary_and_returns(declared, convention, status):
-    result = reconcile_ledger([Payment(1, 50000), Payment(2, 30000)], [Payment(1, 20000)],
-                              [Payment(2, 59775)], charges=225, declared=declared,
-                              convention=convention, source="synthetic_phenom")
+    result = reconcile_ledger(
+        [Payment(1, 50000), Payment(2, 30000)],
+        [Payment(1, 20000)],
+        [Payment(2, 59775)],
+        charges=225,
+        declared=declared,
+        convention=convention,
+        source="synthetic_phenom",
+    )
     assert result.status == status
     assert (result.gross, result.returned, result.paid, result.residual) == (80000, 20000, 59775, 0)
     assert not result.seat_checked
@@ -136,6 +177,7 @@ def test_gross_net_summary_and_returns(declared, convention, status):
 def test_duplicate_return_missing_charge_and_next_record_are_isolated():
     def run(returns=(), charges=0, awards=(Payment(2, 80),)):
         return reconcile_ledger([Payment(1, 100), Payment(2, 40)], returns, awards, charges=charges)
+
     assert run((Payment(1, 20), Payment(1, 40))).status == "balanced"
     assert run((Payment(1, 60), Payment(1, 60))).reason == "ledger_total_mismatch"
     assert run((Payment(1, 60),), charges=None).reason == "undocumented_charges"
@@ -185,8 +227,16 @@ def test_existing_pot_return_is_not_subtracted_twice():
 
 
 def test_house_addition_and_tournament_chips_are_separate():
-    result = reconcile_ledger([Payment(1, 40), Payment(2, 40)], [], [Payment(1, 100)],
-                              charges=0, external=20, declared=100, convention="net", source="synthetic")
+    result = reconcile_ledger(
+        [Payment(1, 40), Payment(2, 40)],
+        [],
+        [Payment(1, 100)],
+        charges=0,
+        external=20,
+        declared=100,
+        convention="net",
+        source="synthetic",
+    )
     assert (result.status, result.external, result.residual) == ("balanced", 20, 0)
     assert reconcile_ledger([Payment(1, 40), Payment(2, 40)], [], [Payment(1, 100)], charges=0).status == "conflicting"
 
@@ -208,8 +258,9 @@ def test_real_hand_pot_layers_and_collection_adapter():
         hand.addCollectPot(name, amount)
     assert Hand.totalPot(hand) == 141
     assert hand.pot.pots == [(Decimal(99), {"A", "B", "C"}), (Decimal(40), {"B", "C"})]
-    check = reconcile_hand(hand, scale=1, charges=0, declared=141, convention="net",
-                           source="synthetic", pots=side_pots())
+    check = reconcile_hand(
+        hand, scale=1, charges=0, declared=141, convention="net", source="synthetic", pots=side_pots()
+    )
     assert (check.status, check.seat_checked) == ("balanced", True)
     main, side = side_pots()
     wrong_layer = replace(side, pot=2)
