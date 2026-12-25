@@ -146,6 +146,7 @@ class HandHistoryConverter(ABC):
         ftpArchive=False,
         sitename=None,
         error_handler=None,
+        seat_observer=None,
     ) -> None:
         """\
 in_path   (default '-' = sys.stdin)
@@ -195,6 +196,7 @@ in_path   (default '-' = sys.stdin)
 
         # Initialize improved error handler
         self.error_handler = error_handler if error_handler is not None else get_improved_error_handler()
+        self.seat_observer = seat_observer
 
         # Tourney object used to store TourneyInfo when called to deal with a Summary file
         self.tourney = None

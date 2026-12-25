@@ -787,7 +787,7 @@ class BetOnline(HandHistoryConverter):
             if not pname:
                 pname = "Dead"
             if pname not in (p[1] for p in hand.players):
-                hand.addPlayer(-1, pname, "0")
+                hand.addPlayer(-1, pname, "0", source_seat=None)
         return pname
 
     def readHoleCards(self, hand: Any) -> None:
