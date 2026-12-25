@@ -236,3 +236,19 @@ def test_automatic_batch_thresholds_and_committed_edit(importer, fresh_db, legac
         if size == 40:
             _check_committed_edit(fresh_db, legacy_config, report)
         previous = size
+
+
+def test_missing_splash_column_preserves_caller_transaction(fresh_db, monkeypatch):
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    cursor = fresh_db.get_cursor()
+    cursor.execute("CREATE TEMP TABLE pending_entry (value INTEGER)")
+    cursor.execute("INSERT INTO pending_entry VALUES (73)")
+    key = "get_hands_splash"
+    query = fresh_db.sql.query[key].replace("hp.splashWinnings", "hp.missing_splash")
+    monkeypatch.setitem(fresh_db.sql.query, key, query)
+    batch = _BatchDatabase(fresh_db, (1,))
+    assert batch.get_hands_splash(1) == {}
+    assert batch.disabled == {key}
+    cursor.execute("SELECT value FROM pending_entry")
+    assert cursor.fetchone()[0] == 73

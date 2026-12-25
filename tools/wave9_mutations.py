@@ -384,21 +384,28 @@ def _campaign(tree, args, selected, env, revision):
             )
         )
 
+    if any(item["status"] != "KILLED" for item in results):
+        raise SystemExit("Some mutations survived or were invalid")
+
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--only", default="")
+    parser.add_argument("--only")
     args = parser.parse_args()
+    requested = {item[0] for item in CAT} if args.only is None else {item.strip() for item in args.only.split(",")}
+    unknown = requested.difference(item[0] for item in CAT)
+    if unknown or not requested:
+        parser.error(f"Invalid mutation selection: {sorted(unknown)!r}")
     repo = Path(args.repo).resolve()
     revision = cmd(
         ["git", "rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}"], repo
     ).stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Invalid Git revision")
-    selected = [s for s in CAT if not args.only or s[0] in args.only.split(",")]
+    selected = [s for s in CAT if s[0] in requested]
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1")
     with tempfile.TemporaryDirectory(prefix="fpdb-wave9-mutations-") as tmp:
         tree = Path(tmp) / "candidate"

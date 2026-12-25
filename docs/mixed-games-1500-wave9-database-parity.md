@@ -7,12 +7,16 @@
 It copies the example configuration into the temporary directory and overrides
 all database parameters. No existing database service or user configuration is
 used. Each server is a child process with its own data directory and random
-port. PostgreSQL uses a private Unix socket with TCP disabled. MariaDB binds
-only to loopback. Child servers receive a restricted environment and private home. The script stops only the processes it started.
+port. PostgreSQL binds to loopback with a random password and SCRAM.
+MariaDB uses local socket authentication for administration. MySQL sets
+a random admin password during startup. Both grant a temporary account
+access only to a generated database on loopback and restrict server file
+operations to a private folder. Child servers receive a restricted environment and private home. The script stops only the processes it started.
 
 ```sh
-python tools/wave9_database_parity.py --engines sqlite postgresql mariadb
-python tools/wave9_database_parity.py --engines mysql --mysql-binary /path/to/mysql-8.4/bin/mysqld
+python tools/wave9_database_parity.py --engines sqlite postgresql --boundaries
+python tools/wave9_database_parity.py --engines mariadb --boundaries
+python tools/wave9_database_parity.py --engines mysql --boundaries --mysql-binary /path/to/mysql-8.4/bin/mysqld
 ```
 
 PostgreSQL requires `initdb` and `postgres` on `PATH`, plus `psycopg`.
@@ -20,34 +24,41 @@ MariaDB requires `mariadbd`, `mariadb-install-db` and `pymysql`.
 MySQL requires a genuine 8.4 `mysqld` and `pymysql`. The version check rejects
 MariaDB for the MySQL run. Run each server with a non-root local account.
 
-## Results
+## Integration results for #1667
 
-| Engine | Version | Result | Batched / individual SELECTs |
-| --- | --- | --- | --- |
-| SQLite | Python runtime | PASS | 10 / 15 |
-| PostgreSQL | 16.16 | PASS | 10 / 15 |
-| MariaDB | 13.1.2 | PASS | 10 / 15 |
-| MySQL | 8.4.13 | PASS | 10 / 15 |
+| Engine | Driver | Local result |
+| --- | --- | --- |
+| SQLite 3.55.0 | Python sqlite3 3.12.16 | 70-row reference and all five boundaries passed |
+| PostgreSQL 17.12 | psycopg 3.3.11 | Same results including committed edit and restoration |
+| MariaDB 11.8.9 | PyMySQL | Unverified locally, Unix sockets unavailable |
+| MySQL 8.4.13 | PyMySQL | Unverified locally, Unix sockets unavailable |
 
-The host's default `mysqld` was MariaDB. The MySQL run used a separate
-Homebrew MySQL 8.4 bottle extracted under the campaign's temporary directory.
-The bottle SHA-256 was
-`f2717a65b9ac864d4109f3183dfde3e29473ca30912d189f54200ae5b8fa989d`.
-The private executable was relocated to the existing libraries and a private
-zlib dependency. No global installation or shared server was used. MySQL X
-was disabled for the isolated process.
+The two successful runs with `--boundaries` produced the same digest
+`dca4dd1f9534f779b466eec785cf405aa75a4227cbf65258c24aae4770da3cfe`.
+The historical four-engine results on revision
+`0e0c89e63aa10e080cc2cc60ab806a1fbecea2f1` remain in the
+[original report](https://github.com/jejellyroll-fr/fpdb-3/blob/4b207923d7737db8d8f94e77fff5e8ea966fba57/docs/mixed-games-1500-wave9-database-parity.md).
+They apply only to that earlier revision. Issue #1566 remains open.
 
-The cumulative validation SHA `0e0c89e63aa10e080cc2cc60ab806a1fbecea2f1`
-was exercised with the isolated server harness. The run produced the same
-SHA-256 on all four engines:
-`8d72c1bcda1244932053e4c3d81ef411e3b1b6353ad0c585e18952ba4bc235a9`.
-Fixed-limit ledger monetary facts are canonical decimal strings, so SQL
-column scales do not change the report. The regression test covers trailing
-zeros and signed zero.
+The optional boundary run extends the two-hand fixture with distinct 2-7
+hands. It checks full report equality for individual, forced batch and
+automatic loading. Each measured request starts with a cold game cache.
+The script prints the driver version, SQL commands, successful batch reads
+and complete report digests. Any unexpected fallback fails the run.
 
-There were 70 ledger rows and eight successful batch reads with zero batch
-failures in the SELECT comparison. The count includes the explicit hand-ID
-query used to force the batched path for the small fixture.
+| 2-7 hands | Individual SELECTs | Forced batch | Automatic |
+| ---: | ---: | ---: | ---: |
+| 39 | 313 | 9 | 313 |
+| 40 | 321 | 9 | 9 |
+| 127 | 1017 | 9 | 9 |
+| 128 | 1025 | 9 | 9 |
+| 129 | 1033 | 17 | 17 |
+
+At 129 hands PostgreSQL also executed 16 savepoints and 16 releases for
+each batched request. The test edits one action in the final partial batch,
+checks that only the affected hand is rejected, restores the row and
+requires the original report again. The standalone benchmark in #1565 uses
+a different fixture population and rule profile.
 
 ## Checks
 
@@ -61,9 +72,9 @@ nullable booleans and fixed-point values. The comparison explicitly forces
 `BatchHandLoader`, so the small-population optimization cannot bypass it.
 
 PostgreSQL additionally receives a real invalid batched query and real invalid
-individual queries for the three optional legacy reads. The expected error is
-raised and a subsequent `SELECT 1` succeeds after each failure. This verifies
-transaction recovery on the actual driver.
+individual queries for the three optional legacy reads. Each high-level reader handles a missing column. A query after each
+failure verifies that a pending change made before the reads survives,
+including when the optional splash reader invokes its rollback hook.
 
 The run covers repository fixture hands, not a production database or every
 Mixed Games variant. The synthetic profile supplied by the harness is a test

@@ -52,7 +52,8 @@ distributed example configuration into its temporary directory.
 
 ## Integration check for #1565
 
-The recovery on top of `f1e60ead` preserves the newer Draw evidence and
+The tested recovery commit `bd757979894e2fb206d873900e5ce62d87991679`
+on top of `f1e60ead` preserves the newer Draw evidence and
 filtering code. Reproduce the following cold traces and paired report checks
 on Linux with Python 3.12.16 and SQLite 3.55.0.
 

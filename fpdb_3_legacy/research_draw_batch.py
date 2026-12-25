@@ -130,6 +130,14 @@ class _BatchDatabase:
         self._buffers: dict[str, tuple[Any, dict[int, list[Any]]]] = {}
         self.query_keys = {_normalized(source.sql.query[key]): key for key in _QUERIES}
 
+    def _rollback_after_failed_read(self) -> None:
+        """Keep the caller's transaction intact on a missing splash column.
+
+        Both PostgreSQL reads already recover to their own savepoints.
+        A failed optional SELECT needs no connection rollback on SQLite or
+        MySQL either. Never delegate the mixin's rollback to the source.
+        """
+
     def __getattr__(self, name: str) -> Any:
         return getattr(self.source, name)
 
