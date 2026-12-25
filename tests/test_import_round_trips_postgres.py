@@ -92,6 +92,29 @@ def _import(config: Config, files: list[Path]) -> tuple[int, int]:
     return stored, duplicates
 
 
+def test_import_after_repairing_legacy_check_raise_v2_columns(config: Config) -> None:
+    from fpdb_3_legacy.database_migrations import CHECK_RAISE_V2_COLUMNS
+
+    # Recreate the types produced by the old migration, then exercise the
+    # normal connection migration and the actual bulk importer.
+    with _connection("postgresql") as connection:
+        cursor = connection.cursor()
+        conversions = ", ".join(
+            f"ALTER COLUMN {column} TYPE INTEGER USING {column}::integer" for column in CHECK_RAISE_V2_COLUMNS
+        )
+        defaults = ", ".join(f"ALTER COLUMN {column} SET DEFAULT 0" for column in CHECK_RAISE_V2_COLUMNS)
+        cursor.execute(f"ALTER TABLE HandsPlayers {conversions}")  # nosemgrep
+        cursor.execute(f"ALTER TABLE HandsPlayers {defaults}")  # nosemgrep
+        connection.commit()
+    database = Database(config)
+    database.ensure_handsplayers_columns()
+    database.close_connection()
+
+    stored, duplicates = _import(config, [CASH_FILE])
+    assert stored > 0
+    assert duplicates == 0
+
+
 def test_an_import_asks_per_file_not_per_hand(config: Config) -> None:
     profile = db_profile.get_profile()
     profile.reset()
