@@ -47,3 +47,12 @@ def test_all_metrics_checked():
     assert result["raw_flag_change_counts"]["vpip_done"] == 1
     assert result["raw_flag_change_counts"]["threebet_opp"] == 1
     assert result["pfr_opportunity_changes"] == []
+
+
+def test_case_and_unicode_differences_are_not_silently_joined():
+    with pytest.raises(ValueError):
+        compare([row(player="A")], [row(player="a")])
+    with pytest.raises(ValueError):
+        compare([row(player="é")], [row(player="e\u0301")])
+    with pytest.raises(ValueError):
+        compare([row(hand="1 ")], [row(hand="1")])

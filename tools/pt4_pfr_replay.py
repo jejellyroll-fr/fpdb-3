@@ -12,7 +12,6 @@ import hashlib
 import hmac
 import json
 import secrets
-import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -22,11 +21,8 @@ POSITIONS = frozenset(("B", "S", "0", "1", "2", "3", "4", "5", "6", "7"))
 
 
 def _identity(row: Mapping[str, str]) -> tuple[str, str, str]:
-    def normalize(value: str) -> str:
-        return unicodedata.normalize("NFC", " ".join(value.split())).casefold()
-
-    key = tuple(normalize(row.get(field, "")) for field in ("site_name", "siteHandNo", "player_name"))
-    if not all(key):
+    key = tuple(row.get(field, "") for field in ("site_name", "siteHandNo", "player_name"))
+    if not all(value.strip() for value in key):
         raise ValueError("missing player-hand identity")
     return key  # type: ignore[return-value]
 
