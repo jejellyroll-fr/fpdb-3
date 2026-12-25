@@ -161,11 +161,7 @@ def run(output, config, request, baseline):
         bridge,
         pseudonym_key=key,
     )
-    result = compare_fold(
-        _read_csv(bridge / "live-identity-bridge-private.csv"),
-        _read_csv(bridge / "fpdb-live-keyed-private.csv"),
-        capture["rows"],
-    )
+    result = compare_bridge(bridge, private, capture["rows"])
     result.update(
         exit_code=0,
         status="NATIVE_FOLD_COMPARISON_COMPLETE",
@@ -174,6 +170,18 @@ def run(output, config, request, baseline):
         semantic_certification=False,
         selected_hand_count=extraction.selected_hand_count,
     )
+    return result
+
+
+def compare_bridge(bridge, private, native):
+    bridge_rows = _read_csv(bridge / "live-identity-bridge-private.csv")
+    fpdb_rows = _read_csv(bridge / "fpdb-live-keyed-private.csv")
+    pt4_rows = _read_csv(bridge / "pt4-live-keyed-private.csv")
+    result = compare_fold(bridge_rows, fpdb_rows, native)
+    diagnostics, differences = fold_diagnostics(bridge_rows, fpdb_rows, pt4_rows, native)
+    write_private_differences(private, diagnostics.pop("by_player"), differences)
+    result["by_position"] = diagnostics["by_position"]
+    result["difference_classification"] = diagnostics["difference_classification"]
     return result
 
 
@@ -225,6 +233,83 @@ def compare_fold(bridge, fpdb, native):
     if not observed or observed != set(native) or tokens != set(fp):
         raise ValueError("incomplete comparison")
     return result
+
+
+def write_private_differences(private, players, differences):
+    """Write only to a new file within the already verified private directory."""
+    fd = os.open(private / "fold-differences-private.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump({"by_player": players, "differences": differences}, stream, sort_keys=True)
+
+
+def difference_direction(actual, value):
+    if actual is None or value is None:
+        return "UNKNOWN"
+    if actual == value:
+        return "BOTH" if actual else "NEITHER"
+    return "PT4_ONLY" if actual else "FPDB_ONLY"
+
+
+def index_diagnostic_rows(rows):
+    result = {}
+    for row in rows:
+        token = row["cohort_key_hmac"]
+        if not token or token in result:
+            raise ValueError("invalid diagnostic identity")
+        result[token] = row
+    return result
+
+
+def fold_diagnostics(bridge, fpdb, pt4, native):
+    """Classify observed counter differences at player-hand grain.
+
+    The native leaves do not identify individual betting decisions. Classification
+    here describes the direction of a difference and leaves its cause unresolved.
+    """
+    from tools.pt4_top20_live import _position
+
+    # Reuse the strict identity and counter validation before producing diagnostics.
+    compare_fold(bridge, fpdb, native)
+
+    fp, native_rows = index_diagnostic_rows(fpdb), index_diagnostic_rows(pt4)
+    if set(fp) != set(native_rows):
+        raise ValueError("incomplete diagnostic positions")
+    positions, players, classes, differences = {}, {}, {}, []
+    for row in sorted(bridge, key=lambda item: item["cohort_key_hmac"]):
+        token = row["cohort_key_hmac"]
+        key = (int(row["pt4_hand_id"]), int(row["pt4_player_id"]))
+        position = _position(native_rows[token].get("position", ""), fp[token].get("position", ""))
+        player = row["player_anon"]
+        if not player:
+            raise ValueError("missing anonymous player")
+        for group, label in ((positions, position), (players, player)):
+            bucket = group.setdefault(label, {"player_hand_rows": 0, "event": {}, "opportunity": {}})
+            bucket["player_hand_rows"] += 1
+        for index, field in enumerate(("fold_to_3bet_done", "fold_to_3bet_opp")):
+            metric = ("event", "opportunity")[index]
+            raw = fp[token][field]
+            actual = native[key][index]
+            value = None if raw == "" else int(raw)
+            direction = difference_direction(actual, value)
+            for bucket in (positions[position], players[player]):
+                counts = bucket[metric]
+                counts[direction] = counts.get(direction, 0) + 1
+            if direction not in ("BOTH", "NEITHER"):
+                category = metric + "_" + direction
+                classes[category] = classes.get(category, 0) + 1
+                differences.append(
+                    {
+                        "cohort_key_hmac": token,
+                        "player_anon": player,
+                        "position": position,
+                        "metric": metric,
+                        "direction": direction,
+                        "native": actual,
+                        "fpdb": value,
+                        "cause": "UNRESOLVED",
+                    }
+                )
+    return {"by_position": positions, "by_player": players, "difference_classification": classes}, differences
 
 
 def main(argv=None):

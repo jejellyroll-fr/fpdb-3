@@ -101,3 +101,45 @@ def test_native_rows_require_exact_schema_and_population(monkeypatch):
     cursor.fetchall.side_effect = [columns, [(True, 2, "F", True)]]
     with pytest.raises(ValueError, match="identity"):
         native_fold_rows(conn, [1], [(1, 2)])
+
+
+def test_diagnostics_preserve_direction_unknown_and_blinds():
+    from tools.pt4_wave19_fold import fold_diagnostics
+
+    bridge, fpdb, native = fixture()
+    bridge[0]["player_anon"], bridge[1]["player_anon"] = "p1", "p2"
+    fpdb[0]["position"], fpdb[1]["position"] = "S", "B"
+    pt4 = [{"cohort_key_hmac": "a", "position": "9"}, {"cohort_key_hmac": "b", "position": "8"}]
+    result, differences = fold_diagnostics(bridge, fpdb, pt4, native)
+    assert result["by_position"]["SB"]["event"] == {"BOTH": 1}
+    assert result["by_position"]["SB"]["opportunity"] == {"FPDB_ONLY": 1}
+    assert result["by_position"]["BB"]["event"] == {"UNKNOWN": 1}
+    assert result["by_player"]["p2"]["player_hand_rows"] == 1
+    assert result["difference_classification"] == {
+        "opportunity_FPDB_ONLY": 1,
+        "event_UNKNOWN": 1,
+        "opportunity_UNKNOWN": 1,
+    }
+    assert all(row["cause"] == "UNRESOLVED" for row in differences)
+    assert fold_diagnostics(bridge[::-1], fpdb[::-1], pt4[::-1], native) == (result, differences)
+
+
+def test_diagnostics_reject_duplicate_position_rows():
+    from tools.pt4_wave19_fold import fold_diagnostics
+
+    bridge, fpdb, native = fixture()
+    with pytest.raises(ValueError, match="identity"):
+        fold_diagnostics(bridge, fpdb, [{"cohort_key_hmac": "a"}] * 2, native)
+
+
+def test_private_differences_are_exclusive_and_restricted(tmp_path):
+    import os
+    import stat
+
+    from tools.pt4_wave19_fold import write_private_differences
+
+    write_private_differences(tmp_path, {"p1": {}}, [{"direction": "FPDB_ONLY"}])
+    path = tmp_path / "fold-differences-private.json"
+    assert stat.S_IMODE(os.stat(path).st_mode) & 0o077 == 0
+    with pytest.raises(FileExistsError):
+        write_private_differences(tmp_path, {}, [])
