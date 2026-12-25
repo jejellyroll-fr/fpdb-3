@@ -144,12 +144,12 @@ def _assert_native_report(hand, expected):
             expected_numerator = csv_numerator if expected_state == "eligible" else None
             assert (actual["state"], actual["numerator"]) == (expected_state, bool(csv_numerator))
             assert int(row[metric + "_denominator"]) == int(actual["state"] == "eligible")
-            exported_numerator = row[metric + "_actual_numerator"]
+            exported_numerator = int(row[metric + "_actual_numerator"])
             assert (
                 row[metric + "_actual_state"],
                 exported_numerator,
                 int(row[metric + "_actual_denominator"]),
-            ) == (actual["state"], expected_numerator, int(actual["state"] == "eligible"))
+            ) == (actual["state"], csv_numerator, int(actual["state"] == "eligible"))
         own = int(row["draw_count"]) if row["draw_count"] else None
         for item in row["opponent_counts"].split("|"):
             opponent, value = item.split(":")

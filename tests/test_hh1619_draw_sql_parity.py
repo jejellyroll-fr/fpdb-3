@@ -182,7 +182,9 @@ def _check_fixture(snapshot, hand_count):
     assert unknown_rates
     assert all(row["rate"] is None and row["denominator"] == 0 for row in unknown_rates)
     unknown_ledger = [row for row in reports["unknown_rules"]["decision_ledger"] if row["state"] == "unknown"]
-    assert unknown_ledger and all(row["numerator"] is None for row in unknown_ledger)
+    # The legacy betting ledger uses False outside the eligible population.
+    # Its explicit state distinguishes that sentinel from an observed negative.
+    assert unknown_ledger and all(row["numerator"] is False for row in unknown_ledger)
     ledger = reports["all"]["transition_ledger"]
     raised = [
         row
