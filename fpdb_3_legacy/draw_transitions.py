@@ -256,6 +256,12 @@ class _DrawHistory:
             row.player_id == player and row.action_type == "folds" and row.action_no < action_no for row in self.events
         )
 
+    def draw_precedes_betting(self, source: DrawTransitionEvent) -> bool:
+        return not any(
+            row.street == source.street and row.action_type in _BETTING_ACTIONS and row.action_no < source.action_no
+            for row in self.events
+        )
+
     def next_draw(self, player: str, street: int, after: int) -> tuple[DrawTransitionEvent | None, int | None, str]:
         candidates = self.draws.get((player, street), [])
         if len(candidates) != 1 or candidates[0].action_no <= after:
@@ -299,6 +305,15 @@ class _DrawHistory:
                 "unknown",
                 DrawTransitionEvidence(reason="player_already_folded"),
             )
+        if not self.draw_precedes_betting(source):
+            return DrawTransition(
+                "break_pat",
+                player,
+                street,
+                DrawTransitionSpan(source.action_no, None, None, None),
+                "unknown",
+                DrawTransitionEvidence(reason="source_draw_after_betting"),
+            )
         if len(sources) != 1 or _count(source, self.maximum) != 0:
             return DrawTransition(
                 "break_pat",
@@ -315,7 +330,13 @@ class _DrawHistory:
                 street,
                 DrawTransitionSpan(source.action_no, None, 0, None),
                 "terminal",
-                DrawTransitionEvidence(reason="no_next_draw"),
+                DrawTransitionEvidence(
+                    all_in=any(
+                        row.player_id == player and row.all_in and row.action_no <= source.action_no
+                        for row in self.events
+                    ),
+                    reason="no_next_draw",
+                ),
             )
         next_event, next_count, outcome = self.next_draw(player, street + 1, source.action_no)
         boundary = (
@@ -357,7 +378,7 @@ class _DrawHistory:
         if pressure is None or len(source_draws) != 1 or source_draws[0].action_no >= event.action_no:
             return None
         prior_count = _count(source_draws[0], self.maximum)
-        if prior_count is None:
+        if prior_count is None or not self.draw_precedes_betting(source_draws[0]):
             return None
         next_event, next_count, outcome = self.next_draw(event.player_id, 3, event.action_no)
         if position is False:

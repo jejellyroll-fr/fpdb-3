@@ -215,7 +215,9 @@ def test_future_draw_before_call_is_not_a_valid_next_draw():
         transitions(malformed, {4: True})
 
 
-def test_all_in_actor_without_betting_decision_remains_in_transition_filter(importer, fresh_db, legacy_config, tmp_path):
+def test_all_in_actor_without_betting_decision_remains_in_transition_filter(
+    importer, fresh_db, legacy_config, tmp_path
+):
     from fpdb_3_legacy.Hand import hand_factory
     from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
     from tests.test_hh1619_draw_research import SYNTHETIC_HAND
@@ -240,7 +242,9 @@ def test_all_in_actor_without_betting_decision_remains_in_transition_filter(impo
 
     def report(filters):
         return run_draw_advantage_research(
-            fresh_db, filters, load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
+            fresh_db,
+            filters,
+            load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
             rule_profile_for_hand=lambda _: None,
         )
 
@@ -251,10 +255,14 @@ def test_all_in_actor_without_betting_decision_remains_in_transition_filter(impo
     assert (rows[0]["player_id"], rows[0]["outcome"], rows[0]["next_count"]) == ("Player1", "break", 2)
     assert rows[0]["all_in"]
     assert {r["player_id"] for r in selected.transition_ledger} == {"Player1"}
-    assert len({(r["player_id"], r["source_action_no"], r["kind"]) for r in all_rows.transition_ledger}) == len(all_rows.transition_ledger)
+    assert len({(r["player_id"], r["source_action_no"], r["kind"]) for r in all_rows.transition_ledger}) == len(
+        all_rows.transition_ledger
+    )
     assert selected.transition_ledger == tuple(r for r in all_rows.transition_ledger if r["player_id"] == "Player1")
     filtered = report({"game": ["27_3draw"], "player": "Player1", "draw_number": [1, 1], "cards_drawn": [0, 0]})
-    assert [(r["draw_number"], r["outcome"]) for r in filtered.transition_ledger if r["kind"] == "break_pat"] == [(1, "break")]
+    assert [(r["draw_number"], r["outcome"]) for r in filtered.transition_ledger if r["kind"] == "break_pat"] == [
+        (1, "break")
+    ]
     excluded = report({"game": ["27_3draw"], "player": "Player1", "draw_number": [1, 1], "cards_drawn": [2, 2]})
     assert not excluded.transition_ledger
 
@@ -268,3 +276,48 @@ def test_all_in_actor_without_betting_decision_remains_in_transition_filter(impo
     assert sorted(r["outcome"] for r in first) == ["break", "unknown"]
     rate = next(r for r in unknown.rates if r.metric == "break_pat" and r.draw_number == 1)
     assert (rate.numerator, rate.denominator, rate.unknown) == (1, 1, 1)
+
+
+def test_late_source_pat_is_not_a_valid_transition():
+    rows = transitions(
+        [
+            event(1, 1, "B", "bets", price=0),
+            event(2, 1, "A", "calls", price=2),
+            event(3, 1, "A", "stands pat"),
+            event(4, 2, "A", "discards", 2),
+        ]
+    )
+    row = next(r for r in rows if r.kind == "break_pat")
+    assert (row.outcome, row.reason) == ("unknown", "source_draw_after_betting")
+    summary = next(r for r in summarize_draw_transitions(rows) if r["metric"] == "break_pat")
+    assert (summary["numerator"], summary["denominator"]) == (0, 0)
+
+
+def test_terminal_pat_preserves_only_prior_actor_all_in_evidence():
+    rows = transitions(
+        [
+            event(1, 0, "A", "calls", price=2, all_in=True),
+            event(2, 1, "A", "stands pat"),
+            event(3, 2, "A", "stands pat"),
+            event(4, 3, "A", "stands pat"),
+            event(5, 3, "B", "stands pat"),
+        ]
+    )
+    terminal = {r.player_id: r for r in rows if r.outcome == "terminal"}
+    assert terminal["A"].all_in is True
+    assert terminal["B"].all_in is False
+    summary = next(r for r in summarize_draw_transitions(rows) if r["metric"] == "break_pat" and r["draw_number"] == 3)
+    assert summary["all_in"] == 1
+
+
+def test_late_draw_cannot_support_call_then_pat():
+    rows = transitions(
+        [
+            event(1, 2, "B", "bets", price=0),
+            event(2, 2, "A", "stands pat"),
+            event(3, 2, "A", "calls", price=2),
+            event(4, 3, "A", "stands pat"),
+        ],
+        {3: True},
+    )
+    assert not [r for r in rows if r.kind == "call_then_pat"]
