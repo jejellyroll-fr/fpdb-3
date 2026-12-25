@@ -43,7 +43,7 @@ def repair_pg_check_raise_v2_types(self) -> None:
         # change the data between validation and conversion.
         c.execute("LOCK TABLE HandsPlayers IN ACCESS EXCLUSIVE MODE")
         types = _pg_check_raise_v2_column_types(c)
-        columns = _convert_pg_check_raise_v2_columns(self, c, types)
+        columns = _convert_pg_check_raise_v2_columns(c, types)
         self.commit()
         if columns:
             log.info("Repaired PostgreSQL Check-Raise V2 columns: %s", ", ".join(columns))
@@ -52,7 +52,7 @@ def repair_pg_check_raise_v2_types(self) -> None:
         log.warning("Could not repair PostgreSQL Check-Raise V2 columns", exc_info=True)
 
 
-def _convert_pg_check_raise_v2_columns(self, c: Any, types: dict[str, tuple[str, str | None]]) -> list[str]:
+def _convert_pg_check_raise_v2_columns(c: Any, types: dict[str, tuple[str, str | None]]) -> list[str]:
     """Validate and convert columns while the caller holds an exclusive lock."""
     from psycopg import sql
 
