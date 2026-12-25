@@ -33,7 +33,6 @@ from PySide6.QtCore import QCoreApplication, Qt, QTimer
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QButtonGroup,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -48,7 +47,6 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
-    QRadioButton,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -248,6 +246,22 @@ def fresh_folder(parent: Path, name: str = "anonymized-hands") -> Path:
     return candidate
 
 
+#: Widgets that carry their attribute name as ``objectName``.
+_NAMED_WIDGETS = (
+    "add_files_button",
+    "add_folder_button",
+    "remove_button",
+    "destination_button",
+    "preview_button",
+    "cancel_button",
+    "save_button",
+    "profile_combo",
+    "hero_edit",
+    "progress_bar",
+    "reveal_check",
+)
+
+
 class BatchServices:
     """What the window asks of the batch anonymizer; imported when first used."""
 
@@ -394,6 +408,9 @@ class HandHistoryAnonymizerDialog(QDialog):
         layout.addWidget(self.tabs, 1)
         self._build_footer(layout)
 
+        for name in _NAMED_WIDGETS:
+            getattr(self, name).setObjectName(name)
+
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_INTERVAL_MS)
         self.timer.timeout.connect(self._tick)
@@ -417,6 +434,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.cancel_button = _button(_("Cancel"), self.cancel)
         self.retry_button = _button(_("Retry"), self.retry)
         self.back_button = _button(_("Back"), self._go_back)
+        self.preview_button = _button(_("Preview changes"), self.start_preview)
         self.next_button = _button(_("Next"), self._go_next)
         self.close_button = _button(_("Close"), self.close)
 
@@ -425,6 +443,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         buttons.addWidget(self.retry_button)
         buttons.addStretch(1)
         buttons.addWidget(self.back_button)
+        buttons.addWidget(self.preview_button)
         buttons.addWidget(self.next_button)
         buttons.addWidget(self.close_button)
 
@@ -500,7 +519,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.settings_problem_label = _wrapped()
         layout.addWidget(self.settings_problem_label)
 
-        self.profile_group.buttonToggled.connect(self._on_profile_changed)
+        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
         self.room_combo.currentIndexChanged.connect(self._on_options_changed)
         self.hero_edit.textChanged.connect(self._on_options_changed)
         self.mapping_check.toggled.connect(self._on_options_changed)
@@ -512,23 +531,25 @@ class HandHistoryAnonymizerDialog(QDialog):
         """The profile, and the room a developer fixture reads."""
         profile_box = QGroupBox(_("Profile"))
         profile_layout = QVBoxLayout(profile_box)
-        self.contributor_radio = QRadioButton(_("Contributor (recommended)"))
-        self.contributor_note = _wrapped()
-        self.fixture_radio = QRadioButton(_("Developer fixture — not for sharing"))
+        self.profile_combo = QComboBox()
+        self.profile_combo.setAccessibleName(_("Profile"))
+        self.profile_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.profile_combo.setMinimumContentsLength(24)
+        self.profile_combo.addItem(_("Contributor (recommended)"), Profile.CONTRIBUTOR.value)
+        self.profile_combo.addItem(_("Developer fixture — not for sharing"), Profile.DEVELOPER_FIXTURE.value)
+        self.profile_combo.setPlaceholderText(_("Choose a profile"))
+        self.profile_note = _wrapped()
         fixture_note = _wrapped(
             _(
-                "Only player names and account tokens are replaced. Hand and tournament numbers, table names, "
-                "dates, times, stakes and chat are kept, so the games and the players can be traced.",
+                "Developer fixture replaces only player names and account tokens. Hand and tournament numbers, "
+                "table names, dates, times, stakes and chat are kept, so the games and the players can be traced.",
             ),
         )
-        self.profile_group = QButtonGroup(self)
-        self.profile_group.addButton(self.contributor_radio)
-        self.profile_group.addButton(self.fixture_radio)
         self.room_combo = QComboBox()
         self.room_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         room_label = _wrapped(_("Room of the developer fixture:"))
         room_label.setBuddy(self.room_combo)
-        for widget in (self.contributor_radio, self.contributor_note, self.fixture_radio, fixture_note, room_label):
+        for widget in (self.profile_combo, self.profile_note, fixture_note, room_label):
             profile_layout.addWidget(widget)
         profile_layout.addWidget(self.room_combo, 0, Qt.AlignmentFlag.AlignLeft)
         return profile_box
@@ -621,8 +642,8 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.review_file_combo.setMinimumContentsLength(20)
         layout.addWidget(self.review_file_combo)
 
-        self.original_check = QCheckBox(_("Show the original text (stays on this computer)"))
-        layout.addWidget(self.original_check)
+        self.reveal_check = QCheckBox(_("Show the original text (stays on this computer)"))
+        layout.addWidget(self.reveal_check)
         self.hero_result_label = _wrapped()
         layout.addWidget(self.hero_result_label)
 
@@ -652,7 +673,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         layout.addWidget(self.approve_check)
 
         self.review_file_combo.currentIndexChanged.connect(self._on_review_file_changed)
-        self.original_check.toggled.connect(self._show_original)
+        self.reveal_check.toggled.connect(self._show_original)
         self.approve_check.toggled.connect(self._refresh)
         return page
 
@@ -834,30 +855,28 @@ class HandHistoryAnonymizerDialog(QDialog):
 
         contributor = sum(self._supports(item, Profile.CONTRIBUTOR) for item in self.items)
         others = sum(item.status is InputStatus.SUPPORTED for item in self.items) - contributor
+        self.profile_combo.blockSignals(True)
+        self.profile_combo.model().item(0).setEnabled(bool(contributor))
         if contributor:
-            note = _("Names, identifiers, chat and other metadata are masked, and each copy is checked.")
+            note = _("Contributor masks names, identifiers, chat and other metadata, and checks each copy.")
             if others:
                 note += " " + _("Files of the selection it does not support: {count}.").format(count=others)
-            if not self.fixture_radio.isChecked():
-                self.contributor_radio.setChecked(True)
+            if self.profile is None:
+                self.profile_combo.setCurrentIndex(0)
         else:
-            note = _("Not available: none of the selected files is in a format the contributor profile supports.")
-            if self.contributor_radio.isChecked():
-                self.profile_group.setExclusive(False)
-                self.contributor_radio.setChecked(False)
-                self.profile_group.setExclusive(True)
-        self.contributor_note.setText(note)
+            note = _("Contributor is not available: none of the selected files is in a format it supports.")
+            if self.profile is Profile.CONTRIBUTOR:
+                self.profile_combo.setCurrentIndex(-1)
+        self.profile_combo.blockSignals(False)
+        self.profile_note.setText(note)
         self._update_metadata_text()
 
     # --------------------------------------------------------------- settings
 
     @property
     def profile(self) -> Profile | None:
-        if self.contributor_radio.isChecked():
-            return Profile.CONTRIBUTOR
-        if self.fixture_radio.isChecked():
-            return Profile.DEVELOPER_FIXTURE
-        return None
+        value = self.profile_combo.currentData()
+        return Profile(value) if value else None
 
     def _update_metadata_text(self) -> None:
         if self.profile is Profile.DEVELOPER_FIXTURE:
@@ -872,10 +891,9 @@ class HandHistoryAnonymizerDialog(QDialog):
             )
         self.metadata_label.setText(text)
 
-    def _on_profile_changed(self, _toggled: Any, checked: bool) -> None:
-        if checked:
-            self._update_metadata_text()
-            self._on_options_changed()
+    def _on_profile_changed(self, *_args: Any) -> None:
+        self._update_metadata_text()
+        self._on_options_changed()
 
     def _on_options_changed(self, *_args: Any) -> None:
         """Something the preview was built from has changed."""
@@ -1106,7 +1124,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.package_result = None
         self._retry = None
         self.approve_check.setChecked(False)
-        self.original_check.setChecked(False)
+        self.reveal_check.setChecked(False)
         for widget in (
             self.review_file_combo,
             self.original_view,
@@ -1218,9 +1236,9 @@ class HandHistoryAnonymizerDialog(QDialog):
         return next((result for result in self.preview.report.files if result.ordinal == ordinal), None)
 
     def _on_review_file_changed(self, *_args: Any) -> None:
-        self.original_check.setChecked(False)
+        self.reveal_check.setChecked(False)
         result = self._current_result()
-        self.original_check.setEnabled(result is not None)
+        self.reveal_check.setEnabled(result is not None)
         if result is None:
             self.masked_view.clear()
             self.hero_result_label.clear()
@@ -1252,7 +1270,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.original_view.setPlainText(text)
 
     def hide_original(self) -> None:
-        self.original_check.setChecked(False)
+        self.reveal_check.setChecked(False)
 
     def hideEvent(self, event) -> None:  # noqa: N802 - Qt API, pylint: disable=invalid-name
         self.hide_original()
@@ -1432,11 +1450,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.tabs.setCurrentIndex(max(STEP_SOURCES, self.tabs.currentIndex() - 1))
 
     def _go_next(self) -> None:
-        index = self.tabs.currentIndex()
-        if index == STEP_SETTINGS and self.preview is None:
-            self.start_preview()
-        elif index < STEP_EXPORT:
-            self.tabs.setCurrentIndex(index + 1)
+        self.tabs.setCurrentIndex(min(STEP_EXPORT, self.tabs.currentIndex() + 1))
 
     def _refresh(self, *_args: Any) -> None:
         """Enable exactly what the current state allows."""
@@ -1454,15 +1468,12 @@ class HandHistoryAnonymizerDialog(QDialog):
             self.mapping_button,
             self.destination_edit,
             self.destination_button,
-            self.fixture_radio,
+            self.profile_combo,
             self.review_file_combo,
             self.hand_tree,
             self.code_edit,
         ):
             widget.setEnabled(not busy)
-        self.contributor_radio.setEnabled(
-            not busy and any(self._supports(item, Profile.CONTRIBUTOR) for item in self.items),
-        )
         self.room_combo.setEnabled(not busy and self.profile is Profile.DEVELOPER_FIXTURE)
         self.remove_button.setEnabled(not busy and bool(self.source_list.selectedIndexes()))
         self.clear_button.setEnabled(not busy and bool(self.sources))
@@ -1481,21 +1492,20 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.cancel_button.setEnabled(not self._cancelling)
         self.retry_button.setVisible(self._retry is not None and not busy and self._scan is None)
         self.back_button.setEnabled(step > STEP_SOURCES)
-        self.next_button.setVisible(step < STEP_EXPORT)
         previewing = step == STEP_SETTINGS and self.preview is None
-        self.next_button.setText(_("Preview changes") if previewing else _("Next"))
-        problem = ""
-        if step == STEP_SOURCES:
-            enabled = bool(self.items) and not busy
-        elif step == STEP_SETTINGS:
-            problem = self._settings_problem() if previewing else ""
-            enabled = not busy and not problem
-        else:
-            enabled = self.approved
-        self.next_button.setEnabled(enabled)
-        self.next_button.setToolTip(problem)
+        problem = self._settings_problem() if previewing else ""
+        self.preview_button.setVisible(previewing)
+        self.preview_button.setEnabled(not busy and not problem)
+        self.preview_button.setToolTip(problem)
         # The disabled button says why in the page too: a tooltip is out of a keyboard's reach.
         self.settings_problem_label.setText(problem)
+        self.next_button.setVisible(step < STEP_EXPORT and not previewing)
+        if step == STEP_SOURCES:
+            self.next_button.setEnabled(bool(self.items) and not busy)
+        elif step == STEP_SETTINGS:
+            self.next_button.setEnabled(not busy)
+        else:
+            self.next_button.setEnabled(self.approved)
 
     # ---------------------------------------------------------------- closing
 
