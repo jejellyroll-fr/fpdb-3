@@ -208,6 +208,13 @@ def test_new_source_name_cannot_equal_a_previous_alias() -> None:
     assert mapping.names == {"source-one": "alice"}
 
 
+def test_existing_nonhero_alias_cannot_silently_hide_a_hero_role() -> None:
+    mapping = anonymize_hh.Mapping(names={"source-one": "alice", "source-two": "Hero"})
+    with pytest.raises(ValueError, match="conflicting hero role"):
+        mapping.add_name("source-one", hero=True)
+    assert mapping.names == {"source-one": "alice", "source-two": "Hero"}
+
+
 def test_real_parser_rejects_a_collapsed_seat_alias_before_export(tmp_path: Path) -> None:
     source = tmp_path / "synthetic.txt"
     source.write_text(_rotation()[0].replace("bob", "alice"), encoding="utf-8")

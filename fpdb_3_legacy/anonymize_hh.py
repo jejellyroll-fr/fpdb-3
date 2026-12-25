@@ -136,6 +136,8 @@ class Mapping:
             hero and real != HERO and (HERO in self.names or HERO in self.reserved_names)
         ):
             raise ValueError("a real name is also used as an alias")
+        if hero and real in self.names and self.names[real] != HERO:
+            raise ValueError("a source name has a conflicting hero role")
         if real in self.names and self.names[real] != real:
             return
         if hero:
