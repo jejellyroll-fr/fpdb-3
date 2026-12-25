@@ -153,7 +153,7 @@ notamment des fusions indépendantes #1553 et #1635. Le statut de l’espace
 utilisateur initial est inchangé. Six références de worktrees préexistants ont
 évolué pendant la campagne. Un fetch générique a également avancé une référence
 de suivi locale PT4. Ces écarts sont détaillés dans le manifeste et
-[le contrôle d’isolation](wave10-pt4-isolation.md). Aucun audit privé, script de
+[le contrôle d’isolation](wave10-isolation.md). Aucun audit privé, script de
 comparaison ou service PT4 n’a été utilisé.
 
 ## M. Suite nécessaire

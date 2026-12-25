@@ -1,5 +1,5 @@
 {
-  "snapshot_utc": "2026-12-25T14:57:32+00:00",
+  "snapshot_utc": "2026-12-25T16:36:58+00:00",
   "initial_development": "468d6683b1bcf8c81cd861b2ee5cef947df723b9",
   "development_at_snapshot": "64c666146837e1fddf240f507d067e002f55fbd9",
   "cumulative_code_reference": "64c666146837e1fddf240f507d067e002f55fbd9",
@@ -67,71 +67,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "30a09489ad8f6e03e84163ae445fd760a3d0be20"
         }
       ],
       "review_count": 4,
@@ -156,71 +190,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "7b154b8072eb79fe00300924552958c9742ec6b4"
         }
       ],
       "review_count": 0,
@@ -245,71 +313,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "49193f26b33900e442013b24e6bbf35e8f6caf12"
         }
       ],
       "review_count": 0,
@@ -334,71 +436,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "f689f5f43079aa21c61f873345f00c96dde52dd3"
         }
       ],
       "review_count": 4,
@@ -423,71 +559,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "ACTION_REQUIRED"
+          "result": "ACTION_REQUIRED",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "e72cb1a4339210e86ede209e6290349d299fa5ce"
         }
       ],
       "review_count": 17,
@@ -512,71 +682,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "b944293e457293d486a8a589f65d1809895bb0b1"
         }
       ],
       "review_count": 7,
@@ -601,71 +805,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "a04c81a01c3f8c2c24a851b4f88d81609ceb2ef9"
         }
       ],
       "review_count": 4,
@@ -690,71 +928,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "9cdb7c5f779a2412f9c37aba5a5b76bf5341923e"
         }
       ],
       "review_count": 0,
@@ -779,71 +1051,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "d0abc6684ac6fea09b689f313cd5ee6c965200ee"
         }
       ],
       "review_count": 4,
@@ -868,71 +1174,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "96efdec0a75ccb31379fae596e3af64ee33be8e2"
         }
       ],
       "review_count": 14,
@@ -957,71 +1297,105 @@
       "checks": [
         {
           "name": "config-version",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Analyze (actions)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Analyze (python)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "quality",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "test (ubuntu-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "test (macos-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "test (windows-latest, 3.11)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "database-integration",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Draft the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "coverage-badge",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Build with PyInstaller (Linux x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Build with PyInstaller (Windows x64)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Build with PyOxidizer (${{ matrix.label }})",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Publish the GitHub release",
-          "result": "SKIPPED"
+          "result": "SKIPPED",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "Codacy Static Code Analysis",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "CodeQL",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "check-run",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         },
         {
           "name": "security/snyk (jejellyroll-fr)",
-          "result": "SUCCESS"
+          "result": "SUCCESS",
+          "source": "commit-status",
+          "head_sha": "652f1ece52a29340d8ec4f825e9133e83646bf70"
         }
       ],
       "review_count": 2,

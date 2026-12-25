@@ -35,3 +35,25 @@ def test_open_pull_request_never_gets_automatic_merge_approval():
     assert "validation manuelle requise" in review_matrix([pr])
     pr["isDraft"] = True
     assert "brouillon, validation requise" in review_matrix([pr])
+
+
+def test_new_protected_paths_are_rejected_even_when_absent_from_inventory():
+    from tools.wave10_execution_manifest import protected_paths
+
+    changed = {"tools/pokertracker_new.py", "docs/new.md"}
+    protected = protected_paths({"existing.py"}, set(), changed)
+    assert changed & protected == {"tools/pokertracker_new.py"}
+
+
+def test_checks_must_match_the_pull_request_head():
+    from tools.wave10_execution_manifest import validate_check_heads
+
+    pr = {
+        "number": 123,
+        "headRefOid": "a" * 40,
+        "checks": [{"name": "quality", "head_sha": "b" * 40, "source": "check-run"}],
+    }
+    with pytest.raises(ValueError, match="stale or unbound"):
+        validate_check_heads([pr])
+    pr["checks"][0]["head_sha"] = "a" * 40
+    validate_check_heads([pr])

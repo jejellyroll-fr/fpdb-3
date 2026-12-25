@@ -20,6 +20,19 @@ def paths_from_git_diff(path: Path) -> set[str]:
     return set(raw.decode("utf-8").split("\0")) - {""}
 
 
+def protected_paths(initial: set[str], upstream: set[str], changed: set[str]) -> set[str]:
+    """Include newly added campaign paths in the protected-path classification."""
+    return initial | {path for path in upstream | changed if "pt4" in path.lower() or "pokertracker" in path.lower()}
+
+
+def validate_check_heads(prs: list[dict]) -> None:
+    """Reject missing or stale check evidence before publishing a review matrix."""
+    for pr in prs:
+        for check in pr["checks"]:
+            if check.get("head_sha") != pr["headRefOid"] or check.get("source") not in {"check-run", "commit-status"}:
+                raise ValueError(f"PR {pr['number']} has stale or unbound check {check['name']}")
+
+
 def review_matrix(prs: list[dict]) -> str:
     lines = [
         "# Tableau des reviews et des fusions Wave 10",
@@ -84,10 +97,8 @@ def main() -> None:
     isolation = json.loads(args.isolation.read_text())
     changed = paths_from_git_diff(args.changed_paths)
     upstream = paths_from_git_diff(args.upstream_paths)
-    protected = sorted(
-        set(initial["protected_paths"])
-        | {path for path in upstream if "pt4" in path.lower() or "pokertracker" in path.lower()}
-    )
+    validate_check_heads(prs)
+    protected = sorted(protected_paths(set(initial["protected_paths"]), upstream, changed))
     manifest = {
         "snapshot_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "initial_development": initial["development"],

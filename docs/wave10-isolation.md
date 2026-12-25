@@ -28,12 +28,13 @@ n’a été lancé.
 ## Reproduction du manifeste
 
 Dans un checkout dédié, relever les SHA initial et development du manifeste.
-Après avoir préparé les fichiers du rapport dans l’index, produire les listes
+Après avoir préparé les fichiers du rapport, produire les listes
 de chemins avec Git en conservant les séparateurs NUL. Utiliser un shell POSIX
 ou `cmd.exe` sous Windows pour préserver les octets de la redirection.
 
 ~~~sh
-git diff --cached --name-only -z DEVELOPMENT_SHA > changed-paths.nul
+git diff --name-only -z DEVELOPMENT_SHA > changed-paths.nul
+git ls-files --others --exclude-standard -z >> changed-paths.nul
 git diff --name-only -z INITIAL_SHA DEVELOPMENT_SHA > upstream-paths.nul
 uv run --no-sync python tools/wave10_execution_manifest.py --initial initial-isolation.json --status pr-status.json --isolation isolation-final.json --validation merge-tree-validation.json --suite-summary suite-summary.json --post-merge post-merge-ci.json --changed-paths changed-paths.nul --upstream-paths upstream-paths.nul --output docs/wave10-execution-manifest.json --matrix docs/wave10-pr-review-matrix.md
 ~~~
@@ -44,3 +45,5 @@ les chemins protégés et lit le HEAD du checkout. Les relevés volumineux reste
 locaux et les résultats nécessaires sont conservés dans le manifeste.
 
 Le générateur assemble les relevés fournis et les métadonnées Git. Les résultats de tests consignés ne constituent pas une attestation indépendante de leur exécution.
+
+Les checks proviennent des API GitHub des exécutions et statuts du SHA indiqué. Le générateur rejette les checks sans SHA correspondant au HEAD.
