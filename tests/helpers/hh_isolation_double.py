@@ -125,6 +125,8 @@ def build_preview(paths, options, staging_dir, *, progress=None, should_cancel=N
     out.mkdir(exist_ok=True)
     items, results, digests = [], [], {}
     for ordinal, path in enumerate(paths):
+        if ordinal and os.environ.get("HH_DOUBLE") == "late":  # output 0 is staged
+            _raise(ValueError, path)
         source = path.read_bytes()
         items.append(
             contracts.SourceItem(

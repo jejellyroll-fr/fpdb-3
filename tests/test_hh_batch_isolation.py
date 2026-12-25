@@ -28,7 +28,7 @@ import pytest
 
 from fpdb_3_legacy import anonymize_hh
 from fpdb_3_legacy.Hand import Hand
-from fpdb_3_legacy.hh_batch import client, staging, worker
+from fpdb_3_legacy.hh_batch import client, protocol, staging, worker
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -75,7 +75,7 @@ def double(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         client,
         "_worker_command",
-        lambda job_dir: [sys.executable, "-m", "tests.helpers.hh_isolation_double", str(job_dir)],
+        lambda: [sys.executable, "-m", "tests.helpers.hh_isolation_double"],
     )
 
     def behave(mode: str) -> None:
@@ -574,8 +574,10 @@ def test_the_whole_job_life(tmp_path: Path, double) -> None:
     assert preview.report.ready
     assert preview.options.hero == "Charlie"
     job_dir = preview.staging_dir.parent
-    assert not (job_dir / worker.REQUEST).exists()  # hero and paths: read, then gone
-    assert not (job_dir / worker.RESULT).exists()  # the private mapping too
+    assert not (job_dir / worker.RESULT).exists()  # the private mapping: read, then gone
+    if os.name == "posix":
+        private = [preview.staging_dir / "out", job_dir, *_files(job_dir)]
+        assert {stat.S_IMODE(path.stat().st_mode) & 0o077 for path in private} == {0}
 
     assert job.save(tmp_path / "saved") == preview.report
     # Saving leaves the staging usable for the package.
@@ -629,6 +631,7 @@ def test_a_source_edited_after_the_preview_is_not_packaged(tmp_path: Path, doubl
         ("error", "privacy.unknown_line", {"file_ordinal": 0}),
         ("boom", "worker.internal", {"error": "ValueError"}),
         ("exit", "worker.internal", {"error": "SystemExit"}),
+        ("late", "worker.internal", {"error": "ValueError"}),
         ("crash", "worker.crashed", {"exit": 9}),
     ],
 )
@@ -677,8 +680,11 @@ def test_closing_a_running_job_stops_it(tmp_path: Path, double, monkeypatch: pyt
     job = client.BatchJob.start_preview(_sources(tmp_path), BatchOptions())
     _until(lambda: job.poll() != [])
     process = job._process
+    monkeypatch.setattr(client, "CANCEL_GRACE_SECONDS", 60)
 
+    started = time.monotonic()
     client.close_all()  # what runs when the application exits
+    assert time.monotonic() - started < 10  # killed at once, not after the grace period
 
     assert process.poll() is not None
     assert _jobs() == []
@@ -708,10 +714,10 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
         "import sys, time\n"
         "from fpdb_3_legacy.hh_batch import client\n"
         "from fpdb_3_legacy.hh_batch.contracts import BatchOptions\n"
-        "client._worker_command = lambda job: [sys.executable, '-m', 'tests.helpers.hh_isolation_double', str(job)]\n"
+        "client._worker_command = lambda: [sys.executable, '-m', 'tests.helpers.hh_isolation_double']\n"
         "job = client.BatchJob.start_preview(sys.argv[1:], BatchOptions())\n"
         "while not job.poll(): time.sleep(0.01)\n"
-        "print(job._job.path, job._process.pid, flush=True)\n"
+        "print(job._session.job.path, job._process.pid, flush=True)\n"
         "time.sleep(600)\n"
     )
     owner = subprocess.Popen(
@@ -734,10 +740,14 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
 
 
 def _run_worker_directly(job: staging.Job, request: dict, argv: list[str], mode: str) -> subprocess.CompletedProcess:
-    staging.write_private(job.path / worker.REQUEST, json.dumps(request).encode("ascii"))
+    line = protocol.encode(job.path.name, "request", job_dir=str(job.path), **request)
     return subprocess.run(
-        argv, cwd=REPO, env={**os.environ, "HH_DOUBLE": mode}, capture_output=True, timeout=120, check=False
+        argv, input=line, cwd=REPO, env={**os.environ, "HH_DOUBLE": mode}, capture_output=True, timeout=120, check=False
     )
+
+
+def _messages(done: subprocess.CompletedProcess, job: staging.Job) -> list[dict]:
+    return [protocol.decode(line, job.path.name) for line in done.stdout.splitlines()]
 
 
 def test_nothing_a_converter_says_leaves_the_worker(tmp_path: Path) -> None:
@@ -769,11 +779,12 @@ def test_nothing_a_converter_says_leaves_the_worker(tmp_path: Path) -> None:
         "paths": [str(unreadable)],
         "options": worker.options_to_json(BatchOptions()),
     }
-    argv = [sys.executable, "-m", "tests.helpers.hh_isolation_double", str(job.path)]
+    argv = [sys.executable, "-m", "tests.helpers.hh_isolation_double"]
     done = _run_worker_directly(job, request, argv, "leak-then-succeed")
 
-    assert (done.returncode, done.stdout, done.stderr) == (0, b"", b"")
-    assert json.loads((job.path / worker.RESULT).read_bytes())["ok"]
+    assert (done.returncode, done.stderr) == (0, b"")
+    assert MARKER.encode() not in done.stdout  # print() and fd 1 went nowhere
+    assert _messages(done, job)[-1]["type"] == "completed"
     # The only place the marker may be is the staged copy of that input.
     leaked = [path for path in _files(job.path) if MARKER.encode() in path.read_bytes()]
     assert [path.name for path in leaked] == ["hands_0.txt"]
@@ -898,21 +909,21 @@ def test_a_frozen_launcher_without_streams_runs_the_worker(tmp_path: Path) -> No
         "import sys\n"
         "sys.stdout = sys.stderr = None\n"  # a windowed build
         "from fpdb_3_legacy.subprocess_launch import dispatch_run_module\n"
-        "dispatch_run_module(['fpdb', '--run-module', sys.argv[1], sys.argv[2]])\n"
+        "dispatch_run_module(['fpdb', '--run-module', sys.argv[1]])\n"
     )
-    argv = [sys.executable, "-c", script, worker.MODULE, str(job.path)]
+    argv = [sys.executable, "-c", script, worker.MODULE]
 
     done = _run_worker_directly(job, _unready_package_request(tmp_path), argv, "ok")
 
     assert done.returncode == 0
-    assert json.loads((job.path / worker.RESULT).read_bytes())["code"] == "save.not_ready"
+    assert _messages(done, job)[-1]["code"] == "save.not_ready"
     job.release()
 
 
-def test_a_frozen_build_starts_the_worker_through_run_module(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_frozen_build_starts_the_worker_through_run_module(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "frozen", True, raising=False)
 
-    assert client._worker_command(tmp_path) == [sys.executable, "--run-module", worker.MODULE, str(tmp_path)]
+    assert client._worker_command() == [sys.executable, "--run-module", worker.MODULE]
 
 
 @pytest.mark.parametrize("platform", ["is_win", "is_darwin", "is_linux"])

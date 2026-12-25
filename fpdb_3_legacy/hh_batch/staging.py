@@ -210,7 +210,8 @@ def _remove(path: Path) -> None:
 
 def journal(stage: Path, partial: Path) -> None:
     """Note a temporary copy made outside the job, so a sweep can remove it."""
-    with (stage / _JOURNAL).open("a", encoding="utf-8") as handle:
+    descriptor = os.open(stage / _JOURNAL, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(str(partial)) + "\n")
 
 
