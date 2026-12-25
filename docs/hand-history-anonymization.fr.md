@@ -132,6 +132,9 @@ Relisez vous-même les copies avant de les partager.
 - Les fichiers UTF-16 et CP1252, les résumés de tournois et les parties en argent
   sont refusés. Un fichier refusé mais reconnu bloque tout le lot : retirez-le.
 - Certaines anciennes formes d'en-tête PokerStars sont refusées.
+- Le profil de test laisse de côté, avec un avertissement, un fichier reconnu
+  portant une autre extension, et refuse les joueurs déjà nommés comme ses
+  propres pseudonymes (`Alice`, `Bob`).
 - Un joueur nommé comme un mot d'une ligne d'événement (`after`, `finished`,
   `place`, `play`) bloque le lot quand une telle ligne est présente.
 - Un paquet communautaire ne peut pas être écrit dans le dossier d'un fichier

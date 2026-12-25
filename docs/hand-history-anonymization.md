@@ -119,6 +119,9 @@ Read the copies yourself before you share them.
 - UTF-16 and CP1252 files, tournament summaries and cash game histories are refused.
   A refused file that was recognised still blocks the whole batch: remove it.
 - Some older PokerStars header layouts are refused.
+- The developer fixture profile leaves a recognised file with another extension
+  out with a warning, and refuses players already called like its own aliases
+  (`Alice`, `Bob`).
 - A player called like a word of an event line (`after`, `finished`, `place`,
   `play`) blocks the batch when such a line is present.
 - A community package cannot be written inside the folder of a selected file.
