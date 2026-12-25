@@ -14,9 +14,7 @@ from fpdb_3_legacy.hh_batch import inventory
 from fpdb_3_legacy.hh_batch.contracts import InputStatus
 from tests.helpers.hh_synthetic import HORSE_TRANSCRIPT
 
-WINAMAX_SUMMARY = (
-    "Winamax Poker - Tournament summary : Synthetic(99000002)\nPlayer : Alice\nBuy-In : 0.90€ + 0.10€\n"
-)
+WINAMAX_SUMMARY = "Winamax Poker - Tournament summary : Synthetic(99000002)\nPlayer : Alice\nBuy-In : 0.90€ + 0.10€\n"
 
 
 def write(path: Path, content: str | bytes = HORSE_TRANSCRIPT) -> Path:
@@ -149,7 +147,9 @@ def test_link_loops_end_and_links_never_widen_the_selection(tmp_path: Path) -> N
         "self": (InputStatus.UNREADABLE, "inventory.broken_link"),
     }
     # The user may still choose a link themselves.
-    assert by_name(inventory.collect_inputs([folder / "elsewhere"])) == {"not_selected.txt": (InputStatus.SUPPORTED, "")}
+    assert by_name(inventory.collect_inputs([folder / "elsewhere"])) == {
+        "not_selected.txt": (InputStatus.SUPPORTED, "")
+    }
 
 
 def test_items_do_not_show_paths_or_fingerprints(tmp_path: Path) -> None:
