@@ -9,7 +9,7 @@ The selected unmodified baseline passed 155 tests across Stud, Razz, settlement,
 The runner contains the exact source changes and test selectors. Install the
 `test-no-gui` extra for the certification tooling. Git inspection uses Dulwich
 without executing Git commands or repository-configured filters. The runner
-checks every tracked file against its Git blob, rejects untracked and ignored
+compares every tracked file byte-for-byte with its stored Git blob, rejects untracked and ignored
 files, and requires a registered detached worktree at the source revision.
 
 Each pytest invocation runs in a fresh spawned Python process with a minimal

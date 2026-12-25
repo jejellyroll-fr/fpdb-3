@@ -113,7 +113,7 @@ def test_timeout_stops_process_and_is_never_a_kill(tmp_path, monkeypatch):
         def close(self):
             calls.append("channel closed")
 
-    def launch(root, test, report, nonce):
+    def launch(root, test, _report, _nonce):
         assert root == tmp_path
         assert test == runner.MUTATIONS[0].test
         calls.append("launch")
@@ -195,7 +195,7 @@ def test_nonunique_anchor_is_invalid_without_changing_source(tmp_path, monkeypat
 
 
 def test_repository_guard_rejects_ignored_nested_files(linked_tree):
-    source, target = linked_tree
+    _source, target = linked_tree
     nested = target / "ignored-dir"
     nested.mkdir()
     (nested / "secret.ignored").write_text("not a test input")

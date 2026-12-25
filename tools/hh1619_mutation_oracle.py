@@ -265,10 +265,8 @@ def classify_report(
         return _result("INVALID", "missing invocation or failure contract")
     statements = tuple(s.strip() for s in statements)
     data, error = _load_report(path, nonce, exit_code)
-    if error is not None:
-        return error
-    if data is None:
-        return _result("INVALID", "report missing after validation")
+    if error is not None or data is None:
+        return error if error is not None else _result("INVALID", "report missing after validation")
     if baseline and expected_items is None:
         expected_items = data.get("items")
     error = _validate_collection(data, nodeid, expected_items)

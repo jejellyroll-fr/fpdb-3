@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dulwich import porcelain
+from dulwich.objects import Blob
 from dulwich.repo import Repo
 
 if __package__:
@@ -286,39 +287,35 @@ def registered_worktrees(source: Path) -> set[Path]:
     return {Path(info.path).resolve() for info in porcelain.worktree_list(common)}
 
 
-def _blob_matches(path: Path, entry) -> bool:
-    """Hash actual contents even when index size and timestamps still match."""
+def _blob_matches(path: Path, entry, repo: Repo) -> bool:
+    """Compare actual bytes to the stored Git blob, even with unchanged timestamps."""
     before = path.lstat()
-    kind = stat.S_IFMT(entry.mode)
-    if kind == stat.S_IFLNK:
-        if not stat.S_ISLNK(before.st_mode):
-            return False
-        data = os.readlink(os.fsencode(path))
-        blob = hashlib.sha1(f"blob {len(data)}\0".encode() + data, usedforsecurity=False)
-    elif kind == stat.S_IFREG:
-        if not stat.S_ISREG(before.st_mode):
-            return False
-        if os.name == "posix" and bool(before.st_mode & stat.S_IXUSR) != bool(entry.mode & stat.S_IXUSR):
-            return False
-        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-        with os.fdopen(os.open(path, flags), "rb") as handle:
-            opened = os.fstat(handle.fileno())
-            if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
-                return False
-            blob = hashlib.sha1(f"blob {opened.st_size}\0".encode(), usedforsecurity=False)
-            for block in iter(lambda: handle.read(1024 * 1024), b""):
-                blob.update(block)
-    else:
+    stored = repo[entry.sha]
+    if not isinstance(stored, Blob):
         return False
+    expected = stored.data
+    kind = stat.S_IFMT(entry.mode)
+    matches = False
+    if kind == stat.S_IFLNK and stat.S_ISLNK(before.st_mode):
+        matches = os.readlink(os.fsencode(path)) == expected
+    elif kind == stat.S_IFREG and stat.S_ISREG(before.st_mode):
+        executable_matches = os.name != "posix" or bool(before.st_mode & stat.S_IXUSR) == bool(
+            entry.mode & stat.S_IXUSR
+        )
+        if executable_matches and before.st_size == len(expected):
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            with os.fdopen(os.open(path, flags), "rb") as handle:
+                opened = os.fstat(handle.fileno())
+                if (opened.st_dev, opened.st_ino) == (before.st_dev, before.st_ino):
+                    matches = handle.read() == expected
     after = path.lstat()
-    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (
+    unchanged = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) == (
         after.st_dev,
         after.st_ino,
         after.st_size,
         after.st_mtime_ns,
-    ):
-        return False
-    return blob.hexdigest().encode("ascii") == entry.sha
+    )
+    return matches and unchanged
 
 
 def repository_clean(root: Path) -> bool:
@@ -347,7 +344,8 @@ def repository_clean(root: Path) -> bool:
             actual[key] = path
     if actual.keys() != entries.keys():
         return False
-    return all(_blob_matches(actual[name], entry) for name, entry in entries.items())
+    with Repo(root) as repo:
+        return all(_blob_matches(actual[name], entry, repo) for name, entry in entries.items())
 
 
 def validate_certification_source(source: Path) -> None:
