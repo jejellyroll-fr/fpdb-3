@@ -12,6 +12,14 @@ from fpdb_3_legacy.ImprovedErrorHandler import (
     ScopedParseErrorHandler,
     get_improved_error_handler,
 )
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+
+class _DirectParsePokerStars(PokerStars):
+    def parseHeader(self, handText, whole_file):  # noqa: N802
+        """Provide the converter hook for these direct parsing test doubles."""
+        return self.determineGameType(handText)
+
 
 PATH = "SYNTH_PRIVATE_FILENAME"
 TEXT = "SYNTH_PRIVATE_HAND_TEXT"
@@ -121,7 +129,6 @@ def test_private_logging_is_context_local_and_restored(caplog):
 
 
 def test_private_handler_is_installed_before_autostart():
-    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     handler = ScopedParseErrorHandler()
 
@@ -157,7 +164,6 @@ def _private_config():
 def test_private_real_parse_does_not_log_source(tmp_path, caplog):
     import logging
 
-    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     source = tmp_path / "SYNTH_PRIVATE_PATH.txt"
     source.write_text(
@@ -189,7 +195,6 @@ def test_private_failed_parse_does_not_log_source(tmp_path, caplog):
     import logging
 
     from fpdb_3_legacy.Exceptions import FpdbParseError
-    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     class Broken(PokerStars):
         def parseHeader(self, *_args, **_kwargs):  # noqa: N802  # pylint: disable=invalid-name
@@ -222,7 +227,6 @@ def test_private_completeness_warning_redacts_hand_identifier(monkeypatch):
     from types import SimpleNamespace
 
     from fpdb_3_legacy import HandHistoryConverter as module
-    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     parser = PokerStars(config=_private_config(), autostart=False, error_handler=ScopedParseErrorHandler())
     monkeypatch.setattr(module.parser_contract, "completeness_issues", lambda _hand: ["synthetic"])
@@ -237,16 +241,15 @@ def test_direct_private_process_hand_scopes_override_and_restores_logging(caplog
 
     from fpdb_3_legacy.loggingFpdb import get_logger
     from fpdb_3_legacy.parse_logging import private_parse_logging_active, scoped_private_hand_parse
-    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     logger = get_logger("wave2_direct_test")
 
-    class Instrumented(PokerStars):
+    class Instrumented(_DirectParsePokerStars):
         @scoped_private_hand_parse
-        def processHand(self, hand_text):  # noqa: N802
+        def processHand(self, handText):  # noqa: N802
             logger.warning("SYNTH_PRIVATE_BEFORE")
             try:
-                return super().processHand(hand_text)
+                return super().processHand(handText)
             finally:
                 logger.warning("SYNTH_PRIVATE_AFTER")
 
@@ -267,15 +270,14 @@ def test_direct_standard_process_hand_keeps_logging(caplog):
 
     from fpdb_3_legacy.loggingFpdb import get_logger
     from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
-    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     logger = get_logger("wave2_direct_control")
 
-    class Instrumented(PokerStars):
+    class Instrumented(_DirectParsePokerStars):
         @scoped_private_hand_parse
-        def processHand(self, hand_text):  # noqa: N802
+        def processHand(self, handText):  # noqa: N802
             logger.warning("SYNTH_PUBLIC_CONTROL")
-            return super().processHand(hand_text)
+            return super().processHand(handText)
 
     parser = Instrumented(config=_private_config(), autostart=False)
     with caplog.at_level(logging.DEBUG):
@@ -289,9 +291,8 @@ def test_direct_base_parse_redacts_error_preview(caplog):
     import pytest
 
     from fpdb_3_legacy.Exceptions import FpdbParseError
-    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
-    class UnknownGame(PokerStars):
+    class UnknownGame(_DirectParsePokerStars):
         def isPartial(self, _text):  # noqa: N802
             return False
 
