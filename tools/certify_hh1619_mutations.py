@@ -222,7 +222,7 @@ EXPECTED_FAILURES = {
     "M06": "assert analytics_definitions.run_definition(fresh_db, definition).rows == []",
     "M08": "assert result.outcomes == outcomes",
     "M09": "assert result.quarters == quarters",
-    "M10": "assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (80000, 20000, 59775, 0)",
+    "M10": ("assert result.status == status", "assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (80000, 20000, 59775, 0)"),
     "M11": 'assert reconcile_ledger(contributions, [], awards, charges=0, pots=pots).reason == "seat_award_mismatch"',
     "M12": "assert context.cards_drawn is None",
     "M13": "assert [r.origin for r in (manual, automatic, unknown)] == [",
@@ -361,7 +361,7 @@ def stop_process(process: subprocess.Popen) -> None:
 
 
 def run_test(
-    root: Path, test: str, expected_failure: str, baseline: bool, expected_items: list[str] | None = None
+    root: Path, test: str, expected_failure: str | tuple[str, ...], baseline: bool, expected_items: list[str] | None = None
 ) -> dict:
     """Run one allowlisted test with a fresh report and a secret-free environment."""
     allowed = {mutation.test for mutation in MUTATIONS}
