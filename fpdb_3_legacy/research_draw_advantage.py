@@ -25,7 +25,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
-from typing import Any, Final
+from typing import Any, Final, TypeGuard
 
 from .analytics_query import Query, run_decision_ids
 from .draw_advantage import (
@@ -275,7 +275,7 @@ def _unique_draw_observations(observations: tuple[Any, ...]) -> tuple[Any, ...]:
     return tuple(unique_observations)
 
 
-def _is_draw_integer(value: Any) -> bool:
+def _is_draw_integer(value: Any) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
