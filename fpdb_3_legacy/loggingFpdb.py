@@ -16,8 +16,6 @@ from dataclasses import dataclass
 from logging.handlers import TimedRotatingFileHandler
 from typing import Any
 
-from fpdb_3_legacy.parse_logging import private_parse_logging_active
-
 import colorlog
 from colorlog import ColoredFormatter
 from PySide6.QtCore import Qt
@@ -37,6 +35,8 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
     QVBoxLayout,
 )
+
+from fpdb_3_legacy.parse_logging import private_parse_logging_active
 
 LOG_CONFIG_SAVE_ERRORS = (OSError, TypeError, ValueError)
 LOG_CONFIG_LOAD_ERRORS = (OSError, json.JSONDecodeError, TypeError, ValueError)
