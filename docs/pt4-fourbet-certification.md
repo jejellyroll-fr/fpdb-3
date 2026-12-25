@@ -26,3 +26,16 @@ definition and the interpretation of each layer independently before using
 these results. Squeezes and backraises can overlap layers and must not be
 added as disjoint events. Legal raise rights and statistical opportunity
 definitions remain separate inputs.
+
+
+## Historical impact and release guidance
+
+The historical comparison reported 36/305 native and 29/282 for the FPDB
+direct/cold candidate union. The 23 opportunity differences and seven event
+differences remain subject to individual evidence review. These counts do not
+establish an error in either implementation.
+
+Keep the comparator experimental until the original decisions and native
+definitions can be bound and reconciled. The fold-to-3Bet cases tracked in
+#1450, #1451 and #1453 also require their own definition and action review.
+A player may fold to a 3Bet even when a short stack prevents a 4Bet.

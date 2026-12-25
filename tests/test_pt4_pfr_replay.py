@@ -56,3 +56,32 @@ def test_case_and_unicode_differences_are_not_silently_joined():
         compare([row(player="é")], [row(player="e\u0301")])
     with pytest.raises(ValueError):
         compare([row(hand="1 ")], [row(hand="1")])
+
+
+def test_position_summary_preserves_blinds_nulls_and_exact_rates():
+    before = [
+        row(hand="1", position="B", pfr_done="1", pfr_opp="1"),
+        row(hand="2", position="S", pfr_done="0", pfr_opp=""),
+    ]
+    after = [
+        row(hand="1", position="B", pfr_done="1", pfr_opp="1"),
+        row(hand="2", position="S", pfr_done="0", pfr_opp="0"),
+    ]
+    summary = compare(before, after)["by_position"]
+    assert summary["B"]["metrics"]["pfr"]["before"]["exact_rate"] == "1"
+    assert summary["S"]["metrics"]["pfr"]["before"]["opportunities"] is None
+    assert summary["S"]["metrics"]["pfr"]["raw_changed_rows"] == 1
+    assert summary["overall"]["metrics"]["pfr"]["before"]["exact_rate"] is None
+
+
+def test_position_changes_are_not_silently_grouped():
+    with pytest.raises(ValueError, match="position"):
+        compare([row(position="B")], [row(position="S")])
+
+
+def test_equal_rates_do_not_hide_swapped_opportunities():
+    before = [row(hand="1", pfr_opp="1"), row(hand="2", pfr_opp="0")]
+    after = [row(hand="1", pfr_opp="0"), row(hand="2", pfr_opp="1")]
+    result = compare(before, after)["by_position"]["overall"]["metrics"]["pfr"]
+    assert result["before"]["exact_rate"] == result["after"]["exact_rate"]
+    assert result["raw_changed_rows"] == 2

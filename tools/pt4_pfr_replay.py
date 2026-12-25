@@ -13,6 +13,7 @@ import hmac
 import json
 import secrets
 from collections.abc import Iterable, Mapping
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,42 @@ def _index(rows: Iterable[Mapping[str, str]]) -> dict[tuple[str, str, str], Mapp
         if not all(metric in row for metric in METRICS):
             raise ValueError("missing metric column")
         result[key] = row
+    return result
+
+
+def _seat_summary(left, right):
+    """Report exact rates and raw changes without treating NULL as zero."""
+    result = {}
+    groups = {"overall": list(left)}
+    for key in left:
+        a, b = left[key].get("position", ""), right[key].get("position", "")
+        if a != b:
+            raise ValueError("position changed for a matched identity")
+        position = a if a in POSITIONS else "UNMAPPED"
+        groups.setdefault(position, []).append(key)
+    for position, keys in groups.items():
+        metrics = {}
+        for metric in ("vpip", "pfr", "threebet"):
+            sides = {}
+            for label, rows in (("before", left), ("after", right)):
+                events = [_flag(rows[key][metric + "_done"]) for key in keys]
+                opportunities = [_flag(rows[key][metric + "_opp"]) for key in keys]
+                numerator = sum(events) if all(v is not None for v in events) else None
+                denominator = sum(opportunities) if all(v is not None for v in opportunities) else None
+                rate = str(Fraction(numerator, denominator)) if numerator is not None and denominator else None
+                sides[label] = {
+                    "events": numerator,
+                    "opportunities": denominator,
+                    "exact_rate": rate,
+                    "unknown_events": events.count(None),
+                    "unknown_opportunities": opportunities.count(None),
+                }
+            sides["raw_changed_rows"] = sum(
+                any(_flag(left[k][metric + suffix]) != _flag(right[k][metric + suffix]) for suffix in ("_done", "_opp"))
+                for k in keys
+            )
+            metrics[metric] = sides
+        result[position] = {"player_hand_rows": len(keys), "metrics": metrics}
     return result
 
 
@@ -83,12 +120,22 @@ def compare_exports(
                     "pfr_event_after": new["pfr_done"],
                     "native_status": "UNAVAILABLE",
                     "independent_rights_status": "UNVERIFIED",
+                    "rule_version": "UNVERIFIED",
+                    "context_unavailable": {
+                        "action_order": "Not present in the player-hand export",
+                        "live_amount": "Contributions are not present in the export",
+                        "chips_behind": "Starting and remaining stacks are not present",
+                        "action_faced": "The ordered betting action is not present",
+                        "eligibility": "Requires independent reconstruction from actions and stacks",
+                    },
+                    "coverage_status": "OFFLINE_REPLAY_ONLY",
                 }
             )
     return {
         "player_hand_rows": len(left),
         "raw_flag_change_counts": other_changes,
         "pfr_opportunity_changes": sorted(changes, key=lambda x: x["residual_id"]),
+        "by_position": _seat_summary(left, right),
         "scope": "OFFLINE_FPDB_EXPORTS_ONLY",
         "certification": "UNVERIFIED",
     }

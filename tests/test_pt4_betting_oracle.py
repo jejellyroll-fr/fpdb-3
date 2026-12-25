@@ -176,3 +176,23 @@ def test_unsupported_rule_profiles_fail_closed(profile) -> None:
 def test_inconsistent_actions_fail_closed(actions) -> None:
     with pytest.raises(ValueError):
         reconstruct({"a": 100, "b": 100}, actions, big_blind=10)
+
+
+def test_decimal_exponent_limits_do_not_leak_into_oracle():
+    with localcontext() as context:
+        context.Emax = 2
+        context.Emin = -2
+        decision = reconstruct({"a": 1000, "b": 1000}, [Action("a", "fold")], big_blind=10)[0]
+    assert decision.max_raise_to == 1000
+    assert decision.can_full_raise
+
+
+def test_fold_facing_three_bet_with_short_and_deep_stacks():
+    actions = [Action("b", "blind", 1), Action("a", "raise", 3), Action("b", "raise", 8), Action("a", "fold")]
+    short = reconstruct({"a": 8, "b": 100}, actions, big_blind=1)[-1]
+    deep = reconstruct({"a": 30, "b": 100}, actions, big_blind=1)[-1]
+    assert short.call_price == deep.call_price == 5
+    assert not short.can_raise
+    assert deep.can_full_raise
+    assert short.remaining == short.payable_call
+    assert deep.remaining > deep.payable_call

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation, localcontext
+from decimal import ROUND_HALF_EVEN, Context, Decimal, DivisionByZero, InvalidOperation, Overflow, localcontext
 from typing import TypeAlias
 
 Money: TypeAlias = Decimal | int | str
@@ -148,8 +148,17 @@ def reconstruct(
     profile: str = PROFILE,
 ) -> tuple[Decision, ...]:
     """Reconstruct using a fixed exact-money context independent of the caller."""
-    with localcontext() as context:
-        context.prec = 40
+    context = Context(
+        prec=40,
+        rounding=ROUND_HALF_EVEN,
+        Emin=-999999,
+        Emax=999999,
+        capitals=1,
+        clamp=0,
+        flags=[],
+        traps=[InvalidOperation, DivisionByZero, Overflow],
+    )
+    with localcontext(context):
         return _reconstruct(stacks, actions, big_blind=big_blind, profile=profile)
 
 
