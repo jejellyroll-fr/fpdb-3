@@ -34,6 +34,7 @@ class ParseError:
     hand_text: str
     timestamp: float
     retry_count: int = 0
+    ordinal: int | None = None
 
 
 class ImprovedErrorHandler:
@@ -214,6 +215,50 @@ class ImprovedErrorHandler:
         if file_path in self.error_history:
             del self.error_history[file_path]
             log.debug(f"Cleaned up error history for {file_path}")
+
+
+class ScopedParseErrorHandler(ImprovedErrorHandler):
+    """Private history for one anonymization parse, with no source identifiers.
+
+    Classification still uses the original message and text, as in the normal
+    importer. Only the resulting severity and a local ordinal are retained.
+    Create a new instance for each parser invocation, including validation.
+    """
+
+    _SOURCE = "source"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._ordinal = 0
+
+    def record_error(self, file_path: str, error_type: str, message: str, hand_text: str) -> ParseError:
+        severity = self.classify_error(message, hand_text)
+        self._ordinal += 1
+        error = ParseError(
+            error_type=error_type if error_type in {"partial", "error"} else "parse_error",
+            message=f"parse_{severity.value}",
+            severity=severity,
+            hand_text="",
+            timestamp=time.time(),
+            ordinal=self._ordinal,
+        )
+        history = self.error_history.setdefault(self._SOURCE, [])
+        history.append(error)
+        cutoff = time.time() - 3600
+        self.error_history[self._SOURCE] = [item for item in history if item.timestamp > cutoff]
+        return error
+
+    def should_reset_file_position(self, file_path: str, error: ParseError) -> bool:
+        return super().should_reset_file_position(self._SOURCE, error)
+
+    def should_retry_import(self, file_path: str, error: ParseError) -> bool:
+        return super().should_retry_import(self._SOURCE, error)
+
+    def get_error_statistics(self, file_path: str) -> dict[str, int]:
+        return super().get_error_statistics(self._SOURCE)
+
+    def cleanup_file_history(self, file_path: str) -> None:
+        super().cleanup_file_history(self._SOURCE)
 
 
 # Global instance for easy usage
