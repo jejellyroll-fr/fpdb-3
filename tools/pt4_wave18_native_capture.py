@@ -1,0 +1,136 @@
+"""Bounded, read-only PFR comparison using the guarded top-20 extraction.
+
+The native projection is captured in memory during the same extraction.
+Only aggregate results are emitted. Private mapping and run directories must
+remain local. This does not certify decision legality or PT4 definitions.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import csv
+import io
+import json
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+
+def _csv(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="", encoding="utf-8-sig") as stream:
+        return list(csv.DictReader(stream))
+
+
+def _one(root: Path, pattern: str) -> Path:
+    matches = list(root.rglob(pattern))
+    if len(matches) != 1:
+        raise ValueError("ambiguous private input")
+    return matches[0]
+
+
+def _flag(value: str) -> int:
+    if value not in ("0", "1"):
+        raise ValueError("unknown flag")
+    return int(value)
+
+
+def compare_pfr(bridge, fpdb, counters, corrections):
+    """Compare exact identities, retaining all differences in aggregate."""
+    source = {}
+    keyed = {}
+    for row in bridge:
+        key = (int(row["pt4_hand_id"]), int(row["pt4_player_id"]))
+        token = row["cohort_key_hmac"]
+        if key in source or token in keyed or not token:
+            raise ValueError("duplicate identity")
+        source[key] = token
+        keyed[token] = key
+    fp = {}
+    for row in fpdb:
+        token = row["cohort_key_hmac"]
+        if token not in keyed or keyed[token] in fp:
+            raise ValueError("unmatched or duplicate FPDB identity")
+        fp[keyed[token]] = (_flag(row["street0Aggr"]), _flag(row["street0AggrChance"]))
+    if set(source) != set(fp) or set(source) != set(counters):
+        raise ValueError("cohort mismatch")
+    targets = {(int(r["pt4_hand_id"]), int(r["pt4_player_id"])) for r in corrections}
+    if len(targets) != len(corrections) or not targets <= set(source):
+        raise ValueError("correction mapping mismatch")
+    native = {key: (value.events, value.opportunities) for key, value in counters.items()}
+    if any(v not in (0, 1) for pair in native.values() for v in pair):
+        raise ValueError("non-boolean native projection")
+    return {
+        "player_hand_rows": len(source),
+        "native_event_mismatches": sum(native[k][0] != fp[k][0] for k in source),
+        "native_opportunity_mismatches": sum(native[k][1] != fp[k][1] for k in source),
+        "mapped_corrections": len(targets),
+        "corrections_after_zero_opportunity": sum(fp[k][1] == 0 for k in targets),
+        "corrections_native_opportunity_matches_after": sum(native[k][1] == fp[k][1] for k in targets),
+        "corrections_native_event_matches_after": sum(native[k][0] == fp[k][0] for k in targets),
+        "legal_certification": False,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline-run", type=Path, required=True)
+    parser.add_argument("--corrections", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    if not sys.stdin.isatty():
+        print(json.dumps({"exit_code": 5, "status": "INTERACTIVE_TTY_REQUIRED"}))
+        return 5
+    from fpdb_3_legacy.pt4_adapter import live_extract
+    from tools import pt4_top20_live
+
+    original = live_extract.extract_live_bundle
+    capture = {}
+
+    def extract(*pos, **kw):
+        result = original(*pos, **kw)
+        capture["projection"] = result.native_player_projection
+        return result
+
+    try:
+        with patch.object(live_extract, "extract_live_bundle", side_effect=extract):
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = pt4_top20_live.main(["--output-dir", str(args.output_dir)])
+        if code:
+            print(json.dumps({"exit_code": code, "status": "LIVE_EXTRACTION_FAILED"}))
+            return code
+        projection = capture["projection"]
+        if not projection.projection_complete or projection.transaction_read_only != "on":
+            raise ValueError("unverified projection")
+        if projection.default_transaction_read_only != "on":
+            raise ValueError("unverified connection")
+        before = json.loads(_one(args.baseline_run, "live-extraction-manifest.json").read_text())
+        after = json.loads(_one(args.output_dir, "live-extraction-manifest.json").read_text())
+        fields = (
+            "source_fingerprint",
+            "history_fingerprint",
+            "reference_fingerprint",
+            "schema_fingerprint",
+            "definition_fingerprint",
+            "pt4_version",
+            "request",
+        )
+        if any(before.get(k) is None or before[k] != after.get(k) for k in fields):
+            print(json.dumps({"exit_code": 7, "status": "BASELINE_PROVENANCE_MISMATCH"}))
+            return 7
+        result = compare_pfr(
+            _csv(_one(args.output_dir, "live-identity-bridge-private.csv")),
+            _csv(_one(args.output_dir, "fpdb-live-keyed-private.csv")),
+            projection.player_hand_counters["pfr"],
+            _csv(args.corrections),
+        )
+        result.update(exit_code=0, status="NATIVE_PFR_COMPARISON_COMPLETE", read_only_verified=True)
+    except Exception:
+        result = {"exit_code": 6, "status": "NATIVE_PFR_COMPARISON_FAILED_NO_DETAILS"}
+    print(json.dumps(result, sort_keys=True))
+    return result["exit_code"]
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    raise SystemExit(main())
