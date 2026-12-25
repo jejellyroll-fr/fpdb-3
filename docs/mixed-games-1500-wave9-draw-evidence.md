@@ -17,3 +17,5 @@ Fold vs Pat preserves missing, invalid and ambiguous draw evidence as distinct e
 Raise Pat vs Draw and Check-Raise Draw Disadvantage require proof of a legal raise opportunity before the action. An observed raise cannot establish that right for other decisions. A missing room profile leaves dependent rights unknown. A-5 does not inherit the 2-7 profile. This preserves the published Fold vs Pat definition under #1457, while #1548 and #1549 track room rules still requiring evidence. No historical counters are rewritten.
 
 Regression coverage lives in `tests/test_wave9_draw_evidence.py`, `tests/test_wave9_fold_evidence.py` and `tests/test_wave9_research_reconciliation.py`. The original Wave 6–8 oracles remain in place. Synthetic ambiguity tests establish defensive behavior and do not certify room rules.
+
+Fixed-limit ledger facts use canonical decimal strings so equivalent SQL values retain identical evidence across database column scales.

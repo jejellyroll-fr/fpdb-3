@@ -349,7 +349,8 @@ def test_short_all_in_does_not_reopen_after_check_and_cashout_is_not_decision():
 
 def test_aggregate_short_all_in_raises_reopen_after_one_full_bet_increment():
     rules = FixedLimitRules(
-        Decimal("1"), max_full_bets=4, all_in_full_bet_fraction=Decimal("0.75")
+        Decimal("1"), max_full_bets=4, all_in_full_bet_fraction=Decimal("0.75"),
+        cumulative_short_all_ins=True,
     )
     state = FixedLimitRound(
         stacks={"A": Decimal("10"), "B": Decimal("0.5"), "C": Decimal("10"), "D": Decimal("0.5")},
@@ -450,6 +451,9 @@ def test_partial_all_in_counted_as_full_bet_reopens_action():
 
 def test_cumulative_short_all_ins_reopen_only_players_facing_a_full_bet():
     state, rules = _short_all_in_over_bet("0.75")
+    from dataclasses import replace
+
+    rules = replace(rules, cumulative_short_all_ins=True)
     assert state.decision("A", rules).reason == "action_not_reopened"
 
     state.apply("C", "calls", Decimal("1.5"), rules=rules)
@@ -669,7 +673,8 @@ def test_timeline_accumulates_multiple_short_all_ins_using_full_bet_threshold():
         4,
         rules_by_street={
             0: FixedLimitRules(
-                Decimal("1"), 4, all_in_full_bet_fraction=Decimal("0.75"), heads_up_uncapped=False
+                Decimal("1"), 4, all_in_full_bet_fraction=Decimal("0.75"), heads_up_uncapped=False,
+                cumulative_short_all_ins=True,
             )
         },
     )

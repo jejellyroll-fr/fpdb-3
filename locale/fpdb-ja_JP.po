@@ -970,6 +970,12 @@ msgstr ""
 msgid "Time between imports (seconds):"
 msgstr "インポート間隔 (秒):"
 
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
@@ -1166,6 +1172,11 @@ msgstr "移動先フォルダーを選択"
 #, fuzzy
 msgid "Configured Import Directories:"
 msgstr "設定済みのインポートフォルダー:"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Failed in fpdb or its database (see the log): {count}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/ModernSitePreferences.py
 msgid "Folder access needed"
