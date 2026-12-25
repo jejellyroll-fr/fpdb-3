@@ -2,11 +2,11 @@
 
 Run as ``python -m fpdb_3_legacy.hh_batch.worker`` (or through ``--run-module``
 in a frozen build), with nothing on the command line: the request arrives on
-stdin (:mod:`protocol`). ``anonymize_hh`` replaces ``Hand.addPlayer`` and
-converters write raw hand extracts, names and paths to their logs: both stay in
-this process. The original stdout is kept for the protocol; logging, stdout and
-stderr are cut before any converter is imported. Private results go through a
-file of the private job directory.
+stdin (:mod:`protocol`). Converters write raw hand extracts, names and paths to
+their logs and share process-wide state such as the error handler: all of it
+stays in this process (#1625). The original stdout is kept for the protocol;
+logging, stdout and stderr are cut before any converter is imported. Private
+results go through a file of the private job directory.
 
 Importing this module imports no converter; the GUI uses its serialisation.
 """

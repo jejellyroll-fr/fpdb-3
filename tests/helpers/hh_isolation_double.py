@@ -42,8 +42,8 @@ def _wait_for(name: str) -> None:
         time.sleep(0.01)
 
 
-def _parse_under_the_patch(path: Path) -> None:
-    """Hold ``anonymize_hh``'s replaced ``Hand.addPlayer`` until the test says go."""
+def _parse_behind_a_barrier(path: Path) -> None:
+    """Stop at the first seat the converter reports, until the test says go."""
     from fpdb_3_legacy import anonymize_hh
     from fpdb_3_legacy.Hand import Hand
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -51,13 +51,22 @@ def _parse_under_the_patch(path: Path) -> None:
     original = Hand.addPlayer
 
     def converter(**kwargs):
-        _signal("patched", Hand.addPlayer is not original)
-        _wait_for("go")
-        return PokerStars(**kwargs)
+        observe = kwargs["seat_observer"]
+        held = []
+
+        def holding(*args, **observed):
+            if not held:
+                held.append(True)
+                _signal("collecting", Hand.addPlayer is original)
+                _wait_for("go")
+            return observe(*args, **observed)
+
+        return PokerStars(**{**kwargs, "seat_observer": holding})
 
     with tempfile.TemporaryDirectory() as folder:
         parsed = anonymize_hh._parse(converter, anonymize_hh._temp_config(Path(folder)), path)
     _signal("seated", parsed.seated)
+    _signal("unpatched", Hand.addPlayer is original)
 
 
 def _leak(path: Path) -> None:
@@ -111,7 +120,7 @@ _BEHAVIOURS = {
     "boom": lambda path, *_: _raise(ValueError, path),
     "exit": lambda path, *_: _raise(SystemExit, path),
     "leak-then-succeed": _leak_then_succeed,
-    "parse": lambda path, *_: _parse_under_the_patch(path),
+    "parse": lambda path, *_: _parse_behind_a_barrier(path),
 }
 
 

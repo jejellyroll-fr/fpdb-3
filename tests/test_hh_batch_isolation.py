@@ -791,7 +791,7 @@ def test_nothing_a_converter_says_leaves_the_worker(tmp_path: Path) -> None:
     job.release()
 
 
-# -- the converter hook stays in the worker ----------------------------------
+# -- identities stay with their own parse ------------------------------------
 
 
 def _config(folder: Path):
@@ -811,7 +811,8 @@ def _import(config, path: Path) -> set[str]:
     return {player[1] for hand in hands for player in hand.players}
 
 
-def test_control_an_overlapping_parse_in_one_process_does_leak(tmp_path: Path) -> None:
+def test_an_overlapping_parse_in_one_process_no_longer_leaks(tmp_path: Path) -> None:
+    """Since #1647 and #1649 each parse observes its own seats; the worker stays (#1625)."""
     config = _config(tmp_path / "config")
     source = _sources(tmp_path)[0]
     unrelated = _unrelated_hand(tmp_path)
@@ -822,7 +823,7 @@ def test_control_an_overlapping_parse_in_one_process_does_leak(tmp_path: Path) -
 
     parsed = anonymize_hh._parse(overlapping, config, source)
 
-    assert set(UNRELATED.values()) <= set(parsed.seated)
+    assert set(parsed.seated) == set(ALIASES)
 
 
 def test_two_batches_and_an_unrelated_import_do_not_contaminate_each_other(
@@ -843,10 +844,10 @@ def test_two_batches_and_an_unrelated_import_do_not_contaminate_each_other(
         monkeypatch.setenv("HH_BARRIER", str(barrier))
         jobs.append(client.BatchJob.start_preview([source], BatchOptions()))
         barriers.append(barrier)
-    _until(lambda: all((barrier / "patched").exists() for barrier in barriers))
+    _until(lambda: all((barrier / "collecting").exists() for barrier in barriers))
 
-    # Both workers have replaced Hand.addPlayer right now.
-    assert [json.loads((barrier / "patched").read_text()) for barrier in barriers] == [True, True]
+    # Both workers are collecting seats right now, neither with a replaced method.
+    assert [json.loads((barrier / "collecting").read_text()) for barrier in barriers] == [True, True]
     assert Hand.addPlayer is original
     assert _import(config, _unrelated_hand(tmp_path)) == set(UNRELATED.values())
     for barrier in barriers:
