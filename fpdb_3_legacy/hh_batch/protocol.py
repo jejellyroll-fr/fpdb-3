@@ -38,12 +38,17 @@ def encode(job: str, message_type: str, /, **fields: Any) -> bytes:
     return json.dumps({"v": VERSION, "job": job, "type": message_type, **fields}).encode("ascii") + b"\n"
 
 
+def _is_int(value: Any) -> bool:
+    """A number, not a flag: ``True`` is an ``int`` too."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def safe_params(params: Mapping[str, Any]) -> dict[str, int | str]:
     """Counts and field names only."""
     return {
         key: value
         for key, value in params.items()
-        if _WORD.fullmatch(key) and (type(value) is int or (isinstance(value, str) and _WORD.fullmatch(value)))
+        if _WORD.fullmatch(key) and (_is_int(value) or (isinstance(value, str) and _WORD.fullmatch(value)))
     }
 
 
@@ -62,9 +67,9 @@ def _valid(message: Mapping[str, Any]) -> bool:
         return (
             isinstance(message["phase"], str)
             and bool(_PHASE.fullmatch(message["phase"]))
-            and type(message["done"]) is int
-            and type(message["total"]) is int
-            and (ordinal is None or type(ordinal) is int)
+            and _is_int(message["done"])
+            and _is_int(message["total"])
+            and (ordinal is None or _is_int(ordinal))
         )
     if kind == "completed":
         return isinstance(message["digest"], str) and bool(_DIGEST.fullmatch(message["digest"]))

@@ -87,6 +87,7 @@ def _leak(path: Path) -> None:
 
 
 def _block(path: Path, progress, should_cancel) -> None:
+    del path
     progress(contracts.Progress("scan", 0, 1))
     while not should_cancel():
         time.sleep(0.01)
@@ -94,6 +95,7 @@ def _block(path: Path, progress, should_cancel) -> None:
 
 
 def _hang(path: Path, progress, should_cancel) -> None:
+    del path, should_cancel
     progress(contracts.Progress("scan", 0, 1))
     time.sleep(600)
 
@@ -107,6 +109,7 @@ def _raise(error: type[BaseException], path: Path) -> None:
 
 
 def _leak_then_succeed(path: Path, progress, should_cancel) -> None:
+    del progress, should_cancel
     try:
         _leak(path)
     except ValueError:
@@ -115,6 +118,7 @@ def _leak_then_succeed(path: Path, progress, should_cancel) -> None:
 
 def _fail_after_collecting(path: Path, progress, should_cancel) -> None:
     """A converter that dies once it has reported seats, naming what it read."""
+    del progress, should_cancel
     from fpdb_3_legacy import anonymize_hh
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
@@ -142,6 +146,7 @@ _BEHAVIOURS = {
 
 
 def _pseudonymise(path: Path, source: bytes) -> tuple[bytes, dict[str, str]]:
+    del path
     text = source.decode("utf-8")
     seated = sorted(set(re.findall(r"^Seat \d+: (\w+) \(", text, re.MULTILINE)))
     names = {name: ALIASES.get(name, f"q{number}") for number, name in enumerate(seated)}
@@ -152,6 +157,7 @@ def _pseudonymise(path: Path, source: bytes) -> tuple[bytes, dict[str, str]]:
 
 def _fixture(path: Path, source: bytes) -> tuple[bytes, dict[str, str]]:
     """The developer fixture engine (#735) itself, inside the worker."""
+    del source
     from fpdb_3_legacy import anonymize_hh
 
     folder = Path(tempfile.mkdtemp())
@@ -219,6 +225,7 @@ def build_preview(paths, options, staging_dir, *, progress=None, should_cancel=N
 
 
 def build_package(preview, selections, destination_zip, *, descriptors=None, progress=None, should_cancel=None):
+    del descriptors, should_cancel
     if os.environ.get("HH_DOUBLE_PACKAGE") == "hang":
         destination_zip.write_bytes(b"PK half an archive")
         progress(contracts.Progress("save", 0, 1))
@@ -234,7 +241,7 @@ def main() -> int:
     for name, function in (("engine", build_preview), ("package", build_package)):
         module = types.ModuleType(f"fpdb_3_legacy.hh_batch.{name}")
         setattr(module, function.__name__, function)
-        sys.modules[module.__name__] = module
+        sys.modules[module.__name__] = module  # pylint: disable=no-member
         setattr(hh_batch, name, module)
     return worker.main()
 

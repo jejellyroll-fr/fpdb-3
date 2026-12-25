@@ -31,11 +31,14 @@ MAX_FILE_SIZE = 200 * 1024 * 1024
 
 
 def config_template() -> Path:
-    """The configuration shipped inside the package, present in packaged builds too."""
-    return Path(fpdb_3_legacy.__file__).parent / "HUD_config.xml.example"
+    """The example configuration: in the package, or at the root of the install."""
+    package = Path(fpdb_3_legacy.__file__).parent
+    template = package / "HUD_config.xml.example"
+    # PyOxidizer and build_fpdb.sh builds ship it at the root only.
+    return template if template.is_file() else package.parent / template.name
 
-
-CONTRIBUTOR_GAMES = ("27_3draw", "holdem", "omahahi", "omahahilo", "razz", "studhi", "studhilo")
+# No game is declared before the integrity stage and its tests ship (#1629).
+CONTRIBUTOR_GAMES: tuple[str, ...] = ()
 
 
 def room_capabilities() -> dict[str, dict[str, dict[str, Any]]]:
@@ -185,7 +188,7 @@ _STATUS_OF_REASON = {
 }
 
 
-def _classify(path: Path, detector: Any) -> SourceItem:
+def _classify(path: Path, detector: Any) -> SourceItem:  # pylint: disable=too-many-return-statements
     from fpdb_3_legacy.anonymize_hh import _decode
 
     try:

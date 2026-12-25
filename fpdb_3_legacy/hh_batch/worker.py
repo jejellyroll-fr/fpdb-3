@@ -208,7 +208,7 @@ def _silence() -> None:
     logging.disable(logging.CRITICAL)
     warnings.simplefilter("ignore")
     # Kept open for the life of the process. A windowed build has no streams.
-    devnull = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+    devnull = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115  # pylint: disable=consider-using-with
     for descriptor in (1, 2):
         try:
             os.dup2(devnull.fileno(), descriptor)

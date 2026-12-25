@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import sys
 import types
@@ -18,11 +19,11 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy import anonymize_hh
+from fpdb_3_legacy import Configuration, anonymize_hh
 from fpdb_3_legacy.Exceptions import FpdbHandSkipped
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter
-from fpdb_3_legacy.hh_batch import engine, staging
+from fpdb_3_legacy.hh_batch import engine, inventory, staging
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -72,6 +73,7 @@ class FakePolicy:
         )
 
     def check_identifiers(self, facts) -> list[Finding]:
+        del facts
         return []
 
     def converter_view(self, text: str) -> str:
@@ -91,6 +93,7 @@ class FakePolicy:
 
 
 def fake_identities(facts, converted, *, hero_override=None, existing_aliases=None, file_ordinals=None):
+    del existing_aliases, file_ordinals
     names = dict.fromkeys(name for source in facts for name in source.names)
     hero = hero_override or next((hand.hero for hands in converted for hand in hands if hand.hero), None)
     return IdentityPlan(aliases={name: ALIASES.get(name, f"other{len(name)}") for name in names}, hero=hero)
@@ -142,7 +145,8 @@ def states(result) -> list[FileState]:
 # Contributor profile
 
 
-def test_a_validated_batch_is_staged_and_the_sources_are_untouched(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_validated_batch_is_staged_and_the_sources_are_untouched(tmp_path: Path) -> None:
     source = write(tmp_path / "in" / "Alice_session.txt")
     before = source.read_bytes()
     add_player = Hand.addPlayer
@@ -181,7 +185,8 @@ def test_a_validated_batch_is_staged_and_the_sources_are_untouched(tmp_path: Pat
         assert secret not in repr(result)
 
 
-def test_a_byte_order_mark_and_windows_line_endings_are_read(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_byte_order_mark_and_windows_line_endings_are_read(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt", b"\xef\xbb\xbf" + HORSE_TRANSCRIPT.replace("\n", "\r\n").encode())
 
     result = preview(tmp_path)
@@ -190,6 +195,7 @@ def test_a_byte_order_mark_and_windows_line_endings_are_read(tmp_path: Path, sta
     assert result.report.files[0].hands == 3
 
 
+@pytest.mark.usefixtures("stages")
 @pytest.mark.parametrize(
     ("module", "code"),
     [
@@ -198,7 +204,7 @@ def test_a_byte_order_mark_and_windows_line_endings_are_read(tmp_path: Path, sta
         ("integrity", "integrity.module_unavailable"),
     ],
 )
-def test_a_missing_stage_blocks_instead_of_passing(tmp_path: Path, stages, monkeypatch, module, code) -> None:
+def test_a_missing_stage_blocks_instead_of_passing(tmp_path: Path, monkeypatch, module, code) -> None:
     write(tmp_path / "in" / "a.txt")
     monkeypatch.setitem(sys.modules, f"fpdb_3_legacy.hh_batch.{module}", None)
 
@@ -210,7 +216,8 @@ def test_a_missing_stage_blocks_instead_of_passing(tmp_path: Path, stages, monke
     assert "inventory.not_validated" in codes(result)
 
 
-def test_a_bad_hand_late_in_a_file_rejects_the_file(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_bad_hand_late_in_a_file_rejects_the_file(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt")
     write(tmp_path / "in" / "b.txt", HORSE_TRANSCRIPT + "PokerStars Hand #880000000009: nonsense that is long enough\n")
 
@@ -222,7 +229,8 @@ def test_a_bad_hand_late_in_a_file_rejects_the_file(tmp_path: Path, stages) -> N
     assert outputs(result) == ["transcript-0001.txt"]
 
 
-def test_a_hand_the_converter_skips_rejects_the_file(tmp_path: Path, stages, monkeypatch) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_hand_the_converter_skips_rejects_the_file(tmp_path: Path, monkeypatch) -> None:
     write(tmp_path / "in" / "a.txt")
     process = HandHistoryConverter.processHand
 
@@ -270,6 +278,7 @@ def test_seats_that_were_not_read_block_the_contributor_profile(tmp_path: Path, 
     write(tmp_path / "in" / "a.txt")
 
     def unscanned(facts, converted, **kwargs):
+        del kwargs
         plan = fake_identities(facts, converted)
         finding = Finding("identity.source_seats_unavailable", Severity.INFO, 1)
         return IdentityPlan(plan.aliases, plan.hero, (finding,))
@@ -317,8 +326,9 @@ def test_a_broken_stage_ends_the_run_with_a_code_and_no_output(tmp_path: Path, s
     assert not (tmp_path / "staging" / "work").exists()
 
 
+@pytest.mark.usefixtures("stages")
 @pytest.mark.parametrize("stop_after", [0, 4, 9, 14])
-def test_cancelling_at_any_point_leaves_no_output(tmp_path: Path, stages, stop_after: int) -> None:
+def test_cancelling_at_any_point_leaves_no_output(tmp_path: Path, stop_after: int) -> None:
     write(tmp_path / "in" / "a.txt")
     write(tmp_path / "in" / "b.txt", SECOND_TRANSCRIPT)
     calls = []
@@ -337,7 +347,8 @@ def test_cancelling_at_any_point_leaves_no_output(tmp_path: Path, stages, stop_a
     assert logging.root.manager.disable == logging.NOTSET
 
 
-def test_a_retry_in_a_fresh_folder_succeeds_and_a_used_one_is_refused(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_retry_in_a_fresh_folder_succeeds_and_a_used_one_is_refused(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt")
     first = preview(tmp_path)
 
@@ -349,7 +360,8 @@ def test_a_retry_in_a_fresh_folder_succeeds_and_a_used_one_is_refused(tmp_path: 
     assert second.report.ready
 
 
-def test_a_source_changed_after_the_inventory_is_rejected(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_source_changed_after_the_inventory_is_rejected(tmp_path: Path) -> None:
     source = write(tmp_path / "in" / "a.txt")
 
     def change(progress) -> None:
@@ -400,6 +412,7 @@ def test_an_integrity_blocker_removes_the_output(tmp_path: Path, stages) -> None
     seen = {}
 
     def refuse(before, after, context, *, before_text, after_text, file_ordinal):
+        del context
         seen.update(before=len(before), after=len(after), changed=before_text != after_text)
         return [Finding("integrity.action_changed", Severity.BLOCKER, file_ordinal, 0)]
 
@@ -437,7 +450,8 @@ def test_identity_blockers_and_unmapped_names_stop_before_any_output(tmp_path: P
     assert outputs(result) == []
 
 
-def test_a_supported_file_the_contributor_profile_cannot_take_blocks(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_supported_file_the_contributor_profile_cannot_take_blocks(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt")
     write(tmp_path / "in" / "b.txt", "Winamax Poker - Tournament summary : Synthetic(99000002)\nPlayer : Alice\n")
 
@@ -448,7 +462,8 @@ def test_a_supported_file_the_contributor_profile_cannot_take_blocks(tmp_path: P
     assert states(result) == [FileState.VALIDATED, FileState.REJECTED]
 
 
-def test_a_summary_without_a_policy_and_stray_files_are_left_out_without_blocking(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_summary_without_a_policy_and_stray_files_are_left_out_without_blocking(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt")
     write(tmp_path / "in" / "b.txt")
     write(tmp_path / "in" / "c.txt", SUMMARY)
@@ -474,7 +489,8 @@ def test_a_summary_without_a_policy_and_stray_files_are_left_out_without_blockin
     } <= codes(result)
 
 
-def test_a_staging_folder_inside_the_input_is_not_read(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_staging_folder_inside_the_input_is_not_read(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt")
     write(tmp_path / "in" / "staging" / "kept" / "old.txt")
 
@@ -484,7 +500,8 @@ def test_a_staging_folder_inside_the_input_is_not_read(tmp_path: Path, stages) -
     assert [item.path.name for item in result.items] == ["a.txt", "staging"]
 
 
-def test_a_stored_mapping_is_reused(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_a_stored_mapping_is_reused(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt")
     mapping = write(
         tmp_path / "map.json",
@@ -505,8 +522,9 @@ def test_a_stored_mapping_is_reused(tmp_path: Path, stages) -> None:
     assert result.mapping["hand"]["1"] == "100"
 
 
+@pytest.mark.usefixtures("stages")
 @pytest.mark.parametrize("damaged", ["{", "[]", '{"names": {"a": 1}}', '{"names": {}, "tokens": {}}'])
-def test_a_damaged_mapping_blocks_and_is_left_alone(tmp_path: Path, stages, damaged: str) -> None:
+def test_a_damaged_mapping_blocks_and_is_left_alone(tmp_path: Path, damaged: str) -> None:
     write(tmp_path / "in" / "a.txt")
     mapping = write(tmp_path / "map.json", damaged)
 
@@ -528,6 +546,7 @@ def test_the_fixture_profile_writes_what_the_command_line_writes(tmp_path: Path,
     checked = {}
 
     def verify(before, after, context, *, before_text, after_text, file_ordinal):
+        del after_text, before_text, file_ordinal
         tables = context.ids.tables
         checked.update(hands=(len(before), len(after)), hero=context.identities.hero, ids=tables["hand"])
         return []
@@ -551,7 +570,8 @@ def test_the_fixture_profile_writes_what_the_command_line_writes(tmp_path: Path,
     assert not (tmp_path / "staging" / "work").exists()
 
 
-def test_the_fixture_profile_needs_a_known_room(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_the_fixture_profile_needs_a_known_room(tmp_path: Path) -> None:
     write(tmp_path / "in" / "a.txt")
 
     missing = preview(tmp_path, options=BatchOptions(profile=Profile.DEVELOPER_FIXTURE))
@@ -563,6 +583,7 @@ def test_the_fixture_profile_needs_a_known_room(tmp_path: Path, stages) -> None:
     assert not unknown.report.ready
 
 
+@pytest.mark.usefixtures("stages")
 @pytest.mark.parametrize(
     "other",
     [
@@ -572,7 +593,7 @@ def test_the_fixture_profile_needs_a_known_room(tmp_path: Path, stages) -> None:
     ],
     ids=["new", "former_opponent"],
 )
-def test_two_heroes_block_the_fixture_profile(tmp_path: Path, stages, other: str) -> None:
+def test_two_heroes_block_the_fixture_profile(tmp_path: Path, other: str) -> None:
     write(tmp_path / "in" / "a.txt")
     write(tmp_path / "in" / "b.txt", other)
 
@@ -588,6 +609,7 @@ def test_identity_blockers_also_stop_the_fixture_profile(tmp_path: Path, stages)
     seen = {}
 
     def refuse(facts, converted, **kwargs):
+        del kwargs
         seen.update(facts=facts[0], hands=len(converted[0]))
         return IdentityPlan(findings=(Finding("identity.duplicate_identity", Severity.BLOCKER, 1),))
 
@@ -602,7 +624,8 @@ def test_identity_blockers_also_stop_the_fixture_profile(tmp_path: Path, stages)
     assert outputs(result) == []
 
 
-def test_fixture_files_that_would_share_a_name_or_cannot_be_read_are_refused(tmp_path: Path, stages) -> None:
+@pytest.mark.usefixtures("stages")
+def test_fixture_files_that_would_share_a_name_or_cannot_be_read_are_refused(tmp_path: Path) -> None:
     write(tmp_path / "in" / "one" / "a.txt")
     write(tmp_path / "in" / "two" / "A.TXT", SECOND_TRANSCRIPT)
     write(tmp_path / "in" / "bad.txt", "PokerStars Hand #1: nonsense that is long enough to count as one\n")
@@ -620,3 +643,68 @@ def test_fixture_files_that_would_share_a_name_or_cannot_be_read_are_refused(tmp
     assert {"privacy.duplicate_output_name", "integrity.converter_rejected"} <= codes(result)
     assert not result.report.ready
     assert outputs(result) == ["a.txt"]
+
+
+@pytest.mark.usefixtures("stages")
+def test_a_history_is_not_lost_to_its_copy_with_an_ineligible_extension(tmp_path: Path) -> None:
+    write(tmp_path / "in" / "a.bak")
+    write(tmp_path / "in" / "b.txt")
+
+    result = preview(tmp_path, options=FIXTURE)
+
+    assert outputs(result) == ["b.txt"]
+
+
+@pytest.mark.usefixtures("stages")
+@pytest.mark.parametrize("name", ["aux.txt", "what?.txt", "a:b.txt"])
+def test_a_name_some_platform_cannot_create_is_refused_for_its_file_only(tmp_path: Path, name: str) -> None:
+    if os.name == "nt":
+        pytest.skip("Windows cannot create the source file")
+    write(tmp_path / "in" / name)
+
+    result = preview(tmp_path, options=FIXTURE)
+
+    assert "privacy.unsafe_output_name" in codes(result)
+    assert outputs(result) == []
+
+
+def test_a_proposed_name_some_platform_cannot_create_is_refused(tmp_path: Path, stages) -> None:
+    write(tmp_path / "in" / "a.txt")
+    stages.policy.proposed_name = "aux.txt"
+
+    result = preview(tmp_path)
+
+    assert not result.report.ready
+    assert "privacy.unsafe_output_name" in codes(result)
+
+
+def test_a_partial_folder_that_cannot_be_journaled_is_removed(tmp_path: Path, monkeypatch) -> None:
+    def fail(*_args) -> None:
+        raise OSError
+
+    monkeypatch.setattr(staging, "journal", fail)
+
+    with pytest.raises(OSError):
+        staging.make_partial_dir(tmp_path, tmp_path / "out")
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_template_is_found_where_a_bundle_keeps_it_at_its_root(tmp_path: Path, monkeypatch) -> None:
+    # PyOxidizer and build_fpdb.sh ship the template at the root only.
+    (tmp_path / "package").mkdir()
+    (tmp_path / "HUD_config.xml.example").write_text("<FreePokerToolsConfig/>", encoding="utf-8")
+    module = types.SimpleNamespace(__file__=str(tmp_path / "package" / "__init__.py"))
+    monkeypatch.setattr(inventory, "fpdb_3_legacy", module)
+
+    assert inventory.config_template() == tmp_path / "HUD_config.xml.example"
+
+
+def test_creating_a_folder_another_process_has_just_made_is_not_an_error(tmp_path: Path, monkeypatch) -> None:
+    folder = tmp_path / "log"
+    folder.mkdir()
+    monkeypatch.setattr(Configuration.os.path, "exists", lambda _path: False)
+
+    Configuration.check_dir(str(folder))
+
+    assert folder.is_dir()

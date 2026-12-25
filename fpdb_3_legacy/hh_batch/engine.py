@@ -75,7 +75,7 @@ class _Unreadable(Exception):
 
 
 @dataclass
-class _File:
+class _File:  # pylint: disable=too-many-instance-attributes
     """One input and everything learnt about it. Private."""
 
     item: SourceItem
@@ -123,7 +123,7 @@ class _File:
 
 
 @dataclass
-class _Run:
+class _Run:  # pylint: disable=too-many-instance-attributes
     options: BatchOptions
     paths: tuple[Path, ...]
     work: Path
@@ -259,7 +259,7 @@ def _skip_others(run: _Run) -> None:
 # Contributor profile
 
 
-def _scan(run: _Run, policies: Any, policy: Any, file: _File) -> None:
+def _scan(policies: Any, policy: Any, file: _File) -> None:
     raw = _read_source(file)
     if raw is None:
         return
@@ -304,7 +304,7 @@ def _read_hands(run: _Run, policy: Any, config: Any, file: _File) -> None:
         return
     finally:
         snapshot.unlink(missing_ok=True)
-    assert file.facts is not None
+    assert file.facts is not None  # nosec B101
     if len(hands) != file.facts.hands:
         file.reject("integrity.hand_count_mismatch", source=file.facts.hands, converted=len(hands))
         return
@@ -354,13 +354,13 @@ def _output_name(run: _Run, file: _File, proposed: str, private: Iterable[str]) 
     from fpdb_3_legacy.anonymize_hh import _name_pattern
 
     name = Path(proposed)
-    if not proposed or name.name != proposed or "\\" in proposed or proposed.startswith("."):
+    if name.name != proposed or not staging.safe_output_name(proposed):
         return ""
     stem = name.stem
     for value in private:
         if value and _name_pattern(value, filename=True).search(stem):
             return ""
-    assert file.facts is not None
+    assert file.facts is not None  # nosec B101
     identifiers = (value for kind in ("hand", "tournament") for value in file.facts.ids.get(kind, ()))
     if any(len(value) >= _ID_IN_NAME and value in stem for value in identifiers):
         return ""
@@ -510,7 +510,7 @@ def _contributor(run: _Run) -> None:
         if file.item.room not in inventory.CONTRIBUTOR_ROOMS:
             file.reject("privacy.room_not_supported")
         else:
-            _scan(run, policies, policy, file)
+            _scan(policies, policy, file)
     config = _config(run.work / "config")
     for file in run.each("scan", run.open_files()):
         _read_hands(run, policy, config, file)
@@ -560,17 +560,24 @@ def _fixture_inputs(run: _Run) -> list[_File]:
     """What the CLI would read: .txt and .xml in folders, and any file named directly."""
     named = {path.absolute() for path in run.paths}
     chosen = []
+    taken: set[str] = set()
     for file in run.files:
         item = file.item
-        readable = item.sha256 and item.status in (InputStatus.SUPPORTED, InputStatus.UNSUPPORTED)
-        if readable and (item.path.suffix.lower() in (".txt", ".xml") or item.path.absolute() in named):
+        # A duplicate counts: its first copy may be one this profile does not read.
+        statuses = (InputStatus.SUPPORTED, InputStatus.UNSUPPORTED, InputStatus.DUPLICATE)
+        eligible = item.path.suffix.lower() in (".txt", ".xml") or item.path.absolute() in named
+        if item.sha256 and item.sha256 not in taken and item.status in statuses and eligible:
+            taken.add(item.sha256)
             # The room is the user's choice here, as with the CLI's --room.
             file.item = replace(item, status=InputStatus.SUPPORTED, reason="", room=run.options.room or "")
             chosen.append(file)
+        elif item.status is InputStatus.SUPPORTED:
+            # Recognised, but not a file the CLI reads from a folder.
+            file.item = replace(item, status=InputStatus.UNSUPPORTED, reason="inventory.unknown_format")
     return chosen
 
 
-def _reserve(run: _Run, anonymizer: Any, file: _File) -> Any:
+def _reserve(anonymizer: Any, file: _File) -> Any:
     """Parse one file and reserve its names, as the CLI does for all of them first."""
     raw = _read_source(file)
     if raw is None:
@@ -599,12 +606,12 @@ def _collect(run: _Run, anonymizer: Any, file: _File, prepared: Any) -> Any:
     return parsed
 
 
-def _fixture_names(run: _Run, anonymizer: Any, files: list[_File]) -> None:
+def _fixture_names(anonymizer: Any, files: list[_File]) -> None:
     """Rename each file as the CLI does; refuse survivors and clashes before writing."""
     taken: set[str] = set()
     for file in files:
         name = anonymizer.rewrite(file.item.path.name, filename=True)
-        if anonymizer.leftovers(name, filename=True):
+        if not staging.safe_output_name(name) or anonymizer.leftovers(name, filename=True):
             file.reject("privacy.unsafe_output_name")
         elif name.casefold() in taken:
             file.reject("privacy.duplicate_output_name")
@@ -700,7 +707,7 @@ def _developer_fixture(run: _Run) -> None:
         run.block("inventory.room_unknown")
         return
 
-    prepared = {file.ordinal: _reserve(run, anonymizer, file) for file in run.each("scan", files)}
+    prepared = {file.ordinal: _reserve(anonymizer, file) for file in run.each("scan", files)}
     reserved = [file for file in files if file.open]
     # Two accounts cannot both become Hero: say so before the CLI's own refusal.
     accounts = {hand.hero.casefold() for file in reserved for hand in prepared[file.ordinal].hands if hand.hero}
@@ -731,7 +738,7 @@ def _developer_fixture(run: _Run) -> None:
 
     run.hero = heroes[0] if heroes else None
     context = _fixture_context(run, anonymizer, readable)
-    _fixture_names(run, anonymizer, readable)
+    _fixture_names(anonymizer, readable)
     for file in run.each("transform", run.open_files()):
         _fixture_write(run, anonymizer, integrity, context, parsed[file.ordinal], file)
     if integrity is not None:
