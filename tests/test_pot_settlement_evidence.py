@@ -202,6 +202,7 @@ def test_repeated_payments_are_preserved_and_solo_excluded():
         hand.pot.addPlayer(name)
         hand.pot.addMoney(name, Decimal("114"))
     hand.pot.addFold("B")
+    hand.pot.pots = [(Decimal(228), {"A"})]
     hand.collected = [("A", "114"), ("A", "114")]
     hand.cashOutAmounts = {}
     solo = PotSlice(0, 0, 228, frozenset([1]), (Payment(1, 114), Payment(1, 114)))
@@ -284,6 +285,9 @@ def test_native_layer_cannot_omit_a_contender_or_use_invalid_amounts():
     assert reconcile_hand(hand, scale=1, charges=0, pots=(omitted,)).reason == "pot_eligibility_mismatch"
     invalid = replace(omitted, net="invalid")
     assert reconcile_hand(hand, scale=1, charges=0, pots=(invalid,)).status == "conflicting"
+    hand.pot.pots = []
+    check = reconcile_hand(hand, scale=1, charges=0, pots=(omitted,))
+    assert (check.status, check.reason, check.seat_checked) == ("insufficient", "missing_native_pot_layers", False)
 
 
 def test_refund_must_belong_to_a_contributor_and_totals_alone_are_unverified():

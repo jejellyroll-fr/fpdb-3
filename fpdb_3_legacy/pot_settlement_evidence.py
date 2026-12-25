@@ -345,10 +345,19 @@ def reconcile_hand(
         return replace(check, status="unsupported", reason="cashout_requires_separate_evidence", seat_checked=False)
     if check.reason == "invalid_pot_allocation":
         return check
-    if pots and pot.pots:
-        reason = _layer_error(hand, pots, charges, units, seat_for)
-        if reason:
-            return replace(check, status="conflicting", reason=reason, seat_checked=False)
+    return _check_hand_layers(check, hand, pots, charges, units, seat_for)
+
+
+def _check_hand_layers(check, hand, pots, charges, units, seat_for) -> Reconciliation:
+    if not pots:
+        return check
+    if not hand.pot.pots:
+        if check.status == "balanced":
+            return replace(check, status="insufficient", reason="missing_native_pot_layers", seat_checked=False)
+        return check
+    reason = _layer_error(hand, pots, charges, units, seat_for)
+    if reason:
+        return replace(check, status="conflicting", reason=reason, seat_checked=False)
     return check
 
 
