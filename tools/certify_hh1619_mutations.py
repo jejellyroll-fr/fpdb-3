@@ -43,8 +43,8 @@ MUTATIONS = (
         "M02",
         "short increase treated as full completion",
         "stud_cfi.py",
-        'reaches_full = small_bet is not None and (\n                target == small_bet or (target is None and action in {"complete", "completes"})',
-        'reaches_full = small_bet is not None and (\n                target is not None or (target is None and action in {"complete", "completes"})',
+        'reaches_full = small_bet is not None and (\n        target == small_bet or (target is None and action in {"complete", "completes"})',
+        'reaches_full = small_bet is not None and (\n        target is not None or (target is None and action in {"complete", "completes"})',
         "tests/test_stud_bring_in_rights.py::test_wager_ledger_distinguishes_poster_limp_completion_short_and_raise",
     ),
     m(
