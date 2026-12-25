@@ -183,6 +183,42 @@ def test_s05_s06_live_ties_folded_cards_and_unknown_doors():
     assert razz.higher == ("Ace",) and razz.highest_remaining is False
 
 
+def test_native_suited_doors_preserve_live_ties_and_dead_ranks():
+    doors = {"P": "Kh", "A": "Ac", "B": "Kd", "C": "10s", "D": "??"}
+    result = stud_door_comparison("P", doors, remaining=("P", "A", "B", "D"), folded=("C",), variant="7stud")
+    assert (result.actor_door, result.higher, result.tied, result.unknown, result.dead_doors) == (
+        "K",
+        ("A",),
+        ("B",),
+        ("D",),
+        (("C", "T"),),
+    )
+
+
+@pytest.mark.parametrize("small_bet,target", [(None, D("1")), (D("1"), None)])
+def test_unknown_completion_does_not_become_no_defence(small_bet, target):
+    actions = [("P", "bringin", D(".25")), ("A", "raises", D(".75"), target), ("P", "calls", D(".75"))]
+    assert stud_bring_in_responses(actions, variant="7stud", small_bet=small_bet) is None
+
+
+def test_short_all_in_counted_as_full_does_not_charge_completion_twice():
+    rules = FixedLimitRules(D("1"), 3, D(".5"), stud_bring_in=D(".25"))
+    result = timeline(
+        [
+            ("P", "bringin", D(".25")),
+            ("A", "raises", D(".8"), D(".8"), True),
+            ("B", "raises", D("1"), D("1")),
+            ("C", "raises", D("2"), D("2")),
+            ("P", "calls", D("1.75")),
+        ],
+        {"P": D("10"), "A": D(".8"), "B": D("10"), "C": D("10")},
+        rules=rules,
+    )
+    assert result[(0, 3)].full_bets_used == 1
+    assert result[(0, 4)].full_bets_used == 1
+    assert result[(0, 5)].full_bets_used == 2
+
+
 def test_s04_short_ante_poster_and_two_deep_callers():
     rules = FixedLimitRules(D("1"), 4, stud_bring_in=D(".25"))
     result = fixed_limit_timeline(

@@ -170,7 +170,8 @@ def stud_door_comparison(
         ranks["A"] = 1
 
     def rank_of(seat: str) -> str | None:
-        rank = (doors.get(seat) or "").upper()
+        card = (doors.get(seat) or "").strip().upper()
+        rank = card[:-1] if len(card) in {2, 3} and card[-1] in "CDHS" else card
         rank = "T" if rank == "10" else rank
         return rank if rank in ranks else None
 
@@ -242,11 +243,13 @@ def stud_bring_in_responses(  # noqa: C901, PLR0912
             if action not in {"complete", "completes", "raise", "raises"}:
                 continue
             target = _wager_target(raw)
+            if player == poster:
+                return ()
+            if small_bet is None or (target is None and action in {"raise", "raises"}):
+                return None
             full = small_bet is not None and (
                 target == small_bet or (target is None and action in {"complete", "completes"})
             )
-            if player == poster:
-                return ()
             if full:
                 opener = player
             continue

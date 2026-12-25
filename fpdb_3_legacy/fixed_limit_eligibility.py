@@ -158,6 +158,7 @@ class FixedLimitRound:
     # although the price moved by less than one whole bet size.
     reopened: set[str] = field(default_factory=set)
     bring_in_posted: bool = False
+    completion_cap_already_accounted: bool = False
     cap_accounting_reason: str | None = None
     uncertain_cap_units: int = 0
     unbounded_cap_uncertainty: bool = False
@@ -541,7 +542,7 @@ class FixedLimitRound:
             if previous_price == 0:
                 self._account_short_opening(increment, rules)
             else:
-                self._account_partial_cap(increment, rules)
+                self._account_partial_completion(increment, target, rules)
         elif 0 < increment < rules.bet_size and not completion:
             # A non-all-in partial wager cannot establish a full cap unit.
             self.cap_accounting_unknown = True
@@ -549,8 +550,7 @@ class FixedLimitRound:
             self.cap_accounting_reason = self.cap_accounting_reason or "invalid_wager_sequence"
         if completion or qualifying_partial_all_in:
             if completion:
-                counts = rules.completion_counts_toward_cap
-                self._record_full_bet(rules.opening_bet_counts_toward_cap if counts == "opening" else counts)
+                self._account_completion(rules)
             else:
                 self._reset_short_raise_state()
             self.reopened = set(self.stacks) - {player}
@@ -562,6 +562,20 @@ class FixedLimitRound:
                 self.full_bets_used += max(1, int(increment / rules.bet_size))
             self._reset_short_raise_state()
             self.reopened = set(self.stacks) - {player}
+
+    def _account_partial_completion(self, increment: Decimal, target: Decimal, rules: FixedLimitRules) -> None:
+        previous_units = self.full_bets_used, self.uncertain_cap_units
+        self._account_partial_cap(increment, rules)
+        if self.bring_in_posted and target < rules.bet_size:
+            self.completion_cap_already_accounted |= previous_units != (self.full_bets_used, self.uncertain_cap_units)
+
+    def _account_completion(self, rules: FixedLimitRules) -> None:
+        counts = rules.completion_counts_toward_cap
+        if self.completion_cap_already_accounted:
+            self._reset_short_raise_state()
+        else:
+            self._record_full_bet(rules.opening_bet_counts_toward_cap if counts == "opening" else counts)
+        self.completion_cap_already_accounted = False
 
     def _account_short_opening(self, increment: Decimal, rules: FixedLimitRules) -> None:
         if rules.opening_bet_counts_toward_cap is False:
