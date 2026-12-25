@@ -190,7 +190,7 @@ jobs:
           tests/test_hh_batch_qt.py
           tests/test_hh_batch_qt_live.py
           tests/test_hh_batch_qt_privacy.py
-          tests/test_hh_batch_privacy.py
+          tests/test_hh_batch_protocol_privacy.py
           tests/test_hh_batch_wave3_contracts.py
       - name: Run FastHUD platform contracts
         env:
