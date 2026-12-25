@@ -331,7 +331,7 @@ def run(ids, execution_base_sha=None):
             result.update(status="BLOCKED", reason="required production module is absent", duration_seconds=0)
             results.append(result)
             continue
-        source = path.read_text()
+        source = path.read_text(encoding="utf-8")
         source_hash = hashlib.sha256(source.encode()).hexdigest()
         result["source_sha256"] = source_hash
         if source_hash != SOURCE_SHA256[module]:
@@ -367,7 +367,7 @@ def run(ids, execution_base_sha=None):
             overlay = Path(tmp) / "fpdb_3_legacy"
             overlay.mkdir()
             module_path = overlay / (module + ".py")
-            module_path.write_text(source)
+            module_path.write_text(source, encoding="utf-8", newline="\n")
             baseline = execute_mutant(overlay, module, test)
             result["baseline"] = baseline
             if baseline["status"] != "SURVIVED" or not baseline.get("passed_tests") or baseline.get("skipped_tests"):
@@ -375,7 +375,7 @@ def run(ids, execution_base_sha=None):
                     status="BLOCKED", reason="unmutated baseline did not pass all selected tests", duration_seconds=0
                 )
             else:
-                module_path.write_text(changed)
+                module_path.write_text(changed, encoding="utf-8", newline="\n")
                 result.update(execute_mutant(overlay, module, test))
         results.append(result)
         print(ident, result["status"], flush=True, file=sys.stderr)
@@ -433,10 +433,10 @@ def main():
     except ValueError as exc:
         parser.error(str(exc))
     if args.report:
-        args.report.write_text(render_report(results))
+        args.report.write_text(render_report(results), encoding="utf-8", newline="\n")
     output = json.dumps(results, indent=2) + "\n"
     if args.output:
-        args.output.write_text(output)
+        args.output.write_text(output, encoding="utf-8", newline="\n")
     else:
         print(output, end="")
     return int(any(row["status"] != "KILLED" for row in results))
