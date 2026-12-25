@@ -135,7 +135,6 @@ def test_diagnostics_reject_duplicate_position_rows():
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permission guarantees")
 def test_private_differences_are_exclusive_and_restricted(tmp_path):
-    import os
     import stat
 
     from tools.pt4_wave19_fold import write_private_differences
