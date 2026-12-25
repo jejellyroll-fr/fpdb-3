@@ -8,13 +8,24 @@ each test, including on failure. No database outside pytest's fixtures is used.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
+import signal
+import stat
 import subprocess
 import sys
+import tempfile
+import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
+
+if __package__:
+    from .hh1619_mutation_oracle import classify_report
+else:
+    from hh1619_mutation_oracle import classify_report
 
 
 @dataclass(frozen=True)
@@ -200,19 +211,271 @@ UNIMPLEMENTED = {
 }
 
 
-def run_test(root: Path, test: str) -> subprocess.CompletedProcess[str]:
-    env = os.environ.copy()
-    env["HOME"] = str(root / ".cert-test-home")
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    return subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider", "--disable-warnings", test],
-        cwd=root,
-        env=env,
-        text=True,
-        capture_output=True,
-        timeout=180,
-        check=False,
-    )
+# Exact statements at which each historical business assertion must fail.
+# The oracle rejects failures from any other statement or test.
+EXPECTED_FAILURES = {
+    "M01": 'assert [(d.player, d.completed) for d in first] == [("A", False), ("B", True)]',
+    "M02": 'assert short[-1].kind == "short_increase"',
+    "M03": "assert decisions[0].opportunity is None",
+    "M04": "assert (folded.highest_remaining, folded.higher, folded.tied, folded.dead_doors) == (",
+    "M05": "assert original.exposed_upcards == changed.exposed_upcards",
+    "M06": "assert analytics_definitions.run_definition(fresh_db, definition).rows == []",
+    "M08": "assert result.outcomes == outcomes",
+    "M09": "assert result.quarters == quarters",
+    "M10": "assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (80000, 20000, 59775, 0)",
+    "M11": 'assert reconcile_ledger(contributions, [], awards, charges=0, pots=pots).reason == "seat_award_mismatch"',
+    "M12": "assert context.cards_drawn is None",
+    "M13": "assert [r.origin for r in (manual, automatic, unknown)] == [",
+    "M14": 'assert (result.eligible, result.numerator, result.reason) == (False, False, "unsupported_missing_initial_check")',
+    "M15": 'assert no_check.reason == "unsupported_missing_initial_check"',
+    "M16": 'assert compare_pair(3, 4, "27_td") is PairOutcome.HERO_FEWER',
+    "M17": "assert summarize_decisions(decisions) == {",
+    "M19": 'assert profile.rules_for_street(1).heads_up_timing == "round_start"',
+    "M20": 'with pytest.raises(ValueError, match="one variant"):',
+    "M21": "assert result.origin == ChoiceOrigin.UNKNOWN",
+    "M22": 'with pytest.raises(ValueError, match="same alias"):',
+}
+
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+TIMEOUT_SECONDS = 180
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def execution_env(home: Path) -> dict[str, str]:
+    """Pass only the environment required by the isolated test process."""
+    executable_dir = str(Path(sys.executable).absolute().parent)
+    return {
+        "PATH": os.pathsep.join((executable_dir, os.defpath)),
+        "HOME": str(home),
+        "USERPROFILE": str(home),
+        "TMPDIR": str(home),
+        "TEMP": str(home),
+        "TMP": str(home),
+        "XDG_CACHE_HOME": str(home / "cache"),
+        "XDG_CONFIG_HOME": str(home / "config"),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONHASHSEED": "0",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "QT_QPA_PLATFORM": "offscreen",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+
+
+def trusted_executable(path: str | None) -> str:
+    if not path:
+        raise ValueError("required executable not found")
+    # Keep the Python virtual environment's symlink rather than resolving it.
+    executable = Path(path).absolute()
+    if not executable.is_file() or not os.access(executable, os.X_OK):
+        raise ValueError("required executable is not executable")
+    return str(executable)
+
+
+def git_command(root: Path, git: str, *args: str) -> bytes:
+    """Run Git with a fixed executable and a restricted environment."""
+    with tempfile.TemporaryDirectory(prefix="hh1619-git-") as home:
+        result = subprocess.run(
+            [git, "-c", "core.fsmonitor=false", "-C", str(root), *args],
+            env=execution_env(Path(home)),
+            capture_output=True,
+            timeout=30,
+            check=True,
+        )
+    return result.stdout
+
+
+def registered_worktrees(source: Path, git: str) -> set[Path]:
+    listing = git_command(source, git, "worktree", "list", "--porcelain", "-z")
+    return {Path(os.fsdecode(field[9:])).resolve() for field in listing.split(b"\0") if field.startswith(b"worktree ")}
+
+
+def validate_certification_source(source: Path, git: str) -> None:
+    for relative in ("tools/certify_hh1619_mutations.py", "tools/hh1619_mutation_oracle.py"):
+        committed = git_command(source, git, "show", f"HEAD:{relative}")
+        if (source / relative).read_bytes() != committed:
+            raise ValueError("certification code must match the recorded HEAD")
+
+
+def validate_worktree(root: Path, git: str, source: Path = SOURCE_ROOT) -> str:
+    """Accept only a clean detached linked worktree of the same repository."""
+    root, source = root.resolve(strict=True), source.resolve(strict=True)
+    if root == source or root in source.parents or source in root.parents:
+        raise ValueError("worktree must be separate from the source checkout")
+    if "pt4" in str(root).lower():
+        raise ValueError("PT4 worktrees are protected")
+    if not root.name.startswith("hh1619-mutation-"):
+        raise ValueError("target must be explicitly named hh1619-mutation-*")
+    if not (root / ".git").is_file():
+        raise ValueError("target must be a linked worktree")
+    top = Path(git_command(root, git, "rev-parse", "--show-toplevel").decode().strip()).resolve()
+    common = git_command(root, git, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    source_common = git_command(source, git, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    if top != root or common != source_common:
+        raise ValueError("target must belong to the source repository")
+    registered = registered_worktrees(source, git)
+    if root not in registered:
+        raise ValueError("target is not a registered worktree")
+    if git_command(root, git, "rev-parse", "--abbrev-ref", "HEAD").strip() != b"HEAD":
+        raise ValueError("target must be a detached disposable worktree")
+    if git_command(root, git, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching"):
+        raise ValueError("target contains tracked, untracked, or ignored changes")
+    head = git_command(root, git, "rev-parse", "HEAD").decode().strip()
+    source_head = git_command(source, git, "rev-parse", "HEAD").decode().strip()
+    if head != source_head:
+        raise ValueError("target HEAD must match the certification source HEAD")
+    validate_certification_source(source, git)
+    return head
+
+
+def mutation_path(root: Path, relative: str) -> Path:
+    allowed = {mutation.path for mutation in MUTATIONS}
+    if relative not in allowed:
+        raise ValueError("mutation path is not allowlisted")
+    base = (root / "fpdb_3_legacy").resolve(strict=True)
+    path = root / "fpdb_3_legacy" / relative
+    if (
+        base.parent != root.resolve()
+        or path.is_symlink()
+        or path.resolve(strict=True).parent != (base / relative).parent
+    ):
+        raise ValueError("mutation path must remain inside the worktree")
+    return path
+
+
+def stop_process(process: subprocess.Popen) -> None:
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except ProcessLookupError:
+        pass
+    process.wait()
+
+
+def run_test(
+    root: Path, test: str, expected_failure: str, baseline: bool, expected_items: list[str] | None = None
+) -> dict:
+    """Run one allowlisted test with a fresh report and a secret-free environment."""
+    allowed = {mutation.test for mutation in MUTATIONS}
+    if test not in allowed:
+        raise ValueError("test selector is not allowlisted")
+    python = trusted_executable(sys.executable)
+    with tempfile.TemporaryDirectory(prefix="hh1619-test-") as tmp:
+        home = Path(tmp)
+        report = home / "report.json"
+        nonce = uuid.uuid4().hex
+        env = execution_env(home)
+        env.update(HH1619_REPORT_PATH=str(report), HH1619_RUN_NONCE=nonce)
+        argv = [
+            python,
+            "-m",
+            "pytest",
+            "-q",
+            "-o",
+            "addopts=",
+            "-p",
+            "tools.hh1619_mutation_oracle",
+            "-p",
+            "no:cacheprovider",
+            test,
+        ]
+        # A separate process group allows a timeout to stop test descendants too.
+        try:
+            process = subprocess.Popen(
+                argv,
+                cwd=root,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=os.name == "posix",
+            )
+        except OSError as exc:
+            return {"status": "INVALID", "cause": f"pytest launch failed: {type(exc).__name__}", "phase": "process"}
+        try:
+            exit_code = process.wait(timeout=TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            stop_process(process)
+            return {"status": "UNKNOWN", "cause": "pytest timed out", "phase": "process"}
+        except BaseException:
+            stop_process(process)
+            raise
+        return classify_report(
+            report, nonce, test, expected_failure, exit_code, baseline=baseline, expected_items=expected_items
+        )
+
+
+def replace_bytes(path: Path, data: bytes) -> None:
+    """Replace atomically so interruption cannot leave a truncated source file."""
+    mode = stat.S_IMODE(path.stat().st_mode)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
+        temporary.write_bytes(data)
+        os.chmod(temporary, mode)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def run_mutation(root: Path, mutation: Mutation, git: str, head: str) -> dict:
+    path = mutation_path(root, mutation.path)
+    original = path.read_bytes()
+    before, after = mutation.before.encode(), mutation.after.encode()
+    result = {
+        "code": mutation.code,
+        "description": mutation.description,
+        "test": mutation.test,
+        "revision": head,
+        "path": str(path.relative_to(root)),
+        "before_sha256": digest(original),
+        "replacement_before": mutation.before,
+        "replacement_after": mutation.after,
+        "expected_failure": EXPECTED_FAILURES[mutation.code],
+    }
+    started = time.monotonic()
+    if original.count(before) != 1 or before == after:
+        return dict(result, status="INVALID", cause="mutation anchor missing, repeated, or unchanged")
+    changed = original.replace(before, after)
+    result["mutated_sha256"] = digest(changed)
+    baseline = run_test(root, mutation.test, EXPECTED_FAILURES[mutation.code], baseline=True)
+    result["baseline"] = baseline
+    if baseline["status"] != "PASS":
+        return dict(
+            result, status="UNKNOWN", cause="baseline did not pass", duration_seconds=time.monotonic() - started
+        )
+    try:
+        replace_bytes(path, changed)
+        if path.read_bytes() != changed:
+            raise OSError("mutation write verification failed")
+        result["mutant"] = run_test(
+            root, mutation.test, EXPECTED_FAILURES[mutation.code], baseline=False, expected_items=baseline["items"]
+        )
+    finally:
+        # Never overwrite an unexpected concurrent change in the disposable tree.
+        current = path.read_bytes()
+        if current == changed:
+            replace_bytes(path, original)
+        elif current != original:
+            raise RuntimeError("mutation file changed unexpectedly; manual recovery required")
+        if digest(path.read_bytes()) != result["before_sha256"]:
+            raise RuntimeError("restoration verification failed")
+    result["restored_sha256"] = digest(path.read_bytes())
+    clean = not git_command(root, git, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching")
+    current_head = git_command(root, git, "rev-parse", "HEAD").decode().strip()
+    if not clean or current_head != head:
+        return dict(result, status="INVALID", cause="worktree integrity or HEAD changed")
+    result.update(status=result["mutant"]["status"], cause=result["mutant"]["cause"])
+    result["duration_seconds"] = time.monotonic() - started
+    return result
 
 
 def main() -> int:
@@ -220,63 +483,58 @@ def main() -> int:
     parser.add_argument("--worktree", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    root = args.worktree.resolve()
-    if root == Path(__file__).resolve().parents[1]:
-        parser.error("use a separate disposable worktree")
-    git_path = shutil.which("git")
-    if git_path is None:
-        parser.error("Git executable is required")
-    git = str(Path(git_path).resolve())
-    status = subprocess.run(
-        [git, "status", "--porcelain", "--untracked-files=no"], cwd=root, capture_output=True, text=True, check=True
-    )
-    if status.stdout:
-        parser.error("tracked files must be clean")
-    head = subprocess.run(
-        [git, "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
-    ).stdout.strip()
-    results = []
-    for mutation in MUTATIONS:
-        path = root / "fpdb_3_legacy" / mutation.path
-        original = path.read_bytes()
-        before, after = mutation.before.encode(), mutation.after.encode()
-        if original.count(before) != 1:
-            results.append({"code": mutation.code, "status": "UNKNOWN", "reason": "mutation anchor not unique"})
-            continue
-        baseline = run_test(root, mutation.test)
-        if baseline.returncode != 0:
-            results.append(
-                {
+    root = args.worktree.resolve(strict=True)
+    output = args.output.resolve()
+    if (
+        output.exists()
+        or output == SOURCE_ROOT
+        or SOURCE_ROOT in output.parents
+        or output == root
+        or root in output.parents
+    ):
+        parser.error("output must be a new file outside both worktrees")
+    try:
+        git = trusted_executable(shutil.which("git", path=os.defpath))
+        head = validate_worktree(root, git)
+        if "pt4" in str(output).lower() or any(
+            tree == output or tree in output.parents for tree in registered_worktrees(SOURCE_ROOT, git)
+        ):
+            parser.error("output must be outside all registered worktrees and protected paths")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        parser.error(str(exc))
+
+    # Termination requests run the same restoration path as an interrupt.
+    def terminate(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, terminate)
+    try:
+        results = []
+        for mutation in MUTATIONS:
+            try:
+                result = run_mutation(root, mutation, git, head)
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                result = {
                     "code": mutation.code,
-                    "status": "UNKNOWN",
-                    "reason": "baseline failed",
-                    "output": baseline.stdout[-2000:],
+                    "revision": head,
+                    "status": "INVALID",
+                    "cause": f"runner error: {type(exc).__name__}",
                 }
-            )
-            continue
-        try:
-            path.write_bytes(original.replace(before, after))
-            changed = run_test(root, mutation.test)
-        finally:
-            path.write_bytes(original)
-        assertion_failure = changed.returncode == 1 and "FAILED " in changed.stdout and "ERROR " not in changed.stdout
-        outcome = "KILLED" if assertion_failure else "SURVIVED" if changed.returncode == 0 else "UNKNOWN"
-        results.append(
-            {
-                "code": mutation.code,
-                "description": mutation.description,
-                "test": mutation.test,
-                "baseline_exit": baseline.returncode,
-                "mutant_exit": changed.returncode,
-                "status": outcome,
-                "output": changed.stdout[-3000:],
-            }
+            results.append(result)
+            if result["status"] == "INVALID":
+                break
+        results.extend(
+            {"code": code, "revision": head, "status": "NOT_APPLICABLE", "cause": reason}
+            for code, reason in UNIMPLEMENTED.items()
         )
-    results.extend({"code": code, "status": "N/A", "reason": reason} for code, reason in UNIMPLEMENTED.items())
-    results.sort(key=lambda result: result["code"])
-    args.output.write_text(json.dumps({"revision": head, "results": results}, indent=2) + "\n", encoding="utf-8")
-    print("\n".join(f"{r['code']} {r['status']}" for r in results))
-    return int(any(r["status"] in {"UNKNOWN", "SURVIVED"} for r in results))
+        results.sort(key=lambda result: result["code"])
+        with output.open("x", encoding="utf-8") as handle:
+            json.dump({"revision": head, "results": results}, handle, indent=2)
+            handle.write("\n")
+        print("\n".join(f"{r['code']} {r['status']}" for r in results))
+        return int(any(r["status"] not in {"KILLED", "NOT_APPLICABLE"} for r in results))
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 if __name__ == "__main__":
