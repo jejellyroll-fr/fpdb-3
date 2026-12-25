@@ -2,7 +2,7 @@
 
 ## Périmètre et méthode
 
-Base de cette PR `cf9428df4512e3860cba08c2899e3c8b802a8355`. Le cumul local `ece67b840b8c047a4a1e93f2d630cc59f55db196` a servi à la certification complémentaire. Les résultats attendus viennent de populations synthétiques comptées à la main et de deux séquences natives annotées indépendamment. Les fonctions de production servent uniquement à mesurer les résultats obtenus.
+Le cumul intègre les dépendances #1560, #1568, #1570, #1571 et #1573. Les résultats attendus viennent de populations synthétiques comptées à la main et de deux séquences natives annotées indépendamment. Les fonctions de production servent uniquement à mesurer les résultats obtenus.
 
 Les variantes synthétiques sont `a5_3draw` et `27_3draw`, avec la règle de test `synthetic-wave10-v1`. Les deux mains natives sont des parties cash fixed-limit A-5 Triple Draw, KingsClub et Merge. Leur profil de droits de mise reste UNKNOWN. Ces échantillons historiques ne démontrent pas les règles actuelles des rooms.
 
@@ -40,7 +40,7 @@ Une donnée absente, invalide ou ambiguë et un droit nécessaire non établi re
 | Raise Pat vs Draw | Test synthétique, droits UNKNOWN | Test synthétique, droits ou tirage UNKNOWN |
 | Check-Raise Draw Disadvantage | Test synthétique, droits UNKNOWN | Test synthétique, droits ou tirage UNKNOWN |
 
-L’observation porte uniquement sur la séquence KingsClub vérifiée, au round 3, où Hero mise après PAT et Player3 passe. Le zéro de discard Merge ne démontre pas un PAT explicite. Après intégration, les tests [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) doivent vérifier l’import SQLite, le réimport, la reconstruction et Research pour ces sources. Ils ne démontrent pas un profil de règles natif. Aucun niveau L5 n’est attribué. Les conditions de production et la couverture de rooms restent à établir.
+L’observation porte uniquement sur la séquence KingsClub vérifiée, au round 3, où Hero mise après PAT et Player3 passe. Le zéro de discard Merge ne démontre pas un PAT explicite. Les tests de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) vérifient l’import SQLite, le réimport, la reconstruction et Research pour ces sources. Ils ne démontrent pas un profil de règles natif. Aucun niveau L5 n’est attribué. Les conditions de production et la couverture de rooms restent à établir.
 
 ## Reproduction
 
@@ -79,9 +79,9 @@ Unix. Les doublons sont identifiés selon la même convention.
 
 Les tests contrôlent également les cas multiway, les adversaires inconnus, les droits contradictoires et l’invariance face aux informations futures. Les tests de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) vérifient les séquences natives et leur persistance après intégration. Le diff natif couvre seulement les deux mains indiquées.
 
-## État de cette PR
+## Validation cumulative
 
-Sur la base de [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560), les tests statistiques donnent 41 réussites et un test ignoré pour la politique de short all-in de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Le diff natif de 42 lignes et l’inventaire sont reproductibles sur cette base. La campagne de mutations donne 11 essais tués et 14 bloqués. Le rapport de mutation détaille les dépendances. Les contrôles d’import et de reconstruction de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) et les contrats de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568) restent à intégrer avant la validation cumulative. La PR reste en brouillon.
+Le [rapport de mutation](wave10-mutation-report.md) recense 25 mutants ciblés tués après réussite de chaque contrôle sans mutation. Le [JSON](wave10-mutation-results.json) conserve les durées, empreintes et tests responsables. Les résultats natifs ont été reproduits après intégration de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) et de [#1573](https://github.com/jejellyroll-fr/fpdb-3/pull/1573). La sélection ne constitue pas une couverture mutationnelle exhaustive.
 
 ## Sources natives
 
@@ -90,10 +90,11 @@ Sur la base de [#1560](https://github.com/jejellyroll-fr/fpdb-3/pull/1560), les 
 
 ## Dépendances et limites
 
-Les tests synthétiques et les observations natives constituent des preuves de test limitées. Aucun niveau de certification de taux Research persisté n’est attribué dans cette PR. Les niveaux L2 à L5 seront évalués sur le cumul vérifié, avec les preuves appropriées.
+Les contrats synthétiques atteignent L2. Les observations natives couvrent les
+faits décisionnels des deux mains indiquées et le Fold vs Pat observé sur
+KingsClub. Les droits de mise des rooms restent UNKNOWN. Aucune certification
+L5 ni activation de profil de production n’est revendiquée.
 
-Les règles fixed-limit et la réouverture relèvent de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Les contrôles natifs et la reconstruction relèvent de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571). L’origine du PAT relève de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568). Les contrôles de preuve et de matrice sont suivis dans [#1563](https://github.com/jejellyroll-fr/fpdb-3/issues/1563) et [#1564](https://github.com/jejellyroll-fr/fpdb-3/issues/1564). Les règles de room restent suivies dans #1548 et #1549. Le contrôle check-raise relève de [#1495](https://github.com/jejellyroll-fr/fpdb-3/issues/1495).
+Les règles fixed-limit et la réouverture relèvent de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Les contrôles natifs et la reconstruction relèvent de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571). L’origine du PAT relève de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568). Les règles de room restent suivies dans [#1548](https://github.com/jejellyroll-fr/fpdb-3/issues/1548) et [#1549](https://github.com/jejellyroll-fr/fpdb-3/issues/1549).
 
-L’exemple `313c5cee418a` est tiré du [fichier public PokeitCo/fpdb-chaz](https://github.com/PokeitCo/fpdb-chaz/blob/79780ff2ebebc0ab2c1aa30c31f74c0b82e311ca/pyfpdb/regression-test-files/cash/Phenom/Draw/3-Draw-Limit-6max-USD-50-100-202605.hero.draws.txt). Les trois décisions Phenom référencées dans #1500 sont testées sous forme de projections synthétiques du résultat observé, 2/3. Elles ne constituent pas une certification native Phenom. Une projection synthétique de 16c0fbb19c41 vérifie l’exclusion de Fold vs Pat lorsque le parieur réel a tiré. Le parcours des actions vérifie l’identité du parieur après un appel intermédiaire. Les projections de 531689921580 et ebac37187c93 couvrent les situations multiway de relance et de check-raise. Le droit de relancer reste UNKNOWN. Ces contrôles ne valident pas l’import natif Phenom. Les références et limites de l’import sont suivies dans [#1558](https://github.com/jejellyroll-fr/fpdb-3/issues/1558). Le contrôle indépendant 40/100 est conservé. Les suites existantes `test_calc_check_call_raise.py` et `test_stats_fold_checkraise.py` ont donné 67 réussites sur cette base, dont des contrôles de fixtures Hold’em. La non-régression complète relève de #1459.
-
-Validation complémentaire sur le cumul `e366501e52d6ab88769dd7afcee8ccd29c2101ed` avec les tests de cette PR appliqués dans un worktree isolé. Les 42 tests passent et le diff natif se reproduit.
+L’exemple `313c5cee418a` est tiré du [fichier public PokeitCo/fpdb-chaz](https://github.com/PokeitCo/fpdb-chaz/blob/79780ff2ebebc0ab2c1aa30c31f74c0b82e311ca/pyfpdb/regression-test-files/cash/Phenom/Draw/3-Draw-Limit-6max-USD-50-100-202605.hero.draws.txt). Les trois décisions Phenom référencées dans #1500 sont testées sous forme de projections synthétiques du résultat observé, 2/3. Une projection de 16c0fbb19c41 vérifie l’exclusion de Fold vs Pat lorsque le parieur réel a tiré. Les projections de 531689921580 et ebac37187c93 couvrent les situations multiway de relance et de check-raise. Le droit de relancer reste UNKNOWN. Ces projections ne certifient pas l’import natif Phenom. Le périmètre et les limites de l’import sont décrits dans [la documentation Phenom](mixed-games-wave10-phenom-import.md) et [#1558](https://github.com/jejellyroll-fr/fpdb-3/issues/1558).
