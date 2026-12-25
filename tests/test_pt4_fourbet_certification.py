@@ -111,3 +111,12 @@ def test_bidirectional_summary_keeps_event_and_opportunity_separate():
     assert summarize_bidirectional(dict(reversed(list(native.items()))), direct, cold) == result
     with pytest.raises(ValueError):
         summarize_bidirectional({"bad/key": Flags(True, True)}, {}, {})
+
+
+def test_direct_cold_overlap_survives_missing_native():
+    from tools.pt4_fourbet_certification import summarize_bidirectional
+
+    positive = {"a": Flags(True, True)}
+    result = summarize_bidirectional({}, positive, positive)
+    assert result["direct_cold_overlap"] == {"event": 1, "opportunity": 1}
+    assert result["native_vs_direct_cold_union"]["event"]["UNMATCHED"] == 1

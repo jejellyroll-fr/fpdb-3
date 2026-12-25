@@ -189,14 +189,14 @@ def summarize_bidirectional(
     overlaps = {"event": 0, "opportunity": 0}
     for key in identities:
         for field in counts:
+            direct_flag = getattr(direct.get(key), field, None)
+            cold_flag = getattr(cold.get(key), field, None)
+            if direct_flag is True and cold_flag is True:
+                overlaps[field] += 1
             if any(key not in source for source in sources):
                 counts[field]["UNMATCHED"] += 1
                 continue
             native_flag = getattr(native[key], field)
-            direct_flag = getattr(direct[key], field)
-            cold_flag = getattr(cold[key], field)
-            if direct_flag is True and cold_flag is True:
-                overlaps[field] += 1
             union = _any_known((direct_flag, cold_flag))
             state = relation(native_flag, union)
             label = {
