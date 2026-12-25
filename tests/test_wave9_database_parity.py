@@ -5,6 +5,7 @@ MySQL servers with tools/wave9_database_parity.py. No external DB is used.
 """
 
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -139,6 +140,8 @@ def test_secret_transport(tmp_path, monkeypatch, engine, fail):
 def _assert_private_bootstrap(engine, calls, launches, marker, tmp_path):
     [(command, options)] = calls
     assert options["check"]
+    assert command[0] == ("initdb" if engine == "postgresql" else "mysqld")
+    assert Path(options["executable"]).name == command[0]
     assert options["stdout"] == options["stderr"] == subprocess.DEVNULL
     if engine == "postgresql":
         assert "--pwfile=/dev/stdin" in command

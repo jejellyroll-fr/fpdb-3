@@ -83,20 +83,6 @@ def _stop(process: subprocess.Popen) -> None:
             process.wait(timeout=10)
 
 
-def _initialize_via_stdin(command: list[str], payload: str, env: dict[str, str]) -> None:
-    """Pass secrets only through a pipe to a database initializer, never a shell."""
-    if Path(command[0]).name not in {"initdb", "mysqld"}:
-        raise ValueError("Unexpected database initializer")
-    subprocess.run(  # nosec B603
-        command,
-        input=payload.encode("ascii"),
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        env=env,
-    )
-
-
 @contextmanager
 def _postgres_server(directory: Path):
     import psycopg
@@ -109,13 +95,17 @@ def _postgres_server(directory: Path):
     process = None
     with (directory / "server.log").open("wb") as log:
         try:
-            _initialize_via_stdin(
+            subprocess.run(  # nosec B603
                 [
-                    _binary("initdb"), "-D", str(data), "-A", "scram-sha-256", "-U", name,
+                    "initdb", "-D", str(data), "-A", "scram-sha-256", "-U", name,
                     "--pwfile=/dev/stdin", "--no-locale", "--encoding=UTF8",
                 ],
-                password + "\n",
-                env,
+                executable=_binary("initdb"),
+                input=(password + "\n").encode("ascii"),
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                env=env,
             )
             process = subprocess.Popen(  # nosec B603  # nosemgrep
                 [
@@ -194,18 +184,25 @@ def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, st
     # mysqld --initialize also emits its temporary root password to stderr.
     # Supply the replacement through a pipe and keep both streams out of the log.
     statement = f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n"
-    command = [
-        binary,
-        "--no-defaults",
-        "--initialize",
-        "--init-file=/dev/stdin",
-        f"--basedir={basedir}",
-        f"--datadir={data}",
-        f"--secure-file-priv={private_files}",
-        "--mysqlx=0",
-        "--skip-log-bin",
-    ]
-    _initialize_via_stdin(command, statement, _server_env(data.parent))
+    subprocess.run(  # nosec B603
+        [
+            "mysqld",
+            "--no-defaults",
+            "--initialize",
+            "--init-file=/dev/stdin",
+            f"--basedir={basedir}",
+            f"--datadir={data}",
+            f"--secure-file-priv={private_files}",
+            "--mysqlx=0",
+            "--skip-log-bin",
+        ],
+        executable=binary,
+        input=statement.encode("ascii"),
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=_server_env(data.parent),
+    )
     return {"user": "root", "password": admin_secret}
 
 
