@@ -13,12 +13,12 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from tests.helpers.hh1619_disposable_db import require_hh1619_disposable_backend
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+from tests.helpers.hh1619_disposable_db import require_hh1619_disposable_backend
 from tests.helpers.native_wave2_sql import _import
 from tests.test_hh1619_draw_research import SYNTHETIC_HAND
 from tools.make_demo_db import write_config
@@ -124,7 +124,10 @@ def _snapshot(config):
                     if values[column] is not None:
                         values[column] = int(values[column])
                 rows[index] = values
-        profile = lambda _hand: DrawRuleProfile("synthetic-v1", {i: Decimal(1) for i in range(4)}, 4)
+
+        def profile(_hand):
+            return DrawRuleProfile("synthetic-v1", {i: Decimal(1) for i in range(4)}, 4)
+
         reports = {}
         for label, filters, rules in (
             ("all", {"game": ["27_3draw", "fivedraw"]}, profile),
@@ -263,13 +266,14 @@ def _config(tmp_path: Path, backend: str, monkeypatch, settings=None):
 def _check_rollback(db: Database) -> None:
     """An interrupted update must not leak into reconstructed decisions."""
     hand_id, action_no = _rows(db, "SELECT handId, actionNo FROM HandsActions ORDER BY handId, actionNo")[0]
-    placeholder = db.sql.query["placeholder"]
+    statement = (
+        "UPDATE HandsActions SET amount=amount+1 WHERE handId=? AND actionNo=?"
+        if db.sql.query["placeholder"] == "?"
+        else "UPDATE HandsActions SET amount=amount+1 WHERE handId=%s AND actionNo=%s"
+    )
     with pytest.raises(RuntimeError, match="deliberate rollback"), db.transaction():
         with closing(db.get_cursor()) as cursor:
-            cursor.execute(
-                f"UPDATE HandsActions SET amount=amount+1 WHERE handId={placeholder} AND actionNo={placeholder}",
-                (hand_id, action_no),
-            )
+            cursor.execute(statement, (hand_id, action_no))
             assert cursor.rowcount == 1
         raise RuntimeError("deliberate rollback")
 
@@ -314,10 +318,10 @@ def _check_source_edit(config, baseline):
             WHERE h.siteHandNo=991000000001 AND a.actionNo=6""",
         )[0]
         assert (original_type, original_count) == ("stands pat", 0)
-        placeholder = db.sql.query["placeholder"]
         update = (
-            f"UPDATE HandsActions SET actionType={placeholder}, numDiscarded={placeholder} "
-            f"WHERE handId={placeholder} AND actionNo={placeholder}"
+            "UPDATE HandsActions SET actionType=?, numDiscarded=? WHERE handId=? AND actionNo=?"
+            if db.sql.query["placeholder"] == "?"
+            else "UPDATE HandsActions SET actionType=%s, numDiscarded=%s WHERE handId=%s AND actionNo=%s"
         )
         with db.transaction(), closing(db.get_cursor()) as cursor:
             cursor.execute(update, ("discards", 1, hand_id, action_no))
