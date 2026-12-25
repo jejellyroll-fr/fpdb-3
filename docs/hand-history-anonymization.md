@@ -119,8 +119,8 @@ Read the copies yourself before you share them.
 - UTF-16 and CP1252 files, tournament summaries and cash game histories are refused.
   A refused file that was recognised still blocks the whole batch: remove it.
 - Some older PokerStars header layouts are refused.
-- If FPDB is killed during a batch on Windows, a private copy still open at that
-  moment may stay in the temporary folder until the next batch starts.
+- If FPDB is killed, private working copies may stay in its temporary folder,
+  readable by your account only, until the dialog is opened again.
 - The developer fixture profile leaves a recognised file with another extension
   out with a warning, and refuses players already called like its own aliases
   (`Alice`, `Bob`).

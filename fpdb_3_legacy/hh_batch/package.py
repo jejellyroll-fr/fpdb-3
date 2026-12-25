@@ -871,9 +871,10 @@ def build_package(
         if progress is not None:
             progress(Progress("validate", done, len(entries), file_ordinal))
 
-    assert preview.staging_dir is not None  # _check_destination refused None  # nosec B101
     try:
-        with tempfile.TemporaryDirectory(prefix="package-", dir=preview.staging_dir) as directory:
+        # In the worker this is the package job's own folder, which goes with it
+        # if the application is killed.
+        with tempfile.TemporaryDirectory(prefix="package-") as directory:
             work = Path(directory)
             built = work / "package.zip"
             _write_archive(built, members, check)

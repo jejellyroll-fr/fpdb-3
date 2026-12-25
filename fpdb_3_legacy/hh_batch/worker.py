@@ -55,6 +55,7 @@ RESULT = "result.json"
 
 _PROGRESS_INTERVAL = 0.05
 _WATCH_INTERVAL = 0.5
+_ORPHAN_WAIT = 5.0
 
 
 # -- serialisation: plain JSON, nothing is ever unpickled from disk -----------
@@ -316,13 +317,36 @@ def _watch_owner(job_dir: Path) -> None:
     def watch() -> None:
         while not staging.abandoned(job_dir):
             time.sleep(_WATCH_INTERVAL)
-        # The worker runs inside its job, and Windows keeps a current directory.
-        with contextlib.suppress(OSError):
-            os.chdir(job_dir.parent)
-        staging.discard(job_dir)
+        _leave(job_dir)
         os._exit(3)
 
     threading.Thread(target=watch, daemon=True).start()
+
+
+def _leave(job_dir: Path) -> None:
+    """Remove a job nobody holds any more."""
+    # The worker runs inside its job, and Windows keeps a current directory.
+    with contextlib.suppress(OSError):
+        os.chdir(job_dir.parent)
+    staging.discard(job_dir)
+
+
+def _deliver(channel: int, message: bytes, job_dir: Path) -> None:
+    """Send the last message, or take the job along if nobody is left to read it."""
+    try:
+        _send(channel, message)
+    except OSError:
+        # A broken pipe can beat the watchdog, and Windows frees a dead
+        # process's lock a moment after its pipes.
+        deadline = time.monotonic() + _ORPHAN_WAIT
+        while staging.lock_path(job_dir).exists():
+            if staging.abandoned(job_dir):
+                _leave(job_dir)
+            elif time.monotonic() < deadline:
+                time.sleep(0.05)
+                continue
+            break
+        raise
 
 
 def _run(
@@ -400,7 +424,7 @@ def main() -> int:
         if request["v"] != protocol.VERSION or request["type"] != "request":
             return 1
         job = request["job"]
-        _send(channel, _outcome(job, request, channel, inbox))
+        _deliver(channel, _outcome(job, request, channel, inbox), Path(request["job_dir"]))
     # No traceback: a windowed build could show it. The application reports
     # the missing final message.
     except BaseException:

@@ -23,6 +23,7 @@ import json
 import os
 import socket
 import sys
+import tempfile
 import types
 import zipfile
 from dataclasses import replace
@@ -70,6 +71,13 @@ SUMMARY = (
     "  1: Charlie (Nowhere), $20.00 (100%)\n"
     "  2: Alice (Nowhere),\n"
 )
+
+
+@pytest.fixture(autouse=True)
+def private_temp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The work folder of a package goes to a temporary folder of this test only."""
+    (tmp_path / "systemp").mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "systemp"))
 
 
 @pytest.fixture
@@ -550,7 +558,7 @@ def test_only_reviewed_outputs_and_the_manifest_enter_the_archive(tmp_path, monk
         assert all(not info.comment and not info.extra for info in archive.infolist())
     assert {item.path: item.path.read_bytes() for item in preview.items} == sources_before
     assert list((tmp_path / "delivery").iterdir()) == [result.path]
-    assert not list(staging.glob("package-*"))
+    assert not list(Path(tempfile.gettempdir()).glob("package-*"))
 
 
 @pytest.mark.usefixtures("validator")
@@ -829,7 +837,7 @@ def test_cancelling_at_any_point_leaves_no_package(tmp_path) -> None:
             return len(seen) >= stop
 
         _refused(tmp_path, preview, "package.cancelled", selections, should_cancel=cancel)
-        assert not list(preview.staging_dir.glob("package-*"))
+        assert not list(Path(tempfile.gettempdir()).glob("package-*"))
 
 
 @pytest.mark.usefixtures("validator")
@@ -844,6 +852,24 @@ def test_an_interrupted_write_leaves_no_package(tmp_path, monkeypatch, failing) 
 
     assert error.params == {}
     assert error.__suppress_context__
+
+
+@pytest.mark.usefixtures("validator")
+def test_the_package_is_prepared_outside_the_preview_job(tmp_path, monkeypatch) -> None:
+    # A killed application takes the package job along, not the preview's one.
+    preview = _preview(tmp_path)
+    work: list[Path] = []
+    write = package._write_archive
+
+    def record(destination, members, check) -> None:
+        work.append(destination.parent)
+        write(destination, members, check)
+
+    monkeypatch.setattr(package, "_write_archive", record)
+
+    _build(tmp_path, preview)
+
+    assert [folder.parent for folder in work] == [Path(tempfile.gettempdir())]
 
 
 @pytest.mark.usefixtures("validator")
