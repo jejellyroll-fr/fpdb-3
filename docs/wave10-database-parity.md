@@ -14,6 +14,7 @@ and idempotent feature migrations.
 
 The live run passed 9 tests across the configured backends and filter cases.
 This does not establish MySQL server parity or production room rules. The
-opt-in test recreates tables. Use only a newly provisioned disposable database
+opt-in test initializes tables only after verifying that the live schema is empty.
+Use only a newly provisioned disposable database
 with the `fpdb_wave10_` prefix and the variables described in
 [the non-regression report](wave10-nonregression.md).
