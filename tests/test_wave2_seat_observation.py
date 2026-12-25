@@ -125,3 +125,52 @@ def test_private_parse_diagnostics_do_not_include_hand_text(caplog):
     assert parser.parsing_issues == ["[ERROR] Hand 1"]
     assert captured == []
     assert "SYNTHETIC_PRIVATE" not in caplog.text
+
+
+def test_synchronized_observations_do_not_change_live_import():
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    original = Hand.addPlayer
+    barrier = threading.Barrier(3, timeout=8)
+    release = threading.Event()
+    streams = {"A": [], "B": []}
+    control = PokerStars(Config(), autostart=False).processHand(TEXT)
+
+    def parse(actor):
+        def observe(*event):
+            streams[actor].append(event)
+            if len(streams[actor]) == 1:
+                assert Hand.addPlayer is original
+                barrier.wait()
+                assert release.wait(8)
+
+        parser = PokerStars(Config(), autostart=False, seat_observer=observe)
+        return parser.processHand(TEXT.replace("Synthetic", actor + "Synthetic"))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(parse, actor) for actor in ("A", "B")]
+        try:
+            barrier.wait()
+            assert Hand.addPlayer is original
+            live = PokerStars(Config(), autostart=False).processHand(TEXT)
+            assert hand_fingerprint(live) == hand_fingerprint(control)
+        finally:
+            release.set()
+        for future in futures:
+            assert future.result(timeout=8).players
+    assert Hand.addPlayer is original
+    for actor, events in streams.items():
+        assert [event[2] for event in events] == [
+            actor + "SyntheticAlice", actor + "SyntheticBob", actor + "SyntheticIdle"
+        ]
+
+
+def test_registered_constructors_accept_scoped_options():
+    import inspect
+
+    from fpdb_3_legacy.parser_registry import PARSER_CLASS_REGISTRY
+
+    for converter in PARSER_CLASS_REGISTRY.values():
+        parameters = inspect.signature(converter).parameters
+        assert {"seat_observer", "error_handler"} <= parameters.keys()
