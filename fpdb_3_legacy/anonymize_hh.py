@@ -466,10 +466,10 @@ def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | No
         parsed = {path: anonymizer.collect(path, hero) for path in files}
         # A repeated source ID can be a duplicate export. Conflicting game or
         # tournament identities cannot describe the same hand.
-        hand_identities = {}
-        hand_records = {}
-        for result in parsed.values():
-            for hand in result.hands:
+        hand_identities: dict[str, tuple[object, ...]] = {}
+        hand_records: dict[str, Hand] = {}
+        for parsed_result in parsed.values():
+            for hand in parsed_result.hands:
                 identity = (
                     hand.tourNo,
                     hand.gametype.get("type"),
