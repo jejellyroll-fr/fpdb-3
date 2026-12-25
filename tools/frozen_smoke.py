@@ -23,6 +23,8 @@ it. Checks:
 6. ``DeckPickerWidget`` instantiates offscreen against the bundled artwork
 7. the lazy ``HUD_main.pyw`` load: file presence next to the package plus
    the import itself, with a PROBE of where the loaded modules came from
+8. the bulk anonymizer (#1626): one synthetic hand goes through the worker
+   process the packaged launcher starts, and comes back masked and validated
 
 Usage:
     python tools/frozen_smoke.py                 # source-tree sanity run
@@ -33,6 +35,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import traceback
 from pathlib import Path
 from types import SimpleNamespace
@@ -206,6 +209,60 @@ def check_lazy_hud_load() -> None:
         check("lazy HUD_main import", False, f"{type(exc).__name__}: {exc}")
 
 
+# Synthetic: the smoke runs inside an artifact, where the test helpers are absent.
+_SMOKE_HAND = """PokerStars Hand #900000000901: Tournament #9900000009, $10+$1 USD Hold'em No Limit - Level I (10/20) - 2024/01/15 12:00:00 ET
+Table '9900000009 1' 9-max Seat #1 is the button
+Seat 1: SmokeAlice (1500 in chips)
+Seat 2: SmokeBob (1500 in chips)
+SmokeAlice: posts small blind 10
+SmokeBob: posts big blind 20
+*** HOLE CARDS ***
+Dealt to SmokeAlice [Ah Kd]
+SmokeAlice: folds
+Uncalled bet (10) returned to SmokeBob
+SmokeBob collected 20 from pot
+SmokeBob: doesn't show hand
+*** SUMMARY ***
+Total pot 20 | Rake 0
+Seat 1: SmokeAlice (button) (small blind) folded before Flop
+Seat 2: SmokeBob (big blind) collected (20)
+
+
+"""
+
+
+def check_batch_anonymizer() -> None:
+    """Check 8: the worker starts from this artifact and validates a batch."""
+    try:
+        from PySide6.QtWidgets import QApplication
+
+        from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+        from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+        app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory(prefix="fpdb-smoke-") as folder:
+            source = Path(folder) / "HH20240115 T9900000009 smoke.txt"
+            source.write_text(_SMOKE_HAND, encoding="utf-8")
+            job = QtBatchJob.start_preview([source], BatchOptions())
+            try:
+                preview = job.result(120)
+                report = preview.report
+                codes = sorted({f.code for result in report.files for f in result.findings})
+                copies = "".join(
+                    (preview.staging_dir / "out" / result.output_name).read_text(encoding="utf-8")
+                    for result in report.files
+                    if result.output_name
+                )
+            finally:
+                job.close()
+        app.processEvents()
+        check("batch anonymizer worker validates a batch", report.ready, f"findings={codes}")
+        check("batch anonymizer masks the player names", bool(copies) and "SmokeAlice" not in copies)
+    except Exception as exc:
+        # The code is enough: a BatchError carries no path or content.
+        check("batch anonymizer worker validates a batch", False, f"{type(exc).__name__}: {exc}")
+
+
 def main() -> int:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     print(f"frozen={getattr(sys, 'frozen', False)} executable={sys.executable}", flush=True)
@@ -214,6 +271,7 @@ def main() -> int:
     check_resolver(deck_preferences)
     check_picker(deck_preferences, deck_picker, cards)
     check_lazy_hud_load()
+    check_batch_anonymizer()
     print(f"SMOKE-RESULT: {'OK' if not FAILURES else 'FAILURES: ' + ', '.join(FAILURES)}", flush=True)
     return 0 if not FAILURES else 1
 
