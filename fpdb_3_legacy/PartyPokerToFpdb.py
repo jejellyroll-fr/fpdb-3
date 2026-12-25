@@ -357,6 +357,8 @@ class PartyPoker(HandHistoryConverter):
         starsArchive=False,
         ftpArchive=False,
         sitename="PartyPoker",
+        seat_observer=None,
+        error_handler=None,
     ) -> None:
         log.debug(
             f"Initializing PartyPoker parser in_path: {in_path}, out_path: {out_path}, index: {index}, sitename: {sitename}",
@@ -386,6 +388,8 @@ class PartyPoker(HandHistoryConverter):
             starsArchive,
             ftpArchive,
             sitename,
+            seat_observer=seat_observer,
+            error_handler=error_handler,
         )
 
         log.info("Initialized base parser")
