@@ -88,6 +88,7 @@ class SourceFacts:
     ids: Mapping[str, tuple[str, ...]] = field(default_factory=dict, repr=False)
     hands: int = 0
     findings: tuple[Finding, ...] = ()
+    kind: str = "transcript"  # or "summary" (a tournament summary holds no hand)
 
 
 @dataclass(frozen=True)
@@ -162,6 +163,9 @@ class FileResult:
     output_name: str = ""  # neutral name, relative to the staging/destination root
     hands: int = 0
     findings: tuple[Finding, ...] = ()
+    room: str = ""
+    kind: str = ""  # "transcript" or "summary"
+    games: tuple[str, ...] = ()  # converter categories, e.g. ("razz", "studhi")
 
 
 @dataclass(frozen=True)
@@ -177,11 +181,16 @@ class BatchReport:
 
     @property
     def ready(self) -> bool:
-        """True only when every supported file validated and nothing blocks."""
+        """True only when every file that was processed validated and nothing blocks.
+
+        The engine also adds a blocker for a supported input it did not validate.
+        """
         validated = [result for result in self.files if result.state is FileState.VALIDATED]
         return (
             not self.cancelled
             and bool(validated)
+            # A transcript with no hand has had nothing compared.
+            and not any(result.hands == 0 and result.kind != "summary" for result in validated)
             and not any(result.state is FileState.REJECTED for result in self.files)
             and not blocks(self.findings)
             and not any(blocks(result.findings) for result in self.files)
@@ -203,6 +212,9 @@ class ConvertedHand:
     hand_id: str = field(default="", repr=False)
     hero: str | None = field(default=None, repr=False)
     seats: tuple[tuple[int, str], ...] = field(default=(), repr=False)
+    # Every player the converter saw receive a private deal (``Hand.dealt``).
+    # More than one, or one that is not the hero, makes the hero ambiguous.
+    dealt: tuple[str, ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -219,6 +231,12 @@ class PreviewResult:
     # Private reverse mapping: "names", "tokens", "hand", "tournament", "table".
     mapping: Mapping[str, Mapping[str, str]] = field(default_factory=dict, repr=False)
     options: BatchOptions = field(default_factory=BatchOptions)
+    # Resolved values, so a later stage can revalidate what was reviewed.
+    hero: str | None = field(default=None, repr=False)
+    time_shift: timedelta = timedelta(0)
+    # Fingerprint of each staged output, by file ordinal: publish only those bytes.
+    output_sha256: Mapping[int, str] = field(default_factory=dict, repr=False)
+    hands: tuple[HandEntry, ...] = ()
 
 
 @dataclass(frozen=True)
