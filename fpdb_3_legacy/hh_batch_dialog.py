@@ -300,9 +300,9 @@ class BatchServices:
         return room_capabilities()
 
     def start_preview(self, paths: Sequence[Path], options: BatchOptions) -> Any:
-        from fpdb_3_legacy.hh_batch.client import BatchJob
+        from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 
-        return BatchJob.start_preview(paths, options)
+        return QtBatchJob.start_preview(paths, options)
 
     def start_package(
         self,
@@ -312,9 +312,9 @@ class BatchServices:
         *,
         descriptors: dict[str, str] | None = None,
     ) -> Any:
-        from fpdb_3_legacy.hh_batch.client import BatchJob
+        from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 
-        return BatchJob.start_package(preview, selections, destination_zip, descriptors=descriptors)
+        return QtBatchJob.start_package(preview, selections, destination_zip, descriptors=descriptors)
 
     def package_choices(self) -> tuple[Iterable[str], Mapping[str, Sequence[str]]]:
         """The collection codes, and the closed list of values an offer may carry."""
@@ -1103,11 +1103,22 @@ class HandHistoryAnonymizerDialog(QDialog):
 
     def _start_job(self, job: Any, kind: str, message: str) -> None:
         self._job, self._job_kind, self._cancelling = job, kind, False
+        self._follow(job)
         self.status_label.setText(message)
         self.progress_bar.setRange(0, 0)
         self.progress_bar.setVisible(True)
         self.timer.start()
         self._refresh()
+
+    def _follow(self, job: Any) -> None:
+        """Update as soon as the job speaks; the timer remains for the threaded tasks.
+
+        Queued, so a finished job is never released from inside its own signal.
+        """
+        for name in ("progressed", "finished", "failed"):
+            signal = getattr(job, name, None)
+            if signal is not None:
+                signal.connect(self._tick, Qt.ConnectionType.QueuedConnection)
 
     def cancel(self) -> None:
         if self._job is None or self._cancelling:
