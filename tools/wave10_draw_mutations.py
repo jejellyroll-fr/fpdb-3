@@ -151,8 +151,8 @@ MUTATIONS = [
     (
         "17",
         "fixed_limit_eligibility",
-        'if not reopened:\n            return False, "action_not_reopened"',
-        'if False:\n            return False, "action_not_reopened"',
+        'if reopened is None:\n            return None, self.cap_accounting_reason or "reopening_rule_unknown"\n        if not reopened:',
+        'if reopened is None:\n            return None, self.cap_accounting_reason or "reopening_rule_unknown"\n        if False:',
         F + "test_reopening_threshold_is_inclusive_and_independent_of_cap",
     ),
     (
