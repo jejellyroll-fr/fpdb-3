@@ -248,6 +248,9 @@ class _TestResults:
 def _pytest_worker(root: Path, test: str, connection) -> None:
     import sys
 
+    # Setting PYTHONDONTWRITEBYTECODE after interpreter startup is insufficient.
+    # Mutants can have the same size and timestamp as the original source.
+    sys.dont_write_bytecode = True
     env = _test_environment(root)
     os.environ.clear()
     os.environ.update(env)
@@ -256,9 +259,14 @@ def _pytest_worker(root: Path, test: str, connection) -> None:
     import pytest
 
     results = _TestResults()
-    with open(os.devnull, "w", encoding="utf-8") as sink:
-        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
-            code = pytest.main(["-q", "-p", "no:cacheprovider", "--disable-warnings", *test.split()], plugins=[results])
+    # A fresh cache location also prevents reading pre-existing bytecode.
+    with tempfile.TemporaryDirectory(prefix="fpdb-bytecode-") as cache:
+        sys.pycache_prefix = cache
+        with open(os.devnull, "w", encoding="utf-8") as sink:
+            with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+                code = pytest.main(
+                    ["-q", "-p", "no:cacheprovider", "--disable-warnings", *test.split()], plugins=[results]
+                )
     status = "ERROR"
     if not results.errors and results.calls:
         if code == 0:

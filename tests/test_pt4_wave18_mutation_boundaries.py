@@ -61,3 +61,23 @@ def test_opponent_with_only_call_price_cannot_respond_to_raise():
     decision = reconstruct({"a": 100, "b": 10}, [Action("a", "call")], big_blind=10)[0]
     assert not decision.responsive_opponent
     assert not decision.can_raise
+
+
+def test_mutation_workers_do_not_reuse_stale_bytecode(tmp_path):
+    import os
+    import py_compile
+
+    from tools.pt4_wave18_mutations import run_tests
+
+    source = tmp_path / "probe.py"
+    source.write_text("VALUE = 1\n", encoding="utf-8")
+    os.utime(source, (1700000000, 1700000000))
+    (tmp_path / "test_probe.py").write_text(
+        "from probe import VALUE\n\ndef test_value():\n    assert VALUE == 1\n", encoding="utf-8"
+    )
+    assert run_tests(tmp_path, "test_probe.py") == "SURVIVED"
+    assert not list(tmp_path.rglob("*.pyc"))
+    py_compile.compile(str(source), doraise=True)
+    source.write_text("VALUE = 2\n", encoding="utf-8")
+    os.utime(source, (1700000000, 1700000000))
+    assert run_tests(tmp_path, "test_probe.py") == "KILLED"
