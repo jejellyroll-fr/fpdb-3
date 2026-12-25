@@ -44,6 +44,7 @@ from fpdb_3_legacy.Exceptions import (
 )
 from fpdb_3_legacy.ImprovedErrorHandler import get_improved_error_handler
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.parse_logging import private_parse_logging, scoped_private_hand_parse
 
 # import L10n
 # _ = L10n.get_translation()
@@ -144,6 +145,8 @@ class HandHistoryConverter(ABC):
         starsArchive=False,
         ftpArchive=False,
         sitename=None,
+        error_handler=None,
+        seat_observer=None,
     ) -> None:
         """\
 in_path   (default '-' = sys.stdin)
@@ -155,9 +158,12 @@ in_path   (default '-' = sys.stdin)
             self.sitename = getattr(self, "sitename", "PokerStars")
         else:
             self.sitename = sitename
-        log.info(
-            f"HandHistory init - {self.sitename} site, {self.__class__} subclass, in_path '{in_path}'; out_path '{out_path}'",
-        )  # should use self.filter, not self.sitename
+        if getattr(error_handler, "redact_diagnostics", False):
+            log.info("HandHistory init - private parse")
+        else:
+            log.info(
+                f"HandHistory init - {self.sitename} site, {self.__class__} subclass, in_path '{in_path}'; out_path '{out_path}'",
+            )  # should use self.filter, not self.sitename
 
         self.index = index
         self.starsArchive = starsArchive
@@ -189,7 +195,8 @@ in_path   (default '-' = sys.stdin)
         self.autoPop = False
 
         # Initialize improved error handler
-        self.error_handler = get_improved_error_handler()
+        self.error_handler = error_handler if error_handler is not None else get_improved_error_handler()
+        self.seat_observer = seat_observer
 
         # Tourney object used to store TourneyInfo when called to deal with a Summary file
         self.tourney = None
@@ -223,6 +230,13 @@ HandHistoryConverter: '{sitename}'
 
     def start(self) -> None:
         """Process a hand at a time from the input specified by in_path."""
+        if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
+            with private_parse_logging():
+                return self._start()
+        return self._start()
+
+    def _start(self) -> None:
+        """Parse the input using the selected error handler."""
         starttime = time.time()
         if not self.sanityCheck():
             log.warning("Failed sanity check")
@@ -234,7 +248,8 @@ HandHistoryConverter: '{sitename}'
         self.numErrors = 0
         lastParsed = None
         handsList = self.allHandsAsList()
-        log.debug(f"Hands list is: {handsList}")
+        if not getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
+            log.debug(f"Hands list is: {handsList}")
         log.info(f"Parsing {len(handsList)} hands")
         # Determine if we're dealing with a HH file or a Summary file
         # quick fix : empty files make the handsList[0] fail ==> If empty file, go on with HH parsing
@@ -255,8 +270,11 @@ HandHistoryConverter: '{sitename}'
                         hand_text,
                     )
                     self._capture_failed_hand(hand_index, hand_text, "partial", str(e), e)
-                    self.parsing_issues.append(f"[PARTIAL] Hand starting with '{hand_text[:30]}...': {e}")
-                    log.info(f"partial {e}")
+                    if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
+                        self.parsing_issues.append(f"[PARTIAL] Hand {hand_index}")
+                    else:
+                        self.parsing_issues.append(f"[PARTIAL] Hand starting with '{hand_text[:30]}...': {e}")
+                        log.info(f"partial {e}")
                 except FpdbHandSkipped:
                     self.numSkipped += 1
                     lastParsed = "skipped"
@@ -270,8 +288,11 @@ HandHistoryConverter: '{sitename}'
                         hand_text,
                     )
                     self._capture_failed_hand(hand_index, hand_text, "error", str(e), e)
-                    self.parsing_issues.append(f"[ERROR] Hand starting with '{hand_text[:30]}...': {e}")
-                    log.exception(f"FpdbParseError for file '{self.in_path}'")
+                    if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
+                        self.parsing_issues.append(f"[ERROR] Hand {hand_index}")
+                    else:
+                        self.parsing_issues.append(f"[ERROR] Hand starting with '{hand_text[:30]}...': {e}")
+                        log.exception(f"FpdbParseError for file '{self.in_path}'")
 
                 # Parsing a whole file happens before the importer's database
                 # transaction. Let background importers yield only after a
@@ -321,6 +342,8 @@ HandHistoryConverter: '{sitename}'
         self, hand_index: int, hand_text: str, failure_type: str, message: str, error: Exception
     ) -> None:
         """Publish the complete failed hand only when an importer requested capture."""
+        if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
+            return
         callback = self.failed_hand_callback
         if callback is None:
             return
@@ -450,6 +473,7 @@ HandHistoryConverter: '{sitename}'
             msg = f"Hand {handid} is malformed: {count} '{marker}' sections, expected one."
         raise FpdbHandPartial(msg)
 
+    @scoped_private_hand_parse
     def processHand(self, handText):
         if self.isPartial(handText):
             msg = f"Could not identify as a {self.sitename} hand"
@@ -859,10 +883,16 @@ or None if we fail to get the info """
             )
             # The import summary sorts issues by their tag; the log line already
             # carries its level, so it must not repeat it (#869).
-            self.parsing_issues.append(f"[WARNING] {msg}")
-            log.warning(msg)
+            if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
+                self.parsing_issues.append("[WARNING] Incomplete parsed hand")
+            else:
+                self.parsing_issues.append(f"[WARNING] {msg}")
+                log.warning(msg)
         except Exception as exc:
-            log.warning("Unable to validate parsed hand completeness: %s", exc)
+            if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
+                log.warning("Unable to validate parsed hand completeness")
+            else:
+                log.warning("Unable to validate parsed hand completeness: %s", exc)
 
     @staticmethod
     def _is_walk(hand) -> bool:

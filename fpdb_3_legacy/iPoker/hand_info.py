@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
-from fpdb_3_legacy.iPoker.players import dead_button_seat, iter_player_records, player_money
+from fpdb_3_legacy.iPoker.players import dead_button_seat, iter_player_records, iter_source_seats, player_money
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
@@ -337,6 +337,11 @@ class IPokerHandInfoMixin:
         original_seats: list[int] = []
         found_dealer = False
 
+        # Observe before validation rejects duplicate seats or identities.
+        if getattr(hand, "_seat_observer", None) is not None:
+            for seat, name, chips in iter_source_seats(hand.handText):
+                hand.observeSeat(seat, name, chips)
+
         for attrs in iter_player_records(hand.handText):
             player_name = attrs["name"]
             seat_number = int(attrs["seat"])
@@ -399,7 +404,10 @@ class IPokerHandInfoMixin:
         for pname in plist:
             seat, stack, win, sitout = plist[pname]
             log.info("🎯 ADDING TO HAND: %s at seat %s, stack %s, winnings %s", pname, seat, stack, win)
-            hand.addPlayer(seat, pname, stack, None, sitout)
+            if getattr(hand, "_seat_observer", None) is not None:
+                hand.addPlayer(seat, pname, stack, None, sitout, observe_seat=False)
+            else:
+                hand.addPlayer(seat, pname, stack, None, sitout)
             if Decimal(win) != 0:
                 self.playerWinnings[pname] = win
                 log.debug("Player %s has winnings: %s", pname, win)
