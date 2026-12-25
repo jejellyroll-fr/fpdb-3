@@ -324,9 +324,7 @@ def test_masked_rotation_preserves_seats_and_actions_across_hands(tmp_path: Path
     original = _parse(source, legacy_config)
     masked = _parse(out / source.name, legacy_config)
     for before, after in zip(original, masked, strict=True):
-        assert [(seat, names[name]) for seat, name, *_ in before.players] == [
-            (seat, name) for seat, name, *_ in after.players
-        ]
+        assert [[seat, names[name], *rest] for seat, name, *rest in before.players] == after.players
         for street, actions in before.actions.items():
             assert [(names[action[0]], *action[1:]) for action in actions] == after.actions[street]
         assert {names[name]: amount for name, amount in before.collectees.items()} == after.collectees
