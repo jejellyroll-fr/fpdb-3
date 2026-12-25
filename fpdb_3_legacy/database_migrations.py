@@ -869,6 +869,8 @@ class DatabaseMigrationsMixin:
 
     def _convert_pg_check_raise_v2_columns(self, c: Any, types: dict[str, tuple[str, str | None]]) -> list[str]:
         """Validate and convert columns while the caller holds an exclusive lock."""
+        from psycopg import sql
+
         columns = []
         defaults = {}
         for name, (kind, default) in types.items():
@@ -880,21 +882,27 @@ class DatabaseMigrationsMixin:
                 raise ValueError(f"Unexpected default {default} for {name}")
             columns.append(name)
             if default in {"0", "1"}:
-                defaults[name] = "FALSE" if default == "0" else "TRUE"
+                defaults[name] = default == "1"
         if not columns:
             return columns
-        # Names come from the fixed list above, as returned by PostgreSQL.
-        invalid = " OR ".join(f"{name} NOT IN (0, 1)" for name in columns)
-        c.execute(f"SELECT 1 FROM HandsPlayers WHERE {invalid} LIMIT 1")  # nosemgrep
+        invalid = sql.SQL(" OR ").join(
+            sql.SQL("{} NOT IN (0, 1)").format(sql.Identifier(name)) for name in columns
+        )
+        c.execute(sql.SQL("SELECT 1 FROM HandsPlayers WHERE {} LIMIT 1").format(invalid))
         if c.fetchone() is not None:
             raise ValueError("Check-Raise V2 contains values other than 0, 1 or NULL")
-        drops = ", ".join(f"ALTER COLUMN {name} DROP DEFAULT" for name in columns)
-        c.execute(f"ALTER TABLE HandsPlayers {drops}")  # nosemgrep
-        conversions = ", ".join(f"ALTER COLUMN {name} TYPE BOOLEAN USING ({name} <> 0)" for name in columns)
-        c.execute(f"ALTER TABLE HandsPlayers {conversions}")  # nosemgrep
+        drops = sql.SQL(", ").join(sql.SQL("ALTER COLUMN {} DROP DEFAULT").format(sql.Identifier(n)) for n in columns)
+        c.execute(sql.SQL("ALTER TABLE HandsPlayers {}").format(drops))
+        conversions = sql.SQL(", ").join(
+            sql.SQL("ALTER COLUMN {0} TYPE BOOLEAN USING ({0} <> 0)").format(sql.Identifier(n)) for n in columns
+        )
+        c.execute(sql.SQL("ALTER TABLE HandsPlayers {}").format(conversions))
         if defaults:
-            restores = ", ".join(f"ALTER COLUMN {name} SET DEFAULT {value}" for name, value in defaults.items())
-            c.execute(f"ALTER TABLE HandsPlayers {restores}")  # nosemgrep
+            restores = sql.SQL(", ").join(
+                sql.SQL("ALTER COLUMN {} SET DEFAULT {}").format(sql.Identifier(name), sql.Literal(value))
+                for name, value in defaults.items()
+            )
+            c.execute(sql.SQL("ALTER TABLE HandsPlayers {}").format(restores))
         repaired = self._pg_check_raise_v2_column_types(c)
         if any(repaired.get(name, (None,))[0] != "boolean" for name in columns):
             raise ValueError("Check-Raise V2 type verification failed")
