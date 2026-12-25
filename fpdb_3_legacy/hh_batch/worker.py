@@ -14,6 +14,7 @@ Importing this module imports no converter; the GUI uses its serialisation.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import logging
 import os
@@ -326,7 +327,8 @@ def _run(
     progress: Callable[[Progress], None],
     cancelled: Callable[[], bool],
 ) -> dict[str, Any]:
-    # The imports stay literal so that PyInstaller collects both modules.
+    # The stages are loaded here, after the private data folder is set. PyInstaller
+    # collects them through the launcher's hook.
     if request["kind"] == "preview":
         from fpdb_3_legacy.hh_batch import engine
 
@@ -342,8 +344,7 @@ def _run(
     preview = preview_from_json(request["preview"], Path(request["staging_dir"]))
     staging.check_sources(preview)
     staging.read_validated_outputs(preview)
-    from fpdb_3_legacy.hh_batch import package
-
+    package = importlib.import_module("fpdb_3_legacy.hh_batch.package")
     result = package.build_package(
         preview,
         [_selection_from_json(entry) for entry in request["selections"]],
