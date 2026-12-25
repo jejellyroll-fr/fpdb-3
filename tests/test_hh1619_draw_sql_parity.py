@@ -255,6 +255,49 @@ def _config(tmp_path: Path, backend: str, monkeypatch, settings=None):
     return config
 
 
+def _check_rollback(db: Database) -> None:
+    """An interrupted update must not leak into reconstructed decisions."""
+    hand_id, action_no = _rows(db, "SELECT handId, actionNo FROM HandsActions ORDER BY handId, actionNo")[0]
+    placeholder = db.sql.query["placeholder"]
+    with pytest.raises(RuntimeError, match="deliberate rollback"), db.transaction():
+        with closing(db.get_cursor()) as cursor:
+            cursor.execute(
+                f"UPDATE HandsActions SET amount=amount+1 WHERE handId={placeholder} AND actionNo={placeholder}",
+                (hand_id, action_no),
+            )
+            assert cursor.rowcount == 1
+        raise RuntimeError("deliberate rollback")
+
+
+def _check_rebuilds(config, incremental):
+    from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder, RebuildScope
+
+    db = Database(config)
+    try:
+        _check_rollback(db)
+    finally:
+        db.disconnect()
+    assert _snapshot(config) == incremental
+    db = Database(config)
+    try:
+        hand_id = _rows(db, "SELECT id FROM Hands ORDER BY siteHandNo")[1][0]
+        scoped = AnalyticsRebuilder(db, config).run(["situations"], scope=RebuildScope(hand_ids=[hand_id]))
+        assert (scoped.scanned, scoped.rebuilt, scoped.failed, scoped.skipped) == (1, 1, 0, 0), scoped.as_dict()
+    finally:
+        db.disconnect()
+    assert _snapshot(config) == incremental
+    db = Database(config)
+    try:
+        full = AnalyticsRebuilder(db, config).run(["situations"])
+        assert (full.scanned, full.rebuilt, full.failed, full.skipped) == (3, 3, 0, 0), full.as_dict()
+        db.rebuild_cache(None, None, "HudCache")
+    finally:
+        db.disconnect()
+    rebuilt = _snapshot(config)
+    assert rebuilt == incremental
+    return rebuilt
+
+
 def _exercise(tmp_path: Path, backend: str, monkeypatch, settings=None):
     config = _config(tmp_path, backend, monkeypatch, settings)
     db = Database(config)
@@ -285,25 +328,7 @@ def _exercise(tmp_path: Path, backend: str, monkeypatch, settings=None):
     _check_fixture(incremental, 3)
     assert _import(config, first) == (0, 1)
     assert _snapshot(config) == incremental
-    from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder, RebuildScope
-
-    db = Database(config)
-    try:
-        hand_id = _rows(db, "SELECT id FROM Hands ORDER BY siteHandNo")[1][0]
-        scoped = AnalyticsRebuilder(db, config).run(["situations"], scope=RebuildScope(hand_ids=[hand_id]))
-        assert (scoped.scanned, scoped.rebuilt, scoped.failed, scoped.skipped) == (1, 1, 0, 0), scoped.as_dict()
-    finally:
-        db.disconnect()
-    assert _snapshot(config) == incremental
-    db = Database(config)
-    try:
-        full = AnalyticsRebuilder(db, config).run(["situations"])
-        assert (full.scanned, full.rebuilt, full.failed, full.skipped) == (3, 3, 0, 0), full.as_dict()
-        db.rebuild_cache(None, None, "HudCache")
-    finally:
-        db.disconnect()
-    rebuilt = _snapshot(config)
-    assert rebuilt == incremental
+    rebuilt = _check_rebuilds(config, incremental)
     digest = hashlib.sha256(json.dumps(rebuilt, sort_keys=True, default=str).encode()).hexdigest()
     print(f"HH1619 SQL {backend} version={version} canonical_sha256={digest}")
     return rebuilt
