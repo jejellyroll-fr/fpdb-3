@@ -228,8 +228,14 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
                 error_handler=ScopedParseErrorHandler(),
             )
     except Exception:  # noqa: BLE001 - never expose raw converter exceptions
+        parser = None
+    if parser is None:
+        # Raising outside the handler avoids retaining the converter traceback.
+        # Clear the frame's private references before exposing this exception.
+        del record, seated, identities, evidence, converter, config, path
         raise ValueError("private hand parsing failed") from None
     if collision:
+        del record, seated, identities, evidence, converter, config, path, parser
         raise ValueError("a hand has conflicting seat identities; obtain a consistently masked source")
     failed = int(getattr(parser, "numErrors", 0) or 0) + int(getattr(parser, "numPartial", 0) or 0)
     return Parsed(parser.getProcessedHands(), list(dict.fromkeys(seated)), failed, list(evidence.values()))
