@@ -11,6 +11,7 @@ import pytest
 
 from fpdb_3_legacy import anonymize_hh
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.Exceptions import FpdbHandPartial
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -55,7 +56,7 @@ def _rotation() -> list[str]:
         "Triple Draw 2-7 Lowball Limit",
         "Hold'em Limit",
     )
-    rng = random.Random(1619)  # deterministic invented cards
+    rng = random.Random(1619)  # nosec B311  # nosemgrep  # deterministic invented cards
     histories = []
     for index, game in enumerate(games):
         table = Table(990001 + index, game, (100, 200), 6, 1, tournament=990000, mixed="8-Game")
@@ -330,37 +331,57 @@ def test_masked_rotation_preserves_seats_and_actions_across_hands(tmp_path: Path
         assert {names[name]: amount for name, amount in before.collectees.items()} == after.collectees
 
 
-@pytest.mark.parametrize("second", [(2, "one"), (1, "two")])
-def test_conflicting_seats_are_quarantined_even_when_the_parser_returns_a_hand(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, second
-) -> None:
-    # The converter may otherwise collapse names into a balanced hand. Seat
-    # identity is checked before any subsequent action or award can hide it.
-    monkeypatch.setattr(Hand, "addPlayer", lambda *args, **kwargs: None)
+def _observed_hand(observer):
+    import weakref
 
+    class Owner:
+        def __init__(self):
+            self.seat_observer = observer
+
+    owner = Owner()
+    hand = Hand.__new__(Hand)
+    hand._seat_observer_owner = weakref.ref(owner)
+    hand.seat_observation_token = object()
+    hand.players = []
+    hand.stacks = {}
+    hand.sitout = set()
+    hand.actionStreets = []
+    hand.pot = SimpleNamespace(addPlayer=lambda _name: None)
+    hand.handid = "synthetic"
+    return hand, owner
+
+
+@pytest.mark.parametrize("second", [(2, "one"), (1, "two")])
+def test_conflicting_seats_are_quarantined_even_when_the_parser_returns_a_hand(tmp_path: Path, second) -> None:
     def converter(**kwargs):
-        hand = object()
-        Hand.addPlayer(hand, 1, "one", 100)
-        Hand.addPlayer(hand, *second, 100)
+        hand, _owner = _observed_hand(kwargs["seat_observer"])
+        hand.addPlayer(1, "one", "100")
+        try:
+            hand.addPlayer(*second, "100")
+        except FpdbHandPartial:
+            pass  # The converter may catch a rejected seat.
         return SimpleNamespace(numErrors=0, numPartial=0, getProcessedHands=lambda: [hand])
 
+    original = Hand.addPlayer
     with pytest.raises(ValueError, match="conflicting seat identities") as error:
         anonymize_hh._parse(converter, None, tmp_path / "synthetic.txt")
+    assert Hand.addPlayer is original
     assert "one" not in str(error.value)
     assert "two" not in str(error.value)
 
 
-def test_reseating_across_hands_is_not_an_alias_collision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Hand, "addPlayer", lambda *args, **kwargs: None)
-
+def test_reseating_across_hands_is_not_an_alias_collision(tmp_path: Path) -> None:
     def converter(**kwargs):
-        hands = [object(), object()]
+        hands_and_owners = [_observed_hand(kwargs["seat_observer"]) for _ in range(2)]
+        hands = [hand for hand, _owner in hands_and_owners]
         for hand, names in zip(hands, (("one", "two"), ("two", "one")), strict=True):
             for seat, name in enumerate(names, 1):
-                Hand.addPlayer(hand, seat, name, 100)
+                hand.addPlayer(seat, name, "100")
         return SimpleNamespace(numErrors=0, numPartial=0, getProcessedHands=lambda: hands)
 
+    original = Hand.addPlayer
     assert len(anonymize_hh._parse(converter, None, tmp_path / "synthetic.txt").hands) == 2
+    assert Hand.addPlayer is original
 
 
 @pytest.mark.parametrize("summary_first", [True, False])
