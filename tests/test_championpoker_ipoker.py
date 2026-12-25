@@ -201,7 +201,7 @@ def test_v104_adds_the_room() -> None:
     updated = upgrade_document(old, template, CONFIG_VERSION)
 
     sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
-    assert set(sites) == {"iPoker", SITE, "PokerStars.RO", "ChipZen"}  # v105 (#990), v106 (#284)
+    assert set(sites) == {"iPoker", SITE, "PokerStars.RO", "ChipZen", "Phenom"}  # v105–107
     new = sites[SITE]
     assert new.getAttribute("enabled") == "False"
     assert new.getAttribute("network") == "iPoker"
@@ -209,7 +209,12 @@ def test_v104_adds_the_room() -> None:
     assert {n.getAttribute("ls") for n in new.getElementsByTagName("layout_set")} == {"ipoker_default"}
     assert sites["iPoker"].getAttribute("HH_path") == "/old/ipoker"
     hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
-    assert hhcs == {"iPoker": "iPokerToFpdb", SITE: "iPokerToFpdb", "ChipZen": "ChipZenToFpdb"}
+    assert hhcs == {
+        "iPoker": "iPokerToFpdb",
+        SITE: "iPokerToFpdb",
+        "ChipZen": "ChipZenToFpdb",
+        "Phenom": "PhenomToFpdb",
+    }
     assert "ipoker_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
