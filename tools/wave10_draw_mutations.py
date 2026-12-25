@@ -18,7 +18,7 @@ else:
     from wave10_mutation_worker import run_pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = "19262744af7082a3265d421d4b6e193d94a7e688"
+REFERENCE = "2ea949ea6632d5b1dc7c1dbce702d9b188eefb59"
 # Source fingerprints allow replay after a temporary integration branch is removed.
 SOURCE_SHA256 = {
     "draw_advantage": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
@@ -26,7 +26,7 @@ SOURCE_SHA256 = {
     "draw_choice_origin": "5f60256b20e849d40ab31743bfc8d798bea1e539ee5afa7ec253ed2e55c2b3d4",
     "draw_evidence": "3b689881d8fe901ebade24e662dc0e1b35659c5fd497c284843b5ba2f5a92554",
     "draw_response_advantage": "167d5faf2b9fc71354d7f25f2d19c661322e2eec3a4c83412bfa29c26e5e1d25",
-    "fixed_limit_eligibility": "3e7905560d0635022af6e77a510e576a85d184d1f08db3578f3ee4ff65e1cfad",
+    "fixed_limit_eligibility": "42887a735036413b096ec2001fd159abf80e8b745f8cfae79010869cb0e98944",
     "fixed_limit_profiles": "3b96dedd041bcf57195b11cf3b43ccf57bab64bbd85563a7c5a6bca7c443dc4c",
     "research_draw_advantage": "b5b9a4f79efbc9ba4a7a0e4db29c1efba12079d6034b12d27d71d92dcea3dff1",
 }
