@@ -874,10 +874,11 @@ def test_the_gui_side_imports_no_converter() -> None:
         "import fpdb_3_legacy.hh_batch.client\n"
         "banned = ('anonymize_hh', 'Configuration', 'HandHistoryConverter', 'Hand', 'parser_registry')\n"
         "print([name for name in banned if f'fpdb_3_legacy.{name}' in sys.modules])\n"
+        "print('PySide6.QtCore' in sys.modules)\n"
     )
     done = subprocess.run([sys.executable, "-c", script], cwd=REPO, capture_output=True, text=True, check=True)
 
-    assert done.stdout.strip() == "[]"
+    assert done.stdout.split() == ["[]", "False"]  # nor Qt: the CLI must not need it
 
 
 # -- packaged builds ---------------------------------------------------------
@@ -939,7 +940,8 @@ def test_pyinstaller_is_told_about_the_worker(monkeypatch: pytest.MonkeyPatch, p
 
     hook = runpy.run_path(str(REPO / "tools" / "pyinstaller_hooks" / "hook-fpdb_3_legacy.subprocess_launch.py"))
 
-    assert worker.MODULE in hook["hiddenimports"]
+    stages = "worker engine inventory identity policies policy_pokerstars integrity package report"
+    assert {f"fpdb_3_legacy.hh_batch.{name}" for name in stages.split()} <= set(hook["hiddenimports"])
     assert importlib.util.find_spec(worker.MODULE) is not None
 
 

@@ -170,6 +170,7 @@ def test_c01_an_auto_import_during_seat_collection_sees_nothing_of_the_batch(tmp
     _finish(job)
 
     assert during == control
+    assert not any((tmp_path / "home").rglob("*"))  # the worker used its own data folder
     assert set(json.loads((barrier / "seated").read_text())) == set(ALIASES)
     assert json.loads((barrier / "unpatched").read_text()) is True
 
@@ -286,7 +287,8 @@ def test_c06_a_player_sitting_out_is_masked_and_absent_from_the_active_players(t
 
 def test_c07_a_private_parse_failure_leaves_the_live_error_history_alone(tmp_path: Path, start) -> None:
     config = _config(tmp_path)
-    shared = _write(tmp_path / "in" / "hh.txt", STUD_HI_HAND + "\n\nPokerStars Hand #880000000009: broken\n\n")
+    # A good hand, then one still being written: the retry and reset case.
+    shared = _write(tmp_path / "in" / "hh.txt", HOLDEM_HAND + "\n\n" + STUD_HI_HAND.split("*** SUMMARY ***")[0])
     handler = get_improved_error_handler()
 
     def import_once() -> tuple:
@@ -301,6 +303,7 @@ def test_c07_a_private_parse_failure_leaves_the_live_error_history_alone(tmp_pat
         )
 
     control = import_once()
+    assert control[1], "the broken hand must reach the error history"
     before = {path: list(errors) for path, errors in handler.error_history.items()}
 
     job, _ = start("fail-after-collecting", [shared])
