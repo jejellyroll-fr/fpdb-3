@@ -40,7 +40,8 @@ MAPPING_FORMAT = "fpdb-hh-batch-map/1"
 # never be talked into removing something else.
 PARTIAL_PREFIX = ".fpdb-anon-"
 
-_KINDS = ("names", "tokens", "hand", "tournament", "table")
+# "time_shift" holds the date shift of the engine, so a later run reuses it.
+_KINDS = ("names", "tokens", "hand", "tournament", "table", "time_shift")
 _DEVELOPER_KINDS = ("names", "tokens")
 _HERO_ALIAS = "hero"
 _INPUTS = ".inputs.json"

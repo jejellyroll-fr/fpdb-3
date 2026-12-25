@@ -449,6 +449,7 @@ def test_a_missing_parent_is_reported(tmp_path: Path) -> None:
 def test_the_mapping_is_versioned_private_and_only_extended(tmp_path: Path) -> None:
     mapping = tmp_path / "maps" / "map.json"
     preview, _ = _preview(tmp_path, mapping_path=mapping)
+    preview = replace(preview, mapping={**preview.mapping, "time_shift": {"s": "-3024000"}})
 
     staging.commit(preview, tmp_path / "first")
     second = replace(preview, mapping={"names": {"Frank": "p9"}})
@@ -458,6 +459,7 @@ def test_the_mapping_is_versioned_private_and_only_extended(tmp_path: Path) -> N
     assert data["format"] == "fpdb-hh-batch-map/1"
     assert data["names"] == {**ALIASES, "Frank": "p9"}
     assert data["hand"] == {"880000000001": "1"}
+    assert data["time_shift"] == {"s": "-3024000"}  # kept for the next run
     assert staging.load_mapping(mapping, Profile.CONTRIBUTOR)["names"] == data["names"]
     if os.name == "posix":
         assert stat.S_IMODE(mapping.stat().st_mode) == 0o600
