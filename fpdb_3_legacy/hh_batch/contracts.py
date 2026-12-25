@@ -1,0 +1,196 @@
+"""Shared contracts of the bulk hand-history anonymizer (#1625).
+
+Every stage (inventory, identity, privacy policy, integrity, batch service,
+desktop dialog, community package) exchanges these types and nothing else.
+
+Two rules hold for every type that can leave the private staging directory
+(findings, reports, progress events):
+
+* no raw line, player name, source identifier, token or absolute path;
+* files and hands are designated by their local ordinals only.
+
+The few fields that do carry private data say so and are marked ``repr=False``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import timedelta
+from enum import Enum
+from pathlib import Path
+from typing import Protocol
+
+
+class Profile(str, Enum):
+    CONTRIBUTOR = "contributor"
+    DEVELOPER_FIXTURE = "developer_fixture"
+
+
+class Severity(str, Enum):
+    BLOCKER = "blocker"  # the batch cannot be marked ready
+    WARNING = "warning"  # shown before export, the user decides
+    INFO = "info"
+
+
+class InputStatus(str, Enum):
+    SUPPORTED = "supported"
+    UNSUPPORTED = "unsupported"
+    DUPLICATE = "duplicate"
+    UNREADABLE = "unreadable"
+    EMPTY = "empty"
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One reason, redacted. ``code`` is a stable ``area.reason`` identifier.
+
+    The UI owns the translated text of each code. ``params`` holds counts and
+    field names only, never anything read from a source file.
+    """
+
+    code: str
+    severity: Severity
+    file_ordinal: int | None = None
+    hand_ordinal: int | None = None
+    params: Mapping[str, int | str] = field(default_factory=dict)
+
+
+def blocks(findings: Iterable[Finding]) -> bool:
+    return any(finding.severity is Severity.BLOCKER for finding in findings)
+
+
+@dataclass(frozen=True)
+class SourceItem:
+    """One file of the selection."""
+
+    ordinal: int
+    path: Path = field(repr=False)  # private
+    status: InputStatus = InputStatus.UNSUPPORTED
+    reason: str = ""  # a finding code
+    room: str = ""  # fpdb converter name
+    sha256: str = field(default="", repr=False)  # private
+    size: int = 0
+
+
+@dataclass(frozen=True)
+class SourceFacts:
+    """What a room policy reads in the raw text of one file, before conversion.
+
+    Everything here is private and stays in the worker's memory.
+    """
+
+    # One tuple per hand, in file order: (seat, name) exactly as written.
+    seats: tuple[tuple[tuple[int, str], ...], ...] = field(default=(), repr=False)
+    # Every player name found in a structural field of the file.
+    names: tuple[str, ...] = field(default=(), repr=False)
+    # Source identifiers by kind: "hand", "tournament", "table".
+    ids: Mapping[str, tuple[str, ...]] = field(default_factory=dict, repr=False)
+    hands: int = 0
+    findings: tuple[Finding, ...] = ()
+
+
+@dataclass(frozen=True)
+class IdentityPlan:
+    """Batch-wide identities. Private."""
+
+    aliases: Mapping[str, str] = field(default_factory=dict, repr=False)  # real -> alias
+    hero: str | None = field(default=None, repr=False)  # real name
+    findings: tuple[Finding, ...] = ()
+
+
+@dataclass
+class IdRegistry:
+    """Source identifier to replacement identifier, one table per kind.
+
+    Kept in memory; written only to the private mapping when the user asks.
+    """
+
+    tables: dict[str, dict[str, str]] = field(default_factory=dict, repr=False)
+
+
+@dataclass(frozen=True)
+class TransformContext:
+    identities: IdentityPlan
+    ids: IdRegistry
+    time_shift: timedelta = timedelta(0)
+
+
+@dataclass(frozen=True)
+class TransformOutput:
+    """The rewritten text of one file. ``text`` is None when a blocker was found."""
+
+    text: str | None = field(repr=False)
+    filename: str = ""  # neutral output name, no directory
+    findings: tuple[Finding, ...] = ()
+    masked: Mapping[str, int] = field(default_factory=dict)  # category -> count
+    retained: tuple[str, ...] = ()  # categories kept on purpose
+
+
+class RoomPolicy(Protocol):
+    """The contributor rules of one room. Default-deny: unknown lines block."""
+
+    room: str
+
+    def supports(self, text: str) -> bool: ...
+
+    def scan(self, text: str, file_ordinal: int) -> SourceFacts: ...
+
+    def transform(self, text: str, context: TransformContext, file_ordinal: int) -> TransformOutput: ...
+
+
+@dataclass(frozen=True)
+class BatchOptions:
+    profile: Profile = Profile.CONTRIBUTOR
+    hero: str | None = field(default=None, repr=False)
+    # Private mapping to reuse across runs. Never inside the output or the repository.
+    mapping_path: Path | None = field(default=None, repr=False)
+    time_shift: timedelta | None = None  # None: the service picks one per batch
+    room: str | None = None  # required by the developer fixture profile
+
+
+class FileState(str, Enum):
+    VALIDATED = "validated"
+    REJECTED = "rejected"
+    SKIPPED = "skipped"
+
+
+@dataclass(frozen=True)
+class FileResult:
+    ordinal: int
+    state: FileState
+    output_name: str = ""  # neutral name, relative to the staging/destination root
+    hands: int = 0
+    findings: tuple[Finding, ...] = ()
+
+
+@dataclass(frozen=True)
+class BatchReport:
+    """Result of a preview or a save. Shareable fields only."""
+
+    profile: Profile
+    files: tuple[FileResult, ...] = ()
+    findings: tuple[Finding, ...] = ()  # batch-wide
+    masked: Mapping[str, int] = field(default_factory=dict)
+    retained: tuple[str, ...] = ()
+    cancelled: bool = False
+
+    @property
+    def ready(self) -> bool:
+        """True only when every supported file validated and nothing blocks."""
+        validated = [result for result in self.files if result.state is FileState.VALIDATED]
+        return (
+            not self.cancelled
+            and bool(validated)
+            and not any(result.state is FileState.REJECTED for result in self.files)
+            and not blocks(self.findings)
+            and not any(blocks(result.findings) for result in self.files)
+        )
+
+
+@dataclass(frozen=True)
+class Progress:
+    stage: str  # "scan", "identity", "transform", "validate", "save"
+    done: int
+    total: int
+    file_ordinal: int | None = None
