@@ -886,23 +886,42 @@ class DatabaseMigrationsMixin:
         if not columns:
             return columns
         invalid = sql.SQL(" OR ").join(
-            sql.SQL("{} NOT IN (0, 1)").format(sql.Identifier(name)) for name in columns
+            sql.Composed([sql.Identifier(name), sql.SQL(" NOT IN (0, 1)")]) for name in columns
         )
-        c.execute(sql.SQL("SELECT 1 FROM HandsPlayers WHERE {} LIMIT 1").format(invalid))
+        validation = sql.Composed([sql.SQL("SELECT 1 FROM HandsPlayers WHERE "), invalid, sql.SQL(" LIMIT 1")])
+        c.execute(validation)
         if c.fetchone() is not None:
             raise ValueError("Check-Raise V2 contains values other than 0, 1 or NULL")
-        drops = sql.SQL(", ").join(sql.SQL("ALTER COLUMN {} DROP DEFAULT").format(sql.Identifier(n)) for n in columns)
-        c.execute(sql.SQL("ALTER TABLE HandsPlayers {}").format(drops))
-        conversions = sql.SQL(", ").join(
-            sql.SQL("ALTER COLUMN {0} TYPE BOOLEAN USING ({0} <> 0)").format(sql.Identifier(n)) for n in columns
+        drops = sql.SQL(", ").join(
+            sql.Composed([sql.SQL("ALTER COLUMN "), sql.Identifier(n), sql.SQL(" DROP DEFAULT")]) for n in columns
         )
-        c.execute(sql.SQL("ALTER TABLE HandsPlayers {}").format(conversions))
+        c.execute(sql.Composed([sql.SQL("ALTER TABLE HandsPlayers "), drops]))
+        conversions = sql.SQL(", ").join(
+            sql.Composed(
+                [
+                    sql.SQL("ALTER COLUMN "),
+                    sql.Identifier(n),
+                    sql.SQL(" TYPE BOOLEAN USING ("),
+                    sql.Identifier(n),
+                    sql.SQL(" <> 0)"),
+                ]
+            )
+            for n in columns
+        )
+        c.execute(sql.Composed([sql.SQL("ALTER TABLE HandsPlayers "), conversions]))
         if defaults:
             restores = sql.SQL(", ").join(
-                sql.SQL("ALTER COLUMN {} SET DEFAULT {}").format(sql.Identifier(name), sql.Literal(value))
+                sql.Composed(
+                    [
+                        sql.SQL("ALTER COLUMN "),
+                        sql.Identifier(name),
+                        sql.SQL(" SET DEFAULT "),
+                        sql.Literal(value),
+                    ]
+                )
                 for name, value in defaults.items()
             )
-            c.execute(sql.SQL("ALTER TABLE HandsPlayers {}").format(restores))
+            c.execute(sql.Composed([sql.SQL("ALTER TABLE HandsPlayers "), restores]))
         repaired = self._pg_check_raise_v2_column_types(c)
         if any(repaired.get(name, (None,))[0] != "boolean" for name in columns):
             raise ValueError("Check-Raise V2 type verification failed")
