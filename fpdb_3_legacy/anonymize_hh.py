@@ -27,6 +27,7 @@ repository: it is the one file that undoes the anonymisation.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -106,6 +107,7 @@ class Mapping:
     names: dict[str, str] = field(default_factory=dict)
     tokens: dict[str, str] = field(default_factory=dict)
     reserved_names: set[str] = field(default_factory=set, repr=False)
+    reserved_tokens: set[str] = field(default_factory=set, repr=False)
 
     @classmethod
     def load(cls, path: Path) -> Mapping:
@@ -121,6 +123,7 @@ class Mapping:
             overlap.discard(HERO)
         if overlap:
             raise ValueError("a real name is also used as an alias")
+        mapping._validate_tokens()
         return mapping
 
     def save(self, path: Path) -> None:
@@ -154,9 +157,43 @@ class Mapping:
             fake = f"player{n}"
         self.names[real] = fake
 
+    def _validate_tokens(self) -> None:
+        sources = [token.casefold() for token in self.tokens]
+        aliases = [token.casefold() for token in self.tokens.values()]
+        if any(not token for token in sources + aliases) or len(set(aliases)) != len(aliases):
+            raise ValueError("the token mapping contains empty or duplicate tokens")
+        if any(source in alias or alias in source for source in sources for alias in aliases):
+            raise ValueError("a real token overlaps an alias")
+        if any(a in b or b in a for i, a in enumerate(aliases) for b in aliases[i + 1 :]):
+            raise ValueError("token aliases overlap")
+
+    def reserve_tokens(self, tokens: Iterable[str]) -> None:
+        self.reserved_tokens.update(tokens)
+        if any(
+            source.casefold() in alias.casefold() or alias.casefold() in source.casefold()
+            for source in self.reserved_tokens
+            for alias in self.tokens.values()
+        ):
+            raise ValueError("a real token overlaps an existing alias")
+
     def add_token(self, real: str, template: str) -> None:
-        if real not in self.tokens:
-            self.tokens[real] = template.format(len(self.tokens) + 1)
+        self.reserve_tokens([real])
+        if real in self.tokens:
+            return
+        # Try the usual sequential alias first. A source may itself be that
+        # alias, or a substring of it, so use deterministic alternatives.
+        sources = [token.casefold() for token in self.reserved_tokens | set(self.tokens)]
+        aliases = [token.casefold() for token in self.tokens.values()]
+        for attempt in range(1024):
+            number = len(self.tokens) + 1 if attempt == 0 else int.from_bytes(
+                hashlib.sha256(f"account-alias:{len(self.tokens)}:{attempt}".encode()).digest()[:8], "big"
+            )
+            candidate = template.format(number)
+            folded = candidate.casefold()
+            if folded and not any(folded in value or value in folded for value in sources + aliases):
+                self.tokens[real] = candidate
+                return
+        raise ValueError("cannot allocate a disjoint token alias")
 
 
 def _decode(raw: bytes) -> tuple[bytes, str, str]:
@@ -282,6 +319,8 @@ class Anonymizer:
         parsed = _parse(self.converter, self.config, path)
         _, text, _ = _decode(path.read_bytes())
         self._reserve_names(parsed.players(), self._summary_name_matches(text), self._event_name_matches(text))
+        if self.extras.token is not None:
+            self.mapping.reserve_tokens(match.group("TOKEN") for match in self.extras.token.finditer(text))
         return parsed
 
     def collect(self, path: Path, hero: str | None) -> Parsed:
@@ -345,8 +384,7 @@ class Anonymizer:
             for real in self.mapping.names
             if real not in fakes and _name_pattern(real, filename=filename).search(text)
         ]
-        fake_tokens = set(self.mapping.tokens.values())
-        found += [real for real in self.mapping.tokens if real not in fake_tokens and real in text]
+        found += [real for real in self.mapping.tokens if real in text]
         return found
 
     def anonymize(self, source: Path, target: Path, parsed: Parsed) -> Result:
@@ -438,6 +476,7 @@ def anonymize_text(text: str, room: str, names: Iterable[str], hero: str | None 
     for name, is_hero in discovered:
         mapping.add_name(name, hero=is_hero)
     if extras.token is not None:
+        mapping.reserve_tokens(match.group("TOKEN") for match in extras.token.finditer(text))
         for match in extras.token.finditer(text):
             mapping.add_token(match.group("TOKEN"), extras.fake_token)
 
