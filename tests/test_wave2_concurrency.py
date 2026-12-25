@@ -17,12 +17,13 @@ TIMEOUT = 8
 
 
 def _finish_overlapping_parses(futures, release, first, failure, cancel, original):
+    results = {}
     release[first].set()
     if failure == first:
         with pytest.raises(asyncio.CancelledError if cancel else ValueError):
             futures[first].result(timeout=TIMEOUT)
     else:
-        futures[first].result(timeout=TIMEOUT)
+        results[first] = futures[first].result(timeout=TIMEOUT)
     assert Hand.addPlayer is original
     other = "B" if first == "A" else "A"
     release[other].set()
@@ -30,7 +31,8 @@ def _finish_overlapping_parses(futures, release, first, failure, cancel, origina
         with pytest.raises(asyncio.CancelledError if cancel else ValueError):
             futures[other].result(timeout=TIMEOUT)
     else:
-        futures[other].result(timeout=TIMEOUT)
+        results[other] = futures[other].result(timeout=TIMEOUT)
+    return results
 
 
 def _gated_converter(actor, *, handlers, streams, references, barrier, release, failure, cancel, late, first):
@@ -93,7 +95,7 @@ def _overlap(tmp_path, *, first, failure=None, late=False, same_path=False, canc
             assert Hand.addPlayer is original
             live = PokerStars(Config(), autostart=False).processHand(TEXT)
             assert hand_fingerprint(live) == hand_fingerprint(control)
-            _finish_overlapping_parses(futures, release, first, failure, cancel, original)
+            results = _finish_overlapping_parses(futures, release, first, failure, cancel, original)
         finally:
             for event in release.values():
                 event.set()
@@ -103,6 +105,13 @@ def _overlap(tmp_path, *, first, failure=None, late=False, same_path=False, canc
     for actor, stream in streams.items():
         expected = "Shared" if same_path else actor
         assert stream and all(name.startswith(expected + "Synthetic") or name == f"{actor}Late" for name in stream)
+    for actor, parsed in results.items():
+        prefix = "Shared" if same_path else actor
+        expected = [prefix + "Synthetic" + name for name in ("Alice", "Bob", "Idle")]
+        if late and actor != first:
+            expected.append(f"{actor}Late")
+        assert parsed.seated == expected
+        assert [name for hand in parsed.seat_evidence for _, name in hand] == expected
     assert Hand.addPlayer is original
     return streams
 
