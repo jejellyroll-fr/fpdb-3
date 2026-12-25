@@ -144,11 +144,12 @@ def _preview(
         items=tuple(items),
         staging_dir=staging,
         mapping={
-            "names": {REAL_OPPONENT: "Alice", REAL_HERO: "Charlie"},
+            # Every player of the sources, those who keep their name included.
+            "names": {REAL_OPPONENT: "Alice", REAL_HERO: "Charlie", "Bob": "Bob", "David": "David", "Emma": "Emma"},
             "tokens": {},
             "hand": hand_ids,
             "tournament": {REAL_TOURNAMENT_ID: "9900000001"},
-            "table": {},
+            "table": {f"{REAL_TOURNAMENT_ID} 3": "9900000001 3"},
         },
         options=BatchOptions(profile=profile),
         hero=REAL_HERO,
@@ -221,7 +222,7 @@ def test_selected_hands_travel_whole_and_nothing_else(tmp_path, validator) -> No
     assert before_text == _original(STUD + HOLDEM)
     assert [hand.handid for hand in before] == [f"{REAL_HAND_ID[:11]}1", f"{REAL_HAND_ID[:11]}2"]
     assert context.identities.hero == REAL_HERO
-    assert context.identities.aliases == {REAL_OPPONENT: "Alice", REAL_HERO: "Charlie"}
+    assert context.identities.aliases == _preview(tmp_path).mapping["names"]
     assert context.time_shift == timedelta(0)
 
     manifest = json.loads(members["manifest.json"])
