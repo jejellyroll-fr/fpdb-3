@@ -228,7 +228,7 @@ HandHistoryConverter: '{sitename}'
 
     def start(self) -> None:
         """Process a hand at a time from the input specified by in_path."""
-        if getattr(self.error_handler, "redact_diagnostics", False):
+        if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
             with private_parse_logging():
                 return self._start()
         return self._start()
@@ -246,7 +246,7 @@ HandHistoryConverter: '{sitename}'
         self.numErrors = 0
         lastParsed = None
         handsList = self.allHandsAsList()
-        if not getattr(self.error_handler, "redact_diagnostics", False):
+        if not getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
             log.debug(f"Hands list is: {handsList}")
         log.info(f"Parsing {len(handsList)} hands")
         # Determine if we're dealing with a HH file or a Summary file
@@ -268,7 +268,7 @@ HandHistoryConverter: '{sitename}'
                         hand_text,
                     )
                     self._capture_failed_hand(hand_index, hand_text, "partial", str(e), e)
-                    if getattr(self.error_handler, "redact_diagnostics", False):
+                    if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
                         self.parsing_issues.append(f"[PARTIAL] Hand {hand_index}")
                     else:
                         self.parsing_issues.append(f"[PARTIAL] Hand starting with '{hand_text[:30]}...': {e}")
@@ -286,7 +286,7 @@ HandHistoryConverter: '{sitename}'
                         hand_text,
                     )
                     self._capture_failed_hand(hand_index, hand_text, "error", str(e), e)
-                    if getattr(self.error_handler, "redact_diagnostics", False):
+                    if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
                         self.parsing_issues.append(f"[ERROR] Hand {hand_index}")
                     else:
                         self.parsing_issues.append(f"[ERROR] Hand starting with '{hand_text[:30]}...': {e}")
@@ -340,7 +340,7 @@ HandHistoryConverter: '{sitename}'
         self, hand_index: int, hand_text: str, failure_type: str, message: str, error: Exception
     ) -> None:
         """Publish the complete failed hand only when an importer requested capture."""
-        if getattr(self.error_handler, "redact_diagnostics", False):
+        if getattr(getattr(self, "error_handler", None), "redact_diagnostics", False):
             return
         callback = self.failed_hand_callback
         if callback is None:
