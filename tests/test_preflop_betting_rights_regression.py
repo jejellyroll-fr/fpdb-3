@@ -231,9 +231,8 @@ def test_99000000011_stored_squeeze_denominators(tmp_path, stack, expected):
     database.disconnect()
 
 
-def test_fixed_limit_squeeze_without_responsive_opponent():
-    # The opener and caller are both all-in. Big can fold or call, but
-    # cannot raise into a dry side pot. Fixed-limit uses the legacy path.
+def _fixed_limit_squeeze_history():
+    # The opener and caller are both all-in. Big cannot raise into a dry side pot.
     history = _squeeze_history("10")
     history = (
         history.replace("Hold'em No Limit", "Hold'em Limit")
@@ -253,7 +252,11 @@ Seat 3: Small showed [Ks Kd] and won ($0.50)
 Seat 4: Big folded before Flop
 """
     )
-    hand, stats = _parse(history)
+    return history
+
+
+def test_fixed_limit_squeeze_without_responsive_opponent():
+    hand, stats = _parse(_fixed_limit_squeeze_history())
     assert hand.gametype["limitType"] == "fl"
     big = stats.handsplayers["Big"]
     assert bool(big["street0_3BChance"]) is False
