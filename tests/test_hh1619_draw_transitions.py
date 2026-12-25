@@ -195,9 +195,11 @@ def test_persisted_research_transition_reconnect_and_rebuild(importer, fresh_db,
     )
     assert (call["previous_count"], call["next_count"], call["outcome"], call["bettor"]) == (1, 0, "pat", "Player3")
     assert call["next_action_no"] > call["source_action_no"]
-    rate = next(r for r in initial.rates if r.metric == "call_then_pat_facing_bet" and r.draw_number == 2)
+    rate = next(r for r in initial.transition_rate_rows if r.metric == "call_then_pat_facing_bet" and r.draw_number == 2)
     assert (rate.numerator, rate.denominator) == (1, 1)
+    assert all(r.metric in DRAW_METRICS for r in initial.rates)
     assert all(r["metric"] in DRAW_METRICS for r in initial.decision_ledger)
+    assert all(isinstance(r["numerator"], bool) for r in initial.decision_ledger)
     detail = next(r for r in initial.transition_details if r["metric"] == rate.metric and r["player_id"] == "Player1")
     assert (detail["next_count"], detail["outcome"], detail["database_hand_id"]) == (0, "pat", 1)
     breakdown = next(row for row in initial.transition_breakdown if row["facing_kind"] == "bet" and row["denominator"])
@@ -315,7 +317,7 @@ def test_all_in_actor_without_betting_decision_remains_in_transition_filter(
     unknown = report({"game": ["27_3draw"], "player": "Player1", "draw_number": [1, 1]})
     first = [r for r in unknown.transition_ledger if r["kind"] == "break_pat"]
     assert sorted(r["outcome"] for r in first) == ["break", "unknown"]
-    rate = next(r for r in unknown.rates if r.metric == "break_pat" and r.draw_number == 1)
+    rate = next(r for r in unknown.transition_rate_rows if r.metric == "break_pat" and r.draw_number == 1)
     assert (rate.numerator, rate.denominator, rate.unknown) == (1, 1, 1)
 
 
