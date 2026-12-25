@@ -372,7 +372,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     log.debug("calc34BetStreet0: Setting 3B done for %s", pname)
                     player_stats["street0_3BDone"] = can_raise
                     log.debug("calc34BetStreet0: Setting squeeze done for %s: %s", pname, squeeze_chance)
-                    player_stats["street0_SqueezeDone"] = squeeze_chance and raise_chance and can_raise
+                    player_stats["street0_SqueezeDone"] = squeeze_chance
                     bet_level += 1
                     log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue
