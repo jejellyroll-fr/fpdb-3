@@ -41,6 +41,12 @@ def test_preview_save_and_reread(qtbot, tmp_path: Path) -> None:
         dialog.start_preview()
         qtbot.waitUntil(lambda: dialog.preview is not None and not dialog.busy, timeout=_WAIT_MS)
         assert dialog.preview.report.ready
+        # The approval is reachable without scrolling, at the smallest supported height.
+        dialog.resize(1280, 720)
+        dialog.show()
+        dialog.tabs.setCurrentIndex(2)
+        qtbot.waitUntil(lambda: dialog.approve_check.isVisible(), timeout=_WAIT_MS)
+        assert not dialog.approve_check.visibleRegion().isEmpty()
 
         dialog.approve_check.setChecked(True)
         dialog.save_copies()

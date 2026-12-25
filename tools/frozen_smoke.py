@@ -236,7 +236,7 @@ def check_batch_anonymizer() -> None:
     try:
         from PySide6.QtWidgets import QApplication
 
-        from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+        from fpdb_3_legacy.hh_batch.contracts import BatchOptions, PreviewResult
         from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 
         app = QApplication.instance() or QApplication([])
@@ -246,10 +246,12 @@ def check_batch_anonymizer() -> None:
             job = QtBatchJob.start_preview([source], BatchOptions())
             try:
                 preview = job.result(120)
+                assert isinstance(preview, PreviewResult) and preview.staging_dir is not None  # noqa: S101
+                staged = preview.staging_dir / "out"
                 report = preview.report
                 codes = sorted({f.code for result in report.files for f in result.findings})
                 copies = "".join(
-                    (preview.staging_dir / "out" / result.output_name).read_text(encoding="utf-8")
+                    (staged / result.output_name).read_text(encoding="utf-8")
                     for result in report.files
                     if result.output_name
                 )

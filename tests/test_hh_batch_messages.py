@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from fpdb_3_legacy.hh_batch import messages
+from fpdb_3_legacy.hh_batch.inventory import CONTRIBUTOR_GAMES
 from fpdb_3_legacy.hh_batch.policy_pokerstars import _RETAINED
 
 _PACKAGE = Path(messages.__file__).resolve().parent
@@ -43,3 +44,7 @@ def test_every_integrity_reason_has_its_own_message() -> None:
 
 def test_every_retained_category_has_a_label() -> None:
     assert sorted(set(_RETAINED) - set(messages.CATEGORY_LABELS)) == []
+
+
+def test_every_contributor_game_has_a_name() -> None:
+    assert sorted(set(CONTRIBUTOR_GAMES) - set(messages.GAME_LABELS)) == []

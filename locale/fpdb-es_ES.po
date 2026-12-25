@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 19:41+0100\n"
+"POT-Creation-Date: 2026-12-25 19:51+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -358,11 +358,11 @@ msgstr "5 Card Stud"
 msgid "6 Card Omaha"
 msgstr "5 Card Draw"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "7 Card Stud"
 msgstr "7 Card Stud"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "7 Card Stud Hi/Lo"
 msgstr "7 Card Stud Hi/Lo"
 
@@ -528,7 +528,8 @@ msgstr ""
 msgid "Hero:"
 msgstr "Héroe:"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "Hold'em"
 msgstr "Hold'em"
 
@@ -598,11 +599,12 @@ msgstr "Número de Jugadores:"
 msgid "Off Suit"
 msgstr "Offsuit"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "Omaha"
 msgstr "Omaha"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "Omaha Hi/Lo"
 msgstr "Omaha Hi/Lo"
 
@@ -630,7 +632,7 @@ msgstr "Posición"
 msgid "Preset"
 msgstr "Acción anterior"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "Razz"
 msgstr "Razz"
 
@@ -714,7 +716,7 @@ msgstr "Torneo de dólar"
 msgid "Tourney"
 msgstr "Torneo"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "Triple Draw 2-7 Lowball"
 msgstr "Triple Draw 2-7 Lowball"
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 19:41+0100\n"
+"POT-Creation-Date: 2026-12-25 19:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -306,7 +306,7 @@ msgstr ""
 msgid "Single Draw 2-7 Lowball"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "Triple Draw 2-7 Lowball"
 msgstr ""
 
@@ -346,11 +346,12 @@ msgstr ""
 msgid "5 Card Draw"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "Hold'em"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "Omaha"
 msgstr ""
 
@@ -366,19 +367,20 @@ msgstr ""
 msgid "Fusion"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "Omaha Hi/Lo"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "Razz"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "7 Card Stud"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 msgid "7 Card Stud Hi/Lo"
 msgstr ""
 
@@ -6665,6 +6667,10 @@ msgid "Destination folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "I reviewed the copies, the findings and what is kept"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "File to review"
 msgstr ""
 
@@ -6694,10 +6700,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Findings"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "I reviewed the copies, the findings and what is kept"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py

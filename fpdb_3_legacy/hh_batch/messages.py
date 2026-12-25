@@ -412,3 +412,14 @@ CATEGORY_LABELS: dict[str, str] = {
     "tournament_ids": N_("tournament numbers"),
     "weekday_and_time_of_day": N_("weekday and time of day"),
 }
+
+#: The games of the contributor profile, by the converter's code.
+GAME_LABELS: dict[str, str] = {
+    "27_3draw": N_("Triple Draw 2-7 Lowball"),
+    "holdem": N_("Hold'em"),
+    "omahahi": N_("Omaha"),
+    "omahahilo": N_("Omaha Hi/Lo"),
+    "razz": N_("Razz"),
+    "studhi": N_("7 Card Stud"),
+    "studhilo": N_("7 Card Stud Hi/Lo"),
+}

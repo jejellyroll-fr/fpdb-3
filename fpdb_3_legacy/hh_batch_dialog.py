@@ -73,7 +73,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
     Severity,
     SourceItem,
 )
-from fpdb_3_legacy.hh_batch.messages import CATEGORY_LABELS, FINDING_TEXTS
+from fpdb_3_legacy.hh_batch.messages import CATEGORY_LABELS, FINDING_TEXTS, GAME_LABELS
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -151,6 +151,11 @@ _UNKNOWN_TEXT = (
     N_("The batch reported a problem."),
     N_("Retry, or remove the file concerned from the selection."),
 )
+
+
+def _game_name(code: str) -> str:
+    """The translated name of a converter's game code, or the code itself."""
+    return _(GAME_LABELS[code]) if code in GAME_LABELS else code
 
 
 def _category(key: str) -> str:
@@ -438,7 +443,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.tabs = QTabWidget()
         self.tabs.addTab(wrap_in_scroll(self._build_sources_page(), top_aligned=False), _(_STEP_TITLES[0]))
         self.tabs.addTab(wrap_in_scroll(self._build_settings_page()), _(_STEP_TITLES[1]))
-        self.tabs.addTab(wrap_in_scroll(self._build_review_page(), top_aligned=False), _(_STEP_TITLES[2]))
+        self.tabs.addTab(self._build_review_step(), _(_STEP_TITLES[2]))
         self.tabs.addTab(wrap_in_scroll(self._build_export_page(), top_aligned=False), _(_STEP_TITLES[3]))
         self.tabs.currentChanged.connect(self._on_step_changed)
 
@@ -672,6 +677,17 @@ class HandHistoryAnonymizerDialog(QDialog):
         row.addWidget(button)
         return row
 
+    def _build_review_step(self) -> QWidget:
+        """The scrolling review, with the approval always in sight below it."""
+        step = QWidget()
+        layout = QVBoxLayout(step)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(wrap_in_scroll(self._build_review_page(), top_aligned=False), 1)
+        self.approve_check = QCheckBox(_("I reviewed the copies, the findings and what is kept"))
+        self.approve_check.toggled.connect(self._refresh)
+        layout.addWidget(self.approve_check)
+        return step
+
     def _build_review_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
@@ -713,12 +729,8 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.risks_label = _wrapped()
         layout.addWidget(self.risks_label)
 
-        self.approve_check = QCheckBox(_("I reviewed the copies, the findings and what is kept"))
-        layout.addWidget(self.approve_check)
-
         self.review_file_combo.currentIndexChanged.connect(self._on_review_file_changed)
         self.reveal_check.toggled.connect(self._show_original)
-        self.approve_check.toggled.connect(self._refresh)
         return page
 
     @staticmethod
@@ -1281,7 +1293,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         if result.room:
             parts.append(result.room)
         if result.games:
-            parts.append(", ".join(result.games))
+            parts.append(", ".join(_game_name(game) for game in result.games))
         return " · ".join(parts)
 
     def _show_preview(self, preview: PreviewResult) -> None:
@@ -1495,7 +1507,9 @@ class HandHistoryAnonymizerDialog(QDialog):
         state = node.checkState(0)
         self.hand_tree.blockSignals(True)
         for hand in hands:
-            child = QTreeWidgetItem([_("Hand {hand} — {game}").format(hand=hand.hand_ordinal, game=hand.game)])
+            child = QTreeWidgetItem(
+                [_("Hand {hand} — {game}").format(hand=hand.hand_ordinal, game=_game_name(hand.game))]
+            )
             child.setData(0, Qt.ItemDataRole.UserRole, hand.hand_ordinal)
             child.setFlags(child.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             child.setCheckState(0, state)

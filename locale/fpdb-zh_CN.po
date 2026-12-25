@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 19:41+0100\n"
+"POT-Creation-Date: 2026-12-25 19:51+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -357,12 +357,12 @@ msgstr "五张梭哈"
 msgid "6 Card Omaha"
 msgstr "六张奥马哈"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "7 Card Stud"
 msgstr "七张梭哈"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "7 Card Stud Hi/Lo"
 msgstr "七张梭哈高低"
@@ -541,7 +541,8 @@ msgstr ""
 msgid "Hero:"
 msgstr "主角:"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Hold'em"
 msgstr "德州扑克"
@@ -616,12 +617,13 @@ msgstr "人数:"
 msgid "Off Suit"
 msgstr "不同花"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "Omaha"
 msgstr "奥马哈"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Omaha Hi/Lo"
 msgstr "奥马哈高低"
@@ -652,7 +654,7 @@ msgstr "位置:"
 msgid "Preset"
 msgstr "上一个行动"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "Razz"
 msgstr "拉兹"
@@ -749,7 +751,7 @@ msgstr "锦标赛美元"
 msgid "Tourney"
 msgstr "锦标赛"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "Triple Draw 2-7 Lowball"
 msgstr "三次换牌 2-7 低牌"

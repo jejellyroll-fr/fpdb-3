@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 19:41+0100\n"
+"POT-Creation-Date: 2026-12-25 19:51+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -359,12 +359,12 @@ msgstr "5-карточный стад"
 msgid "6 Card Omaha"
 msgstr "6-карточная Омаха"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "7 Card Stud"
 msgstr "7-карточный стад"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "7 Card Stud Hi/Lo"
 msgstr "7-карточный стад Hi/Lo"
@@ -536,7 +536,8 @@ msgstr ""
 msgid "Hero:"
 msgstr "Херо:"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Hold'em"
 msgstr "Холдем"
@@ -607,12 +608,13 @@ msgstr "Количество игроков:"
 msgid "Off Suit"
 msgstr "Разномастные"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "Omaha"
 msgstr "Омаха"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_study_explorer.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Omaha Hi/Lo"
 msgstr "Омаха Hi/Lo"
@@ -643,7 +645,7 @@ msgstr "Позиция"
 msgid "Preset"
 msgstr "Предыдущее действие"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "Razz"
 msgstr "Разз"
@@ -731,7 +733,7 @@ msgstr "Турниры"
 msgid "Tourney"
 msgstr "Турнир"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/hh_batch/messages.py
 #, fuzzy
 msgid "Triple Draw 2-7 Lowball"
 msgstr "Triple Draw 2-7 Lowball"

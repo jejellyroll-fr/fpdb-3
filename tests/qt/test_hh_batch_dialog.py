@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QFileDialog, QMainWindow, QMenu
+from PySide6.QtWidgets import QFileDialog, QMainWindow, QMenu, QScrollArea
 
 from fpdb_3_legacy import i18n_compile, menu_layout
 from fpdb_3_legacy.hh_batch.contracts import (
@@ -401,7 +401,7 @@ def test_the_preview_shows_the_masked_copy_and_no_original(qtbot, dialog, source
     assert dialog.original_view.toPlainText() == ""
     assert not dialog.original_pane.isVisible()
     assert dialog.hero_result_label.text() == "Your Hero appears as “Hero” in the copies."
-    assert dialog.review_file_combo.currentText() == "File 1 — Validated, hands: 3 · PokerStars · razz"
+    assert dialog.review_file_combo.currentText() == "File 1 — Validated, hands: 3 · PokerStars · Razz"
     assert "player_name: 4" in dialog.categories_label.text()
     assert "cards" in dialog.categories_label.text()
     assert "Residual risk" in dialog.risks_label.text()
@@ -686,7 +686,7 @@ def test_a_package_takes_whole_files_or_chosen_hands(qtbot, dialog, source, serv
     assert [(s.file_ordinal, s.hand_ordinals) for s in dialog.selections()] == [(1, None)]
 
     node.setExpanded(True)
-    assert node.child(0).text(0) == "Hand 1 — razz"
+    assert node.child(0).text(0) == "Hand 1 — Razz"
     node.child(1).setCheckState(0, Qt.CheckState.Unchecked)
     assert [dialog.code_combo.itemData(row) for row in range(dialog.code_combo.count())] == ["", "M02", "S01"]
     dialog.code_combo.setCurrentIndex(dialog.code_combo.findData("S01"))
@@ -784,7 +784,8 @@ def test_the_french_window_fits_a_narrow_screen(qtbot, services, source, tmp_pat
         qtbot.wait(10)
         assert window.minimumSizeHint().width() <= 640, step
         page = window.tabs.widget(step)
-        assert page.widget().minimumSizeHint().width() <= page.viewport().width(), step
+        area = page if isinstance(page, QScrollArea) else page.findChild(QScrollArea)
+        assert area.widget().minimumSizeHint().width() <= area.viewport().width(), step
 
 
 def test_tab_reaches_the_controls_of_the_privacy_step(qtbot, dialog, source, tmp_path) -> None:
