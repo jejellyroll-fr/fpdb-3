@@ -79,3 +79,44 @@ def test_native_flag_is_not_independent_evidence():
     result = compare_sources({"A": yes}, {"A": yes}, {"A": no}, {"A": no})
     assert result["rows"]["A"]["native_vs_fpdb_event"] == Relation.BOTH
     assert result["rows"]["A"]["native_vs_independent_event"] == Relation.LEFT_ONLY
+
+
+def test_bidirectional_summary_exposes_compensation_and_missing_sources():
+    from tools.pt4_fourbet_certification import summarize_bidirectional
+
+    yes, no, unknown = Flags(True, True), Flags(False, False), Flags(None, None)
+    native = {"both": yes, "native": yes, "fpdb": no, "neither": no, "unknown": unknown}
+    direct = {"both": yes, "native": no, "fpdb": yes, "neither": no, "unknown": no}
+    cold = {"both": yes, "native": no, "fpdb": no, "neither": no, "unknown": no, "orphan": yes}
+    result = summarize_bidirectional(native, direct, cold)
+    expected = {"BOTH": 1, "PT4_ONLY": 1, "FPDB_ONLY": 1, "NEITHER": 1, "UNKNOWN": 1, "UNMATCHED": 1}
+    assert result["identity_count"] == 6
+    assert result["native_vs_direct_cold_union"] == {"event": expected, "opportunity": expected}
+    assert result["direct_cold_overlap"] == {"event": 1, "opportunity": 1}
+    assert result["definition_status"] == "UNVERIFIED"
+
+
+def test_bidirectional_summary_keeps_event_and_opportunity_separate():
+    from tools.pt4_fourbet_certification import summarize_bidirectional
+
+    native = {"a": Flags(True, True), "b": Flags(False, True)}
+    direct = {"a": Flags(False, True), "b": Flags(False, False)}
+    cold = {"a": Flags(False, False), "b": Flags(False, False)}
+    result = summarize_bidirectional(native, direct, cold)
+    counts = result["native_vs_direct_cold_union"]
+    assert counts["event"]["PT4_ONLY"] == 1
+    assert counts["opportunity"]["PT4_ONLY"] == 1
+    assert counts["event"]["NEITHER"] == 1
+    assert counts["opportunity"]["BOTH"] == 1
+    assert summarize_bidirectional(dict(reversed(list(native.items()))), direct, cold) == result
+    with pytest.raises(ValueError):
+        summarize_bidirectional({"bad/key": Flags(True, True)}, {}, {})
+
+
+def test_direct_cold_overlap_survives_missing_native():
+    from tools.pt4_fourbet_certification import summarize_bidirectional
+
+    positive = {"a": Flags(True, True)}
+    result = summarize_bidirectional({}, positive, positive)
+    assert result["direct_cold_overlap"] == {"event": 1, "opportunity": 1}
+    assert result["native_vs_direct_cold_union"]["event"]["UNMATCHED"] == 1
