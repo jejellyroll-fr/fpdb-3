@@ -6,16 +6,66 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from tests.test_wave2_seat_observation import TEXT, Config
 
+from fpdb_3_legacy.anonymize_hh import Mapping, _parse
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler, get_improved_error_handler
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.anonymize_hh import Mapping, _parse
 from tests.helpers.parser_regression import hand_fingerprint
-from tests.test_wave2_seat_observation import TEXT, Config
 
 TIMEOUT = 8
 
+
+def _finish_overlapping_parses(futures, release, first, failure, cancel, original):
+    release[first].set()
+    if failure == first:
+        with pytest.raises(asyncio.CancelledError if cancel else ValueError):
+            futures[first].result(timeout=TIMEOUT)
+    else:
+        futures[first].result(timeout=TIMEOUT)
+    assert Hand.addPlayer is original
+    other = "B" if first == "A" else "A"
+    release[other].set()
+    if failure == other:
+        with pytest.raises(asyncio.CancelledError if cancel else ValueError):
+            futures[other].result(timeout=TIMEOUT)
+    else:
+        futures[other].result(timeout=TIMEOUT)
+
+
+def _gated_converter(actor, *, handlers, streams, references, barrier, release, failure, cancel, late, first):
+    class GatedPokerStars(PokerStars):
+        def __init__(self, **kwargs):
+            observer = kwargs["seat_observer"]
+            handlers[actor] = kwargs["error_handler"]
+            entered = False
+
+            def observe(*event):
+                nonlocal entered
+                references.append(Hand.addPlayer)
+                observer(*event)
+                streams[actor].append(event[2])
+                if not entered:
+                    entered = True
+                    barrier.wait()
+                    if not release[actor].wait(TIMEOUT):
+                        raise TimeoutError("release timeout")
+                    if failure == actor:
+                        if cancel:
+                            raise asyncio.CancelledError
+                        raise RuntimeError("SYNTH_PRIVATE_FAILURE")
+
+            kwargs["seat_observer"] = observe
+            super().__init__(**kwargs)
+
+        def processHand(self, text):
+            hand = super().processHand(text)
+            if late and actor != first:
+                hand.addPlayer(5, f"{actor}Late", "10")
+            return hand
+
+    return GatedPokerStars
 
 def _overlap(tmp_path, *, first, failure=None, late=False, same_path=False, cancel=False):
     """Hold both parsers inside their first observation while a live parse runs."""
@@ -32,65 +82,22 @@ def _overlap(tmp_path, *, first, failure=None, late=False, same_path=False, canc
         path.write_text(TEXT.replace("Synthetic", f"{prefix}Synthetic"), encoding="utf-8")
         paths[actor] = path
 
-    def converter_for(actor):
-        class GatedPokerStars(PokerStars):
-            def __init__(self, **kwargs):
-                observer = kwargs["seat_observer"]
-                handlers[actor] = kwargs["error_handler"]
-                entered = False
-
-                def observe(*event):
-                    nonlocal entered
-                    references.append(Hand.addPlayer)
-                    observer(*event)
-                    streams[actor].append(event[2])
-                    if not entered:
-                        entered = True
-                        barrier.wait()
-                        if not release[actor].wait(TIMEOUT):
-                            raise TimeoutError("release timeout")
-                        if failure == actor:
-                            if cancel:
-                                raise asyncio.CancelledError
-                            raise RuntimeError("SYNTH_PRIVATE_FAILURE")
-
-                kwargs["seat_observer"] = observe
-                super().__init__(**kwargs)
-
-            def processHand(self, text):
-                hand = super().processHand(text)
-                if late and actor != first:
-                    hand.addPlayer(5, f"{actor}Late", "10")
-                return hand
-
-        return GatedPokerStars
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = {actor: pool.submit(_parse, converter_for(actor), Config(), paths[actor]) for actor in ("A", "B")}
+        futures = {actor: pool.submit(_parse, _gated_converter(actor, handlers=handlers, streams=streams, references=references, barrier=barrier, release=release,
+                                           failure=failure, cancel=cancel, late=late, first=first), Config(), paths[actor]) for actor in ("A", "B")}
         try:
             barrier.wait()
             assert Hand.addPlayer is original
             live = PokerStars(Config(), autostart=False).processHand(TEXT)
             control = PokerStars(Config(), autostart=False).processHand(TEXT)
             assert hand_fingerprint(live) == hand_fingerprint(control)
-            release[first].set()
-            if failure == first:
-                with pytest.raises(asyncio.CancelledError if cancel else ValueError):
-                    futures[first].result(timeout=TIMEOUT)
-            else:
-                futures[first].result(timeout=TIMEOUT)
-            assert Hand.addPlayer is original
-            other = "B" if first == "A" else "A"
-            release[other].set()
-            if failure == other:
-                with pytest.raises(asyncio.CancelledError if cancel else ValueError):
-                    futures[other].result(timeout=TIMEOUT)
-            else:
-                futures[other].result(timeout=TIMEOUT)
+            _finish_overlapping_parses(futures, release, first, failure, cancel, original)
         finally:
             for event in release.values():
                 event.set()
     assert Hand.addPlayer is original
+    assert references and all(reference is original for reference in references)
     assert handlers["A"] is not handlers["B"]
     for actor, stream in streams.items():
         expected = "Shared" if same_path else actor
