@@ -1853,6 +1853,21 @@ class fpdb(QMainWindow):
         # Kept so the modeless window is not garbage-collected while open.
         self.parser_debugger = show_parser_debugger(self.config, self)
 
+    def dia_anonymize_hands(self, widget=None, data=None) -> None:
+        """Tools ▸ Anonymize Hand Histories: reviewed local copies, no database (#1630)."""
+        from fpdb_3_legacy.hh_batch_dialog import show_hand_history_anonymizer
+
+        dialog = getattr(self, "hh_anonymizer", None)
+        try:
+            if dialog is not None and dialog.isVisible():
+                dialog.raise_()
+                dialog.activateWindow()
+                return
+        except RuntimeError:  # the window was closed and deleted
+            pass
+        # Kept so the modeless window is not garbage-collected while open.
+        self.hh_anonymizer = show_hand_history_anonymizer(self)
+
     def show_logger_dev_tool(self) -> None:
         """Open the advanced logger development tool."""
         try:

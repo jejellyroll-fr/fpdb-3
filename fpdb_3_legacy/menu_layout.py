@@ -273,6 +273,11 @@ def menu_layout() -> tuple[Menu, ...]:
                     tip=N_("Write a HUD profile or a stat pack ready to submit to the pack gallery"),
                 ),
                 MenuItem(
+                    N_("Anonymize Hand Histories…"),
+                    "dia_anonymize_hands",
+                    tip=N_("Make local copies of hand histories with names and identifiers masked"),
+                ),
+                MenuItem(
                     N_("Session Guard"),
                     "dia_session_guard",
                     tip=N_("Alerts for the session being played: loss, win, duration, hands, drawdown"),

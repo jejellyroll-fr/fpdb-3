@@ -164,3 +164,13 @@ if __name__ == "__main__":
     import pytest
 
     pytest.main([__file__, "-v"])
+
+
+def test_tools_menu_offers_the_hand_history_anonymizer():
+    """#1630: the batch anonymizer is a Tools entry with a tip, beside the Parser Debugger."""
+    tools = next(m for m in menu_layout.menu_layout() if m.title == "Tools")
+    items = {item.handler: item for item in tools.items}
+
+    assert items["dia_anonymize_hands"].label == "Anonymize Hand Histories…"
+    assert items["dia_anonymize_hands"].tip
+    assert "show_parser_debugger" in items
