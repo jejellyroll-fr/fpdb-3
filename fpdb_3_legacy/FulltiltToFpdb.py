@@ -660,7 +660,10 @@ class Fulltilt(HandHistoryConverter):
         # Add remaining players
         for player_name in plist:
             seat, stack, sitout = plist[player_name]
-            hand.addPlayer(seat, player_name, stack, None, sitout, observe_seat=False)
+            if getattr(hand, "_seat_observer", None) is not None:
+                hand.addPlayer(seat, player_name, stack, None, sitout, observe_seat=False)
+            else:
+                hand.addPlayer(seat, player_name, stack, None, sitout)
 
         if plist == {}:
             # No players! The hand is either missing stacks or everyone is sitting out
