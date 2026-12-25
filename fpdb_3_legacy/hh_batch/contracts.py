@@ -17,23 +17,23 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
 
-class Profile(str, Enum):
+class Profile(StrEnum):
     CONTRIBUTOR = "contributor"
     DEVELOPER_FIXTURE = "developer_fixture"
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     BLOCKER = "blocker"  # the batch cannot be marked ready
     WARNING = "warning"  # shown before export, the user decides
     INFO = "info"
 
 
-class InputStatus(str, Enum):
+class InputStatus(StrEnum):
     SUPPORTED = "supported"
     UNSUPPORTED = "unsupported"
     DUPLICATE = "duplicate"
@@ -149,7 +149,7 @@ class BatchOptions:
     room: str | None = None  # required by the developer fixture profile
 
 
-class FileState(str, Enum):
+class FileState(StrEnum):
     VALIDATED = "validated"
     REJECTED = "rejected"
     SKIPPED = "skipped"

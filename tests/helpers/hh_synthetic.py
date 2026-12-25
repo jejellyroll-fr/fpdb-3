@@ -18,16 +18,11 @@ BUY_IN = "$10+$1 USD"
 
 
 def _header(hand_id: str, game: str, level: str, when: str) -> str:
-    return (
-        f"PokerStars Hand #{hand_id}: Tournament #{TOURNAMENT_ID}, {BUY_IN} {game} - "
-        f"Level {level} - {when} ET\n"
-    )
+    return f"PokerStars Hand #{hand_id}: Tournament #{TOURNAMENT_ID}, {BUY_IN} {game} - Level {level} - {when} ET\n"
 
 
 def _seats(table_line: str) -> str:
-    return table_line + "".join(
-        f"Seat {seat}: {name} (1500 in chips)\n" for seat, name in enumerate(PLAYERS, start=1)
-    )
+    return table_line + "".join(f"Seat {seat}: {name} (1500 in chips)\n" for seat, name in enumerate(PLAYERS, start=1))
 
 
 # 3rd street: Charlie alone receives three cards. Expected: Charlie is hero,
