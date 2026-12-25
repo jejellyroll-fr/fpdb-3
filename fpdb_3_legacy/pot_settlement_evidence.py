@@ -77,7 +77,12 @@ def _slice_error(pot: PotSlice) -> tuple[str, str] | None:
 
 
 def _component_error(pot: PotSlice) -> str | None:
-    if not pot.components.high or pot.components.low is None or not pot.components.high <= pot.eligible or not pot.components.low <= pot.eligible:
+    if (
+        not pot.components.high
+        or pot.components.low is None
+        or not pot.components.high <= pot.eligible
+        or not pot.components.low <= pot.eligible
+    ):
         return "invalid_winner_set"
     if bool(pot.components.low) != pot.components.low_qualified:
         return "low_qualification_mismatch"
@@ -149,7 +154,12 @@ def classify_slice(pot: PotSlice) -> SliceResult:
         paid[payment.seat] += payment.amount
     if len(pot.eligible) == 1:
         return result("uncontested", "single_eligible_seat", paid=paid)
-    if not pot.source or pot.components.high is None or pot.components.low is None or pot.components.low_qualified is None:
+    if (
+        not pot.source
+        or pot.components.high is None
+        or pot.components.low is None
+        or pot.components.low_qualified is None
+    ):
         return result("insufficient", "missing_component_evidence", paid=paid)
     reason = _component_error(pot)
     if reason:

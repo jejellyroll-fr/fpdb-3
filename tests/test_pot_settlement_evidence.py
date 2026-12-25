@@ -68,7 +68,9 @@ def test_s15_s16_s17_side_pots_are_seat_and_component_specific():
 def test_change_side_only_does_not_change_main():
     main, side = side_pots()
     changed = replace(
-        side, components=PotComponents(frozenset([3]), frozenset([2]), True), payments=(Payment(3, 20, "hi"), Payment(2, 20, "low"))
+        side,
+        components=PotComponents(frozenset([3]), frozenset([2]), True),
+        payments=(Payment(3, 20, "hi"), Payment(2, 20, "low")),
     )
     assert classify_slice(main) == classify_slices((main, changed))[0]
     assert classify_slice(changed).outcomes == {2: "low_only", 3: "high_only"}
@@ -122,7 +124,8 @@ def test_multiboard_rake_uncontested_and_unknown_components():
 def test_aliases_missing_sides_and_invalid_awards_stay_unresolved():
     main, side = side_pots()
     assert classify_slice(replace(main, payments=(Payment(None, 101),))).reason == "unresolved_seat"
-    assert classify_slice(replace(main, components=replace(main.components, low_qualified=None))).status == "insufficient"
+    incomplete = replace(main, components=replace(main.components, low_qualified=None))
+    assert classify_slice(incomplete).status == "insufficient"
     assert classify_slice(replace(main, payments=(Payment(1, 101),))).reason == "payment_component_mismatch"
     assert (
         classify_slice(replace(side, payments=(Payment(1, 20, "hi"), Payment(3, 20, "low")))).reason
@@ -169,7 +172,8 @@ def test_gross_net_summary_and_returns(declared, convention, status):
         source="synthetic_phenom",
     )
     assert result.status == status
-    assert (result.amounts.gross, result.amounts.returned, result.amounts.paid, result.amounts.residual) == (80000, 20000, 59775, 0)
+    amounts = result.amounts
+    assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (80000, 20000, 59775, 0)
     assert not result.seat_checked
 
 
@@ -222,7 +226,8 @@ def test_existing_pot_return_is_not_subtracted_twice():
     hand.collected = [("B", "80")]
     hand.cashOutAmounts = {}
     check = reconcile_hand(hand, scale=1, charges=0, declared=80, convention="net", source="synthetic")
-    assert (check.status, check.amounts.gross, check.amounts.returned, check.amounts.paid) == ("totals_balanced", 140, 60, 80)
+    amounts = check.amounts
+    assert (check.status, amounts.gross, amounts.returned, amounts.paid) == ("totals_balanced", 140, 60, 80)
     hand.players.append((3, "B", 10))
     assert reconcile_hand(hand, scale=1, charges=0).reason == "unresolved_seat"
 
