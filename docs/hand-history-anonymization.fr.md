@@ -132,6 +132,8 @@ Relisez vous-même les copies avant de les partager.
 - Les fichiers UTF-16 et CP1252, les résumés de tournois et les parties en argent
   sont refusés. Un fichier refusé mais reconnu bloque tout le lot : retirez-le.
 - Certaines anciennes formes d'en-tête PokerStars sont refusées.
+- Sous Windows, si FPDB est tué pendant un lot, une copie privée encore ouverte
+  à cet instant peut rester dans le dossier temporaire jusqu'au lot suivant.
 - Le profil de test laisse de côté, avec un avertissement, un fichier reconnu
   portant une autre extension, et refuse les joueurs déjà nommés comme ses
   propres pseudonymes (`Alice`, `Bob`).
