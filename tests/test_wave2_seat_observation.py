@@ -51,10 +51,10 @@ def test_observation_precedes_filter_and_rejection():
     import weakref
 
     class Owner:
-        pass
+        def __init__(self, observer):
+            self.seat_observer = observer
 
-    owner = Owner()
-    owner.seat_observer = lambda *event: events.append(event)
+    owner = Owner(lambda *event: events.append(event))
     hand._seat_observer_owner = weakref.ref(owner)
     hand.seat_observation_token = object()
     hand.players = []
@@ -159,10 +159,10 @@ def _empty_hand(observer, text):
     import weakref
 
     class Owner:
-        pass
+        def __init__(self, seat_observer):
+            self.seat_observer = seat_observer
 
-    owner = Owner()
-    owner.seat_observer = observer
+    owner = Owner(observer)
     hand._test_owner = owner
     hand._seat_observer_owner = weakref.ref(owner)
     hand.seat_observation_token = object()
