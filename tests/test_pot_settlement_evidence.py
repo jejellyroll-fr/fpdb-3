@@ -153,8 +153,8 @@ def test_identical_currency_totals_do_not_identify_components():
 @pytest.mark.parametrize(
     "declared,convention,status",
     [
-        (80000, "gross", "balanced"),
-        (60000, "net", "balanced"),
+        (80000, "gross", "totals_balanced"),
+        (60000, "net", "totals_balanced"),
         (60000, "gross", "conflicting"),
         (80000, "net", "conflicting"),
     ],
@@ -178,11 +178,11 @@ def test_duplicate_return_missing_charge_and_next_record_are_isolated():
     def run(returns=(), charges=0, awards=(Payment(2, 80),)):
         return reconcile_ledger([Payment(1, 100), Payment(2, 40)], returns, awards, charges=charges)
 
-    assert run((Payment(1, 20), Payment(1, 40))).status == "balanced"
+    assert run((Payment(1, 20), Payment(1, 40))).status == "totals_balanced"
     assert run((Payment(1, 60), Payment(1, 60))).reason == "ledger_total_mismatch"
     assert run((Payment(1, 60),), charges=None).reason == "undocumented_charges"
     assert run((Payment(1, 60),), awards=()).status == "conflicting"
-    assert run((Payment(1, 60),)).status == "balanced"
+    assert run((Payment(1, 60),)).status == "totals_balanced"
 
 
 def test_equal_total_swapped_seats_fails_and_missing_mapping_is_insufficient():
@@ -201,6 +201,7 @@ def test_repeated_payments_are_preserved_and_solo_excluded():
     for name in ("A", "B"):
         hand.pot.addPlayer(name)
         hand.pot.addMoney(name, Decimal("114"))
+    hand.pot.addFold("B")
     hand.collected = [("A", "114"), ("A", "114")]
     hand.cashOutAmounts = {}
     solo = PotSlice(0, 0, 228, frozenset([1]), (Payment(1, 114), Payment(1, 114)))
@@ -221,7 +222,7 @@ def test_existing_pot_return_is_not_subtracted_twice():
     hand.collected = [("B", "80")]
     hand.cashOutAmounts = {}
     check = reconcile_hand(hand, scale=1, charges=0, declared=80, convention="net", source="synthetic")
-    assert (check.status, check.gross, check.returned, check.paid) == ("balanced", 140, 60, 80)
+    assert (check.status, check.gross, check.returned, check.paid) == ("totals_balanced", 140, 60, 80)
     hand.players.append((3, "B", 10))
     assert reconcile_hand(hand, scale=1, charges=0).reason == "unresolved_seat"
 
@@ -237,7 +238,7 @@ def test_house_addition_and_tournament_chips_are_separate():
         convention="net",
         source="synthetic",
     )
-    assert (result.status, result.external, result.residual) == ("balanced", 20, 0)
+    assert (result.status, result.external, result.residual) == ("totals_balanced", 20, 0)
     assert reconcile_ledger([Payment(1, 40), Payment(2, 40)], [], [Payment(1, 100)], charges=0).status == "conflicting"
 
 
@@ -267,3 +268,36 @@ def test_real_hand_pot_layers_and_collection_adapter():
     assert reconcile_hand(hand, scale=1, charges=0, pots=(main, wrong_layer)).reason == "pot_layer_mismatch"
     wrong_eligibility = replace(side, eligible=frozenset([1, 2, 3]))
     assert reconcile_hand(hand, scale=1, charges=0, pots=(main, wrong_eligibility)).reason == "pot_eligibility_mismatch"
+
+
+def test_native_layer_cannot_omit_a_contender_or_use_invalid_amounts():
+    hand = Hand.__new__(Hand)
+    hand.players = [(1, "A", 50), (2, "B", 50)]
+    hand.pot = Pot()
+    for name in ("A", "B"):
+        hand.pot.addPlayer(name)
+        hand.pot.addMoney(name, Decimal(50))
+    hand.pot.pots = [(Decimal(100), {"A", "B"})]
+    hand.collected = [("A", "100")]
+    hand.cashOutAmounts = {}
+    omitted = PotSlice(0, 0, 100, frozenset([1]), (Payment(1, 100),))
+    assert reconcile_hand(hand, scale=1, charges=0, pots=(omitted,)).reason == "pot_eligibility_mismatch"
+    invalid = replace(omitted, net="invalid")
+    assert reconcile_hand(hand, scale=1, charges=0, pots=(invalid,)).status == "conflicting"
+
+
+def test_refund_must_belong_to_a_contributor_and_totals_alone_are_unverified():
+    contributions = [Payment(1, 100)]
+    result = reconcile_ledger(contributions, [Payment(2, 40)], [Payment(1, 60)], charges=0)
+    assert (result.status, result.reason) == ("conflicting", "seat_refund_mismatch")
+    totals = reconcile_ledger(contributions, [Payment(1, 40)], [Payment(1, 60)], charges=0)
+    assert (totals.status, totals.seat_checked) == ("totals_balanced", False)
+
+
+def test_known_seat_payments_do_not_require_known_high_low_components():
+    pot = PotSlice(0, 0, 100, frozenset([1, 2]), (Payment(1, 75), Payment(2, 25)))
+    assert classify_slice(pot).status == "insufficient"
+    result = reconcile_ledger(
+        [Payment(1, 50), Payment(2, 50)], [], [Payment(1, 75), Payment(2, 25)], charges=0, pots=(pot,)
+    )
+    assert (result.status, result.seat_checked) == ("balanced", True)

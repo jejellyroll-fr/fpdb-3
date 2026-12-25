@@ -183,7 +183,7 @@ def _allocation_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) -> tu
         return "conflicting", "duplicate_pot_board"
     if any(s.status == "conflicting" for s in slices):
         return "conflicting", "invalid_pot_allocation"
-    if any(s.status == "insufficient" for s in slices):
+    if any(s.status == "insufficient" and s.reason != "missing_component_evidence" for s in slices):
         return "insufficient", "unresolved_pot_allocation"
     expected_seats: Counter[int] = Counter()
     for item in slices:
@@ -212,6 +212,35 @@ def _summary_error(declared, convention, source, gross, returned, external) -> t
     return None
 
 
+def _refund_mismatch(contributions: Sequence[Payment], returns: Sequence[Payment]) -> bool:
+    committed_by_seat: Counter[int] = Counter()
+    returned_by_seat: Counter[int] = Counter()
+    for payment in contributions:
+        assert payment.seat is not None
+        committed_by_seat[payment.seat] += payment.amount
+    for payment in returns:
+        assert payment.seat is not None
+        returned_by_seat[payment.seat] += payment.amount
+    return any(amount > committed_by_seat[seat] for seat, amount in returned_by_seat.items())
+
+
+def _seat_error(entries, contributions, returns) -> tuple[str, str] | None:
+    if any(p.seat is None for p in entries):
+        return "insufficient", "unresolved_seat"
+    if _refund_mismatch(contributions, returns):
+        return "conflicting", "seat_refund_mismatch"
+    return None
+
+
+def _valid_amounts(entries, external, charges, declared) -> bool:
+    return (
+        all(_amount(p.amount) for p in entries)
+        and _amount(external)
+        and (charges is None or _amount(charges))
+        and (declared is None or _amount(declared))
+    )
+
+
 def reconcile_ledger(
     contributions: Sequence[Payment],
     returns: Sequence[Payment],
@@ -231,12 +260,7 @@ def reconcile_ledger(
     returns and before charges. Source identifies a convention, never a hand.
     """
     entries = (*contributions, *returns, *awards)
-    valid = (
-        all(_amount(p.amount) for p in entries)
-        and _amount(external)
-        and (charges is None or _amount(charges))
-        and (declared is None or _amount(declared))
-    )
+    valid = _valid_amounts(entries, external, charges, declared)
     gross = sum(p.amount for p in contributions) if valid else 0
     returned = sum(p.amount for p in returns) if valid else 0
     paid = sum(p.amount for p in awards) if valid else 0
@@ -254,15 +278,18 @@ def reconcile_ledger(
         return result(*error)
     if residual is not None and residual != 0:
         return result("conflicting", "ledger_total_mismatch")
-    if any(p.seat is None for p in entries):
-        return result("insufficient", "unresolved_seat")
+    error = _seat_error(entries, contributions, returns)
+    if error:
+        return result(*error)
     if pots:
         error = _allocation_error(pots, awards)
         if error:
             return result(*error)
     if charges is None:
         return result("insufficient", "undocumented_charges")
-    return result("balanced", "ledger_balanced", seat_checked=bool(pots))
+    if not pots:
+        return result("totals_balanced", "seat_awards_unverified")
+    return result("balanced", "ledger_balanced", seat_checked=True)
 
 
 def reconcile_hand(
@@ -316,6 +343,8 @@ def reconcile_hand(
     )
     if getattr(hand, "cashOutAmounts", None):
         return replace(check, status="unsupported", reason="cashout_requires_separate_evidence", seat_checked=False)
+    if check.reason == "invalid_pot_allocation":
+        return check
     if pots and pot.pots:
         reason = _layer_error(hand, pots, charges, units, seat_for)
         if reason:
@@ -344,6 +373,6 @@ def _layer_error(hand, pots, charges, units, seat_for) -> str | None:
                 for name, amount in pot.common.items()
                 if amount > 0 and name not in getattr(hand, "folded", ())
             )
-        if not item.eligible <= contributors:
+        if item.eligible != contributors:
             return "pot_eligibility_mismatch"
     return None
