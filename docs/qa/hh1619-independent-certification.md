@@ -77,9 +77,12 @@ python -m tools.hh1619_sql_export --output NEW_DIRECTORY --backends sqlite,postg
 ```
 
 The MySQL driver may connect to MariaDB in a local test. The export identifies
-the server from its reported version. The hosted MySQL job requires Oracle
-MySQL 8.4. A separate fresh marked database is required for each exercise.
-The current loader has no batch mode, so batch fallback is outside this check.
+the server from its reported version. A separate fresh marked database is
+required for each exercise. In the 2026-12-25 synthetic comparison, SQLite
+3.53.1, PostgreSQL 16.16, MariaDB 13.1.2 and Oracle MySQL 8.4.13 produced
+identical canonical exports. The two MySQL-protocol servers were provisioned
+separately. The hosted MySQL job requires Oracle MySQL 8.4. The current loader
+has no batch mode, so batch fallback is outside this check.
 
 ## Native evidence boundary
 
