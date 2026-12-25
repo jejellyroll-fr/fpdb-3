@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import hashlib
 import io
 import json
 import sys
@@ -35,7 +36,7 @@ def _flag(value: str) -> int:
     return int(value)
 
 
-def compare_pfr(bridge, fpdb, counters, corrections):
+def compare_pfr(bridge, fpdb, counters, corrections, *, expected_corrections=10):
     """Compare exact identities, retaining all differences in aggregate."""
     source = {}
     keyed = {}
@@ -55,8 +56,10 @@ def compare_pfr(bridge, fpdb, counters, corrections):
     if set(source) != set(fp) or set(source) != set(counters):
         raise ValueError("cohort mismatch")
     targets = {(int(r["pt4_hand_id"]), int(r["pt4_player_id"])) for r in corrections}
-    if len(targets) != len(corrections) or not targets <= set(source):
+    if len(targets) != expected_corrections or len(targets) != len(corrections) or not targets <= set(source):
         raise ValueError("correction mapping mismatch")
+    if any(fp[k][1] != 0 for k in targets):
+        raise ValueError("correction does not match expected after state")
     native = {key: (value.events, value.opportunities) for key, value in counters.items()}
     if any(v not in (0, 1) for pair in native.values() for v in pair):
         raise ValueError("non-boolean native projection")
@@ -72,10 +75,39 @@ def compare_pfr(bridge, fpdb, counters, corrections):
     }
 
 
+def _check_private_evidence(args):
+    baseline = _one(args.baseline_run, "live-extraction-manifest.json")
+    for path, digest in ((args.corrections, args.corrections_sha256), (baseline, args.baseline_manifest_sha256)):
+        if len(digest) != 64 or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError("private evidence fingerprint mismatch")
+    if len(_csv(args.corrections)) != 10:
+        raise ValueError("expected ten reviewed corrections")
+    return baseline
+
+
+def _same_provenance(before, after):
+    fields = (
+        "source_fingerprint",
+        "history_fingerprint",
+        "reference_fingerprint",
+        "schema_fingerprint",
+        "definition_fingerprint",
+        "pt4_version",
+        "request",
+    )
+    return all(before.get(k) and before[k] == after.get(k) for k in fields) and all(
+        manifest.get(k) == "on"
+        for manifest in (before, after)
+        for k in ("transaction_read_only", "default_transaction_read_only")
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline-run", type=Path, required=True)
     parser.add_argument("--corrections", type=Path, required=True)
+    parser.add_argument("--corrections-sha256", required=True)
+    parser.add_argument("--baseline-manifest-sha256", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     if not sys.stdin.isatty():
@@ -93,6 +125,7 @@ def main():
         return result
 
     try:
+        baseline_manifest = _check_private_evidence(args)
         with patch.object(live_extract, "extract_live_bundle", side_effect=extract):
             with contextlib.redirect_stdout(io.StringIO()):
                 code = pt4_top20_live.main(["--output-dir", str(args.output_dir)])
@@ -104,18 +137,9 @@ def main():
             raise ValueError("unverified projection")
         if projection.default_transaction_read_only != "on":
             raise ValueError("unverified connection")
-        before = json.loads(_one(args.baseline_run, "live-extraction-manifest.json").read_text())
+        before = json.loads(baseline_manifest.read_text())
         after = json.loads(_one(args.output_dir, "live-extraction-manifest.json").read_text())
-        fields = (
-            "source_fingerprint",
-            "history_fingerprint",
-            "reference_fingerprint",
-            "schema_fingerprint",
-            "definition_fingerprint",
-            "pt4_version",
-            "request",
-        )
-        if any(before.get(k) is None or before[k] != after.get(k) for k in fields):
+        if not _same_provenance(before, after):
             print(json.dumps({"exit_code": 7, "status": "BASELINE_PROVENANCE_MISMATCH"}))
             return 7
         result = compare_pfr(
@@ -124,7 +148,12 @@ def main():
             projection.player_hand_counters["pfr"],
             _csv(args.corrections),
         )
-        result.update(exit_code=0, status="NATIVE_PFR_COMPARISON_COMPLETE", read_only_verified=True)
+        result.update(
+            exit_code=0,
+            status="NATIVE_PFR_COMPARISON_COMPLETE",
+            read_only_verified=True,
+            correction_mapping="PINNED_LOCAL_REPLAY_CROSSWALK",
+        )
     except Exception:
         result = {"exit_code": 6, "status": "NATIVE_PFR_COMPARISON_FAILED_NO_DETAILS"}
     print(json.dumps(result, sort_keys=True))

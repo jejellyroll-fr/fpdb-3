@@ -9,7 +9,7 @@ def test_native_pfr_exact_identity_and_unknown_rejection():
     bridge = [{"pt4_hand_id": "1", "pt4_player_id": "2", "cohort_key_hmac": "x"}]
     fpdb = [{"cohort_key_hmac": "x", "street0Aggr": "0", "street0AggrChance": "0"}]
     native = {(1, 2): SimpleNamespace(events=0, opportunities=1)}
-    result = compare_pfr(bridge, fpdb, native, bridge)
+    result = compare_pfr(bridge, fpdb, native, bridge, expected_corrections=1)
     assert result["native_opportunity_mismatches"] == 1
     assert result["corrections_native_opportunity_matches_after"] == 0
     assert result["legal_certification"] is False
@@ -18,4 +18,6 @@ def test_native_pfr_exact_identity_and_unknown_rejection():
     with pytest.raises(ValueError):
         compare_pfr(bridge, [{**fpdb[0], "street0Aggr": ""}], native, bridge)
     with pytest.raises(ValueError):
-        compare_pfr(bridge, fpdb, {}, bridge)
+        compare_pfr(bridge, fpdb, {}, bridge, expected_corrections=1)
+    with pytest.raises(ValueError):
+        compare_pfr(bridge, fpdb, native, [])
