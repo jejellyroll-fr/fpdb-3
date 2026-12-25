@@ -225,6 +225,7 @@ class ScopedParseErrorHandler(ImprovedErrorHandler):
     Create a new instance for each parser invocation, including validation.
     """
 
+    redact_diagnostics = True
     _SOURCE = "source"
 
     def __init__(self) -> None:

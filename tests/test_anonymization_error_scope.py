@@ -82,3 +82,7 @@ def test_failed_scope_can_be_released_and_retry_is_fresh():
     fresh = ScopedParseErrorHandler()
     assert fresh.get_error_statistics(PATH) == {"temporary": 0, "recoverable": 0, "permanent": 0}
     assert fresh.record_error(PATH, "error", MESSAGE, TEXT).ordinal == 1
+
+
+def test_private_handler_marks_diagnostics_as_redacted():
+    assert ScopedParseErrorHandler().redact_diagnostics is True
