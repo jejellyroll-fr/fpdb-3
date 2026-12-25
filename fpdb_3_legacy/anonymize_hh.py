@@ -195,12 +195,8 @@ class Mapping:
         sources = [token.casefold() for token in self.reserved_tokens | set(self.tokens)]
         aliases = [token.casefold() for token in self.tokens.values()]
         for attempt in range(1024):
-            number = (
-                len(self.tokens) + 1
-                if attempt == 0
-                else int.from_bytes(
-                    hashlib.sha256(f"account-alias:{len(self.tokens)}:{attempt}".encode()).digest()[:8], "big"
-                )
+            number = len(self.tokens) + 1 if attempt == 0 else int.from_bytes(
+                hashlib.sha256(f"account-alias:{len(self.tokens)}:{attempt}".encode()).digest()[:8], "big"
             )
             candidate = template.format(number)
             folded = candidate.casefold()
@@ -473,7 +469,8 @@ class Anonymizer:
         same_players = [{player[1] for player in hand.players} for hand in again.hands] == expected
         same_seated_players = again.seated == [self.mapping.names.get(name, name) for name in parsed.seated]
         expected_seats = [
-            [(seat, self.mapping.names.get(name, name)) for seat, name in hand] for hand in parsed.seat_evidence
+            [(seat, self.mapping.names.get(name, name)) for seat, name in hand]
+            for hand in parsed.seat_evidence
         ]
         same_seats = again.seat_evidence == expected_seats
         same_gametypes = [hand.gametype for hand in again.hands] == expected_gametypes
