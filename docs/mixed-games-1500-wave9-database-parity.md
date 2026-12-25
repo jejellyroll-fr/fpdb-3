@@ -9,7 +9,12 @@ all database parameters. No existing database service or user configuration is
 used. Each server is a child process with its own data directory and random
 port. PostgreSQL binds to loopback with a random password and SCRAM.
 MariaDB uses local socket authentication for administration. MySQL sets
-a random admin password during startup. Both grant a temporary account
+a random admin password during initialization. PostgreSQL and MySQL
+require a POSIX host with `/dev/stdin` for the disposable server tests.
+Each initializer receives its credential through a private stdin pipe.
+The harness discards initializer output because MySQL also prints a
+temporary password. It never uses an on-disk password or SQL script
+as a fallback. Both grant a temporary account
 access only to a generated database on loopback and restrict server file
 operations to a private folder. Child servers receive a restricted environment and private home. The script stops only the processes it started.
 

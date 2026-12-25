@@ -92,22 +92,20 @@ def _postgres_server(directory: Path):
     data = directory / "data"
     password = secrets.token_urlsafe(24)
     env = _server_env(directory)
-    password_file = directory / "init-password"
-    password_file.write_text(password, encoding="utf-8")
     process = None
     with (directory / "server.log").open("wb") as log:
         try:
             subprocess.run(  # nosec B603  # nosemgrep
                 [
                     _binary("initdb"), "-D", str(data), "-A", "scram-sha-256", "-U", name,
-                    f"--pwfile={password_file}", "--no-locale", "--encoding=UTF8",
+                    "--pwfile=/dev/stdin", "--no-locale", "--encoding=UTF8",
                 ],
+                input=(password + "\n").encode("ascii"),
                 check=True,
-                stdout=log,
-                stderr=log,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
                 env=env,
             )
-            password_file.unlink()
             process = subprocess.Popen(  # nosec B603  # nosemgrep
                 [
                     _binary("postgres"),
@@ -159,35 +157,51 @@ def _mariadb_admin() -> str:
     return account
 
 
-def _initialize_mysql(engine: str, binary: str, data: Path, log) -> None:
+def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, str]:
     version = subprocess.check_output([binary, "--version"], text=True, env=_server_env(data.parent))  # nosec B603  # nosemgrep
     if engine == "mysql" and ("MariaDB" in version or not re.search(r"\b8\.4\.", version)):
         raise RuntimeError("MySQL engine requires MySQL 8.4, not MariaDB or another version")
     if engine == "mariadb" and "MariaDB" not in version:
         raise RuntimeError("MariaDB engine requires a MariaDB server binary")
     if engine == "mariadb":
+        account = _mariadb_admin()
         command = [
             _binary("mariadb-install-db"),
             "--no-defaults",
             f"--datadir={data}",
             "--auth-root-authentication-method=socket",
-            f"--auth-root-socket-user={_mariadb_admin()}",
+            f"--auth-root-socket-user={account}",
             "--skip-test-db",
         ]
-    else:
-        basedir = Path(binary).resolve().parents[1]
-        private_files = data.parent / "files"
-        private_files.mkdir(mode=0o700)
-        command = [
+        subprocess.run(command, check=True, stdout=log, stderr=log, env=_server_env(data.parent))  # nosec B603  # nosemgrep
+        return {"user": account}
+
+    basedir = Path(binary).resolve().parents[1]
+    private_files = data.parent / "files"
+    private_files.mkdir(mode=0o700)
+    admin_secret = secrets.token_hex(24)
+    # mysqld --initialize also emits its temporary root password to stderr.
+    # Supply the replacement through a pipe and keep both streams out of the log.
+    statement = f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n"
+    subprocess.run(  # nosec B603  # nosemgrep
+        [
             binary,
             "--no-defaults",
             "--initialize",
+            "--init-file=/dev/stdin",
             f"--basedir={basedir}",
             f"--datadir={data}",
             f"--secure-file-priv={private_files}",
             "--mysqlx=0",
-        ]
-    subprocess.run(command, check=True, stdout=log, stderr=log, env=_server_env(data.parent))  # nosec B603  # nosemgrep
+            "--skip-log-bin",
+        ],
+        input=statement.encode("ascii"),
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=_server_env(data.parent),
+    )
+    return {"user": "root", "password": admin_secret}
 
 
 @contextmanager
@@ -203,20 +217,13 @@ def _mysql_server(engine: str, directory: Path, mysql_binary: str | None):
     process = None
     with (directory / "server.log").open("wb") as log:
         try:
-            _initialize_mysql(engine, binary, data, log)
-            admin = _mariadb_admin() if engine == "mariadb" else "root"
-            admin_options = {"unix_socket": str(sock), "user": admin}
+            admin_options = _initialize_mysql(engine, binary, data, log)
+            admin_options["unix_socket"] = str(sock)
             extra = [f"--secure-file-priv={directory / 'files'}"]
             if engine == "mariadb":
                 (directory / "files").mkdir(mode=0o700)
             else:
-                # Reset MySQL's generated initial password inside the private
-                # data directory before accepting connections.
-                admin_secret = secrets.token_hex(24)
-                admin_options["password"] = admin_secret
-                init = directory / "init.sql"
-                init.write_text(f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n", encoding="ascii")
-                extra.extend([f"--basedir={Path(binary).resolve().parents[1]}", f"--init-file={init}", "--mysqlx=0"])
+                extra.extend([f"--basedir={Path(binary).resolve().parents[1]}", "--mysqlx=0"])
             command = [
                 binary,
                 "--no-defaults",

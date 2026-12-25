@@ -4,6 +4,10 @@ The same workload can be run on newly started local PostgreSQL, MariaDB or
 MySQL servers with tools/wave9_database_parity.py. No external DB is used.
 """
 
+import subprocess
+
+import pytest
+
 from tools.wave9_database_parity import _server, run_workload
 
 
@@ -40,8 +44,6 @@ def test_wave9_persisted_counts_survive_import_reimport_and_rebuild(tmp_path):
 
 
 def test_unknown_mutation_selection_is_rejected_before_baseline(tmp_path, monkeypatch):
-    import pytest
-
     from tools import wave9_mutations
 
     output = tmp_path / "result.json"
@@ -69,3 +71,78 @@ def test_mariadb_bootstrap_requires_socket_authentication(tmp_path, monkeypatch)
     assert "--auth-root-authentication-method=socket" in command
     assert "--auth-root-socket-user=local_tester" in command
     assert "--auth-root-authentication-method=normal" not in command
+
+
+@pytest.mark.parametrize("engine", ["postgresql", "mysql"])
+@pytest.mark.parametrize("fail", [False, True])
+def test_secret_transport(tmp_path, monkeypatch, engine, fail):
+    """Observe both process launches without starting a service or using credentials."""
+    from unittest.mock import MagicMock
+
+    import pymysql
+
+    from tools import wave9_database_parity as parity
+
+    marker = "ac" * 24
+    calls = []
+    launches = []
+    admin = MagicMock()
+
+    def initialize(command, **kwargs):
+        calls.append((command, kwargs))
+        if fail:
+            raise subprocess.CalledProcessError(1, command)
+
+    def launch(command, **kwargs):
+        launches.append((command, kwargs))
+        return MagicMock()
+
+    monkeypatch.setattr(parity, "_port", lambda: 55123)
+    monkeypatch.setattr(parity, "_binary", lambda name: name)
+    monkeypatch.setattr(parity, "_wait", lambda *_args: None)
+    monkeypatch.setattr(parity.secrets, "token_urlsafe", lambda size: marker if engine == "postgresql" else "test-user")
+    monkeypatch.setattr(parity.secrets, "token_hex", lambda size: marker if size == 24 else "af" * size)
+    monkeypatch.setattr(parity.subprocess, "check_output", lambda *args, **kwargs: "mysqld 8.4.13")
+    monkeypatch.setattr(parity.subprocess, "run", initialize)
+    monkeypatch.setattr(parity.subprocess, "Popen", launch)
+    monkeypatch.setattr(pymysql, "connect", admin)
+    server = parity._server(engine, tmp_path, str(tmp_path / "bin" / "mysqld"))
+    if fail:
+        with pytest.raises(subprocess.CalledProcessError) as error, server:
+            pytest.fail("A failed initializer must not launch a server")
+        assert marker not in str(error.value)
+        assert not launches
+    else:
+        with server as params:
+            if engine == "postgresql":
+                assert params["db-password"] == marker
+            else:
+                assert admin.call_args.kwargs["password"] == marker
+            assert not (tmp_path / "init.sql").exists()
+            assert not (tmp_path / "init-password").exists()
+        assert len(launches) == 1
+
+    _assert_private_bootstrap(engine, calls, launches, marker, tmp_path)
+
+
+def _assert_private_bootstrap(engine, calls, launches, marker, tmp_path):
+    [(command, options)] = calls
+    assert options["check"]
+    assert options["stdout"] == options["stderr"] == subprocess.DEVNULL
+    if engine == "postgresql":
+        assert "--pwfile=/dev/stdin" in command
+        assert "scram-sha-256" in command
+        assert options["input"] == (marker + "\n").encode()
+    else:
+        assert "--initialize" in command
+        assert "--init-file=/dev/stdin" in command
+        assert options["input"] == f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{marker}';\n".encode()
+    for argv, kwargs in calls + launches:
+        assert marker not in repr(argv)
+        assert marker not in repr(kwargs["env"])
+    assert all(not arg.startswith("--init-file") for argv, _ in launches for arg in argv)
+    assert not (tmp_path / "init.sql").exists()
+    assert not (tmp_path / "init-password").exists()
+    for path in tmp_path.rglob("*"):
+        if path.is_file():
+            assert marker.encode() not in path.read_bytes()
