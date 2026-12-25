@@ -310,9 +310,7 @@ def _third_street_wager_kind(action, player, poster, completed, target, small_be
     )
     if reaches_full:
         return "poster_opening" if player == poster else "completion"
-    if target is None or small_bet is None:
-        return "unknown_wager"
-    return "short_increase"
+    return "unknown_wager" if target is None or small_bet is None else "short_increase"
 
 
 def stud_third_street_wagers(
