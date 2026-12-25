@@ -192,6 +192,9 @@ def test_private_failed_parse_does_not_log_source(tmp_path, caplog):
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     class Broken(PokerStars):
+        def parseHeader(self, *_args, **_kwargs):
+            raise AssertionError("Unexpected header parsing in this test")
+
         def sanityCheck(self):
             return True
 
