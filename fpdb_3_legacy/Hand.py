@@ -1245,8 +1245,9 @@ class Hand:
         # Observe the original attempt before any rejection or filtering.
         # Admission remains governed by the historical code below. Observers
         # receive no Hand reference and must keep their own per-parse state.
-        if self._seat_observer is not None:
-            self._seat_observer(self.seat_observation_token, seat, name, chips, position, sitout)
+        observer = getattr(self, "_seat_observer", None)
+        if observer is not None:
+            observer(self.seat_observation_token, seat, name, chips, position, sitout)
 
         if len(self.players) > 0 and seat in [p[0] for p in self.players]:
             raise FpdbHandPartial(
