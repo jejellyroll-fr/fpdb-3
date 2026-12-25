@@ -127,6 +127,22 @@ def test_m07_missing_all_in_evidence_is_not_assumed():
     ]
 
 
+@pytest.mark.parametrize("variant", ["studhi", "studhilo", "razz", "5_studhi"])
+def test_stud_context_ignores_contradictory_post_all_in_fold(variant):
+    rows = [
+        _row(1, 0, "A", "calls", all_in=True, price=25),
+        _row(2, 1, "A", "folds"),
+        _row(3, 1, "B", "bets"),
+        _row(4, 1, "C", "calls", price=100),
+    ]
+    actual = decision_contexts(_hand(variant), PLAYERS, rows)
+    clean = decision_contexts(_hand(variant), PLAYERS, [rows[0], rows[2], rows[3]])
+    assert actual == clean
+    assert actual[-1].active_opponents == ("A", "B")
+    assert actual[-1].street_action_index == 1
+    assert rows[1]["actionType"] == "folds"
+
+
 @pytest.mark.parametrize("early_all_in", [False, True])
 def test_m07_persisted_stud_runout_and_rebuild(fresh_db, legacy_config, tmp_path, early_all_in):
     from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder
