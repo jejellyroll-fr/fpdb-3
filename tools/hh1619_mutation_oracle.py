@@ -61,10 +61,10 @@ class EvidencePlugin:
             self.errors.append(f"collection: {report.nodeid}")
 
     def pytest_internalerror(self, excrepr: Any, excinfo: Any) -> None:
-        self.errors.append("pytest internal error")
+        self.errors.append(f"pytest internal error: {type(excrepr).__name__}/{type(excinfo.value).__name__}")
 
     def pytest_keyboard_interrupt(self, excinfo: Any) -> None:
-        self.errors.append("pytest interrupted")
+        self.errors.append(f"pytest interrupted: {type(excinfo.value).__name__}")
 
     @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_makereport(self, item: pytest.Item, call: pytest.CallInfo[Any]):
@@ -86,6 +86,8 @@ class EvidencePlugin:
         )
 
     def pytest_sessionfinish(self, session: pytest.Session, exitstatus: int) -> None:
+        if session.testscollected != len(self.items):
+            self.errors.append("collection count changed")
         payload = {
             "schema": SCHEMA_VERSION,
             "nonce": self.nonce,
@@ -139,7 +141,7 @@ def _load_report(path: Path | str, nonce: str, exit_code: int) -> tuple[dict[str
     return data, None
 
 
-def _validate_phases(data: dict[str, Any], nodeid: str, expected_items: list[str] | None) -> dict[str, Any] | None:
+def _validate_collection(data: dict[str, Any], nodeid: str, expected_items: list[str] | None) -> dict[str, Any] | None:
     if data.get("errors") != []:
         return _result("INVALID", "collection or pytest execution error", "collection")
     items = data.get("items")
@@ -154,6 +156,11 @@ def _validate_phases(data: dict[str, Any], nodeid: str, expected_items: list[str
         return _result("INVALID", "collected tests differ from baseline", "collection")
     if expected_items is None and len(items) != 1:
         return _result("INVALID", "parameterized test requires baseline collection", "collection")
+    return None
+
+
+def _validate_phases(data: dict[str, Any]) -> dict[str, Any] | None:
+    items = data["items"]
     phases = data.get("phases")
     if not isinstance(phases, list) or not all(isinstance(p, dict) for p in phases):
         return _result("INVALID", "incomplete phase evidence")
@@ -209,6 +216,12 @@ def _classify_calls(
         return _result("INVALID", "baseline test did not pass", "call")
     if exit_code != 1:
         return _result("INVALID", "failed call with unexpected exit", "call")
+    return _classify_failures(failed, expected_failure, data["items"])
+
+
+def _classify_failures(
+    failed: list[dict[str, Any]], expected_failure: tuple[str, ...], items: list[str]
+) -> dict[str, Any]:
     observations = []
     for call in failed:
         result = _business_failure(call, expected_failure)
@@ -218,7 +231,7 @@ def _classify_calls(
     result = _result("KILLED", "expected business statement failed", "call")
     result["observed"] = observations[0]
     result["failures"] = observations
-    result["items"] = data["items"]
+    result["items"] = items
     return result
 
 
@@ -254,10 +267,14 @@ def classify_report(
     data, error = _load_report(path, nonce, exit_code)
     if error is not None:
         return error
-    assert data is not None
+    if data is None:
+        return _result("INVALID", "report missing after validation")
     if baseline and expected_items is None:
         expected_items = data.get("items")
-    error = _validate_phases(data, nodeid, expected_items)
+    error = _validate_collection(data, nodeid, expected_items)
+    if error is not None:
+        return error
+    error = _validate_phases(data)
     if error is not None:
         return error
     return _classify_calls(data, statements, exit_code, baseline)

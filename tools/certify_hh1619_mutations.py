@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 if __package__:
-    from .hh1619_mutation_oracle import classify_report
+    from tools.hh1619_mutation_oracle import classify_report
 else:
     from hh1619_mutation_oracle import classify_report
 
@@ -222,7 +222,10 @@ EXPECTED_FAILURES = {
     "M06": "assert analytics_definitions.run_definition(fresh_db, definition).rows == []",
     "M08": "assert result.outcomes == outcomes",
     "M09": "assert result.quarters == quarters",
-    "M10": ("assert result.status == status", "assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (80000, 20000, 59775, 0)"),
+    "M10": (
+        "assert result.status == status",
+        "assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (80000, 20000, 59775, 0)",
+    ),
     "M11": 'assert reconcile_ledger(contributions, [], awards, charges=0, pots=pots).reason == "seat_award_mismatch"',
     "M12": "assert context.cards_drawn is None",
     "M13": "assert [r.origin for r in (manual, automatic, unknown)] == [",
@@ -278,8 +281,25 @@ def trusted_executable(path: str | None) -> str:
     return str(executable)
 
 
+GIT_READ_COMMANDS = frozenset(
+    {
+        ("worktree", "list", "--porcelain", "-z"),
+        ("rev-parse", "--show-toplevel"),
+        ("rev-parse", "--path-format=absolute", "--git-common-dir"),
+        ("rev-parse", "--abbrev-ref", "HEAD"),
+        ("rev-parse", "HEAD"),
+        ("status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching"),
+        ("show", "HEAD:tools/certify_hh1619_mutations.py"),
+        ("show", "HEAD:tools/hh1619_mutation_oracle.py"),
+    }
+)
+
+
 def git_command(root: Path, git: str, *args: str) -> bytes:
-    """Run Git with a fixed executable and a restricted environment."""
+    """Run only the read-only Git operations needed by certification."""
+    expected_git = trusted_executable(shutil.which("git", path=os.defpath))
+    if Path(git).resolve() != Path(expected_git).resolve() or args not in GIT_READ_COMMANDS:
+        raise ValueError("Git executable or operation is not allowlisted")
     with tempfile.TemporaryDirectory(prefix="hh1619-git-") as home:
         result = subprocess.run(
             [git, "-c", "core.fsmonitor=false", "-C", str(root), *args],
@@ -361,7 +381,11 @@ def stop_process(process: subprocess.Popen) -> None:
 
 
 def run_test(
-    root: Path, test: str, expected_failure: str | tuple[str, ...], baseline: bool, expected_items: list[str] | None = None
+    root: Path,
+    test: str,
+    expected_failure: str | tuple[str, ...],
+    baseline: bool,
+    expected_items: list[str] | None = None,
 ) -> dict:
     """Run one allowlisted test with a fresh report and a secret-free environment."""
     allowed = {mutation.test for mutation in MUTATIONS}
@@ -389,7 +413,7 @@ def run_test(
         ]
         # A separate process group allows a timeout to stop test descendants too.
         try:
-            process = subprocess.Popen(
+            with subprocess.Popen(
                 argv,
                 cwd=root,
                 env=env,
@@ -397,17 +421,17 @@ def run_test(
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 start_new_session=os.name == "posix",
-            )
+            ) as process:
+                try:
+                    exit_code = process.wait(timeout=TIMEOUT_SECONDS)
+                except subprocess.TimeoutExpired:
+                    stop_process(process)
+                    return {"status": "UNKNOWN", "cause": "pytest timed out", "phase": "process"}
+                except BaseException:
+                    stop_process(process)
+                    raise
         except OSError as exc:
-            return {"status": "INVALID", "cause": f"pytest launch failed: {type(exc).__name__}", "phase": "process"}
-        try:
-            exit_code = process.wait(timeout=TIMEOUT_SECONDS)
-        except subprocess.TimeoutExpired:
-            stop_process(process)
-            return {"status": "UNKNOWN", "cause": "pytest timed out", "phase": "process"}
-        except BaseException:
-            stop_process(process)
-            raise
+            return {"status": "INVALID", "cause": f"pytest process failed: {type(exc).__name__}", "phase": "process"}
         return classify_report(
             report, nonce, test, expected_failure, exit_code, baseline=baseline, expected_items=expected_items
         )

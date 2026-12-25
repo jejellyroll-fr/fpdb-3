@@ -21,13 +21,21 @@ def linked_tree(tmp_path):
     for name in ("certify_hh1619_mutations.py", "hh1619_mutation_oracle.py"):
         (source / "tools" / name).write_text("# fixture\n")
     (source / ".gitignore").write_text("*.ignored\n")
-    runner.git_command(source, git, "init", "-q")
-    runner.git_command(source, git, "add", ".")
-    runner.git_command(
-        source, git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture"
-    )
+
+    # Fixture setup writes only to a newly created temporary repository.
+    def setup_git(*args):
+        subprocess.run(
+            [git, "-C", str(source), *args],
+            env=runner.execution_env(tmp_path),
+            capture_output=True,
+            check=True,
+        )
+
+    setup_git("init", "-q")
+    setup_git("add", ".")
+    setup_git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
     target = tmp_path / "hh1619-mutation-fixture"
-    runner.git_command(source, git, "worktree", "add", "--detach", str(target), "HEAD")
+    setup_git("worktree", "add", "--detach", str(target), "HEAD")
     return source, target, git
 
 
@@ -46,7 +54,12 @@ def test_accepts_only_clean_detached_registered_worktrees(linked_tree):
     with pytest.raises(ValueError, match="tracked, untracked, or ignored"):
         runner.validate_worktree(target, git, source)
     ignored.unlink()
-    runner.git_command(target, git, "switch", "-c", "attached")
+    subprocess.run(
+        [git, "-C", str(target), "switch", "-c", "attached"],
+        env=runner.execution_env(target.parent),
+        capture_output=True,
+        check=True,
+    )
     with pytest.raises(ValueError, match="detached"):
         runner.validate_worktree(target, git, source)
 
@@ -96,6 +109,12 @@ def test_timeout_stops_process_and_is_never_a_kill(tmp_path, monkeypatch):
 
     class TimedOutProcess:
         pid = 12345
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
 
         def wait(self, timeout=None):
             if timeout is not None:
@@ -175,3 +194,11 @@ def test_nonunique_anchor_is_invalid_without_changing_source(tmp_path, monkeypat
     result = runner.run_mutation(tmp_path, mutation, "unused", "head")
     assert result["status"] == "INVALID"
     assert source.read_bytes() == original
+
+
+def test_git_operations_are_read_only_and_executable_is_fixed(linked_tree, tmp_path):
+    source, _target, git = linked_tree
+    with pytest.raises(ValueError, match="allowlisted"):
+        runner.git_command(source, git, "reset", "--hard")
+    with pytest.raises(ValueError, match="allowlisted"):
+        runner.git_command(source, str(tmp_path / "other-git"), "rev-parse", "HEAD")

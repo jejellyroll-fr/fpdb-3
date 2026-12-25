@@ -203,6 +203,7 @@ def test_parameterized_baseline_returns_exact_collection(tmp_path):
     assert result["status"] == "PASS"
     assert result["items"] == [first, second]
 
+
 def test_multiple_explicit_business_statements_are_allowed(tmp_path):
     data = report()
     data["phases"][1]["source"] = "assert result.status == status"
