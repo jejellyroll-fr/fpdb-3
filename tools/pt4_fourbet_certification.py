@@ -107,3 +107,61 @@ def compare(rows: Iterable[DecisionObservation], *, grain: str = "player_hand") 
             "native_vs_independent_opportunity": relation(native.opportunity, independent.opportunity),
         }
     return {"grain": grain, "definition_status": "UNVERIFIED", "rows": result}
+
+
+class RaiseLayer(StrEnum):
+    """Candidate FPDB categories, not an assertion of PT4 semantics."""
+
+    DIRECT_FOUR = "DIRECT_4BET"
+    COLD_FOUR = "COLD_4BET"
+    FIVE = "5BET"
+    SIX = "6BET"
+    SEVEN_PLUS = "7BET_PLUS"
+
+
+def candidate_layer_union(layers: dict[RaiseLayer, Flags]) -> Flags:
+    """Union explicitly supplied layers, preserving missing-layer uncertainty.
+
+    This candidate projection does not establish that the categories are
+    mutually exclusive or that their union equals the native statistic.
+    """
+    if any(not isinstance(layer, RaiseLayer) for layer in layers):
+        raise ValueError("unsupported raise layer")
+    unknown = Flags(None, None)
+    return _union(layers.get(layer, unknown) for layer in RaiseLayer)
+
+
+def compare_sources(
+    native: dict[str, Flags],
+    direct: dict[str, Flags],
+    cold: dict[str, Flags],
+    independent: dict[str, Flags],
+) -> dict[str, object]:
+    """Compare separately keyed observations at one explicitly bound grain.
+
+    Missing identities remain unknown, including source-only identities.
+    The caller must establish the same cohort, snapshot and key grain for all
+    four sources. This function cannot establish that provenance itself.
+    """
+    sources = {"native": native, "direct": direct, "cold": cold, "independent": independent}
+    if any(not key or "/" in key for source in sources.values() for key in source):
+        raise ValueError("nonempty opaque keys without slashes required")
+    identities = set().union(*(set(source) for source in sources.values()))
+    missing = Flags(None, None)
+    rows: dict[str, object] = {}
+    for key in sorted(identities):
+        present = tuple(name for name, source in sources.items() if key in source)
+        native_flags = native.get(key, missing)
+        fpdb = _union((direct.get(key, missing), cold.get(key, missing)))
+        oracle = independent.get(key, missing)
+        rows[key] = {
+            "sources_present": present,
+            "native": native_flags,
+            "fpdb_direct_cold_union": fpdb,
+            "independent": oracle,
+            "native_vs_fpdb_event": relation(native_flags.event, fpdb.event),
+            "native_vs_fpdb_opportunity": relation(native_flags.opportunity, fpdb.opportunity),
+            "native_vs_independent_event": relation(native_flags.event, oracle.event),
+            "native_vs_independent_opportunity": relation(native_flags.opportunity, oracle.opportunity),
+        }
+    return {"definition_status": "UNVERIFIED", "rows": rows}
