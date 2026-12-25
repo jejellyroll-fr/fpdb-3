@@ -202,7 +202,7 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
     evidence: dict[object, list[tuple]] = {}
     collision = False
 
-    def record(hand_token, seat, name, chips, position, sitout):
+    def record(hand_token, seat, name, _chips, _position, _sitout):
         nonlocal collision
         seats = identities.setdefault(hand_token, {})
         evidence.setdefault(hand_token, []).append((seat, name))
