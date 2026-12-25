@@ -526,8 +526,7 @@ class FixedLimitRound:
         # PokerStars writes a Stud completion as a raise-to the full bet, so a
         # raise that first reaches it over a bring-in is a completion as well.
         completion = previous_price < rules.bet_size == target and (
-            kind in {"complete", "completes"}
-            or (kind in {"raise", "raises"} and self.bring_in_posted)
+            kind in {"complete", "completes"} or (kind in {"raise", "raises"} and self.bring_in_posted)
         )
         partial_all_in = all_in and 0 < increment < rules.bet_size and not completion
         qualifying_partial_all_in = (

@@ -101,9 +101,8 @@ def stud_cfi_decisions(  # noqa: C901
                 and bring_in_player is not None
             )
             completion = native_completion or (
-                explicit_completion and (
-                    small_bet is None or _wager_target(raw) is None or _wager_target(raw) == small_bet
-                )
+                explicit_completion
+                and (small_bet is None or _wager_target(raw) is None or _wager_target(raw) == small_bet)
             )
             key = (street_index, action_no) if street_index is not None else None
             can_complete = (full_completion_legal or {}).get(key) if key is not None else None
@@ -188,7 +187,9 @@ def stud_door_comparison(
             tied.append(seat)
         else:
             lower.append(seat)
-    highest = False if higher else None if own is None or unknown or player not in remaining or player in folded else True
+    highest = (
+        False if higher else None if own is None or unknown or player not in remaining or player in folded else True
+    )
     dead = tuple((seat, rank) for seat in sorted(set(folded)) if (rank := rank_of(seat)) is not None)
     return StudDoorComparison(own, highest, tuple(higher), tuple(tied), tuple(lower), tuple(unknown), dead)
 
@@ -241,7 +242,9 @@ def stud_bring_in_responses(  # noqa: C901, PLR0912
             if action not in {"complete", "completes", "raise", "raises"}:
                 continue
             target = _wager_target(raw)
-            full = small_bet is not None and (target == small_bet or (target is None and action in {"complete", "completes"}))
+            full = small_bet is not None and (
+                target == small_bet or (target is None and action in {"complete", "completes"})
+            )
             if player == poster:
                 return ()
             if full:
@@ -253,10 +256,19 @@ def stud_bring_in_responses(  # noqa: C901, PLR0912
             action_no = action_nos[index] if action_nos is not None else index
             right = (decisions or {}).get((street_index, action_no))
             reraised = action in {"raise", "raises"}
-            return (StudBringInResponse(
-                player, opener, action_no, action, right.to_call if right else None,
-                action not in {"fold", "folds"}, reraised, right.can_raise if right else None, tuple(callers),
-            ),)
+            return (
+                StudBringInResponse(
+                    player,
+                    opener,
+                    action_no,
+                    action,
+                    right.to_call if right else None,
+                    action not in {"fold", "folds"},
+                    reraised,
+                    right.can_raise if right else None,
+                    tuple(callers),
+                ),
+            )
         if action in {"call", "calls"}:
             callers.append(player)
         elif action in {"raise", "raises", "complete", "completes", "bet", "bets"}:
