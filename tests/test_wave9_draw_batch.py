@@ -1,0 +1,238 @@
+"""Compare batched Research with the original persisted hand loader."""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+from pathlib import Path
+
+from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, _draw_action_prefixes, run_draw_advantage_research
+from fpdb_3_legacy.research_draw_batch import BatchHandLoader
+
+FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/triple_draw.txt"
+
+
+def _profile(_hand):
+    return DrawRuleProfile("batch-fixture-v1", {0: Decimal("0.10"), 1: Decimal("0.10"),
+                                               2: Decimal("0.20"), 3: Decimal("0.20")}, 4)
+
+
+def _import_hands(importer, db, tmp_path):
+    source = FIXTURE.read_text(encoding="utf-8")
+    for index in range(5):
+        path = tmp_path / f"draw-{index}.txt"
+        path.write_text(re.sub(r"(?<=#)\d+", str(98_000_000_000 + index), source, count=1), encoding="utf-8")
+        importer.addImportFile(str(path), "PokerStars")
+    assert importer.runImport()[0] == 5
+    cursor = db.get_cursor()
+    cursor.execute("SELECT id FROM Hands ORDER BY id")
+    return tuple(int(row[0]) for row in cursor.fetchall())
+
+
+def _run(db, _config, loader=None, filters=None):
+    return run_draw_advantage_research(
+        db, filters or {"game": ["27_3draw"]}, rule_profile_for_hand=_profile, load_hand=loader,
+    )
+
+
+def test_batch_matches_original_per_decision_and_reduces_selects(importer, fresh_db, legacy_config, tmp_path):
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    original = _run(fresh_db, legacy_config, lambda hand_id: hand_factory(hand_id, legacy_config, fresh_db))
+    statements = []
+    fresh_db.connection.set_trace_callback(statements.append)
+    try:
+        batched = _run(fresh_db, legacy_config, BatchHandLoader(fresh_db, ids, batch_size=2))
+    finally:
+        fresh_db.connection.set_trace_callback(None)
+    assert batched.as_dict() == original.as_dict()
+    selects = [sql for sql in statements if sql.lstrip().upper().startswith("SELECT")]
+    # One selection and eight reads per batch, including the final partial batch.
+    assert len(selects) == 1 + 8 * 3
+    assert any(" IN (" in sql for sql in selects)
+    assert _run(fresh_db, legacy_config).as_dict() == original.as_dict()
+
+
+def test_batch_rebuilds_after_source_change(importer, fresh_db, legacy_config, tmp_path):
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    before = _run(fresh_db, legacy_config)
+    cursor = fresh_db.get_cursor()
+    cursor.execute("UPDATE HandsActions SET streetActionNo = streetActionNo + 10 WHERE handId = ?", (ids[0],))
+    fresh_db.connection.commit()
+    after = _run(fresh_db, legacy_config)
+    unbatched = _run(fresh_db, legacy_config, lambda hand_id: hand_factory(hand_id, legacy_config, fresh_db))
+    assert after.as_dict() == unbatched.as_dict()
+    assert after.coverage["unreconciled_selected_actions"] > 0
+    assert after.decision_ledger != before.decision_ledger
+
+
+def test_prefix_index_excludes_future_and_other_streets():
+    rows = {
+        3: {"actionNo": 9, "street": 1, "player": "B", "actionType": "raises"},
+        1: {"actionNo": 2, "street": 1, "player": "A", "actionType": "checks"},
+        2: {"actionNo": 4, "street": 2, "player": "C", "actionType": "bets"},
+    }
+    from bisect import bisect_left
+
+    index = _draw_action_prefixes(rows)
+    numbers, actions = index[1]
+    assert numbers == (2, 9)
+    assert [(a.action_no, a.player_id, a.action_type) for a in actions[:bisect_left(numbers, 9)]] == [
+        (2, "A", "checks"),
+    ]
+
+
+def test_batch_preserves_persisted_action_order(importer, fresh_db, tmp_path):
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    batch = _BatchDatabase(fresh_db, ids)
+    description, rows = batch._read("handActions")
+    names = [column[0].casefold() for column in description]
+    action_no = names.index("actionno")
+    street_action_no = names.index("streetactionno")
+    for hand_id in ids:
+        order = [row[action_no] for row in rows[hand_id]]
+        assert len(order) > 1 and order == sorted(order)
+        assert all(row[street_action_no] is not None for row in rows[hand_id])
+
+
+def test_postgres_optional_fallback_restores_transaction():
+    from types import SimpleNamespace
+
+    import pytest
+
+    from fpdb_3_legacy.research_draw_batch import _BatchCursor
+
+    class Cursor:
+        description = None
+
+        def __init__(self):
+            self.statements = []
+            self.aborted = False
+
+        def close(self):
+            pass
+
+        def execute(self, sql, _params=()):
+            self.statements.append(sql)
+            if sql.startswith("ROLLBACK TO"):
+                self.aborted = False
+            elif self.aborted:
+                raise RuntimeError("transaction aborted")
+            elif sql == "SELECT optional":
+                self.aborted = True
+                raise RuntimeError("missing optional table")
+
+    cursor = Cursor()
+    owner = SimpleNamespace(
+        source=SimpleNamespace(backend=3, get_cursor=lambda: cursor),
+        query_keys={"select optional": "get_hands_showdown"},
+        ordered_ids=(1,), disabled={"get_hands_showdown"},
+    )
+    with pytest.raises(RuntimeError, match="missing optional table"):
+        _BatchCursor(owner).execute("SELECT optional", (1,))
+    cursor.execute("SELECT next")
+    assert cursor.statements == [
+        "SAVEPOINT wave9_draw_fallback", "SELECT optional",
+        "ROLLBACK TO SAVEPOINT wave9_draw_fallback", "RELEASE SAVEPOINT wave9_draw_fallback", "SELECT next",
+    ]
+
+
+def test_default_loader_keeps_small_populations_on_original_path():
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.research_draw_advantage import _default_hand_loader
+    from fpdb_3_legacy.research_draw_batch import BATCH_SIZE, MIN_BATCH_HANDS
+
+    db = SimpleNamespace(config=None)
+    assert not isinstance(_default_hand_loader(db, tuple(range(MIN_BATCH_HANDS - 1))), BatchHandLoader)
+    assert isinstance(_default_hand_loader(db, tuple(range(MIN_BATCH_HANDS))), BatchHandLoader)
+    assert MIN_BATCH_HANDS <= BATCH_SIZE
+
+
+def test_reconstructed_prefix_contains_only_prior_actions_on_current_street(importer, fresh_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.research_draw_advantage import _hand_decisions
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    hand = hand_factory(ids[0], legacy_config, fresh_db)
+    decisions, had_rows, _ = _hand_decisions(hand, None, database_hand_id=ids[0])
+    assert had_rows and decisions
+    actions = tuple(hand.stats.getHandsActions().values())
+    nonempty = 0
+    for decision, _ in decisions:
+        expected = sorted(
+            int(row["actionNo"]) for row in actions
+            if int(row.get("street") or 0) == decision.street and int(row["actionNo"]) < decision.action_no
+        )
+        assert [action.action_no for action in decision.prior_actions] == expected
+        nonempty += bool(expected)
+    assert nonempty
+
+
+def test_batch_query_uses_only_bound_hand_ids(fresh_db):
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    value = "1) OR 1=1 --"
+    batch = _BatchDatabase(fresh_db, (value,))
+    for key in ("hero_seat", "handActions", "get_hands_showdown"):
+        sql = batch._query(key)
+        assert value not in sql
+        assert "?" in sql
+
+
+def _automatic_report(db, config, expected_selects):
+    """Trace only the cold request. Compare against a separately loaded full report."""
+    db._gameinfo_cache.clear()
+    statements = []
+    db.connection.set_trace_callback(statements.append)
+    try:
+        actual = _run(db, config)
+    finally:
+        db.connection.set_trace_callback(None)
+    selects = [sql for sql in statements if sql.lstrip().upper().startswith("SELECT")]
+    assert len(selects) == expected_selects
+    db._gameinfo_cache.clear()
+    expected = _run(db, config, lambda hid: hand_factory(hid, config, db))
+    assert actual.as_dict() == expected.as_dict()
+    return actual
+
+
+def _check_committed_edit(db, config, before):
+    # One persisted identity mismatch invalidates the affected hand as a unit.
+    target = before.decision_ledger[-1]
+    hid, action = target["database_hand_id"], target["action_no"]
+    cursor = db.get_cursor()
+    cursor.execute(
+        "SELECT id, streetActionNo FROM HandsActions WHERE handId = ? AND actionNo = ?", (hid, action)
+    )
+    [(row_id, original)] = cursor.fetchall()
+    cursor.execute("UPDATE HandsActions SET streetActionNo = ? WHERE id = ?", (original + 10, row_id))
+    db.connection.commit()
+    changed = _automatic_report(db, config, 9)
+    rejected = changed.coverage["unreconciled_decisions"]
+    assert {row["database_hand_id"] for row in rejected} == {hid}
+    assert {row["reason"] for row in rejected} == {"action_sequence_mismatch"}
+    assert (target["player_id"], action) in {(row["player_id"], row["action_no"]) for row in rejected}
+    assert list(changed.decision_ledger) == [row for row in before.decision_ledger if row["database_hand_id"] != hid]
+    cursor.execute("UPDATE HandsActions SET streetActionNo = ? WHERE id = ?", (original, row_id))
+    db.connection.commit()
+    assert _automatic_report(db, config, 9) == before
+
+
+def test_automatic_batch_thresholds_and_committed_edit(importer, fresh_db, legacy_config, tmp_path):
+    source = FIXTURE.read_text(encoding="utf-8")
+    previous = 0
+    for size, selects in ((39, 313), (40, 9), (127, 9), (128, 9), (129, 17)):
+        path = tmp_path / f"increment-{size}.txt"
+        hands = [source.replace("35839001292", str(98_000_000_000 + i), 1) for i in range(previous, size)]
+        path.write_text("\n\n".join(hands), encoding="utf-8")
+        importer.addImportFile(str(path), "PokerStars")
+        assert importer.runImport()[0] == size - previous
+        report = _automatic_report(fresh_db, legacy_config, selects)
+        assert report.coverage["loaded_hands"] == size
+        assert not report.coverage["exclusions"]
+        assert len({row["database_hand_id"] for row in report.decision_ledger}) == size
+        if size == 40:
+            _check_committed_edit(fresh_db, legacy_config, report)
+        previous = size
