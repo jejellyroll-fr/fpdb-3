@@ -120,6 +120,9 @@ LIMIT_TYPE_NAMES = {
 }
 
 
+_DEFAULT_SOURCE_SEAT = object()
+
+
 class Hand:
     allStreets: list[str]
     actionStreets: list[str]
@@ -1234,7 +1237,7 @@ class Hand:
             except (ValueError, ArithmeticError):
                 continue
 
-    def addPlayer(self, seat, name, chips, position=None, sitout=False, bounty=None) -> None:
+    def addPlayer(self, seat, name, chips, position=None, sitout=False, bounty=None, *, source_seat=_DEFAULT_SOURCE_SEAT, observe_seat=True) -> None:
         """Adds a player to the hand, and initialises data structures indexed by player.
         seat    (int) indicating the seat
         name    (string) player name
@@ -1245,9 +1248,9 @@ class Hand:
         # Observe the original attempt before any rejection or filtering.
         # Admission remains governed by the historical code below. Observers
         # receive no Hand reference and must keep their own per-parse state.
-        observer = getattr(self, "_seat_observer", None)
-        if observer is not None:
-            observer(self.seat_observation_token, seat, name, chips, position, sitout)
+        if observe_seat:
+            original_seat = seat if source_seat is _DEFAULT_SOURCE_SEAT else source_seat
+            self.observeSeat(original_seat, name, chips, position, sitout)
 
         if len(self.players) > 0 and seat in [p[0] for p in self.players]:
             raise FpdbHandPartial(
@@ -1264,6 +1267,12 @@ class Hand:
                 self.bets[street][name] = []
             if sitout:
                 self.sitout.add(name)
+
+    def observeSeat(self, seat, name, chips, position=None, sitout=False) -> None:
+        """Report source evidence. A None seat denotes a name without a source seat."""
+        observer = getattr(self, "_seat_observer", None)
+        if observer is not None:
+            observer(self.seat_observation_token, seat, name, chips, position, sitout)
 
     def removePlayer(self, name) -> None:
         if self.stacks.get(name):

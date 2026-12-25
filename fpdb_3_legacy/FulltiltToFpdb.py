@@ -635,6 +635,13 @@ class Fulltilt(HandHistoryConverter):
         pre, post = handsplit
         m = self.re_PlayerInfo.finditer(pre)
         plist = {}
+        # Observe the source rows before cash sitting-out players are removed.
+        if getattr(hand, "_seat_observer", None) is not None:
+            sitting_out = {match.group("PNAME") for match in self.re_SummarySitout.finditer(post)}
+            for match in self.re_PlayerInfo.finditer(pre):
+                name = match.group("PNAME")
+                hand.observeSeat(int(match.group("SEAT")), name, match.group("CASH"),
+                                 sitout=name in sitting_out or bool(match.group("SITOUT")))
 
         # Get list of players in header.
         for a in m:
@@ -653,7 +660,7 @@ class Fulltilt(HandHistoryConverter):
         # Add remaining players
         for player_name in plist:
             seat, stack, sitout = plist[player_name]
-            hand.addPlayer(seat, player_name, stack, None, sitout)
+            hand.addPlayer(seat, player_name, stack, None, sitout, observe_seat=False)
 
         if plist == {}:
             # No players! The hand is either missing stacks or everyone is sitting out

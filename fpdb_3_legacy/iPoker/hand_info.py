@@ -341,6 +341,8 @@ class IPokerHandInfoMixin:
             player_name = attrs["name"]
             seat_number = int(attrs["seat"])
             cash = player_money(attrs["chips"], "chips", seat_number)
+            # Preserve source seats before tournament renumbering or name deduplication.
+            hand.observeSeat(seat_number, player_name, cash)
             win = player_money(attrs["win"], "win", seat_number) if "win" in attrs else "0"
             if "rakeamount" in attrs:
                 hand.rake += Decimal(player_money(attrs["rakeamount"], "rakeamount", seat_number))
@@ -399,7 +401,7 @@ class IPokerHandInfoMixin:
         for pname in plist:
             seat, stack, win, sitout = plist[pname]
             log.info("🎯 ADDING TO HAND: %s at seat %s, stack %s, winnings %s", pname, seat, stack, win)
-            hand.addPlayer(seat, pname, stack, None, sitout)
+            hand.addPlayer(seat, pname, stack, None, sitout, observe_seat=False)
             if Decimal(win) != 0:
                 self.playerWinnings[pname] = win
                 log.debug("Player %s has winnings: %s", pname, win)
