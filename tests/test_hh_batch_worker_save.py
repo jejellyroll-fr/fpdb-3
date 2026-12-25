@@ -6,6 +6,8 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -211,6 +213,56 @@ def test_qt_close_timeout_preserves_job_until_finalization_stops(tmp_path, revie
         job.close()
 
 
+def test_qt_close_waits_for_finisher_even_if_session_is_finished(tmp_path, reviewed, qtbot, monkeypatch):
+    from fpdb_3_legacy.hh_batch import qt_job
+
+    preview, _source, _output, _mapping = reviewed
+    entered, proceed = threading.Event(), threading.Event()
+    finish = client.Session.finish
+
+    def blocked_after_finish(session, *args, **kwargs):
+        finish(session, *args, **kwargs)
+        entered.set()
+        assert proceed.wait(10)
+
+    monkeypatch.setattr(client.Session, "finish", blocked_after_finish)
+    monkeypatch.setattr(qt_job, "_KILL_WAIT_MS", 50)
+    job = qt_job.QtBatchJob.start_save(preview, tmp_path / "saved")
+    try:
+        qtbot.waitUntil(entered.is_set, timeout=30_000)
+        assert job._session.finished and job._finisher.is_alive()
+        with pytest.raises(BatchError, match="worker.cleanup_failed"):
+            job.close()
+        assert not job._session.closed and job in client._open_jobs
+        proceed.set()
+        qtbot.waitUntil(lambda: not job._finisher.is_alive(), timeout=10_000)
+        job.close()
+        assert job._session.closed and job not in client._open_jobs
+    finally:
+        proceed.set()
+        job.close()
+
+
+def test_concurrent_job_release_is_idempotent(tmp_path, monkeypatch):
+    job = staging.create_job()
+    barrier = threading.Barrier(2)
+    locked = staging._locked
+
+    @contextmanager
+    def synchronized(path):
+        if path.name == ".guard":
+            barrier.wait(timeout=10)
+        with locked(path):
+            yield
+
+    monkeypatch.setattr(staging, "_locked", synchronized)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = [pool.submit(job.release) for _ in range(2)]
+        for result in results:
+            result.result(timeout=15)
+    assert not job.path.exists() and not staging.lock_path(job.path).exists()
+
+
 def test_synchronous_save_remains_compatible(tmp_path, reviewed):
     preview, _source, _output, _mapping = reviewed
     session = client.Session(staging.create_job())
@@ -373,3 +425,51 @@ def test_interrupted_publication_blocks_later_mapping_until_recovered(tmp_path, 
             retry.result(30)
     finally:
         first.close()
+
+
+def test_qt_finalization_failure_is_sanitized_and_announced(tmp_path, reviewed, qtbot, monkeypatch, caplog):
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    preview, _source, _output, _mapping = reviewed
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("private marker")
+
+    monkeypatch.setattr(client.Session, "finish", broken)
+    job = QtBatchJob.start_save(preview, tmp_path / "saved")
+    signals = []
+    job.failed.connect(lambda code: signals.append(code))
+    try:
+        qtbot.waitUntil(job.done, timeout=30_000)
+        assert signals == ["save.commit_uncertain"]
+        with pytest.raises(BatchError, match="save.commit_uncertain"):
+            job.result()
+        assert "private marker" not in caplog.text
+        assert not job._session.job.path.exists()
+    finally:
+        job.close()
+
+
+def test_windows_watchdog_exits_if_reaper_launch_fails(monkeypatch, caplog):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.hh_batch import worker
+
+    job = staging.create_job()
+    exited = threading.Event()
+
+    def failed(_job):
+        raise ValueError("private marker")
+
+    try:
+        with monkeypatch.context() as patched:
+            patched.setattr(worker, "sys", SimpleNamespace(platform="win32"))
+            patched.setattr(worker.staging, "abandoned", lambda _job: True)
+            patched.setattr(worker, "_schedule_reaper", failed)
+            patched.setattr(worker.os, "_exit", lambda _code: exited.set())
+            worker._watch_owner(job.path)
+            assert exited.wait(10)
+        assert "private marker" not in caplog.text
+        assert job.path.exists()
+    finally:
+        job.release()

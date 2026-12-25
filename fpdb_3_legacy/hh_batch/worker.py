@@ -320,8 +320,14 @@ def _watch_owner(job_dir: Path) -> None:
         while not staging.abandoned(job_dir):
             time.sleep(_WATCH_INTERVAL)
         if sys.platform == "win32":
-            _schedule_reaper(job_dir)
-            os._exit(3)
+            try:
+                _schedule_reaper(job_dir)
+            except Exception:
+                # A failed reaper launch leaves the journal for a later sweep.
+                pass
+            finally:
+                os._exit(3)
+            return
         # Never recover a transaction while this worker is still publishing.
         # If it cannot stop promptly, leave its journal for the next sweep.
         if _PUBLICATION_LOCK.acquire(timeout=_ORPHAN_WAIT):

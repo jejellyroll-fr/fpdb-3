@@ -119,6 +119,21 @@ def lock_path(job_dir: Path) -> Path:
     return job_dir.parent / f"{job_dir.name}.lock"
 
 
+def _job_root(stage: Path | None) -> Path | None:
+    """Find the shared root of a managed job, if this is a managed stage."""
+    if stage is None or stage.name != "stage":
+        return None
+    name = stage.parent.name
+    root = stage.parent.parent
+    root_name = root.name
+    valid_root = root_name == "fpdb-hh-anon" or (
+        root_name.startswith("fpdb-hh-anon-") and root_name.removeprefix("fpdb-hh-anon-").isdigit()
+    )
+    if valid_root and len(name) == 20 and name.startswith("job-") and all(c in "0123456789abcdef" for c in name[4:]):
+        return root
+    return None
+
+
 class Job:
     """A private job directory, locked until :meth:`release`."""
 
@@ -134,6 +149,9 @@ class Job:
             return
         try:
             with _locked(self.path.parent / ".guard"):
+                # Another caller may have released the job while we waited.
+                if self._handle is None:
+                    return
                 removed = _purge(self.path)
                 os.close(self._handle)
                 self._handle = None
@@ -365,7 +383,8 @@ def _mark_committed(stage: Path) -> None:
 
 def _check_pending_mapping(mapping: Path, own_stage: Path) -> None:
     """Prevent a later writer from obscuring an interrupted mapping replacement."""
-    for transaction in own_stage.parent.parent.glob(f"job-*/stage/{_TRANSACTION}"):
+    root = _job_root(own_stage) or staging_root()
+    for transaction in root.glob(f"job-*/stage/{_TRANSACTION}"):
         if transaction.parent == own_stage:
             continue
         try:
@@ -527,9 +546,8 @@ def check_destination(preview: PreviewResult, destination: Path) -> Path:
             raise BatchError("save.destination_unavailable")
         if any(_inside(target, root) for root in _input_roots(preview)):
             raise BatchError("save.destination_inside_input")
-        if _inside(target, staging_root()) or (
-            preview.staging_dir is not None and _inside(target, preview.staging_dir.parent.parent)
-        ):
+        root = _job_root(preview.staging_dir) or staging_root()
+        if _inside(target, root):
             raise BatchError("save.destination_unsafe")
     except PermissionError:
         raise BatchError("save.permission_denied") from None
@@ -680,11 +698,8 @@ def _mapping_target(preview: PreviewResult, destination: Path) -> Path:
             raise BatchError("save.mapping_unsafe")
         if any(_inside(path, root) for root in _input_roots(preview)):
             raise BatchError("save.mapping_inside_input")
-        if (
-            _inside(path, REPO)
-            or _inside(path, staging_root())
-            or (preview.staging_dir is not None and _inside(path, preview.staging_dir.parent.parent))
-        ):
+        root = _job_root(preview.staging_dir) or staging_root()
+        if _inside(path, REPO) or _inside(path, root):
             raise BatchError("save.mapping_unsafe")
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     except (OSError, ValueError, RuntimeError):
@@ -767,7 +782,8 @@ def commit(
     profile = preview.options.profile
     stage = transaction_dir or preview.staging_dir
     assert stage is not None  # nosec B101
-    with _locked(stage.parent.parent / ".mapping.lock"):
+    root = _job_root(stage) or staging_root()
+    with _locked(root / ".mapping.lock"):
         _check_pending_mapping(mapping_path, stage)
         previous = _stamp(mapping_path)
         content = _merged_mapping(load_mapping(mapping_path, profile), preview.mapping, profile)

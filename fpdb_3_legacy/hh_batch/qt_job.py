@@ -15,7 +15,7 @@ from time import monotonic
 
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, Signal
 
-from fpdb_3_legacy.hh_batch import client
+from fpdb_3_legacy.hh_batch import client, staging
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -100,8 +100,24 @@ class QtBatchJob(QObject):
 
         def finish() -> None:
             # Result collection and cleanup may touch a slow filesystem.
-            self._session.finish(exit_code, crashed=status == QProcess.ExitStatus.CrashExit)
-            self._settled.emit()
+            try:
+                self._session.finish(exit_code, crashed=status == QProcess.ExitStatus.CrashExit)
+            except BaseException:
+                # Never expose exception text from result collection or leave
+                # the desktop waiting for a signal that will never arrive.
+                self._session.error = BatchError("worker.bad_result")
+                if self._session._save_report is not None and staging.publication_committed(self._session.job.stage):
+                    self._session.error = BatchError("save.commit_uncertain")
+                try:
+                    self._session._release_job()
+                except BaseException:
+                    self._session.error = BatchError("worker.cleanup_failed")
+                self._session.finished = True
+            finally:
+                try:
+                    self._settled.emit()
+                except RuntimeError:
+                    pass  # The Qt owner was destroyed after closing.
 
         self._finisher = Thread(target=finish, daemon=True)
         self._finisher.start()
@@ -172,13 +188,14 @@ class QtBatchJob(QObject):
             except RuntimeError:
                 # A destroyed QProcess cannot prove that the worker has exited.
                 raise BatchError("worker.stop_failed") from None
-            if self._finisher is not None:
-                self._finisher.join(_KILL_WAIT_MS / 1000)
-                if self._finisher.is_alive():
-                    # Keep ownership until finalization has really stopped.
-                    raise BatchError("worker.cleanup_failed")
-            else:
+            if self._finisher is None:
                 self._session.finish(-1, crashed=True)
+        # The session may mark itself finished before the finalizer returns.
+        # Do not release its resources until that thread has actually stopped.
+        if self._finisher is not None:
+            self._finisher.join(_KILL_WAIT_MS / 1000)
+            if self._finisher.is_alive():
+                raise BatchError("worker.cleanup_failed")
         try:
             self._session.release()
         finally:
