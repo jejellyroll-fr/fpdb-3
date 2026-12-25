@@ -15,8 +15,8 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from tests.helpers.hh1619_disposable_db import require_hh1619_disposable_backend
 
+from tests.helpers.hh1619_disposable_db import require_hh1619_disposable_backend
 from tests.test_hh1619_draw_sql_parity import _exercise
 
 
