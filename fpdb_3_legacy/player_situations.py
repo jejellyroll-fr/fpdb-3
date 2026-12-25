@@ -315,6 +315,8 @@ class DecisionContext:
     unknown_opponent_draws: tuple[str, ...]
     draw_observations: tuple[DrawObservation, ...] = ()
     fixed_limit_facts: dict[str, object] | None = None
+    # Canonical contexts own the event prefix, including its absence.
+    draw_observations_authoritative: bool = False
 
     @property
     def decision_key(self) -> tuple[int, str, int, int, int]:
@@ -450,6 +452,7 @@ def decision_contexts(
                 opponent_draw_rounds=opp_rounds,
                 unknown_opponent_draws=tuple(name for name, count in opp if count is None),
                 draw_observations=draw_observations,
+                draw_observations_authoritative=True,
             )
         )
     return tuple(contexts)

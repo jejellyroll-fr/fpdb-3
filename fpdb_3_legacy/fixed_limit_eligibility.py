@@ -13,6 +13,15 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
+
+def _decimal_fact(value: Decimal) -> str:
+    """Serialize a monetary fact without depending on the SQL column scale."""
+    if value.is_zero():
+        return "0"
+    text = format(value, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 HeadsUpTiming = Literal["hand_start", "round_start", "decision", "never", "unknown", "tournament_field", "table_2max"]
 HeadsUpPopulation = Literal["nonfolded", "with_chips", "unknown"]
 
@@ -94,14 +103,14 @@ class FixedLimitDecision:
             "round_start_with_chips": self.round_start_with_chips,
             "tournament_players_remaining": self.tournament_players_remaining,
             "table_max_seats": rules.table_max_seats if rules else None,
-            "live_price": str(self.live_price),
-            "street_commitment": str(self.street_commitment),
-            "remaining_stack": str(self.remaining_stack),
-            "forced_live": str(self.forced_live),
-            "forced_dead": str(self.forced_dead),
-            "live_big_blind": str(self.live_big_blind),
+            "live_price": _decimal_fact(self.live_price),
+            "street_commitment": _decimal_fact(self.street_commitment),
+            "remaining_stack": _decimal_fact(self.remaining_stack),
+            "forced_live": _decimal_fact(self.forced_live),
+            "forced_dead": _decimal_fact(self.forced_dead),
+            "live_big_blind": _decimal_fact(self.live_big_blind),
             "short_big_blind": self.short_big_blind,
-            "dead_blind": str(self.dead_blind),
+            "dead_blind": _decimal_fact(self.dead_blind),
             "full_bets_used": self.full_bets_used,
             "full_raises": self.full_raises,
             "partial_raises": self.partial_raises,
@@ -116,7 +125,7 @@ class FixedLimitDecision:
             "blind_counts_toward_cap": rules.blind_counts_toward_cap if rules else None,
             "opening_bet_counts_toward_cap": rules.opening_bet_counts_toward_cap if rules else None,
             "partial_all_in_counts_toward_cap": rules.partial_all_in_counts_toward_cap if rules else None,
-            "all_in_full_bet_fraction": str(rules.all_in_full_bet_fraction)
+            "all_in_full_bet_fraction": _decimal_fact(rules.all_in_full_bet_fraction)
             if rules and rules.all_in_full_bet_fraction is not None
             else None,
             "cumulative_short_all_ins": rules.cumulative_short_all_ins if rules else None,

@@ -22,6 +22,7 @@ from decimal import Decimal
 from typing import Any, ClassVar
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+from fpdb_3_legacy.iPoker.money import amount_currency, parse_amount, parse_entry
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.TourneySummary import TourneySummary
 
@@ -115,9 +116,9 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                         (?:(<tour(?:nament)?code>(?P<TOURNO>\d+)</tour(?:nament)?code>))|
                         (?:(<tournamentname>(?P<NAME>[^<]*)</tournamentname>))|
                         (?:(<place>(?P<PLACE>.+?)</place>))|
-                        (?:(<buyin>(?P<BIAMT>[{NUM2}{LS}]+|\bToken\b)(?:\s\+\s)?(?P<BIRAKE>[{NUM2}{LS}]+)?)</buyin>)|
-                        (?:(<totalbuyin>(?P<TOTBUYIN>[{NUM2}{LS}]+)</totalbuyin>))|
-                        (?:(<win>({LS})?(?P<WIN>.+?|[{NUM2}{LS}]+)</win>))|
+                        (?:(<buyin>(?P<BIAMT>[^<]*)</buyin>))|
+                        (?:(<totalbuyin>(?P<TOTBUYIN>[^<]*)</totalbuyin>))|
+                        (?:(<win>(?P<WIN>[^<]*)</win>))|
                         (?:(<rewarddrawn>(?P<REWARDDRAWN>[{NUM2}{LS}]+)</rewarddrawn>))
         """.format(**substitutions),
         re.VERBOSE,
@@ -262,13 +263,11 @@ class iPokerSummary(TourneySummary):  # noqa: N801
             matches = list(self.re_game_info_trny2.finditer(self.summaryText))
             log.debug("Number of matches found with re_game_info_trny2: %d", len(matches))
 
-            # Expecting at least 6 matches: 0=TOURNO, 1=NAME, 2=PLACE, 3=BIAMT/BIRAKE, 4=TOTBUYIN, 5=WIN, 6=REWARDDRAWN
-            min_matches = 6  # Keep at 6 since REWARDDRAWN is optional
-            if len(matches) < min_matches:
+            # Tournament codes, totals and lottery fields are optional.
+            if not matches:
                 log.error(
-                    "Not enough matches for tournament info: found %d, need at least %d.",
+                    "No tournament fields found: %d matches.",
                     len(matches),
-                    min_matches,
                 )
                 log.debug(
                     "Summary text snippet for debugging:\n%s",
@@ -297,6 +296,8 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                 groups = match.groupdict()
                 mg2.update({key: value for key, value in groups.items() if value is not None})
             log.debug("Consolidated mg2: %s", mg2)
+            if not any(mg2[key] for key in ("NAME", "PLACE", "BIAMT", "WIN", "REWARDDRAWN")):
+                raise FpdbParseError("No tournament details in summary")
 
             self.buyin = 0
             self.fee = 0
@@ -307,13 +308,18 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                 self.tourNo = mg2["TOURNO"]
                 log.debug("Confirmed tourNo: %s", self.tourNo)
 
-            rank, winnings = None, None
+            rank, winnings, winnings_currency = None, None, None
             if mg2["PLACE"] and mg2["PLACE"] != "N/A":
                 rank = int(mg2["PLACE"])
                 log.debug("Extracted rank: %s", rank)
-                if mg2["WIN"] and mg2["WIN"] != "N/A":
+            if mg2["WIN"] and mg2["WIN"] != "N/A":
+                try:
                     winnings = int(100 * self.convert_to_decimal(mg2["WIN"]))
+                    winnings_currency = amount_currency(mg2["WIN"], self.currency)
                     log.debug("Calculated winnings: %s", winnings)
+                except ValueError:
+                    log.warning("Invalid iPoker tournament prize: %r", mg2["WIN"])
+                    winnings = None
 
             tourney_name = mg2["NAME"]
             self.tourneyName = tourney_name
@@ -321,78 +327,26 @@ class iPokerSummary(TourneySummary):  # noqa: N801
                 self.tourneyName = tourney_name.replace(" " + self.tourNo, "")
             log.debug("Set tourneyName to %s", self.tourneyName)
 
-            # Handle "Token" buyin scenario
-            if mg2["BIAMT"] and mg2["BIAMT"].strip().lower() == "token":
-                log.debug("Buy-in detected as Token. Attempting fallback to TOTBUYIN.")
-                if mg2["TOTBUYIN"]:
-                    stripped_tot = self.re_non_decimal.sub("", mg2["TOTBUYIN"])
-                    if stripped_tot:
-                        mg2["BIAMT"] = stripped_tot
-                        mg2["BIRAKE"] = "0"
-                        log.debug(
-                            "Converted Token buy-in: BIAMT=%s and set BIRAKE=0.",
-                            mg2["BIAMT"],
-                        )
-                    else:
-                        log.debug(
-                            "TOTBUYIN present but could not parse numeric value. Setting BIAMT=0.",
-                        )
-                        mg2["BIAMT"] = "0"
-                        mg2["BIRAKE"] = "0"
-                else:
-                    log.debug(
-                        "Token buyin but no TOTBUYIN available. Setting default buyin=0, fee=0.",
-                    )
-                    mg2["BIAMT"] = "0"
-                    mg2["BIRAKE"] = "0"
-
-            if not mg2["BIRAKE"] and mg2["TOTBUYIN"]:
-                log.debug("No BIRAKE found, trying to parse TOTBUYIN.")
-                m3 = self.re_total_buyin.search(mg2["TOTBUYIN"])
-                if m3:
-                    mg2.update(m3.groupdict())
-                    log.debug("Updated mg2 with total buyin info: %s", mg2)
-                elif mg2.get("BIAMT"):
-                    mg2["BIRAKE"] = "0"
-                    log.debug(
-                        "Set BIRAKE=0 due to missing explicit rake info, but BIAMT is present.",
-                    )
-
-            buyin_text = mg2.get("BIAMT")
-            rake_text = mg2.get("BIRAKE")
-            if buyin_text and rake_text:
-                try:
-                    self.buyin = int(100 * self.convert_to_decimal(buyin_text))
-                except (ValueError, TypeError):
-                    log.debug(
-                        "Failed to parse BIAMT='%s', setting buyin=0.",
-                        mg2["BIAMT"],
-                    )
-                    self.buyin = 0
-                try:
-                    self.fee = int(100 * self.convert_to_decimal(rake_text))
-                except (ValueError, TypeError):
-                    log.debug(
-                        "Failed to parse BIRAKE='%s', setting fee=0.",
-                        mg2["BIRAKE"],
-                    )
-                    self.fee = 0
-                log.debug("Set buyin=%s, fee=%s", self.buyin, self.fee)
-
-                if self.re_fpp.match(buyin_text):
-                    self.buyinCurrency = "FPP"
-                    log.debug("Detected FPP buyin currency.")
-            else:
-                log.debug("No valid BIAMT/BIRAKE info, setting buyin=0 and fee=0.")
-                self.buyin = 0
-                self.fee = 0
-
-            if self.buyin == 0:
-                self.buyinCurrency = "FREE"
-                log.debug("No buyin found, setting buyinCurrency=FREE")
+            # Read the complete entry and any separate fee. The total may
+            # include rebuys and cannot safely replace an unknown initial entry.
+            fee_match = re.search(r"<birake>([^<]*)</birake>", self.summaryText)
+            entry = parse_entry(
+                mg2.get("BIAMT"), fee_match.group(1) if fee_match else None,
+                mg2.get("TOTBUYIN"), mg.get("CURRENCY"),
+            )
+            # Unknown amounts are valid SQL NULLs. The legacy base class
+            # initializes these fields as integers for other rooms.
+            self.buyin = int(entry.buyin * 100) if entry.buyin is not None else None  # type: ignore[assignment]
+            self.fee = int(entry.fee * 100) if entry.fee is not None else None  # type: ignore[assignment]
+            self.buyinCurrency = entry.currency
+            if entry.buyin is None:
+                log.warning("Unknown or ambiguous iPoker entry: %r", mg2.get("BIAMT"))
+            # The lottery detector needs the initial entry, not a rebuy total.
+            mg2["BIAMT"] = str(entry.buyin) if entry.buyin is not None else None
+            mg2["TOTBUYIN"] = None
 
             hero = mg["HERO"]
-            self.addPlayer(rank, hero, winnings, self.currency, None, None, None)
+            self.addPlayer(rank, hero, winnings, winnings_currency, None, None, None)
             log.debug("Added hero player: %s, rank=%s, winnings=%s", hero, rank, winnings)
 
             # Detect Twister tournaments and calculate multiplier
@@ -460,50 +414,6 @@ class iPokerSummary(TourneySummary):  # noqa: N801
             log.debug("Error in Twister detection: %s", e)
 
     def convert_to_decimal(self, string: str) -> Decimal:
-        """Convert money string to decimal."""
-        if not string:
-            return Decimal(0)
-
-        # Handle complex format with multiple amounts (e.g., "0€ + 0,02€ + 0,23€")
-        if "+" in string:
-            parts = string.split("+")
-            total = Decimal(0)
-            for part_str in parts:
-                part = part_str.strip()
-                if part:
-                    # Use clearMoneyString to clean each part
-                    cleaned = self.clearMoneyString(part)
-                    # Replace comma with dot for decimal separator
-                    cleaned = cleaned.replace(",", ".")
-                    if cleaned:
-                        try:
-                            total += Decimal(cleaned)
-                        except (ValueError, TypeError, decimal.InvalidOperation):
-                            continue
-            log.debug("Converted complex string '%s' to decimal %s", string, total)
-            return total
-        # Original logic for simple amounts
-        dec = self.clearMoneyString(string)
-        log.debug("Attempting to convert string to decimal: '%s' => '%s'", string, dec)
-        if not dec:
-            log.debug("Empty string after cleaning, returning 0.")
-            return Decimal(0)
-        m = self.re_buyin.search(dec)
-        if m:
-            try:
-                dec = Decimal(m.group("BUYIN"))
-                log.debug("Converted string '%s' to decimal %s", string, dec)
-            except (ValueError, TypeError, decimal.InvalidOperation) as e:
-                log.debug(
-                    "Failed to convert '%s' to decimal: %s, defaulting to 0.",
-                    string,
-                    e,
-                )
-                dec = Decimal(0)
-        else:
-            log.debug(
-                "No numeric buyin match found in string '%s', defaulting to 0.",
-                string,
-            )
-            dec = Decimal(0)
-        return dec
+        """Read a complete amount without discarding malformed components."""
+        amount_currency(string)
+        return sum((parse_amount(part) for part in string.split("+")), Decimal(0))
