@@ -1709,7 +1709,7 @@
   },
   "regression/Everleaf/Flop/FLO8-10max-USD-0.50-1.00-201003.HU.on.10max.txt": {
     "hand_count": 74,
-    "sha256": "5bc53bfec96c42659152d67017ef66fecb92be73d1f1ff4856109e000c084850"
+    "sha256": "d07fc62c408d37e76a89f654c10b22e0209e08fefb5c28ecf183ada97ffdce30"
   },
   "regression/Everleaf/Flop/NLHE-10max-USD-0.01-0.02-2010-08-03.fixed_wtsd_bug.txt": {
     "hand_count": 1,
@@ -1741,15 +1741,15 @@
   },
   "regression/Everleaf/Flop/PLO8-10max-USD-0.05-0.10-201003.HU.on.10max.txt": {
     "hand_count": 23,
-    "sha256": "297e2d7290f8b64938711ae3287f21247624d3ae9a1d26f1e41c6011134d9344"
+    "sha256": "50979a256c3448da3f54baf156acc55816e75319e2340ae3b104828e45c05938"
   },
   "regression/Everleaf/Stud/7-Stud-EUR-0.05-0.10.201108-new-format.txt": {
     "hand_count": 6,
-    "sha256": "a0af8d8bb9ebe560f2056c541dcf17b765e902bc66fd9964d4715202e0c587be"
+    "sha256": "9c42cb350ec7c14ecdf5e3102103a2720f5da0650cd441d929fa1d2ccf557f2b"
   },
   "regression/Everleaf/Stud/7-Stud-USD-0.05-0.10.201107.txt": {
     "hand_count": 19,
-    "sha256": "9df76f1a86c9dc1640ce979079452e1e60a5eb3643ee42d4b2f6489bc1fc0053"
+    "sha256": "c58bd72798377030ce2f86a475885ac6a8bbfa34f9227f35882ea4e3ffd60681"
   },
   "regression/FTP/Draw/1-Draw-NL-USD-0.10-0.20-201103.txt": {
     "hand_count": 1,

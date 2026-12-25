@@ -28,6 +28,49 @@ import pytest
 from fpdb_3_legacy import interlocks
 
 
+def test_posix_descriptor_lifecycle_with_platform_independent_bindings(tmp_path, monkeypatch):
+    """Exercise all flock error paths even on Windows, where fcntl is absent."""
+    flock = MagicMock()
+    bindings = types.SimpleNamespace(LOCK_EX=1, LOCK_NB=2, LOCK_UN=4, flock=flock)
+    monkeypatch.setattr(interlocks, "fcntl", bindings)
+    monkeypatch.setattr(interlocks, "LOCK_FILE_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(interlocks, "owner_file_path", lambda name: str(tmp_path / f"{name}.owner"))
+    lock = interlocks.InterProcessLockFcntl("portable-test")
+    original_open = os.open
+    flags_seen = []
+
+    def deny_create(filename, flags, *args, **kwargs):
+        if os.fspath(filename) == lock.lock_file_name:
+            flags_seen.append(flags)
+            if flags & os.O_CREAT:
+                raise PermissionError(errno.EACCES, "shared file")
+        return original_open(filename, flags, *args, **kwargs)
+
+    # Create the shared inode before simulating a denied O_CREAT.
+    with open(lock.lock_file_name, "w", encoding="utf-8"):
+        pass
+    monkeypatch.setattr(interlocks.os, "open", deny_create)
+    lock.release()
+    lock.release_impl()
+    assert lock.acquire("owner")
+    assert flags_seen[0] & os.O_CREAT
+    assert flags_seen[1] == os.O_RDONLY
+    flock.assert_called_with(lock.lockfd, bindings.LOCK_EX | bindings.LOCK_NB)
+    lock.release()
+    assert flock.call_args.args[1] == bindings.LOCK_UN
+    assert lock.acquire("waiting", wait=True)
+    flock.assert_called_with(lock.lockfd, bindings.LOCK_EX)
+    lock.release()
+
+    flock.side_effect = OSError(errno.EAGAIN, "busy")
+    assert not lock.acquire("contender")
+    assert lock.lockfd is None
+    flock.side_effect = OSError(errno.EIO, "I/O error")
+    with pytest.raises(interlocks.LockUndeterminedError, match="I/O error"):
+        lock.acquire("failed")
+    assert lock.lockfd is None
+
+
 @pytest.fixture
 def restore_bindings():
     """Put the real platform bindings back.
@@ -303,7 +346,7 @@ def test_waiting_for_the_lock_drops_the_non_blocking_flag(fcntl_lock) -> None:
 
 def test_a_refused_flock_closes_the_file_it_opened(fcntl_lock) -> None:
     """Leaving the descriptor open would leak one per refused attempt."""
-    fcntl_lock.fake.flock = MagicMock(side_effect=OSError("would block"))
+    fcntl_lock.fake.flock = MagicMock(side_effect=BlockingIOError(errno.EWOULDBLOCK, "would block"))
 
     with pytest.raises(interlocks.SingleInstanceError, match="Could not acquire"):
         fcntl_lock.lock.acquire_impl(wait=False)
@@ -311,21 +354,21 @@ def test_a_refused_flock_closes_the_file_it_opened(fcntl_lock) -> None:
     assert fcntl_lock.lock.lockfd is None
 
 
-def test_releasing_unlocks_closes_and_removes_the_file(fcntl_lock) -> None:
+def test_releasing_unlocks_closes_and_keeps_the_lock_inode(fcntl_lock) -> None:
     fcntl_lock.lock.acquire("test")
     path = fcntl_lock.lock.lock_file_name
 
     fcntl_lock.lock.release()
 
-    assert ("lockf", fcntl_lock.fake.LOCK_UN) in fcntl_lock.calls
+    assert ("flock", fcntl_lock.fake.LOCK_UN) in fcntl_lock.calls
     assert fcntl_lock.lock.lockfd is None
-    assert not os.path.exists(path)
+    assert os.path.exists(path)
 
 
-def test_a_lock_file_that_vanished_does_not_break_release(fcntl_lock, monkeypatch) -> None:
-    """The flock is the guarantee; the file is bookkeeping."""
+def test_a_missing_owner_note_does_not_break_release(fcntl_lock) -> None:
+    """The note is optional bookkeeping; the flock is the guarantee."""
     fcntl_lock.lock.acquire("test")
-    monkeypatch.setattr(interlocks.os, "unlink", MagicMock(side_effect=OSError("gone")))
+    os.unlink(interlocks.owner_file_path(fcntl_lock.lock.name))
 
     fcntl_lock.lock.release()
 
