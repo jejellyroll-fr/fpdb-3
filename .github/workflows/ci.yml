@@ -121,11 +121,9 @@ jobs:
   # ride along here: same work, one slot per system.
   test:
     runs-on: ${{ matrix.os }}
-    # A green run takes 30 to 50 minutes on macOS and Windows; Linux, which
-    # also measures coverage, has taken up to 75. The bound is a backstop for
-    # a hang outside the Qt steps, which carry their own limits: without it a
-    # stuck runner sits until GitHub's 6-hour default.
-    timeout-minutes: 100
+    # Linux also runs the full coverage and Qt suites. Its job budget must
+    # accommodate both steps and the remaining checks. Other systems retain 100 minutes.
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && 150 || 100 }}
     strategy:
       # Each leg carries checks that used to be jobs of their own (coverage
       # ratchet, native backend, interposer): a failure on one system must not
@@ -249,8 +247,8 @@ jobs:
           python -m pytest -q -m qt --timeout=120 --timeout-method=thread tests/test_HUD_main.py
       - name: Run Qt regression tests (offscreen), appending coverage
         if: runner.os == 'Linux'
-        # 16 to 28 minutes on a green run.
-        timeout-minutes: 40
+        # 16 to 28 minutes on a green run; allow slower runners to complete.
+        timeout-minutes: 70
         env:
           QT_QPA_PLATFORM: offscreen
         run: >-
