@@ -1288,7 +1288,8 @@ def test_package_holds_only_the_selected_hand_and_nothing_private(sandbox: Sandb
         assert len(entries) == 3
         [chosen] = [entry for entry in entries if "hold" in entry.game.lower()]
         selections = [contracts.Selection(result.ordinal, (chosen.hand_ordinal,), "S01")]
-        built = build_package(sandbox, job, preview, selections, archive_path)
+        built = build_package(sandbox, job, preview, selections, archive_path, descriptors={})
+        assert built.offer_text, "no offer text to inspect"
         shared = load("report").privacy_report(preview.report, selections)
     finally:
         job.close()
@@ -1529,12 +1530,13 @@ def layer_verdicts(sandbox: Sandbox, output: str, altered: str, context, ordinal
     return blocks(text_only), blocks(hands_only)
 
 
-#: Alterations the parsed hands reveal by themselves. A payout moved on its action line alone is not one.
-#: Nor are a repeated return or an added "shows" line: only the text comparison holds those.
+#: Alterations the parsed hands reveal by themselves. A payout moved on its action line alone and a
+#: repeated return are not among them: only the text comparison holds those two.
 SEEN_BY_THE_CONVERTER = {
     "M12-hand-dropped",
     "M13-actors-swapped",
     "M14-card-changed",
+    "M15-private-card-exposed",
     "M16-amount-changed",
 }
 
@@ -1582,3 +1584,27 @@ def test_club_and_ticket_names_and_source_dates_leave_the_copy(sandbox: Sandbox)
     assert shift < datetime.timedelta(0)
     assert not shift % datetime.timedelta(weeks=1)
     assert [value - moved[0] for value in moved] == [datetime.timedelta(minutes=m) for m in (0, 3, 7)]
+
+
+def test_package_of_a_file_with_private_chat_carries_none_of_it(sandbox: Sandbox) -> None:
+    need(*PIPELINE, "package", "report")
+    sandbox.private_source(next(content for name, content, _ in VARIANTS if name == "chat"))
+    contracts = load("contracts")
+    archive_path = sandbox.root / "chat.zip"
+    job = load("client").BatchJob.start_preview([sandbox.sources], options())
+    try:
+        preview = wait(job)
+        assert preview.report.ready
+        selections = [contracts.Selection(preview.report.files[0].ordinal, None, "S01")]
+        built = build_package(sandbox, job, preview, selections, archive_path, descriptors={})
+        shared = load("report").privacy_report(preview.report, selections)
+    finally:
+        job.close()
+    assert built.offer_text, "no offer text to inspect"
+    assert not leaks(archive_path.read_bytes())
+    assert_shareable(built, built.entries, built.findings, built.offer_text, shared)
+    with zipfile.ZipFile(archive_path) as archive:
+        members = {name: archive.read(name).decode("utf-8") for name in archive.namelist()}
+    assert "manifest.json" in members
+    assert sum(len(read_hands(text)) for name, text in members.items() if name != "manifest.json") == 3
+    assert_nothing_private_left(sandbox)
