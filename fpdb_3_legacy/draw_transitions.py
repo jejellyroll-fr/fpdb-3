@@ -430,10 +430,15 @@ def classify_draw_transitions(
         if row is not None:
             rows.append(row)
     if rounds >= 3:
+        # A player may call twice after intervening aggression. The final
+        # qualifying call identifies the pressure immediately preceding the
+        # draw, which contributes only once for that actor and round.
+        calls: dict[tuple[str, int], DrawTransition] = {}
         for event in history.events:
             row = history.call_transition(event, positions.get(event.action_no))
             if row is not None:
-                rows.append(row)
+                calls[row.player_id, row.draw_number] = row
+        rows.extend(calls.values())
     return tuple(sorted(rows, key=lambda row: (row.source_action_no, row.kind)))
 
 

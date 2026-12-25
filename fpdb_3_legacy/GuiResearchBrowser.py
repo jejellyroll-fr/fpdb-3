@@ -82,7 +82,7 @@ from fpdb_3_legacy.GuiDrillDown import (
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport, run_draw_advantage_research
+from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawAdvantageResearchReport, run_draw_advantage_research
 from fpdb_3_legacy.research_worker_db import WorkerDatabase, worker_database
 from fpdb_3_legacy.responsive_layout import (
     PaneSwitcher,
@@ -1878,8 +1878,9 @@ texture*. The label already existed; nothing called it. Technical names
             return
         rule_version = getattr(rate, "rule_version", "unknown")
         draw_number = getattr(rate, "draw_number", None)
+        ledger = report.decision_ledger if rate.metric in DRAW_METRICS else report.transition_details
         rows = [
-            detail for detail in getattr(report, "decision_ledger", ())
+            detail for detail in ledger
             if detail.get("variant") == rate.variant
             and detail.get("rule_version", "unknown") == rule_version
             and detail.get("draw_number") == draw_number
