@@ -525,6 +525,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.inventory_table.setAccessibleName(_("Detected files"))
         self.inventory_table.setHorizontalHeaderLabels([_("No."), _("File"), _("Room"), _("Status"), _("Reason")])
         self.inventory_table.verticalHeader().setVisible(False)
+        self.inventory_table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.inventory_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.inventory_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.inventory_table.setTabKeyNavigation(False)
@@ -536,6 +537,9 @@ class HandHistoryAnonymizerDialog(QDialog):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
         self.inventory_table.setMinimumHeight(line * 8)
         layout.addWidget(self.inventory_table, 1)
+        self.inventory_detail = _wrapped(selectable=True)
+        layout.addWidget(self.inventory_detail)
+        self.inventory_table.currentCellChanged.connect(self._show_input_detail)
         self.source_list.itemSelectionChanged.connect(self._refresh)
         return page
 
@@ -690,6 +694,8 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.compare_splitter.addWidget(self._titled(_("After (masked copy)"), self.masked_view))
         self.compare_splitter.set_narrow_below(STACK_BELOW)
         self.compare_splitter.setChildrenCollapsible(False)
+        # Turning from side by side to stacked restores the sizes of before the original was shown.
+        self.compare_splitter.stacked_changed.connect(self._balance_comparison)
         layout.addWidget(self.compare_splitter, 3)
 
         findings_label = _wrapped(_("Findings:"))
@@ -761,6 +767,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         package_layout.addWidget(self.package_result_label)
         self.offer_label = _wrapped(_("Offer text, to copy yourself if you decide to propose the hands:"))
         self.offer_view = _text_view(_("Offer text"))
+        self.offer_view.setMaximumHeight(self.offer_view.minimumHeight())
         self.offer_label.setBuddy(self.offer_view)
         self.offer_label.setVisible(False)
         self.offer_view.setVisible(False)
@@ -783,16 +790,18 @@ class HandHistoryAnonymizerDialog(QDialog):
 
         self.offer_check = QCheckBox(_("Also write an offer text (needs a collection code)"))
         package_layout.addWidget(self.offer_check)
-        self.descriptor_box = QWidget()
-        self.descriptor_grid = QGridLayout(self.descriptor_box)
-        self.descriptor_grid.setContentsMargins(0, 0, 0, 0)
+        self.descriptor_grid = QGridLayout()
         self.descriptor_grid.setColumnStretch(1, 1)
-        self.descriptor_box.setVisible(False)
-        package_layout.addWidget(self.descriptor_box)
+        package_layout.addLayout(self.descriptor_grid)
+        self.descriptor_labels: list[QLabel] = []
         self.descriptor_combos: dict[str, QComboBox] = {}
 
         self.code_combo.currentIndexChanged.connect(self._refresh)
-        self.offer_check.toggled.connect(self.descriptor_box.setVisible)
+        self.offer_check.toggled.connect(self._show_descriptors)
+
+    def _show_descriptors(self, shown: bool) -> None:
+        for widget in (*self.descriptor_labels, *self.descriptor_combos.values()):
+            widget.setVisible(shown)
 
     def _fill_offer_options(self) -> None:
         """Read the closed lists once, when there is a first preview."""
@@ -815,6 +824,9 @@ class HandHistoryAnonymizerDialog(QDialog):
             label.setBuddy(combo)
             self.descriptor_grid.addWidget(label, row, 0)
             self.descriptor_grid.addWidget(combo, row, 1, Qt.AlignmentFlag.AlignLeft)
+            label.setVisible(self.offer_check.isChecked())
+            combo.setVisible(self.offer_check.isChecked())
+            self.descriptor_labels.append(label)
             self.descriptor_combos[key] = combo
 
     def descriptors(self) -> dict[str, str] | None:
@@ -893,6 +905,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         return _("{status}: developer fixture only").format(status=status)
 
     def _fill_inventory(self) -> None:
+        self.inventory_detail.clear()
         self.inventory_table.setRowCount(len(self.items))
         for row, item in enumerate(self.items):
             reason = describe_finding(item.reason)[0] if item.reason else ""
@@ -901,7 +914,6 @@ class HandHistoryAnonymizerDialog(QDialog):
                 cell = QTableWidgetItem(value)
                 cell.setToolTip(str(item.path) if column == 1 else value)
                 self.inventory_table.setItem(row, column, cell)
-        self.inventory_table.resizeRowsToContents()
         supported = sum(item.status is InputStatus.SUPPORTED for item in self.items)
         if self.items:
             text = _("Files found: {total}. Supported: {supported}. Skipped: {skipped}.").format(
@@ -915,6 +927,17 @@ class HandHistoryAnonymizerDialog(QDialog):
             text = _("Add files or folders to begin.")
         self.inventory_label.setText(text)
         self._fill_profiles()
+
+    def _show_input_detail(self, row: int, *_args: Any) -> None:
+        if not 0 <= row < len(self.items):
+            self.inventory_detail.clear()
+            return
+        item = self.items[row]
+        reason = describe_finding(item.reason) if item.reason else None
+        lines = [str(item.path), self._status_text(item)]
+        if reason:
+            lines.append(_("{message} What to do: {remedy}").format(message=reason[0], remedy=reason[1]))
+        self.inventory_detail.setText("\n".join(lines))
 
     def _fill_profiles(self) -> None:
         """Offer what the selection allows; never switch the user to a weaker profile."""
@@ -1347,6 +1370,7 @@ class HandHistoryAnonymizerDialog(QDialog):
         self.hero_result_label.setText(self._hero_text(with_name=shown))
         if not shown:
             return
+        self._balance_comparison()
         ordinal = self.review_file_combo.currentData()
         item = next((item for item in self.preview.items if item.ordinal == ordinal), None)
         text = _("This file cannot be read.")
@@ -1354,6 +1378,11 @@ class HandHistoryAnonymizerDialog(QDialog):
             with contextlib.suppress(OSError):
                 text = read_preview_text(item.path)
         self.original_view.setPlainText(text)
+
+    def _balance_comparison(self, *_args: Any) -> None:
+        """Give each side half: a pane that was hidden would come back as a sliver."""
+        if self.reveal_check.isChecked():
+            self.compare_splitter.setSizes([10_000, 10_000])
 
     def hide_original(self) -> None:
         self.reveal_check.setChecked(False)
@@ -1568,7 +1597,7 @@ class HandHistoryAnonymizerDialog(QDialog):
             self.hand_tree,
             self.code_combo,
             self.offer_check,
-            self.descriptor_box,
+            *self.descriptor_combos.values(),
         ):
             widget.setEnabled(not busy)
         self.room_combo.setEnabled(not busy and self.profile is Profile.DEVELOPER_FIXTURE)

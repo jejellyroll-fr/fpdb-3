@@ -299,6 +299,10 @@ def test_the_inventory_shows_room_status_and_why_an_input_is_skipped(qtbot, dial
     assert "Supported: 1. Skipped: 1" in dialog.inventory_label.text()
     assert dialog.profile is Profile.CONTRIBUTOR
 
+    dialog.inventory_table.setCurrentCell(1, 0)
+    assert str(unknown) in dialog.inventory_detail.text()
+    assert "What to do:" in dialog.inventory_detail.text()
+
 
 def test_the_profile_is_never_downgraded_on_its_own(qtbot, dialog, source, services, tmp_path) -> None:
     services.room = "Unibet"
@@ -411,6 +415,12 @@ def test_the_original_is_shown_on_request_and_dropped_when_leaving(qtbot, dialog
     assert dialog.original_view.toPlainText() == ORIGINAL
     assert dialog.original_pane.isVisible()
     assert "Ferdinand" in dialog.hero_result_label.text()
+
+    for width in (980, 640, 980):  # side by side, stacked, side by side again
+        dialog.resize(width, 700)
+        qtbot.wait(20)
+        before, after = dialog.compare_splitter.sizes()
+        assert min(before, after) >= max(before, after) // 2, f"a sliver at {width}"
 
     dialog.tabs.setCurrentIndex(STEP_SETTINGS)
 
@@ -700,7 +710,9 @@ def test_the_offer_text_is_opt_in_and_chosen_from_closed_lists(
     _approved(qtbot, dialog, source, tmp_path)
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path / "offer"), ""))
     dialog.hand_tree.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+    assert not dialog.descriptor_combos["format"].isVisible()
     dialog.offer_check.click()
+    assert dialog.descriptor_combos["format"].isVisible()
     assert dialog.descriptors() is None, "an offer needs a collection code"
     dialog.code_combo.setCurrentIndex(dialog.code_combo.findData("S01"))
     combo = dialog.descriptor_combos["format"]
