@@ -1,0 +1,356 @@
+{
+  "hands": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+  ],
+  "duplicate_imports": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "reparsed_duplicates": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+  ],
+  "timings": {
+    "import": {
+      "n": 10,
+      "median_ms": 143.889,
+      "p95_ms": 212.065
+    },
+    "rebuild": {
+      "n": 10,
+      "median_ms": 15.273,
+      "p95_ms": 17.21
+    },
+    "research_cold": {
+      "n": 10,
+      "median_ms": 12.088,
+      "p95_ms": 22.06
+    },
+    "research_warm": {
+      "n": 50,
+      "median_ms": 11.502,
+      "p95_ms": 13.166
+    },
+    "hud": {
+      "n": 50,
+      "median_ms": 0.489,
+      "p95_ms": 1.576
+    }
+  },
+  "sql_execute_counts": {
+    "import": [
+      285,
+      285,
+      285,
+      285,
+      285,
+      285,
+      285,
+      285,
+      285,
+      285
+    ],
+    "research_cold": [
+      49,
+      49,
+      49,
+      49,
+      49,
+      49,
+      49,
+      49,
+      49,
+      49
+    ],
+    "research_warm": [
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43,
+      43
+    ],
+    "hud": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "rebuild": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5
+    ]
+  },
+  "sqlite_bytes": [
+    1060864,
+    1060864,
+    1060864,
+    1060864,
+    1060864,
+    1060864,
+    1060864,
+    1060864,
+    1060864,
+    1060864
+  ],
+  "peak_rss_bytes": 159105024,
+  "snapshots_identical_between_repeats": true,
+  "snapshots": {
+    "27_1draw": {
+      "player_rows": 7,
+      "action_rows": 14,
+      "situation_rows": 10,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "1870cc48e0d2968c9aaf0e5cfda82c91429b13d09977a216af16efdc6b0abceb",
+      "actions_sha256": "61266e1391df9c66782645920cf49e7d9403fb96ffb2b44fd8e0ef771188c236",
+      "situations_sha256": "2cb764c9ab57af55dd765d95ef7960acf7c7e72d6f78f9cc0187caf160552c7b"
+    },
+    "27_3draw": {
+      "player_rows": 6,
+      "action_rows": 26,
+      "situation_rows": 17,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "c86c18ad851e3b5ca525c741485563939b87e86ba57262599fcb7dda986cb4e5",
+      "actions_sha256": "ebfa565ec13d973aca244e3834db2ab2e8247e090be59d3ab0120b829fcdd71c",
+      "situations_sha256": "4c91cfdd75fe4a9554078f426c57dbd54cd9ed69093c5567304b5b2f64c09266"
+    },
+    "5_omahahi": {
+      "player_rows": 2,
+      "action_rows": 7,
+      "situation_rows": 5,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "1fee404fc09a94abd8cd0b25cb141cf83369afdf15ae08f92a7e8b39931c4e0f",
+      "actions_sha256": "7c6867d9e17e561d31addc2370dadd5da3300a10fa6476b388aeb4826472eebb",
+      "situations_sha256": "95c84c7626c72b83a7c696c6f5679a9de0251e7c93570a72da625fd35f419662"
+    },
+    "a5_3draw": {
+      "player_rows": 10,
+      "action_rows": 56,
+      "situation_rows": 32,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "430e9d5a7c8300b9c7e837e1ad8ea4f6cc00b317aed9f209a1ee525db328610d",
+      "actions_sha256": "f0d24b27b7e5015e9ef40107ba90212b1a5ab6020f51b5c54d885a99d0f09688",
+      "situations_sha256": "187506ddf512da5d0fba6ed75995d1b4065bcc3dd59f4b436bf5bb5ee2d3e49c"
+    },
+    "badugi": {
+      "player_rows": 4,
+      "action_rows": 21,
+      "situation_rows": 13,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "3c455e361111f79bff5b3304c31bda0f750bc95d816621778f9ec708420a1b1f",
+      "actions_sha256": "bea47038419c4f77a321fded8f057285c8c65440297f14361b391bca657d11bd",
+      "situations_sha256": "7fac1caae6c2397df3a3074815cdc8289401ad1d4a74139d3bb6cf12dd2e000a"
+    },
+    "fivedraw": {
+      "player_rows": 2,
+      "action_rows": 9,
+      "situation_rows": 5,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "6aeb6f366532addf9ba6eb6c29000199e3976f58095bafda477cbdaa6feeba12",
+      "actions_sha256": "e38f44b1c4835c1d214523024f1e22b9bae50c2609b9ff32a3f61125c6a40599",
+      "situations_sha256": "355975a995808ea6c320c0ebb78ac637645b9d6628358b5dc9a6733b0f179731"
+    },
+    "holdem": {
+      "player_rows": 6,
+      "action_rows": 17,
+      "situation_rows": 15,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "15edad9c87fe2487894ce1a7a7bf0b9329933390699274f0fd9ea89555b34a73",
+      "actions_sha256": "cf47859b3c860d4fda58f59bc3aed54775462fff9d4a87dc25473406e73a506b",
+      "situations_sha256": "b1617dc5fe54e6863382523d43253472a9eb12e34388f1f1512ebd0e52c8b6c9"
+    },
+    "omahahi": {
+      "player_rows": 5,
+      "action_rows": 13,
+      "situation_rows": 11,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "60d663c9ac7148f69ebdf83b790371e2eef147b70063115246c4b181f3de792e",
+      "actions_sha256": "7cf29793bd4a8202b82755afe3454f8579dde50dcb0013b1b1f3acdf3ef79771",
+      "situations_sha256": "5fe170b63096617d9d4389d2796e029043cd590e9f4aebdc3ebfcfc843b0e563"
+    },
+    "omahahilo": {
+      "player_rows": 2,
+      "action_rows": 13,
+      "situation_rows": 11,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "5e29616c64dff2a4fd4488d1b60613d912d8c8c79d6497036359b9350996fc52",
+      "actions_sha256": "16368cfcdf2635f50b446bcf1156e63aa39dcc6483fee627b864acfc43dda993",
+      "situations_sha256": "3d3e1d56a2a02926a5ae15771940b37af11ea612e08d49928cafd4f6dc83387d"
+    },
+    "razz": {
+      "player_rows": 2,
+      "action_rows": 13,
+      "situation_rows": 10,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "83891570a6d7f03d31c682149b45e44bfc137f5e413128b63e3a7becd6e79177",
+      "actions_sha256": "4f5c2d43f0d1b9337219462994e03225be2302880847709afbda5438083101a8",
+      "situations_sha256": "9d949f7fdf65607fb9ee90d787e0ec2da8e790cc50a5c99d467da24afd8f90a2"
+    },
+    "studhi": {
+      "player_rows": 5,
+      "action_rows": 22,
+      "situation_rows": 15,
+      "mixes": [
+        "horse",
+        "none"
+      ],
+      "player_counters_sha256": "b8db279e8ad3d9f469945da1a050de044eee3614662c9deb2d35f8c5a72a03fb",
+      "actions_sha256": "b7c81ad21e059e5edff5f0f4951753f13d8bb47a794563135243c2dcaeb491cc",
+      "situations_sha256": "a63b3346e2e6ee5156585d41e382b47c4a4e78cfaae6efbe7fd6e29fe7e868ed"
+    },
+    "studhilo": {
+      "player_rows": 50,
+      "action_rows": 238,
+      "situation_rows": 181,
+      "mixes": [
+        "none"
+      ],
+      "player_counters_sha256": "a7dd8a5252fc328091a99d044f5b44e89bcb25cc9236a2a42f96281ca8176908",
+      "actions_sha256": "f35c6dd35e6a2a8cf15cc975e47858e9c18a3c1353f982a2e780d55addff6e5e",
+      "situations_sha256": "c719290a7c94b83c4e25aceac13aaea8fa04a13bf70e5d4757bf7379ffa2796b"
+    }
+  }
+}

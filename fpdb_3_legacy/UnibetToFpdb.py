@@ -27,6 +27,7 @@ from typing import Any
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 from fpdb_3_legacy.UnibetSummary import power_spin_multiplier
 
 # Unibet HH Format
@@ -453,6 +454,7 @@ class Unibet(HandHistoryConverter):
             ["tour", "draw", "nl"],
         ]
 
+    @scoped_private_hand_parse
     def processHand(self, handText):
         """Strip the per-session hero token before the hand is parsed.
 

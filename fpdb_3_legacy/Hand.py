@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime
 import pprint
 import sys
+import weakref
 from decimal import Decimal, InvalidOperation
 from typing import Any, TextIO
 
@@ -120,6 +121,9 @@ LIMIT_TYPE_NAMES = {
 }
 
 
+_DEFAULT_SOURCE_SEAT = object()
+
+
 class Hand:
     allStreets: list[str]
     actionStreets: list[str]
@@ -178,7 +182,13 @@ class Hand:
         "cashout": 17,
     }
 
-    def __init__(self, config, sitename, gametype, handText, builtFrom="HHC") -> None:
+    def __init__(self, config, sitename, gametype, handText, builtFrom="HHC", seat_observer_owner=None) -> None:
+        # The token identifies this parse instance even when native hand IDs
+        # are reused. It deliberately has no reference back to the Hand.
+        # Hands can outlive their converter. Do not retain its observer or
+        # the private collection it owns through a completed/partial Hand.
+        self._seat_observer_owner = weakref.ref(seat_observer_owner) if seat_observer_owner is not None else None
+        self.seat_observation_token = object() if seat_observer_owner is not None else None
         self.config = config
         self.saveActions = self.config.get_import_parameters().get("saveActions")
         self.callHud = self.config.get_import_parameters().get("callFpdbHud")
@@ -850,7 +860,7 @@ class Hand:
                 str(row["chips"]),
                 str(row["position"]),
                 row["sitout"],
-                str(row["bounty"]),
+                None if row["bounty"] is None else str(row["bounty"]),
             )
             # A progressive bounty the hand raised (#447): the HUD shows it at its new value.
             # In hundredths, as the parsers keep endBounty.
@@ -1230,7 +1240,7 @@ class Hand:
             except (ValueError, ArithmeticError):
                 continue
 
-    def addPlayer(self, seat, name, chips, position=None, sitout=False, bounty=None) -> None:
+    def addPlayer(self, seat, name, chips, position=None, sitout=False, bounty=None, *, source_seat=_DEFAULT_SOURCE_SEAT, observe_seat=True) -> None:
         """Adds a player to the hand, and initialises data structures indexed by player.
         seat    (int) indicating the seat
         name    (string) player name
@@ -1238,6 +1248,13 @@ class Hand:
         position     (string) indicating the position of the player (S,B, 0-7) (optional, not needed on Hand import from Handhistory).
         If a player has None chips he won't be added.
         """
+        # Observe the original attempt before any rejection or filtering.
+        # Admission remains governed by the historical code below. Observers
+        # receive no Hand reference and must keep their own per-parse state.
+        if observe_seat and getattr(self, "_seat_observer", None) is not None:
+            original_seat = seat if source_seat is _DEFAULT_SOURCE_SEAT else source_seat
+            self.observeSeat(original_seat, name, chips, position, sitout)
+
         if len(self.players) > 0 and seat in [p[0] for p in self.players]:
             raise FpdbHandPartial(
                 "addPlayer: " + ("Can't have 2 players in the same seat!") + f": '{self.handid}'",
@@ -1253,6 +1270,18 @@ class Hand:
                 self.bets[street][name] = []
             if sitout:
                 self.sitout.add(name)
+
+    @property
+    def _seat_observer(self):
+        owner_ref = getattr(self, "_seat_observer_owner", None)
+        owner = owner_ref() if owner_ref is not None else None
+        return owner.seat_observer if owner is not None else None
+
+    def observeSeat(self, seat, name, chips, position=None, sitout=False) -> None:
+        """Report source evidence. A None seat denotes a name without a source seat."""
+        observer = getattr(self, "_seat_observer", None)
+        if observer is not None:
+            observer(self.seat_observation_token, seat, name, chips, position, sitout)
 
     def removePlayer(self, name) -> None:
         if self.stacks.get(name):
@@ -2393,7 +2422,15 @@ class HoldemOmahaHand(Hand):
             self.actionStreets = ["BLINDSANTES", "PREFLOP", "FLOP", "TURN", "RIVER"]
 
         # Initialize the base Hand class
-        Hand.__init__(self, self.config, sitename, gametype, handText, builtFrom="HHC")
+        Hand.__init__(
+            self,
+            self.config,
+            sitename,
+            gametype,
+            handText,
+            builtFrom="HHC",
+            seat_observer_owner=hhc if builtFrom == "HHC" and getattr(hhc, "seat_observer", None) is not None else None,
+        )
 
         # Initialize specific attributes for HoldemOmahaHand
         self.sb = gametype["sb"]
@@ -2804,7 +2841,14 @@ class DrawHand(Hand):
         self.drawBoardStreets = DRAW_BOARD_STREETS if gametype["category"] in Card.BOARD_DRAW_CATEGORIES else {}
         if self.drawBoardStreets:
             self.communityStreets = list(self.drawBoardStreets.values())
-        Hand.__init__(self, self.config, sitename, gametype, handText)
+        Hand.__init__(
+            self,
+            self.config,
+            sitename,
+            gametype,
+            handText,
+            seat_observer_owner=hhc if builtFrom == "HHC" and getattr(hhc, "seat_observer", None) is not None else None,
+        )
         # The board streets of a hybrid are not action streets, so seed them
         # here as the flop games get theirs (empty until dealt).
         for street in self.communityStreets:
@@ -3126,7 +3170,14 @@ class StudHand(Hand):
             ]  # a list of the observed street names in order
             self.holeStreets = ["THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"]
         self.discardStreets = self.holeStreets
-        Hand.__init__(self, self.config, sitename, gametype, handText)
+        Hand.__init__(
+            self,
+            self.config,
+            sitename,
+            gametype,
+            handText,
+            seat_observer_owner=hhc if builtFrom == "HHC" and getattr(hhc, "seat_observer", None) is not None else None,
+        )
         self.sb = gametype["sb"]
         self.bb = gametype["bb"]
         if hasattr(hhc, "in_path"):

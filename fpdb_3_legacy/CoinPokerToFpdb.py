@@ -58,6 +58,7 @@ from typing import TYPE_CHECKING, Any
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.Hand import Hand, HoldemOmahaHand
@@ -126,6 +127,7 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         self._player_re: dict[str, re.Pattern[str]] = {}
         super().__init__(*args, **kwargs)
 
+    @scoped_private_hand_parse
     def processHand(self, handText: str) -> Hand:
         """Build the hand, then put back the rake the room reported.
 
