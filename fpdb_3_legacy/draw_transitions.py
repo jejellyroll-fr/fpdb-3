@@ -388,7 +388,9 @@ class _DrawHistory:
         bettor_draws = self.draws.get((pressure.aggressor, 3), [])
         bettor_count = (
             _count(bettor_draws[0], self.maximum)
-            if len(bettor_draws) == 1 and bettor_draws[0].action_no > event.action_no
+            if len(bettor_draws) == 1
+            and bettor_draws[0].action_no > event.action_no
+            and self.draw_precedes_betting(bettor_draws[0])
             else None
         )
         return DrawTransition(

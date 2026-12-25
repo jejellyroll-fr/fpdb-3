@@ -321,3 +321,19 @@ def test_late_draw_cannot_support_call_then_pat():
         {3: True},
     )
     assert not [r for r in rows if r.kind == "call_then_pat"]
+
+
+def test_late_counterpart_draw_does_not_invent_bettor_count():
+    rows = transitions(
+        [
+            event(1, 2, "A", "stands pat"),
+            event(2, 2, "B", "bets", price=0),
+            event(3, 2, "A", "calls", price=2),
+            event(4, 3, "A", "stands pat"),
+            event(5, 3, "C", "bets", price=0),
+            event(6, 3, "B", "discards", 2),
+        ],
+        {3: True},
+    )
+    row = next(r for r in rows if r.kind == "call_then_pat")
+    assert (row.outcome, row.bettor, row.bettor_next_count) == ("pat", "B", None)
