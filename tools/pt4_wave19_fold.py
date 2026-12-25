@@ -80,6 +80,17 @@ def _private_output_supported():
     return os.name == "posix"
 
 
+def verified_manifest(path, digest):
+    """Parse exactly the bytes whose fingerprint was verified."""
+    payload = path.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != digest:
+        raise ValueError("baseline fingerprint mismatch")
+    manifest = json.loads(payload)
+    if not isinstance(manifest, dict):
+        raise ValueError("invalid baseline manifest")
+    return manifest
+
+
 def run(output, config, request, baseline):
     """Replay the bounded cohort privately and compare its native counters."""
     from tools.pt4_audit_pipeline import import_disposable
@@ -121,7 +132,7 @@ def run(output, config, request, baseline):
         patch.object(live_extract, "connect_pt4", side_effect=lambda config: connect_pt4(config, connect_timeout=10)),
     ):
         extraction = live_extract.extract_live_bundle(config, request, private / "pt4")
-    before = json.loads(baseline.read_text())
+    before = baseline
     after = json.loads(_one(private, "live-extraction-manifest.json").read_text())
     if not _same_provenance(before, after):
         raise ValueError("baseline provenance mismatch")
@@ -226,8 +237,7 @@ def main(argv=None):
         print(json.dumps({"exit_code": 5, "status": "INTERACTIVE_TTY_REQUIRED"}))
         return 5
     try:
-        if hashlib.sha256(args.baseline_manifest.read_bytes()).hexdigest() != args.baseline_sha256:
-            raise ValueError("baseline fingerprint mismatch")
+        baseline = verified_manifest(args.baseline_manifest, args.baseline_sha256)
         password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
         if not password:
             raise ValueError("password not supplied")
@@ -245,7 +255,7 @@ def main(argv=None):
             contextlib.redirect_stdout(sink),
             contextlib.redirect_stderr(sink),
         ):
-            result = run(args.output_dir, config, request, args.baseline_manifest)
+            result = run(args.output_dir, config, request, baseline)
     except Exception:
         result = {"exit_code": 6, "status": "NATIVE_FOLD_COMPARISON_FAILED_NO_DETAILS"}
     print(json.dumps(result, sort_keys=True))

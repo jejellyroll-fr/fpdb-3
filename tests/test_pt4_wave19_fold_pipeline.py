@@ -89,7 +89,7 @@ def pipeline(tmp_path, monkeypatch):
 
 
 def test_pipeline_binds_snapshot_and_keeps_unknown(pipeline):
-    result = fold.run(pipeline.output, object(), SimpleNamespace(seed=42), pipeline.baseline)
+    result = fold.run(pipeline.output, object(), SimpleNamespace(seed=42), pipeline.manifest)
     assert pipeline.calls == ["native", "materialize", "import", "export", "cache", "export", "bridge"]
     assert result["player_hand_rows"] == 2
     assert result["event_matches"] == 1 and result["event_unknown"] == 1
@@ -99,7 +99,6 @@ def test_pipeline_binds_snapshot_and_keeps_unknown(pipeline):
 
 def test_pipeline_rejects_provenance_change_before_import(pipeline):
     changed = dict(pipeline.manifest, history_fingerprint="changed")
-    pipeline.baseline.write_text(json.dumps(changed))
     with pytest.raises(ValueError, match="provenance"):
-        fold.run(pipeline.output, object(), SimpleNamespace(seed=42), pipeline.baseline)
+        fold.run(pipeline.output, object(), SimpleNamespace(seed=42), changed)
     assert pipeline.calls == ["native"]

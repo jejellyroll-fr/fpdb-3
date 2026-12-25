@@ -56,6 +56,22 @@ def test_private_output_is_required_before_extraction(monkeypatch, tmp_path):
     assert not (tmp_path / "output").exists()
 
 
+def test_verified_manifest_uses_the_hashed_bytes(tmp_path):
+    import hashlib
+
+    from tools.pt4_wave19_fold import verified_manifest
+
+    path = tmp_path / "manifest.json"
+    payload = b'{"value": "original"}'
+    path.write_bytes(payload)
+    digest = hashlib.sha256(payload).hexdigest()
+    verified = verified_manifest(path, digest)
+    path.write_text('{"value": "changed"}')
+    assert verified == {"value": "original"}
+    with pytest.raises(ValueError, match="fingerprint"):
+        verified_manifest(path, digest)
+
+
 def test_native_rows_require_exact_schema_and_population(monkeypatch):
     monkeypatch.setattr("tools.pt4_wave19_fold.live_extract._gate", lambda conn: ("on", "on"))
     conn = MagicMock()
