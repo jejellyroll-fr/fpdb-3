@@ -354,7 +354,7 @@ def _observed_hand(observer):
 @pytest.mark.parametrize("second", [(2, "one"), (1, "two")])
 def test_conflicting_seats_are_quarantined_even_when_the_parser_returns_a_hand(tmp_path: Path, second) -> None:
     def converter(**kwargs):
-        hand, owner = _observed_hand(kwargs["seat_observer"])
+        hand, _owner = _observed_hand(kwargs["seat_observer"])
         hand.addPlayer(1, "one", "100")
         try:
             hand.addPlayer(*second, "100")

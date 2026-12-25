@@ -40,8 +40,8 @@ from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Hand import Hand
-from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler
-from fpdb_3_legacy.parse_logging import private_parse_logging
+from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler  # pylint: disable=no-name-in-module
+from fpdb_3_legacy.parse_logging import private_parse_logging  # pylint: disable=no-name-in-module
 from fpdb_3_legacy.parser_registry import get_parser_class
 
 REPO = Path(__file__).resolve().parent.parent

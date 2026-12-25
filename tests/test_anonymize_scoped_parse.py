@@ -94,10 +94,10 @@ def test_private_parse_redacts_result_accessor_failures(tmp_path, stage, cancell
 
     class BrokenResult:
         @property
-        def numErrors(self):
+        def numErrors(self):  # pylint: disable=invalid-name
             return fail() if stage == "counts" else 0
 
-        def getProcessedHands(self):
+        def getProcessedHands(self):  # pylint: disable=invalid-name
             return fail() if stage == "hands" else []
 
     def converter(**kwargs):
