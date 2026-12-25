@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from tests.test_wave2_seat_observation import TEXT, Config
 
-from fpdb_3_legacy.anonymize_hh import Mapping, _parse
+from fpdb_3_legacy.anonymize_hh import Anonymizer, Mapping, _parse
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler, get_improved_error_handler
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -59,7 +59,7 @@ def _gated_converter(actor, *, handlers, streams, references, barrier, release, 
             kwargs["seat_observer"] = observe
             super().__init__(**kwargs)
 
-        def processHand(self, text):
+        def processHand(self, text):  # noqa: N802  # pylint: disable=invalid-name
             hand = super().processHand(text)
             if late and actor != first:
                 hand.addPlayer(5, f"{actor}Late", "10")
@@ -83,6 +83,7 @@ def _overlap(tmp_path, *, first, failure=None, late=False, same_path=False, canc
         paths[actor] = path
 
 
+    control = PokerStars(Config(), autostart=False).processHand(TEXT)
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = {actor: pool.submit(_parse, _gated_converter(actor, handlers=handlers, streams=streams, references=references, barrier=barrier, release=release,
                                            failure=failure, cancel=cancel, late=late, first=first), Config(), paths[actor]) for actor in ("A", "B")}
@@ -90,7 +91,6 @@ def _overlap(tmp_path, *, first, failure=None, late=False, same_path=False, canc
             barrier.wait()
             assert Hand.addPlayer is original
             live = PokerStars(Config(), autostart=False).processHand(TEXT)
-            control = PokerStars(Config(), autostart=False).processHand(TEXT)
             assert hand_fingerprint(live) == hand_fingerprint(control)
             _finish_overlapping_parses(futures, release, first, failure, cancel, original)
         finally:
@@ -166,35 +166,78 @@ def test_c09_clean_import_after_failed_scopes(tmp_path):
     assert PokerStars(Config(), autostart=False).processHand(TEXT).players
 
 
-def test_c10_identical_names_have_independent_mappings():
-    first, second = Mapping(), Mapping()
-    first.add_name("SyntheticOne", hero=True)
-    second.add_name("SyntheticOne")
-    assert first.names == {"SyntheticOne": "Hero"}
-    assert second.names == {"SyntheticOne": "alice"}
+def _parallel_scopes(path, *, collide=False):
+    original = Hand.addPlayer
+    barrier = threading.Barrier(3, timeout=TIMEOUT)
+    release = {actor: threading.Event() for actor in ("A", "B")}
+    streams = {actor: [] for actor in ("A", "B")}
+    handlers, references = {}, []
+    converters = {
+        actor: _gated_converter(actor, handlers=handlers, streams=streams, references=references,
+                                barrier=barrier, release=release, failure=None, cancel=False, late=False, first="A")
+        for actor in ("A", "B")
+    }
+
+    def conflicting_converter(**kwargs):
+        observer = kwargs["seat_observer"]
+
+        def observe(token, seat, name, chips, position, sitout):
+            observer(token, seat, name, chips, position, sitout)
+            if seat == 1:
+                observer(token, seat, "OtherSynthetic", chips, position, sitout)
+
+        kwargs["seat_observer"] = observe
+        return converters["A"](**kwargs)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        a = pool.submit(_parse, conflicting_converter if collide else converters["A"], Config(), path)
+        b = pool.submit(_parse, converters["B"], Config(), path)
+        try:
+            barrier.wait()
+            assert Hand.addPlayer is original
+            for event in release.values():
+                event.set()
+            if collide:
+                with pytest.raises(ValueError, match="conflicting seat identities"):
+                    a.result(timeout=TIMEOUT)
+                parsed_a = None
+            else:
+                parsed_a = a.result(timeout=TIMEOUT)
+            parsed_b = b.result(timeout=TIMEOUT)
+        finally:
+            for event in release.values():
+                event.set()
+    assert references and all(reference is original for reference in references)
+    assert handlers["A"] is not handlers["B"]
+    assert Hand.addPlayer is original
+    return parsed_a, parsed_b
+
+
+def test_c10_identical_names_have_independent_mappings(tmp_path):
+    path = tmp_path / "shared.txt"
+    path.write_text(TEXT, encoding="utf-8")
+    a, b = _parallel_scopes(path)
+    assert a.seated == b.seated == ["SyntheticAlice", "SyntheticBob", "SyntheticIdle"]
+    mappings = [Mapping(), Mapping()]
+    for ordinal, (parsed, mapping, hero) in enumerate(zip((a, b), mappings, ("SyntheticAlice", None), strict=True)):
+        work = tmp_path / f"job-{ordinal}"
+        work.mkdir()
+        anon = Anonymizer("PokerStars", mapping, work)
+        prepared = anon._collect_prepared(path, hero, parsed)
+        output = work / "output.txt"
+        anon.anonymize(path, output, prepared)
+        assert "SyntheticAlice" not in output.read_text(encoding="utf-8")
+    assert mappings[0].names["SyntheticAlice"] == "Hero"
+    assert mappings[1].names["SyntheticAlice"] == "alice"
 
 
 def test_c12_collision_is_local(tmp_path):
     path = tmp_path / "synthetic.txt"
     path.write_text(TEXT, encoding="utf-8")
-    original = Hand.addPlayer
-
-    class Collision(PokerStars):
-        def __init__(self, **kwargs):
-            observer = kwargs["seat_observer"]
-
-            def observe(token, seat, name, chips, position, sitout):
-                observer(token, seat, name, chips, position, sitout)
-                if seat == 1:
-                    observer(token, seat, "OtherSynthetic", chips, position, sitout)
-
-            kwargs["seat_observer"] = observe
-            super().__init__(**kwargs)
-
-    with pytest.raises(ValueError, match="conflicting seat identities"):
-        _parse(Collision, Config(), path)
-    assert _parse(PokerStars, Config(), path).seated == ["SyntheticAlice", "SyntheticBob", "SyntheticIdle"]
-    assert Hand.addPlayer is original
+    a, b = _parallel_scopes(path, collide=True)
+    assert a is None
+    assert b.seated == ["SyntheticAlice", "SyntheticBob", "SyntheticIdle"]
+    assert _parse(PokerStars, Config(), path).seated == b.seated
 
 
 def test_private_real_parser_logs_no_synthetic_markers(tmp_path, caplog):
