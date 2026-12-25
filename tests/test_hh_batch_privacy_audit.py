@@ -773,6 +773,20 @@ def test_oracle_synthetic_hands_parse_with_the_converter(sandbox: Sandbox) -> No
     assert any(draw[0].discards.get(street, {}).get(HERO) for street in draw[0].discards)
 
 
+def test_oracle_rotated_hand_parses(sandbox: Sandbox) -> None:
+    hands, failed = convert(transcript(STUD, ROTATED_HOLDEM, OMAHA), sandbox.root / "rotated")
+    assert (len(hands), failed) == (3, 0)
+    assert [hand.hero for hand in hands] == [HERO] * 3
+
+
+@pytest.mark.parametrize("name", ["broken-hand", "truncated-last-hand"])
+def test_oracle_bad_hand_is_one_the_converter_fails_on(sandbox: Sandbox, name: str) -> None:
+    """Otherwise the M25 fixtures would not exercise an ignored parse error."""
+    content = next(content for label, content, _ in VARIANTS if label == name)
+    hands, failed = convert(content.decode(), sandbox.root / name)
+    assert failed > 0 or len(hands) < 3, f"converter read {len(hands)} hands, {failed} failures"
+
+
 def test_oracle_worker_spy_sees_logs_stderr_names_and_launches(sandbox: Sandbox) -> None:
     child = sandbox.root / "child.py"
     child.write_text(
@@ -954,6 +968,7 @@ def test_clean_batch_is_ready_and_only_names_and_ids_change(sandbox: Sandbox, pa
             f.code for result in preview.report.files for f in result.findings
         ]
         assert preview.report.profile is contracts.Profile.CONTRIBUTOR
+        assert preview.hero == HERO, "the hero is not the player of the three-card deal"
         assert [(r.state, r.hands) for r in preview.report.files] == [(contracts.FileState.VALIDATED, 3)]
         [staged] = staged_outputs(preview)
         assert_same_poker(staged.read_text(encoding="utf-8"))
@@ -1034,10 +1049,33 @@ def test_hostile_content_never_leaks(sandbox: Sandbox, parent_log: list, capfd, 
     assert_nothing_private_left(sandbox)
 
 
+# Hold'em with the opponents rotated; the hero keeps seat 3.
+ROTATED_HOLDEM = private_hand(base.HOLDEM_HAND, (_D, _E, HERO, _A, _B))
+
+
+def test_alias_follows_the_player_across_seat_changes(sandbox: Sandbox) -> None:
+    need(*PIPELINE)
+    sandbox.private_source(transcript(STUD, ROTATED_HOLDEM, OMAHA))
+    client = load("client")
+    job = client.BatchJob.start_preview([sandbox.sources], options())
+    try:
+        preview = wait(job)
+        assert preview.report.ready
+        [staged] = staged_outputs(preview)
+        hands = read_hands(staged.read_text(encoding="utf-8"))
+    finally:
+        job.close()
+    assert [hand["events"] for hand in hands] == EXPECTED
+    first, second, third = (hand["seats"] for hand in hands)
+    assert [second[seat] for seat in range(1, 6)] == [first[seat] for seat in (4, 5, 3, 1, 2)]
+    assert third == first
+    assert len(set(first.values())) == 5
+
+
 def test_one_bad_file_keeps_the_whole_batch_unreleased(sandbox: Sandbox) -> None:
     need(*PIPELINE)
     sandbox.private_source()
-    bad = next(content for name, content, _ in VARIANTS if name == "broken-hand")
+    bad = next(content for name, content, _ in VARIANTS if name == "truncated-last-hand")
     sandbox.source(f"zzprivother/{HERO} second.txt", bad)
     client = load("client")
     contracts = load("contracts")
