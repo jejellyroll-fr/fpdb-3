@@ -232,7 +232,7 @@ class _Field:
 
 
 @dataclass
-class _Line:
+class _Line:  # pylint: disable=too-many-instance-attributes
     number: int  # 1-based, in the source
     lead: str
     core: str
@@ -244,7 +244,7 @@ class _Line:
 
 
 @dataclass
-class _Hand:
+class _Hand:  # pylint: disable=too-many-instance-attributes
     start_line: int
     hand_id: str = ""
     tournament_id: str = ""
@@ -587,7 +587,7 @@ def _shift_stamp(stamp: str, shift: timedelta) -> str:
     """Move the written clock, keeping the layout the source used."""
     moved = _stamp_time(stamp) + shift
     match = re.fullmatch(r"[0-9/]{10}( - | )([0-9]{1,2}):[0-9:]{5}", stamp)
-    assert match is not None  # the header template accepted it
+    assert match is not None  # the header template accepted it  # nosec B101
     separator, width = match[1], len(match[2])
     return f"{moved.year:04d}/{moved:%m/%d}{separator}{moved.hour:0{width}d}:{moved:%M:%S}"
 
@@ -684,7 +684,7 @@ class _Writer:
         self.residue: list[str] = []  # the output with every replaced field blanked
         self.by_hand: dict[int, list[str]] = {}
 
-    def replacement(self, item: _Field) -> str:
+    def replacement(self, item: _Field) -> str:  # pylint: disable=too-many-return-statements
         if item.kind == NAME:
             return self.aliases[item.value]
         if item.kind == HAND:
@@ -858,7 +858,7 @@ class PokerStarsPolicy:
             _RETAINED if shift else (*_RETAINED, "source_timestamps"),
         )
 
-    def _leftovers(
+    def _leftovers(  # pylint: disable=too-many-return-statements
         self,
         rewritten: str,
         residue: str,

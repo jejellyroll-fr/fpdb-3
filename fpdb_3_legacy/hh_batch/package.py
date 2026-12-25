@@ -169,7 +169,7 @@ class _Block:
 
 
 @dataclass(frozen=True)
-class _Reviewed:
+class _Reviewed:  # pylint: disable=too-many-instance-attributes
     """One staged output, read once."""
 
     ordinal: int
@@ -192,7 +192,8 @@ class _Reviewed:
         return self.blocks[self.numbers.index(number)]
 
     def extract(self, ordinals: Sequence[int]) -> str:
-        return "".join(self.block(number).body for number in ordinals)
+        """Whole hands cut from the file, as a converter can read them on their own."""
+        return _hands_text([self.block(number) for number in ordinals], self.text)
 
     @property
     def heading_reviewable(self) -> bool:
@@ -401,7 +402,10 @@ def _ordinals_of(selection: Selection, reviewed: _Reviewed) -> tuple[int, ...]:
         raise BatchError("package.extraction_unsupported", file=reviewed.ordinal)
     if not selection.hand_ordinals:
         raise BatchError("package.empty_selection", file=reviewed.ordinal)
-    if any(type(number) is not int or number not in reviewed.numbers for number in selection.hand_ordinals):
+    if any(
+        isinstance(number, bool) or not isinstance(number, int) or number not in reviewed.numbers
+        for number in selection.hand_ordinals
+    ):
         raise BatchError("package.unknown_hand", file=reviewed.ordinal)
     return tuple(sorted(set(selection.hand_ordinals)))
 
@@ -773,7 +777,7 @@ def _sides(
     source_path = work / f"source-{number:04d}{entry.source.suffix}"
     packaged_path = work / f"packaged-{number:04d}{entry.source.suffix}"
     source_path.write_bytes(_hands_text(source_blocks, source_text).encode("utf-8"))
-    packaged_path.write_bytes(_hands_text(selected, source_text).encode("utf-8"))
+    packaged_path.write_bytes(_hands_text(selected, packaged_text).encode("utf-8"))
     originals = [source_blocks[position] for position in positions]
     renamed = context.ids.tables["hand"]
     if any(renamed.get(old.hand_id, new.hand_id) != new.hand_id for old, new in zip(originals, selected, strict=True)):
@@ -783,7 +787,7 @@ def _sides(
         [every_source_hand[position] for position in positions],
         _parse_hands(anonymizer, config, packaged_path, selected),
         _plain(_hands_text(originals, source_text)),
-        _plain(_hands_text(selected, source_text)),
+        _plain(_hands_text(selected, packaged_text)),
         number,
     )
 
@@ -867,7 +871,7 @@ def build_package(
         if progress is not None:
             progress(Progress("validate", done, len(entries), file_ordinal))
 
-    assert preview.staging_dir is not None  # _check_destination refused None
+    assert preview.staging_dir is not None  # _check_destination refused None  # nosec B101
     try:
         with tempfile.TemporaryDirectory(prefix="package-", dir=preview.staging_dir) as directory:
             work = Path(directory)

@@ -113,6 +113,8 @@ Read the copies yourself before you share them.
 ## Known limits
 
 - A player or account already called `Hero` is refused.
+- A player called `Transcript` in a titled file, or two players `Bob` and `Bob:`
+  in one hand, block the batch.
 - Chat that quotes a deal, a seat line or a hand header blocks its file.
 - UTF-16 and CP1252 files, tournament summaries and cash game histories are refused.
   A refused file that was recognised still blocks the whole batch: remove it.

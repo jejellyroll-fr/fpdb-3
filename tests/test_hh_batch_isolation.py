@@ -226,7 +226,7 @@ def test_what_a_killed_process_left_behind_is_swept(tmp_path: Path) -> None:
         "print(job.path, flush=True)\n"
         "time.sleep(600)\n"
     )
-    owner = subprocess.Popen(
+    owner = subprocess.Popen(  # pylint: disable=consider-using-with
         [sys.executable, "-c", script, str(tmp_path), str(keep)], cwd=REPO, stdout=subprocess.PIPE, text=True
     )
     try:
@@ -588,7 +588,7 @@ def test_the_whole_job_life(tmp_path: Path, double) -> None:
 
     assert result.path == tmp_path.resolve() / "hands.zip"
     assert result.offer_text == "2 selection(s)"
-    assert zipfile.ZipFile(result.path).namelist() == list(result.entries)
+    assert zipfile.ZipFile(result.path).namelist() == list(result.entries)  # pylint: disable=consider-using-with
     assert _partials(tmp_path) == []
     assert _snapshot(sources) == originals
     package.close()
@@ -722,7 +722,7 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
         "print(job._session.job.path, job._process.pid, flush=True)\n"
         "time.sleep(600)\n"
     )
-    owner = subprocess.Popen(
+    owner = subprocess.Popen(  # pylint: disable=consider-using-with
         [sys.executable, "-c", script, *map(str, sources)],
         cwd=REPO,
         env={**os.environ, "HH_DOUBLE": "hang"},

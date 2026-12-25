@@ -231,7 +231,7 @@ def read_hands(text: str) -> list[dict]:
     return hands
 
 
-def _event(line: str, by_length: list[tuple[int, str]], summary: bool) -> str:
+def _event(line: str, by_length: list[tuple[int, str]], summary: bool) -> str:  # pylint: disable=too-many-return-statements
     if line.startswith(("*** ", "Total pot ", "Board [")):
         return line
     for seat, name in by_length:
@@ -1261,6 +1261,7 @@ def test_concurrent_runs_never_share_a_mapping(sandbox: Sandbox) -> None:
 
 
 def build_package(sandbox: Sandbox, job, preview, selections, destination: Path, **kwargs):
+    del job, sandbox
     client = load("client")
     packaging = client.BatchJob.start_package(preview, selections, destination, **kwargs)
     try:

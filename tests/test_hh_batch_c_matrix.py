@@ -363,7 +363,7 @@ def test_c10_repeated_jobs_leave_nothing_behind(tmp_path: Path, start) -> None:
             job, _ = start(mode, [source])
             jobs.append(job)
             if mode == "hang":
-                _until(lambda: job.poll())  # noqa: B023 - used at once
+                _until(job.poll)
                 job.cancel()
                 assert _failure(job).code == "worker.cancelled"
             elif mode == "boom":
@@ -452,8 +452,9 @@ def test_the_qt_job_signals_and_saves_from_a_thread(tmp_path: Path, qapp, monkey
     assert codes == ["privacy.unknown_line"]
 
 
+@pytest.mark.usefixtures("qapp")
 @pytest.mark.qt
-def test_a_qt_worker_that_cannot_start_is_reported(tmp_path: Path, qapp, monkeypatch) -> None:
+def test_a_qt_worker_that_cannot_start_is_reported(tmp_path: Path, monkeypatch) -> None:
     from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 
     monkeypatch.setattr(client, "_worker_command", lambda: [os.fspath(tmp_path / "missing")])

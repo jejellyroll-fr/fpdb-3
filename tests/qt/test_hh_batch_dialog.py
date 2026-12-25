@@ -57,7 +57,7 @@ CAPABILITIES = {
 }
 
 
-class FakeJob:
+class FakeJob:  # pylint: disable=too-many-instance-attributes
     """What :class:`client.BatchJob` promises, finishing after ``polls`` polls."""
 
     def __init__(self, result: Any = None, *, polls: int = 1, staging: Path | None = None) -> None:
@@ -104,7 +104,7 @@ class FakeJob:
         return self.outcome.report
 
 
-class FakeServices(BatchServices):
+class FakeServices(BatchServices):  # pylint: disable=too-many-instance-attributes
     """The batch anonymizer, replaced: one item per selected file."""
 
     def __init__(self, staging_root: Path) -> None:

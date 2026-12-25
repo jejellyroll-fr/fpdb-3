@@ -222,7 +222,7 @@ def _inside(path: Path, folder: Path) -> bool:
     return path == folder or folder in path.parents
 
 
-def destination_problem(text: str, sources: Sequence[Path]) -> str:
+def destination_problem(text: str, sources: Sequence[Path]) -> str:  # pylint: disable=too-many-return-statements
     """Why ``text`` cannot receive the copies, or "" when it can.
 
     The copies are published into a folder that does not exist yet.
@@ -415,7 +415,7 @@ def _findings_list(name: str) -> QListWidget:
     return widget
 
 
-class HandHistoryAnonymizerDialog(QDialog):
+class HandHistoryAnonymizerDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """The four steps of a batch anonymization."""
 
     def __init__(self, parent: QWidget | None = None, *, services: BatchServices | None = None) -> None:

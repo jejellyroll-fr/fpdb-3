@@ -119,3 +119,13 @@ OMAHA_HILO_HAND = (
 
 HORSE_TRANSCRIPT = "\n\n\n".join((STUD_HI_HAND, HOLDEM_HAND, OMAHA_HILO_HAND)) + "\n\n\n"
 HORSE_FILENAME = f"HH20240115 T{TOURNAMENT_ID} HORSE {BUY_IN.split()[0]}.txt"
+
+
+TRANSCRIPT_TITLE = f"Transcript for Tournament #{TOURNAMENT_ID}"
+
+
+def archived(hands: str) -> str:
+    """The layout of a transcript sent by the room: numbered and indented."""
+    blocks = [block for block in hands.split("\n\n\n") if block.strip()]
+    numbered = [f"*********** # {n} **************\n" + block for n, block in enumerate(blocks, start=1)]
+    return "\n".join(" " + line if line else "" for line in "\n\n\n".join(numbered).split("\n")) + "\n\n\n"

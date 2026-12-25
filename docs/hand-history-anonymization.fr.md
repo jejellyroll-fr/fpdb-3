@@ -125,6 +125,8 @@ Relisez vous-même les copies avant de les partager.
 ## Limites connues
 
 - Un joueur ou un compte déjà nommé `Hero` est refusé.
+- Un joueur nommé `Transcript` dans un fichier titré, ou deux joueurs `Bob` et
+  `Bob:` dans une même main, bloquent le lot.
 - Un message de chat qui cite une distribution, un siège ou un en-tête de main
   bloque son fichier.
 - Les fichiers UTF-16 et CP1252, les résumés de tournois et les parties en argent

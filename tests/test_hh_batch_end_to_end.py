@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import zipfile
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from helpers import hh_synthetic as synthetic
 
-from fpdb_3_legacy.hh_batch import client, contracts, engine, package, policy_pokerstars
+from fpdb_3_legacy import anonymize_hh
+from fpdb_3_legacy.hh_batch import client, contracts, engine, package
 from fpdb_3_legacy.hh_batch.contracts import BatchError, BatchOptions, Selection
 
 
@@ -136,100 +136,22 @@ def test_a_line_variant_of_the_client_validates(tmp_path: Path, change: tuple[st
         job.close()
 
 
-_TITLE = f"Transcript for Tournament #{synthetic.TOURNAMENT_ID}"
-
-
-def _archived(hands: str) -> str:
-    """The layout of a transcript sent by the room: numbered and indented."""
-    blocks = [block for block in hands.split("\n\n\n") if block.strip()]
-    numbered = [f"*********** # {n} **************\n" + block for n, block in enumerate(blocks, start=1)]
-    return "\n".join(" " + line if line else "" for line in "\n\n\n".join(numbered).split("\n")) + "\n\n\n"
-
-
 @pytest.mark.parametrize(
     "text",
     [
-        pytest.param(_TITLE + "\n\n" + synthetic.HORSE_TRANSCRIPT, id="title"),
-        pytest.param(_TITLE + "\n" + synthetic.HORSE_TRANSCRIPT, id="title-without-blank"),
         pytest.param(
-            "Requested by: Synthetic Person\n"
-            + _TITLE
-            + " for Synthetic Person (who@example.com)\n\n"
-            + synthetic.HORSE_TRANSCRIPT,
-            id="requester",
+            synthetic.TRANSCRIPT_TITLE + "\n\n" + synthetic.archived(synthetic.HORSE_TRANSCRIPT), id="archived"
         ),
-        pytest.param(_TITLE + "\n\n" + _archived(synthetic.HORSE_TRANSCRIPT), id="archived"),
-    ],
-)
-def test_a_titled_transcript_is_masked_and_validates(tmp_path: Path, text: str) -> None:
-    job, preview = _preview(_source(tmp_path, text))
-    try:
-        (result,) = preview.report.files
-        assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
-        assert result.hands == 3
-        copy = (preview.staging_dir / "out" / result.output_name).read_text(encoding="utf-8")
-    finally:
-        job.close()
-
-    assert "Transcript for Tournament #9" in copy
-    assert synthetic.TOURNAMENT_ID not in copy
-    assert "Synthetic Person" not in copy and "example.com" not in copy
-    assert not any(name in copy for name in synthetic.PLAYERS)
-
-
-@pytest.mark.parametrize("name", ["Requester", "requester", "Requested by"])
-def test_a_player_named_like_a_requester_line_keeps_every_action(tmp_path: Path, monkeypatch, name: str) -> None:
-    source = _source(tmp_path, _TITLE + "\n\n" + synthetic.HORSE_TRANSCRIPT.replace("Bob", name))
-    preview = engine.build_preview([source], BatchOptions(), tmp_path / "faithful")
-    (result,) = preview.report.files
-    assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
-    alias = preview.mapping["names"][name]
-
-    transform = policy_pokerstars.PokerStarsPolicy.transform
-
-    def without_their_actions(self, text, context, file_ordinal):
-        output = transform(self, text, context, file_ordinal)
-        kept = [line for line in output.text.split("\n") if not line.startswith(f"{alias}:")]
-        return replace(output, text="\n".join(kept))
-
-    monkeypatch.setattr(policy_pokerstars.PokerStarsPolicy, "transform", without_their_actions)
-    preview = engine.build_preview([source], BatchOptions(), tmp_path / "damaged")
-
-    assert not preview.report.ready
-
-
-@pytest.mark.parametrize("event", ["XD: has returned", "XD:: sits out"])
-def test_a_colon_stays_with_the_player_who_has_one(tmp_path: Path, event: str) -> None:
-    text = synthetic.HORSE_TRANSCRIPT.replace("Bob", "XD:").replace("*** SUMMARY ***", f"{event}\n*** SUMMARY ***", 1)
-    preview = engine.build_preview([_source(tmp_path, text)], BatchOptions(), tmp_path / "work")
-
-    (result,) = preview.report.files
-    assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
-    assert "XD" not in preview.mapping["names"]
-    copy = (preview.staging_dir / "out" / result.output_name).read_text(encoding="utf-8")
-    assert event.replace("XD:", preview.mapping["names"]["XD:"], 1) in copy
-
-
-def test_a_long_number_between_stars_is_not_a_separator(tmp_path: Path) -> None:
-    text = "*** # 0033612345678 ***\n\n" + synthetic.HORSE_TRANSCRIPT
-    preview = engine.build_preview([_source(tmp_path, text)], BatchOptions(), tmp_path / "work")
-
-    assert not preview.report.ready
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        pytest.param(_TITLE + "\n\n" + _archived(synthetic.HORSE_TRANSCRIPT), id="archived"),
         pytest.param(
             "".join(
-                f"Requested by: Synthetic Person\n{_TITLE}\n\n{part.strip()}\n\n\n"
+                f"Requested by: Synthetic Person\n{synthetic.TRANSCRIPT_TITLE}\n\n{part.strip()}\n\n\n"
                 for part in synthetic.HORSE_TRANSCRIPT.strip().split("\n\n\n", 1)
             ),
             id="two-transcripts",
         ),
         pytest.param(
-            "Requester: Synthetic Person\n" + _TITLE + "\n\n" + synthetic.HORSE_TRANSCRIPT, id="requester-colon"
+            "Requester: Synthetic Person\n" + synthetic.TRANSCRIPT_TITLE + "\n\n" + synthetic.HORSE_TRANSCRIPT,
+            id="requester-colon",
         ),
     ],
 )
@@ -247,3 +169,13 @@ def test_a_titled_or_archived_transcript_can_be_packaged(tmp_path: Path, text: s
         members = "".join(archive.read(name).decode("utf-8") for name in archive.namelist())
     assert "Synthetic Person" not in members and synthetic.TOURNAMENT_ID not in members
     assert members.count("*** SUMMARY ***") == (3 if whole else 1)
+    if not whole:
+        with zipfile.ZipFile(destination) as archive:
+            (name,) = [name for name in archive.namelist() if name.startswith("hands/")]
+            member = tmp_path / "member.txt"
+            member.write_bytes(archive.read(name))
+        (tmp_path / "config").mkdir()
+        parsed = anonymize_hh._parse(
+            anonymize_hh.get_parser_class("PokerStars"), anonymize_hh._temp_config(tmp_path / "config"), member
+        )
+        assert not parsed.failed and len(parsed.hands) == 1

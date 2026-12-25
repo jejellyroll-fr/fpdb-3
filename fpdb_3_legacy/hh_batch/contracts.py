@@ -163,7 +163,7 @@ class FileState(StrEnum):
 
 
 @dataclass(frozen=True)
-class FileResult:
+class FileResult:  # pylint: disable=too-many-instance-attributes
     ordinal: int
     state: FileState
     output_name: str = ""  # neutral name, relative to the staging/destination root
@@ -224,7 +224,7 @@ class ConvertedHand:
 
 
 @dataclass(frozen=True)
-class PreviewResult:
+class PreviewResult:  # pylint: disable=too-many-instance-attributes
     """A staged, reviewed batch, not yet published.
 
     Staged outputs are ``staging_dir / "out" / FileResult.output_name``. Only

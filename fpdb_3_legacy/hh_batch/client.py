@@ -16,7 +16,7 @@ import contextlib
 import hashlib
 import json
 import os
-import subprocess
+import subprocess  # nosec B404
 import sys
 import threading
 from collections import deque
@@ -58,7 +58,7 @@ def _worker_environment(job: staging.Job) -> dict[str, str]:
     return environment
 
 
-class Session:
+class Session:  # pylint: disable=too-many-instance-attributes
     """One job, whatever drives its process. Call :meth:`release` when done."""
 
     def __init__(self, job: staging.Job) -> None:
@@ -204,7 +204,7 @@ class Session:
             raise BatchError("worker.bad_result")
         if self._archive is None:
             return worker.preview_from_json(json.loads(data), self.job.stage)
-        assert self._partial_archive is not None
+        assert self._partial_archive is not None  # nosec B101
         result = worker.package_from_json(json.loads(data))
         if not self._partial_archive.is_file():
             raise BatchError("worker.bad_result")
@@ -245,7 +245,8 @@ class BatchJob:
         self._sent = threading.Event()
         _open_jobs.add(self)
         try:
-            self._process = subprocess.Popen(
+            # Our own interpreter and module name: nothing here comes from a file.
+            self._process = subprocess.Popen(  # nosec B603  # nosemgrep  # pylint: disable=consider-using-with
                 _worker_command(),
                 cwd=session.job.path,
                 env=session.environment(),
@@ -278,7 +279,7 @@ class BatchJob:
         return cls(Session.package(preview, selections, destination_zip, descriptors=descriptors))
 
     def _write(self, data: bytes) -> None:
-        assert self._process.stdin is not None
+        assert self._process.stdin is not None  # nosec B101
         with contextlib.suppress(OSError, ValueError):  # the worker may be gone
             view = memoryview(data)
             while view:
@@ -287,7 +288,7 @@ class BatchJob:
     def _serve(self) -> None:
         self._write(self._session.request)
         self._sent.set()
-        assert self._process.stdout is not None
+        assert self._process.stdout is not None  # nosec B101
         with contextlib.suppress(OSError, ValueError):
             while data := os.read(self._process.stdout.fileno(), 1 << 16):
                 self._session.feed(data)

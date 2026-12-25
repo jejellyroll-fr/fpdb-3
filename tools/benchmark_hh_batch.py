@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 import time
@@ -152,7 +152,7 @@ def main() -> int:
         for extra in ([], ["--cancel"]):
             # A process per run, so that one run's memory peak does not hide the next's.
             command = [sys.executable, __file__, str(count), "--one", *extra]
-            output = subprocess.run(command, capture_output=True, text=True, check=True).stdout  # noqa: S603
+            output = subprocess.run(command, capture_output=True, text=True, check=True).stdout  # noqa: S603  # nosec B603  # nosemgrep
             line = next(line for line in output.splitlines() if line.startswith("RESULT "))
             runs.append(json.loads(line.removeprefix("RESULT ")))
             sys.stdout.write(json.dumps(runs[-1]) + "\n")

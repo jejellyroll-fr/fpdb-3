@@ -78,16 +78,17 @@ def validator(monkeypatch):
     double.findings = []
 
     def verify_file(before, after, context, *, before_text, after_text, file_ordinal):
-        double.calls.append((before, after, context, before_text, after_text, file_ordinal))
+        double.calls.append((before, after, context, before_text, after_text, file_ordinal))  # pylint: disable=no-member
         aliases, hand_ids = context.identities.aliases, context.ids.tables["hand"]
         assert [hand_ids.get(hand.handid, hand.handid) for hand in before] == [hand.handid for hand in after]
         assert [[aliases.get(player[1], player[1]) for player in hand.players] for hand in before] == [
             [player[1] for player in hand.players] for hand in after
         ]
-        return list(double.findings)
+        return list(double.findings)  # pylint: disable=no-member
 
     def verify_batch(files, context):
-        double.batches.append(list(files))
+        del context
+        double.batches.append(list(files))  # pylint: disable=no-member
         return []
 
     double.verify_file = verify_file
@@ -256,12 +257,13 @@ def test_selected_hands_travel_whole_and_nothing_else(tmp_path, validator) -> No
     assert set(manifest) == {"schema", "kind", "handling", "profile", "files"}
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize(
     "prefix,newline",
     [(b"", "\n"), (b"\xef\xbb\xbf", "\r\n")],
     ids=["lf", "bom-crlf"],
 )
-def test_bytes_of_the_reviewed_copy_are_kept(tmp_path, validator, prefix, newline) -> None:
+def test_bytes_of_the_reviewed_copy_are_kept(tmp_path, prefix, newline) -> None:
     content = prefix + HORSE_TRANSCRIPT.replace("\n", newline).encode()
     preview = _preview(tmp_path, {"file-1.txt": content})
 
@@ -272,7 +274,8 @@ def test_bytes_of_the_reviewed_copy_are_kept(tmp_path, validator, prefix, newlin
     assert _members(last.path)["hands/file-0001.txt"] == prefix + OMAHA.replace("\n", newline).encode()
 
 
-def test_several_codes_of_one_file_are_counted_once(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_several_codes_of_one_file_are_counted_once(tmp_path) -> None:
     selections = [Selection(1, (1,), "S01"), Selection(1, (1, 2), "M02")]
 
     result = _build(tmp_path, _preview(tmp_path), selections, descriptors={"room": "PokerStars"})
@@ -285,6 +288,7 @@ def test_several_codes_of_one_file_are_counted_once(tmp_path, validator) -> None
     )
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize(
     "selection,code",
     [
@@ -300,11 +304,12 @@ def test_several_codes_of_one_file_are_counted_once(tmp_path, validator) -> None
         (Selection(1, (1,), REAL_OPPONENT), "package.invalid_code"),
     ],
 )
-def test_a_selection_that_cannot_be_honoured_is_refused(tmp_path, validator, selection, code) -> None:
+def test_a_selection_that_cannot_be_honoured_is_refused(tmp_path, selection, code) -> None:
     _refused(tmp_path, _preview(tmp_path), code, [selection])
 
 
-def test_a_window_inside_one_game_is_not_a_mixed_window(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_window_inside_one_game_is_not_a_mixed_window(tmp_path) -> None:
     second = HOLDEM.replace("880000000002", "880000000004")
 
     _refused(
@@ -315,7 +320,8 @@ def test_a_window_inside_one_game_is_not_a_mixed_window(tmp_path, validator) -> 
     )
 
 
-def test_a_long_window_is_kept_and_flagged(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_long_window_is_kept_and_flagged(tmp_path) -> None:
     hands = [
         (STUD if number % 2 else HOLDEM)
         .replace("880000000001", f"88000000000{number + 1}")
@@ -329,19 +335,22 @@ def test_a_long_window_is_kept_and_flagged(tmp_path, validator) -> None:
     assert _members(result.path)["hands/file-0001.txt"] == "".join(hands).encode()
 
 
-def test_no_selection_is_refused(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_no_selection_is_refused(tmp_path) -> None:
     (tmp_path / "delivery").mkdir()
 
     with pytest.raises(BatchError, match="package.empty_selection"):
         package.build_package(_preview(tmp_path), [], tmp_path / "delivery" / "handoff.zip")
 
 
-def test_an_incomplete_extraction_is_refused(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_incomplete_extraction_is_refused(tmp_path) -> None:
     cut = HORSE_TRANSCRIPT.replace("*** SUMMARY ***\nTotal pot 45 | Rake 0\n", "")
 
     _refused(tmp_path, _preview(tmp_path, {"file-1.txt": cut}), "package.incomplete_hand", [Selection(1, (1,))])
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize(
     "heading",
     [
@@ -352,7 +361,7 @@ def test_an_incomplete_extraction_is_refused(tmp_path, validator) -> None:
     ],
     ids=["unknown-line", "title-with-a-tail", "another-tournament", "requester"],
 )
-def test_a_heading_that_was_not_masked_is_refused(tmp_path, validator, heading) -> None:
+def test_a_heading_that_was_not_masked_is_refused(tmp_path, heading) -> None:
     preview = _preview(tmp_path, {"file-1.txt": heading + HORSE_TRANSCRIPT})
 
     _refused(tmp_path, preview, "package.unrecognised_heading")
@@ -386,14 +395,16 @@ def test_a_headed_transcript_is_packaged_whole_with_its_heading(tmp_path, valida
     assert before_text == _original(STUD + HOLDEM + OMAHA)
 
 
-def test_an_extract_of_a_headed_transcript_holds_hands_only(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_extract_of_a_headed_transcript_holds_hands_only(tmp_path) -> None:
     result = _build(tmp_path, _headed(tmp_path), [Selection(1, (1, 2), "M02")])
 
     assert _members(result.path)["hands/file-0001.txt"] == (STUD + HOLDEM).encode()
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize("code", ["M02", "M04"])
-def test_a_window_never_spans_two_tournaments(tmp_path, validator, code) -> None:
+def test_a_window_never_spans_two_tournaments(tmp_path, code) -> None:
     other = HOLDEM.replace("Tournament #9900000001", "Tournament #9900000002")
 
     preview = _preview(tmp_path, {"file-1.txt": STUD + other})
@@ -401,7 +412,8 @@ def test_a_window_never_spans_two_tournaments(tmp_path, validator, code) -> None
     _refused(tmp_path, preview, "package.window_across_tournaments", [Selection(1, None, code)])
 
 
-def test_a_hero_who_keeps_their_name_does_not_block_the_package(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_hero_who_keeps_their_name_does_not_block_the_package(tmp_path) -> None:
     preview = _preview(tmp_path)
     names = {**preview.mapping["names"], "Emma": "Emma"}
     preview = replace(preview, hero="Emma", mapping={**preview.mapping, "names": names})
@@ -409,6 +421,7 @@ def test_a_hero_who_keeps_their_name_does_not_block_the_package(tmp_path, valida
     assert _build(tmp_path, preview).path.is_file()
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize(
     "refusal,code",
     [
@@ -416,20 +429,19 @@ def test_a_hero_who_keeps_their_name_does_not_block_the_package(tmp_path, valida
         ("save.destination_unsafe", "package.destination_invalid"),
     ],
 )
-def test_the_folders_recorded_by_the_staging_stage_are_respected(
-    tmp_path, validator, monkeypatch, refusal, code
-) -> None:
+def test_the_folders_recorded_by_the_staging_stage_are_respected(tmp_path, monkeypatch, refusal, code) -> None:
     def check_destination(preview, destination):
         raise BatchError(refusal)
 
     double = types.ModuleType("fpdb_3_legacy.hh_batch.staging")
     double.check_destination = check_destination
-    monkeypatch.setitem(sys.modules, double.__name__, double)
+    monkeypatch.setitem(sys.modules, double.__name__, double)  # pylint: disable=no-member
 
     _refused(tmp_path, _preview(tmp_path), code)
 
 
-def test_a_hand_count_that_differs_from_the_preview_is_refused(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_hand_count_that_differs_from_the_preview_is_refused(tmp_path) -> None:
     _refused(tmp_path, _preview(tmp_path, hands=(2,)), "package.hand_count_mismatch")
 
 
@@ -447,13 +459,15 @@ def test_a_tournament_summary_is_taken_whole_and_compared_without_hands(tmp_path
     assert [check[4] for check in validator.batches[0]] == [1, 2]
 
 
-def test_a_summary_cannot_be_cut_into_hands(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_summary_cannot_be_cut_into_hands(tmp_path) -> None:
     preview = _preview(tmp_path, {"file-1.txt": SUMMARY})
 
     _refused(tmp_path, preview, "package.extraction_unsupported", [Selection(1, (1,))])
 
 
-def test_an_unrecognised_format_is_not_packaged(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_unrecognised_format_is_not_packaged(tmp_path) -> None:
     preview = _preview(tmp_path, {"file-1.txt": "something else entirely\n"}, hands=(1,))
 
     assert package.list_hands(preview, 1) == []
@@ -463,20 +477,23 @@ def test_an_unrecognised_format_is_not_packaged(tmp_path, validator) -> None:
 # --- what may be packaged -----------------------------------------------------
 
 
-def test_the_developer_fixture_profile_keeps_room_ids_and_is_not_packaged(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_the_developer_fixture_profile_keeps_room_ids_and_is_not_packaged(tmp_path) -> None:
     preview = _preview(tmp_path, profile=Profile.DEVELOPER_FIXTURE)
 
     _refused(tmp_path, preview, "package.profile_not_packageable")
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize("severity", [Severity.BLOCKER])
-def test_a_batch_with_a_blocker_is_not_packaged(tmp_path, validator, severity) -> None:
+def test_a_batch_with_a_blocker_is_not_packaged(tmp_path, severity) -> None:
     preview = _preview(tmp_path, findings=(Finding("identity.duplicate_hero", severity),))
 
     _refused(tmp_path, preview, "package.batch_not_ready")
 
 
-def test_a_rejected_file_blocks_the_batch(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_rejected_file_blocks_the_batch(tmp_path) -> None:
     preview = _preview(
         tmp_path,
         {"file-1.txt": HORSE_TRANSCRIPT, "file-2.txt": HORSE_TRANSCRIPT},
@@ -488,7 +505,8 @@ def test_a_rejected_file_blocks_the_batch(tmp_path, validator) -> None:
         package.list_hands(preview, 2)
 
 
-def test_only_reviewed_outputs_and_the_manifest_enter_the_archive(tmp_path, validator, monkeypatch) -> None:
+@pytest.mark.usefixtures("validator")
+def test_only_reviewed_outputs_and_the_manifest_enter_the_archive(tmp_path, monkeypatch) -> None:
     def no_network(*_args, **_kwargs):
         raise AssertionError("the package builder used the network")
 
@@ -532,11 +550,12 @@ def test_only_reviewed_outputs_and_the_manifest_enter_the_archive(tmp_path, vali
     assert not list(staging.glob("package-*"))
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize(
     "seeded",
     [REAL_OPPONENT, REAL_HAND_ID, REAL_TOURNAMENT_ID, "PATH", "DIGEST"],
 )
-def test_an_original_left_in_a_reviewed_copy_stops_the_package(tmp_path, validator, seeded) -> None:
+def test_an_original_left_in_a_reviewed_copy_stops_the_package(tmp_path, seeded) -> None:
     preview = _preview(tmp_path)
     value = {"PATH": str(preview.items[0].path), "DIGEST": preview.items[0].sha256}.get(seeded, seeded)
     preview = _rewrite_output(
@@ -548,7 +567,8 @@ def test_an_original_left_in_a_reviewed_copy_stops_the_package(tmp_path, validat
     assert error.params == {"file": 1}
 
 
-def test_no_category_string_of_another_stage_reaches_the_manifest(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_no_category_string_of_another_stage_reaches_the_manifest(tmp_path) -> None:
     preview = _preview(tmp_path)
     leaking = BatchReport(Profile.CONTRIBUTOR, preview.report.files, masked={SECRET: 1}, retained=(REAL_OPPONENT,))
 
@@ -559,6 +579,7 @@ def test_no_category_string_of_another_stage_reaches_the_manifest(tmp_path, vali
     assert REAL_OPPONENT.encode() not in everything
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize(
     "name",
     [
@@ -574,7 +595,7 @@ def test_no_category_string_of_another_stage_reaches_the_manifest(tmp_path, vali
         "",
     ],
 )
-def test_an_unsafe_output_name_is_refused(tmp_path, validator, name) -> None:
+def test_an_unsafe_output_name_is_refused(tmp_path, name) -> None:
     preview = _preview(tmp_path)
     result = FileResult(1, FileState.VALIDATED, name, 3)
     unsafe = BatchReport(Profile.CONTRIBUTOR, (result,))
@@ -582,9 +603,10 @@ def test_an_unsafe_output_name_is_refused(tmp_path, validator, name) -> None:
     _refused(tmp_path, replace(preview, report=unsafe), "package.unsafe_entry")
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.skipif(not hasattr(os, "symlink") or os.name == "nt", reason="needs symlinks")
 @pytest.mark.parametrize("linked", ["file", "folder", "out"])
-def test_nothing_is_read_through_a_symlink(tmp_path, validator, linked) -> None:
+def test_nothing_is_read_through_a_symlink(tmp_path, linked) -> None:
     preview = _preview(tmp_path, {"one/file-1.txt": HORSE_TRANSCRIPT})
     out = preview.staging_dir / "out"
     elsewhere = tmp_path / "elsewhere"
@@ -595,7 +617,8 @@ def test_nothing_is_read_through_a_symlink(tmp_path, validator, linked) -> None:
     _refused(tmp_path, preview, "package.unsafe_entry")
 
 
-def test_a_missing_output_is_refused(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_missing_output_is_refused(tmp_path) -> None:
     preview = _preview(tmp_path)
     (preview.staging_dir / "out" / "file-1.txt").unlink()
 
@@ -644,7 +667,8 @@ def test_a_failing_check_never_quotes_the_hand(tmp_path, validator) -> None:
     assert error.__suppress_context__
 
 
-def test_a_hand_the_converter_cannot_read_stops_the_package(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_hand_the_converter_cannot_read_stops_the_package(tmp_path) -> None:
     broken = HORSE_TRANSCRIPT.replace("Table '9900000001 3' 8-max\n", "")
 
     _refused(tmp_path, _preview(tmp_path, {"file-1.txt": broken}), "package.reparse_failed")
@@ -681,19 +705,22 @@ def test_the_real_integrity_stage_wants_a_summary_beside_its_hands(tmp_path, wit
 # --- only what was reviewed ---------------------------------------------------
 
 
-def test_an_output_changed_since_the_preview_is_not_published(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_output_changed_since_the_preview_is_not_published(tmp_path) -> None:
     preview = _preview(tmp_path)
     (preview.staging_dir / "out" / "file-1.txt").write_text(STUD + HOLDEM + OMAHA + "\n", encoding="utf-8")
 
     _refused(tmp_path, preview, "package.output_changed")
 
 
-def test_an_output_without_a_fingerprint_is_not_published(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_output_without_a_fingerprint_is_not_published(tmp_path) -> None:
     _refused(tmp_path, replace(_preview(tmp_path), output_sha256={}), "package.output_changed")
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize("change", ["edited", "removed"])
-def test_a_source_changed_since_the_preview_stops_the_package(tmp_path, validator, change) -> None:
+def test_a_source_changed_since_the_preview_stops_the_package(tmp_path, change) -> None:
     preview = _preview(tmp_path, {"one.txt": HORSE_TRANSCRIPT, "two.txt": STUD})
     source = preview.items[1].path  # not selected: identities are batch-wide
     if change == "edited":
@@ -705,7 +732,8 @@ def test_a_source_changed_since_the_preview_stops_the_package(tmp_path, validato
     assert error.params == {"file": 2}
 
 
-def test_a_source_that_does_not_line_up_with_its_output_is_refused(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_a_source_that_does_not_line_up_with_its_output_is_refused(tmp_path) -> None:
     preview = _preview(tmp_path)
     shorter = _rewrite_output(preview, STUD + HOLDEM)
     report_ = replace(shorter.report, files=(replace(shorter.report.files[0], hands=2),))
@@ -713,7 +741,8 @@ def test_a_source_that_does_not_line_up_with_its_output_is_refused(tmp_path, val
     _refused(tmp_path, replace(shorter, report=report_), "package.source_mismatch")
 
 
-def test_the_numbering_of_the_preview_is_the_one_selections_use(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_the_numbering_of_the_preview_is_the_one_selections_use(tmp_path) -> None:
     preview = _preview(tmp_path)
     listed = tuple(HandEntry(1, number, game) for number, game in enumerate(("studhi", "holdem", "omahahilo")))
     preview = replace(preview, hands=listed)
@@ -725,8 +754,9 @@ def test_the_numbering_of_the_preview_is_the_one_selections_use(tmp_path, valida
     assert json.loads(_members(result.path)["manifest.json"])["files"][0]["hand_ordinals"] == [0, 1]
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize("below", ["", "deeper"])
-def test_a_destination_inside_an_input_folder_is_refused(tmp_path, validator, below) -> None:
+def test_a_destination_inside_an_input_folder_is_refused(tmp_path, below) -> None:
     preview = _preview(tmp_path)
     folder = preview.items[0].path.parent / below
     folder.mkdir(exist_ok=True)
@@ -740,7 +770,8 @@ def test_a_destination_inside_an_input_folder_is_refused(tmp_path, validator, be
 # --- destination, cancellation and interruption -------------------------------
 
 
-def test_an_existing_destination_is_never_replaced(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_existing_destination_is_never_replaced(tmp_path) -> None:
     (tmp_path / "delivery").mkdir()
     existing = tmp_path / "delivery" / "handoff.zip"
     existing.write_bytes(b"mine")
@@ -751,6 +782,7 @@ def test_an_existing_destination_is_never_replaced(tmp_path, validator) -> None:
     assert existing.read_bytes() == b"mine"
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize(
     "destination,code",
     [
@@ -760,7 +792,7 @@ def test_an_existing_destination_is_never_replaced(tmp_path, validator) -> None:
         (str(package.REPOSITORY / "handoff.zip"), "package.destination_in_repository"),
     ],
 )
-def test_a_destination_out_of_bounds_is_refused(tmp_path, validator, destination, code) -> None:
+def test_a_destination_out_of_bounds_is_refused(tmp_path, destination, code) -> None:
     (tmp_path / "delivery").mkdir()
     target = tmp_path / destination
 
@@ -770,7 +802,8 @@ def test_a_destination_out_of_bounds_is_refused(tmp_path, validator, destination
     assert not target.exists()
 
 
-def test_cancelling_at_any_point_leaves_no_package(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_cancelling_at_any_point_leaves_no_package(tmp_path) -> None:
     preview = _preview(tmp_path, {"file-1.txt": HORSE_TRANSCRIPT, "file-2.txt": STUD})
     selections = [Selection(1), Selection(2)]
     calls = []
@@ -796,8 +829,9 @@ def test_cancelling_at_any_point_leaves_no_package(tmp_path, validator) -> None:
         assert not list(preview.staging_dir.glob("package-*"))
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.parametrize("failing", ["os.fsync", "zipfile.ZipFile.writestr"])
-def test_an_interrupted_write_leaves_no_package(tmp_path, validator, monkeypatch, failing) -> None:
+def test_an_interrupted_write_leaves_no_package(tmp_path, monkeypatch, failing) -> None:
     def full_disk(*_args, **_kwargs):
         raise OSError(28, "No space left on device", str(tmp_path / PRIVATE_FOLDER))
 
@@ -809,7 +843,8 @@ def test_an_interrupted_write_leaves_no_package(tmp_path, validator, monkeypatch
     assert error.__suppress_context__
 
 
-def test_an_interrupt_during_publication_leaves_no_package(tmp_path, validator, monkeypatch) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_interrupt_during_publication_leaves_no_package(tmp_path, monkeypatch) -> None:
     def interrupt(*_args):
         raise KeyboardInterrupt
 
@@ -821,8 +856,9 @@ def test_an_interrupt_during_publication_leaves_no_package(tmp_path, validator, 
     assert list((tmp_path / "delivery").iterdir()) == []
 
 
+@pytest.mark.usefixtures("validator")
 @pytest.mark.skipif(os.name == "nt", reason="Windows renames instead of linking")
-def test_a_filesystem_without_hard_links_still_publishes(tmp_path, validator, monkeypatch) -> None:
+def test_a_filesystem_without_hard_links_still_publishes(tmp_path, monkeypatch) -> None:
     def unsupported(*_args):
         raise OSError(45, "operation not supported")
 
@@ -833,7 +869,8 @@ def test_a_filesystem_without_hard_links_still_publishes(tmp_path, validator, mo
     assert list((tmp_path / "delivery").iterdir()) == [result.path]
 
 
-def test_progress_names_only_stages_and_ordinals(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_progress_names_only_stages_and_ordinals(tmp_path) -> None:
     events: list[Progress] = []
 
     _build(tmp_path, _preview(tmp_path), progress=events.append)
@@ -896,7 +933,8 @@ def test_an_unknown_descriptor_name_is_not_repeated_either() -> None:
     assert REAL_OPPONENT not in str(caught.value)
 
 
-def test_an_offer_needs_a_case_code(tmp_path, validator) -> None:
+@pytest.mark.usefixtures("validator")
+def test_an_offer_needs_a_case_code(tmp_path) -> None:
     _refused(tmp_path, _preview(tmp_path), "package.offer_needs_code", descriptors={})
     with pytest.raises(BatchError, match="package.invalid_code"):
         package.offer_text("", {})
@@ -910,7 +948,8 @@ def test_the_case_codes_are_the_forty_four_of_the_collection() -> None:
 # --- the privacy report -------------------------------------------------------
 
 
-def test_the_privacy_report_states_counts_checks_and_risks(tmp_path) -> None:
+@pytest.mark.usefixtures("tmp_path")
+def test_the_privacy_report_states_counts_checks_and_risks() -> None:
     batch = BatchReport(
         Profile.CONTRIBUTOR,
         (

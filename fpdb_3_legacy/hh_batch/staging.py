@@ -255,7 +255,7 @@ def _inside(path: Path, root: Path) -> bool:
 
 
 def _input_roots(preview: PreviewResult) -> list[Path]:
-    assert preview.staging_dir is not None
+    assert preview.staging_dir is not None  # nosec B101
     record = preview.staging_dir / _INPUTS
     if not record.exists():
         # A preview built without the client: the folders holding the sources.
@@ -299,7 +299,7 @@ def check_sources(preview: PreviewResult) -> None:
         digest = hashlib.sha256()
         try:
             with item.path.open("rb") as handle:
-                for block in iter(lambda: handle.read(1 << 20), b""):
+                while block := handle.read(1 << 20):
                     digest.update(block)
         except OSError:
             raise BatchError("save.source_changed", file_ordinal=item.ordinal) from None
@@ -396,7 +396,7 @@ def _merged_mapping(
 
 
 def _mapping_target(preview: PreviewResult, destination: Path) -> Path:
-    assert preview.options.mapping_path is not None
+    assert preview.options.mapping_path is not None  # nosec B101
     try:
         path = Path(preview.options.mapping_path).absolute()
         if path.is_symlink() or path.is_dir():
@@ -422,7 +422,12 @@ def _mapping_target(preview: PreviewResult, destination: Path) -> Path:
 def make_partial_dir(stage: Path, destination: Path) -> Path:
     """A private temporary folder next to ``destination``, journaled in ``stage``."""
     partial = Path(tempfile.mkdtemp(prefix=f"{PARTIAL_PREFIX}partial-", dir=destination.parent))
-    journal(stage, partial)
+    try:
+        journal(stage, partial)
+    except BaseException:
+        # Nothing would ever find it again.
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
     return partial
 
 
@@ -490,7 +495,7 @@ def _publish(
     mapping: bytes,
 ) -> None:
     stage = preview.staging_dir
-    assert stage is not None
+    assert stage is not None  # nosec B101
     partial: Path | None = None
     mapping_temp: Path | None = None
     failure = "save.write_failed"
@@ -507,7 +512,7 @@ def _publish(
         check_sources(preview)
         _publish_directory(partial, destination)
         if mapping_path is not None:
-            assert mapping_temp is not None
+            assert mapping_temp is not None  # nosec B101
             try:
                 os.replace(mapping_temp, mapping_path)
             except BaseException:
