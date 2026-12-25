@@ -48,7 +48,21 @@ class StudCFIRate:
         return self.numerator / self.denominator
 
 
-def stud_cfi_decisions(  # noqa: C901
+def _observed_completion(raw, action, small_bet, bring_in_player) -> bool:
+    if action not in {"complete", "completes", "raise", "raises"}:
+        return False
+    target = _wager_target(raw)
+    if action in {"complete", "completes"}:
+        return small_bet is None or target is None or target == small_bet
+    return (
+        action in {"raise", "raises"}
+        and small_bet is not None
+        and target == small_bet
+        and bring_in_player is not None
+    )
+
+
+def stud_cfi_decisions(
     actions: Sequence[Sequence[Any]],
     *,
     variant: str,
@@ -88,22 +102,10 @@ def stud_cfi_decisions(  # noqa: C901
         if action == "bringin":
             bring_in_player = player
             continue
-        if action in {"ante", "antes", "post", "posts"}:
-            continue
-        if not first_in_open:
+        if action in {"ante", "antes", "post", "posts"} or not first_in_open:
             continue
         if action in {"fold", "folds", "call", "calls", "complete", "completes", "raise", "raises"}:
-            explicit_completion = action in {"complete", "completes"}
-            native_completion = (
-                action in {"raise", "raises"}
-                and small_bet is not None
-                and _wager_target(raw) == small_bet
-                and bring_in_player is not None
-            )
-            completion = native_completion or (
-                explicit_completion
-                and (small_bet is None or _wager_target(raw) is None or _wager_target(raw) == small_bet)
-            )
+            completion = _observed_completion(raw, action, small_bet, bring_in_player)
             key = (street_index, action_no) if street_index is not None else None
             can_complete = (full_completion_legal or {}).get(key) if key is not None else None
             # The poster's immediate full opening is a separate choice. An
@@ -294,7 +296,26 @@ class StudThirdStreetWager:
     first_in: bool
 
 
-def stud_third_street_wagers(  # noqa: C901, PLR0912
+def _third_street_wager_kind(action, player, poster, completed, target, small_bet) -> str | None:
+    if poster is None or action in {"ante", "antes", "post", "posts", "fold", "folds", "check", "checks"}:
+        return None
+    if action in {"call", "calls"}:
+        return "call_completion" if completed else "call_bring_in"
+    if action not in {"complete", "completes", "raise", "raises"}:
+        return None
+    if completed:
+        return "raise"
+    reaches_full = small_bet is not None and (
+        target == small_bet or (target is None and action in {"complete", "completes"})
+    )
+    if reaches_full:
+        return "poster_opening" if player == poster else "completion"
+    if target is None or small_bet is None:
+        return "unknown_wager"
+    return "short_increase"
+
+
+def stud_third_street_wagers(
     actions: Sequence[Sequence[Any]],
     *,
     variant: str,
@@ -324,25 +345,13 @@ def stud_third_street_wagers(  # noqa: C901, PLR0912
         if action == "bringin":
             poster = player
             kind = "forced_bring_in"
-        elif poster is None or action in {"ante", "antes", "post", "posts", "fold", "folds", "check", "checks"}:
-            continue
-        elif action in {"call", "calls"}:
-            kind = "call_completion" if completed else "call_bring_in"
-        elif action in {"complete", "completes", "raise", "raises"}:
-            reaches_full = small_bet is not None and (
-                target == small_bet or (target is None and action in {"complete", "completes"})
-            )
-            if not completed and reaches_full:
-                kind = "poster_opening" if player == poster else "completion"
-                completed = True
-            elif completed:
-                kind = "raise"
-            elif target is None or small_bet is None:
-                kind = "unknown_wager"
-            else:
-                kind = "short_increase"
         else:
-            continue
+            wager_kind = _third_street_wager_kind(action, player, poster, completed, target, small_bet)
+            if wager_kind is None:
+                continue
+            kind = wager_kind
+            if kind in {"poster_opening", "completion"}:
+                completed = True
         first_in = kind == "completion" and not voluntary
         result.append(StudThirdStreetWager(player, action_no, kind, target, first_in))
         if kind != "forced_bring_in":
