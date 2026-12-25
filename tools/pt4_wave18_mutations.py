@@ -245,7 +245,7 @@ class _TestResults:
             self.errors += int(report.failed)
 
 
-def _pytest_worker(root: Path, test: str, connection) -> None:
+def _pytest_worker(root: Path, test: str, connection, cache: str) -> None:
     import sys
 
     # Setting PYTHONDONTWRITEBYTECODE after interpreter startup is insufficient.
@@ -259,14 +259,11 @@ def _pytest_worker(root: Path, test: str, connection) -> None:
     import pytest
 
     results = _TestResults()
-    # A fresh cache location also prevents reading pre-existing bytecode.
-    with tempfile.TemporaryDirectory(prefix="fpdb-bytecode-") as cache:
-        sys.pycache_prefix = cache
-        with open(os.devnull, "w", encoding="utf-8") as sink:
-            with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
-                code = pytest.main(
-                    ["-q", "-p", "no:cacheprovider", "--disable-warnings", *test.split()], plugins=[results]
-                )
+    # The parent owns this fresh cache so it can clean up after a timeout.
+    sys.pycache_prefix = cache
+    with open(os.devnull, "w", encoding="utf-8") as sink:
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            code = pytest.main(["-q", "-p", "no:cacheprovider", "--disable-warnings", *test.split()], plugins=[results])
     status = "ERROR"
     if not results.errors and results.calls:
         if code == 0:
@@ -278,23 +275,24 @@ def _pytest_worker(root: Path, test: str, connection) -> None:
 
 
 def run_tests(root: Path, test: str) -> str:
-    context = multiprocessing.get_context("spawn")
-    reader, writer = context.Pipe(duplex=False)
-    process = context.Process(target=_pytest_worker, args=(root, test, writer))
-    process.start()
-    writer.close()
-    try:
-        if not reader.poll(120):
+    with tempfile.TemporaryDirectory(prefix="fpdb-bytecode-") as cache:
+        context = multiprocessing.get_context("spawn")
+        reader, writer = context.Pipe(duplex=False)
+        process = context.Process(target=_pytest_worker, args=(root, test, writer, cache))
+        process.start()
+        writer.close()
+        try:
+            if not reader.poll(120):
+                return "ERROR"
+            return reader.recv()
+        except EOFError:
             return "ERROR"
-        return reader.recv()
-    except EOFError:
-        return "ERROR"
-    finally:
-        reader.close()
-        process.join(timeout=5)
-        if process.is_alive():
-            process.terminate()
-            process.join()
+        finally:
+            reader.close()
+            process.join(timeout=5)
+            if process.is_alive():
+                process.terminate()
+                process.join()
 
 
 def main() -> None:

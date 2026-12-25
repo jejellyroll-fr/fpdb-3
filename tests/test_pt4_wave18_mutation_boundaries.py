@@ -81,3 +81,28 @@ def test_mutation_workers_do_not_reuse_stale_bytecode(tmp_path):
     source.write_text("VALUE = 2\n", encoding="utf-8")
     os.utime(source, (1700000000, 1700000000))
     assert run_tests(tmp_path, "test_probe.py") == "KILLED"
+
+
+def test_mutation_timeout_cleans_parent_owned_cache(tmp_path, monkeypatch):
+    from pathlib import Path
+    from unittest.mock import Mock
+
+    from tools import pt4_wave18_mutations as mutations
+
+    reader, writer, process, context = Mock(), Mock(), Mock(), Mock()
+    reader.poll.return_value = False
+    process.is_alive.return_value = True
+    context.Pipe.return_value = reader, writer
+    cache_paths = []
+
+    def make_process(*, target, args):
+        cache_paths.append(Path(args[-1]))
+        assert cache_paths[-1].is_dir()
+        return process
+
+    context.Process.side_effect = make_process
+    monkeypatch.setattr(mutations.multiprocessing, "get_context", lambda _: context)
+    assert mutations.run_tests(tmp_path, "test_probe.py") == "ERROR"
+    process.terminate.assert_called_once()
+    assert len(cache_paths) == 1
+    assert not cache_paths[0].exists()
