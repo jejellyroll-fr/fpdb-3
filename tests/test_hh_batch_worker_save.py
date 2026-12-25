@@ -473,3 +473,15 @@ def test_windows_watchdog_exits_if_reaper_launch_fails(monkeypatch, caplog):
         assert job.path.exists()
     finally:
         job.release()
+
+
+def test_noncanonical_stage_remains_private(tmp_path, reviewed):
+    preview, source, _output, _mapping = reviewed
+    stage = tmp_path / "noncanonical" / "stage"
+    stage.mkdir(parents=True)
+    staging.record_inputs(stage, [source])
+    preview = replace(preview, staging_dir=stage, options=replace(preview.options, mapping_path=stage / "map.json"))
+    with pytest.raises(BatchError, match="save.destination_unsafe"):
+        staging.check_destination(preview, stage / "saved")
+    with pytest.raises(BatchError, match="save.mapping_unsafe"):
+        staging._mapping_target(preview, tmp_path / "saved")

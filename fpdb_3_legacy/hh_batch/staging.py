@@ -547,7 +547,7 @@ def check_destination(preview: PreviewResult, destination: Path) -> Path:
         if any(_inside(target, root) for root in _input_roots(preview)):
             raise BatchError("save.destination_inside_input")
         root = _job_root(preview.staging_dir) or staging_root()
-        if _inside(target, root):
+        if _inside(target, root) or (preview.staging_dir is not None and _inside(target, preview.staging_dir)):
             raise BatchError("save.destination_unsafe")
     except PermissionError:
         raise BatchError("save.permission_denied") from None
@@ -699,7 +699,11 @@ def _mapping_target(preview: PreviewResult, destination: Path) -> Path:
         if any(_inside(path, root) for root in _input_roots(preview)):
             raise BatchError("save.mapping_inside_input")
         root = _job_root(preview.staging_dir) or staging_root()
-        if _inside(path, REPO) or _inside(path, root):
+        if (
+            _inside(path, REPO)
+            or _inside(path, root)
+            or (preview.staging_dir is not None and _inside(path, preview.staging_dir))
+        ):
             raise BatchError("save.mapping_unsafe")
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     except (OSError, ValueError, RuntimeError):
