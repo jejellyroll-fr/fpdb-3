@@ -67,12 +67,16 @@ def test_three_checked_openings_have_six_oriented_cells(synthetic_hand):
     ledger = [row for row in report.decision_ledger if row["metric"] == "bet_draw_advantage"]
     openings = [row for row in ledger if row["street"] == 1]
     assert {(row["player_id"], row["cards_drawn"], row["action_type"]) for row in openings} == {
-        ("Player1", 2, "checks"), ("Player2", 0, "checks"), ("Player3", 1, "checks"),
+        ("Player1", 2, "checks"),
+        ("Player2", 0, "checks"),
+        ("Player3", 1, "checks"),
     }
     assert len({tuple(row["decision_id"]) for row in openings}) == 3
     cells = [cell for row in report.draw_matrix for cell in row["pairwise_cells"]]
-    assert {(cell["player_id"], cell["opponent_id"], cell["hero_count"], cell["opponent_count"], cell["outcome"])
-            for cell in cells} == {
+    assert {
+        (cell["player_id"], cell["opponent_id"], cell["hero_count"], cell["opponent_count"], cell["outcome"])
+        for cell in cells
+    } == {
         ("Player1", "Player2", 2, 0, "hero_more"),
         ("Player1", "Player3", 2, 1, "hero_more"),
         ("Player2", "Player1", 0, 2, "hero_fewer"),
@@ -81,9 +85,13 @@ def test_three_checked_openings_have_six_oriented_cells(synthetic_hand):
         ("Player3", "Player2", 1, 0, "hero_more"),
     }
     assert len(cells) == 6
-    assert {key: sum(row["multiway_counts"].get(key, 0) for row in report.draw_matrix)
-            for key in ("strictly_fewer_than_all", "strictly_more_than_all", "mixed_better_and_worse")} == {
-        "strictly_fewer_than_all": 1, "strictly_more_than_all": 1, "mixed_better_and_worse": 1,
+    assert {
+        key: sum(row["multiway_counts"].get(key, 0) for row in report.draw_matrix)
+        for key in ("strictly_fewer_than_all", "strictly_more_than_all", "mixed_better_and_worse")
+    } == {
+        "strictly_fewer_than_all": 1,
+        "strictly_more_than_all": 1,
+        "mixed_better_and_worse": 1,
     }
     rate = next(rate for rate in report.rates if rate.metric == "bet_draw_advantage")
     # Multiway comparisons are matrix observations, never heads-up rate entries.
@@ -91,13 +99,25 @@ def test_three_checked_openings_have_six_oriented_cells(synthetic_hand):
     assert all(row["numerator"] is not True for row in ledger if row["street"] == 1)
 
 
-@pytest.mark.parametrize("count,pat,reported,expected", [
-    (0, True, 0, 0), (0, True, None, 0), (0, False, 0, None),
-    (None, False, None, None), (0, True, 2, None), (2, False, 2, 2),
-    (True, False, True, None), (0, True, False, None), (False, True, 0, None),
-    (2, True, None, None), (2, False, 3, None), (2.0, False, 2, None),
-    (-1, False, -1, None), (1, False, True, None),
-])
+@pytest.mark.parametrize(
+    "count,pat,reported,expected",
+    [
+        (0, True, 0, 0),
+        (0, True, None, 0),
+        (0, False, 0, None),
+        (None, False, None, None),
+        (0, True, 2, None),
+        (2, False, 2, 2),
+        (True, False, True, None),
+        (0, True, False, None),
+        (False, True, 0, None),
+        (2, True, None, None),
+        (2, False, 3, None),
+        (2.0, False, 2, None),
+        (-1, False, -1, None),
+        (1, False, True, None),
+    ],
+)
 def test_source_count_requires_explicit_pat_or_positive_integer(synthetic_hand, count, pat, reported, expected):
     decisions, _, _ = _hand_decisions(synthetic_hand, _profile(synthetic_hand))
     base = next(dec.context for dec, _ in decisions if dec.context.street == 1)
@@ -149,7 +169,8 @@ def test_repeated_same_source_is_idempotent_but_conflict_is_unknown(synthetic_ha
 def test_persisted_multiway_filter_drilldown_and_rebuild(importer, fresh_db, legacy_config, tmp_path):
     def report(filters):
         return run_draw_advantage_research(
-            fresh_db, filters,
+            fresh_db,
+            filters,
             load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db),
             rule_profile_for_hand=_profile,
         )
@@ -169,7 +190,8 @@ def test_persisted_multiway_filter_drilldown_and_rebuild(importer, fresh_db, leg
     assert {row["player_id"] for row in filtered.decision_ledger} == {"Player2"}
     filtered_cells = [cell for group in filtered.draw_matrix for cell in group["pairwise_cells"]]
     assert {(cell["player_id"], cell["opponent_id"], cell["outcome"]) for cell in filtered_cells} == {
-        ("Player2", "Player1", "hero_fewer"), ("Player2", "Player3", "hero_fewer"),
+        ("Player2", "Player1", "hero_fewer"),
+        ("Player2", "Player3", "hero_fewer"),
     }
     assert {tuple(cell["decision_id"]) for cell in filtered_cells} == {
         tuple(cell["decision_id"]) for cell in cells if cell["player_id"] == "Player2"
@@ -208,9 +230,12 @@ def test_triple_draw_rounds_preserve_exact_counts_and_missing_opponent(tmp_path,
         "Player2: checks\nPlayer3: checks\nPlayer1: checks\n*** SHOW DOWN ***",
     )
     if rotated:
-        source = (source.replace("Seat #1 is the button", "Seat #2 is the button")
-                  .replace("Seat 3:", "Seat 4:").replace("Seat 2:", "Seat 3:")
-                  .replace("Seat 1:", "Seat 2:"))
+        source = (
+            source.replace("Seat #1 is the button", "Seat #2 is the button")
+            .replace("Seat 3:", "Seat 4:")
+            .replace("Seat 2:", "Seat 3:")
+            .replace("Seat 1:", "Seat 2:")
+        )
     path = tmp_path / "triple.txt"
     path.write_text(source, encoding="utf-8")
     hand = PokerStars(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()[0]
@@ -229,6 +254,13 @@ def test_triple_draw_rounds_preserve_exact_counts_and_missing_opponent(tmp_path,
         assert len({tuple(cell["decision_id"]) for cell in cells}) == 3
         for cell in cells:
             own, opponent = expected[draw][cell["player_id"]], expected[draw][cell["opponent_id"]]
-            outcome = ("unknown" if own is None or opponent is None else
-                       "hero_fewer" if own < opponent else "hero_more" if own > opponent else "equal")
+            outcome = (
+                "unknown"
+                if own is None or opponent is None
+                else "hero_fewer"
+                if own < opponent
+                else "hero_more"
+                if own > opponent
+                else "equal"
+            )
             assert (cell["hero_count"], cell["opponent_count"], cell["outcome"]) == (own, opponent, outcome)
