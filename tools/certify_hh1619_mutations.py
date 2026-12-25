@@ -476,6 +476,13 @@ def run_mutation(root: Path, mutation: Mutation, git: str, head: str) -> dict:
         return dict(
             result, status="UNKNOWN", cause="baseline did not pass", duration_seconds=time.monotonic() - started
         )
+    # A baseline test must never overwrite edits made while it was running.
+    if (
+        path.read_bytes() != original
+        or git_command(root, git, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching")
+        or git_command(root, git, "rev-parse", "HEAD").decode().strip() != head
+    ):
+        return dict(result, status="INVALID", cause="worktree changed during baseline")
     try:
         replace_bytes(path, changed)
         if path.read_bytes() != changed:

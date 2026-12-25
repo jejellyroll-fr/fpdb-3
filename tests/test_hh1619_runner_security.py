@@ -155,6 +155,7 @@ def test_restores_source_after_unexpected_test_failure(tmp_path, monkeypatch):
         raise OSError("test launch failed")
 
     monkeypatch.setattr(runner, "run_test", test)
+    monkeypatch.setattr(runner, "git_command", lambda _root, _git, *args: b"" if args[0] == "status" else b"head")
     with pytest.raises(OSError):
         runner.run_mutation(tmp_path, mutation, "unused", "head")
     assert source.read_bytes() == original
@@ -202,3 +203,20 @@ def test_git_operations_are_read_only_and_executable_is_fixed(linked_tree, tmp_p
         runner.git_command(source, git, "reset", "--hard")
     with pytest.raises(ValueError, match="allowlisted"):
         runner.git_command(source, str(tmp_path / "other-git"), "rev-parse", "HEAD")
+
+
+def test_preserves_concurrent_edit_during_baseline(tmp_path, monkeypatch):
+    mutation = runner.MUTATIONS[0]
+    source = tmp_path / "fpdb_3_legacy" / mutation.path
+    source.parent.mkdir()
+    source.write_text(mutation.before)
+    sentinel = b"concurrent edit"
+
+    def baseline(*_args, **_kwargs):
+        source.write_bytes(sentinel)
+        return {"status": "PASS", "items": [mutation.test]}
+
+    monkeypatch.setattr(runner, "run_test", baseline)
+    result = runner.run_mutation(tmp_path, mutation, "unused", "head")
+    assert result["status"] == "INVALID"
+    assert source.read_bytes() == sentinel

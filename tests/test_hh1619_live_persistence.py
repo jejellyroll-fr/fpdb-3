@@ -9,7 +9,8 @@ import pytest
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
-from tests.test_database_backend_integration import _connection, _reset_schema, require_disposable_backend
+from tests.helpers.hh1619_disposable_db import require_hh1619_disposable_backend
+from tests.test_database_backend_integration import _connection, _reset_schema
 from tools.make_demo_db import write_config
 
 
@@ -59,7 +60,7 @@ def _hud_rows(db):
 @pytest.mark.integration
 @pytest.mark.parametrize("backend", ["postgresql", "mysql"])
 def test_synthetic_rotation_persists_and_rebuilds_on_disposable_server(backend, tmp_path, monkeypatch):
-    settings = require_disposable_backend(backend)
+    settings = require_hh1619_disposable_backend(backend)
     from tests.test_mixed_intake_synthetic import _rotation
 
     example = Path(__file__).resolve().parents[1] / "HUD_config.xml.example"
@@ -128,3 +129,38 @@ def test_synthetic_rotation_persists_and_rebuilds_on_disposable_server(backend, 
                     assert other == value, (key, name, value, other)
     finally:
         db.disconnect()
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"HOST": "localhost"},
+        {"HOST": "192.0.2.1"},
+        {"DB": "fpdb"},
+        {"DB": "fpdb_hh1619_../other"},
+        {"PORT": ""},
+        {"USER": ""},
+        {"PASSWORD": ""},
+    ],
+)
+def test_disposable_guard_rejects_unsafe_settings_before_connecting(monkeypatch, changes):
+    from tests.helpers import hh1619_disposable_db as guard
+
+    monkeypatch.setenv("FPDB_HH1619_DISPOSABLE", "1")
+    monkeypatch.setattr(guard, "_enabled_backends", lambda: {"postgresql"})
+    values = {"HOST": "127.0.0.1", "PORT": "5432", "DB": "fpdb_hh1619_test", "USER": "test", "PASSWORD": "test"}
+    values.update(changes)
+    for key, value in values.items():
+        monkeypatch.setenv(f"FPDB_POSTGRES_{key}", value)
+    monkeypatch.setattr(guard, "_connection", lambda _backend: pytest.fail("unsafe connection attempted"))
+    with pytest.raises(pytest.fail.Exception, match="explicit loopback"):
+        guard.require_hh1619_disposable_backend("postgresql")
+
+
+def test_disposable_guard_requires_explicit_opt_in(monkeypatch):
+    from tests.helpers import hh1619_disposable_db as guard
+
+    monkeypatch.delenv("FPDB_HH1619_DISPOSABLE", raising=False)
+    monkeypatch.setattr(guard, "_connection", lambda _backend: pytest.fail("connection attempted"))
+    with pytest.raises(pytest.skip.Exception):
+        guard.require_hh1619_disposable_backend("postgresql")
