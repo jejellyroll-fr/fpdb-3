@@ -22,3 +22,12 @@ only opponent shoves. A later raise can change the decision being answered.
 The flag alone does not establish PT4 decision attribution, reopening rights,
 or treatment of short all-ins. See #1450, #1451 and #1453 for related
 historical defects and distinctions. No production statistic is changed.
+
+
+The guarded live comparison in `tools/pt4_wave19_fold.py` compares the
+native event and opportunity independently against fresh disposable FPDB
+imports. It reports directional counts by matched position, including SB
+and BB separately. Per-player counts and row-level differences remain in a
+new private file. Unknown values stay unknown. A directional mismatch is
+not a proven cause. Native player-hand leaves do not identify individual
+betting decisions, so causal attribution requires separate replay evidence.
