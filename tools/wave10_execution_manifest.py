@@ -31,7 +31,6 @@ def review_matrix(prs: list[dict]) -> str:
         "| PR | HEAD | Base | Actions et autres checks | Codacy | Snyk | Reviews ouvertes | Décision |",
         "|---|---|---|---|---|---|---:|---|",
     ]
-    merged = {pr["number"] for pr in prs if pr["state"] == "MERGED"}
     for pr in prs:
         checks = pr["checks"]
         other = [c for c in checks if "Codacy" not in c["name"] and "snyk" not in c["name"].lower()]
@@ -43,26 +42,9 @@ def review_matrix(prs: list[dict]) -> str:
         )
         codacy = ", ".join(c["result"] for c in checks if "Codacy" in c["name"]) or "absent"
         snyk = ", ".join(c["result"] for c in checks if "snyk" in c["name"].lower()) or "absent"
-        deps = {1560: [1624], 1570: [1561], 1571: [1560], 1572: [1570], 1573: [1560], 1575: [1560, 1568, 1570, 1571]}
-        remaining = [number for number in deps.get(pr["number"], []) if number not in merged]
-        gate = "attendre " + ", ".join(f"#{number}" for number in remaining) if remaining else "contrôle final"
-        names = {c["name"] for c in checks}
-        required_ci = {
-            "quality",
-            "database-integration",
-            "test (ubuntu-latest, 3.11)",
-            "test (macos-latest, 3.11)",
-            "test (windows-latest, 3.11)",
-        }
-        checks_ready = required_ci <= names and not pending and codacy == "SUCCESS" and snyk == "SUCCESS"
-        reviews_ready = not pr["unresolved_threads"] and pr["reviewDecision"] != "CHANGES_REQUESTED"
-        merge_ready = pr["mergeable"] == "MERGEABLE" and pr["mergeStateStatus"] == "CLEAN"
-        if not (checks_ready and reviews_ready and merge_ready):
-            gate = "bloquée par checks ou reviews" + (" et dépendances" if remaining else "")
-        if pr["number"] == 1569:
-            gate = "preuve native autorisée manquante"
+        gate = "validation manuelle requise"
         if pr["isDraft"]:
-            gate = "brouillon, checks et dépendances à valider"
+            gate = "brouillon, validation requise"
         if pr["state"] == "MERGED":
             gate = f"fusionnée `{pr['mergeCommit']['oid']}`"
             if pr["number"] == 1569:

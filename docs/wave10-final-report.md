@@ -97,8 +97,8 @@ Aucun opérateur n’a été contacté.
 
 ## F. Corpus
 
-L’[inventaire](wave10-native-corpus.csv) recense 146 fichiers candidats.
-Il contient 142 entrées à preuve insuffisante, deux doublons et deux mains
+L’[inventaire](wave10-native-corpus.csv) recense 147 fichiers candidats.
+Il contient 143 entrées à preuve insuffisante, deux doublons et deux mains
 natives partiellement vérifiées. Ces deux mains représentent dix joueurs
 distribués, 14 événements de tirage et 20 décisions de mise post-tirage.
 Le [registre](wave10-decision-ledger.csv) contient 28 références de comparaison
@@ -147,8 +147,8 @@ validation finale. Voir [le rapport de fusion](wave10-merge-report.md).
 
 ## L. Isolation PT4
 
-Les 45 chemins protégés recensés ne sont pas modifiés par le diff de campagne
-contre development. Trente chemins protégés sont hérités de development,
+Les 46 chemins protégés recensés ne sont pas modifiés par le diff de campagne
+contre development. Trente et un chemins protégés sont hérités de development,
 notamment des fusions indépendantes #1553 et #1635. Le statut de l’espace
 utilisateur initial est inchangé. Six références de worktrees préexistants ont
 évolué pendant la campagne. Un fetch générique a également avancé une référence
