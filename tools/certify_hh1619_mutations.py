@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -222,13 +223,17 @@ def main() -> int:
     root = args.worktree.resolve()
     if root == Path(__file__).resolve().parents[1]:
         parser.error("use a separate disposable worktree")
+    git_path = shutil.which("git")
+    if git_path is None:
+        parser.error("Git executable is required")
+    git = str(Path(git_path).resolve())
     status = subprocess.run(
-        ["git", "status", "--porcelain", "--untracked-files=no"], cwd=root, capture_output=True, text=True, check=True
+        [git, "status", "--porcelain", "--untracked-files=no"], cwd=root, capture_output=True, text=True, check=True
     )
     if status.stdout:
         parser.error("tracked files must be clean")
     head = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
+        [git, "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
     ).stdout.strip()
     results = []
     for mutation in MUTATIONS:
