@@ -23,7 +23,7 @@ from __future__ import annotations
 import traceback
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any, Final, TypeGuard
@@ -939,7 +939,7 @@ def _transition_report(
             ledger.append({
                 "database_hand_id": _selected_database_hand_id(hand, hand_key, required=False),
                 "site_hand_id": getattr(hand, "handid", None),
-                "variant": variant, "rule_version": version, **asdict(row),
+                "variant": variant, "rule_version": version, **row.as_dict(),
             })
     rates = [
         {"variant": variant, "rule_version": version, **row}

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 from typing import Any
 
@@ -58,21 +58,86 @@ class DrawPressure:
 
 
 @dataclass(frozen=True)
-class DrawTransition:
-    kind: str
-    player_id: str
-    draw_number: int
+class DrawTransitionSpan:
+    """Source and next draw observations for one actor."""
+
     source_action_no: int
     next_action_no: int | None
     previous_count: int | None
     next_count: int | None
-    outcome: str
+
+
+@dataclass(frozen=True)
+class DrawTransitionEvidence:
+    """Pressure, counterpart and exclusions accompanying the observations."""
+
     pressure_exposures: tuple[DrawPressure, ...] = ()
     bettor: str | None = None
     bettor_next_count: int | None = None
     facing_kind: str | None = None
     all_in: bool = False
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class DrawTransition:
+    kind: str
+    player_id: str
+    draw_number: int
+    span: DrawTransitionSpan
+    outcome: str
+    evidence: DrawTransitionEvidence = DrawTransitionEvidence()
+
+    def as_dict(self) -> dict[str, Any]:
+        """Keep the public Research ledger flat and versioned."""
+        return {
+            "kind": self.kind,
+            "player_id": self.player_id,
+            "draw_number": self.draw_number,
+            **asdict(self.span),
+            "outcome": self.outcome,
+            **asdict(self.evidence),
+        }
+
+    @property
+    def source_action_no(self) -> int:
+        return self.span.source_action_no
+
+    @property
+    def next_action_no(self) -> int | None:
+        return self.span.next_action_no
+
+    @property
+    def previous_count(self) -> int | None:
+        return self.span.previous_count
+
+    @property
+    def next_count(self) -> int | None:
+        return self.span.next_count
+
+    @property
+    def pressure_exposures(self) -> tuple[DrawPressure, ...]:
+        return self.evidence.pressure_exposures
+
+    @property
+    def bettor(self) -> str | None:
+        return self.evidence.bettor
+
+    @property
+    def bettor_next_count(self) -> int | None:
+        return self.evidence.bettor_next_count
+
+    @property
+    def facing_kind(self) -> str | None:
+        return self.evidence.facing_kind
+
+    @property
+    def all_in(self) -> bool:
+        return self.evidence.all_in
+
+    @property
+    def reason(self) -> str | None:
+        return self.evidence.reason
 
 
 def _integer(value: object) -> bool:
@@ -230,20 +295,27 @@ class _DrawHistory:
                 "break_pat",
                 player,
                 street,
-                source.action_no,
-                None,
-                None,
-                None,
+                DrawTransitionSpan(source.action_no, None, None, None),
                 "unknown",
-                reason="player_already_folded",
+                DrawTransitionEvidence(reason="player_already_folded"),
             )
         if len(sources) != 1 or _count(source, self.maximum) != 0:
             return DrawTransition(
-                "break_pat", player, street, source.action_no, None, None, None, "unknown", reason="ambiguous_source"
+                "break_pat",
+                player,
+                street,
+                DrawTransitionSpan(source.action_no, None, None, None),
+                "unknown",
+                DrawTransitionEvidence(reason="ambiguous_source"),
             )
         if street == rounds:
             return DrawTransition(
-                "break_pat", player, street, source.action_no, None, 0, None, "terminal", reason="no_next_draw"
+                "break_pat",
+                player,
+                street,
+                DrawTransitionSpan(source.action_no, None, 0, None),
+                "terminal",
+                DrawTransitionEvidence(reason="no_next_draw"),
             )
         next_event, next_count, outcome = self.next_draw(player, street + 1, source.action_no)
         boundary = (
@@ -264,16 +336,15 @@ class _DrawHistory:
             "break_pat",
             player,
             street,
-            source.action_no,
-            next_event.action_no if next_event else None,
-            0,
-            next_count,
+            DrawTransitionSpan(source.action_no, next_event.action_no if next_event else None, 0, next_count),
             outcome,
-            tuple(exposures),
-            all_in=any(
-                event.player_id == player and event.all_in and event.action_no < boundary for event in self.events
+            DrawTransitionEvidence(
+                pressure_exposures=tuple(exposures),
+                all_in=any(
+                    event.player_id == player and event.all_in and event.action_no < boundary for event in self.events
+                ),
+                reason="missing_or_ambiguous_next_draw" if outcome == "unknown" else None,
             ),
-            reason="missing_or_ambiguous_next_draw" if outcome == "unknown" else None,
         )
 
     def call_transition(self, event: DrawTransitionEvent, position: bool | None) -> DrawTransition | None:
@@ -296,22 +367,22 @@ class _DrawHistory:
         bettor_draws = self.draws.get((pressure.aggressor, 3), [])
         bettor_count = (
             _count(bettor_draws[0], self.maximum)
-            if len(bettor_draws) == 1 and bettor_draws[0].action_no > event.action_no else None
+            if len(bettor_draws) == 1 and bettor_draws[0].action_no > event.action_no
+            else None
         )
         return DrawTransition(
             "call_then_pat",
             event.player_id,
             2,
-            event.action_no,
-            next_event.action_no if next_event else None,
-            prior_count,
-            next_count,
+            DrawTransitionSpan(event.action_no, next_event.action_no if next_event else None, prior_count, next_count),
             outcome,
-            bettor=pressure.aggressor,
-            bettor_next_count=bettor_count,
-            facing_kind=pressure.kind,
-            all_in=event.all_in,
-            reason=None if outcome in {"pat", "break"} else outcome,
+            DrawTransitionEvidence(
+                bettor=pressure.aggressor,
+                bettor_next_count=bettor_count,
+                facing_kind=pressure.kind,
+                all_in=event.all_in,
+                reason=None if outcome in {"pat", "break"} else outcome,
+            ),
         )
 
 
