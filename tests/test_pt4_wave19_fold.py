@@ -1,3 +1,4 @@
+import os
 from unittest.mock import MagicMock
 
 import pytest
@@ -132,6 +133,7 @@ def test_diagnostics_reject_duplicate_position_rows():
         fold_diagnostics(bridge, fpdb, [{"cohort_key_hmac": "a"}] * 2, native)
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission guarantees")
 def test_private_differences_are_exclusive_and_restricted(tmp_path):
     import os
     import stat

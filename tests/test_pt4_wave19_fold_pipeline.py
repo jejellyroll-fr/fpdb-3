@@ -1,11 +1,14 @@
 """Offline integration checks for the guarded Fold comparison orchestration."""
 
 import json
+import os
 from types import SimpleNamespace
 
 import pytest
 
 from tools import pt4_wave19_fold as fold
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="live replay requires private POSIX output")
 
 
 @pytest.fixture
