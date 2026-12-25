@@ -95,7 +95,7 @@ def _postgres_server(directory: Path):
     process = None
     with (directory / "server.log").open("wb") as log:
         try:
-            subprocess.run(  # nosec B603
+            subprocess.run(  # nosec B603  # nosemgrep
                 [
                     _binary("initdb"), "-D", str(data), "-A", "scram-sha-256", "-U", name,
                     "--pwfile=/dev/stdin", "--no-locale", "--encoding=UTF8",
@@ -163,46 +163,40 @@ def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, st
         raise RuntimeError("MySQL engine requires MySQL 8.4, not MariaDB or another version")
     if engine == "mariadb" and "MariaDB" not in version:
         raise RuntimeError("MariaDB engine requires a MariaDB server binary")
+    payload = None
     if engine == "mariadb":
-        account = _mariadb_admin()
+        admin = {"user": _mariadb_admin()}
         command = [
             _binary("mariadb-install-db"),
             "--no-defaults",
             f"--datadir={data}",
             "--auth-root-authentication-method=socket",
-            f"--auth-root-socket-user={account}",
+            f"--auth-root-socket-user={admin['user']}",
             "--skip-test-db",
         ]
-        subprocess.run(command, check=True, stdout=log, stderr=log, env=_server_env(data.parent))  # nosec B603  # nosemgrep
-        return {"user": account}
-
-    mysqld = Path(binary).resolve()
-    basedir = mysqld.parents[1]
-    private_files = data.parent / "files"
-    private_files.mkdir(mode=0o700)
-    admin_secret = secrets.token_hex(24)
-    # mysqld --initialize also emits its temporary root password to stderr.
-    # Supply the replacement through a pipe and keep both streams out of the log.
-    statement = f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n"
-    subprocess.run(  # nosec B603
-        [
-            str(mysqld),
+    else:
+        basedir = Path(binary).resolve().parents[1]
+        admin_secret = secrets.token_hex(24)
+        admin = {"user": "root", "password": admin_secret}
+        payload = f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n".encode("ascii")
+        # MySQL prints a temporary root password during initialization.
+        log = subprocess.DEVNULL
+        private_files = data.parent / "files"
+        private_files.mkdir(mode=0o700)
+        command = [
+            binary,
             "--no-defaults",
             "--initialize",
             "--init-file=/dev/stdin",
+            "--skip-log-bin",
             f"--basedir={basedir}",
             f"--datadir={data}",
             f"--secure-file-priv={private_files}",
             "--mysqlx=0",
-            "--skip-log-bin",
-        ],
-        input=statement.encode("ascii"),
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        env=_server_env(data.parent),
-    )
-    return {"user": "root", "password": admin_secret}
+        ]
+    env = _server_env(data.parent)
+    subprocess.run(command, input=payload, check=True, stdout=log, stderr=log, env=env)  # nosec B603  # nosemgrep
+    return admin
 
 
 @contextmanager
