@@ -39,3 +39,11 @@ Keep the comparator experimental until the original decisions and native
 definitions can be bound and reconciled. The fold-to-3Bet cases tracked in
 #1450, #1451 and #1453 also require their own definition and action review.
 A player may fold to a 3Bet even when a short stack prevents a 4Bet.
+
+
+`summarize_bidirectional` counts BOTH, PT4_ONLY, FPDB_ONLY and NEITHER
+separately for events and opportunities. It also reports UNKNOWN and
+UNMATCHED rather than treating missing inputs as false, and counts direct/cold
+overlap. The three input maps must share a verified snapshot and grain.
+A missing source key is unmatched even if a positive union could be inferred.
+The summary cannot establish native definitions or legal rights.

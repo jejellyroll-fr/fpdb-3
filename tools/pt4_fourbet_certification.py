@@ -165,3 +165,51 @@ def compare_sources(
             "native_vs_independent_opportunity": relation(native_flags.opportunity, oracle.opportunity),
         }
     return {"definition_status": "UNVERIFIED", "rows": rows}
+
+
+def summarize_bidirectional(
+    native: dict[str, Flags],
+    direct: dict[str, Flags],
+    cold: dict[str, Flags],
+) -> dict[str, object]:
+    """Count both directions on explicitly bound keys, retaining missing rows.
+
+    All three maps must describe the same grain and snapshot. An absent key
+    is unmatched, even if another source alone would determine the union.
+    Present null flags are unknown. Neither state is a negative observation.
+    """
+    sources = (native, direct, cold)
+    if any(not key or "/" in key for source in sources for key in source):
+        raise ValueError("nonempty opaque keys without slashes required")
+    identities = set().union(*(set(source) for source in sources))
+    counts = {
+        field: dict.fromkeys(("BOTH", "PT4_ONLY", "FPDB_ONLY", "NEITHER", "UNKNOWN", "UNMATCHED"), 0)
+        for field in ("event", "opportunity")
+    }
+    overlaps = {"event": 0, "opportunity": 0}
+    for key in identities:
+        for field in counts:
+            direct_flag = getattr(direct.get(key), field, None)
+            cold_flag = getattr(cold.get(key), field, None)
+            if direct_flag is True and cold_flag is True:
+                overlaps[field] += 1
+            if any(key not in source for source in sources):
+                counts[field]["UNMATCHED"] += 1
+                continue
+            native_flag = getattr(native[key], field)
+            union = _any_known((direct_flag, cold_flag))
+            state = relation(native_flag, union)
+            label = {
+                Relation.BOTH: "BOTH",
+                Relation.LEFT_ONLY: "PT4_ONLY",
+                Relation.RIGHT_ONLY: "FPDB_ONLY",
+                Relation.NEITHER: "NEITHER",
+                Relation.UNKNOWN: "UNKNOWN",
+            }[state]
+            counts[field][label] += 1
+    return {
+        "definition_status": "UNVERIFIED",
+        "identity_count": len(identities),
+        "native_vs_direct_cold_union": counts,
+        "direct_cold_overlap": overlaps,
+    }
