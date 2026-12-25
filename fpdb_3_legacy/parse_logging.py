@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import wraps
 
 _private_parse = ContextVar("private_parse_logging", default=False)
 
@@ -19,3 +20,15 @@ def private_parse_logging():
         yield
     finally:
         _private_parse.reset(token)
+
+
+def scoped_private_hand_parse(method):
+    """Protect direct processHand calls, including converter overrides."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        if not getattr(getattr(self, "error_handler", None), "redact_diagnostics", False) or private_parse_logging_active():
+            return method(self, *args, **kwargs)
+        with private_parse_logging():
+            return method(self, *args, **kwargs)
+
+    return wrapped

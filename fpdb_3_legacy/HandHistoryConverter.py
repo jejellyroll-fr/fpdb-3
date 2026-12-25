@@ -44,7 +44,7 @@ from fpdb_3_legacy.Exceptions import (
 )
 from fpdb_3_legacy.ImprovedErrorHandler import get_improved_error_handler
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.parse_logging import private_parse_logging
+from fpdb_3_legacy.parse_logging import private_parse_logging, scoped_private_hand_parse
 
 # import L10n
 # _ = L10n.get_translation()
@@ -471,6 +471,7 @@ HandHistoryConverter: '{sitename}'
             msg = f"Hand {handid} is malformed: {count} '{marker}' sections, expected one."
         raise FpdbHandPartial(msg)
 
+    @scoped_private_hand_parse
     def processHand(self, handText):
         if self.isPartial(handText):
             msg = f"Could not identify as a {self.sitename} hand"

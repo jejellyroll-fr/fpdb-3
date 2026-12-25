@@ -228,3 +228,99 @@ def test_private_completeness_warning_redacts_hand_identifier(monkeypatch):
     monkeypatch.setattr(module.parser_contract, "completeness_issues", lambda _hand: ["synthetic"])
     parser._warn_if_hand_missing_expected_data(SimpleNamespace(handid="SYNTH_PRIVATE_ID"))
     assert parser.parsing_issues == ["[WARNING] Incomplete parsed hand"]
+
+
+def test_direct_private_process_hand_scopes_override_and_restores_logging(caplog):
+    import logging
+
+    import pytest
+
+    from fpdb_3_legacy.loggingFpdb import get_logger
+    from fpdb_3_legacy.parse_logging import private_parse_logging_active, scoped_private_hand_parse
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    logger = get_logger("wave2_direct_test")
+
+    class Instrumented(PokerStars):
+        @scoped_private_hand_parse
+        def processHand(self, hand_text):  # noqa: N802
+            logger.warning("SYNTH_PRIVATE_BEFORE")
+            try:
+                return super().processHand(hand_text)
+            finally:
+                logger.warning("SYNTH_PRIVATE_AFTER")
+
+    parser = Instrumented(config=_private_config(), autostart=False, error_handler=ScopedParseErrorHandler())
+    with caplog.at_level(logging.DEBUG):
+        hand = parser.processHand(SYNTHETIC_HAND)
+        with pytest.raises(Exception):  # noqa: B017 - malformed input can be rejected at different stages
+            parser.processHand("SYNTH_PRIVATE_INVALID")
+        logger.warning("SYNTH_PUBLIC_RESTORED")
+    assert hand is not None
+    assert "SYNTH_PRIVATE" not in caplog.text
+    assert "SYNTH_PUBLIC_RESTORED" in caplog.text
+    assert not private_parse_logging_active()
+
+
+def test_direct_standard_process_hand_keeps_logging(caplog):
+    import logging
+
+    from fpdb_3_legacy.loggingFpdb import get_logger
+    from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    logger = get_logger("wave2_direct_control")
+
+    class Instrumented(PokerStars):
+        @scoped_private_hand_parse
+        def processHand(self, hand_text):  # noqa: N802
+            logger.warning("SYNTH_PUBLIC_CONTROL")
+            return super().processHand(hand_text)
+
+    parser = Instrumented(config=_private_config(), autostart=False)
+    with caplog.at_level(logging.DEBUG):
+        assert parser.processHand(SYNTHETIC_HAND) is not None
+    assert "SYNTH_PUBLIC_CONTROL" in caplog.text
+
+
+def test_direct_base_parse_redacts_error_preview(caplog):
+    import logging
+
+    import pytest
+
+    from fpdb_3_legacy.Exceptions import FpdbParseError
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    class UnknownGame(PokerStars):
+        def isPartial(self, _text):  # noqa: N802
+            return False
+
+        def determineGameType(self, _text):  # noqa: N802
+            return None
+
+    private = UnknownGame(config=_private_config(), autostart=False, error_handler=ScopedParseErrorHandler())
+    normal = UnknownGame(config=_private_config(), autostart=False)
+    with caplog.at_level(logging.DEBUG, logger="hand_history_converter"):
+        with pytest.raises(FpdbParseError):
+            private.processHand("SYNTH_PRIVATE_PREVIEW")
+        assert "SYNTH_PRIVATE_PREVIEW" not in caplog.text
+        with pytest.raises(FpdbParseError):
+            normal.processHand("SYNTH_PUBLIC_PREVIEW")
+        assert "SYNTH_PUBLIC_PREVIEW" in caplog.text
+
+
+SYNTHETIC_HAND = """PokerStars Hand #100001:  Hold\x27em No Limit ($0.05/$0.10 USD) - 2026/01/01 12:00:00 ET
+Table \x27Synthetic\x27 6-max Seat #1 is the button
+Seat 1: SYNTH_PRIVATE_ALPHA ($10 in chips)
+Seat 2: SYNTH_PRIVATE_BETA ($10 in chips)
+SYNTH_PRIVATE_BETA: posts small blind $0.05
+SYNTH_PRIVATE_ALPHA: posts big blind $0.10
+*** HOLE CARDS ***
+SYNTH_PRIVATE_BETA: folds
+Uncalled bet ($0.05) returned to SYNTH_PRIVATE_ALPHA
+SYNTH_PRIVATE_ALPHA collected $0.10 from pot
+*** SUMMARY ***
+Total pot $0.10 | Rake $0
+Seat 1: SYNTH_PRIVATE_ALPHA collected ($0.10)
+Seat 2: SYNTH_PRIVATE_BETA folded before Flop
+"""
