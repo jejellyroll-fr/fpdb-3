@@ -52,7 +52,7 @@ def _binary(name: str) -> str:
     binary = shutil.which(name)
     if not binary:
         raise RuntimeError(f"Required local executable not found: {name}")
-    return binary
+    return os.path.abspath(binary)
 
 
 def _server_env(directory: Path) -> dict[str, str]:
@@ -97,10 +97,9 @@ def _postgres_server(directory: Path):
         try:
             subprocess.run(  # nosec B603
                 [
-                    "initdb", "-D", str(data), "-A", "scram-sha-256", "-U", name,
+                    _binary("initdb"), "-D", str(data), "-A", "scram-sha-256", "-U", name,
                     "--pwfile=/dev/stdin", "--no-locale", "--encoding=UTF8",
                 ],
-                executable=_binary("initdb"),
                 input=(password + "\n").encode("ascii"),
                 check=True,
                 stdout=subprocess.DEVNULL,
@@ -177,7 +176,8 @@ def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, st
         subprocess.run(command, check=True, stdout=log, stderr=log, env=_server_env(data.parent))  # nosec B603  # nosemgrep
         return {"user": account}
 
-    basedir = Path(binary).resolve().parents[1]
+    mysqld = Path(binary).resolve()
+    basedir = mysqld.parents[1]
     private_files = data.parent / "files"
     private_files.mkdir(mode=0o700)
     admin_secret = secrets.token_hex(24)
@@ -186,7 +186,7 @@ def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, st
     statement = f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_secret}';\n"
     subprocess.run(  # nosec B603
         [
-            "mysqld",
+            str(mysqld),
             "--no-defaults",
             "--initialize",
             "--init-file=/dev/stdin",
@@ -196,7 +196,6 @@ def _initialize_mysql(engine: str, binary: str, data: Path, log) -> dict[str, st
             "--mysqlx=0",
             "--skip-log-bin",
         ],
-        executable=binary,
         input=statement.encode("ascii"),
         check=True,
         stdout=subprocess.DEVNULL,

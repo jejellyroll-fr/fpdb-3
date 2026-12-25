@@ -109,7 +109,7 @@ def test_secret_transport(tmp_path, monkeypatch, engine, fail):
         return MagicMock()
 
     monkeypatch.setattr(parity, "_port", lambda: 55123)
-    monkeypatch.setattr(parity, "_binary", lambda name: name)
+    monkeypatch.setattr(parity.shutil, "which", lambda name: str(tmp_path / "bin" / name))
     monkeypatch.setattr(parity, "_wait", lambda *_args: None)
     monkeypatch.setattr(parity.secrets, "token_urlsafe", lambda size: marker if engine == "postgresql" else "test-user")
     monkeypatch.setattr(parity.secrets, "token_hex", lambda size: marker if size == 24 else "af" * size)
@@ -140,8 +140,8 @@ def test_secret_transport(tmp_path, monkeypatch, engine, fail):
 def _assert_private_bootstrap(engine, calls, launches, marker, tmp_path):
     [(command, options)] = calls
     assert options["check"]
-    assert command[0] == ("initdb" if engine == "postgresql" else "mysqld")
-    assert Path(options["executable"]).name == command[0]
+    assert Path(command[0]).is_absolute()
+    assert Path(command[0]).name == ("initdb" if engine == "postgresql" else "mysqld")
     assert options["stdout"] == options["stderr"] == subprocess.DEVNULL
     if engine == "postgresql":
         assert "--pwfile=/dev/stdin" in command
