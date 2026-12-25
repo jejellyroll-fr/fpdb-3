@@ -111,7 +111,10 @@ class Mapping:
         if not path.exists():
             return cls()
         data = json.loads(path.read_text(encoding="utf-8"))
-        return cls(names=dict(data.get("names", {})), tokens=dict(data.get("tokens", {})))
+        mapping = cls(names=dict(data.get("names", {})), tokens=dict(data.get("tokens", {})))
+        if len(set(mapping.names.values())) != len(mapping.names):
+            raise ValueError("the mapping assigns the same alias to multiple players")
+        return mapping
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,6 +126,8 @@ class Mapping:
         if real in self.names and self.names[real] != real:
             return
         if hero:
+            if any(name != real and alias == HERO for name, alias in self.names.items()):
+                raise ValueError("the mapping assigns the same alias to multiple players")
             self.names[real] = HERO
             return
         # A fake name is never one a real player goes by.
@@ -193,9 +198,20 @@ class Parsed:
 
 def _parse(converter, config: Config, path: Path) -> Parsed:
     seated: list[str] = []
+    # Track identities per hand, since a player can move seats between hands.
+    # A converter may still produce balanced totals after collapsing two seats.
+    identities: dict[Hand, dict] = {}
+    collision = False
     add_player = Hand.addPlayer
 
     def record(hand, seat, name, *args, **kwargs):
+        nonlocal collision
+        seats = identities.setdefault(hand, {})
+        if (seat in seats and seats[seat] != name) or any(
+            other_seat != seat and other_name == name for other_seat, other_name in seats.items()
+        ):
+            collision = True
+        seats[seat] = name
         seated.append(name)
         return add_player(hand, seat, name, *args, **kwargs)
 
@@ -204,6 +220,8 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
         parser = converter(config=config, in_path=str(path), autostart=True)
     finally:
         Hand.addPlayer = add_player  # type: ignore[assignment]
+    if collision:
+        raise ValueError("a hand has conflicting seat identities; obtain a consistently masked source")
     failed = int(getattr(parser, "numErrors", 0) or 0) + int(getattr(parser, "numPartial", 0) or 0)
     return Parsed(parser.getProcessedHands(), list(dict.fromkeys(seated)), failed)
 
@@ -420,6 +438,19 @@ def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | No
     with tempfile.TemporaryDirectory() as tmp:
         anonymizer = Anonymizer(room, mapping, Path(tmp))
         parsed = {path: anonymizer.collect(path, hero) for path in files}
+        # A repeated source ID can be a duplicate export. Conflicting game or
+        # tournament identities cannot describe the same hand.
+        hand_identities = {}
+        for result in parsed.values():
+            for hand in result.hands:
+                identity = (
+                    hand.tourNo,
+                    hand.gametype.get("type"),
+                    hand.gametype.get("category"),
+                    hand.gametype.get("limitType"),
+                )
+                if hand_identities.setdefault(str(hand.handid), identity) != identity:
+                    raise ValueError("a source hand ID has conflicting game or tournament identities")
         results = []
         for path in files:
             name = anonymizer.rewrite(path.name, filename=True)
