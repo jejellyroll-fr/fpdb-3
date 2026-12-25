@@ -86,3 +86,35 @@ def test_failed_scope_can_be_released_and_retry_is_fresh():
 
 def test_private_handler_marks_diagnostics_as_redacted():
     assert ScopedParseErrorHandler().redact_diagnostics is True
+
+
+def test_private_logging_is_context_local_and_restored(caplog):
+    import logging
+
+    import pytest
+
+    from fpdb_3_legacy.loggingFpdb import get_logger
+    from fpdb_3_legacy.parse_logging import private_parse_logging
+
+    logger = get_logger("wave2_scope_test")
+    barrier = threading.Barrier(2, timeout=5)
+
+    def private():
+        with pytest.raises(RuntimeError), private_parse_logging():
+            barrier.wait()
+            logger.error("SYNTH_PRIVATE_LOG")
+            with private_parse_logging():
+                logger.warning("SYNTH_PRIVATE_NESTED")
+            barrier.wait()
+            raise RuntimeError
+
+    with caplog.at_level(logging.DEBUG), ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(private)
+        barrier.wait()
+        logger.error("SYNTH_PUBLIC_CONTROL")
+        barrier.wait()
+        future.result(timeout=5)
+        logger.error("SYNTH_PUBLIC_RESTORED")
+    assert "SYNTH_PRIVATE" not in caplog.text
+    assert "SYNTH_PUBLIC_CONTROL" in caplog.text
+    assert "SYNTH_PUBLIC_RESTORED" in caplog.text
