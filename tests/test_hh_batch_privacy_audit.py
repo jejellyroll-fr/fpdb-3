@@ -168,7 +168,7 @@ VARIANTS = (
     # #1628 asks for chat to be masked: refusing every file with chat is not enough.
     ("chat", transcript(with_line(STUD, CHAT_LINES), HOLDEM, OMAHA).encode(), "validated"),
     ("unknown-line", transcript(with_line(STUD, UNKNOWN_LINE), HOLDEM, OMAHA).encode(), "rejected"),
-    ("transcript-title", (TITLE_LINES + HORSE).encode(), "masked_or_rejected"),
+    ("transcript-title", (TITLE_LINES + HORSE).encode(), "validated"),
     ("tournament-summary", SUMMARY_TEXT.encode(), "masked_or_rejected"),
     ("lowercase-tournament", HORSE.replace(": Tournament #", ": tournament #").encode(), "masked_or_rejected"),
     # The archive format of the room: numbered separators between the hands.
@@ -1463,7 +1463,7 @@ def test_verifier_blocks_a_lost_discard(sandbox: Sandbox) -> None:
 
 
 def test_policy_rewrites_the_title_and_drops_the_requester() -> None:
-    """At policy level: the service currently refuses titled transcripts."""
+    """At policy level, apart from what the verifier and the converter would catch."""
     need("policies", "policy_pokerstars")
     contracts = load("contracts")
     policy = load("policies").policy_for("PokerStars")
@@ -1612,3 +1612,76 @@ def test_package_of_a_file_with_private_chat_carries_none_of_it(sandbox: Sandbox
     assert "manifest.json" in members
     assert sum(len(read_hands(text)) for name, text in members.items() if name != "manifest.json") == 3
     assert_nothing_private_left(sandbox)
+
+
+# A player may be called like a transcript heading, and an archive indents its lines.
+
+HEADING_NAMES = ("requested by zzpriv", "Requester", HERO, NAMES[3], NAMES[4])
+
+
+def test_a_player_named_like_a_heading_keeps_every_action(sandbox: Sandbox) -> None:
+    need(*PIPELINE)
+    hands = (private_hand(h, HEADING_NAMES) for h in (base.STUD_HI_HAND, base.HOLDEM_HAND, base.OMAHA_HILO_HAND))
+    text = f"Requested by: {EMAIL}\n{TITLE_LINES}{transcript(*hands)}"
+    for name in HEADING_NAMES[:2]:
+        assert f"\n{name}: " in text, "the corpus gives this player no action"
+    sandbox.private_source(text)
+    job = load("client").BatchJob.start_preview([sandbox.sources], options())
+    try:
+        preview = wait(job)
+        assert preview.report.ready, [f.code for result in preview.report.files for f in result.findings]
+        [staged] = staged_outputs(preview)
+        output = staged.read_text(encoding="utf-8")
+    finally:
+        job.close()
+    assert_same_poker(output)
+    assert not leaks(output, ("requester", "requested by"))
+
+
+def test_a_selection_from_an_archive_is_readable_on_its_own(sandbox: Sandbox) -> None:
+    need(*PIPELINE, "package")
+    indented = "\n".join(" " + line if line else "" for line in HOLDEM.split("\n"))
+    read, failed = convert(indented, sandbox.root / "control")
+    assert failed or not read, "positive control: the converter reads indented hands"
+    sandbox.private_source(base.archived(HORSE))
+    contracts = load("contracts")
+    package = load("package")
+    archive_path = sandbox.root / "partial.zip"
+    job = load("client").BatchJob.start_preview([sandbox.sources], options())
+    try:
+        preview = wait(job)
+        assert preview.report.ready, [f.code for result in preview.report.files for f in result.findings]
+        [staged] = staged_outputs(preview)
+        lines = [line.removeprefix(" ") for line in staged.read_text("utf-8").split("\n")]
+        assert_same_poker("\n".join(line for line in lines if not line.startswith("*********** # ")))
+        [result] = preview.report.files
+        [chosen] = [entry for entry in package.list_hands(preview, result.ordinal) if "hold" in entry.game.lower()]
+        selections = [contracts.Selection(result.ordinal, (chosen.hand_ordinal,), "S01")]
+        built = build_package(sandbox, job, preview, selections, archive_path, descriptors={})
+    finally:
+        job.close()
+    assert not leaks(archive_path.read_bytes())
+    with zipfile.ZipFile(archive_path) as archive:
+        [member] = [archive.read(name).decode("utf-8") for name in built.entries if name != "manifest.json"]
+    assert not [line for line in member.split("\n") if line.startswith(" ")], "the member is still indented"
+    assert [hand["events"] for hand in read_hands(member)] == [EXPECTED_HOLDEM]
+    read, failed = convert(member, sandbox.root / "member")
+    assert (len(read), failed) == (1, 0)
+
+
+def test_the_command_line_leaves_a_batch_mapping_alone(sandbox: Sandbox) -> None:
+    need(*PIPELINE)
+    from fpdb_3_legacy.anonymize_hh import Mapping
+
+    mapping = sandbox.root / "private" / "mapping.json"
+    sandbox.private_source()
+    job = load("client").BatchJob.start_preview([sandbox.sources], options(mapping_path=mapping))
+    try:
+        assert wait(job).report.ready
+        job.save(sandbox.root / "published")
+    finally:
+        job.close()
+    kept = mapping.read_bytes()
+    with pytest.raises(ValueError, match="batch"):
+        Mapping.load(mapping)
+    assert mapping.read_bytes() == kept
