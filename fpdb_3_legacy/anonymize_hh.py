@@ -118,6 +118,10 @@ class Mapping:
         if not path.exists():
             return cls()
         data = json.loads(path.read_text(encoding="utf-8"))
+        if "format" in data:
+            # A batch mapping also keeps identifiers and dates: saving here would drop them.
+            msg = "the mapping belongs to the batch anonymizer and is not rewritten by this command"
+            raise ValueError(msg)
         mapping = cls(names=dict(data.get("names", {})), tokens=dict(data.get("tokens", {})))
         if len(set(mapping.names.values())) != len(mapping.names):
             raise ValueError("the mapping assigns the same alias to multiple players")
@@ -226,7 +230,10 @@ def _name_pattern(name: str, *, filename: bool = False) -> re.Pattern[str]:
 
 def _temp_config(directory: Path) -> Config:
     """A throwaway configuration: never the user's own HUD_config.xml."""
-    shutil.copy(REPO / "HUD_config.xml.example", directory / "HUD_config.xml")
+    example = Path(__file__).resolve().with_name("HUD_config.xml.example")
+    if not example.is_file():  # frozen builds may ship only the package copy, or only the root one
+        example = REPO / "HUD_config.xml.example"
+    shutil.copy(example, directory / "HUD_config.xml")
     config = Config(file=str(directory / "HUD_config.xml"))
     config.dir_database = str(directory)
     return config
@@ -550,6 +557,36 @@ def _inside_repo(path: Path) -> bool:
     return True
 
 
+def check_hand_consistency(parsed: Iterable[Parsed]) -> None:
+    """Refuse two different hands sharing one source ID across a batch.
+
+    A repeated source ID can be a duplicate export. Conflicting game or
+    tournament identities cannot describe the same hand.
+    """
+    hand_identities: dict[str, tuple[object, ...]] = {}
+    hand_records: dict[str, Hand] = {}
+    for parsed_result in parsed:
+        for hand in parsed_result.hands:
+            identity = (hand.tourNo, hand.gametype)
+            if hand_identities.setdefault(str(hand.handid), identity) != identity:
+                raise ValueError("a source hand ID has conflicting game or tournament identities")
+            previous = hand_records.setdefault(str(hand.handid), hand)
+            if previous is not hand and any(
+                getattr(previous, field) != getattr(hand, field)
+                for field in (
+                    "players",
+                    "actions",
+                    "board",
+                    "holecards",
+                    "discards",
+                    "collectees",
+                    "collected",
+                    "winningHand",
+                )
+            ):
+                raise ValueError("a source hand ID has conflicting hand contents")
+
+
 def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | None = None) -> list[Result]:
     """Anonymise ``inputs`` into ``out``; writes nothing unless every file passes."""
     if _inside_repo(map_path):
@@ -561,30 +598,7 @@ def run(room: str, inputs: list[Path], out: Path, map_path: Path, hero: str | No
         anonymizer = Anonymizer(room, mapping, Path(tmp))
         prepared = {path: anonymizer.reserve_input(path) for path in files}
         parsed = {path: anonymizer._collect_prepared(path, hero, prepared[path]) for path in files}
-        # A repeated source ID can be a duplicate export. Conflicting game or
-        # tournament identities cannot describe the same hand.
-        hand_identities: dict[str, tuple[object, ...]] = {}
-        hand_records: dict[str, Hand] = {}
-        for parsed_result in parsed.values():
-            for hand in parsed_result.hands:
-                identity = (hand.tourNo, hand.gametype)
-                if hand_identities.setdefault(str(hand.handid), identity) != identity:
-                    raise ValueError("a source hand ID has conflicting game or tournament identities")
-                previous = hand_records.setdefault(str(hand.handid), hand)
-                if previous is not hand and any(
-                    getattr(previous, field) != getattr(hand, field)
-                    for field in (
-                        "players",
-                        "actions",
-                        "board",
-                        "holecards",
-                        "discards",
-                        "collectees",
-                        "collected",
-                        "winningHand",
-                    )
-                ):
-                    raise ValueError("a source hand ID has conflicting hand contents")
+        check_hand_consistency(parsed.values())
         results = []
         for path in files:
             name = anonymizer.rewrite(path.name, filename=True)
