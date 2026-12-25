@@ -2,7 +2,7 @@
 
 ## Scope and revision
 
-The mutation run used isolated revision `49687c9515f7c574477be5a04052ef59f9765909`, comprising integration `cdedcbea4`, Draw controls `ae52ed72b`, the anonymizer follow-up `8f9a488d1`, and the certification controls. The original source was restored after each mutation. No PT4 data or private histories were used.
+The runner records the checkout revision in its JSON output. Run it in a separate clean disposable worktree containing the integrated Wave 1 controls. The original source is restored after each mutation. No PT4 data or private histories are used.
 
 The selected unmodified baseline passed 155 tests across Stud, Razz, settlement, mixed intake, Draw and Fixed Limit. Four additional independent boundary tests passed. Each of the 20 implemented mutations failed its unmodified-passing test. Two requested mutations have no matching implemented classifier and remain N/A. This is a bounded sample, with no claim of exhaustive coverage.
 
@@ -41,4 +41,4 @@ python tools/certify_hh1619_mutations.py --worktree /path/to/disposable-worktree
 
 The opt-in `test_hh1619_live_persistence.py` uses a six-hand synthetic rotation, with six duplicate reimports, independent reconnect, action-by-action source comparison and a rebuilt HudCache comparison. The existing SQLite rotation test also passed. PostgreSQL 16.16 and MariaDB 13.1.2 each passed the new test on isolated loopback servers. Both servers were stopped after testing. The initial PostgreSQL run exposed a case-sensitive cursor-metadata assumption in the test helper, which the final test handles.
 
-The available `mysqld` binary identified itself as MariaDB 13.1.2. Oracle MySQL 8.4 remains untested. This comparison does not certify native room rules, a complete Draw Research ledger, or every backend path.
+The local `mysqld` binary identified itself as MariaDB 13.1.2. The database-integration CI job also runs this test against Oracle MySQL 8.4 and PostgreSQL. Check the job result for the revision being certified. This comparison does not certify native room rules, a complete Draw Research ledger, or every backend path.
