@@ -13,7 +13,7 @@ import importlib.util
 import json
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404  # fixed, direct subprocess dispatch
 import sys
 import tempfile
 from pathlib import Path

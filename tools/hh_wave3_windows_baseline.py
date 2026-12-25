@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404  # fixed, direct subprocess dispatch
 import sys
 import tarfile
 import tempfile
@@ -22,16 +22,16 @@ def main() -> int:
     git = shutil.which("git")
     if git is None:
         raise SystemExit("Git is required for the historical reproduction")
-    available = subprocess.run(  # nosec B603
+    available = subprocess.run(  # nosec B603  # nosemgrep  # resolved Git executable and fixed arguments
         [git, "cat-file", "-e", BASELINE + "^{commit}"], check=False
     )
     if available.returncode:
-        subprocess.run([git, "fetch", "--no-tags", "--depth=1", "origin", BASELINE], check=True)  # nosec B603
+        subprocess.run([git, "fetch", "--no-tags", "--depth=1", "origin", BASELINE], check=True)  # nosec B603  # nosemgrep
     with tempfile.TemporaryDirectory(prefix="fpdb-wave3-baseline-") as directory:
         root = Path(directory)
         archive = root / "baseline.tar"
         with archive.open("wb") as stream:
-            subprocess.run([git, "archive", BASELINE], stdout=stream, check=True)  # nosec B603
+            subprocess.run([git, "archive", BASELINE], stdout=stream, check=True)  # nosec B603  # nosemgrep
         checkout = root / "checkout"
         checkout.mkdir()
         with tarfile.open(archive) as source:
@@ -55,7 +55,7 @@ def main() -> int:
             QT_QPA_PLATFORM="offscreen",
         )
         result = root / "result.xml"
-        run = subprocess.run(  # nosec B603  # fixed interpreter and test identifier
+        run = subprocess.run(  # nosec B603  # nosemgrep  # fixed interpreter and test identifier
             [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", "--junitxml=" + str(result), TEST],
             cwd=checkout,
             env=env,

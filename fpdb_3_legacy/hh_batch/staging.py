@@ -317,19 +317,19 @@ def _recover_transaction(stage: Path) -> bool:
         destination = Path(record["destination"])
         identity = record["identity"]
         if not partial.name.startswith(PARTIAL_PREFIX) or not identity or not identity[1]:
-            return False
+            raise ValueError("invalid publication identity")
         if _identity(partial) != identity:
             if _identity(destination) != identity:
                 # The output was moved or replaced by another process.
-                return False
+                raise ValueError("publication identity changed")
             if not _committed_record(stage, record):
                 mapping = record["mapping"]
                 # An unrelated mapping update makes the commit state ambiguous.
                 if mapping is None or _stamp(Path(mapping)) != record["mapping_old"]:
-                    return False
+                    raise ValueError("publication identity changed")
                 # Withdraw only the exact, unchanged directory that we published.
                 if _tree(destination) != record["tree"]:
-                    return False
+                    raise ValueError("publication identity changed")
                 _publish_directory(partial=destination, destination=partial)
         transaction.unlink()
         (stage / _COMMITTED).unlink(missing_ok=True)

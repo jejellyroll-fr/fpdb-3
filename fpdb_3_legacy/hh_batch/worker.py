@@ -324,13 +324,13 @@ def _watch_owner(job_dir: Path) -> None:
                 _schedule_reaper(job_dir)
             except Exception:
                 # A failed reaper launch leaves the journal for a later sweep.
-                pass
+                return
             finally:
                 os._exit(3)
             return  # pylint: disable=unreachable  # exercised with a replaced _exit
         # Never recover a transaction while this worker is still publishing.
         # If it cannot stop promptly, leave its journal for the next sweep.
-        if _PUBLICATION_LOCK.acquire(timeout=_ORPHAN_WAIT):
+        if _PUBLICATION_LOCK.acquire(timeout=_ORPHAN_WAIT):  # pylint: disable=consider-using-with  # timed acquisition
             try:
                 _leave(job_dir)
             finally:
