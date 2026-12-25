@@ -350,8 +350,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 # player; a later call must not erase the earlier decision.
                 if not (act == "calls" and allin):
                     player_stats["street0_3BChance"] = raise_chance and can_raise
-                log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance)
-                player_stats["street0_SqueezeChance"] = squeeze_chance
+                    # A squeeze also requires a legal raise at this decision.
+                    # An all-in call must not erase a previous opportunity.
+                    player_stats["street0_SqueezeChance"] = squeeze_chance and raise_chance and can_raise
+                log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance and can_raise)
                 if pname == first_agressor:
                     log.debug("calc34BetStreet0: Setting fold to 2B chance for original aggressor %s", pname)
                     player_stats["street0_FoldTo2BChance"] = True
@@ -366,7 +368,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     log.debug("calc34BetStreet0: Setting 3B done for %s", pname)
                     player_stats["street0_3BDone"] = can_raise
                     log.debug("calc34BetStreet0: Setting squeeze done for %s: %s", pname, squeeze_chance)
-                    player_stats["street0_SqueezeDone"] = squeeze_chance
+                    player_stats["street0_SqueezeDone"] = squeeze_chance and raise_chance and can_raise
                     bet_level += 1
                     log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue
