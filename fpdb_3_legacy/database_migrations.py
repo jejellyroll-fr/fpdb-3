@@ -19,6 +19,10 @@ from typing import TYPE_CHECKING, Any
 from fpdb_3_legacy.action_events import ACTION_EVENT_COLUMNS
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.postgresql_check_raise_migration import (
+    CHECK_RAISE_V2_COLUMNS,
+    repair_pg_check_raise_v2_types,
+)
 from fpdb_3_legacy.sql_indexes import ANALYTICS_INDEX_NAMES
 
 log = get_logger("db")
@@ -757,8 +761,9 @@ class DatabaseMigrationsMixin:
             return {row[0] for row in c.fetchall()}
 
         c.execute(
-            "SELECT column_name FROM information_schema.columns WHERE table_name = %s OR table_name = %s",
-            (table, table.lower()),
+            "SELECT attname FROM pg_catalog.pg_attribute "
+            "WHERE attrelid = pg_catalog.to_regclass(%s) AND attnum > 0 AND NOT attisdropped",
+            (table,),
         )
         return {row[0] for row in c.fetchall()}
 
@@ -782,13 +787,18 @@ class DatabaseMigrationsMixin:
         definitions["street0OpenLimpChance"] = (
             "INT" if self.backend == self.MYSQL_INNODB else "BOOLEAN"
         )
+        if self.backend == self.PGSQL:
+            # Match the nullable columns in a freshly created PostgreSQL schema.
+            definitions.update(dict.fromkeys(CHECK_RAISE_V2_COLUMNS, "BOOLEAN"))
         # The PT4 action enums store a single response char, not a counter.
         definitions.update({column: "CHAR(1) DEFAULT 'N'" for column in ACTION_ENUM_COLUMNS})
         definitions["allInEVCalculated"] = "BOOLEAN DEFAULT FALSE"
         definitions["handString"] = "TEXT"
         definitions["cashOutFee"] = "INT DEFAULT 0"
-        definitions["isCashOut"] = "BOOLEAN DEFAULT 0"
+        definitions["isCashOut"] = "BOOLEAN DEFAULT FALSE" if self.backend == self.PGSQL else "BOOLEAN DEFAULT 0"
         self._ensure_table_columns("HandsPlayers", definitions)
+        if self.backend == self.PGSQL:
+            self._repair_check_raise_v2_types()
         if invalidate_legacy_limp_cache:
             # Before this source column existed, the HudCache chance was rebuilt
             # from RFI. Clear only these derived aggregates once, after the source
@@ -818,6 +828,9 @@ class DatabaseMigrationsMixin:
             except Exception:  # noqa: BLE001 - retry the idempotent invalidation on a later connection.
                 self.rollback()
                 log.warning("Could not invalidate legacy limp cache values; will retry on next connection", exc_info=True)
+
+    def _repair_check_raise_v2_types(self) -> None:
+        repair_pg_check_raise_v2_types(self)
 
     def ensure_hands_columns(self) -> None:
         """Add missing additive Hands columns for databases created by older code."""

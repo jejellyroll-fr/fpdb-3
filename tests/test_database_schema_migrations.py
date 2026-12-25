@@ -56,6 +56,7 @@ def test_handsplayers_ev_marker_migrates_as_boolean(monkeypatch) -> None:
             captured.update(definitions)
 
     db._ensure_table_columns = capture_columns
+    db._repair_check_raise_v2_types = lambda: None
 
     db.ensure_handsplayers_columns()
 
