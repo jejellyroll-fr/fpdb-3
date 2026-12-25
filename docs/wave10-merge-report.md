@@ -16,7 +16,7 @@ development. Les 30 tests du contrat ont réussi après fusion. La [CI de ce SHA
 
 [#1572](https://github.com/jejellyroll-fr/fpdb-3/pull/1572) a été fusionnée à `1f5a36d2d9f6e68afc326380f3bed30b8d03f1ea` après réussite des checks applicables. Les 105 tests ciblés passent après fusion.
 
-La CI Linux de #1560 a atteint trois fois la limite Qt de 40 minutes, à 90 %, 75 % et 86 %. [#1624](https://github.com/jejellyroll-fr/fpdb-3/pull/1624) propose de porter uniquement cette limite à 70 minutes. Les tests, la couverture et les contrôles restent inchangés. Cette PR porte aussi le plafond du job Linux à 150 minutes et conserve 100 minutes ailleurs. Une observation Qodo sur le plafond global a été corrigée. La revue indépendante et actionlint passent sur `652f1ece52a29340d8ec4f825e9133e83646bf70`. La CI complète reste attendue.
+La CI Linux de #1560 a atteint trois fois la limite Qt de 40 minutes, à 90 %, 75 % et 86 %. [#1624](https://github.com/jejellyroll-fr/fpdb-3/pull/1624) propose de porter uniquement cette limite à 70 minutes. Les tests, la couverture et les contrôles restent inchangés. Cette PR porte aussi le plafond du job Linux à 150 minutes et conserve 100 minutes ailleurs. Une observation Qodo sur le plafond global a été corrigée. La revue indépendante et actionlint passent sur `652f1ece52a29340d8ec4f825e9133e83646bf70`. Tous les checks applicables ont réussi, puis #1624 a été fusionnée à `81d621243cce1d73fa20b840c0b578907c4925a3`. Le YAML intégré correspond au blob revu et se charge correctement.
 
 Les décisions et SHA exacts figurent dans le [tableau des reviews](wave10-pr-review-matrix.md).
 Les checks applicables doivent réussir sur le HEAD courant. Une annulation,
@@ -67,3 +67,7 @@ Après l’évolution de development, les 94 tests de #1570 passent sur son arbr
 Sur `6f808d552`, le passage Linux hors interface a réussi 20 836 tests. L’étape Qt a atteint sa limite existante de 40 minutes à 95 %. Après annulation de cette exécution propre à #1560, seuls les jobs Linux en échec et macOS en file ont été relancés. Les autres résultats applicables sont conservés par GitHub.
 
 Sur `b944293e4`, le job macOS de #1570 a compté 9 battements Qt pour un minimum de 15 dans un test FastHUD. Dix répétitions locales ciblées ont réussi. Cette observation suggère une sensibilité au temps d’exécution, sans établir sa cause exacte. Seul le job macOS a été relancé. Aucun seuil ni test n’a été modifié.
+
+## Reprise après correction du budget CI
+
+#1560 est désormais à `30a09489ad8f6e03e84163ae445fd760a3d0be20` après fusion non forcée de development `81d621243`. Les 345 tests ciblés passent. Le diff contient 20 fichiers, sans chemin PT4 ni workflow. La revue indépendante confirme que le code fonctionnel reste identique à `be596e42`. La CI de ce nouveau HEAD reste requise.

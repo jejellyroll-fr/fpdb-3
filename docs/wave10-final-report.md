@@ -13,12 +13,12 @@ créées et deux PR existantes corrigées. Les fusions réalisées et les décis
 figurent dans le [rapport de fusion](wave10-merge-report.md). Aucune issue
 globale n’est clôturée sur la seule base de ces travaux.
 
-Cinq PR ont été fusionnées par squash, #1567 à
+Cinq PR fonctionnelles et une PR de CI ont été fusionnées par squash. Les PR fonctionnelles comprennent #1567 à
 `b6020fe8bbfa41374e5d94a6386b8fe8d27776b0`, #1568 à
 `562441914280c0db88ce4713af32ebc53e8c74b5`, #1561 à
 `11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3` et #1570 à
 `07e4ad6e20a4b96e81e77bdc1a9afa890acb64fd`. Les 94 tests du moteur
-ont réussi sur le SHA intégré de #1570. #1572 a été fusionnée à `1f5a36d2d9f6e68afc326380f3bed30b8d03f1ea` et ses 105 tests ciblés ont réussi. Les exécutions CI post-fusion ont été remplacées ou annulées lors des avancées de development. Les tests critiques ont été exécutés localement sur les SHA intégrés.
+ont réussi sur le SHA intégré de #1570. #1572 a été fusionnée à `1f5a36d2d9f6e68afc326380f3bed30b8d03f1ea` et ses 105 tests ciblés ont réussi. La correction CI #1624 a été fusionnée à `81d621243cce1d73fa20b840c0b578907c4925a3`. Les exécutions CI post-fusion ont été remplacées ou annulées lors des avancées de development. Les tests critiques ont été exécutés localement sur les SHA intégrés.
 
 La suite complète hors PT4, Qt, performance et manuel a réussi 20 504 tests sur la révision stable `40fb616c1cc6f48e3b5e857dd892e3bab83a4331`, avec 102 ignorés, un échec attendu et 3 835 désélectionnés. Les corrections ultérieures et le moteur Fixed Limit ont été vérifiés par 413 tests ciblés sur le cumul actualisé. La suite complète n’a pas été répétée après ces derniers changements.
 
