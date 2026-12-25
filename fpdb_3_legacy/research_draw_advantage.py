@@ -202,6 +202,12 @@ class DrawAdvantageResearchReport:
     transition_breakdown: tuple[Mapping[str, Any], ...] = ()
     transition_details: tuple[Mapping[str, Any], ...] = ()
 
+    @property
+    def transition_rate_rows(self) -> tuple[DrawResearchRate, ...]:
+        """Project transition summaries for display without changing legacy rates."""
+        rates, _details = _transition_research_rows([], [dict(row) for row in self.transition_rates], self.min_sample)
+        return tuple(rates)
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "schema": RESEARCH_SCHEMA,
@@ -656,7 +662,7 @@ def _decision_ledger_rows(
                 "fixed_limit_facts": getattr(context, "fixed_limit_facts", None),
                 "action_type": action_type,
                 "state": state,
-                "numerator": numerator if state == "eligible" else None,
+                "numerator": numerator,
                 "reason": reason,
             })
     return rows
@@ -1098,10 +1104,9 @@ def analyze_draw_advantage_hands(
     transition_ledger, transition_rates, transition_errors = _transition_report(
         hands, decisions, transition_hands, selected_decisions, draw_filters,
     )
-    transition_rate_rows, transition_details = _transition_research_rows(
+    _transition_rate_rows, transition_details = _transition_research_rows(
         transition_ledger, transition_rates, min_sample,
     )
-    rate_rows.extend(transition_rate_rows)
     rates = tuple(rate_rows)
     known = sum(rate.denominator for rate in rates if rate.metric == "bet_draw_advantage")
     unknown = sum(rate.unknown for rate in rates if rate.metric == "bet_draw_advantage")

@@ -142,7 +142,7 @@ def _assert_native_report(hand, expected):
             if expected_state != "eligible":
                 assert csv_numerator == 0  # legacy annotation convention
             expected_numerator = csv_numerator if expected_state == "eligible" else None
-            assert (actual["state"], actual["numerator"]) == (expected_state, expected_numerator)
+            assert (actual["state"], actual["numerator"]) == (expected_state, bool(csv_numerator))
             assert int(row[metric + "_denominator"]) == int(actual["state"] == "eligible")
             exported_numerator = row[metric + "_actual_numerator"]
             assert (

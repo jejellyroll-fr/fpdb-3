@@ -1728,12 +1728,13 @@ texture*. The label already existed; nothing called it. Technical names
             _("Variant"), _("Rule version"), _("Round"), _("Measure"), _("State"), _("Rate"),
             _("Events / opportunities"), _("Unknown"), _("Unsupported"),
         )
-        self.result_table.setRowCount(len(report.rates))
+        rates = report.rates + report.transition_rate_rows
+        self.result_table.setRowCount(len(rates))
         self.result_table.setColumnCount(len(headers))
         self.result_table.setHorizontalHeaderLabels(headers)
         sorting_enabled = self.result_table.isSortingEnabled()
         self.result_table.setSortingEnabled(False)
-        for row_index, rate in enumerate(report.rates):
+        for row_index, rate in enumerate(rates):
             cells = (
                 rate.variant,
                 getattr(rate, "rule_version", "unknown"),

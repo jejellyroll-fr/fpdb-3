@@ -107,6 +107,12 @@ def reconcile_decisions(site, report):
                 raise ValueError(f"Native decision metadata mismatch for {site} action {action_index}")
             state = result["state"]
             numerator = result["numerator"]
+            if state != "eligible":
+                # The legacy ledger uses False as a sentinel outside the
+                # eligible population. The export preserves the missing value.
+                if numerator is not False and numerator is not None:
+                    raise ValueError(f"Invalid noneligible numerator for {site} action {action_index} {metric}")
+                numerator = None
             row[metric + "_actual_state"] = state
             row[metric + "_actual_numerator"] = int(numerator) if numerator is not None else None
             row[metric + "_actual_denominator"] = int(state == "eligible")
