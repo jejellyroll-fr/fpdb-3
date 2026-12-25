@@ -51,7 +51,7 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     details = [row for row in details if row["metric"] == rate.metric]
     browser = QWidget()
     qtbot.addWidget(browser)
-    browser._last_result = DrawAdvantageResearchReport({}, 1, tuple(rates), {}, tuple(details))
+    browser._last_result = DrawAdvantageResearchReport({}, 1, tuple(rates), {}, transition_details=tuple(details))
     browser.drill_mode_combo = SimpleNamespace(currentIndex=lambda: 0)
     opened = []
     browser._open_in_replayer = opened.append
@@ -72,6 +72,31 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     assert dialog.table.item(0, headers.index("Raise exposures")).text() == "raise B #8"
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
     assert opened == [[81]]
+
+
+def test_draw_detail_routes_legacy_and_transition_ledgers_separately(qtbot, monkeypatch):
+    browser = QWidget()
+    qtbot.addWidget(browser)
+    browser.drill_mode_combo = SimpleNamespace(currentIndex=lambda: 0)
+    legacy = {"variant": "27_3draw", "rule_version": "v1", "draw_number": 2, "metric": "fold_vs_pat"}
+    transition = {**legacy, "metric": "break_pat", "transition_kind": "break_pat"}
+    browser._last_result = DrawAdvantageResearchReport(
+        {}, 1, (), {}, decision_ledger=(legacy,), transition_details=(transition,)
+    )
+    captured = []
+
+    class CaptureDialog:
+        def __init__(self, _parent, _rate, rows):
+            captured.append(rows)
+
+        def exec(self):
+            return 0
+
+    monkeypatch.setattr(gui, "_DrawDecisionLedgerDialog", CaptureDialog)
+    for metric in ("fold_vs_pat", "break_pat"):
+        rate = SimpleNamespace(variant="27_3draw", rule_version="v1", draw_number=2, metric=metric)
+        gui.GuiResearchBrowser._open_draw_decision_detail(browser, rate)
+    assert captured == [[legacy], [transition]]
 
 
 def test_research_labels_distinguish_opening_bet_coverage(qtbot, legacy_config, fresh_db):

@@ -81,9 +81,12 @@ def main():
     if any(backend not in {"sqlite", "postgresql", "mysql"} for backend in backends):
         parser.error("unsupported backend")
     # Verify all live targets before starting any exercise.
-    settings = {
-        backend: None if backend == "sqlite" else require_hh1619_disposable_backend(backend) for backend in backends
-    }
+    try:
+        settings = {
+            backend: None if backend == "sqlite" else require_hh1619_disposable_backend(backend) for backend in backends
+        }
+    except (pytest.skip.Exception, pytest.fail.Exception) as exc:
+        parser.error(str(exc))
     args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
     exports, versions = {}, {}
     with tempfile.TemporaryDirectory(prefix="hh1619-export-") as directory, pytest.MonkeyPatch.context() as monkeypatch:
