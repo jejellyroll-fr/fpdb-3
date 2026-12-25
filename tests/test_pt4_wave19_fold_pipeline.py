@@ -1,0 +1,104 @@
+"""Offline integration checks for the guarded Fold comparison orchestration."""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from tools import pt4_wave19_fold as fold
+
+
+@pytest.fixture
+def pipeline(tmp_path, monkeypatch):
+    from tools import pt4_audit_pipeline, pt4_fresh_export, pt4_live_pipeline
+
+    fields = (
+        "source_fingerprint",
+        "history_fingerprint",
+        "reference_fingerprint",
+        "schema_fingerprint",
+        "definition_fingerprint",
+        "pt4_version",
+        "request",
+    )
+    manifest = {key: "synthetic" for key in fields}
+    manifest.update(transaction_read_only="on", default_transaction_read_only="on")
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps(manifest))
+    definition = tmp_path / "definition"
+    definition.write_bytes(b"synthetic")
+    monkeypatch.setattr(fold.live_extract, "_installed_definition_path", lambda: definition)
+    monkeypatch.setattr(fold.live_extract, "_installed_pt4_definitions", lambda: ("hash", fold.PT4_4191_VERSION))
+    monkeypatch.setattr(fold, "resolve_definition", lambda payload: None)
+    calls = []
+    connection = object()
+    reference = [(1, 2), (1, 3)]
+
+    def population(conn):
+        assert conn is connection
+        return ([1], [], reference, (), {}, {})
+
+    def native(conn, selected, rows):
+        assert conn is connection and selected == [1] and rows == reference
+        calls.append("native")
+        return {(1, 2): (1, 1), (1, 3): (None, 0)}
+
+    def extract(config, request, output):
+        output.mkdir()
+        fold.live_extract._fetch_population(connection)
+        (output / "live-extraction-manifest.json").write_text(json.dumps(manifest))
+        return SimpleNamespace(
+            histories_path=output / "histories.csv",
+            reference_rows_path=output / "reference.csv",
+            selected_hand_count=1,
+            pt4_player_row_count=2,
+        )
+
+    def materialize(*args, **kwargs):
+        calls.append("materialize")
+
+    def import_disposable(*args):
+        calls.append("import")
+        return {"persisted_hands": 1, "foreign_key_violations": 0}
+
+    def export(database, output, *, expected_hands):
+        assert expected_hands == 1
+        calls.append("export")
+        return {"handsplayers_sha256": "same", "handsplayers_rows": 2, "player_export_path": "rows.csv"}
+
+    def bridge(reference_path, export_path, index, output, *, pseudonym_key):
+        calls.append("bridge")
+        output.mkdir()
+        (output / "live-identity-bridge-private.csv").write_text(
+            "pt4_hand_id,pt4_player_id,cohort_key_hmac\n1,2,a\n1,3,b\n"
+        )
+        (output / "fpdb-live-keyed-private.csv").write_text(
+            "cohort_key_hmac,fold_to_3bet_done,fold_to_3bet_opp\na,1,1\nb,0,0\n"
+        )
+
+    monkeypatch.setattr(fold.live_extract, "_fetch_population", population)
+    monkeypatch.setattr(fold.live_extract, "extract_live_bundle", extract)
+    monkeypatch.setattr(fold, "native_fold_rows", native)
+    monkeypatch.setattr(pt4_fresh_export, "materialize_pt4_histories", materialize)
+    monkeypatch.setattr(pt4_audit_pipeline, "import_disposable", import_disposable)
+    monkeypatch.setattr(pt4_fresh_export, "export_fresh_fpdb", export)
+    monkeypatch.setattr(pt4_live_pipeline, "rebuild_disposable_hudcache", lambda path: calls.append("cache"))
+    monkeypatch.setattr(pt4_fresh_export, "build_live_identity_bridge", bridge)
+    return SimpleNamespace(baseline=baseline, manifest=manifest, calls=calls, output=tmp_path / "run")
+
+
+def test_pipeline_binds_snapshot_and_keeps_unknown(pipeline):
+    result = fold.run(pipeline.output, object(), SimpleNamespace(seed=42), pipeline.baseline)
+    assert pipeline.calls == ["native", "materialize", "import", "export", "cache", "export", "bridge"]
+    assert result["player_hand_rows"] == 2
+    assert result["event_matches"] == 1 and result["event_unknown"] == 1
+    assert result["opportunity_matches"] == 2
+    assert result["provenance_verified"] and not result["semantic_certification"]
+
+
+def test_pipeline_rejects_provenance_change_before_import(pipeline):
+    changed = dict(pipeline.manifest, history_fingerprint="changed")
+    pipeline.baseline.write_text(json.dumps(changed))
+    with pytest.raises(ValueError, match="provenance"):
+        fold.run(pipeline.output, object(), SimpleNamespace(seed=42), pipeline.baseline)
+    assert pipeline.calls == ["native"]
