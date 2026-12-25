@@ -281,6 +281,7 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
         seated.append(name)
 
     cancelled = False
+    hands = None
     try:
         with private_parse_logging():
             parser = converter(
@@ -290,6 +291,8 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
                 seat_observer=record,
                 error_handler=ScopedParseErrorHandler(),
             )
+            failed = int(getattr(parser, "numErrors", 0) or 0) + int(getattr(parser, "numPartial", 0) or 0)
+            hands = parser.getProcessedHands()
     except CancelledError:
         cancelled = True
         parser = None
@@ -298,15 +301,14 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
     if parser is None:
         # Raising outside the handler avoids retaining the converter traceback.
         # Clear the frame's private references before exposing this exception.
-        del record, seated, identities, evidence, converter, config, path
+        del record, seated, identities, evidence, converter, config, path, parser, hands
         if cancelled:
             raise CancelledError from None
         raise ValueError("private hand parsing failed") from None
     if collision:
-        del record, seated, identities, evidence, converter, config, path, parser
+        del record, seated, identities, evidence, converter, config, path, parser, hands
         raise ValueError("a hand has conflicting seat identities; obtain a consistently masked source")
-    failed = int(getattr(parser, "numErrors", 0) or 0) + int(getattr(parser, "numPartial", 0) or 0)
-    return Parsed(parser.getProcessedHands(), list(dict.fromkeys(seated)), failed, list(evidence.values()))
+    return Parsed(hands, list(dict.fromkeys(seated)), failed, list(evidence.values()))
 
 
 @dataclass
