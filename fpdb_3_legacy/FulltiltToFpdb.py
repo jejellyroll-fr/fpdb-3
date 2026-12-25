@@ -630,18 +630,18 @@ class Fulltilt(HandHistoryConverter):
         # Split hand text for FTP, as the regex matches the player names incorrectly
         # in the summary section
         handsplit = hand.handText.split("*** SUMMARY ***")
+        # Observe source rows even when the summary is missing and parsing fails.
+        if getattr(hand, "_seat_observer", None) is not None:
+            sitting_out = {match.group("PNAME") for match in self.re_SummarySitout.finditer(handsplit[-1])} if len(handsplit) == 2 else set()
+            for match in self.re_PlayerInfo.finditer(handsplit[0]):
+                name = match.group("PNAME")
+                hand.observeSeat(int(match.group("SEAT")), name, match.group("CASH"),
+                                 sitout=name in sitting_out or bool(match.group("SITOUT")))
         if len(handsplit) != 2:
             raise FpdbHandPartial(_("Hand is not cleanly split into pre and post Summary %s.") % hand.handid)
         pre, post = handsplit
         m = self.re_PlayerInfo.finditer(pre)
         plist = {}
-        # Observe the source rows before cash sitting-out players are removed.
-        if getattr(hand, "_seat_observer", None) is not None:
-            sitting_out = {match.group("PNAME") for match in self.re_SummarySitout.finditer(post)}
-            for match in self.re_PlayerInfo.finditer(pre):
-                name = match.group("PNAME")
-                hand.observeSeat(int(match.group("SEAT")), name, match.group("CASH"),
-                                 sitout=name in sitting_out or bool(match.group("SITOUT")))
 
         # Get list of players in header.
         for a in m:

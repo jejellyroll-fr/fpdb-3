@@ -1248,7 +1248,7 @@ class Hand:
         # Observe the original attempt before any rejection or filtering.
         # Admission remains governed by the historical code below. Observers
         # receive no Hand reference and must keep their own per-parse state.
-        if observe_seat:
+        if observe_seat and getattr(self, "_seat_observer", None) is not None:
             original_seat = seat if source_seat is _DEFAULT_SOURCE_SEAT else source_seat
             self.observeSeat(original_seat, name, chips, position, sitout)
 
