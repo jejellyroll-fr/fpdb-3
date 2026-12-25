@@ -137,9 +137,9 @@ class Winamax(HandHistoryConverter):
             (({LS})?(?P<SB>[.0-9]+)({LS})?)/
             (({LS})?(?P<BB>[.0-9]+)({LS})?)
             \\)\\s-\\s
-            (?P<DATETIME>.*)
-            Table:?\\s\'(?P<TABLE>[^(]+)
-            (.(?P<TOURNO>\\d+).\\#(?P<TABLENO>\\d+))?.*
+            (?P<DATETIME>[^\\r\\n]*)\\r?\\n[ \\t]*
+            Table:?[ \\t]\'(?P<TABLE>[^(\\r\\n]+)
+            (\\((?P<TOURNO>\\d+)\\)[ \\t]*\\#(?P<TABLENO>\\d+)(?=\'))?[^\\r\\n]*
             \'
             \\s(?P<MAXPLAYER>\\d+)\\-max
             \\s(?P<MONEY>\\(real\\smoney\\))?
@@ -202,7 +202,8 @@ class Winamax(HandHistoryConverter):
             player_re = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
             subst = {"PLYR": player_re, "CUR": self.sym[hand.gametype["currency"]]}
             self.re_post_sb = re.compile(
-                r"{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})?(?! out of position)".format(**subst),
+                r"^[ \t]*{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})?"
+                r"(?: and is all-in)?[ \t]*\r?$".format(**subst),
                 re.MULTILINE,
             )
             self.re_post_bb = re.compile(
@@ -226,7 +227,8 @@ class Winamax(HandHistoryConverter):
                 re.MULTILINE,
             )
             self.re_post_second_sb = re.compile(
-                r"{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})? out of position".format(**subst),
+                r"^[ \t]*{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})?"
+                r" out of position(?: and is all-in)?[ \t]*\r?$".format(**subst),
                 re.MULTILINE,
             )
             # Matches the "Dealt to" line of any player, not only the hero: later
@@ -525,6 +527,9 @@ class Winamax(HandHistoryConverter):
         """
         hand.tablename = value
         if hand.gametype["type"] == "tour":
+            if info.get("TOURNO") is None or info.get("TABLENO") is None:
+                log.warning("Invalid Winamax tournament table identifier")
+                raise FpdbParseError
             # A tournament's table line names the tournament, not the table
             # ("Table: 'No Limit Hold'em(1853325)#0'"), so the table number is
             # what identifies the table. getTableTitleRe matches tournaments on
@@ -832,16 +837,18 @@ class Winamax(HandHistoryConverter):
             hand.addBlind(None, None, None)
 
         for a in self.re_post_bb.finditer(hand.handText):
-            hand.addBlind(a.group("PNAME"), "big blind", a.group("BB"))
             amount = Decimal(a.group("BB").replace(",", ""))
-            hand.lastBet["PREFLOP"] = amount
+            hand.addBlind(a.group("PNAME"), "big blind", a.group("BB"))
+            # A zero out-of-position companion can follow a combined post.
+            if amount:
+                hand.lastBet["PREFLOP"] = amount
         for a in self.re_post_dead.finditer(hand.handText):
             log.debug(
                 "Found dead blind: addBlind(%s, 'secondsb', %s)",
                 a.group("PNAME"),
                 a.group("DEAD"),
             )
-            hand.addBlind(a.group("PNAME"), "secondsb", a.group("DEAD"))
+            hand.addBlind(a.group("PNAME"), "secondsb", a.group("DEAD"), actual_post=True)
         for a in self.re_post_second_sb.finditer(hand.handText):
             log.debug(
                 "Found dead blind: addBlind(%s, 'secondsb/both', %s, %s)",
@@ -849,10 +856,14 @@ class Winamax(HandHistoryConverter):
                 a.group("SB"),
                 hand.sb,
             )
-            if Decimal(a.group("SB")) > Decimal(hand.sb):
-                hand.addBlind(a.group("PNAME"), "both", a.group("SB"))
+            posted = Decimal(a.group("SB"))
+            if hand.sb is not None and hand.bb is not None and posted > Decimal(hand.sb) + Decimal(hand.bb):
+                log.warning("Invalid Winamax combined blind amount in hand %s", hand.handid)
+                raise FpdbParseError
+            if posted > Decimal(hand.sb):
+                hand.addBlind(a.group("PNAME"), "both", a.group("SB"), actual_post=True)
             else:
-                hand.addBlind(a.group("PNAME"), "secondsb", a.group("SB"))
+                hand.addBlind(a.group("PNAME"), "secondsb", a.group("SB"), actual_post=True)
 
     def readAntes(self, hand: Hand) -> None:
         """Parses and sets the antes posted in the hand.
