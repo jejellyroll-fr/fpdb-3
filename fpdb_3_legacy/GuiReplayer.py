@@ -1627,7 +1627,7 @@ class GuiReplayer(QWidget):
         # Fold animation state: {player_name: start_monotonic_time}
         self._fold_anim: dict[str, Any] = {}
         self._discard_anim: dict[str, Any] = {}  # player_name -> start time, for draw discard toss
-        self._fold_anim_value = None  # slider value the current anims belong to
+        self._fold_anim_value: int | None = None  # slider value the current anims belong to
         self._fold_timer = QTimer()
         self._fold_timer.timeout.connect(self._fold_tick)
 
