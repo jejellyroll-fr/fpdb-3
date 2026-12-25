@@ -103,8 +103,16 @@ def _same_provenance(before, after):
     )
 
 
+def _private_diagnostics_supported():
+    # Windows chmod does not enforce owner-only access. Require an ACL
+    # implementation before allowing identity-bearing diagnostic files there.
+    return os.name == "posix"
+
+
 def _write_private_differences(output, bridge, fpdb, counters):
     """Persist only mismatching rows in the new private run directory."""
+    if not _private_diagnostics_supported():
+        raise NotImplementedError("owner-only private diagnostics unavailable")
     keyed = {r["cohort_key_hmac"]: r for r in fpdb}
     differences = []
     for row in bridge:
@@ -142,6 +150,9 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--private-diagnostics", action="store_true")
     args = parser.parse_args()
+    if args.private_diagnostics and not _private_diagnostics_supported():
+        print(json.dumps({"exit_code": 5, "status": "PRIVATE_DIAGNOSTICS_UNAVAILABLE"}))
+        return 5
     if not sys.stdin.isatty():
         print(json.dumps({"exit_code": 5, "status": "INTERACTIVE_TTY_REQUIRED"}))
         return 5

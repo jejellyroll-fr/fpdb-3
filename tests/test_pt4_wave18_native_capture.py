@@ -48,15 +48,29 @@ def test_provenance_requires_nonempty_matching_read_only_evidence():
 def test_private_diagnostics_are_exclusive_and_only_include_differences(tmp_path):
     import json
 
-    from tools.pt4_wave18_native_capture import _write_private_differences
+    from tools.pt4_wave18_native_capture import _private_diagnostics_supported, _write_private_differences
 
     (tmp_path / "private").mkdir()
     bridge = [{"pt4_hand_id": "1", "pt4_player_id": "2", "cohort_key_hmac": "x"}]
     fpdb = [{"cohort_key_hmac": "x", "street0Aggr": "0", "street0AggrChance": "0"}]
     native = {(1, 2): SimpleNamespace(events=0, opportunities=1)}
+    if not _private_diagnostics_supported():
+        with pytest.raises(NotImplementedError):
+            _write_private_differences(tmp_path, bridge, fpdb, native)
+        assert not list((tmp_path / "private").iterdir())
+        return
     _write_private_differences(tmp_path, bridge, fpdb, native)
     path = tmp_path / "private/pfr-native-differences-private.json"
     assert len(json.loads(path.read_text())) == 1
     assert path.stat().st_mode & 0o077 == 0
     with pytest.raises(FileExistsError):
         _write_private_differences(tmp_path, bridge, fpdb, native)
+
+
+def test_private_diagnostics_fail_closed_without_owner_only_permissions(tmp_path, monkeypatch):
+    from tools import pt4_wave18_native_capture as capture
+
+    monkeypatch.setattr(capture, "_private_diagnostics_supported", lambda: False)
+    with pytest.raises(NotImplementedError):
+        capture._write_private_differences(tmp_path, [], [], {})
+    assert not list(tmp_path.iterdir())

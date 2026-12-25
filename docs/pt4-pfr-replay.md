@@ -13,3 +13,9 @@ Null remains distinct from zero. It reports PFR opportunity changes and counts
 all other raw changes. It does not retrieve PT4 data, reconstruct legal rights,
 or certify that a particular change is correct. Validate those separately with
 original actions and a matching native snapshot.
+
+The optional native capture diagnostic writes identity-bearing differences only
+to a new private local file. It requires POSIX owner-only file permissions.
+On Windows it returns PRIVATE_DIAGNOSTICS_UNAVAILABLE before prompting for
+credentials until an owner-only ACL implementation is available. Aggregate-only
+comparison remains available. Keep all diagnostic files outside Git.
