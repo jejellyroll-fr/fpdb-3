@@ -74,7 +74,14 @@ MUTATIONS = (
         OT,
         "Unconditional reopening",
     ),
-    Mutation("M05", ORACLE, "short = allowed and not full", "short = False", OT, "Suppress short all-in"),
+    Mutation(
+        "M05",
+        ORACLE,
+        "short = eligible and stack_total < minimum and maximum == stack_total",
+        "short = False",
+        OT,
+        "Suppress short all-in",
+    ),
     Mutation(
         "M06",
         ORACLE,
