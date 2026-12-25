@@ -402,7 +402,8 @@ def test_pinned_phenom_source_level_fold_control():
 def test_mixed_inventory_includes_ftp_mix():
     from tools.wave10_corpus_inventory import fixture_paths
 
-    assert "regression-test-files/cash/FTP/Mix/10Game-6max-USD-2.50-5.201104.Sample.txt" in fixture_paths()
+    path = "regression-test-files/cash/FTP/Mix/10Game-6max-USD-2.50-5.201104.Sample.txt"
+    assert path in fixture_paths(path.encode("utf-8") + b"\0")
 
 
 def test_unknown_mutation_selection_is_rejected():

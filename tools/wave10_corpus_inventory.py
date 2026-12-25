@@ -8,10 +8,13 @@ user database or downloads data. The two native annotations are backed by
 import argparse
 import csv
 import hashlib
-import os
-import shutil
-import subprocess
-from pathlib import Path
+import json
+from pathlib import Path, PurePosixPath
+
+if __package__:
+    from .wave10_git_head import read_head, validate_sha
+else:
+    from wave10_git_head import read_head, validate_sha
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = (
@@ -54,36 +57,59 @@ NATIVE = {
 }
 
 
-def fixture_paths():
-    git = shutil.which("git")
-    if not git or not os.path.isabs(git) or not os.path.isfile(git) or not os.access(git, os.X_OK):
-        raise RuntimeError("An absolute executable Git installation is required")
-    result = subprocess.run(
-        [str(Path(git).resolve()), "ls-files", "-z", "--", "regression-test-files", "tests/fixtures/hands"],
-        cwd=ROOT,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        check=True,
-        shell=False,
-        timeout=30,
-    )
-    raw = result.stdout
-    paths = raw.decode().split("\0")
+def validate_source_sha(value):
+    """Validate a caller-supplied revision."""
+    return validate_sha(value)
+
+
+def read_manifest(raw):
+    """Read Git's NUL-delimited path format and reject ambiguous paths."""
+    if not raw or not raw.endswith(b"\0"):
+        raise ValueError("manifest must be nonempty and NUL-terminated")
+    try:
+        paths = raw[:-1].decode("utf-8").split("\0")
+    except UnicodeDecodeError as exc:
+        raise ValueError("manifest paths must be UTF-8") from exc
+    seen = set()
+    for path in paths:
+        parsed = PurePosixPath(path)
+        if (
+            not path
+            or "\\" in path
+            or ":" in path
+            or parsed.is_absolute()
+            or any(part in ("", ".", "..") for part in path.split("/"))
+            or not (path.startswith("regression-test-files/") or path.startswith("tests/fixtures/hands/"))
+        ):
+            raise ValueError("invalid or out-of-scope manifest path")
+        if path in seen:
+            raise ValueError("duplicate manifest path")
+        seen.add(path)
+    return paths
+
+
+def fixture_paths(raw):
+    paths = read_manifest(raw)
     markers = ("/draw/", "/stud/", "/mixed/", "/mix/", "/badugi/", "/mixed games/")
     return sorted(
         path
         for path in paths
-        if path
-        and any(marker in path.lower() for marker in markers)
+        if any(marker in path.lower() for marker in markers)
         and path.lower().endswith((".txt", ".xml", ".json", ".phh"))
         and not any(marker in path.lower() for marker in ("pokertracker", "pt4"))
     )
 
 
-def inventory():
+def inventory(raw):
     seen = {}
-    for path in fixture_paths():
-        digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+    paths = fixture_paths(raw)
+    if not set(NATIVE).issubset(paths):
+        raise ValueError("manifest is missing required native fixtures")
+    for path in paths:
+        source = ROOT / path
+        if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(ROOT):
+            raise ValueError("fixture must be a regular repository file")
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
         row = dict.fromkeys(FIELDS, "")
         parts = Path(path).parts
         site = parts[2] if parts[0] == "regression-test-files" else parts[3]
@@ -124,12 +150,32 @@ def inventory():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, required=True, help="NUL-delimited git ls-files output")
+    parser.add_argument("--source-sha", required=True, help="Full Git revision supplied by the caller")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--metadata", type=Path, required=True, help="Output JSON with manifest provenance")
     args = parser.parse_args()
+    try:
+        source_sha = validate_source_sha(args.source_sha)
+        if read_head(ROOT) != source_sha:
+            raise ValueError("source SHA differs from checkout HEAD")
+        raw = args.manifest.read_bytes()
+        paths = read_manifest(raw)
+        rows = list(inventory(raw))
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     with args.output.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
-        writer.writerows(inventory())
+        writer.writerows(rows)
+    metadata = {
+        "source_sha_verified_against_head": source_sha,
+        "manifest_sha256": hashlib.sha256(raw).hexdigest(),
+        "manifest_paths": len(paths),
+        "inventory_rows": len(rows),
+        "provenance": "Revision checked against checkout HEAD; manifest contents and index are not independently verified.",
+    }
+    args.metadata.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

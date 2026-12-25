@@ -4,26 +4,31 @@ import argparse
 import ast
 import hashlib
 import json
-import os
-import shutil
-import subprocess
+import multiprocessing
 import sys
 import tempfile
 import time
 from pathlib import Path
 
+if __package__:
+    from .wave10_git_head import read_head, validate_sha
+    from .wave10_mutation_worker import run_pytest
+else:
+    from wave10_git_head import read_head, validate_sha
+    from wave10_mutation_worker import run_pytest
+
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = "ece67b840b8c047a4a1e93f2d630cc59f55db196"
+REFERENCE = "f383391a846e311ad5fddf16a2ba8eaf58cfba93"
 # Source fingerprints allow replay after a temporary integration branch is removed.
 SOURCE_SHA256 = {
     "draw_advantage": "a1e76babeb50282c0fa173c2193f069e9178337429da438a253743a9329c94b4",
     "draw_advantage_matrix": "e49f78c4c996b5a38de0dca75d8be4d9d4a6ad0b11e77ebd111920e9bae303b6",
     "draw_choice_origin": "5f60256b20e849d40ab31743bfc8d798bea1e539ee5afa7ec253ed2e55c2b3d4",
-    "draw_evidence": "4d31f28785a9021343f289234a7c6b0b78d7b1707a5bfb9411f45d339c2f4203",
+    "draw_evidence": "3b689881d8fe901ebade24e662dc0e1b35659c5fd497c284843b5ba2f5a92554",
     "draw_response_advantage": "167d5faf2b9fc71354d7f25f2d19c661322e2eec3a4c83412bfa29c26e5e1d25",
-    "fixed_limit_eligibility": "dc3d6c52daa5ed9449713dc89edd220f175b6a6844bce274e9a0e19d2502258c",
+    "fixed_limit_eligibility": "3e7905560d0635022af6e77a510e576a85d184d1f08db3578f3ee4ff65e1cfad",
     "fixed_limit_profiles": "3b96dedd041bcf57195b11cf3b43ccf57bab64bbd85563a7c5a6bca7c443dc4c",
-    "research_draw_advantage": "288bdadacdbf86a3211438a8d8809aa2d4573d0a6adfb0aec17615ba59455870",
+    "research_draw_advantage": "6740d34a333ffd210939701f28583dca99030c6a2726a5e6f851b86a6a3d3557",
 }
 S = "tests/test_wave10_statistical_contract.py::"
 D = "tests/test_wave9_draw_evidence.py::"
@@ -153,7 +158,7 @@ MUTATIONS = [
     (
         "18",
         "draw_evidence",
-        "return _integer(source) and _integer(decision) and source >= decision",
+        "return _integer(source) and _integer(decision) and decision >= 0 and source >= decision",
         "return False",
         D + "test_future_source_cannot_change_a_past_decision",
     ),
@@ -208,53 +213,6 @@ MUTATIONS = [
     ),
 ]
 
-BOOTSTRAP = """
-import importlib, json, pathlib, sys
-import fpdb_3_legacy
-overlay, module, *args = sys.argv[1:]
-fpdb_3_legacy.__path__.insert(0, overlay)
-loaded = importlib.import_module("fpdb_3_legacy." + module)
-assert pathlib.Path(loaded.__file__).resolve().is_relative_to(pathlib.Path(overlay).resolve())
-import pytest
-
-class Evidence:
-    def __init__(self):
-        self.events = []
-        self.passed = 0
-        self.skipped = 0
-
-    @pytest.hookimpl(hookwrapper=True)
-    def pytest_runtest_makereport(self, item, call):
-        outcome = yield
-        report = outcome.get_result()
-        if call.when == "call" and report.passed:
-            self.passed += 1
-        if report.skipped:
-            self.skipped += 1
-        if report.failed:
-            exc = call.excinfo
-            is_test_assertion = False
-            if exc is not None and exc.type is AssertionError and call.when == "call":
-                path = pathlib.Path(str(exc.traceback[-1].path)).resolve()
-                is_test_assertion = path.is_relative_to(pathlib.Path("tests").resolve())
-            self.events.append({
-                "phase": call.when, "assertion": is_test_assertion,
-                "exception": exc.type.__name__ if exc is not None else "unknown",
-                "node": item.nodeid,
-            })
-
-    def pytest_collectreport(self, report):
-        if report.failed:
-            self.events.append({"phase": "collection", "assertion": False, "exception": "collection error"})
-
-evidence = Evidence()
-code = pytest.main(args, plugins=[evidence])
-(pathlib.Path(overlay).parent / "evidence.json").write_text(json.dumps({
-    "events": evidence.events, "passed": evidence.passed, "skipped": evidence.skipped
-}))
-sys.exit(code)
-"""
-
 
 def classify_execution(exit_code, events):
     """Only test assertion failures kill a mutant; infrastructure errors block it."""
@@ -273,80 +231,89 @@ def classify_execution(exit_code, events):
     return "BLOCKED", f"unexpected pytest exit code {exit_code}"
 
 
-def executable_paths():
-    """Validate executable paths without resolving the virtualenv Python symlink."""
-    python = sys.executable
-    git = shutil.which("git")
-    for name, path in (("Python", python), ("Git", git)):
-        if not path or not os.path.isabs(path) or not os.path.isfile(path) or not os.access(path, os.X_OK):
-            raise RuntimeError(f"An absolute executable {name} installation is required")
-    return python, str(Path(git).resolve())
+def validate_revision(value):
+    """Validate a caller-supplied full revision."""
+    return validate_sha(value)
 
 
-def revision(git):
-    result = subprocess.run(
-        [git, "rev-parse", "HEAD"],
-        cwd=ROOT,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        check=True,
-        shell=False,
-        timeout=30,
-    )
-    return result.stdout.strip()
+def _interpret_evidence(evidence):
+    if "error" in evidence:
+        return {"status": "BLOCKED", "reason": "worker error: " + evidence["error"]}
+    if evidence["skipped"]:
+        return {"status": "BLOCKED", "reason": "selected tests were skipped"}
+    if evidence["code"] == 0 and not evidence["passed"]:
+        return {"status": "BLOCKED", "reason": "no selected test passed"}
+    status, reason = classify_execution(evidence["code"], evidence["events"])
+    result = {
+        "status": status,
+        "exit_code": evidence["code"],
+        "failing_tests": [event["node"] for event in evidence["events"] if event["assertion"]],
+        "passed_tests": evidence["passed"],
+        "skipped_tests": evidence["skipped"],
+    }
+    if reason:
+        result["reason"] = reason
+    return result
 
 
-def execute_mutant(python, overlay, module, test):
-    result = {}
+def _receive_worker_result(process, destination, deadline):
+    process.join(max(0, deadline - time.monotonic()))
+    if process.is_alive():
+        return {"status": "BLOCKED", "reason": "timeout"}
+    if process.exitcode != 0:
+        return {"status": "BLOCKED", "reason": f"worker exited with code {process.exitcode}"}
+    if not destination.is_file():
+        return {"status": "BLOCKED", "reason": "worker exited without evidence"}
+    with destination.open("rb") as stream:
+        payload = stream.read(1_000_001)
+    if len(payload) > 1_000_000:
+        return {"status": "BLOCKED", "reason": "worker evidence exceeds size limit"}
+    return _interpret_evidence(json.loads(payload.decode("utf-8")))
+
+
+def _reap_worker(process):
+    if process.pid is None:
+        return
+    if process.is_alive():
+        process.terminate()
+        process.join(5)
+    if process.is_alive():
+        process.kill()
+    process.join()
+    process.close()
+
+
+def execute_mutant(overlay, module, test, timeout=120):
+    """Run pytest in a fresh spawned interpreter and always reap the worker."""
     start = time.monotonic()
-    evidence_path = overlay.parent / "evidence.json"
-    evidence_path.unlink(missing_ok=True)
-    try:
-        proc = subprocess.run(
-            [
-                python,
-                "-c",
-                BOOTSTRAP,
-                str(overlay),
-                module,
-                "-q",
-                "--tb=short",
-                "--disable-warnings",
-                test,
-            ],
-            cwd=ROOT,
-            stdin=subprocess.DEVNULL,
-            shell=False,
-            check=False,
-            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-            text=True,
-            capture_output=True,
-            timeout=120,
-        )
-        evidence = json.loads(evidence_path.read_text()) if evidence_path.is_file() else None
-        events = evidence["events"] if evidence is not None else None
-        status, reason = classify_execution(proc.returncode, events)
-        result["passed_tests"] = evidence["passed"] if evidence is not None else 0
-        result["skipped_tests"] = evidence["skipped"] if evidence is not None else 0
-        failures = [event["node"] for event in events or [] if event["assertion"]]
-        result.update(status=status, exit_code=proc.returncode, failing_tests=failures)
-        if reason:
-            result["reason"] = reason
-
-    except subprocess.TimeoutExpired:
-        result.update(status="BLOCKED", reason="timeout")
+    context = multiprocessing.get_context("spawn")
+    with tempfile.TemporaryDirectory(prefix="wave10-evidence-") as directory:
+        destination = Path(directory) / "evidence.json"
+        process = context.Process(target=run_pytest, args=(str(destination), str(ROOT), str(overlay), module, test))
+        try:
+            process.start()
+            result = _receive_worker_result(process, destination, start + timeout)
+        except (OSError, RuntimeError, ValueError, UnicodeError) as exc:
+            result = {"status": "BLOCKED", "reason": "worker startup or transport error: " + type(exc).__name__}
+        finally:
+            _reap_worker(process)
     result["duration_seconds"] = round(time.monotonic() - start, 3)
     return result
 
 
-def run(ids):
+def _validate_run(ids, execution_base_sha):
     valid = {row[0] for row in MUTATIONS}
     if ids is not None and (not ids or set(ids) - valid):
         raise ValueError("Select known mutation IDs, got " + ", ".join(sorted(set(ids) - valid)))
+    head = validate_revision(execution_base_sha)
+    if read_head(ROOT) != head:
+        raise ValueError("execution base SHA differs from checkout HEAD")
+    return head
+
+
+def run(ids, execution_base_sha=None):
+    head = _validate_run(ids, execution_base_sha)
     results = []
-    python, git = executable_paths()
-    head = revision(git)
     for ident, module, old, new, test in MUTATIONS:
         if ids and ident not in ids:
             continue
@@ -401,7 +368,7 @@ def run(ids):
             overlay.mkdir()
             module_path = overlay / (module + ".py")
             module_path.write_text(source)
-            baseline = execute_mutant(python, overlay, module, test)
+            baseline = execute_mutant(overlay, module, test)
             result["baseline"] = baseline
             if baseline["status"] != "SURVIVED" or not baseline.get("passed_tests") or baseline.get("skipped_tests"):
                 result.update(
@@ -409,7 +376,7 @@ def run(ids):
                 )
             else:
                 module_path.write_text(changed)
-                result.update(execute_mutant(python, overlay, module, test))
+                result.update(execute_mutant(overlay, module, test))
         results.append(result)
         print(ident, result["status"], flush=True, file=sys.stderr)
     return results
@@ -424,7 +391,7 @@ def render_report(results):
     lines = [
         "# Wave 10 — campagne ciblée de mutations",
         "",
-        f"Révision de départ de cette exécution `{head}`. Les empreintes attendues correspondent au cumul local `{REFERENCE}`. Les modules différents ou absents et les tests non disponibles sont marqués BLOCKED.",
+        f"Révision de départ vérifiée sur HEAD `{head}`. Les empreintes attendues correspondent au cumul local `{REFERENCE}`. Les modules différents ou absents et les tests non disponibles sont marqués BLOCKED.",
         "",
         f"Résultat de cette exécution, {counts['KILLED']} KILLED, {counts['BLOCKED']} BLOCKED, {counts['SURVIVED']} SURVIVED et {counts['EQUIVALENT']} EQUIVALENT.",
         "",
@@ -446,7 +413,7 @@ def render_report(results):
         "Les politiques de plafonds et de blindes dépendent de [#1570](https://github.com/jejellyroll-fr/fpdb-3/pull/1570). Les contrôles natifs dépendent de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571). Les mutations d’origine du PAT dépendent de [#1568](https://github.com/jejellyroll-fr/fpdb-3/pull/1568). Après intégration, vérifier les sources avant de renouveler les empreintes et les résultats.",
         "",
         "~~~sh",
-        "uv run --no-sync python tools/wave10_draw_mutations.py --output /tmp/wave10-mutation-results.json --report /tmp/wave10-mutation-report.md",
+        'uv run --no-sync python tools/wave10_draw_mutations.py --execution-base-sha "$(git rev-parse --verify HEAD)" --output /tmp/wave10-mutation-results.json --report /tmp/wave10-mutation-report.md',
         "~~~",
         "",
         "Un code de sortie non nul signale un mutant bloqué ou survivant.",
@@ -456,12 +423,13 @@ def render_report(results):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--execution-base-sha", required=True, help="Full Git HEAD SHA supplied by the caller")
     parser.add_argument("--ids", nargs="*", default=None)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     try:
-        results = run(args.ids)
+        results = run(args.ids, args.execution_base_sha)
     except ValueError as exc:
         parser.error(str(exc))
     if args.report:

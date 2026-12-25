@@ -53,6 +53,25 @@ uv run --no-sync python -m pytest -q tests/test_wave10_native_a5.py  # après in
 uv run --no-sync python -m tools.wave10_statistical_diff --output /tmp/wave10-statistical-diff.csv
 ~~~
 
+Pour reproduire l’inventaire, depuis la racine du dépôt, relever le SHA avec
+`git rev-parse --verify HEAD`, puis remplacer `FULL_SHA` ci-dessous par ce SHA
+complet. Exécuter la redirection dans un shell POSIX ou dans `cmd.exe` sous
+Windows pour préserver les octets NUL. Avec PowerShell, utiliser `cmd.exe /c`
+pour cette commande si la version ne préserve pas les octets natifs.
+
+~~~sh
+git ls-files -z -- regression-test-files tests/fixtures/hands > tracked-files.nul
+uv run --no-sync python tools/wave10_corpus_inventory.py --manifest tracked-files.nul --source-sha FULL_SHA --output wave10-native-corpus.csv --metadata wave10-corpus-manifest.json
+~~~
+
+Le [fichier de métadonnées](wave10-corpus-manifest.json) conserve l’empreinte
+SHA-256 du manifeste utilisé. Le SHA Git et le manifeste sont fournis par
+l’appelant. L’outil vérifie le SHA contre HEAD dans un checkout Git standard, ainsi que
+la portée des chemins et l’absence de doublons. Les dispositions Git non prises
+en charge sont refusées. Il ne vérifie pas l’exhaustivité du manifeste ni
+l’état de l’index ou des fichiers de travail. Comparer les CSV à l’inventaire publié et régénérer le manifeste
+depuis le même checkout pour vérifier la reproduction.
+
 Les tests contrôlent également les cas multiway, les adversaires inconnus, les droits contradictoires et l’invariance face aux informations futures. Les tests de [#1571](https://github.com/jejellyroll-fr/fpdb-3/pull/1571) vérifient les séquences natives et leur persistance après intégration. Le diff natif couvre seulement les deux mains indiquées.
 
 ## État de cette PR
