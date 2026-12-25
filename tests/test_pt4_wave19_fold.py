@@ -47,6 +47,15 @@ def test_native_rows_require_read_only(monkeypatch):
     conn.cursor.assert_not_called()
 
 
+def test_private_output_is_required_before_extraction(monkeypatch, tmp_path):
+    from tools.pt4_wave19_fold import run
+
+    monkeypatch.setattr("tools.pt4_wave19_fold._private_output_supported", lambda: False)
+    with pytest.raises(ValueError, match="private output"):
+        run(tmp_path / "output", None, None, None)
+    assert not (tmp_path / "output").exists()
+
+
 def test_native_rows_require_exact_schema_and_population(monkeypatch):
     monkeypatch.setattr("tools.pt4_wave19_fold.live_extract._gate", lambda conn: ("on", "on"))
     conn = MagicMock()

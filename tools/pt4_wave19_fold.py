@@ -70,13 +70,24 @@ def native_fold_rows(conn, selected, reference):
     return result
 
 
+def _private_output_supported():
+    return os.name == "posix"
+
+
 def run(output, config, request, baseline):
     """Replay the bounded cohort privately and compare its native counters."""
     from tools.pt4_audit_pipeline import import_disposable
-    from tools.pt4_fresh_export import build_live_identity_bridge, export_fresh_fpdb, materialize_pt4_histories
+    from tools.pt4_fresh_export import (
+        _ensure_private_dir,
+        build_live_identity_bridge,
+        export_fresh_fpdb,
+        materialize_pt4_histories,
+    )
     from tools.pt4_live_pipeline import rebuild_disposable_hudcache
     from tools.pt4_wave18_native_capture import _one, _same_provenance
 
+    if not _private_output_supported():
+        raise ValueError("private output unavailable")
     definition = live_extract._installed_definition_path()
     if definition is None:
         raise ValueError("stock definition unavailable")
@@ -89,6 +100,8 @@ def run(output, config, request, baseline):
     output.mkdir(mode=0o700)
     private = output / "private"
     private.mkdir(mode=0o700)
+    _ensure_private_dir(output, "fold output")
+    _ensure_private_dir(private, "fold private data")
     original = live_extract._fetch_population
     capture = {}
 
