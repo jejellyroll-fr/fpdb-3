@@ -24,28 +24,46 @@ from fpdb_3_legacy.fixed_limit_profiles import resolve_fixed_limit_profile
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, _decision_ledger_rows, _hand_decisions
 
-
 VERSION = "synthetic-fixed-limit-v1"
 POLICY = FixedLimitRules(
-    D("1"), 4, all_in_full_bet_fraction=D("0.5"),
-    heads_up_timing="never", partial_all_in_counts_toward_cap=False,
-    cumulative_short_all_ins=False, rule_provenance=VERSION,
+    D("1"),
+    4,
+    all_in_full_bet_fraction=D("0.5"),
+    heads_up_timing="never",
+    partial_all_in_counts_toward_cap=False,
+    cumulative_short_all_ins=False,
+    rule_provenance=VERSION,
 )
 
 
 def context(case, own, opponents, decision, *, facing=None, prior=(), round_no=1):
     """Project a pre-action state and independently supplied draw observations."""
     return SimpleNamespace(
-        hand_id=case, player_id="Hero", variant="27_3draw", street=round_no,
-        position=-1, action_no=20, street_action_index=3, draw_number=round_no,
-        cards_drawn=own, opponent_cards_drawn=tuple(opponents.items()),
+        hand_id=case,
+        player_id="Hero",
+        variant="27_3draw",
+        street=round_no,
+        position=-1,
+        action_no=20,
+        street_action_index=3,
+        draw_number=round_no,
+        cards_drawn=own,
+        opponent_cards_drawn=tuple(opponents.items()),
         opponent_draw_rounds=tuple((p, round_no) for p in opponents),
-        active_opponents=tuple(opponents), opponents_able_to_respond=decision.responders,
-        can_check=decision.can_check, can_bet=decision.can_bet,
-        can_call=decision.can_call, can_fold=decision.can_fold, can_raise=decision.can_raise,
-        to_call=decision.to_call, facing_action="bets" if facing else None,
-        facing_player=facing, prior_actions=prior, rule_version=VERSION,
-        rule_provenance=decision.rule_provenance, fixed_limit_facts=decision.ledger_facts(),
+        active_opponents=tuple(opponents),
+        opponents_able_to_respond=decision.responders,
+        can_check=decision.can_check,
+        can_bet=decision.can_bet,
+        can_call=decision.can_call,
+        can_fold=decision.can_fold,
+        can_raise=decision.can_raise,
+        to_call=decision.to_call,
+        facing_action="bets" if facing else None,
+        facing_player=facing,
+        prior_actions=prior,
+        rule_version=VERSION,
+        rule_provenance=decision.rule_provenance,
+        fixed_limit_facts=decision.ledger_facts(),
     )
 
 
@@ -59,7 +77,9 @@ def ledger_counts(decisions):
         states = Counter(r["state"] for r in selected)
         counts[metric] = (
             sum(r["numerator"] is True for r in selected),
-            states["eligible"], states["unknown"], states["unsupported"],
+            states["eligible"],
+            states["unknown"],
+            states["unsupported"],
         )
     return counts, rows
 
@@ -69,16 +89,22 @@ def test_d03_heads_up_opening_choices_and_exact_counts():
     rights = state.decision("Hero", POLICY)
     # Each row represents a distinct synthetic hand and one unopened choice.
     cases = [
-        ("D03-1", 1, 2, "bets"), ("D03-2", 2, 1, "checks"),
-        ("D03-3", 1, 1, "checks"), ("D03-4", 3, 4, "bets"),
-        ("D03-5", 4, 3, "checks"), ("D03-6", 0, 1, "bets"),
-        ("D03-7", 0, 2, "checks"), ("D03-8", 1, 0, "checks"),
+        ("D03-1", 1, 2, "bets"),
+        ("D03-2", 2, 1, "checks"),
+        ("D03-3", 1, 1, "checks"),
+        ("D03-4", 3, 4, "bets"),
+        ("D03-5", 4, 3, "checks"),
+        ("D03-6", 0, 1, "bets"),
+        ("D03-7", 0, 2, "checks"),
+        ("D03-8", 1, 0, "checks"),
     ]
     decisions = [(context(i, a, {"V": b}, rights), action) for i, a, b, action in cases]
     counts, rows = ledger_counts(decisions)
     assert {m: counts[m][:2] for m in DRAW_METRICS[:4]} == {
-        "bet_draw_advantage": (3, 4), "bet_draw_disadvantage": (0, 3),
-        "bet_equal_draw": (0, 1), "bet_pat_vs_draw": (1, 2),
+        "bet_draw_advantage": (3, 4),
+        "bet_draw_disadvantage": (0, 3),
+        "bet_equal_draw": (0, 1),
+        "bet_pat_vs_draw": (1, 2),
     }
     assert display_exchange_group(3, "27_3draw") == display_exchange_group(4, "27_3draw") == "D3+"
     assert next(r for r in rows if r["hand_id"] == "D03-4" and r["metric"] == "bet_draw_advantage")["numerator"]
@@ -107,7 +133,9 @@ def test_d04_pat_bettor_and_pat_responder_have_separate_denominators():
     assert counts["raise_pat_vs_draw"][:2] == (1, 2)
     assert counts["check_raise_draw_disadvantage"][1] == 0
     assert {r["hand_id"] for r in rows if r["metric"] == "fold_vs_pat" and r["state"] == "eligible"} == {
-        "D04-fold", "D04-call", "D04-raise",
+        "D04-fold",
+        "D04-call",
+        "D04-raise",
     }
     # A missing Hero count leaves the observed fold intact. Missing bettor
     # evidence removes it. An explicitly forbidden raise is contradictory.
@@ -117,14 +145,18 @@ def test_d04_pat_bettor_and_pat_responder_have_separate_denominators():
     counts, rows = ledger_counts(pat_bettor + [(unknown_bettor, "folds"), (forbidden, "raises")])
     assert counts["fold_vs_pat"][:3] == (1, 3, 2)
     assert {r["reason"] for r in rows if r["metric"] == "fold_vs_pat" and r["state"] == "unknown"} == {
-        "bettor_draw_unknown", "raise_not_legal",
+        "bettor_draw_unknown",
+        "raise_not_legal",
     }
 
 
 @pytest.mark.parametrize(("cap", "raise_right"), [(4, True), (1, False), (None, None)])
 def test_d05_check_raise_intervening_call_and_cap(cap, raise_right):
     policy = FixedLimitRules(
-        D("1"), cap, heads_up_timing="never", rule_provenance=VERSION,
+        D("1"),
+        cap,
+        heads_up_timing="never",
+        rule_provenance=VERSION,
     )
     state = FixedLimitRound({"Hero": D("20"), "V": D("20"), "W": D("20")}, {})
     state.apply("Hero", "checks", rules=policy)
@@ -133,7 +165,8 @@ def test_d05_check_raise_intervening_call_and_cap(cap, raise_right):
     rights = state.decision("Hero", policy)
     assert rights.can_raise is raise_right
     prefix = (
-        DrawBettingAction(1, "Hero", "checks"), DrawBettingAction(2, "V", "bets"),
+        DrawBettingAction(1, "Hero", "checks"),
+        DrawBettingAction(2, "V", "bets"),
         DrawBettingAction(3, "W", "calls"),
     )
     decisions = [
@@ -169,9 +202,16 @@ def test_d06_multiway_pairs_reconcile_to_one_decision_and_unknown_never_advantag
         summarize_decisions(comparisons + comparisons[:1])
 
 
-@pytest.mark.parametrize(("timing", "expected"), [
-    ("hand_start", False), ("round_start", False), ("decision", True), ("never", False), ("unknown", None),
-])
+@pytest.mark.parametrize(
+    ("timing", "expected"),
+    [
+        ("hand_start", False),
+        ("round_start", False),
+        ("decision", True),
+        ("never", False),
+        ("unknown", None),
+    ],
+)
 def test_d08_population_at_start_and_at_decision(timing, expected):
     policy = FixedLimitRules(D("1"), 2, heads_up_timing=timing, rule_provenance=VERSION)
     state = FixedLimitRound({p: D("20") for p in ("A", "B", "C")}, {})
@@ -194,8 +234,13 @@ def test_d08_population_at_start_and_at_decision(timing, expected):
 @pytest.mark.parametrize("threshold", ["0.50", "1.00"])
 def test_d09_short_all_in_price_and_individual_reopening(increment, threshold):
     policy = FixedLimitRules(
-        D("1"), 4, all_in_full_bet_fraction=D(threshold), heads_up_timing="never",
-        partial_all_in_counts_toward_cap=False, cumulative_short_all_ins=False, rule_provenance=VERSION,
+        D("1"),
+        4,
+        all_in_full_bet_fraction=D(threshold),
+        heads_up_timing="never",
+        partial_all_in_counts_toward_cap=False,
+        cumulative_short_all_ins=False,
+        rule_provenance=VERSION,
     )
     total = D("1") + D(increment)
     state = FixedLimitRound({"A": D("20"), "B": total, "C": D("20"), "D": D("20")}, {})
@@ -213,11 +258,17 @@ def test_d09_short_all_in_price_and_individual_reopening(increment, threshold):
 @pytest.mark.parametrize(("cumulative", "expected"), [(True, True), (False, False), (None, None)])
 def test_d09_two_short_all_ins_are_actor_specific(cumulative, expected):
     policy = FixedLimitRules(
-        D("1"), 4, all_in_full_bet_fraction=D("0.75"), heads_up_timing="never",
-        partial_all_in_counts_toward_cap=False, cumulative_short_all_ins=cumulative, rule_provenance=VERSION,
+        D("1"),
+        4,
+        all_in_full_bet_fraction=D("0.75"),
+        heads_up_timing="never",
+        partial_all_in_counts_toward_cap=False,
+        cumulative_short_all_ins=cumulative,
+        rule_provenance=VERSION,
     )
     state = FixedLimitRound(
-        {"A": D("20"), "B": D("1.4"), "C": D("2"), "D": D("20"), "E": D("20")}, {},
+        {"A": D("20"), "B": D("1.4"), "C": D("2"), "D": D("20"), "E": D("20")},
+        {},
     )
     state.apply("A", "bets", D("1"), rules=policy)
     state.apply("B", "raises", D("1.4"), total_to=D("1.4"), all_in=True, rules=policy)
@@ -252,7 +303,11 @@ def test_d07_cap_and_d13_all_in_drawer_cannot_supply_a_responder():
 
 def test_d07_blind_and_three_raises_reach_four_units():
     policy = FixedLimitRules(
-        D("1"), 4, heads_up_timing="never", blind_counts_toward_cap=True, rule_provenance=VERSION,
+        D("1"),
+        4,
+        heads_up_timing="never",
+        blind_counts_toward_cap=True,
+        rule_provenance=VERSION,
     )
     timeline = fixed_limit_timeline(
         {
@@ -264,7 +319,10 @@ def test_d07_blind_and_three_raises_reach_four_units():
                 ("B", "calls", D("1")),
             ],
         },
-        ("BLINDS", "PRE"), {"A": D("20"), "B": D("20")}, {0: D("1")}, 4,
+        ("BLINDS", "PRE"),
+        {"A": D("20"), "B": D("20")},
+        {0: D("1")},
+        4,
         rules_by_street={0: policy},
     )
     assert [timeline[0, n].full_bets_used for n in (2, 3, 4, 5)] == [1, 2, 3, 4]
@@ -283,7 +341,9 @@ def test_d13_all_in_player_draws_while_two_live_players_can_bet():
         },
         ("BLINDS", "PRE", "DRAWONE", "POST"),
         {"A": D("20"), "B": D("20"), "C": D("1")},
-        {0: D("1"), 2: D("1")}, 4, rules_by_street={0: POLICY, 2: POLICY},
+        {0: D("1"), 2: D("1")},
+        4,
+        rules_by_street={0: POLICY, 2: POLICY},
     )
     assert set(timeline) == {(0, 1), (0, 2), (0, 3), (2, 7), (2, 8)}
     opening = timeline[2, 7]
@@ -327,9 +387,7 @@ def test_fold_vs_pat_observed_40_of_100_and_explicit_contradiction():
     decisions[80][0].can_raise = False
     counts, rows = ledger_counts(decisions)
     assert counts["fold_vs_pat"][:3] == (40, 99, 1)
-    contradiction = next(
-        r for r in rows if r["hand_id"] == "control-80" and r["metric"] == "fold_vs_pat"
-    )
+    contradiction = next(r for r in rows if r["hand_id"] == "control-80" and r["metric"] == "fold_vs_pat")
     assert (contradiction["state"], contradiction["reason"]) == ("unknown", "raise_not_legal")
 
 
@@ -346,9 +404,10 @@ def test_missing_policy_does_not_establish_opening_or_raise_opportunities():
     assert all(counts[m][1] == 0 for m in DRAW_METRICS)
     assert counts["bet_draw_advantage"][2] == 1
     assert counts["raise_pat_vs_draw"][2] == 2
-    assert next(
-        r for r in rows if r["hand_id"] == "no-policy-response" and r["metric"] == "raise_pat_vs_draw"
-    )["reason"] == "unknown_rule_provenance"
+    assert (
+        next(r for r in rows if r["hand_id"] == "no-policy-response" and r["metric"] == "raise_pat_vs_draw")["reason"]
+        == "unknown_rule_provenance"
+    )
 
 
 def test_synthetic_pokerstars_adapter_partial_profile_opening_vs_raise(legacy_config, tmp_path):
@@ -395,7 +454,9 @@ Seat 2: V mucked [8c 9d Th Js Qc]
     assert profile is not None and profile.max_full_bets is None
     decisions, _, _ = _hand_decisions(hand, profile)
     opening = [(c.player_id, a, c.can_bet) for c, a in decisions if c.draw_number == 1]
-    responses = [(c.player_id, a, c.can_raise) for c, a in decisions if c.draw_number == 1 and c.facing_action == "bets"]
+    responses = [
+        (c.player_id, a, c.can_raise) for c, a in decisions if c.draw_number == 1 and c.facing_action == "bets"
+    ]
     assert opening == [("V", "checks", True), ("Hero", "bets", True), ("V", "calls", False)]
     assert responses == [("V", "calls", None)]
     unprofiled, _, _ = _hand_decisions(hand, None)
