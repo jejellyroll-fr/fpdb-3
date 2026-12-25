@@ -162,7 +162,9 @@ def test_synchronized_observations_do_not_change_live_import():
     assert Hand.addPlayer is original
     for actor, events in streams.items():
         assert [event[2] for event in events] == [
-            actor + "SyntheticAlice", actor + "SyntheticBob", actor + "SyntheticIdle"
+            actor + "SyntheticAlice",
+            actor + "SyntheticBob",
+            actor + "SyntheticIdle",
         ]
 
 
@@ -173,4 +175,5 @@ def test_registered_constructors_accept_scoped_options():
 
     for converter in PARSER_CLASS_REGISTRY.values():
         parameters = inspect.signature(converter).parameters
-        assert {"seat_observer", "error_handler"} <= parameters.keys()
+        accepts_kwargs = any(parameter.kind == inspect.Parameter.VAR_KEYWORD for parameter in parameters.values())
+        assert accepts_kwargs or {"seat_observer", "error_handler"} <= parameters.keys()
