@@ -170,27 +170,37 @@ class _DrawDecisionLedgerDialog(QDialog):
         )
         heading.setWordWrap(True)
         layout.addWidget(heading)
-        self.table = QTableWidget(len(rows), 12, self)
-        self.table.setHorizontalHeaderLabels(
-            [
-                _("Hand ID"), _("Decision ID"), _("Round"), _("Player ID"),
-                _("Opponent ID"), _("Action"), _("Hero drew"), _("Opponent drew"),
-                _("State"), _("Numerator"), _("Reason"), _("Street"),
-            ]
-        )
+        transition_detail = any("transition_kind" in row for row in rows)
+        headers = [
+            _("Hand ID"), _("Decision ID"), _("Round"), _("Player ID"),
+            _("Opponent ID"), _("Action"), _("Hero drew"), _("Opponent drew"),
+            _("State"), _("Numerator"), _("Reason"), _("Street"),
+        ]
+        if transition_detail:
+            headers.extend([_("Next action"), _("Next draw"), _("Outcome"), _("Raise exposures")])
+        self.table = QTableWidget(len(rows), len(headers), self)
+        self.table.setHorizontalHeaderLabels(headers)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSortingEnabled(False)
         self.table.itemDoubleClicked.connect(self._open_source_hand)
         for row_index, detail in enumerate(rows):
-            values = (
+            values = [
                 detail.get("hand_id"), detail.get("decision_id"), detail.get("draw_number"),
                 detail.get("player_id"), detail.get("opponent_id", detail.get("facing_player")),
                 detail.get("action_type"), detail.get("cards_drawn"),
                 detail.get("opponent_count", detail.get("opponent_cards_drawn")),
                 detail.get("state"), detail.get("numerator"), detail.get("reason"),
                 detail.get("street"),
-            )
+            ]
+            if transition_detail:
+                pressure = ", ".join(
+                    f"{exposure['kind']} {exposure['aggressor']} #{exposure['aggression_action_no']}"
+                    for exposure in detail.get("pressure_exposures", ())
+                )
+                values.extend([
+                    detail.get("next_action_no"), detail.get("next_count"), detail.get("outcome"), pressure or None,
+                ])
             for column, value in enumerate(values):
                 text = "—" if value is None else str(value)
                 item = QTableWidgetItem(text)
@@ -1707,7 +1717,7 @@ texture*. The label already existed; nothing called it. Technical names
         self.sample_label.setText(
             _("No matching Triple Draw hands. Adjust the player, game, or date filters.")
             if candidate_hands == 0
-            else _("{count} candidate hands; {known} known opportunities; {unknown} unknown").format(
+            else _("{count} candidate hands; {known} known opening-bet opportunities; {unknown} opening-bet unknown").format(
                 count=candidate_hands,
                 known=report.coverage.get("opening_advantage_known", 0),
                 unknown=report.coverage.get("opening_advantage_unknown", 0),
@@ -1716,7 +1726,7 @@ texture*. The label already existed; nothing called it. Technical names
         self.elapsed_label.setText("")
         headers = (
             _("Variant"), _("Rule version"), _("Round"), _("Measure"), _("State"), _("Rate"),
-            _("Bet / opportunities"), _("Unknown"), _("Unsupported"),
+            _("Events / opportunities"), _("Unknown"), _("Unsupported"),
         )
         self.result_table.setRowCount(len(report.rates))
         self.result_table.setColumnCount(len(headers))
