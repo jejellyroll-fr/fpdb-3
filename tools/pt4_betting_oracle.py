@@ -15,6 +15,7 @@ from typing import NamedTuple, TypeAlias
 
 Money: TypeAlias = Decimal | int | str
 PROFILE = "NLHE_CASH_CUMULATIVE"
+POT_LIMIT_PROFILE = "PLO_CASH_POT_LIMIT_CUMULATIVE"
 ZERO = Decimal(0)
 
 
@@ -69,6 +70,8 @@ class Decision(NamedTuple):
     folded: bool
     active: bool
     reason: str
+    pot_before: Decimal
+    pot_after_call: Decimal
 
 
 @dataclass
@@ -88,6 +91,8 @@ def _decision(
     current_bet: Decimal,
     last_full_raise: Decimal,
     raise_level: int,
+    pot: Decimal,
+    profile: str,
 ) -> Decision:
     player = players[actor]
     price = max(ZERO, current_bet - player.live)
@@ -96,20 +101,27 @@ def _decision(
         name != actor and not other.folded and other.remaining > ZERO and other.live + other.remaining > current_bet
         for name, other in players.items()
     )
-    maximum = player.live + player.remaining
+    stack_total = player.live + player.remaining
+    payable_call = min(price, player.remaining)
+    pot_after_call = pot + payable_call
+    # A pot raise adds the pot after calling to the price to be matched.
+    maximum = min(stack_total, current_bet + pot_after_call) if profile == POT_LIMIT_PROFILE else stack_total
     minimum = current_bet + last_full_raise
     active = not player.folded and player.remaining > ZERO
-    allowed = active and reopened and responsive and maximum > current_bet
-    full = allowed and maximum >= minimum
-    short = allowed and not full
+    eligible = active and reopened and responsive and maximum > current_bet
+    full = eligible and maximum >= minimum
+    short = eligible and stack_total < minimum and maximum == stack_total
+    allowed = full or short
     if not active:
         reason = "INACTIVE"
     elif not reopened:
         reason = "NOT_REOPENED"
     elif not responsive:
         reason = "NO_RESPONSIVE_OPPONENT"
-    elif maximum <= current_bet:
+    elif stack_total <= current_bet:
         reason = "STACK_AT_OR_BELOW_CALL"
+    elif not allowed:
+        reason = "POT_LIMIT_BELOW_MINIMUM"
     elif short:
         reason = "SHORT_ALL_IN_ONLY"
     else:
@@ -121,7 +133,7 @@ def _decision(
         player.remaining,
         current_bet,
         price,
-        min(price, player.remaining),
+        payable_call,
         last_full_raise,
         minimum,
         maximum,
@@ -136,6 +148,8 @@ def _decision(
         player.folded,
         active,
         reason,
+        pot,
+        pot_after_call,
     )
 
 
@@ -173,7 +187,7 @@ def _reconstruct(  # noqa: C901, PLR0912, PLR0915
     The caller must independently verify seat order, action normalization,
     blind identity and rule applicability. No statistical flags are accepted.
     """
-    if profile != PROFILE:
+    if profile not in {PROFILE, POT_LIMIT_PROFILE}:
         raise ValueError("unsupported betting rule profile")
     blind = _money(big_blind)
     if blind <= ZERO or len(stacks) < 2 or any(not isinstance(p, str) or not p for p in stacks):
@@ -182,12 +196,34 @@ def _reconstruct(  # noqa: C901, PLR0912, PLR0915
     if any(p.remaining <= ZERO for p in players.values()):
         raise ValueError("initial stacks must be positive")
     current_bet, last_full_raise, raise_level = blind, blind, 0
+    pot = ZERO
     decisions: list[Decision] = []
     voluntary = False
+    returned = False
     for action in actions:
+        if returned:
+            raise ValueError("actions after a returned amount are unsupported")
         if action.player not in players:
             raise ValueError("unknown actor")
         player = players[action.player]
+        if action.kind == "return" and profile == POT_LIMIT_PROFILE:
+            if not voluntary or player.folded or action.amount is None:
+                raise ValueError("invalid returned amount")
+            amount = _money(action.amount)
+            other_live = max((p.live for name, p in players.items() if name != action.player), default=ZERO)
+            if amount <= ZERO or amount != player.live - other_live:
+                raise ValueError("return must equal the unmatched live contribution")
+            if any(
+                not p.folded and p.remaining > ZERO and p.live < player.live
+                for name, p in players.items()
+                if name != action.player
+            ):
+                raise ValueError("return before betting is complete")
+            player.live -= amount
+            player.remaining += amount
+            pot -= amount
+            returned = True
+            continue
         if player.folded or player.remaining == ZERO:
             raise ValueError("inactive actor")
         if action.kind in {"blind", "ante", "dead"}:
@@ -202,9 +238,14 @@ def _reconstruct(  # noqa: C901, PLR0912, PLR0915
                 player.blind_posted = True
                 player.live += amount
             player.remaining -= amount
+            pot += amount
             continue
+        if not voluntary and profile == POT_LIMIT_PROFILE and not any(p.blind_posted for p in players.values()):
+            raise ValueError("pot-limit reconstruction requires explicit blind posts")
         voluntary = True
-        decision = _decision(len(decisions), action.player, players, current_bet, last_full_raise, raise_level)
+        decision = _decision(
+            len(decisions), action.player, players, current_bet, last_full_raise, raise_level, pot, profile
+        )
         if action.kind == "fold":
             if action.amount is not None:
                 raise ValueError("fold cannot have an amount")
@@ -219,6 +260,7 @@ def _reconstruct(  # noqa: C901, PLR0912, PLR0915
             if action.amount is not None and _money(action.amount) != target:
                 raise ValueError("call amount must be the total live contribution")
             player.remaining -= decision.payable_call
+            pot += decision.payable_call
             player.live = target
         elif action.kind in {"raise", "bet"}:
             if action.amount is None or not decision.can_raise:
@@ -227,10 +269,11 @@ def _reconstruct(  # noqa: C901, PLR0912, PLR0915
             if target <= current_bet or target > decision.max_raise_to:
                 raise ValueError("raise target outside stack or current bet")
             increase = target - current_bet
-            if increase < last_full_raise and target != decision.max_raise_to:
+            if increase < last_full_raise and target != player.live + player.remaining:
                 raise ValueError("under-minimum raise must be all-in")
             last_full_raise = max(last_full_raise, increase)
             player.remaining -= target - player.live
+            pot += target - player.live
             player.live = target
             current_bet = target
             raise_level += 1
