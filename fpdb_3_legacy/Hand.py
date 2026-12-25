@@ -178,7 +178,11 @@ class Hand:
         "cashout": 17,
     }
 
-    def __init__(self, config, sitename, gametype, handText, builtFrom="HHC") -> None:
+    def __init__(self, config, sitename, gametype, handText, builtFrom="HHC", seat_observer=None) -> None:
+        # The token identifies this parse instance even when native hand IDs
+        # are reused. It deliberately has no reference back to the Hand.
+        self._seat_observer = seat_observer
+        self.seat_observation_token = object() if seat_observer is not None else None
         self.config = config
         self.saveActions = self.config.get_import_parameters().get("saveActions")
         self.callHud = self.config.get_import_parameters().get("callFpdbHud")
@@ -1238,6 +1242,12 @@ class Hand:
         position     (string) indicating the position of the player (S,B, 0-7) (optional, not needed on Hand import from Handhistory).
         If a player has None chips he won't be added.
         """
+        # Observe the original attempt before any rejection or filtering.
+        # Admission remains governed by the historical code below. Observers
+        # receive no Hand reference and must keep their own per-parse state.
+        if self._seat_observer is not None:
+            self._seat_observer(self.seat_observation_token, seat, name, chips, position, sitout)
+
         if len(self.players) > 0 and seat in [p[0] for p in self.players]:
             raise FpdbHandPartial(
                 "addPlayer: " + ("Can't have 2 players in the same seat!") + f": '{self.handid}'",
@@ -2393,7 +2403,15 @@ class HoldemOmahaHand(Hand):
             self.actionStreets = ["BLINDSANTES", "PREFLOP", "FLOP", "TURN", "RIVER"]
 
         # Initialize the base Hand class
-        Hand.__init__(self, self.config, sitename, gametype, handText, builtFrom="HHC")
+        Hand.__init__(
+            self,
+            self.config,
+            sitename,
+            gametype,
+            handText,
+            builtFrom="HHC",
+            seat_observer=getattr(hhc, "seat_observer", None) if builtFrom == "HHC" else None,
+        )
 
         # Initialize specific attributes for HoldemOmahaHand
         self.sb = gametype["sb"]
@@ -2804,7 +2822,14 @@ class DrawHand(Hand):
         self.drawBoardStreets = DRAW_BOARD_STREETS if gametype["category"] in Card.BOARD_DRAW_CATEGORIES else {}
         if self.drawBoardStreets:
             self.communityStreets = list(self.drawBoardStreets.values())
-        Hand.__init__(self, self.config, sitename, gametype, handText)
+        Hand.__init__(
+            self,
+            self.config,
+            sitename,
+            gametype,
+            handText,
+            seat_observer=getattr(hhc, "seat_observer", None) if builtFrom == "HHC" else None,
+        )
         # The board streets of a hybrid are not action streets, so seed them
         # here as the flop games get theirs (empty until dealt).
         for street in self.communityStreets:
@@ -3126,7 +3151,14 @@ class StudHand(Hand):
             ]  # a list of the observed street names in order
             self.holeStreets = ["THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"]
         self.discardStreets = self.holeStreets
-        Hand.__init__(self, self.config, sitename, gametype, handText)
+        Hand.__init__(
+            self,
+            self.config,
+            sitename,
+            gametype,
+            handText,
+            seat_observer=getattr(hhc, "seat_observer", None) if builtFrom == "HHC" else None,
+        )
         self.sb = gametype["sb"]
         self.bb = gametype["bb"]
         if hasattr(hhc, "in_path"):
