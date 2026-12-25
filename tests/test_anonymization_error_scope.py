@@ -15,10 +15,11 @@ from fpdb_3_legacy.ImprovedErrorHandler import (
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
+# The test doubles must retain the converter API's camelCase method names.
 class _DirectParsePokerStars(PokerStars):
-    def parseHeader(self, handText, whole_file):  # noqa: N802
+    def parseHeader(self, handText, whole_file):  # noqa: N802  # pylint: disable=invalid-name
         """Provide the converter hook for these direct parsing test doubles."""
-        return self.determineGameType(handText)
+        return self.determineGameType(handText or whole_file)
 
 
 PATH = "SYNTH_PRIVATE_FILENAME"
@@ -246,7 +247,7 @@ def test_direct_private_process_hand_scopes_override_and_restores_logging(caplog
 
     class Instrumented(_DirectParsePokerStars):
         @scoped_private_hand_parse
-        def processHand(self, handText):  # noqa: N802
+        def processHand(self, handText):  # noqa: N802  # pylint: disable=invalid-name
             logger.warning("SYNTH_PRIVATE_BEFORE")
             try:
                 return super().processHand(handText)
@@ -275,7 +276,7 @@ def test_direct_standard_process_hand_keeps_logging(caplog):
 
     class Instrumented(_DirectParsePokerStars):
         @scoped_private_hand_parse
-        def processHand(self, handText):  # noqa: N802
+        def processHand(self, handText):  # noqa: N802  # pylint: disable=invalid-name
             logger.warning("SYNTH_PUBLIC_CONTROL")
             return super().processHand(handText)
 
@@ -293,10 +294,10 @@ def test_direct_base_parse_redacts_error_preview(caplog):
     from fpdb_3_legacy.Exceptions import FpdbParseError
 
     class UnknownGame(_DirectParsePokerStars):
-        def isPartial(self, _text):  # noqa: N802
+        def isPartial(self, _text):  # noqa: N802  # pylint: disable=invalid-name
             return False
 
-        def determineGameType(self, _text):  # noqa: N802
+        def determineGameType(self, _text):  # noqa: N802  # pylint: disable=invalid-name
             return None
 
     private = UnknownGame(config=_private_config(), autostart=False, error_handler=ScopedParseErrorHandler())
