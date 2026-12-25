@@ -490,6 +490,27 @@ class TestRebuild:
         c.execute("SELECT handId, actionNo, primaryLabel, response FROM HandsSituations ORDER BY handId, actionNo")
         assert c.fetchall() == before
 
+    def test_old_situations_remain_stale_after_scoped_rebuild(self, corpus, tmp_path: Path) -> None:
+        db, _ = _corpus_db(tmp_path / "old-situations")
+        c = db.get_cursor()
+        c.execute("UPDATE AnalyticsMeta SET value = '1' WHERE name = 'situations_version'")
+        c.execute("UPDATE HandsSituations SET situationVersion = 1")
+        db.commit()
+        assert lifecycle.is_stale(db, "situations")
+        assert not lifecycle.is_stale(db, "action_events")
+
+        result = AnalyticsRebuilder(db, None).run(["situations"], scope=RebuildScope(limit=1))
+        assert (result.rebuilt, result.failed) == (1, 0)
+        assert lifecycle.is_stale(db, "situations")
+        c.execute("SELECT DISTINCT situationVersion FROM HandsSituations")
+        assert {row[0] for row in c.fetchall()} == {1, lifecycle.EXTRACTOR_VERSIONS["situations"]}
+
+        result = AnalyticsRebuilder(db, None).run(["situations"])
+        assert (result.rebuilt, result.failed) == (corpus.hand_count, 0)
+        assert not lifecycle.is_stale(db, "situations")
+        c.execute("SELECT DISTINCT situationVersion FROM HandsSituations")
+        assert {row[0] for row in c.fetchall()} == {lifecycle.EXTRACTOR_VERSIONS["situations"]}
+
     def test_board_features_rebuild_needs_no_actions(self, corpus, tmp_path: Path) -> None:
         """A hand imported with saveActions off still has a board to classify."""
         db, _ = _corpus_db(tmp_path / "no-actions")
