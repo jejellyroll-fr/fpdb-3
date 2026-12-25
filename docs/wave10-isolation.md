@@ -33,9 +33,10 @@ de chemins avec Git en conservant les séparateurs NUL. Utiliser un shell POSIX
 ou `cmd.exe` sous Windows pour préserver les octets de la redirection.
 
 ~~~sh
-git diff --name-only -z DEVELOPMENT_SHA > changed-paths.nul
+git diff --cached --no-renames --name-only -z DEVELOPMENT_SHA > changed-paths.nul
+git diff --no-renames --name-only -z >> changed-paths.nul
 git ls-files --others --exclude-standard -z >> changed-paths.nul
-git diff --name-only -z INITIAL_SHA DEVELOPMENT_SHA > upstream-paths.nul
+git diff --no-renames --name-only -z INITIAL_SHA DEVELOPMENT_SHA > upstream-paths.nul
 uv run --no-sync python tools/wave10_execution_manifest.py --initial initial-isolation.json --status pr-status.json --isolation isolation-final.json --validation merge-tree-validation.json --suite-summary suite-summary.json --post-merge post-merge-ci.json --changed-paths changed-paths.nul --upstream-paths upstream-paths.nul --output docs/wave10-execution-manifest.json --matrix docs/wave10-pr-review-matrix.md
 ~~~
 

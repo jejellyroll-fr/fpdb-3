@@ -57,3 +57,12 @@ def test_checks_must_match_the_pull_request_head():
         validate_check_heads([pr])
     pr["checks"][0]["head_sha"] = "a" * 40
     validate_check_heads([pr])
+
+
+def test_combined_index_worktree_and_rename_paths_preserve_protected_names(tmp_path):
+    from tools.wave10_execution_manifest import protected_paths
+
+    paths = tmp_path / "paths.nul"
+    paths.write_bytes(b"tools/pt4_old.py\0tools/neutral.py\0tools/pt4_old.py\0docs/new.md\0")
+    changed = paths_from_git_diff(paths)
+    assert changed & protected_paths(set(), set(), changed) == {"tools/pt4_old.py"}
