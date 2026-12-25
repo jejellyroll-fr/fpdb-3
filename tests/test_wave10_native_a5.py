@@ -50,9 +50,22 @@ def _contexts(hand):
     return {c.action_no: c for c in decision_contexts(hand, hand.stats.getHandsPlayers(), hand.stats.getHandsActions())}
 
 
+def _source_digest(path):
+    # Git may check out these text fixtures with CRLF on Windows.
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def test_native_source_digest_is_independent_of_checkout_line_endings(tmp_path):
+    lf = tmp_path / "lf.txt"
+    crlf = tmp_path / "crlf.txt"
+    lf.write_bytes(b"first line\nsecond line\n")
+    crlf.write_bytes(b"first line\r\nsecond line\r\n")
+    assert _source_digest(lf) == _source_digest(crlf) == hashlib.sha256(lf.read_bytes()).hexdigest()
+
+
 @pytest.mark.parametrize(("parser", "path", "external_id", "digest"), SOURCES)
 def test_pinned_native_source_identity(parser, path, external_id, digest):
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    assert _source_digest(path) == digest
     source = path.read_text()
     if parser is KingsClub:
         assert source.splitlines()[0] == "#37581342: Limit A-5 Triple Draw - 44/88"

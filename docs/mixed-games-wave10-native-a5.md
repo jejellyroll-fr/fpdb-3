@@ -12,8 +12,10 @@ actions and checked independently of the classifiers.
 | Merge 33997611-33, 2011-05-03 | `fbb2d1b34c9a67d544544785d001d7fc9133dc48d79bd1b8e4adc2c02ead92be` | One FL cash hand, four dealt players, six draw events, eight post-draw betting decisions |
 
 The files are the existing KingsClub and Merge A-5 Triple Draw regression
-fixtures. The Merge source ID contains a hyphen. The current parser stores
-its normalized numeric identifier `3399761133`. Database primary keys are
+fixtures. SHA-256 is computed after converting CRLF to LF, so checkout
+line endings do not change the pinned identity. The Merge source ID contains
+a hyphen. The current parser stores its normalized numeric identifier
+`3399761133`. Database primary keys are
 checked independently of site IDs.
 
 ## Decision ledger
