@@ -123,8 +123,22 @@ def test_stack_at_pot_cap_is_a_real_all_in() -> None:
     posts = [Action("b", "blind", 1), Action("c", "blind", 2)]
     d = reconstruct({"a": 7, "b": 100, "c": 100}, [*posts, Action("a", "raise", 7)], big_blind=2, profile=PROFILE)[0]
     assert d.max_raise_to == 7 and d.can_full_raise
+    boundary = reconstruct(
+        {"a": 4, "b": 100, "c": 100}, [*posts, Action("a", "raise", 4)], big_blind=2, profile=PROFILE
+    )[0]
+    assert boundary.can_full_raise and not boundary.can_short_all_in
     with pytest.raises(ValueError, match="outside stack or current bet"):
         reconstruct({"a": 8, "b": 100, "c": 100}, [*posts, Action("a", "raise", 8)], big_blind=2, profile=PROFILE)
+
+
+def test_short_call_uses_payable_amount_in_pot() -> None:
+    d = reconstruct(
+        {"a": 1, "b": 100, "c": 100},
+        [Action("b", "blind", 1), Action("c", "blind", 2), Action("a", "call")],
+        big_blind=2,
+        profile=PROFILE,
+    )[0]
+    assert d.call_price == 2 and d.payable_call == 1 and d.pot_after_call == 4
 
 
 @pytest.mark.parametrize("scale", [1, 10, 100])
