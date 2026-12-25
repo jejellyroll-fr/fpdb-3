@@ -1,0 +1,568 @@
+"""Exercise Draw Research on disposable local databases. No existing server is used.
+
+Run with ``python tools/wave9_database_parity.py --engines sqlite postgresql mariadb``.
+MySQL requires a separate MySQL 8.4 mysqld and its initialization utility.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import subprocess  # nosec B404
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def _require(condition: object, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def _mysql_identifier(name: str) -> str:
+    # Database names are generated locally and restricted to a fixed alphabet.
+    if not re.fullmatch(r"w9_[0-9a-f]{16}", name):
+        raise ValueError("Invalid generated database name")
+    return "`" + name + "`"
+
+
+def _port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def _binary(name: str) -> str:
+    binary = shutil.which(name)
+    if not binary:
+        raise RuntimeError(f"Required local executable not found: {name}")
+    return binary
+
+
+def _server_env(directory: Path) -> dict[str, str]:
+    # Child servers receive only the paths and locale needed for this test.
+    return {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(directory), "LANG": "C"}
+
+
+def _wait(process: subprocess.Popen, ready: Any) -> None:
+    for _ in range(150):
+        if process.poll() is not None:
+            raise RuntimeError("Disposable database exited before becoming ready")
+        try:
+            ready()
+            return
+        except Exception:
+            time.sleep(0.2)
+    raise RuntimeError("Disposable database did not become ready")
+
+
+def _stop(process: subprocess.Popen) -> None:
+    # This handle is always the child created by this invocation.
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
+
+
+@contextmanager
+def _postgres_server(directory: Path):
+    import psycopg
+
+    port = _port()
+    name = "w9_" + secrets.token_hex(8)
+    data = directory / "data"
+    password = secrets.token_urlsafe(24)
+    env = _server_env(directory)
+    process = None
+    with (directory / "server.log").open("wb") as log:
+        try:
+            subprocess.run(  # nosec B603  # nosemgrep
+                [_binary("initdb"), "-D", str(data), "-A", "trust", "-U", name, "--no-locale", "--encoding=UTF8"],
+                check=True,
+                stdout=log,
+                stderr=log,
+                env=env,
+            )
+            process = subprocess.Popen(  # nosec B603  # nosemgrep
+                [
+                    _binary("postgres"),
+                    "-D",
+                    str(data),
+                    "-c",
+                    "listen_addresses=",
+                    "-c",
+                    f"unix_socket_directories={directory}",
+                    "-p",
+                    str(port),
+                    "-c",
+                    "shared_buffers=32MB",
+                    "-c",
+                    "max_connections=16",
+                ],
+                stdout=log,
+                stderr=log,
+                env=env,
+            )
+
+            def ready():
+                with psycopg.connect(host=str(directory), port=port, user=name, password=password, dbname="postgres"):
+                    pass
+
+            _wait(process, ready)
+            yield {
+                "db-server": "postgresql",
+                "db-backend": 3,
+                "db-host": str(directory),
+                "db-port": port,
+                "db-name": "postgres",
+                "db-databaseName": "postgres",
+                "db-user": name,
+                "db-password": password,
+                "db-path": "",
+            }
+        finally:
+            if process is not None:
+                _stop(process)
+
+
+def _initialize_mysql(engine: str, binary: str, data: Path, log) -> None:
+    version = subprocess.check_output([binary, "--version"], text=True, env=_server_env(data.parent))  # nosec B603  # nosemgrep
+    if engine == "mysql" and ("MariaDB" in version or not re.search(r"\b8\.4\.", version)):
+        raise RuntimeError("MySQL engine requires MySQL 8.4, not MariaDB or another version")
+    if engine == "mariadb" and "MariaDB" not in version:
+        raise RuntimeError("MariaDB engine requires a MariaDB server binary")
+    if engine == "mariadb":
+        command = [
+            _binary("mariadb-install-db"),
+            "--no-defaults",
+            f"--datadir={data}",
+            "--auth-root-authentication-method=normal",
+            "--skip-test-db",
+        ]
+    else:
+        basedir = Path(binary).resolve().parents[1]
+        private_files = data.parent / "files"
+        private_files.mkdir()
+        command = [
+            binary,
+            "--no-defaults",
+            "--initialize-insecure",
+            f"--basedir={basedir}",
+            f"--datadir={data}",
+            f"--secure-file-priv={private_files}",
+            "--mysqlx=0",
+        ]
+    subprocess.run(command, check=True, stdout=log, stderr=log, env=_server_env(data.parent))  # nosec B603  # nosemgrep
+
+
+@contextmanager
+def _mysql_server(engine: str, directory: Path, mysql_binary: str | None):
+    import pymysql
+
+    binary = _binary((mysql_binary or "mysqld") if engine == "mysql" else "mariadbd")
+    port = _port()
+    name = "w9_" + secrets.token_hex(8)
+    password = secrets.token_urlsafe(24)
+    data = directory / "data"
+    sock = directory / "mysql.sock"
+    process = None
+    with (directory / "server.log").open("wb") as log:
+        try:
+            _initialize_mysql(engine, binary, data, log)
+            extra = []
+            if engine == "mysql":
+                extra = [
+                    f"--basedir={Path(binary).resolve().parents[1]}",
+                    f"--secure-file-priv={directory / 'files'}",
+                    "--mysqlx=0",
+                ]
+            command = [
+                binary,
+                "--no-defaults",
+                *extra,
+                f"--datadir={data}",
+                f"--socket={sock}",
+                f"--pid-file={directory / 'mysql.pid'}",
+                "--bind-address=127.0.0.1",
+                f"--port={port}",
+                "--skip-name-resolve",
+                "--skip-log-bin",
+                "--innodb-buffer-pool-size=64M",
+                "--max-connections=16",
+            ]
+            # The executable is resolved locally and arguments contain only private test paths.
+            process = subprocess.Popen(command, stdout=log, stderr=log, env=_server_env(directory))  # nosec B603  # nosemgrep
+
+            def ready():
+                conn = pymysql.connect(unix_socket=str(sock), user="root", connect_timeout=1)
+                conn.close()
+
+            _wait(process, ready)
+            conn = pymysql.connect(unix_socket=str(sock), user="root", autocommit=True)
+            try:
+                with conn.cursor() as cursor:
+                    # The identifier is generated locally and validated by _mysql_identifier.
+                    cursor.execute(f"CREATE DATABASE {_mysql_identifier(name)} CHARACTER SET utf8mb4")  # nosemgrep
+                    cursor.execute("CREATE USER %s@'127.0.0.1' IDENTIFIED BY %s", (name, password))
+                    cursor.execute(f"GRANT ALL ON {_mysql_identifier(name)}.* TO %s@'127.0.0.1'", (name,))  # nosemgrep
+            finally:
+                conn.close()
+            yield {
+                "db-server": "mysql",
+                "db-backend": 2,
+                "db-host": "127.0.0.1",
+                "db-port": port,
+                "db-name": name,
+                "db-databaseName": name,
+                "db-user": name,
+                "db-password": password,
+                "db-path": "",
+            }
+        finally:
+            if process is not None:
+                _stop(process)
+
+
+@contextmanager
+def _server(engine: str, directory: Path, mysql_binary: str | None = None):
+    """Start a new server under a private directory, yielding only its own config."""
+    if engine == "sqlite":
+        yield {
+            "db-server": "sqlite",
+            "db-backend": 4,
+            "db-databaseName": str(directory / "test.sqlite3"),
+            "db-name": str(directory / "test.sqlite3"),
+            "db-host": "localhost",
+            "db-port": 5432,
+            "db-user": "test",
+            "db-password": secrets.token_urlsafe(16),
+            "db-path": "",
+        }
+    elif engine == "postgresql":
+        with _postgres_server(directory) as params:
+            yield params
+    else:
+        with _mysql_server(engine, directory, mysql_binary) as params:
+            yield params
+
+
+def _copy_fixture(source: Path, destination: Path, number: int) -> None:
+    contents, changed = re.subn(r"(?<=#)\d+", str(number), source.read_text(encoding="utf-8"), count=1)
+    _require(changed == 1, "Parity check failed: changed == 1")
+    destination.write_text(contents, encoding="utf-8")
+
+
+def _batch_loader(db: Any):
+    from fpdb_3_legacy.research_draw_batch import BatchHandLoader
+
+    cursor = db.get_cursor()
+    cursor.execute("SELECT id FROM Hands ORDER BY id")
+    return BatchHandLoader(db, tuple(int(row[0]) for row in cursor.fetchall()))
+
+
+def _snapshot(db: Any) -> dict:
+    from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+
+    def profile(_hand):
+        return DrawRuleProfile("wave9-synthetic-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
+
+    report = run_draw_advantage_research(db, {}, rule_profile_for_hand=profile, load_hand=_batch_loader(db))
+    return {
+        "rates": [rate.as_dict() for rate in report.rates],
+        "ledger": list(report.decision_ledger),
+        "matrix": list(report.draw_matrix),
+        "coverage": dict(report.coverage),
+    }
+
+
+def _check_batch(db: Any) -> dict[str, int]:
+    """Compare batched and individual loading, counting actual SELECTs."""
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    def profile(_hand):
+        return DrawRuleProfile("wave9-synthetic-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
+
+    original_cursor, original_read = db.get_cursor, _BatchDatabase._read
+    counts = {"batch_selects": 0, "individual_selects": 0, "batch_queries": 0, "batch_failures": 0}
+    mode = "batch_selects"
+
+    class CountingCursor:
+        def __init__(self, cursor):
+            self.cursor = cursor
+
+        def __getattr__(self, name):
+            return getattr(self.cursor, name)
+
+        def execute(self, sql, *args, **kwargs):
+            if sql.lstrip().casefold().startswith("select"):
+                counts[mode] += 1
+            return self.cursor.execute(sql, *args, **kwargs)
+
+    def read(owner, key):
+        counts["batch_queries"] += 1
+        try:
+            return original_read(owner, key)
+        except Exception:
+            counts["batch_failures"] += 1
+            raise
+
+    with patch.object(db, "get_cursor", lambda **kwargs: CountingCursor(original_cursor(**kwargs))):
+        with patch.object(_BatchDatabase, "_read", read):
+            batch = run_draw_advantage_research(db, {}, rule_profile_for_hand=profile, load_hand=_batch_loader(db))
+        mode = "individual_selects"
+        individual = run_draw_advantage_research(
+            db, {}, load_hand=lambda hand_id: hand_factory(hand_id, db.config, db), rule_profile_for_hand=profile
+        )
+    _require(batch == individual, "Parity check failed: batch == individual")
+    _require(
+        counts["batch_queries"] > 0 and counts["batch_failures"] == 0,
+        "Parity check failed: counts['batch_queries'] > 0 and counts['batch_failures'] == 0",
+    )
+    _require(
+        0 < counts["batch_selects"] < counts["individual_selects"],
+        "Parity check failed: 0 < counts['batch_selects'] < counts['individual_selects']",
+    )
+    return counts
+
+
+def _check_postgresql_recovery(db: Any) -> None:
+    """An invalid optional batch query must leave the transaction usable."""
+    if db.backend != 3:
+        return
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    original_query = _BatchDatabase._query
+    failures = []
+
+    def broken_query(owner, key):
+        if key == "get_gameinfo_from_hid":
+            failures.append(key)
+            return "SELECT nonexistent_wave9_column"
+        return original_query(owner, key)
+
+    expected = _snapshot(db)
+    with patch.object(_BatchDatabase, "_query", broken_query):
+        _require(_snapshot(db) == expected, "Parity check failed: _snapshot(db) == expected")
+    _require(failures, "Parity check failed: failures")
+    cursor = db.get_cursor()
+    cursor.execute("SELECT 1")
+    _require(cursor.fetchone()[0] == 1, "Parity check failed: cursor.fetchone()[0] == 1")
+    _check_postgresql_optional_recovery(db)
+
+
+def _check_postgresql_optional_recovery(db: Any) -> None:
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    # A missing optional table can also fail on the individual fallback.
+    # Exercise the actual driver and transaction for each protected query.
+    original_cursor = db.get_cursor
+    for key in ("get_hands_showdown", "get_hands_cashout", "get_hands_splash"):
+        original_sql = db.sql.query[key]
+
+        class BrokenOptionalCursor:
+            def __init__(self):
+                self.cursor = original_cursor()
+
+            def __getattr__(self, name):
+                return getattr(self.cursor, name)
+
+            def execute(self, sql, *args, _original_sql=original_sql, **kwargs):
+                if sql == _original_sql:
+                    return self.cursor.execute("SELECT nonexistent_wave9_column WHERE %s IS NOT NULL", *args, **kwargs)
+                return self.cursor.execute(sql, *args, **kwargs)
+
+        with patch.object(db, "get_cursor", BrokenOptionalCursor):
+            batch = _BatchDatabase(db, _batch_loader(db).ids)
+            batch.disabled.add(key)
+            try:
+                batch.get_cursor().execute(original_sql, (batch.ordered_ids[0],))
+            except Exception as exc:
+                _require(
+                    type(exc).__name__ == "UndefinedColumn",
+                    "Parity check failed: type(exc).__name__ == 'UndefinedColumn'",
+                )
+            else:
+                raise AssertionError(f"Expected a PostgreSQL error for {key}")
+        cursor = original_cursor()
+        cursor.execute("SELECT 1")
+        _require(cursor.fetchone()[0] == 1, "Parity check failed: cursor.fetchone()[0] == 1")
+
+
+def _check_filtered_drilldown(db: Any) -> None:
+    """Reconcile a player filter and its ledger with persisted action identities."""
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+
+    def profile(_hand):
+        return DrawRuleProfile("wave9-synthetic-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
+
+    whole = _snapshot(db)["ledger"]
+    player = whole[0]["player_id"]
+    filtered = run_draw_advantage_research(
+        db, {"player": [player]}, rule_profile_for_hand=profile, load_hand=_batch_loader(db)
+    )
+    individual = run_draw_advantage_research(
+        db,
+        {"player": [player]},
+        rule_profile_for_hand=profile,
+        load_hand=lambda hand_id: hand_factory(hand_id, db.config, db),
+    )
+    _require(filtered == individual, "Parity check failed: filtered == individual")
+    _require(
+        list(filtered.decision_ledger) == [row for row in whole if row["player_id"] == player],
+        "Parity check failed: list(filtered.decision_ledger) == [row for row in whole if row['player_id'] == player]",
+    )
+    _require(filtered.decision_ledger, "Parity check failed: filtered.decision_ledger")
+    cursor = db.get_cursor()
+    cursor.execute(
+        "SELECT a.handId, a.actionNo, a.streetActionNo, a.street, p.name "
+        "FROM HandsActions a JOIN Players p ON p.id = a.playerId ORDER BY a.handId, a.actionNo"
+    )
+    actions = {}
+    for hand_id, action_no, street_action_no, street, name in cursor.fetchall():
+        key = (int(hand_id), int(action_no))
+        _require(
+            key not in actions and street_action_no is not None,
+            "Parity check failed: key not in actions and street_action_no is not None",
+        )
+        actions[key] = (name, street)
+    for row in filtered.decision_ledger:
+        _require(
+            actions[(row["database_hand_id"], row["action_no"])] == (row["player_id"], row["street"]),
+            "Parity check failed: actions[row['database_hand_id'], row['action_no']] == (row['player_id'], row['street'])",
+        )
+
+
+def _check_scalar_types(db: Any) -> None:
+    """Check nullable booleans and fixed-point values across DB drivers."""
+    cursor = db.get_cursor()
+    cursor.execute("CREATE TEMPORARY TABLE wave9_scalar_probe (id INTEGER, flag BOOLEAN, amount DECIMAL(12,4))")
+    marker = db.sql.query["placeholder"]
+    try:
+        for row in ((1, True, "0.1234"), (2, False, "12.5000"), (3, None, None)):
+            if marker == "?":
+                cursor.execute("INSERT INTO wave9_scalar_probe VALUES (?, ?, ?)", row)
+            elif marker == "%s":
+                cursor.execute("INSERT INTO wave9_scalar_probe VALUES (%s, %s, %s)", row)
+            else:
+                raise ValueError("Unexpected database placeholder")
+        cursor.execute("SELECT id, flag, amount FROM wave9_scalar_probe ORDER BY id")
+        rows = cursor.fetchall()
+        _require(
+            [
+                (int(i), None if flag is None else bool(flag), None if value is None else Decimal(str(value)))
+                for i, flag, value in rows
+            ]
+            == [(1, True, Decimal("0.1234")), (2, False, Decimal("12.5")), (3, None, None)],
+            "Parity check failed: [(int(i), None if flag is None else bool(flag), None if value is None else Decimal(str(value))) for",
+        )
+    finally:
+        cursor.execute("DROP TABLE wave9_scalar_probe")
+        db.commit()
+
+
+def run_workload(params: dict, directory: Path) -> dict:
+    """Import, filter, reimport and rebuild using the provided disposable configuration."""
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    config_path = directory / "HUD_config.xml"
+    shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
+    cfg = Config(file=str(config_path))
+    setattr(cfg, "get_db_parameters", lambda: params)
+    db = Database(cfg)
+    try:
+        db.recreate_tables()
+        # Exercise the existing additive migration on a deliberately older
+        # schema, then verify a second pass is harmless before importing.
+        cursor = db.get_cursor()
+        cursor.execute("ALTER TABLE Hands DROP COLUMN layeredAntes")
+        db.commit()
+        db.ensure_hands_columns()
+        db.ensure_hands_columns()
+        _require(
+            "layeredantes" in {column.lower() for column in db._get_table_columns("Hands")},
+            "Parity check failed: 'layeredantes' in {column.lower() for column in db._get_table_columns('Hands')}",
+        )
+        _check_scalar_types(db)
+        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=cfg, sql=None)
+        importer.database = db
+        files = [directory / "five.txt", directory / "triple.txt"]
+        for source, target, number in zip(
+            (
+                ROOT / "tests/fixtures/hands/pokerstars/draw/5card_draw.txt",
+                ROOT / "tests/fixtures/hands/pokerstars/draw/triple_draw.txt",
+            ),
+            files,
+            (9700000101, 9700000102),
+            strict=True,
+        ):
+            _copy_fixture(source, target, number)
+        importer.addImportFile(str(files[0]), "PokerStars")
+        _require(importer.runImport()[0] == 1, "Parity check failed: importer.runImport()[0] == 1")
+        first = _snapshot(db)
+        importer.addImportFile(str(files[1]), "PokerStars")
+        _require(importer.runImport()[0] > 0, "Parity check failed: importer.runImport()[0] > 0")
+        incremental = _snapshot(db)
+        _require(
+            len(incremental["ledger"]) > len(first["ledger"]) > 0,
+            "Parity check failed: len(incremental['ledger']) > len(first['ledger']) > 0",
+        )
+        measurements = _check_batch(db)
+        print(f"Batch checks: {measurements}")
+        _check_filtered_drilldown(db)
+        _check_postgresql_recovery(db)
+        for file in files:
+            importer.addImportFile(str(file), "PokerStars")
+        importer.runImport()
+        _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
+        db.rebuild_cache(None, None, "HudCache")
+        _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
+        return incremental
+    finally:
+        db.disconnect()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--engines", nargs="+", choices=("sqlite", "postgresql", "mariadb", "mysql"), default=["sqlite"]
+    )
+    parser.add_argument("--mysql-binary", help="Local MySQL 8.4 mysqld executable")
+    args = parser.parse_args()
+    reference = None
+    for engine in args.engines:
+        with tempfile.TemporaryDirectory(prefix="w9db-") as temp:
+            directory = Path(temp)
+            with _server(engine, directory, args.mysql_binary) as params:
+                snapshot = run_workload(params, directory)
+        if reference is None:
+            reference = snapshot
+        else:
+            _require(snapshot == reference, "Parity check failed: snapshot == reference")
+        digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True, default=str).encode()).hexdigest()
+        print(f"{engine}: PASS {digest} ({len(snapshot['ledger'])} ledger rows)")
+
+
+if __name__ == "__main__":
+    main()
