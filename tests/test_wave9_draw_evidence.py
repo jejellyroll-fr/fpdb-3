@@ -94,8 +94,13 @@ def test_pat_with_invalid_reported_discard_count_is_not_known(reported):
 @pytest.mark.parametrize("source", [12, 13, -1, True, None])
 def test_source_event_must_precede_the_decision(source):
     row = event("B", 2, 2, source)
-    result = resolve_opponent_draw(context(events=(row,), action_no=12), "B")
-    assert result.state == EvidenceState.INVALID
+    result = resolve_opponent_draw(context(events=(row,), action_no=12, counts=(), rounds=()), "B")
+    expected = (
+        EvidenceState.MISSING
+        if isinstance(source, int) and not isinstance(source, bool) and source >= 12
+        else EvidenceState.INVALID
+    )
+    assert result.state == expected
 
 
 def test_wrong_round_inactive_player_and_unknown_variant_are_not_known():
@@ -145,3 +150,40 @@ def test_future_source_with_unknown_round_cannot_change_a_past_decision():
     for ordering in permutations((past, future)):
         result = resolve_opponent_draw(context(events=ordering, action_no=12), "B")
         assert (result.state, result.count) == (EvidenceState.KNOWN, 2)
+
+
+@pytest.mark.parametrize("hero", [True, False])
+@pytest.mark.parametrize("player", ["Hero", "B", "C"])
+def test_future_or_unrelated_sources_do_not_select_evidence_mode(hero, player):
+    resolver = resolve_hero_draw if hero else lambda ctx: resolve_opponent_draw(ctx, "B")
+    baseline = resolver(context())
+    future = event(player, 3, 3, 21)
+    assert resolver(context(events=(future,))) == baseline
+    if player != ("Hero" if hero else "B"):
+        unrelated = event(player, 2, 4, 5)
+        assert resolver(context(events=(unrelated,))) == baseline
+
+
+@pytest.mark.parametrize("hero", [True, False])
+def test_unidentified_source_for_requested_player_remains_invalid(hero):
+    player = "Hero" if hero else "B"
+    row = event(player, 2, 1 if hero else 2, None)
+    ctx = context(events=(row,))
+    result = resolve_hero_draw(ctx) if hero else resolve_opponent_draw(ctx, "B")
+    assert result.state == EvidenceState.INVALID
+
+
+@pytest.mark.parametrize("hero", [True, False])
+@pytest.mark.parametrize(
+    "events",
+    [
+        (),
+        (event("C", 2, 2, 5),),
+        (event("B", 2, 2, 21), event("Hero", 2, 1, 21)),
+    ],
+)
+def test_authoritative_context_never_substitutes_projection_for_missing_source(hero, events):
+    ctx = context(events=events, draw_observations_authoritative=True)
+    result = resolve_hero_draw(ctx) if hero else resolve_opponent_draw(ctx, "B")
+    assert result.state == EvidenceState.MISSING
+    assert result.count is None

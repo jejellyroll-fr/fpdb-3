@@ -129,6 +129,10 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                 collectee_stats["rake"] = rake_share + remainder_1 + remainder_2
             else:
                 collectee_stats["rake"] = int(100 * (even_split - winnings))
+            # iPoker cash-out payments are insurance, so they cannot determine
+            # the allocation of pot rake among winners.
+            ipoker_rake = getattr(hand, "ipokerRakeByPlayer", {})
+            collectee_stats["rake"] = ipoker_rake.get(player, collectee_stats["rake"])
             if collectee_stats["street1Seen"]:
                 collectee_stats["wonWhenSeenStreet1"] = True
             if collectee_stats["street2Seen"]:

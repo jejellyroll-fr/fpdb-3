@@ -15,7 +15,7 @@ from pathlib import Path
 from threading import Event
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Signal
 from PySide6.QtGui import QCloseEvent, QDesktopServices, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -339,11 +339,16 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
 
     def _lay_out(self) -> None:
         inner = QWidget()
-        copies = QHBoxLayout(inner)
-        copies.setContentsMargins(0, 0, 0, 0)
+        self.page = QVBoxLayout(inner)
+        self.page.setContentsMargins(0, 0, 0, 0)
+        copies = QHBoxLayout()
         for panel in self.panels.values():
             copies.addWidget(panel, 1)
-        # A long path or a long repair takes the lines it needs: the panels scroll before they are cut.
+        self.page.addLayout(copies)
+        self.page.addWidget(self.manager)
+        self._share_height(self.settings.manager_visible)
+        # A long path or a long repair takes the lines it needs, and so does the open manager:
+        # the page scrolls before a panel is squeezed or cut.
         self.scroll = QScrollArea()
         self.scroll.setWidget(inner)
         self.scroll.setWidgetResizable(True)
@@ -364,7 +369,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         last.addWidget(self.quit_button)
         self.body = QVBoxLayout(self)
         self.body.addWidget(self.scroll, 1)
-        self.body.addWidget(self.manager)
+        self.body.addWidget(self.manager.toggle, 0, Qt.AlignmentFlag.AlignLeft)
         for widget in (self.both_button, self.both_label, self.message):
             self.body.addWidget(widget)
         self.body.addWidget(self.updates_label)
@@ -574,8 +579,19 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _refresh_manager(self) -> None:
         self.manager.set_records(self.settings.installations, self._manager_inspections, self.settings.selections)
 
+    def _share_height(self, manager_visible: bool) -> None:
+        """The height to spare goes to the lists of the open manager, else to the panels."""
+        self.manager.setVisible(manager_visible)  # hidden, it leaves no empty line under the panels
+        self.page.setStretch(0, 0 if manager_visible else 1)
+        self.page.setStretch(1, 1 if manager_visible else 0)
+
     def _manager_visibility_changed(self, visible: bool) -> None:
         self._remember(manager_visible=visible)
+        self._share_height(visible)
+        if visible:
+            # It opens below the panels, maybe out of sight: give the page its new height, then go there.
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
+            self.scroll.ensureWidgetVisible(self.manager, 0, 0)
 
     def _manager_roots(self) -> list[Path]:
         """Beside the launcher, then the folders the user added (at most 64), and nowhere else."""

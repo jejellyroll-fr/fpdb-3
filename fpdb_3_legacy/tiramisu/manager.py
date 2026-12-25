@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -33,6 +33,10 @@ class _InstallationList(QListWidget):
 
     enter_pressed = Signal(object)
 
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt API  # pylint: disable=invalid-name
+        """A few rows: it asks for no more, and takes the height the window has to spare."""
+        return QSize(super().sizeHint().width(), self.minimumHeight())
+
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt API  # pylint: disable=invalid-name
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             item = self.currentItem()
@@ -44,7 +48,10 @@ class _InstallationList(QListWidget):
 
 
 class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
-    """Filter and explicitly act on the known source and packaged copies."""
+    """Filter and explicitly act on the known source and packaged copies.
+
+    ``toggle`` is left to the window to place: the manager can scroll, the button that opens it cannot.
+    """
 
     add_root_requested = Signal()
     rescan_requested = Signal()
@@ -66,8 +73,9 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.toggle = QToolButton()
         self.toggle.setText("System Build Manager")
         self.toggle.setCheckable(True)
+        self.toggle.setAutoRaise(True)  # raised, macOS paints it light grey under the white text of its dark mode
         self.toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.toggle.setArrowType(Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow)
+        self.toggle.setArrowType(self._arrow(visible))
         self.toggle.setChecked(visible)
         self.toggle.setAccessibleName("Show or hide the System Build Manager")
 
@@ -104,28 +112,25 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         columns = QHBoxLayout()
         columns.addWidget(self._section("Source installations", self.source_list, self.source_empty), 1)
         columns.addWidget(self._section("Packaged releases", self.packaged_list, self.packaged_empty), 1)
+        search = QHBoxLayout()
+        search.addWidget(self.filter, 1)
+        for button in (self.add_root_button, self.rescan_button, self.cancel_button):
+            search.addWidget(button)
         actions = QHBoxLayout()
-        for button in (
-            self.add_root_button,
-            self.rescan_button,
-            self.cancel_button,
-            self.use_a_button,
-            self.use_b_button,
-            self.open_button,
-            self.relink_button,
-        ):
+        for button in (self.use_a_button, self.use_b_button, self.open_button, self.relink_button):
             actions.addWidget(button)
         actions.addStretch(1)
         content_layout = QVBoxLayout(self.content)
-        content_layout.addWidget(self.filter)
-        content_layout.addLayout(columns)
-        content_layout.addWidget(self.details)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.addLayout(search)
+        content_layout.addLayout(columns, 1)
+        # Above the details, whose length depends on the row: a button must not move away when one is chosen.
         content_layout.addLayout(actions)
+        content_layout.addWidget(self.details)
         content_layout.addWidget(self.status)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.toggle)
         layout.addWidget(self.content)
         self.content.setVisible(visible)
 
@@ -169,14 +174,19 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         heading.setStyleSheet("font-weight: 600;")
         layout.addWidget(heading)
         empty.setTextFormat(Qt.TextFormat.PlainText)
-        empty.setStyleSheet("color: palette(mid); padding: 4px;")
+        empty.setStyleSheet("padding: 4px;")
         layout.addWidget(empty)
         layout.addWidget(contents, 1)
         return section
 
+    @staticmethod
+    def _arrow(visible: bool) -> Qt.ArrowType:
+        """Where the manager goes: it opens above its button."""
+        return Qt.ArrowType.DownArrow if visible else Qt.ArrowType.UpArrow
+
     def _visibility_toggled(self, visible: bool) -> None:
         self.content.setVisible(visible)
-        self.toggle.setArrowType(Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow)
+        self.toggle.setArrowType(self._arrow(visible))
         self.visibility_changed.emit(visible)
 
     def set_records(

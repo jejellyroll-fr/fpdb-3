@@ -1362,7 +1362,9 @@ class Hand:
 
     # I think the antes should be common money, don't have enough hand history to check
 
-    def addBlind(self, player, blindtype, amount) -> None:
+    def addBlind(self, player, blindtype, amount, *, actual_post=False) -> None:
+        # Some formats report short posts as the actual debit. Keep the
+        # historical nominal-stake behavior for callers that do not opt in.
         # if player is None, it's a missing small blind.
         # The situation we need to cover are:
         # Player in small blind posts
@@ -1405,6 +1407,11 @@ class Hand:
                             parsed,
                             dead,
                         )
+                    elif actual_post:
+                        # A short combined post pays the dead small blind
+                        # first, then only the remaining live amount.
+                        dead = min(Decimal(str(self.sb)), amount)
+                        amount = min(Decimal(str(self.bb)), amount - dead)
                     else:
                         amount = Decimal(str(self.bb))
                 elif self.sb is not None:
@@ -1451,7 +1458,9 @@ class Hand:
                 parsed = amount
                 amount = Decimal(0)
                 if self.sb is not None:
-                    sb = Decimal(str(self.sb))
+                    # A short all-in can post less than the nominal blind.
+                    # Only the chips actually debited belong in common money.
+                    sb = parsed if actual_post else Decimal(str(self.sb))
                     self.bets["BLINDSANTES"][player].append(sb)
                     self.pot.addCommonMoney(player, sb)
                 else:

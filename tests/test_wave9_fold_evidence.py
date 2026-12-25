@@ -83,7 +83,7 @@ def test_source_events_separate_legitimate_rounds_from_ambiguous_evidence():
     ],
 )
 def test_source_events_cannot_fabricate_pat(observation):
-    assert not fold_vs_pat(_context(draw_observations=(observation,)), "folds").eligible
+    assert not fold_vs_pat(_context(counts=(), rounds=(), draw_observations=(observation,)), "folds").eligible
 
 
 @pytest.mark.parametrize("variant", ["27_td", "a5_3draw"])
@@ -129,3 +129,20 @@ def test_explicit_unknown_projection_keeps_legacy_reason():
     result = fold_vs_pat(context, "folds")
     assert not result.eligible
     assert result.reason == "bettor_draw_unknown"
+
+
+@pytest.mark.parametrize("player", ["B", "C"])
+@pytest.mark.parametrize("round_no", [2, 3, None])
+def test_future_observation_cannot_disable_projection_fallback(player, round_no):
+    future = DrawObservation(player, round_no, 2, False, 20, 2)
+    baseline = _context()
+    changed = _context(draw_observations=(future,))
+    assert fold_vs_pat(changed, "folds") == fold_vs_pat(baseline, "folds")
+    assert summarize_heads_up_draw_decisions([(changed, "folds")]) == summarize_heads_up_draw_decisions(
+        [(baseline, "folds")]
+    )
+
+
+def test_other_players_past_source_cannot_disable_projection_fallback():
+    other = DrawObservation("C", 2, 2, False, 5, 2)
+    assert fold_vs_pat(_context(draw_observations=(other,)), "folds").eligible

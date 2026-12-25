@@ -157,7 +157,7 @@ BASE_LINES: dict[tuple[str, str], str] = {
     (
         "regression-tour/iPoker/Stud/7-StudHi-USD-STT-5-201103.txt",
         "4044858766",
-    ): "PokerStars Game #4044858766: Tournament #699476041, 550 7 Card Stud Limit - <TIMESTAMP>",
+    ): "PokerStars Game #4044858766: Tournament #699476041, 500 7 Card Stud Limit - <TIMESTAMP>",
 }
 
 
@@ -193,9 +193,10 @@ def test_no_placeholder_stakes_in_gametype(key: str, handid: str, config: Config
     [(key, hid) for key, hids in AFFECTED.items() for hid in hids],
 )
 def test_display_byte_identical_to_parent(key: str, handid: str, config: Config) -> None:
-    """Display discipline: the fix changes only the stored feed, never the
-    exported text (hand.sb/bb are None on both heads for these hands)."""
+    """Preserve displayed stakes, allowing the corrected iPoker entry amount."""
     hand = _parse(key, config)[handid]
+    if key == "regression-tour/iPoker/Stud/7-StudHi-USD-STT-5-201103.txt":
+        assert (hand.buyin, hand.fee, hand.buyinCurrency) == (500, 50, "USD")
     buf = io.StringIO()
     hand.writeHand(buf)
     line = GAME_LINE_TS_RE.sub(" <TIMESTAMP>", buf.getvalue().splitlines()[0])

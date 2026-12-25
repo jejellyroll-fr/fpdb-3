@@ -196,7 +196,29 @@ _TOURNAMENT_PFR_COMPONENTS = (
     ),
 )
 
+_CASH_3BET_COMPONENTS = (
+    _component(
+        "cnt_p_3bet",
+        "sum(if[cash_hand_player_statistics.flg_p_3bet, 1, 0])",
+        ("cash_hand_player_statistics.flg_p_3bet",),
+        EvaluatorKey.BOOLEAN_SUM,
+    ),
+    _component(
+        "cnt_p_3bet_opp",
+        "sum(if[cash_hand_player_statistics.flg_p_3bet_opp, 1, 0])",
+        ("cash_hand_player_statistics.flg_p_3bet_opp",),
+        EvaluatorKey.BOOLEAN_SUM,
+    ),
+)
+
 _METRICS = {
+    ("Cash Player", "3bet"): NativeMetricSpec(
+        "3bet",
+        "Cash Player",
+        "3Bet Preflop",
+        "(cnt_p_3bet / cnt_p_3bet_opp) * 100",
+        tuple(component.name for component in _CASH_3BET_COMPONENTS),
+    ),
     ("Cash Player", "vpip"): NativeMetricSpec(
         "vpip",
         "Cash Player",
@@ -229,6 +251,7 @@ _METRICS = {
 _COMPONENTS = {
     (category, metric): {component.name: component for component in components}
     for (category, metric), components in {
+        ("Cash Player", "3bet"): _CASH_3BET_COMPONENTS,
         ("Cash Player", "vpip"): _CASH_VPIP_COMPONENTS,
         ("Tournament Player", "vpip"): _TOURNAMENT_VPIP_COMPONENTS,
         ("Cash Player", "pfr"): _CASH_PFR_COMPONENTS,
