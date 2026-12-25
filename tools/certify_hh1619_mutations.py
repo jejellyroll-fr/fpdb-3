@@ -10,17 +10,22 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import multiprocessing
 import os
-import shutil
 import signal
 import stat
-import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+from dulwich import index as git_index
+from dulwich import porcelain
+from dulwich.repo import Repo
 
 if __package__:
     from tools.hh1619_mutation_oracle import classify_report
@@ -271,86 +276,77 @@ def execution_env(home: Path) -> dict[str, str]:
     }
 
 
-def trusted_executable(path: str | None) -> str:
-    if not path:
-        raise ValueError("required executable not found")
-    # Keep the Python virtual environment's symlink rather than resolving it.
-    executable = Path(path).absolute()
-    if not executable.is_file() or not os.access(executable, os.X_OK):
-        raise ValueError("required executable is not executable")
-    return str(executable)
+def repository_head(root: Path) -> str:
+    with Repo(root) as repo:
+        return repo.head().decode("ascii")
 
 
-GIT_READ_COMMANDS = frozenset(
-    {
-        ("worktree", "list", "--porcelain", "-z"),
-        ("rev-parse", "--show-toplevel"),
-        ("rev-parse", "--path-format=absolute", "--git-common-dir"),
-        ("rev-parse", "--abbrev-ref", "HEAD"),
-        ("rev-parse", "HEAD"),
-        ("status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching"),
-        ("show", "HEAD:tools/certify_hh1619_mutations.py"),
-        ("show", "HEAD:tools/hh1619_mutation_oracle.py"),
-    }
-)
+def registered_worktrees(source: Path) -> set[Path]:
+    with Repo(source) as repo:
+        common = Path(repo.commondir()).resolve()
+    return {Path(info.path).resolve() for info in porcelain.worktree_list(common)}
 
 
-def git_command(root: Path, git: str, *args: str) -> bytes:
-    """Run only the read-only Git operations needed by certification."""
-    expected_git = trusted_executable(shutil.which("git", path=os.defpath))
-    if Path(git).resolve() != Path(expected_git).resolve() or args not in GIT_READ_COMMANDS:
-        raise ValueError("Git executable or operation is not allowlisted")
-    with tempfile.TemporaryDirectory(prefix="hh1619-git-") as home:
-        result = subprocess.run(
-            [git, "-c", "core.fsmonitor=false", "-C", str(root), *args],
-            env=execution_env(Path(home)),
-            capture_output=True,
-            timeout=30,
-            check=True,
-        )
-    return result.stdout
+def repository_clean(root: Path) -> bool:
+    """Compare Git objects and the index without invoking Git or external filters."""
+    with Repo(root) as repo:
+        index = repo.open_index()
+        staged = porcelain.get_tree_changes(repo, index)
+        if any(staged.values()) or next(git_index.get_unstaged_changes(index, repo.path), None) is not None:
+            return False
+        tracked = set(index)
+        gitlinks = {os.fsdecode(name) for name, entry in index.items() if entry.mode & 0o170000 == 0o160000}
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        relative = Path(directory).relative_to(root)
+        if relative == Path("."):
+            dirs[:] = [name for name in dirs if name != ".git"]
+            files = [name for name in files if name != ".git"]
+        for name in list(dirs):
+            path = relative / name
+            if path.as_posix() in gitlinks:
+                dirs.remove(name)
+            elif (Path(directory) / name).is_symlink():
+                dirs.remove(name)
+                files.append(name)
+        for name in files:
+            if os.fsencode((relative / name).as_posix()) not in tracked:
+                return False
+    return True
 
 
-def registered_worktrees(source: Path, git: str) -> set[Path]:
-    listing = git_command(source, git, "worktree", "list", "--porcelain", "-z")
-    return {Path(os.fsdecode(field[9:])).resolve() for field in listing.split(b"\0") if field.startswith(b"worktree ")}
+def validate_certification_source(source: Path) -> None:
+    with Repo(source) as repo:
+        commit = repo[repo.head()]
+        tree = repo[commit.tree]
+        for relative in ("tools/certify_hh1619_mutations.py", "tools/hh1619_mutation_oracle.py"):
+            _, blob_id = tree.lookup_path(repo.object_store.__getitem__, relative.encode())
+            if (source / relative).read_bytes() != repo[blob_id].data:
+                raise ValueError("certification code must match the recorded HEAD")
 
 
-def validate_certification_source(source: Path, git: str) -> None:
-    for relative in ("tools/certify_hh1619_mutations.py", "tools/hh1619_mutation_oracle.py"):
-        committed = git_command(source, git, "show", f"HEAD:{relative}")
-        if (source / relative).read_bytes() != committed:
-            raise ValueError("certification code must match the recorded HEAD")
-
-
-def validate_worktree(root: Path, git: str, source: Path = SOURCE_ROOT) -> str:
+def validate_worktree(root: Path, source: Path = SOURCE_ROOT) -> str:
     """Accept only a clean detached linked worktree of the same repository."""
     root, source = root.resolve(strict=True), source.resolve(strict=True)
     if root == source or root in source.parents or source in root.parents:
         raise ValueError("worktree must be separate from the source checkout")
-    if "pt4" in str(root).lower():
-        raise ValueError("PT4 worktrees are protected")
-    if not root.name.startswith("hh1619-mutation-"):
-        raise ValueError("target must be explicitly named hh1619-mutation-*")
-    if not (root / ".git").is_file():
-        raise ValueError("target must be a linked worktree")
-    top = Path(git_command(root, git, "rev-parse", "--show-toplevel").decode().strip()).resolve()
-    common = git_command(root, git, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
-    source_common = git_command(source, git, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
-    if top != root or common != source_common:
-        raise ValueError("target must belong to the source repository")
-    registered = registered_worktrees(source, git)
-    if root not in registered:
-        raise ValueError("target is not a registered worktree")
-    if git_command(root, git, "rev-parse", "--abbrev-ref", "HEAD").strip() != b"HEAD":
-        raise ValueError("target must be a detached disposable worktree")
-    if git_command(root, git, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching"):
+    if "pt4" in str(root).lower() or not root.name.startswith("hh1619-mutation-"):
+        raise ValueError("target must be an explicitly named non-PT4 disposable worktree")
+    if not (root / ".git").is_file() or root not in registered_worktrees(source):
+        raise ValueError("target must be a registered linked worktree")
+    with Repo(root) as target, Repo(source) as origin:
+        if (
+            Path(target.path).resolve() != root
+            or Path(target.commondir()).resolve() != Path(origin.commondir()).resolve()
+        ):
+            raise ValueError("target must belong to the source repository")
+        if target.refs.read_ref(b"HEAD") != target.head():
+            raise ValueError("target must be a detached disposable worktree")
+        head, source_head = target.head().decode("ascii"), origin.head().decode("ascii")
+    if not repository_clean(root):
         raise ValueError("target contains tracked, untracked, or ignored changes")
-    head = git_command(root, git, "rev-parse", "HEAD").decode().strip()
-    source_head = git_command(source, git, "rev-parse", "HEAD").decode().strip()
     if head != source_head:
         raise ValueError("target HEAD must match the certification source HEAD")
-    validate_certification_source(source, git)
+    validate_certification_source(source)
     return head
 
 
@@ -369,15 +365,62 @@ def mutation_path(root: Path, relative: str) -> Path:
     return path
 
 
-def stop_process(process: subprocess.Popen) -> None:
+@contextmanager
+def isolated_spawn_environment(environment: dict[str, str]):
+    """Spawn from the single-threaded CLI with no inherited secrets."""
+    if threading.current_thread() is not threading.main_thread() or threading.active_count() != 1:
+        raise RuntimeError("certification subprocesses require a single-threaded parent")
+    previous = os.environ.copy()
     try:
-        if os.name == "posix":
+        os.environ.clear()
+        os.environ.update(environment)
+        yield
+    finally:
+        os.environ.clear()
+        os.environ.update(previous)
+
+
+def _pytest_worker(root: str, test: str, report: str, nonce: str) -> None:
+    if os.name == "posix":
+        os.setsid()
+    os.chdir(root)
+    source = SOURCE_ROOT.resolve()
+    sys.path[:] = [root] + [
+        entry
+        for entry in sys.path
+        if entry and Path(entry).resolve() != source and source not in Path(entry).resolve().parents
+    ]
+    os.environ.update(HH1619_REPORT_PATH=report, HH1619_RUN_NONCE=nonce)
+    with open(os.devnull, "w", encoding="utf-8") as sink:
+        import contextlib
+
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            import pytest
+
+            code = pytest.main(
+                ["-q", "-o", "addopts=", "-p", "tools.hh1619_mutation_oracle", "-p", "no:cacheprovider", test]
+            )
+    raise SystemExit(int(code))
+
+
+def start_pytest_process(root: Path, test: str, report: Path, nonce: str):
+    process = multiprocessing.get_context("spawn").Process(
+        target=_pytest_worker, args=(str(root), test, str(report), nonce)
+    )
+    with isolated_spawn_environment(execution_env(report.parent)):
+        process.start()
+    return process
+
+
+def stop_process(process) -> None:
+    if os.name == "posix":
+        try:
             os.killpg(process.pid, signal.SIGKILL)
-        else:
-            process.kill()
-    except ProcessLookupError:
-        pass
-    process.wait()
+        except ProcessLookupError:
+            pass
+    if process.is_alive():
+        process.kill()
+    process.join()
 
 
 def run_test(
@@ -387,51 +430,27 @@ def run_test(
     baseline: bool,
     expected_items: list[str] | None = None,
 ) -> dict:
-    """Run one allowlisted test with a fresh report and a secret-free environment."""
-    allowed = {mutation.test for mutation in MUTATIONS}
-    if test not in allowed:
+    """Run one allowlisted test in a fresh Python process with a minimal environment."""
+    if test not in {mutation.test for mutation in MUTATIONS}:
         raise ValueError("test selector is not allowlisted")
-    python = trusted_executable(sys.executable)
     with tempfile.TemporaryDirectory(prefix="hh1619-test-") as tmp:
-        home = Path(tmp)
-        report = home / "report.json"
+        report = Path(tmp) / "report.json"
         nonce = uuid.uuid4().hex
-        env = execution_env(home)
-        env.update(HH1619_REPORT_PATH=str(report), HH1619_RUN_NONCE=nonce)
-        argv = [
-            python,
-            "-m",
-            "pytest",
-            "-q",
-            "-o",
-            "addopts=",
-            "-p",
-            "tools.hh1619_mutation_oracle",
-            "-p",
-            "no:cacheprovider",
-            test,
-        ]
-        # A separate process group allows a timeout to stop test descendants too.
         try:
-            with subprocess.Popen(
-                argv,
-                cwd=root,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=os.name == "posix",
-            ) as process:
-                try:
-                    exit_code = process.wait(timeout=TIMEOUT_SECONDS)
-                except subprocess.TimeoutExpired:
-                    stop_process(process)
-                    return {"status": "UNKNOWN", "cause": "pytest timed out", "phase": "process"}
-                except BaseException:
-                    stop_process(process)
-                    raise
-        except OSError as exc:
-            return {"status": "INVALID", "cause": f"pytest process failed: {type(exc).__name__}", "phase": "process"}
+            process = start_pytest_process(root, test, report, nonce)
+        except (OSError, RuntimeError) as exc:
+            return {"status": "INVALID", "cause": f"pytest launch failed: {type(exc).__name__}", "phase": "process"}
+        try:
+            process.join(TIMEOUT_SECONDS)
+            if process.is_alive():
+                stop_process(process)
+                return {"status": "UNKNOWN", "cause": "pytest timed out", "phase": "process"}
+            exit_code = process.exitcode
+        except BaseException:
+            stop_process(process)
+            raise
+        finally:
+            process.close()
         return classify_report(
             report, nonce, test, expected_failure, exit_code, baseline=baseline, expected_items=expected_items
         )
@@ -450,7 +469,7 @@ def replace_bytes(path: Path, data: bytes) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def run_mutation(root: Path, mutation: Mutation, git: str, head: str) -> dict:
+def run_mutation(root: Path, mutation: Mutation, head: str) -> dict:
     path = mutation_path(root, mutation.path)
     original = path.read_bytes()
     before, after = mutation.before.encode(), mutation.after.encode()
@@ -477,11 +496,7 @@ def run_mutation(root: Path, mutation: Mutation, git: str, head: str) -> dict:
             result, status="UNKNOWN", cause="baseline did not pass", duration_seconds=time.monotonic() - started
         )
     # A baseline test must never overwrite edits made while it was running.
-    if (
-        path.read_bytes() != original
-        or git_command(root, git, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching")
-        or git_command(root, git, "rev-parse", "HEAD").decode().strip() != head
-    ):
+    if path.read_bytes() != original or not repository_clean(root) or repository_head(root) != head:
         return dict(result, status="INVALID", cause="worktree changed during baseline")
     try:
         replace_bytes(path, changed)
@@ -500,8 +515,8 @@ def run_mutation(root: Path, mutation: Mutation, git: str, head: str) -> dict:
         if digest(path.read_bytes()) != result["before_sha256"]:
             raise RuntimeError("restoration verification failed")
     result["restored_sha256"] = digest(path.read_bytes())
-    clean = not git_command(root, git, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching")
-    current_head = git_command(root, git, "rev-parse", "HEAD").decode().strip()
+    clean = repository_clean(root)
+    current_head = repository_head(root)
     if not clean or current_head != head:
         return dict(result, status="INVALID", cause="worktree integrity or HEAD changed")
     result.update(status=result["mutant"]["status"], cause=result["mutant"]["cause"])
@@ -525,13 +540,12 @@ def main() -> int:
     ):
         parser.error("output must be a new file outside both worktrees")
     try:
-        git = trusted_executable(shutil.which("git", path=os.defpath))
-        head = validate_worktree(root, git)
+        head = validate_worktree(root)
         if "pt4" in str(output).lower() or any(
-            tree == output or tree in output.parents for tree in registered_worktrees(SOURCE_ROOT, git)
+            tree == output or tree in output.parents for tree in registered_worktrees(SOURCE_ROOT)
         ):
             parser.error("output must be outside all registered worktrees and protected paths")
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError) as exc:
         parser.error(str(exc))
 
     # Termination requests run the same restoration path as an interrupt.
@@ -543,8 +557,8 @@ def main() -> int:
         results = []
         for mutation in MUTATIONS:
             try:
-                result = run_mutation(root, mutation, git, head)
-            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                result = run_mutation(root, mutation, head)
+            except (OSError, ValueError, RuntimeError, KeyError) as exc:
                 result = {
                     "code": mutation.code,
                     "revision": head,

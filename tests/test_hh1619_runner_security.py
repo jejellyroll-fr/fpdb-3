@@ -1,74 +1,58 @@
 """Security and restoration contracts for the isolated mutation runner."""
 
 import os
-import shutil
-import subprocess
-from pathlib import Path
 
 import pytest
+from dulwich import porcelain
+from dulwich.repo import Repo
 
 from tools import certify_hh1619_mutations as runner
 
 
 @pytest.fixture
 def linked_tree(tmp_path):
-    git = shutil.which("git", path=os.defpath)
-    if git is None:
-        pytest.skip("Git is unavailable")
     source = tmp_path / "source"
     source.mkdir()
     (source / "tools").mkdir()
     for name in ("certify_hh1619_mutations.py", "hh1619_mutation_oracle.py"):
         (source / "tools" / name).write_text("# fixture\n")
     (source / ".gitignore").write_text("*.ignored\n")
-
-    # Fixture setup writes only to a newly created temporary repository.
-    def setup_git(*args):
-        subprocess.run(
-            [git, "-C", str(source), *args],
-            env=runner.execution_env(tmp_path),
-            capture_output=True,
-            check=True,
-        )
-
-    setup_git("init", "-q")
-    setup_git("add", ".")
-    setup_git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
+    with porcelain.init(source):
+        pass
+    porcelain.add(source)
+    head = porcelain.commit(source, message=b"fixture", author=b"Test <test@example.invalid>", no_verify=True)
     target = tmp_path / "hh1619-mutation-fixture"
-    setup_git("worktree", "add", "--detach", str(target), "HEAD")
-    return source, target, git
+    porcelain.worktree_add(source, target, commit=head, detach=True)
+    return source, target
 
 
 def test_accepts_only_clean_detached_registered_worktrees(linked_tree):
-    source, target, git = linked_tree
-    assert runner.validate_worktree(target, git, source)
+    source, target = linked_tree
+    assert runner.validate_worktree(target, source)
     with pytest.raises(ValueError, match="separate"):
-        runner.validate_worktree(source, git, source)
+        runner.validate_worktree(source, source)
     untracked = target / "unexpected.py"
     untracked.write_text("pass\n")
     with pytest.raises(ValueError, match="tracked, untracked, or ignored"):
-        runner.validate_worktree(target, git, source)
+        runner.validate_worktree(target, source)
     untracked.unlink()
     ignored = target / "unexpected.ignored"
     ignored.write_text("pass\n")
     with pytest.raises(ValueError, match="tracked, untracked, or ignored"):
-        runner.validate_worktree(target, git, source)
+        runner.validate_worktree(target, source)
     ignored.unlink()
-    subprocess.run(
-        [git, "-C", str(target), "switch", "-c", "attached"],
-        env=runner.execution_env(target.parent),
-        capture_output=True,
-        check=True,
-    )
+    with Repo(target) as repo:
+        repo.refs[b"refs/heads/attached"] = repo.head()
+        repo.refs.set_symbolic_ref(b"HEAD", b"refs/heads/attached")
     with pytest.raises(ValueError, match="detached"):
-        runner.validate_worktree(target, git, source)
+        runner.validate_worktree(target, source)
 
 
 def test_refuses_uncommitted_certification_code(linked_tree):
-    source, target, git = linked_tree
+    source, target = linked_tree
     (source / "tools" / "hh1619_mutation_oracle.py").write_text("# changed\n")
     with pytest.raises(ValueError, match="recorded HEAD"):
-        runner.validate_worktree(target, git, source)
+        runner.validate_worktree(target, source)
 
 
 def test_environment_drops_secrets_and_uses_private_home(tmp_path, monkeypatch):
@@ -110,35 +94,40 @@ def test_timeout_stops_process_and_is_never_a_kill(tmp_path, monkeypatch):
     class TimedOutProcess:
         pid = 12345
 
-        def __enter__(self):
-            return self
+        def join(self, timeout=None):
+            calls.append(("join", timeout))
 
-        def __exit__(self, *_args):
-            return False
+        def is_alive(self):
+            return True
 
-        def wait(self, timeout=None):
-            if timeout is not None:
-                raise subprocess.TimeoutExpired("pytest", timeout)
-            return -9
+        def close(self):
+            calls.append("close")
 
         def kill(self):
             calls.append("kill")
 
-    def launch(argv, **kwargs):
-        assert argv[0] == runner.trusted_executable(runner.sys.executable)
-        assert kwargs["env"]["HOME"] != str(Path.home())
-        assert "DATABASE_URL" not in kwargs["env"]
+    def launch(root, test, report, nonce):
+        assert root == tmp_path
+        assert test == runner.MUTATIONS[0].test
         calls.append("launch")
         return TimedOutProcess()
 
-    monkeypatch.setattr(runner.subprocess, "Popen", launch)
+    monkeypatch.setattr(runner, "start_pytest_process", launch)
     if os.name == "posix":
         monkeypatch.setattr(runner.os, "killpg", lambda pid, sig: calls.append((pid, sig)))
     result = runner.run_test(tmp_path, runner.MUTATIONS[0].test, "assert True", baseline=False)
     assert result["status"] == "UNKNOWN"
     assert result["phase"] == "process"
     assert calls[0] == "launch"
-    assert len(calls) == 2
+    assert "kill" in calls and "close" in calls
+
+
+def test_spawn_environment_drops_and_restores_secrets(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABASE_URL", "secret")
+    with runner.isolated_spawn_environment(runner.execution_env(tmp_path)):
+        assert "DATABASE_URL" not in os.environ
+        assert os.environ["HOME"] == str(tmp_path)
+    assert os.environ["DATABASE_URL"] == "secret"
 
 
 def test_restores_source_after_unexpected_test_failure(tmp_path, monkeypatch):
@@ -155,9 +144,10 @@ def test_restores_source_after_unexpected_test_failure(tmp_path, monkeypatch):
         raise OSError("test launch failed")
 
     monkeypatch.setattr(runner, "run_test", test)
-    monkeypatch.setattr(runner, "git_command", lambda _root, _git, *args: b"" if args[0] == "status" else b"head")
+    monkeypatch.setattr(runner, "repository_clean", lambda _root: True)
+    monkeypatch.setattr(runner, "repository_head", lambda _root: "head")
     with pytest.raises(OSError):
-        runner.run_mutation(tmp_path, mutation, "unused", "head")
+        runner.run_mutation(tmp_path, mutation, "head")
     assert source.read_bytes() == original
 
 
@@ -177,8 +167,9 @@ def test_restores_and_verifies_hash_before_recording_kill(tmp_path, monkeypatch)
             "items": [mutation.test],
         },
     )
-    monkeypatch.setattr(runner, "git_command", lambda _root, _git, *args: b"" if args[0] == "status" else b"head")
-    result = runner.run_mutation(tmp_path, mutation, "unused", "head")
+    monkeypatch.setattr(runner, "repository_clean", lambda _root: True)
+    monkeypatch.setattr(runner, "repository_head", lambda _root: "head")
+    result = runner.run_mutation(tmp_path, mutation, "head")
     assert result["status"] == "KILLED"
     assert result["before_sha256"] == result["restored_sha256"]
     assert result["before_sha256"] != result["mutated_sha256"]
@@ -192,17 +183,17 @@ def test_nonunique_anchor_is_invalid_without_changing_source(tmp_path, monkeypat
     original = (mutation.before * 2).encode()
     source.write_bytes(original)
     monkeypatch.setattr(runner, "run_test", lambda *args, **kwargs: pytest.fail("must not run"))
-    result = runner.run_mutation(tmp_path, mutation, "unused", "head")
+    result = runner.run_mutation(tmp_path, mutation, "head")
     assert result["status"] == "INVALID"
     assert source.read_bytes() == original
 
 
-def test_git_operations_are_read_only_and_executable_is_fixed(linked_tree, tmp_path):
-    source, _target, git = linked_tree
-    with pytest.raises(ValueError, match="allowlisted"):
-        runner.git_command(source, git, "reset", "--hard")
-    with pytest.raises(ValueError, match="allowlisted"):
-        runner.git_command(source, str(tmp_path / "other-git"), "rev-parse", "HEAD")
+def test_repository_guard_rejects_ignored_nested_files(linked_tree):
+    source, target = linked_tree
+    nested = target / "ignored-dir"
+    nested.mkdir()
+    (nested / "secret.ignored").write_text("not a test input")
+    assert not runner.repository_clean(target)
 
 
 def test_preserves_concurrent_edit_during_baseline(tmp_path, monkeypatch):
@@ -217,6 +208,6 @@ def test_preserves_concurrent_edit_during_baseline(tmp_path, monkeypatch):
         return {"status": "PASS", "items": [mutation.test]}
 
     monkeypatch.setattr(runner, "run_test", baseline)
-    result = runner.run_mutation(tmp_path, mutation, "unused", "head")
+    result = runner.run_mutation(tmp_path, mutation, "head")
     assert result["status"] == "INVALID"
     assert source.read_bytes() == sentinel
