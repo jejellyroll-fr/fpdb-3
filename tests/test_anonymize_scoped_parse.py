@@ -62,3 +62,21 @@ def test_private_parse_does_not_expose_converter_exception(tmp_path):
         traceback = traceback.tb_next
     assert traceback is not None
     assert not {"path", "config", "converter", "record", "seated", "identities", "evidence"} & traceback.tb_frame.f_locals.keys()
+
+
+def test_private_parse_cancellation_releases_private_state(tmp_path):
+    from asyncio import CancelledError
+
+    def cancelled_converter(**kwargs):
+        kwargs["seat_observer"](object(), 1, "SYNTH_PRIVATE_NAME", "10", None, False)
+        raise CancelledError("SYNTH_PRIVATE_CANCEL")
+
+    with pytest.raises(CancelledError) as error:
+        anonymize_hh._parse(cancelled_converter, object(), tmp_path / "SYNTH_PRIVATE_PATH")
+    assert str(error.value) == ""
+    assert error.value.__context__ is None
+    traceback = error.value.__traceback__
+    while traceback and traceback.tb_frame.f_code.co_name != "_parse":
+        traceback = traceback.tb_next
+    assert traceback is not None
+    assert not {"path", "config", "converter", "record", "seated", "identities", "evidence"} & traceback.tb_frame.f_locals.keys()

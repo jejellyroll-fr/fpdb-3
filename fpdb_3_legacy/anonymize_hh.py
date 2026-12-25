@@ -32,6 +32,7 @@ import re
 import shutil
 import sys
 import tempfile
+from asyncio import CancelledError
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -218,6 +219,7 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
         seats[seat] = name
         seated.append(name)
 
+    cancelled = False
     try:
         with private_parse_logging():
             parser = converter(
@@ -227,12 +229,17 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
                 seat_observer=record,
                 error_handler=ScopedParseErrorHandler(),
             )
+    except CancelledError:
+        cancelled = True
+        parser = None
     except Exception:  # noqa: BLE001 - never expose raw converter exceptions
         parser = None
     if parser is None:
         # Raising outside the handler avoids retaining the converter traceback.
         # Clear the frame's private references before exposing this exception.
         del record, seated, identities, evidence, converter, config, path
+        if cancelled:
+            raise CancelledError from None
         raise ValueError("private hand parsing failed") from None
     if collision:
         del record, seated, identities, evidence, converter, config, path, parser
