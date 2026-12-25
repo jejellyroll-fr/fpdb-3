@@ -291,12 +291,12 @@ def _scan(run: _Run, policies: Any, policy: Any, file: _File) -> None:
         file.state = FileState.REJECTED
 
 
-def _read_hands(run: _Run, config: Any, file: _File) -> None:
+def _read_hands(run: _Run, policy: Any, config: Any, file: _File) -> None:
     if file.kind == "summary":
         return
     snapshot = run.work / "source" / f"{file.ordinal:04d}.txt"
     snapshot.parent.mkdir(exist_ok=True)
-    snapshot.write_bytes(file.text.encode("utf-8"))
+    snapshot.write_bytes(policy.converter_view(file.text).encode("utf-8"))
     try:
         hands = _convert(run, config, file.item.room, snapshot)
     except _Unreadable as error:
@@ -398,22 +398,26 @@ def _rewrite(run: _Run, policies: Any, policy: Any, context: TransformContext, f
     run.retained.update(dict.fromkeys(output.retained))
 
 
-def _validate(run: _Run, integrity: Any, config: Any, context: TransformContext, file: _File) -> None:
+def _validate(run: _Run, policy: Any, integrity: Any, config: Any, context: TransformContext, file: _File) -> None:
     """Parse source and output again and compare them; publish to ``out`` only if equal."""
     staged = run.work / "output" / file.output_name
     before: list[Any] = []
     after: list[Any] = []
     if file.kind != "summary":
         snapshot = run.work / "source" / f"{file.ordinal:04d}.txt"
-        snapshot.write_bytes(file.text.encode("utf-8"))
+        # The converter reads the hands of the source and of the copy as it was written.
+        copy = run.work / "source" / f"{file.ordinal:04d}-copy.txt"
         try:
+            snapshot.write_bytes(policy.converter_view(file.text).encode("utf-8"))
+            copy.write_bytes(policy.converter_view(staged.read_bytes().decode("utf-8")).encode("utf-8"))
             before = _convert(run, config, file.item.room, snapshot)
-            after = _convert(run, config, file.item.room, staged)
+            after = _convert(run, config, file.item.room, copy)
         except _Unreadable:
             file.reject("integrity.output_unreadable")
             return
         finally:
             snapshot.unlink(missing_ok=True)
+            copy.unlink(missing_ok=True)
         if len(after) != file.hands:
             file.reject("integrity.hand_count_mismatch", source=file.hands, converted=len(after))
             return
@@ -509,7 +513,7 @@ def _contributor(run: _Run) -> None:
             _scan(run, policies, policy, file)
     config = _config(run.work / "config")
     for file in run.each("scan", run.open_files()):
-        _read_hands(run, config, file)
+        _read_hands(run, policy, config, file)
     files = run.open_files()
     plan = _identities(run, identity, policy, files) if files else None
     if plan is None:
@@ -522,7 +526,7 @@ def _contributor(run: _Run) -> None:
     for file in run.each("transform", files):
         _rewrite(run, policies, policy, context, file)
     for file in run.each("validate", run.open_files()):
-        _validate(run, integrity, config, context, file)
+        _validate(run, policy, integrity, config, context, file)
     _cross_check(run, integrity, context)
     _contributor_mapping(run, plan, ids)
 

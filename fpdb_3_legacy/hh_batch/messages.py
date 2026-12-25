@@ -153,7 +153,7 @@ _GROUPS: tuple[tuple[tuple[str, ...], str, str], ...] = (
     ),
     (
         ("privacy.developer_fixture_identifiers_retained",),
-        N_("The fixture profile keeps hand, tournament and table numbers, and dates."),
+        N_("The fixture profile keeps hand, tournament and table numbers, dates and chat."),
         N_("Use the contributor profile for a copy you intend to share."),
     ),
     (("privacy.duplicate_seat",), N_("Two players sit on one seat."), _GET_ORIGINAL),

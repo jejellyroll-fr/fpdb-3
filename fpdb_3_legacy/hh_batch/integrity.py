@@ -73,6 +73,12 @@ _SECTIONS = frozenset(
 )
 # The only lines a copy may drop or keep as it likes: none of them says anything
 # about the poker. Every other line must match.
+# Transcript headings: the copy keeps the title with its new number and nothing
+# after it, and drops the requester line. Archives indent every line by one space.
+_TITLE_LINE = re.compile(r"^(transcript for tournament #)(\d+).*$", re.IGNORECASE)
+_REQUEST_LINE = re.compile(r"^(?:(?:transcript )?requested by|requester:).*$", re.IGNORECASE)
+_ARCHIVE_SEPARATOR = re.compile(r"^\s*\*{3,} # \d+ \*{3,}\s*$", re.MULTILINE)
+
 _IGNORABLE = (
     re.compile(r'^.+? said, ".*$'),
     re.compile(
@@ -80,7 +86,7 @@ _IGNORABLE = (
         r"|is disconnected|is connected|has returned|will be allowed to play after the button"
         r"|was removed from the table for failing to post)$"
     ),
-    re.compile(r"^\*{5,} # \d+ \*{5,}$"),
+    re.compile(r"^\*{3,} # \d+ \*{3,}$"),
 )
 # Lines that never start with a player name, whatever a player calls themselves.
 _NAMELESS = ("*** ", "Table '", "Board [", "Total pot ", "PokerStars ", "Uncalled bet ")
@@ -219,11 +225,26 @@ def _check_maps(context: TransformContext, out: _Collector) -> None:
 
 def _lines(text: str) -> list[str]:
     text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ")
+    lines = text.split("\n")
+    if _ARCHIVE_SEPARATOR.search(text):
+        lines = [line.removeprefix(" ") for line in lines]
     return [
         line
-        for line in (raw.rstrip() for raw in text.split("\n"))
+        for line in (raw.rstrip() for raw in lines)
         if line and not any(pattern.match(line) for pattern in _IGNORABLE)
     ]
+
+
+def _declared_headings(lines: list[str], declared: _Declared) -> list[str]:
+    """The source lines with each transcript heading as the copy must write it."""
+    expected = []
+    for line in lines:
+        if _REQUEST_LINE.match(line):
+            continue
+        if match := _TITLE_LINE.match(line):
+            line = match[1] + declared.identifier("tournament", match[2], None)
+        expected.append(line)
+    return expected
 
 
 def _blocks(lines: list[str]) -> tuple[list[str], list[list[str]]]:
@@ -631,7 +652,7 @@ def _verify(
 ) -> None:
     out = declared.out
     _check_maps(declared.context, out)
-    before, after = _lines(before_text), _lines(after_text)
+    before, after = _declared_headings(_lines(before_text), declared), _lines(after_text)
     before_preamble, before_blocks = _blocks(before)
     after_preamble, after_blocks = _blocks(after)
 

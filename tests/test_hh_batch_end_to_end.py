@@ -133,3 +133,44 @@ def test_a_line_variant_of_the_client_validates(tmp_path: Path, change: tuple[st
         assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
     finally:
         job.close()
+
+
+_TITLE = f"Transcript for Tournament #{synthetic.TOURNAMENT_ID}"
+
+
+def _archived(hands: str) -> str:
+    """The layout of a transcript sent by the room: numbered and indented."""
+    blocks = [block for block in hands.split("\n\n\n") if block.strip()]
+    numbered = [f"*********** # {n} **************\n" + block for n, block in enumerate(blocks, start=1)]
+    return "\n".join(" " + line if line else "" for line in "\n\n\n".join(numbered).split("\n")) + "\n\n\n"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(_TITLE + "\n\n" + synthetic.HORSE_TRANSCRIPT, id="title"),
+        pytest.param(_TITLE + "\n" + synthetic.HORSE_TRANSCRIPT, id="title-without-blank"),
+        pytest.param(
+            "Requested by: Synthetic Person\n"
+            + _TITLE
+            + " for Synthetic Person (who@example.com)\n\n"
+            + synthetic.HORSE_TRANSCRIPT,
+            id="requester",
+        ),
+        pytest.param(_TITLE + "\n\n" + _archived(synthetic.HORSE_TRANSCRIPT), id="archived"),
+    ],
+)
+def test_a_titled_transcript_is_masked_and_validates(tmp_path: Path, text: str) -> None:
+    job, preview = _preview(_source(tmp_path, text))
+    try:
+        (result,) = preview.report.files
+        assert preview.report.ready, [(f.code, dict(f.params)) for f in result.findings]
+        assert result.hands == 3
+        copy = (preview.staging_dir / "out" / result.output_name).read_text(encoding="utf-8")
+    finally:
+        job.close()
+
+    assert "Transcript for Tournament #9" in copy
+    assert synthetic.TOURNAMENT_ID not in copy
+    assert "Synthetic Person" not in copy and "example.com" not in copy
+    assert not any(name in copy for name in synthetic.PLAYERS)

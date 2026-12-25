@@ -74,6 +74,9 @@ class FakePolicy:
     def check_identifiers(self, facts) -> list[Finding]:
         return []
 
+    def converter_view(self, text: str) -> str:
+        return text
+
     def transform(self, text, context, file_ordinal) -> TransformOutput:
         for real, alias in context.identities.aliases.items():
             text = re.sub(rf"\b{real}\b", alias, text)

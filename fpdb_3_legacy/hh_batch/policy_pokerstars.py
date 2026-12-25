@@ -746,6 +746,19 @@ class PokerStarsPolicy:
             _HAND_START.match(line) and re.search(r"(?:Tournament|TOURNAMENT) #", line) for line in text.split("\n")
         )
 
+    def converter_view(self, text: str) -> str:
+        """The hands alone: the converter reads a heading or a separator as a broken hand."""
+        lines = text.split("\n")
+        # Archived transcripts indent every line by one space.
+        archive = any(_SEPARATOR.fullmatch(line.strip()) for line in lines)
+        kept = []
+        for line in lines:
+            core = line.lstrip("\ufeff").strip()
+            if _SEPARATOR.fullmatch(core) or _TITLE.fullmatch(core) or _REQUESTER.fullmatch(core):
+                continue
+            kept.append(line.removeprefix(" ") if archive else line)
+        return "\n".join(kept).lstrip("\ufeff\r\n ")
+
     def scan(self, text: str, file_ordinal: int) -> SourceFacts:
         if is_summary(text):
             finding = Finding("privacy.summary_unsupported", Severity.BLOCKER, file_ordinal)

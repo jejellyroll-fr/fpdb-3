@@ -141,6 +141,10 @@ class RoomPolicy(Protocol):
 
     def transform(self, text: str, context: TransformContext, file_ordinal: int) -> TransformOutput: ...
 
+    def converter_view(self, text: str) -> str:
+        """``text`` as the converter can read it: transcript headings removed."""
+        ...
+
 
 @dataclass(frozen=True)
 class BatchOptions:
