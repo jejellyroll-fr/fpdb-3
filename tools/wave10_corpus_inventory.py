@@ -12,7 +12,7 @@ import json
 from pathlib import Path, PurePosixPath
 
 if __package__:
-    from .wave10_git_head import read_head, validate_sha
+    from tools.wave10_git_head import read_head, validate_sha
 else:
     from wave10_git_head import read_head, validate_sha
 
@@ -62,6 +62,15 @@ def validate_source_sha(value):
     return validate_sha(value)
 
 
+def _valid_manifest_path(path):
+    parsed = PurePosixPath(path)
+    if not path or "\\" in path or ":" in path or parsed.is_absolute():
+        return False
+    safe_parts = all(part not in ("", ".", "..") for part in path.split("/"))
+    allowed_root = path.startswith(("regression-test-files/", "tests/fixtures/hands/"))
+    return safe_parts and allowed_root
+
+
 def read_manifest(raw):
     """Read Git's NUL-delimited path format and reject ambiguous paths."""
     if not raw or not raw.endswith(b"\0"):
@@ -72,15 +81,7 @@ def read_manifest(raw):
         raise ValueError("manifest paths must be UTF-8") from exc
     seen = set()
     for path in paths:
-        parsed = PurePosixPath(path)
-        if (
-            not path
-            or "\\" in path
-            or ":" in path
-            or parsed.is_absolute()
-            or any(part in ("", ".", "..") for part in path.split("/"))
-            or not (path.startswith("regression-test-files/") or path.startswith("tests/fixtures/hands/"))
-        ):
+        if not _valid_manifest_path(path):
             raise ValueError("invalid or out-of-scope manifest path")
         if path in seen:
             raise ValueError("duplicate manifest path")

@@ -11,8 +11,8 @@ import time
 from pathlib import Path
 
 if __package__:
-    from .wave10_git_head import read_head, validate_sha
-    from .wave10_mutation_worker import run_pytest
+    from tools.wave10_git_head import read_head, validate_sha
+    from tools.wave10_mutation_worker import run_pytest
 else:
     from wave10_git_head import read_head, validate_sha
     from wave10_mutation_worker import run_pytest
