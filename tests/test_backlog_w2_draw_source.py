@@ -27,8 +27,8 @@ def test_conflicting_source_never_becomes_known_in_either_order(kind):
         "boolean": {"cards_drawn": False},
     }
     conflict = replace(original, **changes[kind])
-    for ordered in permutations((original, conflict)):
-        ctx.draw_observations = (*ordered, opponent)
+    for ordered in permutations((original, conflict, opponent)):
+        ctx.draw_observations = ordered
         result = resolve_hero_draw(ctx)
         assert result.state == EvidenceState.AMBIGUOUS
         assert result.count is None
@@ -38,15 +38,18 @@ def test_m03_like_observation_and_corrected_copy_remain_distinct():
     # Synthetic XML zero without a stand-pat event is not evidence of PAT.
     ctx = _context(0, 2, collision=False, facing=None)
     original, opponent = ctx.draw_observations
-    original = replace(original, explicit_pat=False, cards_drawn=0, reported_num_discarded=0)
-    corrected = replace(original, explicit_pat=True)
-    ctx.draw_observations = (original, opponent)
+    anomaly = replace(original, explicit_pat=False, cards_drawn=0, reported_num_discarded=0)
+    corrected = replace(anomaly, explicit_pat=True)
+    assert corrected != anomaly
+    ctx.draw_observations = (anomaly, opponent)
     assert resolve_hero_draw(ctx).state == EvidenceState.INVALID
     assert not classify_heads_up_draw_bet(ctx, "bets").eligible
     ctx.draw_observations = (corrected, opponent)
     assert resolve_hero_draw(ctx).count == 0
     assert classify_heads_up_draw_bet(ctx, "bets").eligible
-    assert original.explicit_pat is False
+    assert anomaly.explicit_pat is False
+    assert corrected.explicit_pat is True
+    assert original == _context(0, 2, collision=False, facing=None).draw_observations[0]
 
 
 def test_missing_exchange_does_not_become_pat_for_any_consumer():
