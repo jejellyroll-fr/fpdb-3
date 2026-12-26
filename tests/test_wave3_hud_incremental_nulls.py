@@ -21,6 +21,7 @@ from fpdb_3_legacy.sql_queries_hud_cache_write import hud_cache_write_queries
 def test_hud_buffer_preserves_versioned_unknown(monkeypatch, values, legacy, versioned):
     keys = ["n", "street0_4BChance", "street1CheckRaiseChanceV2"]
     monkeypatch.setattr(caches, "CACHE_KEYS", keys)
+    monkeypatch.setattr(caches, "_CHECK_RAISE_V2_INDEXES", (2,), raising=False)
     monkeypatch.setattr(caches, "HUDCACHE_EXTRA_KEYS", [])
     monkeypatch.setattr(caches.hud_day, "style_key", lambda *args: "A000000")
     cache = caches.DatabaseCachesMixin()
@@ -65,7 +66,7 @@ def test_hud_update_uses_nullable_writer(monkeypatch):
     # Exercise the actual flush with the production query and a pre-buffered row.
     cache.storeHudCache(1, None, {}, None, {}, doinsert=True)
     assert writer.call_count == 1
-    assert writer.call_args.args[1] == cache.sql.query["update_hudcache"].replace("%s", "?")
+    assert writer.call_args.args[1].replace("?", "%s") == cache.sql.query["update_hudcache"]
     sql, _ = caches._nullable_cache_query(cache.sql.query["update_hudcache"])
     assert "street0_4BChance=COALESCE(street0_4BChance+%s, street0_4BChance, %s)" in sql
     assert "street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+%s" in sql
