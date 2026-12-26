@@ -15,8 +15,10 @@ def linked_tree(tmp_path):
     source.mkdir()
     (source / "tools").mkdir()
     for name in ("certify_hh1619_mutations.py", "hh1619_mutation_oracle.py"):
-        (source / "tools" / name).write_text("# fixture\n")
-    (source / ".gitignore").write_text("*.ignored\n")
+        (source / "tools" / name).write_bytes(b"# fixture\n# second line\n")
+    (source / "tools" / "pinned.py").write_bytes(b"# pinned\n")
+    (source / ".gitattributes").write_bytes(b"tools/pinned.py -text\n")
+    (source / ".gitignore").write_bytes(b"*.ignored\n")
     with porcelain.init(source):
         pass
     porcelain.add(source)
@@ -53,6 +55,55 @@ def test_refuses_uncommitted_certification_code(linked_tree):
     (source / "tools" / "hh1619_mutation_oracle.py").write_text("# changed\n")
     with pytest.raises(ValueError, match="recorded HEAD"):
         runner.validate_worktree(target, source)
+
+
+def test_windows_checkout_accepts_only_uniform_text_conversion(linked_tree, monkeypatch):
+    source, target = linked_tree
+    monkeypatch.setattr(runner, "_windows_checkout", lambda: True)
+    for root in (source, target):
+        for path in (root / "tools").glob("*mutation*.py"):
+            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+    assert runner.validate_worktree(target, source)
+    path = target / "tools" / "hh1619_mutation_oracle.py"
+    converted = path.read_bytes()
+    path.write_bytes(converted.replace(b"\r\n", b"\n", 1))
+    assert not runner.repository_clean(target)
+    path.write_bytes(converted.replace(b"fixture", b"changed"))
+    assert not runner.repository_clean(target)
+    path.write_bytes(converted)
+    pinned = target / "tools" / "pinned.py"
+    pinned.write_bytes(b"# pinned\r\n")
+    assert not runner.repository_clean(target)
+    assert not runner._checkout_matches_blob(b"a\x00\r\n", b"a\x00\n")
+    assert not runner._checkout_matches_blob(b"\xff\r\n", b"\xff\n")
+    monkeypatch.setattr(runner, "_windows_checkout", lambda: False)
+    assert not runner._checkout_matches_blob(b"a\r\n", b"a\n")
+
+
+def test_windows_mutation_preserves_exact_checkout_bytes(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "_windows_checkout", lambda: True)
+    mutation = runner.MUTATIONS[0]
+    source = tmp_path / "fpdb_3_legacy" / mutation.path
+    source.parent.mkdir()
+    original = ("# prefix\n" + mutation.before + "\n# suffix\n").replace("\n", "\r\n").encode()
+    source.write_bytes(original)
+    monkeypatch.setattr(runner, "repository_clean", lambda _root: True)
+    monkeypatch.setattr(runner, "repository_head", lambda _root: "head")
+
+    def test(_root, _selector, _expected, baseline, **_kwargs):
+        if baseline:
+            assert source.read_bytes() == original
+            return {"status": "PASS", "items": [mutation.test]}
+        assert mutation.after.replace("\n", "\r\n").encode() in source.read_bytes()
+        return {"status": "KILLED", "cause": "business"}
+
+    monkeypatch.setattr(runner, "run_test", test)
+    result = runner.run_mutation(tmp_path, mutation, "head")
+    assert result["status"] == "KILLED"
+    assert result["replacement_before"] == mutation.before.replace("\n", "\r\n")
+    assert result["replacement_after"] == mutation.after.replace("\n", "\r\n")
+    assert result["before_sha256"] == result["restored_sha256"]
+    assert source.read_bytes() == original
 
 
 def test_environment_drops_secrets_and_uses_private_home(tmp_path, monkeypatch):

@@ -14,8 +14,13 @@ at the same revision as the source. No private histories or PT4 data are used.
 The runner contains the exact source changes and test selectors. Install the
 `test-no-gui` extra for the certification tooling. Git inspection uses Dulwich
 without executing Git commands or repository-configured filters. The runner
-compares every tracked file byte-for-byte with its stored Git blob, rejects untracked and ignored
+compares tracked files with their stored Git blobs, rejects untracked and ignored
 files, and requires a registered detached worktree at the source revision.
+On Windows only, a UTF-8 text blob with LF endings may match its exact uniform
+CRLF checkout representation. Binary and mixed-ending blobs, root attributes
+that prohibit conversion, and paths under nested attribute files receive no
+conversion allowance. Mutation anchors follow the checkout's line endings.
+Hashes, reported replacements, and restoration preserve the actual bytes.
 
 Each pytest invocation runs in a fresh spawned Python process with a minimal
 environment and temporary HOME. On POSIX the parent terminates the worker's
