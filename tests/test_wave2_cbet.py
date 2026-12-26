@@ -1,5 +1,7 @@
 """Direct C-bet responses must face the original wager on that street."""
 
+from pathlib import Path
+
 import pytest
 
 from fpdb_3_legacy.Database import Database
@@ -124,7 +126,7 @@ Seat 4: Big folded on the {"Turn" if street == 2 else "River"}
 
 @pytest.mark.parametrize("response", ["raise", "call"])
 def test_persisted_direct_cbet_response_survives_cache_rebuild(tmp_path, response):
-    config = golden.build_config(tmp_path)
+    config = golden.build_config(tmp_path, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
     database = Database(config)
     database.recreate_tables()
     hand_path = tmp_path / "synthetic.txt"
