@@ -70,25 +70,31 @@ def _config(tmp_path, backend):
 
 
 def _verify_counts(cursor, placeholder):
+    queries = {
+        "?": (
+            "SELECT id FROM Players WHERE name = ?",
+            "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HandsPlayers WHERE playerId = ?",
+            "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HudCache WHERE playerId = ?",
+            "SELECT street0AggrChance FROM HudCache WHERE playerId = ?",
+            "SELECT street0AggrChance FROM PositionsCache WHERE playerId = ?",
+        ),
+        "%s": (
+            "SELECT id FROM Players WHERE name = %s",
+            "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HandsPlayers WHERE playerId = %s",
+            "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HudCache WHERE playerId = %s",
+            "SELECT street0AggrChance FROM HudCache WHERE playerId = %s",
+            "SELECT street0AggrChance FROM PositionsCache WHERE playerId = %s",
+        ),
+    }[placeholder]
     for name in ("HeroA", "HeroB", "HeroC"):
-        cursor.execute("SELECT id FROM Players WHERE name = " + placeholder, (name,))
+        cursor.execute(queries[0], (name,))
         player = cursor.fetchone()[0]
-        cursor.execute(
-            "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HandsPlayers WHERE playerId = "
-            + placeholder,
-            (player,),
-        )
+        cursor.execute(queries[1], (player,))
         assert set(cursor.fetchall()) == {(1, 0), (None, None)}
-        cursor.execute(
-            "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2 FROM HudCache WHERE playerId = " + placeholder,
-            (player,),
-        )
+        cursor.execute(queries[2], (player,))
         assert cursor.fetchone() == (None, None)
-        for table in ("HudCache", "PositionsCache"):
-            cursor.execute(
-                f"SELECT street0AggrChance FROM {table} WHERE playerId = " + placeholder,
-                (player,),
-            )
+        for query in queries[3:]:
+            cursor.execute(query, (player,))
             assert cursor.fetchone() == (1,)
 
 

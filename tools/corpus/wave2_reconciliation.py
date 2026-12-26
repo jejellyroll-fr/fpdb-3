@@ -50,8 +50,9 @@ class DecisionKey(DecisionId):
 
     @classmethod
     def from_decision(cls, decision: DecisionId) -> DecisionKey:
-        return cls(decision.room, decision.hand, decision.variant, decision.seat,
-                   decision.street, decision.source_action, decision.statistic, decision.rule_version)
+        return cls(room=decision.room, hand=decision.hand, variant=decision.variant, seat=decision.seat,
+                   street=decision.street, source_action=decision.source_action,
+                   statistic=decision.statistic, rule_version=decision.rule_version)
 
     def hand_key(self) -> tuple[str, str, str, int, str, str]:
         return self.room, self.hand, self.variant, self.seat, self.statistic, self.rule_version
@@ -320,7 +321,8 @@ def read_source_actions(cursor: Any, *, table: str, hand_id: int, room: str,
     for site, number, category, limit, seat, street, action, *facts in cursor.fetchall():
         if (site, str(number), _variant(category, limit)) != (site_name, hand, variant) or seat is None:
             raise ValueError("stored action identity does not match the selected hand")
-        key = DecisionKey(room, hand, variant, int(seat), int(street), int(action), "source_action", rule_version)
+        key = DecisionKey(room=room, hand=hand, variant=variant, seat=int(seat), street=int(street),
+                          source_action=int(action), statistic="source_action", rule_version=rule_version)
         result.append(Evidence(key, dict(zip(fields, facts, strict=True))))
     return result
 

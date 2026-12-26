@@ -57,19 +57,23 @@ def test_incremental_null_semantics_match_known_and_versioned_rebuilds(cache_con
         "CREATE TEMPORARY TABLE wave3_cache_null_probe "
         "(id INTEGER PRIMARY KEY, legacy_count INTEGER, street1CheckRaiseChanceV2 INTEGER)"
     )
-    query = "INSERT INTO wave3_cache_null_probe VALUES (" + ", ".join([placeholder] * 3) + ")"
+    insert_queries = {
+        "?": "INSERT INTO wave3_cache_null_probe VALUES (?, ?, ?)",
+        "%s": "INSERT INTO wave3_cache_null_probe VALUES (%s, %s, %s)",
+    }
+    select_queries = {
+        "?": "SELECT legacy_count, street1CheckRaiseChanceV2 FROM wave3_cache_null_probe WHERE id=?",
+        "%s": "SELECT legacy_count, street1CheckRaiseChanceV2 FROM wave3_cache_null_probe WHERE id=%s",
+    }
     values = (None, 0, 1)
     for index, (previous, incoming) in enumerate(((a, b) for a in values for b in values), 1):
-        cursor.execute(query, (index, previous, previous))
+        cursor.execute(insert_queries[placeholder], (index, previous, previous))
         update = (
             "UPDATE wave3_cache_null_probe SET legacy_count=legacy_count+%s, "
             "street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+%s WHERE id=%s"
         )
         _execute_cache_update(cursor, update, [incoming, incoming, index], placeholder)
-        cursor.execute(
-            "SELECT legacy_count, street1CheckRaiseChanceV2 FROM wave3_cache_null_probe WHERE id=" + placeholder,
-            (index,),
-        )
+        cursor.execute(select_queries[placeholder], (index,))
         known = [v for v in (previous, incoming) if v is not None]
         expected_legacy = sum(known) if known else None
         expected_versioned = None if None in (previous, incoming) else previous + incoming
@@ -87,7 +91,10 @@ def test_interrupted_transaction_rolls_back_without_losing_committed_rows(cache_
     cursor = connection.cursor()
     cursor.execute("CREATE TEMPORARY TABLE wave3_transaction_probe (id INTEGER PRIMARY KEY)")
     connection.commit()
-    insert = "INSERT INTO wave3_transaction_probe VALUES (" + placeholder + ")"
+    insert = {
+        "?": "INSERT INTO wave3_transaction_probe VALUES (?)",
+        "%s": "INSERT INTO wave3_transaction_probe VALUES (%s)",
+    }[placeholder]
     cursor.execute(insert, (1,))
     connection.commit()
     try:
