@@ -1095,7 +1095,7 @@ def _compile_condition_filter(
     if spec.kind == "action_line":
         return _action_line_fragment(value, placeholder)
     if spec.kind in _HAND_EVENT_KINDS:
-        return _HAND_EVENT_KINDS[spec.kind](bool(value))
+        return _HAND_EVENT_KINDS[spec.kind](value)
     if spec.kind == "review":
         from fpdb_3_legacy.analytics_review_filters import compile_review_filter
 
@@ -1103,7 +1103,11 @@ def _compile_condition_filter(
     raise ValueError(f"Unknown filter kind for {name!r}: {spec.kind!r}")
 
 
-def _single_board_fragment(value: bool) -> tuple[list[str], list[Any]]:
+def _single_board_fragment(value: Any) -> tuple[list[str], list[Any]]:
+    if isinstance(value, str):
+        value = {"yes": True, "no": False, "true": True, "false": False}.get(value.strip().lower())
+    if not isinstance(value, bool):
+        raise ValueError("single_board requires a boolean")
     # A split-board hand may have an ordinary first board.
     condition = (
         "(H.runItTwice IS FALSE"

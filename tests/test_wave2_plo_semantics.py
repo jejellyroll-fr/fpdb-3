@@ -207,3 +207,64 @@ def test_identical_and_conflicting_responses(monkeypatch):
     assert study._responses(db, [bet])[(1, 9)][1] == "calls"
     cursor.rows = [row, (*row[:3], "folds", *row[4:])]
     assert study._responses(db, [bet])[(1, 9)] == (None,) * 6
+
+
+def test_flop_fold_after_multiway_and_intervening_raise_are_excluded(tmp_path):
+    config = build_config(tmp_path)
+    db = Database(config)
+    db.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = db
+    valid = _history(101, "R1", "folds")
+    multiway = _history(102, "R1", "folds", multiway=True).replace(
+        "Dave: checks\nErin: checks\nCara: checks",
+        "Dave: checks\nErin: bets $3.75\nCara: calls $3.75\nDave: folds",
+    )
+    raised = _history(103, "R1", "folds", bet_first=True).replace(
+        "Erin: calls $3.75", "Erin: raises $3.75 to $7.50\nCara: calls $3.75",
+    )
+    path = tmp_path / "line-gaps.txt"
+    path.write_text("\n\n".join((valid, multiway, raised)), encoding="utf-8")
+    try:
+        importer.addImportFile(str(path), "PokerStars")
+        result = importer.runImport()
+        assert result[0] == 3 and result[4] == 0
+        report = measure_checkthrough(db)
+        assert report["denominators"]["D04"] == 1
+        assert report["lines"]["R1"]["D09"] == 1
+    finally:
+        importer.close()
+        db.disconnect()
+
+
+def test_single_board_rejects_ambiguous_values():
+    from fpdb_3_legacy.analytics_query import compile_filters
+
+    assert compile_filters({"single_board": "no"}, "?", "sqlite") == compile_filters(
+        {"single_board": False}, "?", "sqlite"
+    )
+    with pytest.raises(ValueError, match="boolean"):
+        compile_filters({"single_board": "maybe"}, "?", "sqlite")
+
+
+def test_short_stacked_call_is_not_an_exact_pot_raise_opportunity(synthetic_db):
+    from fpdb_3_legacy.analytics_query import Query, run_hand_ids
+    from fpdb_3_legacy.plo_checkthrough_research import _responses
+    from fpdb_3_legacy.research_studies import builtin_studies
+
+    study = builtin_studies().get("plo_river_srp_bb_facing_pot_after_checks")
+    query = Query("opportunities", study.base_filters)
+    events = _events(synthetic_db, "srp_btn_checks_through_bb_checked", "river", "BTN", "bets")
+    responses = _responses(synthetic_db, events)
+    event = next(e for e in events if responses[(e.hand, e.action_no + 1)][1] == "calls")
+    cursor = synthetic_db.get_cursor()
+    cursor.execute("SAVEPOINT short_call")
+    try:
+        before = set(run_hand_ids(synthetic_db, query))
+        cursor.execute("UPDATE HandsActions SET allIn = 1 WHERE handId = ? AND actionNo = ?",
+                       (event.hand, event.action_no + 1))
+        assert event.hand in before
+        assert event.hand not in set(run_hand_ids(synthetic_db, query))
+    finally:
+        cursor.execute("ROLLBACK TO short_call")
+        cursor.execute("RELEASE short_call")
