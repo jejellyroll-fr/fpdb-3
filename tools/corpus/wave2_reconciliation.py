@@ -13,7 +13,7 @@ import hmac
 import json
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 from string import Template
@@ -35,16 +35,6 @@ class State(StrEnum):
 class DecisionKey(DecisionId):
     """Source action number is global to the hand, never street-local."""
 
-    # Make the inherited dataclass fields explicit for static analyzers.
-    room: str
-    hand: str
-    variant: str
-    seat: int
-    street: str
-    source_action: int
-    statistic: str
-    rule_version: str
-
     def __post_init__(self):
         # Accept the previous JSON format's numeric streets at the boundary.
         if isinstance(self.street, int):
@@ -60,9 +50,7 @@ class DecisionKey(DecisionId):
 
     @classmethod
     def from_decision(cls, decision: DecisionId) -> DecisionKey:
-        return cls(room=decision.room, hand=decision.hand, variant=decision.variant, seat=decision.seat,
-                   street=decision.street, source_action=decision.source_action,
-                   statistic=decision.statistic, rule_version=decision.rule_version)
+        return cls(**asdict(decision))
 
     def hand_key(self) -> tuple[str, str, str, int, str, str]:
         return self.room, self.hand, self.variant, self.seat, self.statistic, self.rule_version
