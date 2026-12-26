@@ -78,6 +78,11 @@ def test_persisted_street_index_rejects_only_the_selected_decision(tmp_path):
             assert {key[:4] for key in removed} == {target_key}
             assert not b.keys() - a.keys()
             assert all(a[key] == value for key, value in b.items())
+            # Evidence filters apply after SQL selection. They cannot hide a
+            # selected persisted identity mismatch, even when no rows pass.
+            filtered = run_draw_advantage_research(db, {"game": ["27_3draw"], "draw_number": [99, 99]})
+            assert not filtered.decision_ledger
+            assert filtered.coverage["unreconciled_decisions"] == rejected
         finally:
             cur = db.get_cursor()
             cur.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (int(old), int(row_id)))
@@ -118,7 +123,7 @@ def test_local_index_mismatch_requires_the_complete_remaining_stream_to_match():
     }
     source = ((1, 0, 1, "A", 10, 2, 1, None, None, False), (2, 9, 1, "B", 11, 3, 2, None, None, False))
     hand = SimpleNamespace(_persisted_action_identities=source)
-    assert _verify_persisted_actions(hand, rows, required=True) == {2}
+    assert _verify_persisted_actions(hand, rows, required=True, allow_street_index_mismatch=True) == {2}
     rows[2]["amount"] = 3
     with pytest.raises(_DecisionIdentityError, match="action_sequence_mismatch"):
         _verify_persisted_actions(hand, rows, required=True)
@@ -126,3 +131,17 @@ def test_local_index_mismatch_requires_the_complete_remaining_stream_to_match():
     del rows[2]
     with pytest.raises(_DecisionIdentityError, match="action_sequence_mismatch"):
         _verify_persisted_actions(hand, rows, required=True)
+
+
+def test_invalid_action_reporting_honors_selected_actor_and_action():
+    from collections import Counter
+
+    from fpdb_3_legacy.research_draw_advantage import _exclude_invalid_actions
+
+    excluded, coverage, rejected = Counter(), Counter(), []
+    source = ((1, 0, 0, "A"), (2, 1, 0, "B"), (3, 2, 0, "C"))
+    assert _exclude_invalid_actions(42, [], {1, 2, 3}, excluded, coverage, rejected,
+                                    {("B", 2), ("wrong actor", 3)}, source) == []
+    assert rejected == [{"database_hand_id": 42, "player_id": "B", "action_no": 2,
+                         "reason": "action_sequence_mismatch"}]
+    assert coverage["unreconciled_selected_actions"] == 1
