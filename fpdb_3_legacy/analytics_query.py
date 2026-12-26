@@ -315,13 +315,12 @@ POSITION_CODES: Final[dict[str, int]] = {
 
 
 def _seat_role_column(alias: str) -> str:
-    """Map the native heads-up small blind to the button role only in HU."""
+    """Map the small blind to the button when only two players were dealt in."""
     if alias != "A" and not (alias.startswith("L") and alias[1:].isascii() and alias[1:].isdigit()):
         raise ValueError("Unexpected action table alias")
     return (
         f"(CASE WHEN {alias}.position = -1 AND EXISTS "
-        f"(SELECT 1 FROM Hands RH JOIN Gametypes RG ON RG.id = RH.gametypeId "
-        f"WHERE RH.id = {alias}.handId AND RG.maxSeats = 2) "
+        f"(SELECT 1 FROM Hands RH WHERE RH.id = {alias}.handId AND RH.seats = 2) "
         f"THEN 0 ELSE {alias}.position END)"
     )
 
@@ -887,6 +886,7 @@ def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[
                 f"A.street = {last}.street",
                 f"A.position <> {last}.position",
                 "A.actionType IN ('folds', 'calls', 'raises')",
+                "(A.actionType = 'folds' OR A.allIn IS FALSE)",
                 "A.facingActionType = 'bets'",
                 f"A.facingAmount = {last}.potBefore",
                 "A.facingSizingBp = 10000",

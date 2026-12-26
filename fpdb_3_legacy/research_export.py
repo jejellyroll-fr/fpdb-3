@@ -61,7 +61,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal, overload
 
 from fpdb_3_legacy import __version__ as FPDB_VERSION
 
@@ -426,6 +426,7 @@ _CHECKTHROUGH_FILTERS: Final = frozenset(
         "tournament",
         "single_board",
         "bomb_pot",
+        "splash_pot",
         "street",
         "pot_type",
         "players_in_hand",
@@ -466,15 +467,18 @@ def _checkthrough_permissions(query: Query, config: ExportConfig) -> None:
     line = query.filters.get("action_line")
     if not isinstance(line, str) and not (isinstance(line, (tuple, list)) and len(line) == 1):
         raise ValueError("Check-through exports require one exact river line")
-    if (
-        config.small_cell_threshold < DEFAULT_SMALL_CELL_THRESHOLD
-        or config.responses != DEFAULT_RESPONSES
-        or config.include_rake
-        or query.numerator
-        or query.metric not in {"opportunities", *(RESPONSE_METRICS[name] for name in DEFAULT_RESPONSES)}
-        or not set(query.filters).issubset(_CHECKTHROUGH_FILTERS)
-        or not set(query.group_by).issubset(_CHECKTHROUGH_DIMENSIONS)
-    ):
+    valid_config = (
+        config.small_cell_threshold >= DEFAULT_SMALL_CELL_THRESHOLD
+        and config.responses == DEFAULT_RESPONSES
+        and not config.include_rake
+    )
+    valid_query = (
+        not query.numerator
+        and query.metric in {"opportunities", *(RESPONSE_METRICS[name] for name in DEFAULT_RESPONSES)}
+        and set(query.filters).issubset(_CHECKTHROUGH_FILTERS)
+        and set(query.group_by).issubset(_CHECKTHROUGH_DIMENSIONS)
+    )
+    if not valid_config or not valid_query:
         raise ValueError("Check-through exports require public response metrics and a threshold of at least five")
 
 
@@ -844,7 +848,7 @@ def _collect_breakdown(
     )
     if withhold_responses and checkthrough:
         rows = []
-    elif sensitive or any(row["suppressed"] for row in rows):
+    elif checkthrough and (sensitive or any(row["suppressed"] for row in rows)):
         rows = [{"group": row["group"], "suppressed": True} for row in rows]
         if checkthrough:
             rows = []
@@ -969,7 +973,7 @@ def build_export(
         responses=config.responses,
         icc=config.icc,
     )
-    if _suppressed(evidence.sample.decisions, config.small_cell_threshold):
+    if checkthrough and _suppressed(evidence.sample.decisions, config.small_cell_threshold):
         raise ValueError("A population below the small-cell threshold cannot be exported with its totals")
     withhold_responses = _checkthrough_evidence(evidence, config.small_cell_threshold) if checkthrough else False
     scope = rb.population_scope(db, population_query)
@@ -1068,8 +1072,20 @@ def build_export(
 
 
 _DEPTH_LABELS: Final = frozenset({"under_25", "25_to_50", "50_to_100", "100_to_200", "over_200", "unknown"})
-_GROUP_FIELDS: Final = ("line", "texture", "seats", "stake_cents", "depth", "month", "sizing")
+_GROUP_FIELDS: Final = ("line", "texture", "seats", "stake_cents", "depth", "month", "sizing", "currency")
 _COUNT_FIELDS: Final = ("decisions", "hands", "players", "sessions", "folds", "calls", "raises", "censored")
+
+
+@overload
+def _count(value: Any, name: str, *, nullable: Literal[False] = False) -> int: ...
+
+
+@overload
+def _count(value: Any, name: str, *, nullable: Literal[True]) -> int | None: ...
+
+
+@overload
+def _count(value: Any, name: str, *, nullable: bool) -> int | None: ...
 
 
 def _count(value: Any, name: str, *, nullable: bool = False) -> int | None:
@@ -1106,7 +1122,7 @@ def _public_date(value: Any, *, month: bool = False) -> str | None:
 
 
 def _checkthrough_counts(row: Mapping[str, Any]) -> dict[str, Any]:
-    counts = {
+    counts: dict[str, Any] = {
         name: _count(row[name], name, nullable=name in ("hands", "players", "sessions")) for name in _COUNT_FIELDS
     }
     if counts["folds"] + counts["calls"] + counts["raises"] != counts["decisions"]:
@@ -1119,7 +1135,11 @@ def _checkthrough_counts(row: Mapping[str, Any]) -> dict[str, Any]:
 
 def _checkthrough_group(row: Mapping[str, Any]) -> dict[str, Any]:
     """Copy only typed public fields and aggregate counts from a local summary."""
-    group = {name: row[name] for name in _GROUP_FIELDS}
+    group = {name: row.get(name) for name in _GROUP_FIELDS}
+    currency = group["currency"]
+    if currency is not None and (not isinstance(currency, str) or len(currency) != 3 or not currency.isascii()
+                                 or not currency.isalpha() or not currency.isupper()):
+        raise ValueError("currency must be an uppercase three-letter code")
     if group["line"] not in ("R1", "R2") or group["depth"] not in _DEPTH_LABELS:
         raise ValueError("unknown line or depth")
     if group["sizing"] not in ("pot", "pot_no_raise_rights"):
@@ -1169,6 +1189,8 @@ def _checkthrough_rates(row: Mapping[str, Any], icc: float) -> dict[str, Any]:
 def _checkthrough_totals(summary: Mapping[str, Any], groups: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Validate totals and distinct cluster unions against the public partition."""
     provided_totals = summary.get("line_totals")
+    if not isinstance(provided_totals, Mapping):
+        raise ValueError("check-through line totals are required")
     line_counts = {}
     for line in ("R1", "R2"):
         selected = [row for row in groups if row["line"] == line]
@@ -1204,7 +1226,7 @@ def _checkthrough_flow(summary: Mapping[str, Any], totals: Mapping[str, Any], th
     lines = {}
     for line in ("R1", "R2"):
         source = summary["lines"][line]
-        counts = {f"D{i:02}": _count(source[f"D{i:02}"], f"D{i:02}") for i in range(9, 14)}
+        counts: dict[str, Any] = {f"D{i:02}": _count(source[f"D{i:02}"], f"D{i:02}") for i in range(9, 14)}
         expected = totals[line]
         if [counts[f"D{i:02}"] for i in range(10, 14)] != [
             expected[key] for key in ("decisions", "folds", "calls", "raises")
@@ -1215,6 +1237,10 @@ def _checkthrough_flow(summary: Mapping[str, Any], totals: Mapping[str, Any], th
             for key, value in source["sizing"].items()
             if key in ("pot", "pot_no_raise_rights", "short_all_in", "other_size", "unknown", "over_pot")
         }
+        remainder = (stages["D08"] if line == "R1" else stages["D06"] - stages["D07"]) - sum(sizing.values())
+        if remainder < 0:
+            raise ValueError("sizing counts exceed river opportunities")
+        differences.append(remainder)
         counts["censored"] = expected["censored"]
         counts["sizing"] = sizing
         lines[line] = counts

@@ -307,11 +307,11 @@ def test_duplicate_persisted_decisions_are_not_counted_twice(monkeypatch):
     row = (1, 8, 0, "bets", 750, 1500, 10000, 9650, False, 0, 6, 100, "2026-01-01", 17, 1, None)
 
     class Cursor:
-        def execute(self, *_):
-            pass
+        def execute(self, sql, *_):
+            self.rows = [(1, "player", 8)] if sql == "SELECT 1" else [row, row]
 
         def fetchall(self):
-            return [row, row]
+            return self.rows
 
     db = SimpleNamespace(get_cursor=lambda: Cursor())
     monkeypatch.setattr(study, "_backend_name", lambda _: "sqlite")
@@ -382,7 +382,8 @@ def test_export_rates_are_weighted_and_small_cells_withheld():
     assert "player_id" not in canonical_json(exported)
 
 
-def test_native_heads_up_table_is_distinct_from_six_max(tmp_path):
+@pytest.mark.parametrize("heads_up_table_size", [2, 6])
+def test_native_heads_up_table_is_distinct_from_six_max(tmp_path, heads_up_table_size):
     config = _config(tmp_path, "sqlite")
     db = Database(config)
     db.recreate_tables()
@@ -391,7 +392,7 @@ def test_native_heads_up_table_is_distinct_from_six_max(tmp_path):
         hand = _native_hand(number, "U", "T1", line, "calls")
         # Native heads-up has the button post the small blind. There is no
         # dead small blind, so the pot and the exact pot bet are both 7.00.
-        hand = hand.replace("6-max Seat #3 is the button", "2-max Seat #3 is the button")
+        hand = hand.replace("6-max Seat #3 is the button", f"{heads_up_table_size}-max Seat #3 is the button")
         for seat in (
             "Seat 1: Anna ($100.00 in chips)\n",
             "Seat 2: Boris ($100.00 in chips)\n",
@@ -418,12 +419,15 @@ def test_native_heads_up_table_is_distinct_from_six_max(tmp_path):
         result = importer.runImport()
         assert result[4] == 0 and result[0] == 4, result
         grouped = grouped_summary(db)
-        assert sorted((r["line"], r["seats"], r["decisions"], r["calls"]) for r in grouped["groups"]) == [
+        expected = [
             ("R1", 2, 1, 1),
             ("R1", 6, 1, 1),
             ("R2", 2, 1, 1),
             ("R2", 6, 1, 1),
         ]
+        if heads_up_table_size == 6:
+            expected = [("R1", 6, 2, 2), ("R2", 6, 2, 2)]
+        assert sorted((r["line"], r["seats"], r["decisions"], r["calls"]) for r in grouped["groups"]) == expected
         cursor = db.get_cursor()
         cursor.execute("SELECT id, siteHandNo FROM Hands")
         hand_numbers = {int(hand): str(site) for hand, site in cursor.fetchall()}

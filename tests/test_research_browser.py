@@ -80,6 +80,7 @@ _PLAUSIBLE_BY_KIND: dict[str, object] = {
 #: The filters whose values are not free text: a coerced domain needs a value
 #: from that domain rather than the generic token above.
 _PLAUSIBLE_VALUES: dict[str, object] = {
+    "seat_role": ["btn"],
     "position": ["btn"],
     "opponent_position": ["btn"],
     "made_hand": ["top_pair"],

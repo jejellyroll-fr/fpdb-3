@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 from .analytics_query import Query, _backend_name, _placeholder, compile_decision_ids
 from .player_situations import BOARD_STREET_INDEX
@@ -49,8 +49,7 @@ def classify_bet(bet: RiverBet) -> str:
     return "pot_no_raise_rights" if bet.all_in or bet.effective_stack <= amount else "pot"
 
 
-@dataclass(frozen=True)
-class StageEvent:
+class StageEvent(NamedTuple):
     hand: int
     action_no: int
     position: int
@@ -65,8 +64,10 @@ class StageEvent:
     stake: int
     start_time: Any
     texture: int | None
-    street_action_no: int
+    street_action_no: int | None
     session_id: int | None
+    dealt_seats: int | None = None
+    currency: str | None = None
 
     def bet(self) -> RiverBet:
         return RiverBet(self.pot_before, self.pot_after, self.sizing_bp, self.effective_stack, self.all_in)
@@ -99,63 +100,83 @@ def _events(
         filters["date_to"] = date_to
     compiled = compile_decision_ids(Query("opportunities", filters), _placeholder(db), _backend_name(db))
     # The subquery and parameters come from the trusted query compiler.
-    sql = f"""SELECT A.handId, A.actionNo, A.position, A.actionType, A.potBefore,
+    cursor = db.get_cursor()
+    cursor.execute(compiled.sql, compiled.params)  # nosec B608  # nosemgrep
+    keys = [(int(row[0]), int(row[2])) for row in cursor.fetchall()]
+    # Fetch event details with bound IDs. The compiler owns the decision query.
+    sql = """SELECT A.handId, A.actionNo, A.position, A.actionType, A.potBefore,
         A.potAfter, A.sizingBp, A.effectiveStack, A.allIn, A.toCall,
         G.maxSeats, G.bigBlind, H.startTime,
         (SELECT BF.textureMask FROM BoardFeatures BF WHERE BF.handId = H.id
-          AND BF.boardId = 1 AND BF.streetName = 'river' LIMIT 1), A.streetActionNo, H.sessionId
-        FROM ({compiled.sql}) D
-        JOIN HandsActions A ON A.handId = D.handId AND A.actionNo = D.actionNo
+          AND BF.boardId = 1 AND BF.streetName = 'river' LIMIT 1), A.streetActionNo, H.sessionId,
+        H.seats, G.currency
+        FROM HandsActions A
         JOIN Hands H ON H.id = A.handId JOIN Gametypes G ON G.id = H.gametypeId
         WHERE H.bombPot = 0 AND H.splashPot = 0
           AND H.runItTwice IS FALSE
           AND NOT EXISTS (SELECT 1 FROM Boards B WHERE B.handId = H.id AND B.boardId > 1)
-        """
-    if street != "preflop":
-        sql += " AND H.playersAtStreet1 = 2 AND A.playersInHand = 2"
-    if first:
-        sql += " AND A.streetActionNo = 1"
-    sql += " ORDER BY A.handId, A.actionNo"
-    cursor = db.get_cursor()
-    cursor.execute(sql, compiled.params)
+          AND (? = 1 OR (H.playersAtStreet1 = 2 AND A.playersInHand = 2))
+          AND (? = 0 OR A.streetActionNo = 1)
+          AND A.handId IN ("""
+    placeholder = _placeholder(db)
+    query = _batch_query(sql, placeholder)
     seen: set[tuple[int, int]] = set()
     events = []
-    for row in cursor.fetchall():
-        key = (int(row[0]), int(row[1]))
-        if key in seen:
-            continue
-        seen.add(key)
-        events.append(StageEvent(*row))
+    for start in range(0, len(keys), 200):
+        batch = set(keys[start : start + 200])
+        ids = tuple(sorted({key[0] for key in batch}))
+        # The query contains only fixed SQL and placeholders; IDs are bound.
+        cursor.execute(query, (int(street == "preflop"), int(first), *_pad_ids(ids)))  # nosec B608  # nosemgrep
+        for row in cursor.fetchall():
+            key = (int(row[0]), int(row[1]))
+            if key in batch and key not in seen:
+                seen.add(key)
+                events.append(StageEvent(*row))
+    events.sort(key=lambda event: (event.hand, event.action_no))
     return events
+
+
+_ID_PARAMETERS = ", ".join("?" for _ in range(200))
+
+
+def _batch_query(prefix: str, placeholder: str) -> str:
+    if placeholder not in ("?", "%s"):
+        raise ValueError("Unsupported database placeholder")
+    return (prefix + _ID_PARAMETERS + ")").replace("?", placeholder)
+
+
+def _pad_ids(ids: tuple[int, ...]) -> tuple[int | None, ...]:
+    return ids + (None,) * (200 - len(ids))
 
 
 def _responses(db: Any, bets: list[StageEvent]) -> dict[tuple[int, int], tuple[Any, ...]]:
     """Read the immediately following action in batches, never a later answer."""
     keys = [(b.hand, b.action_no + 1) for b in bets]
     result: dict[tuple[int, int], tuple[Any, ...]] = {}
-    placeholder = _placeholder(db)
+    query = _batch_query(
+        "SELECT handId, actionNo, position, actionType, toCall, street, streetActionNo, playerId "
+        "FROM HandsActions WHERE handId IN (", _placeholder(db),
+    )
     cursor = db.get_cursor()
     for start in range(0, len(keys), 200):
         batch = keys[start : start + 200]
-        clauses = " OR ".join(f"(handId = {placeholder} AND actionNo = {placeholder})" for _ in batch)
-        cursor.execute(
-            "SELECT handId, actionNo, position, actionType, toCall, street, streetActionNo, playerId "
-            "FROM HandsActions WHERE "
-            + clauses,
-            tuple(value for key in batch for value in key),
-        )
+        wanted = set(batch)
+        ids = tuple(sorted({key[0] for key in batch}))
+        cursor.execute(query, _pad_ids(ids))  # nosec B608  # nosemgrep
         for hand, no, pos, action, to_call, street, street_action_no, player in cursor.fetchall():
             key = (int(hand), int(no))
-            # Conflicting persisted rows cannot establish a unique first response.
-            result[key] = (
-                (pos, action, to_call, street, street_action_no, player)
-                if key not in result else (None, None, None, None, None, None)
-            )
+            if key not in wanted:
+                continue
+            # Identical duplicates carry the same evidence. Conflicts stay censored.
+            response = (pos, action, to_call, street, street_action_no, player)
+            if key not in result:
+                result[key] = response
+            elif result[key] != response:
+                result[key] = (None, None, None, None, None, None)
     return result
 
 
-@dataclass(frozen=True)
-class LocalExposure:
+class LocalExposure(NamedTuple):
     """Local drill-down only. Never serialize this object as aggregate evidence."""
 
     hand: int
@@ -170,6 +191,7 @@ class LocalExposure:
     month: str | None
     sizing: str
     response: str | None
+    currency: str | None = None
 
 
 def _month(value: Any) -> str | None:
@@ -185,7 +207,24 @@ def _exposure(e: StageEvent, label: str, kind: str, response: str | None, player
     depth = e.effective_stack * 100 // e.stake if e.effective_stack and e.stake and e.stake > 0 else None
     return LocalExposure(
         e.hand, e.action_no + 1, player, e.session_id, label, e.texture, e.max_seats,
-        e.stake, CASH_DEPTHS.bucket_of(depth), _month(e.start_time), kind, response,
+        e.stake, CASH_DEPTHS.bucket_of(depth), _month(e.start_time), kind, response, e.currency,
+    )
+
+
+def _valid_response(e: StageEvent, response: tuple[Any, ...] | None, kind: str, position: int) -> bool:
+    if response is None or e.street_action_no is None or e.effective_stack is None:
+        return False
+    if e.pot_before is None or e.pot_after is None:
+        return False
+    expected_position = -1 if position == 0 and e.dealt_seats == 2 else position
+    amount = e.pot_after - e.pot_before
+    return (
+        response[0] == expected_position
+        and response[1] in ("folds", "calls", "raises")
+        and response[2] == min(amount, e.effective_stack)
+        and response[3] == BOARD_STREET_INDEX["river"]
+        and response[4] == e.street_action_no + 1
+        and not (response[1] == "raises" and kind == "pot_no_raise_rights")
     )
 
 
@@ -241,22 +280,12 @@ def checkthrough_analysis(
                 continue
             strata[kind] += 1
             r = responses.get((e.hand, e.action_no + 1))
-            amount = e.pot_after - e.pot_before if e.pot_after is not None and e.pot_before is not None else None
-            if (
-                r is None
-                or r[0] != (-1 if expected_pos == 0 and e.max_seats == 2 else expected_pos)
-                or r[1] not in ("folds", "calls", "raises")
-                or r[2] is None
-                or amount is None
-                or e.effective_stack is None
-                or r[3] != BOARD_STREET_INDEX["river"]
-                or r[4] != e.street_action_no + 1
-                or r[2] != min(amount, e.effective_stack)
-                or (r[1] == "raises" and kind == "pot_no_raise_rights")
-            ):
+            if not _valid_response(e, r, kind, expected_pos):
                 censored += 1
                 exposures.append(_exposure(e, label, kind, None, None))
                 continue
+            if r is None:
+                raise ValueError("Missing validated response")
             outcomes[r[1]] += 1
             exposures.append(_exposure(e, label, kind, r[1], r[5]))
         lines[label] = {
@@ -302,12 +331,12 @@ def grouped_summary(db: Any, *, date_from: Any = None, date_to: Any = None) -> d
     summary, exposures = checkthrough_analysis(db, date_from=date_from, date_to=date_to)
     groups: dict[tuple, list[LocalExposure]] = {}
     for e in exposures:
-        key = (e.line, e.texture, e.seats, e.stake_cents, e.depth, e.month, e.sizing)
+        key = (e.line, e.texture, e.seats, e.stake_cents, e.depth, e.month, e.sizing, e.currency)
         groups.setdefault(key, []).append(e)
     rows = []
     for key, items in sorted(groups.items(), key=lambda pair: repr(pair[0])):
         rows.append(dict(
-            zip(("line", "texture", "seats", "stake_cents", "depth", "month", "sizing"), key, strict=True),
+            zip(("line", "texture", "seats", "stake_cents", "depth", "month", "sizing", "currency"), key, strict=True),
             **_counts(items),
         ))
     return {

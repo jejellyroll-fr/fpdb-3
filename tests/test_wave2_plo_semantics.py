@@ -166,3 +166,44 @@ def test_date_filters_remain_bound_parameters():
     compiled = compile_decision_ids(Query("opportunities", {"date_from": injected}), "?", "sqlite")
     assert injected not in compiled.sql
     assert injected in compiled.params
+
+
+def test_missing_street_action_number_is_censored(synthetic_db):
+    event = _events(synthetic_db, "srp_btn_checks_through_bb_checked", "river", "BTN", "bets")[0]
+    cursor = synthetic_db.get_cursor()
+    cursor.execute("SAVEPOINT missing_street_number")
+    try:
+        before = measure_checkthrough(synthetic_db)["lines"]["R1"]
+        cursor.execute("UPDATE HandsActions SET streetActionNo = NULL WHERE handId = ? AND actionNo = ?",
+                       (event.hand, event.action_no))
+        after = measure_checkthrough(synthetic_db)["lines"]["R1"]
+        assert after["D09"] == before["D09"]
+        assert after["censored"] == before["censored"] + 1
+    finally:
+        cursor.execute("ROLLBACK TO missing_street_number")
+        cursor.execute("RELEASE missing_street_number")
+
+
+def test_identical_and_conflicting_responses(monkeypatch):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy import plo_checkthrough_research as study
+
+    row = (1, 9, -2, "calls", 750, 3, 2, 4)
+
+    class Cursor:
+        rows = [row, row]
+
+        def execute(self, *_):
+            pass
+
+        def fetchall(self):
+            return self.rows
+
+    cursor = Cursor()
+    db = SimpleNamespace(get_cursor=lambda: cursor)
+    monkeypatch.setattr(study, "_placeholder", lambda _: "?")
+    bet = study.StageEvent(1, 8, 0, "bets", 750, 1500, 10000, 9650, False, 0, 6, 100, None, 17, 1, None)
+    assert study._responses(db, [bet])[(1, 9)][1] == "calls"
+    cursor.rows = [row, (*row[:3], "folds", *row[4:])]
+    assert study._responses(db, [bet])[(1, 9)] == (None,) * 6

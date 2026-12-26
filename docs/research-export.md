@@ -206,7 +206,7 @@ The following mapping describes what a later consumer can use.
 | Public field | Meaning for a consumer |
 | --- | --- |
 | line and sizing | R1 and R2 have different actors. The no-raise-rights stratum cannot supply a raise policy. |
-| texture, seats, stake, depth, month | Public grouping dimensions. A missing value remains unknown. The texture is the stored public texture mask. |
+| texture, seats, stake, currency, depth, month | Public grouping dimensions. A missing value remains unknown. The texture is the stored public texture mask. |
 | decisions and response counts | Valid first responses to the observed line. Their rates are descriptive population frequencies. |
 | censored | Exposure without a valid immediate response. It is excluded from response rates. |
 | hands, players, sessions | Distinct local counts. They cannot generally be added across groups. |
@@ -223,6 +223,10 @@ The following mapping describes what a later consumer can use.
 | Incompatible | A population fold frequency cannot identify a unique per-combination policy or counterfactual strategy. |
 | Missing | Aggregate exports contain no solver infoset identity, private range, reach weights or action-value model. |
 | Suppressed | Small cells and dependent totals are withheld. Their values cannot be reconstructed from the document. |
+
+Rake-inclusive exports and exports without the required permissions remain
+export-only. The preflop export and the closing flop calls in #1282 remain
+separate populations and must not be combined with these river responses.
 
 The versioned example and its adjacent SHA-256 file are synthetic. Consumers
 must keep R1 and R2 separate and validate their own solver mappings.

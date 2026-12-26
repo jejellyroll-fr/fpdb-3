@@ -87,6 +87,10 @@ def _choices(*pairs: tuple[str, str]) -> tuple[Choice, ...]:
 # a filter with no label would fall back to its internal name, which is exactly
 # what this issue exists to stop.
 FILTER_LABELS: Final[dict[str, str]] = {
+    "single_board": N_("Single board"),
+    "bomb_pot": N_("Bomb pot"),
+    "splash_pot": N_("Splash pot"),
+    "seat_role": N_("Seat role"),
     # -- manual review (#979) -----------------------------------------------
     "favorite": N_("Favorite hand"),
     "review_status": N_("Review status"),
@@ -213,6 +217,10 @@ FILTER_LABELS: Final[dict[str, str]] = {
 # The sentence a control's tooltip and the summary use. These describe the
 # *question*, not the schema: no column names, no table names.
 FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
+    "single_board": N_("Yes for hands played on one board, No for multiple boards."),
+    "bomb_pot": N_("Whether the hand was a bomb pot."),
+    "splash_pot": N_("Whether the hand was a splash pot."),
+    "seat_role": N_("The actor's seat role, treating the heads-up small blind as the button."),
     "favorite": N_(
         "Yes for hands you marked as favorites, No for the others. A hand counts once however many tags it has."
     ),
@@ -650,6 +658,7 @@ def is_expert_only(name: str) -> bool:
 # ---------------------------------------------------------------------------
 
 DIMENSION_LABELS: Final[dict[str, str]] = {
+    "max_seats": N_("Table size"),
     "street": N_("Street"),
     "draw_number": N_("Draw number"),
     "cards_drawn": N_("Cards drawn (0 = stand pat)"),
