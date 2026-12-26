@@ -1,0 +1,214 @@
+"""Headless comparison of independently labelled decisions and consumer evidence.
+
+The caller supplies reviewed expectations and explicitly selects fields supported
+by each projection. This module never derives poker legality from production
+flags. Player IDs must be redacted seat aliases before exporting findings.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass
+from enum import StrEnum
+from typing import Any
+
+
+class State(StrEnum):
+    ELIGIBLE = "eligible"
+    EXCLUDED = "excluded"
+    UNKNOWN = "unknown"
+    UNSUPPORTED = "unsupported"
+
+
+@dataclass(frozen=True, order=True)
+class DecisionKey:
+    """Source action number is global to the hand, never street-local."""
+
+    room: str
+    hand: str
+    variant: str
+    seat: int
+    street: int
+    action_no: int
+    statistic: str
+
+    def hand_key(self) -> tuple[str, str, str, int, str]:
+        return self.room, self.hand, self.variant, self.seat, self.statistic
+
+
+@dataclass(frozen=True)
+class Evidence:
+    key: DecisionKey
+    facts: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
+class Difference:
+    key: DecisionKey
+    field: str
+    expected: Any
+    actual: Any
+
+
+_MISSING = {"availability": "missing"}
+
+
+def _index(rows: Iterable[Evidence], side: str, differences: list[Difference]) -> dict[DecisionKey, Evidence]:
+    indexed = {}
+    for row in rows:
+        if row.key in indexed:
+            differences.append(Difference(row.key, "duplicate_" + side, False, True))
+        else:
+            indexed[row.key] = row
+    return indexed
+
+
+def reconcile(expected: Iterable[Evidence], actual: Iterable[Evidence], *, fields: Iterable[str]) -> list[Difference]:
+    """Compare both set differences and selected facts before any aggregation.
+
+    Absent fields and explicit None are distinct. Fields must be selected by the
+    caller for each layer, because a stored hand flag cannot prove action facts.
+    """
+    differences: list[Difference] = []
+    left = _index(expected, "expected", differences)
+    right = _index(actual, "actual", differences)
+    selected = tuple(fields)
+    for key in sorted(left.keys() | right.keys()):
+        if key not in left:
+            differences.append(Difference(key, "decision", _MISSING, "present"))
+        elif key not in right:
+            differences.append(Difference(key, "decision", "present", _MISSING))
+        else:
+            for field in selected:
+                a = left[key].facts.get(field, _MISSING)
+                b = right[key].facts.get(field, _MISSING)
+                if a is _MISSING and b is _MISSING:
+                    differences.append(Difference(key, field, "required", _MISSING))
+                elif type(a) is not type(b) or a != b:
+                    differences.append(Difference(key, field, a, b))
+    return sorted(
+        differences,
+        key=lambda d: (d.key.room, d.key.hand, d.key.street, d.key.action_no, d.key.seat, d.key.statistic, d.field),
+    )
+
+
+def first_difference(
+    expected: Iterable[Evidence], actual: Iterable[Evidence], *, fields: Iterable[str]
+) -> Difference | None:
+    differences = reconcile(expected, actual, fields=fields)
+    return differences[0] if differences else None
+
+
+@dataclass(frozen=True)
+class Counts:
+    done: int
+    eligible: int
+    excluded: int
+    unknown: int
+    unsupported: int
+
+    @property
+    def rate(self) -> float | None:
+        return self.done / self.eligible if self.eligible and not (self.unknown or self.unsupported) else None
+
+
+def _classification(row: Evidence) -> tuple[State, bool | None]:
+    state = State(row.facts["state"])
+    done = row.facts.get("done")
+    if state is State.ELIGIBLE and type(done) is not bool:
+        raise ValueError("eligible decision requires a known boolean event")
+    if state in {State.UNKNOWN, State.UNSUPPORTED} and done is not None:
+        raise ValueError("unavailable decision cannot have a known event")
+    if state is State.EXCLUDED and done is not False and done is not None:
+        raise ValueError("excluded decision cannot contribute an event")
+    return state, done
+
+
+def _counts(values: list[tuple[State, bool | None]], grain: str) -> Counts:
+    if grain == "hand":
+        states = [state for state, _ in values]
+        eligible = State.ELIGIBLE in states
+        return Counts(
+            int(any(done is True for state, done in values if state is State.ELIGIBLE)),
+            int(eligible),
+            int(all(state is State.EXCLUDED for state in states)),
+            int(State.UNKNOWN in states),
+            int(State.UNSUPPORTED in states),
+        )
+    return Counts(
+        sum(done is True for state, done in values if state is State.ELIGIBLE),
+        sum(state is State.ELIGIBLE for state, _ in values),
+        sum(state is State.EXCLUDED for state, _ in values),
+        sum(state is State.UNKNOWN for state, _ in values),
+        sum(state is State.UNSUPPORTED for state, _ in values),
+    )
+
+
+def aggregate(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, str, int, str], Counts]:
+    """Project labelled decisions to player/hand or decision counts.
+
+    For hand grain, a known eligible decision establishes the opportunity and
+    any known eligible event establishes the flag. Unknown/unsupported decisions
+    remain visible as incomplete hand counts even alongside a known opportunity.
+    For decision grain each action contributes separately.
+    """
+    if grain not in {"hand", "decision"}:
+        raise ValueError("grain must be hand or decision")
+    differences: list[Difference] = []
+    indexed = _index(rows, "input", differences)
+    if differences:
+        raise ValueError("duplicate decision")
+    groups: dict[tuple[str, str, str, int, str], list[tuple[State, bool | None]]] = defaultdict(list)
+    for row in indexed.values():
+        groups[row.key.hand_key()].append(_classification(row))
+    return {key: _counts(values, grain) for key, values in groups.items()}
+
+
+def summarize(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, str | None, str], Counts]:
+    """Group counts by room, variant, declared position and statistic."""
+    groups: dict[tuple[str, str, str | None, str], list[Evidence]] = defaultdict(list)
+    positions: dict[tuple[str, str, str, int, str], str | None] = {}
+    for row in rows:
+        position = row.facts.get("position")
+        if position is not None and not isinstance(position, str):
+            raise ValueError("position must be a string or unavailable")
+        hand_key = row.key.hand_key()
+        if hand_key in positions and positions[hand_key] != position:
+            raise ValueError("inconsistent position within a player/hand")
+        positions[hand_key] = position
+        groups[(row.key.room, row.key.variant, position, row.key.statistic)].append(row)
+    result = {}
+    for key, group in groups.items():
+        counts = aggregate(group, grain=grain).values()
+        result[key] = Counts(
+            sum(c.done for c in counts),
+            sum(c.eligible for c in counts),
+            sum(c.excluded for c in counts),
+            sum(c.unknown for c in counts),
+            sum(c.unsupported for c in counts),
+        )
+    return result
+
+
+def _load(path: str) -> list[Evidence]:
+    with open(path, encoding="utf-8") as source:
+        values = json.load(source)
+    return [Evidence(DecisionKey(**row["key"]), row["facts"]) for row in values]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("expected", help="Reviewed, redacted JSON evidence")
+    parser.add_argument("actual", help="Redacted JSON evidence from one consumer")
+    parser.add_argument("--field", action="append", required=True, help="Comparable field for this layer")
+    args = parser.parse_args()
+    differences = reconcile(_load(args.expected), _load(args.actual), fields=args.field)
+    print(json.dumps([asdict(d) for d in differences], indent=2))
+    return int(bool(differences))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
