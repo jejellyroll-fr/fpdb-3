@@ -1034,6 +1034,10 @@ def test_pyinstaller_is_told_about_the_worker(monkeypatch: pytest.MonkeyPatch, p
     stages = "worker engine inventory identity policies policy_pokerstars integrity package report"
     assert {f"fpdb_3_legacy.hh_batch.{name}" for name in stages.split()} <= set(hook["hiddenimports"])
     assert importlib.util.find_spec(worker.MODULE) is not None
+    for name in ("client", "qt_job"):
+        module = f"fpdb_3_legacy.hh_batch.{name}"
+        assert module in hook["hiddenimports"]
+        assert importlib.util.find_spec(module) is not None
 
 
 @pytest.mark.parametrize("shipped", ["beside the package", "at the root"])

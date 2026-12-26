@@ -15,9 +15,9 @@ hiddenimports = (
     else []
 )
 
-# The bulk anonymizer starts its worker by module name (#1626), and its engine
-# loads some stages by name too: PyInstaller can follow neither, and a missing
-# stage makes a packaged build refuse every batch.
+# The bulk anonymizer starts its worker by name (#1626). Include the
+# desktop adapter and client for the installed smoke test and Qt API as well.
+# Some engine stages are declared here ahead of their separate implementation.
 hiddenimports += [
     f"fpdb_3_legacy.hh_batch.{name}"
     for name in (
