@@ -342,6 +342,7 @@ module = [
     "fpdb_3_legacy.research_differences",
     "fpdb_3_legacy.research_distributions",
     "fpdb_3_legacy.research_draw_advantage",
+    "fpdb_3_legacy.research_draw_batch",
     "fpdb_3_legacy.research_drilldown",
     "fpdb_3_legacy.research_evidence",
     "fpdb_3_legacy.research_export",
