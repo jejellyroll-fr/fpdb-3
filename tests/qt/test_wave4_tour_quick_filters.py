@@ -17,7 +17,7 @@ def test_quick_filter_controls_fit_the_visible_scroll_height(qtbot, viewer, widt
     scroll = viewer.findChild(QScrollArea, "tourHandViewerQuickFilters")
     assert scroll is not None
     viewport = scroll.viewport()
-    for control in [viewer.review_bar, viewer.flag_tags, viewer.row_tags]:
+    for control in [*viewer.review_bar.buttons.values(), viewer.flag_tags, viewer.row_tags]:
         assert control.width() <= viewport.width(), (control.objectName(), control.width(), viewport.width())
         scroll.ensureWidgetVisible(control, 0, 0)
         qtbot.wait(10)
