@@ -62,6 +62,8 @@ def fold_to_3bet_after_open(situation: PlayerSituation, legality: DecisionContex
     if legality is None or legality.can_fold is None or not legality.rule_provenance:
         return FoldAfterOpenDecision(situation, legality, None, None, "LEGALITY_UNKNOWN")
     if not legality.can_fold:
+        if situation.response == "fold":
+            return FoldAfterOpenDecision(situation, legality, None, None, "RESPONSE_UNSUPPORTED")
         return FoldAfterOpenDecision(situation, legality, False, False, "FOLD_UNAVAILABLE")
     response_supported = situation.to_call > 0 and (
         situation.response == "fold"

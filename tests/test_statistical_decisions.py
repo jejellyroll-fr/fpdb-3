@@ -81,7 +81,9 @@ def test_legal_fold_unavailable_and_unknown_response():
     situations, contexts = fixture_decisions()
     situation, context = situations[-1], contexts[-1]
     result = fold_to_3bet_after_open(situation, replace(context, can_fold=False))
-    assert (result.event, result.opportunity, result.exclusion_reason) == (False, False, "FOLD_UNAVAILABLE")
+    assert (result.event, result.opportunity, result.exclusion_reason) == (None, None, "RESPONSE_UNSUPPORTED")
+    nonfold = fold_to_3bet_after_open(replace(situation, response="call"), replace(context, can_fold=False))
+    assert (nonfold.event, nonfold.opportunity, nonfold.exclusion_reason) == (False, False, "FOLD_UNAVAILABLE")
     assert fold_to_3bet_after_open(replace(situation, response="unknown"), context).event is None
 
 
