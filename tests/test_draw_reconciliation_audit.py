@@ -118,11 +118,17 @@ def test_exact_sql_selection(case, number):
         assert changed.decision_ledger == tuple(
             row for row in before.decision_ledger if row["action_no"] != number
         )
+        # Independently enumerated fixture dependencies. Sources 1 and 6 use
+        # A's next draw at 6 and 10; source 9 uses B's draw at 7 and 11
+        # and A's next draw at 10. Source 11 is the terminal B draw.
+        dependent_sources = {
+            1: {1}, 6: {1, 6}, 7: {9}, 9: {9}, 10: {6, 9}, 11: {9, 11},
+        }.get(number, set())
         assert changed.transition_ledger == tuple(
-            row for row in before.transition_ledger if row["source_action_no"] != number
+            row for row in before.transition_ledger if row["source_action_no"] not in dependent_sources
         )
         assert changed.transition_details == tuple(
-            row for row in before.transition_details if row["decision_id"][3] != number
+            row for row in before.transition_details if row["decision_id"][3] not in dependent_sources
         )
         if number == 9:
             assert any(row["metric"] == "call_then_pat" for row in before.transition_rates)

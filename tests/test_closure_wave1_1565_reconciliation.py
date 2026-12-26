@@ -253,12 +253,20 @@ def test_raise_call_then_pat_is_removed_from_every_projection(tmp_path):
             changed = report()
             rejected = changed.coverage["unreconciled_decisions"]
             assert [(r["database_hand_id"], r["player_id"], r["action_no"]) for r in rejected] == [(hid, actor, action)]
+            # The break-pat transition at 12 also depends on the call at
+            # 18 as its pressure response. Both transitions must be withheld.
+            assert action == 18
+            assert any(r["source_action_no"] == 12 and any(
+                p["response_action_no"] == action for p in r["pressure_exposures"]
+            ) for r in before.transition_ledger)
+            invalid_sources = {12, 18}
             assert list(changed.transition_ledger) == [
                 r for r in before.transition_ledger
-                if (r["database_hand_id"], r["source_action_no"]) != (hid, action)
+                if r["database_hand_id"] != hid or r["source_action_no"] not in invalid_sources
             ]
             assert list(changed.transition_details) == [
-                r for r in before.transition_details if (r["decision_id"][0], r["decision_id"][3]) != (hid, action)
+                r for r in before.transition_details
+                if r["decision_id"][0] != hid or r["decision_id"][3] not in invalid_sources
             ]
             a, b = _keyed(before), _keyed(changed)
             assert not b.keys() - a.keys() and all(a[k] == v for k, v in b.items())
