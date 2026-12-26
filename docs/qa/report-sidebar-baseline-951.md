@@ -29,9 +29,10 @@ The other four views had no dimension mismatch or horizontal scrolling in this p
 Session summary width, the Ring statistics width hint at 125%, and the tournament
 statistics card strip caused reproducible layout constraints. The Hand Viewer
 advanced filters caused horizontal overflow. These are separate measurements.
-The default-theme difference in the original twelve tests depends on the platform
-style and font metrics. The macOS run had six failures and six passes, compared
-with five historical Linux failures. The underlying layout failures remain actionable.
+The macOS run of the original twelve tests had six failures and six passes,
+compared with five historical Linux failures. Platform style and font metrics
+may contribute to the difference, but the cause of the one-test discrepancy was
+not established. The reproduced layout failures remain actionable.
 The instrumented and isolated protocols can differ at the first Tournament Player
 Stats reduction. A later successful resize does not replace that first measurement.
 

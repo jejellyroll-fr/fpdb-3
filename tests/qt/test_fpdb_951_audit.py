@@ -46,9 +46,11 @@ def _show_requested(report):
         actual = (report.page.width(), report.page.height(), report.sidebar.width())
         repeats = repeats + 1 if actual == previous else 0
         if repeats >= 3:
-            return actual
+            break
         previous = actual
-    raise AssertionError(f"Qt layout did not stabilize: {previous}")
+    else:
+        pytest.fail(f"Qt layout did not stabilize: {previous}")
+    return actual
 
 
 def measure(report):
@@ -176,7 +178,7 @@ def test_footer_reflows_after_caption_change(populated, qapp, theme, scale, widt
                 paints = []
 
                 class FirstPaint(QObject):
-                    def eventFilter(self, watched, event):  # noqa: N802  # pylint: disable=invalid-name
+                    def eventFilter(self, watched, event):  # noqa: N802  # pylint: disable=invalid-name  # Qt API
                         if event.type() == QEvent.Type.Paint:
                             footer = filters._footer
                             contained = footer.rect().contains(watched.mapTo(footer, watched.rect().topLeft())) and (

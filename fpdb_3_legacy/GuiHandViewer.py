@@ -933,8 +933,9 @@ class GuiHandViewer(QSplitter):
         form.addRow(self.applyAdvancedFilters)
         for row in range(form.rowCount()):
             item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
-            if item is not None and isinstance(item.widget(), QLabel):
-                item.widget().setWordWrap(True)
+            label_widget = item.widget() if item is not None else None
+            if isinstance(label_widget, QLabel):
+                label_widget.setWordWrap(True)
         return group
 
     def _choose_starting_hands(self) -> None:

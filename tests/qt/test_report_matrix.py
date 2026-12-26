@@ -93,6 +93,21 @@ def test_qt_per_pair_spacing_contract_is_not_an_independent_layout_gap(qtbot) ->
     host.close()
 
 
+def test_viewport_records_page_style_spacing(corpus, monkeypatch) -> None:
+    """Capture both the dynamic metric and the page style's per-pair spacing."""
+    report = screens.assemble("hand viewer", corpus)
+    style = _PerPairSpacingStyle(QStyleFactory.create("Fusion"))
+    try:
+        report.show(*BASE)
+        report.set_sidebar_width(320)
+        monkeypatch.setattr(report.page, "style", lambda: style)
+        observed = screens.viewport_observation(report, BASE, 320)
+        assert observed["qt_vertical_metric"] == -1
+        assert observed["qt_vertical_spacing"] == 10
+    finally:
+        screens.close(report)
+
+
 def test_inherited_report_spacing_tracks_density_but_explicit_overrides_survive(qtbot) -> None:
     """Density supplies the fallback gap; per-report choices of 0, 4 and 8 stay fixed."""
     manager = ThemeManager()
@@ -636,6 +651,9 @@ def test_viewport_checks_advanced_horizontal_extent_and_footer(corpus) -> None:
         footer = fresh.page.filters._footer
         position = footer.pos()
         try:
+            # The footer is still in the page, but overlaps the results.
+            footer.move(420, position.y())
+            assert "sidebar footer is outside the window" in problems()
             footer.move(position.x(), position.y() + fresh.page.height() + 10)
             assert "sidebar footer is outside the window" in problems()
         finally:

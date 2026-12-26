@@ -96,3 +96,39 @@ def test_all_long_sidebar_translations_fit(tmp_path, theme, name) -> None:
         finally:
             text_scale.apply(original_scale, app)
             ThemeManager().set_filter_density(original_density, save=False)
+
+
+def test_unbroken_translation_wraps_at_large_text_size(tmp_path, qapp) -> None:
+    """A long German compound must not widen the sidebar or lose any characters."""
+    assert qapp is not None
+    manager = ThemeManager()
+    original_theme = manager.get_qt_material_theme()
+    original_scale = text_scale.current()
+    original_density = manager.get_filter_density()
+    with application_state():
+        try:
+            manager.set_qt_material_theme("dark_teal.xml", save=False)
+            text_scale.apply(1.25, qapp)
+            report = screens.assemble("hand viewer", build_corpus(tmp_path), chips=None)
+            try:
+                report.show(1280, 800)
+                report.set_sidebar_width(320)
+                button = report.page.filters.Button1
+                caption = "Handverlaufsüberprüfungsfiltereinstellungen"
+                button.setText(caption)
+                for _ in range(4):
+                    screens.settle()
+                observation = screens.viewport_observation(report, (1280, 800), 320)
+                assert not screens.viewport_problems(observation), observation
+                width = button._content_rect(button.width()).width()
+                lines = button._lines(width)
+                assert len(lines) > 1 and "".join(lines) == caption
+                assert all(button.fontMetrics().horizontalAdvance(line) <= width for line in lines)
+                assert button.height() >= button.heightForWidth(button.width())
+                assert button.accessibleName() == caption
+            finally:
+                screens.close(report)
+        finally:
+            text_scale.apply(original_scale, qapp)
+            manager.set_qt_material_theme(original_theme, save=False)
+            manager.set_filter_density(original_density, save=False)

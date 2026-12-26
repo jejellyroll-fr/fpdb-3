@@ -27,12 +27,12 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 class _PairStyle(QProxyStyle):
-    def pixelMetric(self, metric, option=None, widget=None):  # noqa: N802  # pylint: disable=invalid-name
+    def pixelMetric(self, metric, option=None, widget=None):  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         if metric == QStyle.PixelMetric.PM_LayoutVerticalSpacing:
             return -1
         return super().pixelMetric(metric, option, widget)
 
-    def layoutSpacing(self, first, second, orientation, option=None, widget=None):  # noqa: N802  # pylint: disable=invalid-name
+    def layoutSpacing(self, first, second, orientation, option=None, widget=None):  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         if orientation == Qt.Orientation.Vertical:
             return 10
         return super().layoutSpacing(first, second, orientation, option, widget)
@@ -44,7 +44,7 @@ class _LayoutTrace(QObject):
         self.page = page
         self.events = []
 
-    def eventFilter(self, watched, event):  # noqa: N802  # pylint: disable=invalid-name
+    def eventFilter(self, watched, event):  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         if event.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest):
             if len(self.events) < 4000:
                 # Do not ask Qt to calculate size hints inside a layout event.
@@ -58,6 +58,7 @@ def _widget_info(widget):
         return {}
     def size(value):
         return [value.width(), value.height()]
+
     policy = widget.sizePolicy()
     return {
         "type": type(widget).__name__, "name": widget.objectName(),
@@ -112,13 +113,14 @@ def _check_presets(report):
     assert menu and menu.actions()
     # Exercise the actual button with both input methods. Close the blocking
     # popup from the event loop without executing a preset.
+    opened = []
+
+    def dismiss():
+        opened.append(menu.isVisible())
+        menu.close()
+
     for keyboard in (False, True):
-        opened = []
-
-        def dismiss(opened=opened):
-            opened.append(menu.isVisible())
-            menu.close()
-
+        opened.clear()
         button.setFocus()
         QTimer.singleShot(0, dismiss)
         if keyboard:
@@ -218,26 +220,26 @@ def _run_sequence(tmp_path, wide_first, theme, density, scale):
 def test_tournament_player_stats_resize(qapp, tmp_path, wide_first, theme, density, scale):
     """Use separate QApplication instances for every sequence and setting."""
     assert qapp is not None
+    case = [wide_first, theme, density, scale]
+    if os.environ.get("FPDB_951_RESIZE_CHILD") == "1":
+        if json.loads(os.environ["FPDB_951_RESIZE_CASE"]) != case:
+            pytest.skip("This process runs a different resize sequence")
+        _run_sequence(tmp_path, wide_first, theme, density, scale)
+        return
     env = os.environ.copy()
-    env.update(FPDB_951_RESIZE_CASE=json.dumps([wide_first, theme, density, scale]),
+    env.update(FPDB_951_RESIZE_CHILD="1", FPDB_951_RESIZE_CASE=json.dumps(case),
                QT_QPA_PLATFORM="offscreen", QT_SCALE_FACTOR="2",
                HOME=str(tmp_path), XDG_CONFIG_HOME=str(tmp_path / "config"),
                XDG_CACHE_HOME=str(tmp_path / "cache"), XDG_DATA_HOME=str(tmp_path / "data"),
                XDG_RUNTIME_DIR=str(tmp_path / "run"), TMPDIR=str(tmp_path))
     (tmp_path / "run").mkdir(mode=0o700)
-    result = subprocess.run(  # nosec B603  # nosemgrep
+    result = subprocess.run(
         [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", "-s",
-         "tests/qt/test_fpdb_951_resize.py::test_resize_child"],
+         "tests/qt/test_fpdb_951_resize.py::test_tournament_player_stats_resize"],
         env=env, text=True, capture_output=True, timeout=120, check=False,
     )
     (tmp_path / "resize-process.log").write_text(result.stdout + result.stderr, encoding="utf-8")
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-@pytest.mark.skipif("FPDB_951_RESIZE_CASE" not in os.environ, reason="runs in an isolated child process")
-def test_resize_child(qapp, tmp_path):
-    assert qapp is not None
-    _run_sequence(tmp_path, *json.loads(os.environ["FPDB_951_RESIZE_CASE"]))
+    assert result.returncode == 0 and "1 passed" in result.stdout, result.stdout + result.stderr
 
 
 def test_resize_assertion_rejects_first_wrong_size(qapp, tmp_path, monkeypatch):

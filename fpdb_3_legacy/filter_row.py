@@ -21,7 +21,7 @@ Qt only: the geometry they produce is measured in ``tests/qt/test_filter_sidebar
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QPainter
+from PySide6.QtGui import QPainter, QTextLayout, QTextOption
 from PySide6.QtWidgets import (
     QBoxLayout,
     QFormLayout,
@@ -36,6 +36,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from fpdb_3_legacy.i18n import gettext as _
 
 __all__ = ["CollapsibleGroup", "ElidedLabel", "LabeledRow", "ResponsiveButtons", "ResponsiveFormGroup", "WrappingButton"]
 
@@ -129,16 +131,26 @@ class WrappingButton(QPushButton):
             self._fit_height()
 
     def _lines(self, width: int) -> list[str]:
-        metrics = self.fontMetrics()
-        lines, line = [], ""
-        for word in self.text().split():
-            candidate = f"{line} {word}" if line else word
-            if line and metrics.horizontalAdvance(candidate) > width:
-                lines.append(line)
-                line = word
-            else:
-                line = candidate
-        return [*lines, line]
+        # Qt handles word boundaries and falls back to grapheme boundaries for
+        # a single word wider than the button. QTextLine offsets are UTF-16.
+        lines = []
+        option = QTextOption()
+        option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        for paragraph in self.text().split("\n"):
+            if not paragraph:
+                lines.append("")
+                continue
+            layout = QTextLayout(paragraph, self.font())
+            layout.setTextOption(option)
+            encoded = paragraph.encode("utf-16-le")
+            layout.beginLayout()
+            while (line := layout.createLine()).isValid():
+                line.setLineWidth(max(1, width))
+                start = line.textStart() * 2
+                end = start + line.textLength() * 2
+                lines.append(encoded[start:end].decode("utf-16-le"))
+            layout.endLayout()
+        return lines or [""]
 
     def _content_rect(self, width: int) -> QRect:
         option = QStyleOptionButton()
@@ -158,8 +170,9 @@ class WrappingButton(QPushButton):
         self.initStyleOption(option)
         option.text = ""
         metrics = self.fontMetrics()
-        word = max((metrics.horizontalAdvance(part) for part in self.text().split()), default=0)
-        return self.style().sizeFromContents(QStyle.ContentsType.CT_PushButton, option, QSize(word, metrics.height()), self)
+        # A long unbroken translation must be able to shrink and wrap too.
+        width = metrics.horizontalAdvance("MMM")
+        return self.style().sizeFromContents(QStyle.ContentsType.CT_PushButton, option, QSize(width, metrics.height()), self)
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         content = self._content_rect(width)
@@ -393,7 +406,8 @@ class _GroupToggle(QToolButton):
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.setText(title)
         self.setAccessibleName(title)
-        self.setToolTip(title)
+        description = _("Show or hide the filters this report does not need on screen")
+        self.setToolTip(f"{title}\n{description}")
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         hint = super().minimumSizeHint()

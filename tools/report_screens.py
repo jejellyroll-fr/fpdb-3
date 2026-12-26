@@ -34,8 +34,8 @@ if str(REPO) not in sys.path:  # a tool run as a script imports fpdb before anyt
     sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
-from PySide6.QtCore import QPoint, QRect  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QTableView, QWidget  # noqa: E402
+from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSizePolicy, QStyle, QTableView, QWidget  # noqa: E402
 
 from fpdb_3_legacy.report_layout import ReportLayout  # noqa: E402
 from tools.report_corpus import Corpus, select_hero  # noqa: E402
@@ -315,14 +315,18 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
             controls.append({"name": widget.objectName(), "rect": _rect(widget, viewport)})
     manager = ThemeManager()
     font = page.font()
+    style = page.style()
     layout = assembly.pane._layout
     margins = layout.contentsMargins()
     measured = measure(assembly)
     footer = getattr(page.filters, "_footer", None)
     footer_rect = _rect(footer, page) if footer is not None else None
-    footer_visible = bool(footer is not None and footer.isVisible() and page.rect().contains(
-        QRect(footer.mapTo(page, footer.rect().topLeft()), footer.size())
-    ))
+    sidebar_rect = QRect(assembly.sidebar.mapTo(page, QPoint()), assembly.sidebar.size())
+    footer_geometry = QRect(footer.mapTo(page, QPoint()), footer.size()) if footer is not None else QRect()
+    footer_visible = bool(
+        footer is not None and footer.isVisible()
+        and page.rect().contains(footer_geometry) and sidebar_rect.contains(footer_geometry)
+    )
     displayed = page.filters.controller.displayed
     selection = None
     if displayed is not None:
@@ -357,7 +361,11 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
         "advanced_controls": advanced,
         "density": manager.get_filter_density(),
         "theme": manager.get_qt_material_theme(),
-        "style": application().style().objectName(),
+        "style": style.objectName() or style.metaObject().className(),
+        "qt_vertical_metric": style.pixelMetric(QStyle.PixelMetric.PM_LayoutVerticalSpacing, None, page),
+        "qt_vertical_spacing": style.layoutSpacing(
+            QSizePolicy.ControlType.Label, QSizePolicy.ControlType.PushButton, Qt.Orientation.Vertical, None, page
+        ),
         "font": [font.family(), font.pointSizeF(), font.pixelSize()],
         "text_scale": text_scale.current(),
         "dpr": page.devicePixelRatioF(),
