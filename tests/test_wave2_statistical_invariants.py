@@ -182,3 +182,15 @@ def test_malformed_reasons_are_reported_without_crashing():
                    for f in compare_decisions([label], [broken], done_requires_eligible=True))
         with pytest.raises(ValueError, match="invalid classification"):
             partition_decisions([broken])
+
+
+@pytest.mark.parametrize("state", [Eligibility.ELIGIBLE, Eligibility.EXCLUDED])
+def test_resolved_decisions_require_a_known_event(state):
+    label = replace(_labels()[0], eligibility=state, done=None)
+    findings = compare_decisions([label], [label], done_requires_eligible=True)
+    assert set(findings) == {
+        DecisionFinding(label.decision, "missing_done_expected"),
+        DecisionFinding(label.decision, "missing_done_observed"),
+    }
+    with pytest.raises(ValueError, match="missing or invalid event"):
+        partition_decisions([label])

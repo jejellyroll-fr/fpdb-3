@@ -62,6 +62,8 @@ def partition_decisions(labels: Iterable[DecisionLabel]) -> dict[Eligibility, di
             raise ValueError(f"duplicate decision: {label.decision}")
         if not isinstance(label.eligibility, Eligibility) or not isinstance(label.reason, str) or not label.reason.strip():
             raise ValueError(f"invalid classification: {label.decision}")
+        if label.eligibility in (Eligibility.ELIGIBLE, Eligibility.EXCLUDED) and not isinstance(label.done, bool):
+            raise ValueError(f"missing or invalid event: {label.decision}")
         seen.add(label.decision)
         reasons = counts[label.eligibility]
         reasons[label.reason] = reasons.get(label.reason, 0) + 1
@@ -82,6 +84,8 @@ def _index_labels(
             findings.append(DecisionFinding(key, f"invalid_classification_{side}"))
         if label.done is not None and not isinstance(label.done, bool):
             findings.append(DecisionFinding(key, f"invalid_done_{side}"))
+        if label.eligibility in (Eligibility.ELIGIBLE, Eligibility.EXCLUDED) and label.done is None:
+            findings.append(DecisionFinding(key, f"missing_done_{side}"))
         if label.eligibility in (Eligibility.UNKNOWN, Eligibility.UNSUPPORTED) and label.done is not None:
             findings.append(DecisionFinding(key, f"unavailable_done_{side}"))
         if done_requires_eligible and label.done is True and label.eligibility != Eligibility.ELIGIBLE:
