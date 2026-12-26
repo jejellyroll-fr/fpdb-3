@@ -712,9 +712,11 @@ def _initialize_hand_state(
     blind_street: str,
     stacks: dict[str, Decimal],
     big_blind: Decimal,
+    net_antes: dict[str, Decimal] | None = None,
 ) -> PreActionBettingState | None:
     state = PreActionBettingState(stacks, minimum_raise=big_blind)
     player_names = set(stacks)
+    remaining_antes = dict(net_antes) if net_antes is not None else {}
     for action in actions_by_street.get(blind_street, ()):
         if len(action) >= 2 and str(action[1]).strip().lower() == "straddle":
             return None
@@ -722,6 +724,16 @@ def _initialize_hand_state(
         if forced_posts is None:
             return None
         for forced_post in forced_posts:
+            if str(action[1]).strip().lower() == "ante" and forced_post.player in remaining_antes:
+                # Full Tilt records the original ante in the action stream but
+                # returns an uncovered part before dealing. Pot.antes retains
+                # the net amount after that return.
+                net = remaining_antes[forced_post.player]
+                if net < 0:
+                    return None
+                amount = min(forced_post.amount_added, net)
+                remaining_antes[forced_post.player] -= amount
+                forced_post = BettingAction(forced_post.player, "post", amount)
             state.apply(forced_post)
     # A short all-in big blind still sets the nominal price and minimum raise.
     # The chips posted are capped by the blind poster's stack, but the amount
@@ -791,7 +803,11 @@ def _hand_timeline_context(
             elif any(len(action) >= 2 and str(action[1]).strip().lower() == "straddle" for action in blind_actions):
                 unsupported_reason = "unsupported_straddle_rules"
             else:
-                state = _initialize_hand_state(actions_by_street, streets[0], stacks, big_blind)
+                pot = getattr(hand, "pot", None)
+                net_antes = getattr(pot, "antes", None)
+                state = _initialize_hand_state(
+                    actions_by_street, streets[0], stacks, big_blind, net_antes if isinstance(net_antes, dict) else None
+                )
                 if state is None:
                     unsupported_reason = "unsupported_forced_post"
 
