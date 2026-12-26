@@ -563,6 +563,7 @@ class TestHudCacheQuerySync:
         captured: dict = {}
         db._get_table_columns = lambda _table: {"street0OpenLimpChance"}
         db._ensure_table_columns = lambda _table, definitions: captured.update(definitions)
+        db._repair_check_raise_v2_types = lambda: None
         monkeypatch.setattr(analytics_lifecycle, "ensure_analytics_meta", lambda _db: None)
         monkeypatch.setattr(
             analytics_lifecycle,
@@ -573,6 +574,10 @@ class TestHudCacheQuerySync:
         db.ensure_handsplayers_columns()
 
         assert captured["street0OpenLimpChance"] == expected
+        if backend == "postgresql":
+            from fpdb_3_legacy.database_migrations import CHECK_RAISE_V2_COLUMNS
+
+            assert all(captured[column] == "BOOLEAN" for column in CHECK_RAISE_V2_COLUMNS)
 
     def test_postgresql_lowercase_column_name_does_not_repeat_cache_invalidation(self, monkeypatch) -> None:
         from fpdb_3_legacy import analytics_lifecycle
@@ -581,6 +586,7 @@ class TestHudCacheQuerySync:
         db.backend = Database.Database.PGSQL
         db._get_table_columns = lambda _table: {"street0openlimpchance"}
         db._ensure_table_columns = lambda _table, _definitions: None
+        db._repair_check_raise_v2_types = lambda: None
         db.get_cursor = lambda: pytest.fail("existing PostgreSQL column must not invalidate cache again")
         monkeypatch.setattr(analytics_lifecycle, "ensure_analytics_meta", lambda _db: None)
         monkeypatch.setattr(
