@@ -846,16 +846,25 @@ def _filter_draw_evidence(decisions: list[tuple[Any, str]], filters: Mapping[str
 
 
 def _select_hand_decisions(
-    decisions: list[tuple[Any, str]], selected: Mapping[int, set[tuple[str, int]]] | None,
-    hand_id: int, draw_filters: Mapping[str, Any],
+    decisions: list[tuple[Any, str]], selected: Mapping[int, set[tuple[str, int]]] | None, hand_id: int,
 ) -> list[tuple[Any, str]]:
-    if selected is not None:
-        allowed = selected.get(hand_id, set())
-        decisions = [
-            (context, action_type) for context, action_type in decisions
-            if (context.player_id, context.action_no) in allowed
-        ]
-    return _filter_draw_evidence(decisions, draw_filters)
+    if selected is None:
+        return decisions
+    allowed = selected.get(hand_id, set())
+    return [
+        (context, action_type) for context, action_type in decisions
+        if (context.player_id, context.action_no) in allowed
+    ]
+
+
+def _draw_coverage_report(
+    coverage: Counter[str], rule_versions: set[str], unreconciled: list[dict[str, Any]],
+) -> dict[str, Any]:
+    report: dict[str, Any] = dict(coverage)
+    report["rule_versions"] = sorted(rule_versions)
+    if unreconciled:
+        report["unreconciled_decisions"] = unreconciled
+    return report
 
 
 def _collect_draw_decisions(
@@ -909,13 +918,7 @@ def _collect_draw_decisions(
         if not had_rows:
             excluded["no_action_context"] += 1
             continue
-        if selected_decisions is not None:
-            allowed = selected_decisions.get(hand_id, set())
-            hand_decisions = [
-                (context, action_type)
-                for context, action_type in hand_decisions
-                if (context.player_id, context.action_no) in allowed
-            ]
+        hand_decisions = _select_hand_decisions(hand_decisions, selected_decisions, hand_id)
         hand_decisions = _exclude_invalid_actions(
             hand_id, hand_decisions, invalid_actions, excluded, coverage, unreconciled,
             selected_decisions.get(hand_id, set()) if selected_decisions is not None else None,
@@ -933,11 +936,7 @@ def _collect_draw_decisions(
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
-    coverage_report: dict[str, Any] = dict(coverage)
-    coverage_report["rule_versions"] = sorted(rule_versions)
-    if unreconciled:
-        coverage_report["unreconciled_decisions"] = unreconciled
-    return decisions, excluded, invalid_exchange_counts, coverage_report
+    return decisions, excluded, invalid_exchange_counts, _draw_coverage_report(coverage, rule_versions, unreconciled)
 
 
 def _matrix_generation_row(
