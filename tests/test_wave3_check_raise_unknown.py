@@ -61,5 +61,3 @@ def test_short_all_in_check_raise_with_live_side_pot_responder():
     _, stats = _parsed_stats(history)
     hero = stats.handsplayers["Hero"]
     assert (hero["street1CheckRaiseChanceV2"], hero["street1CheckRaiseDoneV2"]) == (True, True)
-
-
