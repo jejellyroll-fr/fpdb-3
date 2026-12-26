@@ -20,12 +20,26 @@ Qt only: the geometry they produce is measured in ``tests/qt/test_filter_sidebar
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtWidgets import QBoxLayout, QLabel, QLayout, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtGui import QPainter, QPalette
+from PySide6.QtWidgets import (
+    QBoxLayout,
+    QLabel,
+    QLayout,
+    QPushButton,
+    QSizePolicy,
+    QStyle,
+    QStyleOption,
+    QStyleOptionButton,
+    QStyleOptionToolButton,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from fpdb_3_legacy.i18n import gettext as _
 
-__all__ = ["CollapsibleGroup", "ElidedLabel", "LabeledRow", "ResponsiveButtons"]
+__all__ = ["CollapsibleGroup", "ElidedLabel", "LabeledRow", "ResponsiveButtons", "WrappingButton"]
 
 ELLIPSIS = "\u2026"
 
@@ -40,6 +54,113 @@ UNBOUNDED = 16777215
 #: the room again. The band is what settles it, and it also keeps a resize from shuffling
 #: the sidebar at every pixel.
 STACK_MARGIN = 8
+
+
+def _caption_flags(widget: QWidget, width: int) -> Qt.AlignmentFlag | Qt.TextFlag:
+    words = widget.text().split()
+    longest = max((widget.fontMetrics().horizontalAdvance(word) for word in words), default=0)
+    wrap = Qt.TextFlag.TextWrapAnywhere if longest > width else Qt.TextFlag.TextWordWrap
+    return Qt.AlignmentFlag.AlignCenter | wrap
+
+
+def _caption_height(widget: QWidget, width: int, padding: int) -> int:
+    available = max(1, width - padding)
+    bounds = widget.fontMetrics().boundingRect(
+        QRect(0, 0, available, 10000), _caption_flags(widget, available), widget.text()
+    )
+    return bounds.height() + 12
+
+
+class WrappingButton(QPushButton):
+    """A keyboard-accessible action that wraps long translated captions."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        policy = self.sizePolicy()
+        policy.setHorizontalPolicy(QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+        return QSize(60, self.fontMetrics().height() + 12)
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
+        return _caption_height(self, width, 24)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
+        super().resizeEvent(event)
+        height = self.heightForWidth(self.width())
+        if self.minimumHeight() != height:
+            self.setMinimumHeight(height)
+
+    def paintEvent(self, event) -> None:  # noqa: N802  # Qt override
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = ""
+        painter = QPainter(self)
+        self.style().drawControl(QStyle.ControlElement.CE_PushButton, option, painter, self)
+        rect = self.rect().adjusted(12, 6, -12, -6)
+        self.style().drawItemText(
+            painter,
+            rect,
+            _caption_flags(self, rect.width()),
+            option.palette,
+            self.isEnabled(),
+            self.text(),
+            QPalette.ColorRole.ButtonText,
+        )
+        painter.end()
+
+
+class _WrappingToolButton(QToolButton):
+    """The collapsible filter toggle, with room for a translated caption."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        policy = self.sizePolicy()
+        policy.setHorizontalPolicy(QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+        return QSize(60, self.fontMetrics().height() + 12)
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
+        return _caption_height(self, width, 34)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
+        super().resizeEvent(event)
+        height = self.heightForWidth(self.width())
+        if self.minimumHeight() != height:
+            self.setMinimumHeight(height)
+
+    def paintEvent(self, event) -> None:  # noqa: N802  # Qt override
+        option = QStyleOptionToolButton()
+        self.initStyleOption(option)
+        option.text = ""
+        option.arrowType = Qt.ArrowType.NoArrow
+        painter = QPainter(self)
+        self.style().drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option, painter, self)
+        arrow = QStyleOption()
+        arrow.initFrom(self)
+        arrow.rect = QRect(6, (self.height() - 12) // 2, 12, 12)
+        primitive = (
+            QStyle.PrimitiveElement.PE_IndicatorArrowDown
+            if self.isChecked()
+            else QStyle.PrimitiveElement.PE_IndicatorArrowRight
+        )
+        self.style().drawPrimitive(primitive, arrow, painter, self)
+        rect = self.rect().adjusted(22, 6, -6, -6)
+        self.style().drawItemText(
+            painter,
+            rect,
+            _caption_flags(self, rect.width()),
+            option.palette,
+            self.isEnabled(),
+            self.text(),
+            QPalette.ColorRole.ButtonText,
+        )
+        painter.end()
 
 
 class ResponsiveButtons(QWidget):
@@ -67,17 +188,30 @@ class ResponsiveButtons(QWidget):
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
         sizes = [item.minimumSize() for i in range(self._box.count()) if (item := self._box.itemAt(i)) is not None]
-        return QSize(max((size.width() for size in sizes), default=0), max((size.height() for size in sizes), default=0))
+        return QSize(
+            max((size.width() for size in sizes), default=0), max((size.height() for size in sizes), default=0)
+        )
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
-        sizes = self._sizes()
+        items = [self._box.itemAt(i) for i in range(self._box.count())]
+        widgets = [item.widget() for item in items if item is not None and item.widget() is not None]
         if width >= self._inline_width():
-            return max((size.height() for size in sizes), default=0)
-        return sum(size.height() for size in sizes) + max(0, len(sizes) - 1) * self._box.spacing()
+            return max((widget.sizeHint().height() for widget in widgets), default=0)
+        heights = [
+            max(widget.minimumSizeHint().height(), widget.heightForWidth(width))
+            if widget.hasHeightForWidth()
+            else widget.sizeHint().height()
+            for widget in widgets
+        ]
+        return sum(heights) + max(0, len(heights) - 1) * self._box.spacing()
 
     def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
         super().resizeEvent(event)
-        direction = QBoxLayout.Direction.LeftToRight if self.width() >= self._inline_width() else QBoxLayout.Direction.TopToBottom
+        direction = (
+            QBoxLayout.Direction.LeftToRight
+            if self.width() >= self._inline_width()
+            else QBoxLayout.Direction.TopToBottom
+        )
         if self._box.direction() != direction:
             self._box.setDirection(direction)
             self.updateGeometry()
@@ -235,7 +369,7 @@ class CollapsibleGroup(QWidget):
     def __init__(self, title: str, *, spacing: int = 6, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("filterGroup")
-        self.toggle = QToolButton(self)
+        self.toggle = _WrappingToolButton(self)
         self.toggle.setObjectName("filterGroupToggle")
         self.toggle.setCheckable(True)
         self.toggle.setAutoRaise(True)

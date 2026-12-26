@@ -25,7 +25,7 @@ from functools import partial
 from io import StringIO
 from typing import Any
 
-from PySide6.QtCore import QCoreApplication, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QTimer
+from PySide6.QtCore import QCoreApplication, QPoint, QSortFilterProxyModel, Qt, QTimer
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -56,8 +56,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSplitter,
-    QStyle,
-    QStyleOptionButton,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -79,7 +77,7 @@ from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.annotation_cell import FAVORITE_MARK
 from fpdb_3_legacy.cell_colors import set_muted, set_tint, set_tone
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
-from fpdb_3_legacy.filter_row import ResponsiveButtons
+from fpdb_3_legacy.filter_row import ResponsiveButtons, WrappingButton
 from fpdb_3_legacy.hand_annotation_actions import AnnotationActions
 from fpdb_3_legacy.hand_annotation_metadata import shared_tag_ids
 from fpdb_3_legacy.hand_bookmark_batch_ui import add_batch_actions
@@ -210,38 +208,6 @@ class StartingHandPickerDialog(QDialog):
 #: is hidden (#973, #976): the same star, from the one module that draws it, so
 #: the two never drift apart.
 FAVORITE_FLAG = FAVORITE_MARK
-
-
-class _WrappingButton(QPushButton):
-    """A native button whose translated caption may occupy several lines."""
-
-    def __init__(self, text: str) -> None:
-        super().__init__(text)
-        policy = self.sizePolicy()
-        policy.setHorizontalPolicy(QSizePolicy.Policy.Preferred)
-        policy.setHeightForWidth(True)
-        self.setSizePolicy(policy)
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
-        words = self.text().split()
-        width = max((self.fontMetrics().horizontalAdvance(word) for word in words), default=0) + 24
-        return QSize(width, self.fontMetrics().height() + 12)
-
-    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
-        bounds = self.fontMetrics().boundingRect(
-            QRect(0, 0, max(1, width - 24), 10000), Qt.TextFlag.TextWordWrap, self.text()
-        )
-        return bounds.height() + 12
-
-    def paintEvent(self, event) -> None:  # noqa: N802  # Qt override
-        option = QStyleOptionButton()
-        self.initStyleOption(option)
-        option.text = ""
-        painter = QPainter(self)
-        self.style().drawControl(QStyle.ControlElement.CE_PushButton, option, painter, self)
-        painter.drawText(self.rect().adjusted(12, 6, -12, -6), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                         self.text())
-        painter.end()
 
 
 class GuiHandViewer(QSplitter):
@@ -854,7 +820,7 @@ class GuiHandViewer(QSplitter):
             caption.setWordWrap(True)
             form.addRow(caption, field)
 
-        self.startingHandButton = _WrappingButton(_("Choose hands…"))
+        self.startingHandButton = WrappingButton(_("Choose hands…"))
         self.startingHandSummary = QLabel(_("All starting hands"))
         self.startingHandButton.clicked.connect(self._choose_starting_hands)
         self.startingHandSummary.setWordWrap(True)
@@ -975,7 +941,7 @@ class GuiHandViewer(QSplitter):
                               for i in range(selector.count())) + 32
             selector.view().setMinimumWidth(popup_width)
 
-        self.applyAdvancedFilters = _WrappingButton(_("Apply review filters"))
+        self.applyAdvancedFilters = WrappingButton(_("Apply review filters"))
         self.applyAdvancedFilters.clicked.connect(lambda: self.loadHands(None))
         form.addRow(self.applyAdvancedFilters)
         return group

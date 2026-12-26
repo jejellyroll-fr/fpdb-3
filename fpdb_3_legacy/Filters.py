@@ -61,7 +61,7 @@ from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_
 from fpdb_3_legacy.filter_presentation import period_label
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetEdit, PresetRepository, criterion_title
-from fpdb_3_legacy.filter_row import CollapsibleGroup, LabeledRow, ResponsiveButtons
+from fpdb_3_legacy.filter_row import CollapsibleGroup, LabeledRow, ResponsiveButtons, WrappingButton
 from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -1016,12 +1016,12 @@ class Filters(QWidget):
         """
         button_frame = ResponsiveButtons()
         if self.display.get("Button1", False):
-            self.Button1 = QPushButton("Unnamed 1")
+            self.Button1 = WrappingButton("Unnamed 1")
             button_frame.add_button(self.Button1, 1)
         if self.display.get("Button2", False):
-            self.Button2 = QPushButton("Unnamed 2")
+            self.Button2 = WrappingButton("Unnamed 2")
             button_frame.add_button(self.Button2, 1)
-        self.reset_button = QPushButton(_("Reset filters"))
+        self.reset_button = WrappingButton(_("Reset filters"))
         self.reset_button.setObjectName("filterReset")  # secondary: Apply is the primary action
         self.reset_button.setToolTip(_("Back to every value; nothing is loaded until you apply."))
         self.reset_button.clicked.connect(self.reset_filters)
@@ -2141,7 +2141,7 @@ class Filters(QWidget):
             minimum_hands.addRow(_("Min # Hands:"), self.phands)
             vbox.addLayout(minimum_hands)
 
-        refresh_button = QPushButton(_("Refresh Filters"))
+        refresh_button = WrappingButton(_("Refresh Filters"))
         refresh_button.clicked.connect(self.update_filters_for_hero)
         vbox.addWidget(refresh_button)
 
