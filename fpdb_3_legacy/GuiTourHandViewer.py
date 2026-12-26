@@ -453,7 +453,16 @@ class TourHandViewer(QSplitter):
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        scroll.setFixedHeight(row.sizeHint().height())
+        # A visible horizontal scrollbar takes height from the viewport. Keep
+        # the full control row visible when the pane is narrow.
+        bar = scroll.horizontalScrollBar()
+
+        def fit_scroll_height(minimum: int, maximum: int) -> None:
+            extra = bar.sizeHint().height() if maximum > minimum else 0
+            scroll.setFixedHeight(row.sizeHint().height() + extra)
+
+        bar.rangeChanged.connect(fit_scroll_height)
+        fit_scroll_height(bar.minimum(), bar.maximum())
         return scroll
 
     def _fit_columns(self) -> None:
