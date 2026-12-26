@@ -1,0 +1,804 @@
+{
+  "populations": {
+    "H": {
+      "manifest": {
+        "content_hash": "sha256:731ba364f3e5b7ac83fca018767c4f5eb5199c4c4ab7394a082e707cefa169ff",
+        "kind": "aggregate_population_observations",
+        "schema": "fpdb-3.plo4-checkthrough-manifest/v1"
+      },
+      "observations": {
+        "groups": [
+          {
+            "calls": 45,
+            "censored": 0,
+            "decisions": 100,
+            "depth": "100_to_200",
+            "folds": 40,
+            "hands": 100,
+            "line": "R1",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 15,
+            "responses": {
+              "call": {
+                "count": 45,
+                "interval": {
+                  "high": 0.55666,
+                  "level": 0.95,
+                  "low": 0.347746,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.45
+              },
+              "fold": {
+                "count": 40,
+                "interval": {
+                  "high": 0.50734,
+                  "level": 0.95,
+                  "low": 0.301473,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.4
+              },
+              "raise": {
+                "count": 15,
+                "interval": {
+                  "high": 0.24195,
+                  "level": 0.95,
+                  "low": 0.088897,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.15
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 1
+          },
+          {
+            "calls": 30,
+            "censored": 0,
+            "decisions": 400,
+            "depth": "100_to_200",
+            "folds": 360,
+            "hands": 400,
+            "line": "R1",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 10,
+            "responses": {
+              "call": {
+                "count": 30,
+                "interval": {
+                  "high": 0.119369,
+                  "level": 0.95,
+                  "low": 0.046257,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.075
+              },
+              "fold": {
+                "count": 360,
+                "interval": {
+                  "high": 0.933981,
+                  "level": 0.95,
+                  "low": 0.851313,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.9
+              },
+              "raise": {
+                "count": 10,
+                "interval": {
+                  "high": 0.05663,
+                  "level": 0.95,
+                  "low": 0.010834,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.025
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 2
+          },
+          {
+            "calls": 45,
+            "censored": 0,
+            "decisions": 100,
+            "depth": "100_to_200",
+            "folds": 40,
+            "hands": 100,
+            "line": "R2",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 15,
+            "responses": {
+              "call": {
+                "count": 45,
+                "interval": {
+                  "high": 0.55666,
+                  "level": 0.95,
+                  "low": 0.347746,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.45
+              },
+              "fold": {
+                "count": 40,
+                "interval": {
+                  "high": 0.50734,
+                  "level": 0.95,
+                  "low": 0.301473,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.4
+              },
+              "raise": {
+                "count": 15,
+                "interval": {
+                  "high": 0.24195,
+                  "level": 0.95,
+                  "low": 0.088897,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.15
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 1
+          },
+          {
+            "calls": 30,
+            "censored": 0,
+            "decisions": 400,
+            "depth": "100_to_200",
+            "folds": 360,
+            "hands": 400,
+            "line": "R2",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 10,
+            "responses": {
+              "call": {
+                "count": 30,
+                "interval": {
+                  "high": 0.119369,
+                  "level": 0.95,
+                  "low": 0.046257,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.075
+              },
+              "fold": {
+                "count": 360,
+                "interval": {
+                  "high": 0.933981,
+                  "level": 0.95,
+                  "low": 0.851313,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.9
+              },
+              "raise": {
+                "count": 10,
+                "interval": {
+                  "high": 0.05663,
+                  "level": 0.95,
+                  "low": 0.010834,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.025
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 2
+          }
+        ],
+        "kind": "observed_frequency",
+        "limits": [
+          "Observed responses are conditional on the recorded betting line.",
+          "No per-combination strategy or causal effect is inferred.",
+          "Separate exports may permit differencing and require disclosure review."
+        ],
+        "line_totals": {
+          "R1": {
+            "calls": 75,
+            "censored": 0,
+            "decisions": 500,
+            "folds": 400,
+            "hands": 500,
+            "players": 30,
+            "raises": 25,
+            "responses": {
+              "call": {
+                "count": 75,
+                "interval": {
+                  "high": 0.196512,
+                  "level": 0.95,
+                  "low": 0.112949,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 400,
+                "interval": {
+                  "high": 0.842625,
+                  "level": 0.95,
+                  "low": 0.749265,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 25,
+                "interval": {
+                  "high": 0.08214,
+                  "level": 0.95,
+                  "low": 0.030025,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.05
+              }
+            },
+            "sessions": 30
+          },
+          "R2": {
+            "calls": 75,
+            "censored": 0,
+            "decisions": 500,
+            "folds": 400,
+            "hands": 500,
+            "players": 30,
+            "raises": 25,
+            "responses": {
+              "call": {
+                "count": 75,
+                "interval": {
+                  "high": 0.196512,
+                  "level": 0.95,
+                  "low": 0.112949,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 400,
+                "interval": {
+                  "high": 0.842625,
+                  "level": 0.95,
+                  "low": 0.749265,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 25,
+                "interval": {
+                  "high": 0.08214,
+                  "level": 0.95,
+                  "low": 0.030025,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.05
+              }
+            },
+            "sessions": 30
+          }
+        },
+        "opportunity_flow": {
+          "lines": {
+            "R1": {
+              "D09": 500,
+              "D10": 500,
+              "D11": 400,
+              "D12": 75,
+              "D13": 25,
+              "censored": 0,
+              "sizing": {
+                "pot": 500
+              }
+            },
+            "R2": {
+              "D09": 500,
+              "D10": 500,
+              "D11": 400,
+              "D12": 75,
+              "D13": 25,
+              "censored": 0,
+              "sizing": {
+                "pot": 500
+              }
+            }
+          },
+          "stages": {
+            "D01": 1500,
+            "D02": 1400,
+            "D03": 1300,
+            "D04": 1200,
+            "D05": 1200,
+            "D06": 1200,
+            "D07": 700,
+            "D08": 700
+          }
+        },
+        "schema": "fpdb-3.plo4-checkthrough-observations/v1",
+        "scope": {
+          "board_count": 1,
+          "flop_actions": [
+            "BB check",
+            "BTN check"
+          ],
+          "format": "cash",
+          "line_roles": {
+            "R1": {
+              "bettor": "BTN",
+              "responder": "BB",
+              "river_prefix": "BB check"
+            },
+            "R2": {
+              "bettor": "BB",
+              "responder": "BTN",
+              "river_prefix": "BB lead"
+            }
+          },
+          "line_totals_sizing": "all exact pot exposures, including no-raise-rights",
+          "postflop_players": 2,
+          "pot": "single-raised",
+          "size_convention": "amount added equals pot immediately before bet in integer units",
+          "turn_actions": [
+            "BB check",
+            "BTN check"
+          ],
+          "variant": "plo4-high"
+        },
+        "suppression": {
+          "threshold": 5,
+          "withheld": false
+        },
+        "uncertainty": {
+          "assumed_icc": 0.05,
+          "cluster_proxy": "minimum known player and session counts, capped at decisions",
+          "icc_source": "declared_assumption",
+          "level": 0.95,
+          "line_total_intervals": "based on distinct local cluster unions when known",
+          "method": "Wilson with design-effect adjustment"
+        },
+        "window": {
+          "from": null,
+          "to": null
+        }
+      }
+    },
+    "U": {
+      "manifest": {
+        "content_hash": "sha256:591ac8b9c3c2a90439b037875b4e1da7d23cbf054f6c51df3a1bae2e3c2754dd",
+        "kind": "aggregate_population_observations",
+        "schema": "fpdb-3.plo4-checkthrough-manifest/v1"
+      },
+      "observations": {
+        "groups": [
+          {
+            "calls": 15,
+            "censored": 0,
+            "decisions": 100,
+            "depth": "100_to_200",
+            "folds": 80,
+            "hands": 100,
+            "line": "R1",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 5,
+            "responses": {
+              "call": {
+                "count": 15,
+                "interval": {
+                  "high": 0.24195,
+                  "level": 0.95,
+                  "low": 0.088897,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 80,
+                "interval": {
+                  "high": 0.871782,
+                  "level": 0.95,
+                  "low": 0.701778,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 5,
+                "interval": {
+                  "high": 0.119693,
+                  "level": 0.95,
+                  "low": 0.019966,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.05
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 1
+          },
+          {
+            "calls": 60,
+            "censored": 0,
+            "decisions": 400,
+            "depth": "100_to_200",
+            "folds": 320,
+            "hands": 400,
+            "line": "R1",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 20,
+            "responses": {
+              "call": {
+                "count": 60,
+                "interval": {
+                  "high": 0.205273,
+                  "level": 0.95,
+                  "low": 0.107595,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 320,
+                "interval": {
+                  "high": 0.848998,
+                  "level": 0.95,
+                  "low": 0.739972,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 20,
+                "interval": {
+                  "high": 0.088958,
+                  "level": 0.95,
+                  "low": 0.027587,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.05
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 2
+          },
+          {
+            "calls": 15,
+            "censored": 0,
+            "decisions": 100,
+            "depth": "100_to_200",
+            "folds": 80,
+            "hands": 100,
+            "line": "R2",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 5,
+            "responses": {
+              "call": {
+                "count": 15,
+                "interval": {
+                  "high": 0.24195,
+                  "level": 0.95,
+                  "low": 0.088897,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 80,
+                "interval": {
+                  "high": 0.871782,
+                  "level": 0.95,
+                  "low": 0.701778,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 5,
+                "interval": {
+                  "high": 0.119693,
+                  "level": 0.95,
+                  "low": 0.019966,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 100,
+                "rate": 0.05
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 1
+          },
+          {
+            "calls": 60,
+            "censored": 0,
+            "decisions": 400,
+            "depth": "100_to_200",
+            "folds": 320,
+            "hands": 400,
+            "line": "R2",
+            "month": "2026-01",
+            "players": 20,
+            "raises": 20,
+            "responses": {
+              "call": {
+                "count": 60,
+                "interval": {
+                  "high": 0.205273,
+                  "level": 0.95,
+                  "low": 0.107595,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 320,
+                "interval": {
+                  "high": 0.848998,
+                  "level": 0.95,
+                  "low": 0.739972,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 20,
+                "interval": {
+                  "high": 0.088958,
+                  "level": 0.95,
+                  "low": 0.027587,
+                  "method": "Wilson, 20 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 400,
+                "rate": 0.05
+              }
+            },
+            "seats": 6,
+            "sessions": 20,
+            "sizing": "pot",
+            "stake_cents": 200,
+            "texture": 2
+          }
+        ],
+        "kind": "observed_frequency",
+        "limits": [
+          "Observed responses are conditional on the recorded betting line.",
+          "No per-combination strategy or causal effect is inferred.",
+          "Separate exports may permit differencing and require disclosure review."
+        ],
+        "line_totals": {
+          "R1": {
+            "calls": 75,
+            "censored": 0,
+            "decisions": 500,
+            "folds": 400,
+            "hands": 500,
+            "players": 30,
+            "raises": 25,
+            "responses": {
+              "call": {
+                "count": 75,
+                "interval": {
+                  "high": 0.196512,
+                  "level": 0.95,
+                  "low": 0.112949,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 400,
+                "interval": {
+                  "high": 0.842625,
+                  "level": 0.95,
+                  "low": 0.749265,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 25,
+                "interval": {
+                  "high": 0.08214,
+                  "level": 0.95,
+                  "low": 0.030025,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.05
+              }
+            },
+            "sessions": 30
+          },
+          "R2": {
+            "calls": 75,
+            "censored": 0,
+            "decisions": 500,
+            "folds": 400,
+            "hands": 500,
+            "players": 30,
+            "raises": 25,
+            "responses": {
+              "call": {
+                "count": 75,
+                "interval": {
+                  "high": 0.196512,
+                  "level": 0.95,
+                  "low": 0.112949,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.15
+              },
+              "fold": {
+                "count": 400,
+                "interval": {
+                  "high": 0.842625,
+                  "level": 0.95,
+                  "low": 0.749265,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.8
+              },
+              "raise": {
+                "count": 25,
+                "interval": {
+                  "high": 0.08214,
+                  "level": 0.95,
+                  "low": 0.030025,
+                  "method": "Wilson, 30 clusters, assumed ICC 0.05"
+                },
+                "opportunities": 500,
+                "rate": 0.05
+              }
+            },
+            "sessions": 30
+          }
+        },
+        "opportunity_flow": {
+          "lines": {
+            "R1": {
+              "D09": 500,
+              "D10": 500,
+              "D11": 400,
+              "D12": 75,
+              "D13": 25,
+              "censored": 0,
+              "sizing": {
+                "pot": 500
+              }
+            },
+            "R2": {
+              "D09": 500,
+              "D10": 500,
+              "D11": 400,
+              "D12": 75,
+              "D13": 25,
+              "censored": 0,
+              "sizing": {
+                "pot": 500
+              }
+            }
+          },
+          "stages": {
+            "D01": 1500,
+            "D02": 1400,
+            "D03": 1300,
+            "D04": 1200,
+            "D05": 1200,
+            "D06": 1200,
+            "D07": 700,
+            "D08": 700
+          }
+        },
+        "schema": "fpdb-3.plo4-checkthrough-observations/v1",
+        "scope": {
+          "board_count": 1,
+          "flop_actions": [
+            "BB check",
+            "BTN check"
+          ],
+          "format": "cash",
+          "line_roles": {
+            "R1": {
+              "bettor": "BTN",
+              "responder": "BB",
+              "river_prefix": "BB check"
+            },
+            "R2": {
+              "bettor": "BB",
+              "responder": "BTN",
+              "river_prefix": "BB lead"
+            }
+          },
+          "line_totals_sizing": "all exact pot exposures, including no-raise-rights",
+          "postflop_players": 2,
+          "pot": "single-raised",
+          "size_convention": "amount added equals pot immediately before bet in integer units",
+          "turn_actions": [
+            "BB check",
+            "BTN check"
+          ],
+          "variant": "plo4-high"
+        },
+        "suppression": {
+          "threshold": 5,
+          "withheld": false
+        },
+        "uncertainty": {
+          "assumed_icc": 0.05,
+          "cluster_proxy": "minimum known player and session counts, capped at decisions",
+          "icc_source": "declared_assumption",
+          "level": 0.95,
+          "line_total_intervals": "based on distinct local cluster unions when known",
+          "method": "Wilson with design-effect adjustment"
+        },
+        "window": {
+          "from": null,
+          "to": null
+        }
+      }
+    }
+  },
+  "provenance": "Entirely synthetic independent populations. Cluster counts are illustrative, not empirical.",
+  "schema": "fpdb-3.plo4-checkthrough-synthetic-example/v1"
+}

@@ -214,3 +214,28 @@ check-back, a lead after two barrels, a hand that ends on the turn, a flop that
 was checked through, a second stake and a no-limit hand at the same stake.
 `tests/helpers/plo_river_golden.py` carries the hand count — what each hand
 contributes and the totals the tests assert.
+
+## Two checked streets
+
+The PLO4-high cash studies `plo_river_srp_bb_facing_pot_after_checks` and
+`plo_river_srp_btn_facing_pot_after_checks` require BTN open, BB call, and
+exactly two players throughout the flop and turn check-through. The first
+study selects BB facing a BTN river bet after BB checks. The second selects BTN
+facing a BB river lead. Native heads-up tables map the small blind to the
+button role only for these role-aware filters. Original table size remains a
+separate dimension.
+
+Pot sizing compares the amount added with the pot immediately before the bet
+in original integer units. A rounded sizing bucket is insufficient. The study
+panels exclude all-in bettors and capped facing amounts. The local
+`plo_checkthrough_research` analysis also reports full-pot exposures without
+raise rights separately, censored responses and non-pot sizes. Its grouped
+summary separates public texture, seat count, stake, month, sizing rights and
+effective depth at the bet. Depth bands have inclusive upper bounds of 25, 50,
+100 and 200 BB. Unknown depth remains unknown.
+
+Local drill-down uses `checkthrough_analysis` and returns decision keys only
+to the caller. Aggregate export requires the disclosure checks described in
+research-export.md. Counts of distinct players and sessions are computed from
+the local union, and cannot be summed across groups. No observed frequency is
+converted into a per-hand strategy.

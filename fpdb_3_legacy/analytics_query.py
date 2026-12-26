@@ -313,6 +313,18 @@ POSITION_CODES: Final[dict[str, int]] = {
     "bigblind": -2,
 }
 
+
+def _seat_role_column(alias: str) -> str:
+    """Map the native heads-up small blind to the button role only in HU."""
+    if alias != "A" and not (alias.startswith("L") and alias[1:].isascii() and alias[1:].isdigit()):
+        raise ValueError("Unexpected action table alias")
+    return (
+        f"(CASE WHEN {alias}.position = -1 AND EXISTS "
+        f"(SELECT 1 FROM Hands RH JOIN Gametypes RG ON RG.id = RH.gametypeId "
+        f"WHERE RH.id = {alias}.handId AND RG.maxSeats = 2) "
+        f"THEN 0 ELSE {alias}.position END)"
+    )
+
 # The words a sizing filter may be written in. Per cent of the pot is what a
 # player says out loud; basis points are what the rows store.
 _PCT_TO_BP: Final = 100
@@ -511,6 +523,9 @@ FILTERS: Final[dict[str, _Filter]] = {
     "stake_bb": _Filter("G.bigBlind", ("G",), "range"),
     "seats": _Filter("H.seats", ("H",), "range"),
     "max_seats": _Filter("G.maxSeats", ("G",), "range"),
+    "single_board": _Filter("H.id", ("H",), "single_board"),
+    "bomb_pot": _Filter("H.bombPot", ("H",), "range"),
+    "splash_pot": _Filter("H.splashPot", ("H",), "range"),
     "session": _Filter("H.sessionId", ("H",), "set"),
     "hand_id": _Filter("A.handId", ("A",), "set"),
     # A hand-id range, for callers that scan forward from a watermark instead
@@ -542,6 +557,7 @@ FILTERS: Final[dict[str, _Filter]] = {
     "hand_tag_all": _Filter("H.id", ("H", "G"), "review"),
     # -- seat / stack ------------------------------------------------------
     "position": _Filter("A.position", ("A",), "set", _positions),
+    "seat_role": _Filter(_seat_role_column("A"), ("A",), "set", _positions),
     "opponent_position": _Filter("SI.facingPosition", ("SI",), "set", _positions),
     "relative_position": _Filter("A.relativePosition", ("A",), "range"),
     "in_position": _Filter("A.inPosition", ("A",), "bool"),
@@ -810,8 +826,22 @@ def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[
         )
         params.extend([BOARD_STREET_INDEX[step.street], step.action])
         if step.position is not None:
-            conditions.append(f"{alias}.position = {placeholder}")
+            column = _seat_role_column(alias) if line.strict_postflop else f"{alias}.position"
+            conditions.append(f"{column} = {placeholder}")
             params.append(_positions([step.position])[0])
+        if step.exact_pot_bet:
+            # Compare original integer money units. A rounded basis-point value
+            # alone can turn a short bet into a pot bet. An all-in bettor has
+            # no further raise available to the responder, so that exposure
+            # belongs to a separately classified population.
+            conditions.extend(
+                [
+                    f"{alias}.potBefore > 0",
+                    f"{alias}.potAfter - {alias}.potBefore = {alias}.potBefore",
+                    f"{alias}.sizingBp = 10000",
+                    f"{alias}.allIn IS FALSE",
+                ],
+            )
         previous = line.steps[index - 1] if index else None
         if previous is not None:
             conditions.append(f"{alias}.actionNo > {aliases[index - 1]}.actionNo")
@@ -824,12 +854,16 @@ def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[
                 f"{aliases[index - 1]}.actionNo",
                 f"{alias}.actionNo" if previous.street == step.street else "A.actionNo",
                 placeholder,
+                include_folds=line.strict_postflop and previous.street != "preflop",
             )
             conditions.append(gap)
             params.extend(gap_params)
         if previous is None or previous.street != step.street:
             # The first step of a street is that street's first betting action.
-            gap, gap_params = _no_betting_action(step.street, "0", f"{alias}.actionNo", placeholder)
+            gap, gap_params = _no_betting_action(
+                step.street, "0", f"{alias}.actionNo", placeholder,
+                include_folds=line.strict_postflop and step.street != "preflop",
+            )
             conditions.append(gap)
             params.extend(gap_params)
     # The history stops at the decision: nothing is bet on the last step's
@@ -840,21 +874,44 @@ def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[
         f"{aliases[-1]}.actionNo",
         "A.actionNo",
         placeholder,
+        include_folds=line.strict_postflop and line.steps[-1].street != "preflop",
     )
     conditions.append(gap)
     params.extend(gap_params)
+    if line.steps[-1].exact_pot_bet:
+        # Only the first response to the actual pot bet qualifies. A short
+        # all-in call can face a capped price even when the bettor bet pot.
+        last = aliases[-1]
+        conditions.extend(
+            [
+                f"A.street = {last}.street",
+                f"A.position <> {last}.position",
+                "A.actionType IN ('folds', 'calls', 'raises')",
+                "A.facingActionType = 'bets'",
+                f"A.facingAmount = {last}.potBefore",
+                "A.facingSizingBp = 10000",
+            ],
+        )
+        opponent = {"BB": "BTN", "BTN": "BB"}.get(line.steps[-1].position or "")
+        if opponent is not None:
+            column = _seat_role_column("A") if line.strict_postflop else "A.position"
+            conditions.append(f"{column} = {placeholder}")
+            params.append(_positions([opponent])[0])
     from_list = ", ".join(f"HandsActions {alias}" for alias in aliases)  # nosec B608  # nosemgrep
     return from_list, conditions, params
 
 
-def _no_betting_action(street: str, low: str, high: str, placeholder: str) -> tuple[str, list[Any]]:
+def _no_betting_action(
+    street: str, low: str, high: str, placeholder: str, *, include_folds: bool = False,
+) -> tuple[str, list[Any]]:
     """A condition that no betting action of *street* sits between two numbers.
 
-    Folds are deliberately outside the vocabulary: another seat folding before
-    the opener is how a six-max hand reaches a heads-up flop, and it says
-    nothing about the spot. A call, a bet, a raise or a check does.
+    Folds before the opener can be ignored. Strict postflop lines also
+    exclude folds in gaps so a third player seeing the flop cannot enter
+    the heads-up population.
     """
-    marks = ", ".join(placeholder for _ in BETTING_ACTIONS)
+    actions = (*BETTING_ACTIONS, "folds") if include_folds else BETTING_ACTIONS
+    marks = ", ".join(placeholder for _ in actions)
     # The street code and the action words are the engine's own constants, and
     # the two bounds are aliases of rows of the same hand: no caller value is
     # interpolated here, and the caller's values are bound in ``params``.
@@ -863,7 +920,7 @@ def _no_betting_action(street: str, low: str, high: str, placeholder: str) -> tu
         f" AND G.street = {placeholder} AND G.actionNo > {low} AND G.actionNo < {high}"
         f" AND G.actionType IN ({marks}))"
     )
-    return sql, [BOARD_STREET_INDEX[street], *BETTING_ACTIONS]
+    return sql, [BOARD_STREET_INDEX[street], *actions]
 
 
 def _action_line_fragment(value: Any, placeholder: str) -> tuple[list[str], list[Any]]:
@@ -1037,13 +1094,29 @@ def _compile_condition_filter(
         return _label_fragment(column, value, placeholder)
     if spec.kind == "action_line":
         return _action_line_fragment(value, placeholder)
-    if spec.kind == "first_on_street":
-        return _first_on_street_fragment(bool(value))
+    if spec.kind in _HAND_EVENT_KINDS:
+        return _HAND_EVENT_KINDS[spec.kind](bool(value))
     if spec.kind == "review":
         from fpdb_3_legacy.analytics_review_filters import compile_review_filter
 
         return compile_review_filter(name, value, placeholder)
     raise ValueError(f"Unknown filter kind for {name!r}: {spec.kind!r}")
+
+
+def _single_board_fragment(value: bool) -> tuple[list[str], list[Any]]:
+    # A split-board hand may have an ordinary first board.
+    condition = (
+        "(H.runItTwice IS FALSE"
+        " AND NOT EXISTS (SELECT 1 FROM Boards SB WHERE SB.handId = H.id"
+        " AND (SB.boardId <> 1 OR SB.boardId IS NULL)))"
+    )
+    return ([condition if value else f"NOT {condition}"], [])
+
+
+_HAND_EVENT_KINDS = {
+    "first_on_street": _first_on_street_fragment,
+    "single_board": _single_board_fragment,
+}
 
 
 def _boolean_fragment(column: str, value: bool, keep_unknown: bool, backend: str) -> tuple[list[str], list[Any]]:
@@ -1149,6 +1222,7 @@ DIMENSIONS: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     "player": ("P.name", ("P",)),
     "site": ("S.name", ("S",)),
     "game": ("G.category", ("G",)),
+    "max_seats": ("G.maxSeats", ("G",)),
     "game_base": ("G.base", ("G",)),
     "limit": ("G.limitType", ("G",)),
     # The big blind of the game a decision was played at, in cents (#1061).

@@ -53,10 +53,7 @@ class Interval:
 
     def as_text(self) -> str:
         """The interval in percent, with its level and method."""
-        return (
-            f"{self.low * 100:.1f}%-{self.high * 100:.1f}% "
-            f"({self.level * 100:.0f}%, {self.method})"
-        )
+        return f"{self.low * 100:.1f}%-{self.high * 100:.1f}% ({self.level * 100:.0f}%, {self.method})"
 
 
 def _z_for(level: float) -> float:
@@ -76,8 +73,12 @@ def wilson_interval(successes: int, trials: int, *, level: float = DEFAULT_LEVEL
         raise ValueError(f"impossible count: {successes} of {trials}")
     if trials == 0:
         return None
+    return _wilson_proportion(successes / trials, trials, level, "Wilson")
+
+
+def _wilson_proportion(proportion: float, trials: float, level: float, method: str) -> Interval:
+    """Keep the observed proportion when the effective sample size is fractional."""
     z = _z_for(level)
-    proportion = successes / trials
     denominator = 1.0 + z * z / trials
     centre = (proportion + z * z / (2 * trials)) / denominator
     spread = z * math.sqrt(proportion * (1 - proportion) / trials + z * z / (4 * trials * trials)) / denominator
@@ -85,7 +86,7 @@ def wilson_interval(successes: int, trials: int, *, level: float = DEFAULT_LEVEL
         low=max(0.0, centre - spread),
         high=min(1.0, centre + spread),
         level=level,
-        method="Wilson",
+        method=method,
     )
 
 
@@ -103,6 +104,8 @@ def design_effect(decisions: int, clusters: int, *, icc: float = DEFAULT_ICC) ->
         raise ValueError(f"an intra-cluster correlation is in [0, 1), not {icc!r}")
     if decisions == 0 or clusters == 0:
         return None
+    if clusters > decisions:
+        raise ValueError("the number of clusters cannot exceed the number of decisions")
     return 1.0 + (decisions / clusters - 1.0) * icc
 
 
@@ -121,20 +124,19 @@ def clustered_interval(
     caller cannot say how many clusters there were, which is a limit of the data
     rather than a narrow answer.
     """
+    if successes < 0 or trials < 0 or successes > trials:
+        raise ValueError(f"impossible count: {successes} of {trials}")
     effect = design_effect(trials, clusters, icc=icc)
     if effect is None:
         return None
     effective = trials / effect
     if effective <= 0:
         return None
-    interval = wilson_interval(round(successes * effective / trials), round(effective), level=level)
-    if interval is None:
-        return None
-    return Interval(
-        low=interval.low,
-        high=interval.high,
-        level=level,
-        method=f"Wilson, {clusters} clusters, ICC {icc:.2f}",
+    return _wilson_proportion(
+        successes / trials,
+        effective,
+        level,
+        f"Wilson, {clusters} clusters, assumed ICC {icc:.2f}",
     )
 
 
@@ -154,14 +156,14 @@ class ClusterSample:
 
     @property
     def clusters(self) -> int:
-        """The number of independent clusters the rate can be adjusted for.
+        """A conservative proxy for the cluster count used in the adjustment.
 
         The smaller of players and sessions: a session belongs to one player, so
         dependence is at least as strong along the player axis, and the smaller
         count is the conservative one.
         """
         available = [count for count in (self.players, self.sessions) if count > 0]
-        return min(available) if available else 0
+        return min(self.decisions, *available) if available else 0
 
     @property
     def uncertainty_available(self) -> bool:
