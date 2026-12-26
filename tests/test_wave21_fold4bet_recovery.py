@@ -287,8 +287,9 @@ def test_historical_cache_rebuild_does_not_repair_stored_flags(tmp_path):
     a = tmp_path / "a"
     env = {**os.environ, "PYTHONPATH": str(Path(old_root).resolve()), "PYTHONDONTWRITEBYTECODE": "1"}
     # The interpreter and script are local test paths. No shell is used.
-    subprocess.run(  # nosec B603  # nosemgrep
-        [sys.executable, str(Path(__file__).resolve()), "--historical-import", str(a)],
+    subprocess.run(
+        ["python", str(Path(__file__).resolve()), "--historical-import", str(a)],
+        executable=sys.executable,
         cwd=old_root,
         env=env,
         check=True,
@@ -322,9 +323,7 @@ def test_historical_cache_rebuild_does_not_repair_stored_flags(tmp_path):
     differences = {}
     for key, old_row in old_rows.items():
         changed = {
-            field: (value, new_rows[key][field])
-            for field, value in old_row.items()
-            if value != new_rows[key][field]
+            field: (value, new_rows[key][field]) for field, value in old_row.items() if value != new_rows[key][field]
         }
         if changed:
             differences[key] = changed
