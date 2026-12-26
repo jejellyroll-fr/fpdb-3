@@ -190,7 +190,8 @@ def test_no_recipient_for_invalid_indices(case):
 def test_typed_index(case, field, number, convert):
     """Equal numeric values must not mask a malformed index in strict mode."""
     rows = case.rows
-    assert type(rows[number][field]) is int and rows[number][field] == 1
+    value = rows[number][field]
+    assert isinstance(value, int) and not isinstance(value, bool) and value == 1
     altered = {**rows, number: {**rows[number], field: convert(1)}}
     with pytest.raises(research._DecisionIdentityError):
         research._verify_persisted_actions(case.load(), altered, required=True)
