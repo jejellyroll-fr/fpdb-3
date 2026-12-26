@@ -34,8 +34,8 @@ if str(REPO) not in sys.path:  # a tool run as a script imports fpdb before anyt
     sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
-from PySide6.QtCore import QPoint  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLabel, QTableView, QWidget  # noqa: E402
+from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSizePolicy, QStyle, QTableView, QWidget  # noqa: E402
 
 from fpdb_3_legacy.report_layout import ReportLayout  # noqa: E402
 from tools.report_corpus import Corpus, select_hero  # noqa: E402
@@ -163,8 +163,8 @@ class Assembly:  # pylint: disable=too-many-instance-attributes
         page = self.page
         if not hasattr(page, "setSizes"):
             raise TypeError(f"{self.name} is not a splitter: its sidebar has no width of its own")
-        total = max(page.width(), width + 320)
-        page.setSizes([width, total - width])
+        total = page.width() - page.handleWidth() * (page.count() - 1)
+        page.setSizes([width, max(1, total - width)])
         settle()
 
 
@@ -288,6 +288,116 @@ def measure(assembly: Assembly) -> Measurement:
         results_height=results_height,
         label_cut=cut_labels(results) if results is not None else (),
     )
+
+
+def _rect(widget: QWidget, relative_to: QWidget) -> list[int]:
+    """The actual rectangle in a common coordinate system."""
+    origin = widget.mapTo(relative_to, QPoint())
+    return [origin.x(), origin.y(), widget.width(), widget.height()]
+
+
+def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_width: int) -> dict[str, Any]:
+    """Measure the assembled sidebar and results after the caller has settled Qt."""
+    from fpdb_3_legacy import text_scale
+    from fpdb_3_legacy.filter_model.state import Selection
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    page = assembly.page
+    scroll = assembly.sidebar.findChild(QScrollArea, "filterSidebar")
+    if scroll is None or scroll.widget() is None:
+        raise AssertionError(f"{assembly.name}: missing filter scroll area")
+    viewport = scroll.viewport()
+    content = scroll.widget()
+    bar = scroll.horizontalScrollBar()
+    controls = []
+    for widget in content.findChildren(QWidget):
+        if widget.isVisible() and widget.objectName() in ("presetActions",):
+            controls.append({"name": widget.objectName(), "rect": _rect(widget, viewport)})
+    manager = ThemeManager()
+    font = page.font()
+    style = page.style()
+    layout = assembly.pane._layout
+    margins = layout.contentsMargins()
+    measured = measure(assembly)
+    footer = getattr(page.filters, "_footer", None)
+    footer_rect = _rect(footer, page) if footer is not None else None
+    footer_visible = bool(footer is not None and footer.isVisible() and page.rect().contains(
+        QRect(footer.mapTo(page, footer.rect().topLeft()), footer.size())
+    ))
+    displayed = page.filters.controller.displayed
+    selection = None
+    if displayed is not None:
+        selection = {
+            "scope": displayed.scope.value,
+            "generation": displayed.generation,
+            "criteria": list(displayed.state.criteria()),
+            "multi": {
+                key: {"mode": value.mode.value, "count": len(value.values)}
+                for key, value in displayed.state.as_dict().items() if isinstance(value, Selection)
+            },
+        }
+    advanced = []
+    for key in ("startingHandButton", "exactCard1", "exactCard2", "preflopFilter", "postflopFilter",
+                "potMinBB", "potMaxBB", "netMinBB", "netMaxBB", "stackMinBB", "stackMaxBB",
+                "playersMin", "playersMax", "sizingBucketFilter"):
+        widget = getattr(page, key, None)
+        if isinstance(widget, QWidget) and widget.isVisible():
+            advanced.append({"name": key, "rect": _rect(widget, content)})
+    results = assembly.results()
+    canvas = results.viewport() if results is not None and hasattr(results, "viewport") else results
+    return {
+        "view": assembly.name,
+        "requested": [*size, sidebar_width],
+        "actual": [page.width(), page.height(), assembly.sidebar.width()],
+        "viewport": [viewport.width(), viewport.height()],
+        "content": [content.width(), content.height()],
+        "horizontal_range": [bar.minimum(), bar.maximum()],
+        "horizontal_visible": bar.isVisible(),
+        "vertical_range": [scroll.verticalScrollBar().minimum(), scroll.verticalScrollBar().maximum()],
+        "controls": controls,
+        "advanced_controls": advanced,
+        "density": manager.get_filter_density(),
+        "theme": manager.get_qt_material_theme(),
+        "style": style.objectName() or style.metaObject().className(),
+        "qt_vertical_metric": style.pixelMetric(QStyle.PixelMetric.PM_LayoutVerticalSpacing, None, page),
+        "qt_vertical_spacing": style.layoutSpacing(
+            QSizePolicy.ControlType.Label,
+            QSizePolicy.ControlType.PushButton,
+            Qt.Orientation.Vertical, None, page,
+        ),
+        "font": [font.family(), font.pointSizeF(), font.pixelSize()],
+        "text_scale": text_scale.current(),
+        "dpr": page.devicePixelRatioF(),
+        "margins": [margins.left(), margins.top(), margins.right(), margins.bottom()],
+        "spacing": assembly.pane.spacing,
+        "chip_rows": measured.chip_rows,
+        "bar_height": measured.bar_height,
+        "results_height": measured.results_height,
+        "rows_visible": measured.rows_visible,
+        "plot_height": canvas.height() if assembly.name in CURVES and canvas is not None else None,
+        "footer_rect": footer_rect,
+        "footer_visible": footer_visible,
+        "selection": selection,
+        "dirty": page.filters.controller.is_dirty,
+        "status": page.filters.controller.status.value,
+    }
+
+
+def viewport_problems(observation: dict[str, Any]) -> list[str]:
+    """Check independent requested dimensions and horizontal accessibility."""
+    problems = []
+    if observation["actual"][:2] != observation["requested"][:2]:
+        problems.append("window dimensions differ from request")
+    if observation["actual"][2] != observation["requested"][2]:
+        problems.append("sidebar width differs from request")
+    if observation["horizontal_range"][1] > observation["horizontal_range"][0] or observation["horizontal_visible"]:
+        problems.append("sidebar has horizontal overflow")
+    width, height = observation["viewport"]
+    for control in observation["controls"]:
+        x, y, w, h = control["rect"]
+        if x < 0 or y < 0 or x + w > width or y + h > height:
+            problems.append(f"{control['name']} is outside the viewport")
+    return problems
 
 
 def stack_problems(assembly: Assembly, measurement: Measurement) -> list[str]:
@@ -584,4 +694,6 @@ __all__ = [
     "select_currency",
     "settle",
     "stack_problems",
+    "viewport_observation",
+    "viewport_problems",
 ]

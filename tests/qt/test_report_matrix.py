@@ -15,6 +15,8 @@ which measures widgets rather than pixels, so they mean the same thing on every 
 
 from __future__ import annotations
 
+import json
+import os
 from typing import Any
 
 import pytest
@@ -486,3 +488,104 @@ def test_the_check_catches_a_squeezed_plot(corpus) -> None:
     finally:
         built.results().setMaximumHeight(16777215)
         screens.close(built)
+
+
+@pytest.mark.parametrize("scale", (1.0, 1.25))
+@pytest.mark.parametrize("density", DENSITIES)
+@pytest.mark.parametrize("theme", ("dark_teal.xml", "light_teal.xml"))
+@pytest.mark.parametrize("name", sorted(screens.SCREENS))
+def test_requested_report_dimensions(corpus, name: str, theme: str, density: str, scale: float) -> None:
+    """Measure all 288 populated configurations at the dimensions actually requested.
+
+    Run this test in a separate process with QT_SCALE_FACTOR=2 and the per-pair
+    proxy to reproduce the high-DPI audit. Optional JSONL contains only synthetic
+    geometry and settings, never report data or profile paths.
+    """
+    manager = ThemeManager()
+    original_density = manager.get_filter_density()
+    app = screens.application()
+    original_scale = text_scale.current()
+    with application_state():
+        try:
+            manager.set_qt_material_theme(theme, save=False)
+            manager.set_filter_density(density, save=False)
+            text_scale.apply(scale, app)
+            fresh = screens.assemble(name, corpus)
+            try:
+                assert fresh.loaded, f"{name}: populated report did not load"
+                for size in screens.SIZES:
+                    fresh.show(*size)
+                    fresh.set_sidebar_width(320)
+                    for _ in range(4):
+                        screens.settle()
+                    observation = screens.viewport_observation(fresh, size, 320)
+                    assert observation["density"] == density
+                    assert observation["theme"] == theme
+                    assert observation["text_scale"] == scale
+                    output = os.environ.get("FPDB_951_MATRIX_OUTPUT")
+                    if output:
+                        with open(output, "a", encoding="utf-8") as stream:
+                            stream.write(json.dumps(observation) + "\n")
+                    problems = screens.viewport_problems(observation)
+                    assert not problems, f"{name} {theme} {density} {scale} {size}: {problems}; {observation}"
+                    _assert_clean(fresh, where=f"{size} at {density}, {scale}, {theme}")
+            finally:
+                screens.close(fresh)
+        finally:
+            text_scale.apply(original_scale, app)
+            manager.set_filter_density(original_density, save=False)
+
+
+def test_requested_dimensions_and_menu_checks_detect_real_widget_changes(corpus) -> None:
+    """Each dimension and accessibility check rejects its own isolated regression."""
+    from PySide6.QtWidgets import QScrollArea, QToolButton
+
+    fresh = screens.assemble("hand viewer", corpus)
+    try:
+        fresh.show(*BASE)
+        fresh.set_sidebar_width(320)
+        for _ in range(4):
+            screens.settle()
+
+        def problems():
+            return screens.viewport_problems(screens.viewport_observation(fresh, BASE, 320))
+
+        assert not problems(), "the injection requires a healthy starting point"
+        fresh.page.resize(BASE[0] + 40, BASE[1])
+        screens.settle()
+        assert "window dimensions differ from request" in problems()
+        fresh.show(*BASE)
+        fresh.set_sidebar_width(320)
+        screens.settle()
+        assert not problems()
+
+        fresh.set_sidebar_width(280)
+        screens.settle()
+        assert "sidebar width differs from request" in problems()
+        fresh.set_sidebar_width(320)
+        screens.settle()
+        assert not problems()
+
+        scroll = fresh.sidebar.findChild(QScrollArea, "filterSidebar")
+        content = scroll.widget()
+        original_minimum = content.minimumWidth()
+        try:
+            content.setMinimumWidth(scroll.viewport().width() + 40)
+            screens.settle()
+            assert "sidebar has horizontal overflow" in problems()
+        finally:
+            content.setMinimumWidth(original_minimum)
+            screens.settle()
+        assert not problems()
+
+        button = fresh.page.filters.findChild(QToolButton, "presetActions")
+        original_position = button.pos()
+        try:
+            button.move(button.parentWidget().width() + 100, original_position.y())
+            assert "presetActions is outside the viewport" in problems()
+        finally:
+            button.move(original_position)
+            screens.settle()
+        assert not problems()
+    finally:
+        screens.close(fresh)
