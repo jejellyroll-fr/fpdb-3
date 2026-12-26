@@ -57,11 +57,11 @@ def test_persisted_street_index_rejects_only_the_selected_decision(tmp_path):
         target = before.decision_ledger[0]
         cur = db.get_cursor()
         cur.execute(
-            f"SELECT id, streetActionNo FROM HandsActions WHERE handId={int(target['database_hand_id'])} "
-            f"AND actionNo={int(target['action_no'])}"
+            "SELECT id, streetActionNo FROM HandsActions WHERE handId=? AND actionNo=?",
+            (int(target["database_hand_id"]), int(target["action_no"])),
         )
         row_id, old = cur.fetchall()[0]
-        cur.execute(f"UPDATE HandsActions SET streetActionNo={int(old) + 1000} WHERE id={int(row_id)}")
+        cur.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (int(old) + 1000, int(row_id)))
         db.commit()
         db.disconnect()
         db = Database(config)
@@ -77,10 +77,10 @@ def test_persisted_street_index_rejects_only_the_selected_decision(tmp_path):
             assert len(removed) == len({key[-1] for key in a})
             assert {key[:4] for key in removed} == {target_key}
             assert not b.keys() - a.keys()
-            assert all(a[key] == b[key] for key in b)
+            assert all(a[key] == value for key, value in b.items())
         finally:
             cur = db.get_cursor()
-            cur.execute(f"UPDATE HandsActions SET streetActionNo={int(old)} WHERE id={int(row_id)}")
+            cur.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (int(old), int(row_id)))
             db.commit()
         db.disconnect()
         db = Database(config)
