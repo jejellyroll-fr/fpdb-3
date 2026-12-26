@@ -32,6 +32,7 @@ def test_merge_normalization_survives_source_snapshot_cleanup(parser_type):
 @pytest.mark.parametrize("values,expected", [([None, 1], 1), ([1, None], 1), ([None, None], None)])
 def test_buffered_cache_groups_preserve_unknowns(monkeypatch, kind, values, expected):
     monkeypatch.setattr(database_caches, "SESSION_CACHE_KEYS", ["n", "chance"])
+    monkeypatch.setattr(database_caches, "POSITION_CACHE_KEYS", ["n", "chance"], raising=False)
     cache = database_caches.DatabaseCachesMixin()
     cache.dcbulk, cache.pcbulk = {}, {}
     cache.s = {i: {"wid": 1, "mid": 1} for i in (1, 2)}
