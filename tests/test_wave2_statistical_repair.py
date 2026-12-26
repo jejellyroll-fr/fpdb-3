@@ -131,10 +131,17 @@ def test_preview_is_read_only_and_does_not_infer_complete_sources(db):
 def test_missing_and_legacy_actions_require_reimport(db):
     db.get_cursor().execute("DELETE FROM HandsActions WHERE handId = 1")
     db.get_cursor().execute("UPDATE HandsActions SET streetActionNo = NULL WHERE handId = 2")
+    db.commit()
     plan = preview(db, ["squeeze"], assess=assess)
     assert [f.reason for f in plan.findings] == ["saved_actions_missing", "legacy_or_ambiguous_action_identity"]
+    before = snapshot(db)
+
+    def forbidden(*_args):
+        pytest.fail("unresolved source reached a repair callback")
+
     with pytest.raises(ValueError, match="Unresolved"):
-        run_repair(db, plan)
+        run_repair(db, plan, apply=forbidden, rebuild_caches=forbidden, verify=forbidden, verify_caches=forbidden)
+    assert snapshot(db) == before
 
 
 def test_success_is_idempotent_and_preserves_other_counters(db):
