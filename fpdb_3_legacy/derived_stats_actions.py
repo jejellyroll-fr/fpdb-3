@@ -23,6 +23,7 @@ from fpdb_3_legacy.action_enum_stats import derive_counters as derive_action_enu
 from fpdb_3_legacy.action_events import (
     attach_action_events,
 )
+from fpdb_3_legacy.cbet_responses import direct_cbet_responses
 from fpdb_3_legacy.derived_stats_base import (
     ACTION_AMOUNT_IDX,
     ACTION_CALLED_IDX,
@@ -444,12 +445,10 @@ class DerivedStatsActionsMixin(DerivedStatsBase):
             fi, fa = first_agg(acts)
             if fi is None or fa[0] != aggr:
                 return
-            for pname, ps in ps_all.items():
-                if pname == aggr:
-                    continue
-                di, da = first_decision(acts, pname, fi)
-                if da is not None:
-                    ps[key] = resp_of.get(da[1], "N")
+            for response in direct_cbet_responses(acts, fi):
+                ps = ps_all.get(response[0])
+                if ps is not None:
+                    ps[key] = resp_of.get(response[1], "N")
 
         face_cbet(acts_by["FLOP"], preflop_aggr, "enum_f_cbet_action")
         face_cbet(acts_by["TURN"], flop_aggr, "enum_t_cbet_action")
