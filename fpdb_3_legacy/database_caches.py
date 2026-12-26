@@ -7,7 +7,9 @@ aggregate hands rather than record them.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 import pytz
@@ -15,6 +17,7 @@ import pytz
 from fpdb_3_legacy import hud_day, latency_profile
 from fpdb_3_legacy.action_enum_stats import CACHE_KEYS as ACTION_ENUM_CACHE_KEYS
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.postgresql_check_raise_migration import CHECK_RAISE_V2_COLUMNS
 
 # Positions in the Hands row storeHand queues in hbulk, which follows the column
 # order of the "store_hand" query: id, tableName, siteHandNo, tourneyId,
@@ -33,6 +36,43 @@ def _sum_known(previous: Any, value: Any) -> Any:
     if value is None:
         return previous
     return value if previous is None else previous + value
+
+
+_CACHE_ADDITION = re.compile(
+    r"\b(\w+)=(?:\1|COALESCE\(\1,\s*0\))\+(?:%s|COALESCE\(%s,\s*0\))"
+)
+
+
+@lru_cache(maxsize=16)
+def _nullable_cache_query(query: str) -> tuple[str, tuple[int, ...]]:
+    """Rewrite additive cache updates to have the same NULL semantics as SUM."""
+    matches = list(_CACHE_ADDITION.finditer(query))
+    repeated = {
+        query.count("%s", 0, match.start())
+        for match in matches
+        if match.group(1) not in CHECK_RAISE_V2_COLUMNS
+    }
+    order = tuple(index for index in range(query.count("%s")) for _ in range(2 if index in repeated else 1))
+
+    def replace_addition(match: re.Match[str]) -> str:
+        column = match.group(1)
+        if column in CHECK_RAISE_V2_COLUMNS:
+            # A versioned observation is incomplete if any contributing
+            # hand is unknown, including rows predating the migration.
+            return f"{column}={column}+%s"
+        return f"{column}=COALESCE({column}+%s, {column}, %s)"
+
+    return _CACHE_ADDITION.sub(replace_addition, query), order
+
+
+def _execute_cache_update(cursor: Any, query: str, values: list[Any], placeholder: str) -> None:
+    # SQLite's SQL dialect has already converted its placeholders to '?'.
+    if placeholder == "?":
+        query = query.replace("?", "%s")
+    sql, order = _nullable_cache_query(query)
+    if query.count("%s") != len(values):
+        raise ValueError("Cache update parameters do not match the query")
+    cursor.execute(sql.replace("%s", placeholder), [values[index] for index in order])
 
 
 # Keys per grouped HudCache lookup. A flush at the end of a large file can hold
@@ -1004,7 +1044,7 @@ class DatabaseCachesMixin:
                         start = min(session["startTime"], start)
                         end = max(session["endTime"], end)
                         row = [start, end] + session["line"] + [id]
-                        c.execute(update_SC, row)  # nosemgrep
+                        _execute_cache_update(c, update_SC, row, self.sql.query["placeholder"])
                     elif num > 1:
                         start, end, merge, line = None, None, [], [None] * len(SESSION_CACHE_KEYS)
                         for n in r:
@@ -1111,7 +1151,7 @@ class DatabaseCachesMixin:
                         q = update_TC.replace("<UPDATE>", "")
                         row = tc["line"] + list(k[:2])
                     q = q.replace("%s", self.sql.query["placeholder"])
-                    c.execute(q, row)  # nosemgrep
+                    _execute_cache_update(c, q, row, self.sql.query["placeholder"])
                 elif num == 0:
                     row = [sc["id"], tc["startTime"], tc["endTime"]] + list(k[:2]) + tc["line"]
                     # append to the bulk inserts
@@ -1180,7 +1220,7 @@ class DatabaseCachesMixin:
                         # Add line to the old line in the hudcache.
                         if startCards is not None:
                             for idx, val in enumerate(line):
-                                dccache[group_key][idx] += val
+                                dccache[group_key][idx] = _sum_known(dccache[group_key][idx], val)
                         else:
                             dccache[group_key] = line
 
@@ -1197,7 +1237,7 @@ class DatabaseCachesMixin:
                 if result:
                     id = result[0]
                     update = [*item, id]
-                    c.execute(update_cardscache, update)  # nosemgrep
+                    _execute_cache_update(c, update_cardscache, update, self.sql.query["placeholder"])
                 else:
                     insert = list(cache_key) + item
                     inserts.append(insert)
@@ -1282,7 +1322,7 @@ class DatabaseCachesMixin:
                         # Add line to the old line in the hudcache.
                         if positions is not None:
                             for idx, val in enumerate(line):
-                                position_cache[group_key][idx] += val
+                                position_cache[group_key][idx] = _sum_known(position_cache[group_key][idx], val)
                         else:
                             position_cache[group_key] = line
 
@@ -1300,7 +1340,7 @@ class DatabaseCachesMixin:
                 if result:
                     id = result[0]
                     update = [*item, id]
-                    c.execute(update_positionscache, update)  # nosemgrep
+                    _execute_cache_update(c, update_positionscache, update, self.sql.query["placeholder"])
                 else:
                     insert = list(cache_key) + item
                     inserts.append(insert)
