@@ -15,8 +15,18 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     from fpdb_3_legacy.draw_decision_reference import DrawDecisionReference
 
     reference = DrawDecisionReference(
-        81, "PokerStars", 90001, "27_3draw", "A", 1, 1, 2, 5, "stands pat",
-        (5, 3, 1, "A", 10, 9, 0, 0, 0, False), transition_kind="break_pat",
+        81,
+        "PokerStars",
+        90001,
+        "27_3draw",
+        "A",
+        1,
+        1,
+        2,
+        5,
+        "stands pat",
+        (5, 3, 1, "A", 10, 9, 0, 0, 0, False),
+        transition_kind="break_pat",
     )
     source = {
         "draw_reference": reference.as_dict(),
@@ -61,6 +71,7 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     browser._last_result = DrawAdvantageResearchReport({}, 1, tuple(rates), {}, transition_details=tuple(details))
     browser.drill_mode_combo = SimpleNamespace(currentIndex=lambda: 0)
     opened = []
+
     def open_decision(ids, *, decision):
         opened.append((ids, decision))
         return True
@@ -96,17 +107,13 @@ def test_draw_detail_routes_legacy_and_transition_ledgers_separately(qtbot, monk
     )
     captured = []
 
-    class CaptureDialog:
-        def __init__(self, _parent, _rate, rows):
-            captured.append(rows)
+    def capture_dialog(_parent, _rate, rows):
+        captured.append(rows)
+        dialog = QWidget()
+        qtbot.addWidget(dialog)
+        return dialog
 
-        def setAttribute(self, _attribute):
-            pass
-
-        def show(self):
-            pass
-
-    monkeypatch.setattr(gui, "_DrawDecisionLedgerDialog", CaptureDialog)
+    monkeypatch.setattr(gui, "_DrawDecisionLedgerDialog", capture_dialog)
     for metric in ("fold_vs_pat", "break_pat"):
         rate = SimpleNamespace(variant="27_3draw", rule_version="v1", draw_number=2, metric=metric)
         gui.GuiResearchBrowser._open_draw_decision_detail(browser, rate)

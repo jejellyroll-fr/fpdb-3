@@ -993,7 +993,9 @@ def _transition_report(
             database_hand_id=selected_id, site_name=getattr(hand, "sitename", None),
             site_hand_id=getattr(hand, "handid", None), variant=variant, player_id=row.player_id,
             draw_number=row.draw_number, street=source.get("street"),
-            street_action_index=local_index - 1 if type(local_index) is int and local_index > 0 else None,
+            street_action_index=local_index - 1
+            if isinstance(local_index, int) and not isinstance(local_index, bool) and local_index > 0
+            else None,
             action_no=row.source_action_no, action_type=source.get("actionType"),
             source_identity=identities.get(row.source_action_no), transition_kind=row.kind,
         )

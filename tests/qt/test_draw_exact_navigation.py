@@ -15,7 +15,8 @@ make_replayer = test_replayer_frame_selection.make_replayer
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
-class Browser(QWidget):
+class Browser(QWidget):  # pylint: disable=too-many-instance-attributes
+    # The harness supplies the widget fields used by the real browser methods.
     _open_in_replayer = GuiResearchBrowser._open_in_replayer
     _open_draw_matrix_hand = GuiResearchBrowser._open_draw_matrix_hand
     _render_draw_matrix = GuiResearchBrowser._render_draw_matrix
@@ -46,7 +47,7 @@ def draw_case(make_replayer, legacy_config, fresh_db, qtbot):
 
 
 def test_matrix_opens_exact_pre_action_after_sort(draw_case):
-    original, report, browser = draw_case
+    _, report, browser = draw_case
     browser._render_draw_matrix(report)
     table = browser.draw_matrix_table
     assert table.rowCount() >= 2
@@ -206,7 +207,7 @@ def test_replay_frame_mutations(draw_case, monkeypatch, mutant):
     browser.replayers[-1].close()
 
 
-def test_sorted_matrix_wrong_row_mutation_M23(draw_case, monkeypatch):
+def test_sorted_matrix_wrong_row_mutation_m23(draw_case, monkeypatch):
     from PySide6.QtCore import Qt
 
     _, report, browser = draw_case
@@ -244,7 +245,7 @@ def test_navigation_query_budget(draw_case, fresh_db, capsys):
     for mode in ("hand", "decision"):
         counts = []
         fresh_db.connection.set_trace_callback(
-            lambda sql: counts.append(1) if sql.lstrip().upper().startswith("SELECT") else None
+            lambda sql, counts=counts: counts.append(1) if sql.lstrip().upper().startswith("SELECT") else None
         )
         try:
             start = perf_counter()

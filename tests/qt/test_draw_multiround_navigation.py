@@ -1,15 +1,14 @@
 """Independent action annotations for a synthetic three-player triple draw."""
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget
 
-from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser, _DrawDecisionLedgerDialog
+from fpdb_3_legacy.GuiResearchBrowser import _DrawDecisionLedgerDialog
 from fpdb_3_legacy.replay_context import PHASE_PRE_ACTION
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+from tests.qt.test_draw_exact_navigation import Browser
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -75,24 +74,6 @@ TRANSITIONS = {
     14: ("Gamma", "break_pat", "stands pat"),
     20: ("Beta", "break_pat", "stands pat"),
 }
-
-
-class Browser(QWidget):
-    _open_in_replayer = GuiResearchBrowser._open_in_replayer
-    _open_draw_matrix_hand = GuiResearchBrowser._open_draw_matrix_hand
-    _render_draw_matrix = GuiResearchBrowser._render_draw_matrix
-
-    def __init__(self, config, db):
-        super().__init__()
-        from PySide6.QtWidgets import QLabel, QTableWidget
-
-        self.conf, self.db, self.sql = config, db, db.sql
-        self.main_window = MagicMock()
-        self.replayers = []
-        self.draw_matrix_table = QTableWidget(self)
-        self.draw_matrix_summary = QTableWidget(self)
-        self.result_note = QLabel(self)
-        self.drill_mode_combo = SimpleNamespace(currentIndex=lambda: 0)
 
 
 def check_matrix(browser, report, expected):

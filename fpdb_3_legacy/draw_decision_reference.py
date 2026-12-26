@@ -16,17 +16,18 @@ _TRANSITION_ACTIONS = {"break_pat": "stands pat", "call_then_pat": "calls"}
 
 
 def _integer(value: Any, minimum: int) -> bool:
-    return type(value) is int and value >= minimum
+    return isinstance(value, int) and not isinstance(value, bool) and value >= minimum
 
 
 def _same(left: Any, right: Any) -> bool:
     if isinstance(left, (tuple, list)) and isinstance(right, (tuple, list)):
         return len(left) == len(right) and all(_same(a, b) for a, b in zip(left, right, strict=True))
-    return type(left) is type(right) and left == right
+    return isinstance(left, right.__class__) and isinstance(right, left.__class__) and left == right
 
 
 @dataclass(frozen=True)
-class DrawDecisionReference:
+class DrawDecisionReference:  # pylint: disable=too-many-instance-attributes
+    # The immutable record carries the independent identity fields of all four consumers.
     database_hand_id: int
     site_name: str
     site_hand_id: int | str
@@ -51,12 +52,7 @@ class DrawDecisionReference:
             _integer(self.database_hand_id, 1)
             and isinstance(self.site_name, str)
             and bool(self.site_name)
-            and (
-                type(self.site_hand_id) is int
-                and self.site_hand_id > 0
-                or type(self.site_hand_id) is str
-                and bool(self.site_hand_id)
-            )
+            and (_integer(self.site_hand_id, 1) or isinstance(self.site_hand_id, str) and bool(self.site_hand_id))
             and isinstance(self.variant, str)
             and bool(self.variant)
             and isinstance(self.player_id, str)
@@ -267,22 +263,46 @@ def _loaded_identity_matches(ref: DrawDecisionReference, hand: Any, contexts: An
     )
 
 
-def verified_draw_frame(ref: DrawDecisionReference, hand: Any, contexts: Any) -> int | None:
-    """Resolve against the newly loaded hand and its actual replay timeline."""
-    from .replay_context import PHASE_PRE_ACTION, STEP_ACTION
-
-    if not _loaded_identity_matches(ref, hand, contexts):
-        return None
-    if ref.action_no > len(contexts.stream):
-        return None
-    action = contexts.stream[ref.action_no - 1]
-    if (action.action_no, action.actor, action.street_index, action.street_action_no, action.word) != (
+def _action_matches(ref: DrawDecisionReference, action: Any) -> bool:
+    return (action.action_no, action.actor, action.street_index, action.street_action_no, action.word) == (
         ref.action_no,
         ref.player_id,
         ref.street,
         ref.street_action_index + 1,
         ref.action_type,
+    )
+
+
+def _context_matches(ref: DrawDecisionReference, context: Any, action: Any, index: int) -> bool:
+    from .replay_context import PHASE_PRE_ACTION
+
+    if context is None or context.next_action is None:
+        return False
+    if (
+        context.phase != PHASE_PRE_ACTION
+        or context.frame_index != index
+        or context.db_hand_id != ref.database_hand_id
+        or context.site_hand_no != str(ref.site_hand_id)
     ):
+        return False
+    next_action = context.next_action
+    return (
+        context.actions_applied == ref.action_no - 1
+        and len(context.history) == ref.action_no - 1
+        and next_action.street == action.street
+        and (next_action.action_no, next_action.actor, next_action.street_index, next_action.street_action_no)
+        == (ref.action_no, ref.player_id, ref.street, ref.street_action_index + 1)
+    )
+
+
+def verified_draw_frame(ref: DrawDecisionReference, hand: Any, contexts: Any) -> int | None:
+    """Resolve against the newly loaded hand and its actual replay timeline."""
+    from .replay_context import STEP_ACTION
+
+    if not _loaded_identity_matches(ref, hand, contexts) or ref.action_no > len(contexts.stream):
+        return None
+    action = contexts.stream[ref.action_no - 1]
+    if not _action_matches(ref, action):
         return None
     draw_streets = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
     if draw_streets.get(action.street.upper()) != ref.draw_number:
@@ -296,20 +316,7 @@ def verified_draw_frame(ref: DrawDecisionReference, hand: Any, contexts: Any) ->
         return None
     index = matches[0] - 1
     context = contexts.at(index)
-    next_action = context.next_action if context is not None else None
-    if (
-        context is None
-        or context.phase != PHASE_PRE_ACTION
-        or context.frame_index != index
-        or context.db_hand_id != ref.database_hand_id
-        or context.site_hand_no != str(ref.site_hand_id)
-        or context.actions_applied != ref.action_no - 1
-        or len(context.history) != ref.action_no - 1
-        or next_action is None
-        or next_action.street != action.street
-        or (next_action.action_no, next_action.actor, next_action.street_index, next_action.street_action_no)
-        != (ref.action_no, ref.player_id, ref.street, ref.street_action_index + 1)
-    ):
+    if not _context_matches(ref, context, action, index):
         return None
     if ref.opponent_id is not None:
         seat = context.seat(ref.opponent_id)
