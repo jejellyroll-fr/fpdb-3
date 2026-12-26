@@ -602,8 +602,10 @@ class DatabaseCachesMixin:
                     # A counter whose eligibility is unknown is None: skip it as
                     # SQL's SUM does in the rebuild, staying None if never known.
                     for idx, val in enumerate(line):
-                        if val is not None:
-                            hud[idx] = val if hud[idx] is None else hud[idx] + val
+                        if idx < len(CACHE_KEYS) and CACHE_KEYS[idx] in CHECK_RAISE_V2_COLUMNS:
+                            hud[idx] = None if hud[idx] is None or val is None else hud[idx] + val
+                        else:
+                            hud[idx] = _sum_known(hud[idx], val)
                 else:
                     self.hcbulk[k] = line
 
@@ -612,8 +614,8 @@ class DatabaseCachesMixin:
             # batched INSERT, instead of a SELECT and an UPDATE per entry: with
             # the database on another machine each of those round trips cost a
             # network latency per player per table (#680). The accumulation
-            # semantics are unchanged -- update_hudcache still adds the buffered
-            # line to the stored one, and entries with no stored row are inserted.
+            # updates use the same NULL semantics as the buffered line.
+            # Entries with no stored row are inserted.
             with latency_profile.scope("hudcache_write"):
                 placeholder = self.sql.query["placeholder"]
                 update_hudcache = self.sql.query["update_hudcache"].replace("%s", placeholder)
@@ -664,7 +666,7 @@ class DatabaseCachesMixin:
                     # UPDATE (#680). One execute per row stays a round trip only
                     # in bulk-import mode; live auto-import has no bulk path.
                     for update in updates:
-                        c.execute(update_hudcache, update)  # nosemgrep
+                        _execute_cache_update(c, update_hudcache, update, placeholder)
                     latency_profile.count("hudcache_update", len(updates))
                 if inserts:
                     self.executemany(c, insert_hudcache, inserts)
