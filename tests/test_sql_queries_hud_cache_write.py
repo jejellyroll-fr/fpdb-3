@@ -46,17 +46,18 @@ def test_v2_hud_cache_preserves_unknown_counts() -> None:
     column = "street1CheckRaiseChanceV2"
     update = hud_cache_write_queries()["update_hudcache"]
     assignment = next(line.strip().rstrip(",") for line in update.splitlines() if line.strip().startswith(column + "="))
+    assert assignment == "street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+%s"
     with sqlite3.connect(":memory:") as connection:
-        connection.execute(f"CREATE TABLE HudCache (id INTEGER, {column} INTEGER)")
+        connection.execute("CREATE TABLE HudCache (id INTEGER, street1CheckRaiseChanceV2 INTEGER)")
         connection.execute("INSERT INTO HudCache VALUES (1, NULL)")
-        sql = "UPDATE HudCache SET " + assignment.replace("%s", "?") + " WHERE id=1"
+        sql = "UPDATE HudCache SET street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+? WHERE id=1"
         connection.execute(sql, (1,))
-        assert connection.execute(f"SELECT {column} FROM HudCache").fetchone() == (None,)
-        connection.execute(f"UPDATE HudCache SET {column}=0")
+        assert connection.execute("SELECT street1CheckRaiseChanceV2 FROM HudCache").fetchone() == (None,)
+        connection.execute("UPDATE HudCache SET street1CheckRaiseChanceV2=0")
         connection.execute(sql, (1,))
         connection.execute(sql, (None,))
         connection.execute(sql, (1,))
-        assert connection.execute(f"SELECT {column} FROM HudCache").fetchone() == (None,)
+        assert connection.execute("SELECT street1CheckRaiseChanceV2 FROM HudCache").fetchone() == (None,)
 
 
 def test_hud_cache_bulk_lookups_cover_both_families_in_one_statement() -> None:
