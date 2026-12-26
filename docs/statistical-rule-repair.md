@@ -38,6 +38,16 @@ verification. A missing or misparsed forced post cannot be repaired by
 rebuilding a cache from the old player flags. Monetary and tournament
 identity corrections are outside this coordinator.
 
+## Effects on displayed rates
+
+A certified repair can change the numerator, denominator or both for the
+affected players. Squeeze and four-bet rates, fold-to-direct-C-bet rates, and
+Check-Raise V2 rates where a consumer supports them can move in either
+direction. HUD and Research values derived from the repaired fields change
+after their caches are rebuilt. Consumers using a different historical
+definition do not automatically adopt V2. Hands requiring reimport remain
+unrepaired until their source histories can be reimported.
+
 ## Recovery boundary
 
 The preview reads IDs and saved actions without writing. Missing actions,
@@ -65,8 +75,11 @@ restore from a verified backup and reimport the affected hands when possible.
 Do not invoke the coordinator until the family-specific assessor and rederiver
 have been implemented and certified for the relevant database backend.
 
-The initial implementation supplies coordination and read-only inventory,
-with synthetic SQLite transaction tests. It does not yet provide production
-family rederivers, a native maintenance lock, automatic import stamping or
-Research display integration. Those remain release prerequisites for enabling
+The implementation supplies coordination and read-only inventory, with
+SQLite maintenance locking and read-only assessment tests on SQLite,
+PostgreSQL, MariaDB and MySQL. Server repair still requires a verified
+backend-specific maintenance lock that permits the dedicated MySQL
+assessment connection to read committed data. It does not yet provide
+production family rederivers, server maintenance locks, automatic import
+stamping or Research display integration. Those remain release prerequisites for enabling
 historical repair.
