@@ -15,6 +15,7 @@ import os
 import signal
 import stat
 import sys
+import sysconfig
 import tempfile
 import threading
 import time
@@ -484,10 +485,15 @@ def _pytest_worker(root: str, test: str, report: str, nonce: str, channel) -> No
         os.setsid()
     os.chdir(root)
     source = SOURCE_ROOT.resolve()
+    # A repository-local virtual environment is inside the source tree too.
+    # Preserve only the active interpreter's installed dependency directories.
+    install_paths = sysconfig.get_paths()
+    dependencies = {Path(install_paths[key]).resolve() for key in ("purelib", "platlib") if install_paths.get(key)}
     sys.path[:] = [root] + [
         entry
         for entry in sys.path
-        if entry and Path(entry).resolve() != source and source not in Path(entry).resolve().parents
+        if entry
+        and ((path := Path(entry).resolve()) in dependencies or (path != source and source not in path.parents))
     ]
     os.environ.update(HH1619_REPORT_PATH=report, HH1619_RUN_NONCE=nonce)
     with open(os.devnull, "w", encoding="utf-8") as sink:
