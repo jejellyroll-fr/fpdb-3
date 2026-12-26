@@ -213,6 +213,20 @@ The following mapping describes what a later consumer can use.
 | intervals | Wilson intervals with a design-effect adjustment using a declared ICC assumption. The ICC is not estimated from this sample. |
 | private combinations, solver infosets, counterfactual strategies | Unavailable. No per-combination strategy or calibration is generated. |
 
+### Scope for poker-eval #791
+
+| Classification | Fields and limits |
+| --- | --- |
+| Direct | R1 and R2 role order, PLO4 High cash scope, and public response counts for the declared population. |
+| Transformable | Original integer bet and pre-action pot amounts can establish exact pot sizing when both are available. |
+| Requires assumptions | Stack depth, raise rights, texture mapping and cluster-adjusted intervals require the declared conventions and available source fields. |
+| Incompatible | A population fold frequency cannot identify a unique per-combination policy or counterfactual strategy. |
+| Missing | Aggregate exports contain no solver infoset identity, private range, reach weights or action-value model. |
+| Suppressed | Small cells and dependent totals are withheld. Their values cannot be reconstructed from the document. |
+
+The versioned example and its adjacent SHA-256 file are synthetic. Consumers
+must keep R1 and R2 separate and validate their own solver mappings.
+
 The default threshold is five. The check-through exporter withholds the entire
 partition and its totals when a group has a small nonzero count or lacks known
 hand or player counts. This conservative rule prevents reconstruction by
