@@ -240,6 +240,8 @@ class _DrawDecisionLedgerDialog(QDialog):
             available = browser._open_in_replayer([hand_id], decision=(action_no, actor))
             if not available:
                 self.navigation_status.setText(_("Decision ID") + " — " + _("Unavailable"))
+            else:
+                self.navigation_status.setText(_("Double-click a row to open its source hand in the replayer."))
 
 
 def _result_header_label(column: Any) -> str:
