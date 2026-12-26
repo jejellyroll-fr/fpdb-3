@@ -21,9 +21,11 @@ import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 
 from dulwich import porcelain
+from dulwich.attrs import GitAttributes, Pattern, parse_git_attributes
 from dulwich.objects import Blob
 from dulwich.repo import Repo
 
@@ -287,7 +289,30 @@ def registered_worktrees(source: Path) -> set[Path]:
     return {Path(info.path).resolve() for info in porcelain.worktree_list(common)}
 
 
-def _blob_matches(path: Path, entry, repo: Repo) -> bool:
+def _windows_checkout() -> bool:
+    return os.name == "nt"
+
+
+def _checkout_matches_blob(actual: bytes, expected: bytes) -> bool:
+    """Accept only exact bytes or a Windows uniform text newline conversion.
+
+    Hashes and mutation restoration still use the original checkout bytes.
+    Binary, mixed-ending and non-UTF-8 blobs never receive this allowance.
+    """
+    if actual == expected:
+        return True
+    if not _windows_checkout() or b"\x00" in expected or b"\r" in expected or b"\n" not in expected:
+        return False
+    try:
+        expected.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return actual == expected.replace(b"\n", b"\r\n")
+
+
+def _blob_matches(
+    path: Path, entry, repo: Repo, attributes: GitAttributes, name: bytes, allow_conversion: bool
+) -> bool:
     """Compare actual bytes to the stored Git blob, even with unchanged timestamps."""
     before = path.lstat()
     stored = repo[entry.sha]
@@ -302,12 +327,23 @@ def _blob_matches(path: Path, entry, repo: Repo) -> bool:
         executable_matches = os.name != "posix" or bool(before.st_mode & stat.S_IXUSR) == bool(
             entry.mode & stat.S_IXUSR
         )
-        if executable_matches and before.st_size == len(expected):
+        possible_sizes = {len(expected)}
+        if _windows_checkout():
+            possible_sizes.add(len(expected) + expected.count(b"\n"))
+        if executable_matches and before.st_size in possible_sizes:
             flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
             with os.fdopen(os.open(path, flags), "rb") as handle:
                 opened = os.fstat(handle.fileno())
                 if (opened.st_dev, opened.st_ino) == (before.st_dev, before.st_ino):
-                    matches = handle.read() == expected
+                    actual = handle.read()
+                    if actual == expected:
+                        matches = True
+                    elif _windows_checkout() and allow_conversion:
+                        attrs = attributes.match_path(name)
+                        no_conversion = (
+                            attrs.get(b"text") is False or attrs.get(b"binary") is True or attrs.get(b"eol") == b"lf"
+                        )
+                        matches = not no_conversion and _checkout_matches_blob(actual, expected)
     after = path.lstat()
     unchanged = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) == (
         after.st_dev,
@@ -319,7 +355,7 @@ def _blob_matches(path: Path, entry, repo: Repo) -> bool:
 
 
 def repository_clean(root: Path) -> bool:
-    """Verify all tracked bytes and reject every untracked or ignored file."""
+    """Verify tracked checkout bytes and reject every untracked or ignored file."""
     root = root.resolve()
     with Repo(root) as repo:
         index = repo.open_index()
@@ -345,7 +381,19 @@ def repository_clean(root: Path) -> bool:
     if actual.keys() != entries.keys():
         return False
     with Repo(root) as repo:
-        return all(_blob_matches(actual[name], entry, repo) for name, entry in entries.items())
+        attributes = GitAttributes()
+        if b".gitattributes" in entries:
+            data = repo[entries[b".gitattributes"].sha].data
+            attributes = GitAttributes(
+                [(Pattern(pattern), attrs) for pattern, attrs in parse_git_attributes(BytesIO(data))]
+            )
+        # Nested attribute files can override the root rules. Fail closed for
+        # newline conversion below them until their precedence is supported.
+        nested = [name.removesuffix(b".gitattributes") for name in entries if name.endswith(b"/.gitattributes")]
+        return all(
+            _blob_matches(actual[name], entry, repo, attributes, name, not any(name.startswith(p) for p in nested))
+            for name, entry in entries.items()
+        )
 
 
 def validate_certification_source(source: Path) -> None:
@@ -354,7 +402,7 @@ def validate_certification_source(source: Path) -> None:
         tree = repo[commit.tree]
         for relative in ("tools/certify_hh1619_mutations.py", "tools/hh1619_mutation_oracle.py"):
             _, blob_id = tree.lookup_path(repo.object_store.__getitem__, relative.encode())
-            if (source / relative).read_bytes() != repo[blob_id].data:
+            if not _checkout_matches_blob((source / relative).read_bytes(), repo[blob_id].data):
                 raise ValueError("certification code must match the recorded HEAD")
 
 
@@ -521,6 +569,10 @@ def run_mutation(root: Path, mutation: Mutation, head: str) -> dict:
     path = mutation_path(root, mutation.path)
     original = path.read_bytes()
     before, after = mutation.before.encode(), mutation.after.encode()
+    # Match the checkout's uniform CRLF representation without rewriting any
+    # other bytes. Restore the exact original bytes after the mutation.
+    if _windows_checkout() and b"\r\n" in original and original.count(b"\r\n") == original.count(b"\n"):
+        before, after = before.replace(b"\n", b"\r\n"), after.replace(b"\n", b"\r\n")
     result = {
         "code": mutation.code,
         "description": mutation.description,
@@ -528,8 +580,8 @@ def run_mutation(root: Path, mutation: Mutation, head: str) -> dict:
         "revision": head,
         "path": str(path.relative_to(root)),
         "before_sha256": digest(original),
-        "replacement_before": mutation.before,
-        "replacement_after": mutation.after,
+        "replacement_before": before.decode("utf-8"),
+        "replacement_after": after.decode("utf-8"),
         "expected_failure": EXPECTED_FAILURES[mutation.code],
     }
     started = time.monotonic()
