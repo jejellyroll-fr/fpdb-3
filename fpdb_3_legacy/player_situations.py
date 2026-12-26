@@ -40,6 +40,8 @@ from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from typing import Any
 
+from fpdb_3_legacy.cbet_responses import continuation_aggressor
+
 # Action words as the parsers spell them (Hand.ACTION). Forced money is context,
 # never a decision: a blind is not something a player chose to do.
 FORCED_ACTIONS = frozenset(
@@ -214,6 +216,7 @@ class PlayerSituation:
     enum_key: str | None = None
     enum_response: str | None = None
     enum_answers: tuple[tuple[str, str], ...] = ()
+    continuation_chain: bool = True
 
     @property
     def voluntary_actions(self) -> tuple[tuple[str, str], ...]:
@@ -741,6 +744,8 @@ def _cbet_spot(situation: PlayerSituation) -> bool:
 
 def _continued_aggression(situation: PlayerSituation) -> bool:
     """The player led the previous street (a flop c-bet needs no history)."""
+    if not situation.continuation_chain:
+        return False
     if situation.street == 1:
         return True
     return any(action in AGGRESSIVE_ACTIONS for action in situation.previous_street_actions)
@@ -754,6 +759,7 @@ def _facing_cbet_spot(situation: PlayerSituation) -> bool:
         and _previous_aggressor_bets(situation)
         and _first_aggression_is_faced(situation)
         and situation.previous_aggressor_led
+        and situation.continuation_chain
     )
 
 
@@ -1342,6 +1348,7 @@ class _SituationWalk:
         self.preflop_pot_type = POT_UNOPENED
         self.preflop_seen = False
         self.chain_aggressor: str | None = None
+        self.cbet_aggressor: str | None = None
         self.previous_street_actions: dict[str, tuple[str, ...]] = {}
 
     # -- round bookkeeping -------------------------------------------------
@@ -1356,10 +1363,14 @@ class _SituationWalk:
         """Close the finished round: settle the pot shape and the aggressor chain."""
         if not self.round.actions:
             return
-        # The previous street's aggressor chain, as the c-bet/facing rules read
-        # it: the last raiser on the street, or the street before it owner if
-        # they were the one who opened this street's betting.
+        # Preserve the last bettor for float and donk situations. The
+        # continuation chain is tracked separately, so a donk cannot become
+        # a continuation merely by being called.
         last_raiser = self.round.raises[-1][0] if self.round.raises else None
+        if self.round.street == 0:
+            self.cbet_aggressor = last_raiser
+        else:
+            self.cbet_aggressor = continuation_aggressor(self.round.actions, self.cbet_aggressor)
         if last_raiser is not None:
             self.chain_aggressor = last_raiser
         elif self.round.first_aggressor is not None and self.round.first_aggressor == self.chain_aggressor:
@@ -1599,6 +1610,7 @@ class _SituationWalk:
             response=RESPONSES[word],
             is_all_in=bool(row.get("allIn")),
             role=self._role(word, bool(facing)),
+            continuation_chain=self.chain_aggressor is not None and self.chain_aggressor == self.cbet_aggressor,
         )
         return classify(situation)
 

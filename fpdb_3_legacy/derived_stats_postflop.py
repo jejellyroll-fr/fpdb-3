@@ -20,6 +20,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from fpdb_3_legacy.cbet_responses import continuation_aggressor, direct_cbet_responses
 from fpdb_3_legacy.derived_stats_base import (
     MIN_ACTIONS_FOR_CHECK_CALL_RAISE,
     DerivedStatsBase,
@@ -41,6 +42,50 @@ def _postflop_minimum_raise(hand: Any) -> Decimal | None:
     return big_blind if big_blind > 0 else None
 
 
+def _postflop_can_raise(
+    hand: Any,
+    decision: Any,
+    prior_actions: list,
+    player: str,
+    players: tuple,
+    minimum_raise: Decimal | None,
+) -> bool | None:
+    """Keep unknown rights unknown when the hold'em/Omaha policy is unavailable."""
+    if decision is not None:
+        return decision.can_raise
+    # Hand imports DerivedStats, so defer this import until calculation time.
+    from fpdb_3_legacy.Hand import Hand
+
+    gametype = getattr(hand, "gametype", {})
+    if isinstance(hand, Hand) and (
+        gametype.get("base") == "hold" or gametype.get("limitType") in {"fl", "pl"}
+    ):
+        return None
+    # Legacy hand-like callers and other game families retain their existing
+    # calculation until they provide a supported source timeline.
+    if gametype.get("limitType") == "fl":
+        return True
+    return classify_raise_eligibility(
+        prior_actions, player, players,
+        initial_full_raise=minimum_raise, initial_live_price=Decimal(0),
+    ).can_raise
+
+
+def _stat_or(previous: bool | None, value: bool | None) -> bool | None:
+    """Combine decisions at player/hand grain without treating unknown as false."""
+    if previous is True or value is True:
+        return True
+    if previous is None or value is None:
+        return None
+    return False
+
+
+def _record_postflop_raise(stats: dict, chance: str, done: str, eligible: bool | None, aggressive: bool) -> None:
+    stats[chance] = _stat_or(stats.get(chance, False), eligible)
+    event = None if eligible is None else eligible and aggressive
+    stats[done] = _stat_or(stats.get(done, False), event)
+
+
 class DerivedStatsPostflopMixin(DerivedStatsBase):
     """Calculate the postflop stats."""
 
@@ -59,11 +104,10 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 stats.setdefault(f"street{i}CBChance", False)
                 stats.setdefault(f"street{i}CBDone", False)
 
+        aggressor = preflop_aggressor
         for i in range(1, min(5, len(hand.actionStreets) - 1)):
-            previous_street = hand.actionStreets[i]
             street_name = hand.actionStreets[i + 1]
             street_actions = hand.actions.get(street_name, [])
-            aggressor = self.lastBetOrRaiser(hand.actions, previous_street)
 
             if aggressor and aggressor in self.handsplayers:
                 player_stats = self.handsplayers[aggressor]
@@ -81,16 +125,14 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             if cbet_made:
                                 player_stats[done_key] = True
                                 cbet_position = street_actions.index(act)
-                                for pname, opponent_stats in self.handsplayers.items():
-                                    if pname == aggressor:
-                                        continue
-                                    for response in street_actions[cbet_position + 1 :]:
-                                        if response[0] == pname:
-                                            opponent_stats[f"foldToStreet{i}CBChance"] = True
-                                            if response[1] == "folds":
-                                                opponent_stats[f"foldToStreet{i}CBDone"] = True
-                                            break
+                                for response in direct_cbet_responses(street_actions, cbet_position):
+                                    opponent_stats = self.handsplayers.get(response[0])
+                                    if opponent_stats is not None:
+                                        opponent_stats[f"foldToStreet{i}CBChance"] = True
+                                        if response[1] == "folds":
+                                            opponent_stats[f"foldToStreet{i}CBDone"] = True
                             break
+            aggressor = continuation_aggressor(street_actions, aggressor)
 
         if preflop_aggressor:
             self._calc_delayed_turn_cbet(hand, preflop_aggressor)
@@ -244,7 +286,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         if not wager_seen:
                             continue
                         decision = decisions.get((street_name, action_index)) if decisions else None
-                        if decision is None:
+                        if decision is None or decision.can_raise is None:
                             # Eligibility is unknown for this response. Keep it
                             # NULL so an observed raise cannot selectively prove
                             # its own denominator, and calls/folds do not become
@@ -297,20 +339,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 2 and pname != raiser:
                     decisions = decision_timeline.decisions
                     decision = decisions.get((street, action_index)) if decisions else None
-                    can_raise = (
-                        decision.can_raise
-                        if decision
-                        else (
-                            True
-                            if hand.gametype.get("limitType") == "fl"
-                            else classify_raise_eligibility(
-                                street_actions[:action_index],
-                                pname,
-                                street_players,
-                                initial_full_raise=minimum_raise,
-                                initial_live_price=Decimal(0),
-                            ).can_raise
-                        )
+                    can_raise = _postflop_can_raise(
+                        hand, decision, street_actions[:action_index], pname, street_players, minimum_raise
                     )
                     if decision is not None:
                         log.debug("Postflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
@@ -319,11 +349,10 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             "Postflop 3-bet uses legacy eligibility path: %s",
                             decision_timeline.unsupported_reason,
                         )
-                    ps[f"street{idx}_3BChance"] = can_raise
-                    if aggr:
-                        ps[f"street{idx}_3BDone"] = can_raise
-                # The level-2 raiser, once a 3-bet has landed, faces fold-to-3bet.
-                if bet_level >= 3 and pname == raiser:
+                    _record_postflop_raise(ps, f"street{idx}_3BChance", f"street{idx}_3BDone", can_raise, aggr)
+                # Attribute only the response to the live 3-bet. A later fold
+                # can face a 4-bet or higher after this player already called.
+                if bet_level == 3 and pname == raiser:
                     ps[f"street{idx}_FoldTo3BChance"] = True
                     if act == "folds":
                         ps[f"street{idx}_FoldTo3BDone"] = True
@@ -360,20 +389,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 3 and pname != three_bettor:
                     decisions = decision_timeline.decisions
                     decision = decisions.get((street, action_index)) if decisions else None
-                    can_raise = (
-                        decision.can_raise
-                        if decision
-                        else (
-                            True
-                            if hand.gametype.get("limitType") == "fl"
-                            else classify_raise_eligibility(
-                                street_actions[:action_index],
-                                pname,
-                                street_players,
-                                initial_full_raise=minimum_raise,
-                                initial_live_price=Decimal(0),
-                            ).can_raise
-                        )
+                    can_raise = _postflop_can_raise(
+                        hand, decision, street_actions[:action_index], pname, street_players, minimum_raise
                     )
                     if decision is not None:
                         log.debug("Postflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
@@ -382,10 +399,10 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             "Postflop 4-bet uses legacy eligibility path: %s",
                             decision_timeline.unsupported_reason,
                         )
-                    ps[f"street{idx}_4BChance"] = can_raise
-                    if aggr:
-                        ps[f"street{idx}_4BDone"] = can_raise
-                if bet_level >= 4 and pname == three_bettor:
+                    _record_postflop_raise(ps, f"street{idx}_4BChance", f"street{idx}_4BDone", can_raise, aggr)
+                # A subsequent fold after responding to the 4-bet faces a
+                # different wager and must not be counted as a fold to 4-bet.
+                if bet_level == 4 and pname == three_bettor:
                     ps[f"street{idx}_FoldTo4BChance"] = True
                     if act == "folds":
                         ps[f"street{idx}_FoldTo4BDone"] = True
