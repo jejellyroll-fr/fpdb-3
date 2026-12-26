@@ -200,10 +200,13 @@ def _config(directory: Path) -> Any:
 
 def _convert(run: _Run, config: Any, room: str, path: Path) -> list[Any]:
     """The converter's hands, or :class:`_Unreadable` if it did not read them all."""
+    from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler
     from fpdb_3_legacy.parser_registry import get_parser_class
 
     try:
-        parser = get_parser_class(room)(config=config, in_path=str(path), autostart=False)
+        parser = get_parser_class(room)(
+            config=config, in_path=str(path), autostart=False, error_handler=ScopedParseErrorHandler()
+        )
         parser.cooperative_checkpoint = run.checkpoint
         parser.start()
         dropped = parser.numErrors + parser.numPartial + parser.numSkipped
