@@ -103,8 +103,11 @@ def test_each_reconstructed_identity_component_is_checked(field, replacement) ->
         "actionId": 8, "amount": 100, "raiseTo": 0, "numDiscarded": 0, "allIn": False,
     }
     _verify_persisted_actions(Hand(), {2: row}, required=True)
-    with pytest.raises(_DecisionIdentityError):
-        _verify_persisted_actions(Hand(), {2: {**row, field: replacement}}, required=True)
+    if field == "streetActionNo":
+        assert _verify_persisted_actions(Hand(), {2: {**row, field: replacement}}, required=True, allow_street_index_mismatch=True) == {2}
+    else:
+        with pytest.raises(_DecisionIdentityError):
+            _verify_persisted_actions(Hand(), {2: {**row, field: replacement}}, required=True)
 
 
 def test_ambiguous_persisted_player_names_are_rejected() -> None:

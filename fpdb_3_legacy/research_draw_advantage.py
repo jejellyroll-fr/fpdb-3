@@ -414,7 +414,7 @@ class _DecisionIdentityError(ValueError):
     """The reconstructed action stream cannot be matched to the stored one."""
 
 
-def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required: bool) -> None:
+def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required: bool, allow_street_index_mismatch: bool = False) -> set[int]:
     """Require the entire reconstructed stream to match the stored identities.
 
     A missing or normalized action can shift every later action number. Compare
@@ -425,7 +425,7 @@ def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required
     if source is None:
         if required:
             raise _DecisionIdentityError("missing_persisted_action_identity")
-        return
+        return set()
     player_ids: dict[str, int] = {}
     player_names: dict[int, str] = {}
     for row in source:
@@ -447,8 +447,31 @@ def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required
         )
         for row in sorted(actions.values(), key=lambda row: row["actionNo"])
     )
-    if tuple(source) != reconstructed:
+    if tuple(source) == reconstructed:
+        return set()
+    if not allow_street_index_mismatch:
         raise _DecisionIdentityError("action_sequence_mismatch")
+    return _street_index_mismatches(source, reconstructed)
+
+
+def _street_index_mismatches(source: Any, reconstructed: Any) -> set[int]:
+    # A street-local index alone cannot establish this decision's identity.
+    # Other identities remain usable only when the complete ordered stream
+    # agrees on every other field, including the global action number.
+    if len(source) != len(reconstructed):
+        raise _DecisionIdentityError("action_sequence_mismatch")
+    invalid: set[int] = set()
+    seen: set[int] = set()
+    for stored, rebuilt in zip(source, reconstructed):
+        number = stored[0]
+        if not isinstance(number, int) or isinstance(number, bool) or number <= 0 or number in seen:
+            raise _DecisionIdentityError("action_sequence_mismatch")
+        seen.add(number)
+        if stored[:1] + stored[2:] != rebuilt[:1] + rebuilt[2:]:
+            raise _DecisionIdentityError("action_sequence_mismatch")
+        if stored[1] != rebuilt[1] or type(stored[1]) is not type(rebuilt[1]):
+            invalid.add(number)
+    return invalid
 
 
 def _prepare_draw_stats(hand: Any) -> Any:
@@ -482,12 +505,43 @@ def _draw_action_prefixes(actions: Mapping[Any, Any]) -> dict[int, tuple[tuple[i
     }
 
 
+def _record_invalid_actions(invalid: set[int], output: set[int] | None) -> None:
+    if output is not None:
+        output.update(invalid)
+    elif invalid:
+        raise _DecisionIdentityError("action_sequence_mismatch")
+
+
+def _exclude_invalid_actions(
+    hand_id: int, decisions: list[tuple[Any, str]], invalid: set[int],
+    excluded: Counter[str], coverage: Counter[str], unreconciled: list[dict[str, Any]],
+    selected: set[tuple[str, int]] | None = None, source: Any = (),
+) -> list[tuple[Any, str]]:
+    # Validate selected persisted identities before evidence filters can remove
+    # their reconstructed contexts. Unselected actors must never be reported.
+    if selected is None:
+        keys = {(context.player_id, context.action_no) for context, _ in decisions}
+    else:
+        keys = {(row[3], row[0]) for row in source if (row[3], row[0]) in selected}
+    rejected = [
+        {"database_hand_id": hand_id, "player_id": player,
+         "action_no": number, "reason": "action_sequence_mismatch"}
+        for player, number in sorted(keys) if number in invalid
+    ]
+    if rejected:
+        excluded["decision_identity_unreconciled"] += 1
+        coverage["unreconciled_selected_actions"] += len(rejected)
+        unreconciled.extend(rejected)
+    return [(context, action) for context, action in decisions if context.action_no not in invalid]
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
     database_hand_id: int | None = None,
     *,
     require_persisted_identity: bool = False,
+    invalid_actions_out: set[int] | None = None,
 ) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
@@ -498,7 +552,10 @@ def _hand_decisions(
         return [], False, Counter()
     players = stats.getHandsPlayers()
     actions = stats.getHandsActions()
-    _verify_persisted_actions(hand, actions, required=require_persisted_identity)
+    invalid_actions = _verify_persisted_actions(
+        hand, actions, required=require_persisted_identity, allow_street_index_mismatch=True,
+    )
+    _record_invalid_actions(invalid_actions, invalid_actions_out)
     if not players or not actions:
         return [], False, Counter()
 
@@ -832,9 +889,11 @@ def _collect_draw_decisions(
             rule_versions.add(profile.version)
         try:
             selected_hand_id = _selected_database_hand_id(hand, hand_id, required=selected_decisions is not None)
+            invalid_actions: set[int] = set()
             hand_decisions, had_rows, invalid_counts = _hand_decisions(
                 hand, profile, database_hand_id=selected_hand_id,
                 require_persisted_identity=selected_decisions is not None,
+                invalid_actions_out=invalid_actions,
             )
         except _DecisionIdentityError as exc:
             excluded["decision_identity_unreconciled"] += 1
@@ -848,15 +907,15 @@ def _collect_draw_decisions(
         if not had_rows:
             excluded["no_action_context"] += 1
             continue
-        hand_decisions = _select_hand_decisions(hand_decisions, selected_decisions, hand_id, draw_filters or {})
-        if transition_data is not None:
-            metadata = (selected_hand_id, str(gametype.get("category") or ""), profile.version if profile is not None else "UNKNOWN")
-            ledger, errors = _transition_report(
-                hand_id, hand, hand_decisions, metadata, selected_decisions, draw_filters or {},
-                grouped=transition_data[2],
-            )
-            transition_data[0].extend(ledger)
-            transition_data[1].extend(errors)
+        hand_decisions = _select_hand_decisions(hand_decisions, selected_decisions, hand_id, {})
+        hand_decisions = _exclude_invalid_actions(
+            hand_id, hand_decisions, invalid_actions, excluded, coverage, unreconciled,
+            selected_decisions.get(hand_id, set()) if selected_decisions is not None else None,
+            getattr(hand, "_persisted_action_identities", ()),
+        )
+        hand_decisions = _filter_draw_evidence(hand_decisions, draw_filters or {})
+        _append_transition_report(transition_data, hand_id, hand, hand_decisions, selected_hand_id,
+                                  gametype, profile, selected_decisions, draw_filters or {}, invalid_actions)
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -926,10 +985,27 @@ def _matrix_generation_row(
     }
 
 
+def _append_transition_report(
+    output: Any | None, hand_id: int, hand: Any, decisions: list[tuple[Any, str]],
+    selected_hand_id: int | None, gametype: Mapping[str, Any], profile: Any | None,
+    selected_decisions: Mapping[int, set[tuple[str, int]]] | None, draw_filters: Mapping[str, Any],
+    invalid_actions: set[int],
+) -> None:
+    if output is None:
+        return
+    metadata = (selected_hand_id, str(gametype.get("category") or ""), profile.version if profile is not None else "UNKNOWN")
+    ledger, errors = _transition_report(
+        hand_id, hand, decisions, metadata, selected_decisions, draw_filters, grouped=output[2], invalid_actions=invalid_actions
+    )
+    output[0].extend(ledger)
+    output[1].extend(errors)
+
+
 def _transition_report(
     hand_key: int, hand: Any, decisions: list[tuple[Any, str]],
     metadata: tuple[int | None, str, str], selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
     draw_filters: Mapping[str, Any], *, grouped: dict[tuple[str, str], list[Any]],
+    invalid_actions: set[int] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Collect transitions while the selected hand is already loaded."""
     from .player_situations import enumerate_situations
@@ -967,11 +1043,32 @@ def _transition_report(
         return ledger, errors
     selected_rounds = {(c.player_id, c.draw_number) for c in selected}
     allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
+    invalid_draws = {
+        (event.player_id, event.street)
+        for event in events
+        if invalid_actions and event.action_no in invalid_actions
+        and event.action_type in {"stands pat", "discards"}
+    }
     for row in transitions:
+        if invalid_actions and row.source_action_no in invalid_actions:
+            continue
         source_selected = allowed is None or (row.player_id, row.source_action_no) in allowed
         round_selected = (row.player_id, row.draw_number) in selected_rounds
         admitted = source_selected or (row.kind == "break_pat" and round_selected)
         if not admitted:
+            continue
+        pressure_ids = {
+            number for pressure in row.pressure_exposures
+            for number in (pressure.aggression_action_no, pressure.response_action_no)
+        }
+        draw_keys = {(row.player_id, row.draw_number), (row.player_id, row.draw_number + 1)}
+        if row.bettor:
+            draw_keys.add((row.bettor, row.draw_number + 1))
+        if invalid_actions and (
+            row.next_action_no in invalid_actions or pressure_ids & invalid_actions or draw_keys & invalid_draws
+        ):
+            errors.append({"database_hand_id": selected_id, "source_action_no": row.source_action_no,
+                           "reason": "action_sequence_mismatch"})
             continue
         context = SimpleNamespace(
             hand_id=getattr(hand, "handid", None), player_id=row.player_id, variant=variant,
