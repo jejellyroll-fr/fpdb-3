@@ -2,15 +2,15 @@
 
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy import analytics_lifecycle
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from tests.helpers import analytics_golden as golden
-from tests.test_wave2_sql_certification import _import
+from tests.test_wave2_sql_certification import _import, _open, _remove_created_tables
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,61 +40,33 @@ Total pot $4.35 | Rake $0
 """
 
 
-def _config_and_database(tmp_path, backend):
+def _config(tmp_path, backend):
     config = golden.build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
     settings = config.get_import_parameters()
     settings["cacheSessions"] = True
     config.get_import_parameters = lambda: settings
-    if backend == "sqlite":
-        if Path(config.get_db_parameters()["db-databaseName"]).exists():
-            pytest.fail("refusing an existing SQLite database")
-        db = Database(config)
-        db.recreate_tables()
-        return config, db
-    filename = os.environ.get("FPDB_W3_SQL_CONFIG")
-    if not filename:
-        pytest.skip("dedicated Wave 3 SQL configuration not supplied")
-    server = json.loads(Path(filename).read_text(encoding="utf-8"))[backend]
-    if server["host"] != "127.0.0.1" or not server["database"].startswith("fpdb_w3_"):
-        pytest.fail("refusing a non-campaign database")
-    pg = backend == "postgresql"
-    params = config.get_db_parameters()
-    params.update(
-        {
-            "db-server": "postgresql" if pg else "mysql",
-            "db-backend": Database.PGSQL if pg else Database.MYSQL_INNODB,
-            "db-host": server["host"],
-            "db-port": server["port"],
-            "db-user": server["user"],
-            "db-password": server["password"],
-            "db-databaseName": server["database"],
-            "db-path": "",
-        }
-    )
-    db = Database(config, autoconnect=False)
-    try:
-        db.connect(
-            backend=params["db-backend"],
-            host=params["db-host"],
-            port=params["db-port"],
-            database=params["db-databaseName"],
-            user=params["db-user"],
-            password=params["db-password"],
-            create=False,
+    if backend != "sqlite":
+        filename = os.environ.get("FPDB_W3_SQL_CONFIG")
+        if not filename:
+            pytest.skip("dedicated Wave 3 SQL configuration not supplied")
+        server = json.loads(Path(filename).read_text(encoding="utf-8"))[backend]
+        if server["host"] != "127.0.0.1" or not server["database"].startswith("fpdb_w3_"):
+            pytest.fail("refusing a non-campaign database")
+        pg = backend == "postgresql"
+        params = config.get_db_parameters()
+        params.update(
+            {
+                "db-server": "postgresql" if pg else "mysql",
+                "db-backend": Database.PGSQL if pg else Database.MYSQL_INNODB,
+                "db-host": server["host"],
+                "db-port": server["port"],
+                "db-user": server["user"],
+                "db-password": server["password"],
+                "db-databaseName": server["database"],
+                "db-path": "",
+            }
         )
-        db.rollback()
-        cursor = db.get_cursor()
-        schema = "current_schema()" if pg else "DATABASE()"
-        cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = " + schema)
-        if cursor.fetchone()[0]:
-            pytest.fail("refusing a nonempty server database")
-        db.create_tables()
-        db.createAllIndexes()
-        db.commit()
-        analytics_lifecycle.bootstrap_meta(db)
-    finally:
-        db.disconnect()
-    return config, Database(config)
+    return config
 
 
 def _verify_counts(cursor, placeholder):
@@ -120,6 +92,20 @@ def _verify_counts(cursor, placeholder):
             assert cursor.fetchone() == (1,)
 
 
+@contextmanager
+def _isolated_database(config, backend):
+    created = []
+    db = None
+    try:
+        db = _open(config, backend, created)
+        yield db
+    finally:
+        if db is not None:
+            db.disconnect()
+        if backend != "sqlite":
+            _remove_created_tables(config, backend, created)
+
+
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql84", "mariadb"])
 def test_unknown_v2_persists_through_incremental_and_rebuild(tmp_path, monkeypatch, backend):
     original = DerivedStats.getStats
@@ -135,9 +121,9 @@ def test_unknown_v2_persists_through_incremental_and_rebuild(tmp_path, monkeypat
                     stats.handsplayers[name]["street1CheckRaiseDoneV2"] = None
 
     monkeypatch.setattr(DerivedStats, "getStats", unknown_observation)
-    config, db = _config_and_database(tmp_path, backend)
+    config = _config(tmp_path, backend)
     placeholder = "?" if backend == "sqlite" else "%s"
-    try:
+    with _isolated_database(config, backend) as db:
         # Distinct players isolate the two orders in the same disposable database.
         for name, ids in (
             ("HeroA", ["99000000160", "99000000162"]),
@@ -177,8 +163,5 @@ def test_unknown_v2_persists_through_incremental_and_rebuild(tmp_path, monkeypat
         for table in ("HudCache", "PositionsCache"):
             db.rebuild_cache(None, None, table)
         _verify_counts(cursor, placeholder)
-        db.disconnect()
-        db = Database(config)
+        db.reconnect()
         _verify_counts(db.get_cursor(), placeholder)
-    finally:
-        db.disconnect()
