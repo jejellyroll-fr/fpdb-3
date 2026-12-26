@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDateEdit,
+    QFormLayout,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -60,7 +61,7 @@ from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_
 from fpdb_3_legacy.filter_presentation import period_label
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetEdit, PresetRepository, criterion_title
-from fpdb_3_legacy.filter_row import CollapsibleGroup, LabeledRow
+from fpdb_3_legacy.filter_row import CollapsibleGroup, LabeledRow, ResponsiveButtons
 from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -1013,21 +1014,18 @@ class Filters(QWidget):
         :meth:`_name_actions` keeps exactly one of them primary: the one whose callback
         runs the query. Reset never loads anything, so it is the secondary one.
         """
-        button_frame = QWidget()
-        button_layout = QHBoxLayout(button_frame)
-        button_layout.setContentsMargins(0, 0, 0, 0)
-        button_layout.setSpacing(6)
+        button_frame = ResponsiveButtons()
         if self.display.get("Button1", False):
             self.Button1 = QPushButton("Unnamed 1")
-            button_layout.addWidget(self.Button1, 1)
+            button_frame.add_button(self.Button1, 1)
         if self.display.get("Button2", False):
             self.Button2 = QPushButton("Unnamed 2")
-            button_layout.addWidget(self.Button2, 1)
+            button_frame.add_button(self.Button2, 1)
         self.reset_button = QPushButton(_("Reset filters"))
         self.reset_button.setObjectName("filterReset")  # secondary: Apply is the primary action
         self.reset_button.setToolTip(_("Back to every value; nothing is loaded until you apply."))
         self.reset_button.clicked.connect(self.reset_filters)
-        button_layout.addWidget(self.reset_button, 0)
+        button_frame.add_button(self.reset_button)
         self._name_actions()
         return button_frame
 
@@ -2134,17 +2132,14 @@ class Filters(QWidget):
         self.heroList.currentTextChanged.connect(self.update_filters_for_hero)
 
         if display.get("GroupsAll"):
-            hbox = QHBoxLayout()
-            vbox.addLayout(hbox)
             self.cbGroups["allplayers"] = QCheckBox(self.filterText["groupsall"])
-            hbox.addWidget(self.cbGroups["allplayers"])
-
-            lbl = QLabel(_("Min # Hands:"))
-            hbox.addWidget(lbl)
-
+            vbox.addWidget(self.cbGroups["allplayers"])
             self.phands = QSpinBox()
             self.phands.setMaximum(int(1e5))
-            hbox.addWidget(self.phands)
+            minimum_hands = QFormLayout()
+            minimum_hands.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+            minimum_hands.addRow(_("Min # Hands:"), self.phands)
+            vbox.addLayout(minimum_hands)
 
         refresh_button = QPushButton(_("Refresh Filters"))
         refresh_button.clicked.connect(self.update_filters_for_hero)

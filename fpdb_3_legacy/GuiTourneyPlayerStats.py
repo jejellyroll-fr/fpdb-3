@@ -21,7 +21,7 @@ from time import time
 from typing import Any
 
 import shiboken6
-from PySide6.QtCore import QEvent, QModelIndex, QSortFilterProxyModel, Qt, QTimer
+from PySide6.QtCore import QEvent, QModelIndex, QSize, QSortFilterProxyModel, Qt, QTimer
 from PySide6.QtGui import QColor, QKeySequence, QShortcut, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QMainWindow,
     QMenu,
@@ -252,11 +253,19 @@ class _KpiStrip(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._grid = QGridLayout(self)
+        # The current column count must not prevent the next narrower layout.
+        self._grid.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(8)
         self._cards: list[_KpiCard] = []
         self._hidden: set[int] = set()
         self._columns = 0
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+        """One card is enough width for the strip to reflow."""
+        cards = self._visible_cards()
+        width = max((card.minimumSizeHint().width() for card in cards), default=0)
+        return QSize(width, self._grid.minimumSize().height())
 
     def add_card(self, card: _KpiCard) -> _KpiCard:
         self._cards.append(card)

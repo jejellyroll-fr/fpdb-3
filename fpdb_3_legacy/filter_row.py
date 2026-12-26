@@ -21,11 +21,11 @@ Qt only: the geometry they produce is measured in ``tests/qt/test_filter_sidebar
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtWidgets import QBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QBoxLayout, QLabel, QLayout, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.i18n import gettext as _
 
-__all__ = ["CollapsibleGroup", "ElidedLabel", "LabeledRow"]
+__all__ = ["CollapsibleGroup", "ElidedLabel", "LabeledRow", "ResponsiveButtons"]
 
 ELLIPSIS = "\u2026"
 
@@ -40,6 +40,47 @@ UNBOUNDED = 16777215
 #: the room again. The band is what settles it, and it also keeps a resize from shuffling
 #: the sidebar at every pixel.
 STACK_MARGIN = 8
+
+
+class ResponsiveButtons(QWidget):
+    """Keep action buttons in one row when they fit, and stack them when needed."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._box = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self._box.setContentsMargins(0, 0, 0, 0)
+        self._box.setSpacing(6)
+        self._box.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def add_button(self, button: QWidget, stretch: int = 0) -> None:
+        self._box.addWidget(button, stretch)
+
+    def _sizes(self) -> list[QSize]:
+        return [self._box.itemAt(i).sizeHint() for i in range(self._box.count())]
+
+    def _inline_width(self) -> int:
+        sizes = self._sizes()
+        return sum(size.width() for size in sizes) + max(0, len(sizes) - 1) * self._box.spacing()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+        sizes = [self._box.itemAt(i).minimumSize() for i in range(self._box.count())]
+        return QSize(max((size.width() for size in sizes), default=0), max((size.height() for size in sizes), default=0))
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
+        sizes = self._sizes()
+        if width >= self._inline_width():
+            return max((size.height() for size in sizes), default=0)
+        return sum(size.height() for size in sizes) + max(0, len(sizes) - 1) * self._box.spacing()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
+        super().resizeEvent(event)
+        direction = QBoxLayout.Direction.LeftToRight if self.width() >= self._inline_width() else QBoxLayout.Direction.TopToBottom
+        if self._box.direction() != direction:
+            self._box.setDirection(direction)
+            self.updateGeometry()
 
 
 class ElidedLabel(QLabel):
