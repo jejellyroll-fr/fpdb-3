@@ -354,7 +354,7 @@ def decision_contexts(
     stats = getattr(hand, "stats", None)
     players = handsplayers if handsplayers is not None else (stats.getHandsPlayers() if stats else {})
     actions = handsactions if handsactions is not None else (stats.getHandsActions() if stats else {})
-    rows = _ordered_rows(actions)
+    rows = _betting_prefix_rows(hand, _ordered_rows(actions))
     action_streets = _action_streets(hand)
     street_names = _street_names(hand)
     draw_streets = [name.lower() for name in action_streets if name.upper() in {"DRAWONE", "DRAWTWO", "DRAWTHREE"}]
@@ -1764,10 +1764,30 @@ def enumerate_situations(
         handsplayers = stats.getHandsPlayers() if stats is not None else {}
     if handsactions is None:
         handsactions = stats.getHandsActions() if stats is not None else {}
-    rows = _ordered_rows(handsactions)
+    rows = _betting_prefix_rows(hand, _ordered_rows(handsactions))
     if not rows or not handsplayers:
         return ()
     return tuple(_SituationWalk(hand, handsplayers, rows).run())
+
+
+def _betting_prefix_rows(hand: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Share the Stud betting prefix between situations and contexts.
+
+    Preserve action IDs and source rows while excluding impossible decisions
+    by players whose recorded all-in already consumed their stack.
+    """
+    if (getattr(hand, "gametype", {}) or {}).get("category") not in {"studhi", "studhilo", "razz", "5_studhi", "27_razz"}:
+        return rows
+    all_in: set[str] = set()
+    eligible = []
+    for row in rows:
+        player, word = str(row.get("player") or ""), _word(row)
+        if player in all_in and word in DECISION_ACTIONS:
+            continue
+        eligible.append(row)
+        if player and word in (DECISION_ACTIONS | FORCED_ACTIONS) and row.get("allIn") == 1:
+            all_in.add(player)
+    return eligible
 
 
 def _ordered_rows(handsactions: Any) -> list[dict[str, Any]]:
