@@ -10,7 +10,7 @@ from decimal import Decimal
 import pytest
 
 from fpdb_3_legacy import derived_stats_preflop
-from fpdb_3_legacy.decision_identity import SourceDecisionId
+from fpdb_3_legacy.decision_identity import SourceDecisionId, canonical_variant
 from tests.test_corpus_action_oracle import FIXTURE, FIXTURE_REL, ROOT
 from tools.corpus import fetch
 from tools.corpus import run as runner
@@ -52,7 +52,7 @@ def _raw_labels(body, hand_id):
             ("rfi", can_raise, action.startswith(("raises ", "bets "))),
             ("open_limp", due > 0 and remaining > 0, action.startswith("calls ")),
         ):
-            key = SourceDecisionId("PokerStars", hand_id, "holdem", seat, "preflop", source).for_statistic(stat, "1")
+            key = SourceDecisionId("PokerStars", hand_id, "NLHE", seat, "preflop", source).for_statistic(stat, "1")
             labels.append(DecisionLabel(key, Eligibility.ELIGIBLE if eligible else Eligibility.EXCLUDED,
                                         "eligible" if eligible else "excluded", bool(done and eligible), actor, facing))
         if action.startswith("folds"):
@@ -81,7 +81,7 @@ def _parsed_labels(hand, timeline):
             ("rfi", decision.can_raise, kind in ("raises", "bets")),
             ("open_limp", decision.can_call, kind == "calls"),
         ):
-            key = SourceDecisionId("PokerStars", str(hand.handid), "holdem", seats[name], "preflop",
+            key = SourceDecisionId("PokerStars", str(hand.handid), "NLHE", seats[name], "preflop",
                                    len(posts) + index + 1).for_statistic(stat, "1")
             labels.append(DecisionLabel(key, Eligibility.ELIGIBLE if eligible else Eligibility.EXCLUDED,
                                         "eligible" if eligible else "excluded", bool(done and eligible), actor, facing))
@@ -124,7 +124,7 @@ def test_public_preflop_source_decisions_match_independent_text(monkeypatch):
 
 
 def test_conflicting_duplicates_are_distinct_and_order_independent():
-    key = SourceDecisionId("test", "hand", "holdem", 1, "preflop", 3).for_statistic("rfi", "1")
+    key = SourceDecisionId("test", "hand", "NLHE", 1, "preflop", 3).for_statistic("rfi", "1")
     first = DecisionLabel(key, Eligibility.ELIGIBLE, "eligible", False)
     second = replace(first, facing_actor=2)
     forward = compare_decisions([first], [first, second], done_requires_eligible=True)
@@ -135,6 +135,13 @@ def test_conflicting_duplicates_are_distinct_and_order_independent():
 
 @pytest.mark.parametrize("status", [Eligibility.UNKNOWN, Eligibility.UNSUPPORTED])
 def test_partition_rejects_unavailable_as_false(status):
-    key = SourceDecisionId("test", "hand", "holdem", 1, "preflop", 3).for_statistic("rfi", "1")
+    key = SourceDecisionId("test", "hand", "NLHE", 1, "preflop", 3).for_statistic("rfi", "1")
     with pytest.raises(ValueError, match="unavailable event"):
         partition_decisions([DecisionLabel(key, status, "unavailable", False)])
+
+
+def test_game_identity_distinguishes_betting_structures():
+    assert canonical_variant("holdem", "nl") == "NLHE"
+    assert canonical_variant("holdem", "fl") == "FLHE"
+    assert canonical_variant("omahahi", "pl") == "PLO4"
+    assert canonical_variant("omaha6", "pl") is None
