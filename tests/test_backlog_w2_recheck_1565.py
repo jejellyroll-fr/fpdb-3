@@ -4,6 +4,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+from tests.test_hh1619_draw_sql_parity import _triple
 from tests.test_wave10_backend_parity import _config
 
 
@@ -25,20 +26,24 @@ def _assert_corrupt_next_draw_is_rejected(db, hid, target, collect):
         cursor.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (next_original, next_row))
         db.commit()
 
+
+def _import_triple_draw(db, config, tmp_path):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(_triple(991000000001))
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = db
+    importer.addImportFile(str(source), "PokerStars")
+    assert importer.runImport()[0] == 1
+
+
 def test_invalid_selected_call_cannot_enter_transitions_or_disappear_from_coverage(tmp_path):
     from fpdb_3_legacy.research_draw_advantage import _collect_draw_decisions
-    from tests.test_hh1619_draw_sql_parity import _triple
 
     config = _config(tmp_path, "sqlite")
     db = Database(config)
     db.recreate_tables()
     try:
-        source = tmp_path / "synthetic.txt"
-        source.write_text(_triple(991000000001))
-        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-        importer.database = db
-        importer.addImportFile(str(source), "PokerStars")
-        assert importer.runImport()[0] == 1
+        _import_triple_draw(db, config, tmp_path)
         report = run_draw_advantage_research(db, {"game": ["27_3draw"]})
         target = next(row for row in report.transition_ledger if row["kind"] == "call_then_pat")
         hid, actor, action = target["database_hand_id"], target["player_id"], target["source_action_no"]
