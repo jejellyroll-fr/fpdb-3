@@ -43,6 +43,7 @@ result. Closing a tab waits until every owned worker has finished.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
 from PySide6.QtCore import Qt, QThread, Signal
@@ -153,7 +154,7 @@ def _comparison_gap_text(value: float | None, unit: str, frequency: bool) -> str
 class _DrawDecisionLedgerDialog(QDialog):
     """Auditable decision rows behind one Draw Advantage rate cell."""
 
-    def __init__(self, parent: QWidget, rate: Any, rows: list[dict[str, Any]]) -> None:
+    def __init__(self, parent: QWidget, rate: Any, rows: Sequence[Mapping[str, Any]]) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Draw Advantage decision detail"))
         self.resize(1040, 420)
