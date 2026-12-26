@@ -148,7 +148,6 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.plot_widget: Any = None
         self.times: list[tuple[int, ...]] = []
         heading = QLabel(self.filterText["handhead"])
-        heading.setWordWrap(True)
         heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.stats_frame.layout().addWidget(heading)
         self.summary_label = QLabel()

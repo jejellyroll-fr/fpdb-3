@@ -34,8 +34,8 @@ if str(REPO) not in sys.path:  # a tool run as a script imports fpdb before anyt
     sys.path.insert(0, str(REPO))
 
 # pylint: disable=wrong-import-position
-from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSizePolicy, QStyle, QTableView, QWidget  # noqa: E402
+from PySide6.QtCore import QPoint, QRect  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QTableView, QWidget  # noqa: E402
 
 from fpdb_3_legacy.report_layout import ReportLayout  # noqa: E402
 from tools.report_corpus import Corpus, select_hero  # noqa: E402
@@ -315,7 +315,6 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
             controls.append({"name": widget.objectName(), "rect": _rect(widget, viewport)})
     manager = ThemeManager()
     font = page.font()
-    style = page.style()
     layout = assembly.pane._layout
     margins = layout.contentsMargins()
     measured = measure(assembly)
@@ -358,13 +357,7 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
         "advanced_controls": advanced,
         "density": manager.get_filter_density(),
         "theme": manager.get_qt_material_theme(),
-        "style": style.objectName() or style.metaObject().className(),
-        "qt_vertical_metric": style.pixelMetric(QStyle.PixelMetric.PM_LayoutVerticalSpacing, None, page),
-        "qt_vertical_spacing": style.layoutSpacing(
-            QSizePolicy.ControlType.Label,
-            QSizePolicy.ControlType.PushButton,
-            Qt.Orientation.Vertical, None, page,
-        ),
+        "style": application().style().objectName(),
         "font": [font.family(), font.pointSizeF(), font.pixelSize()],
         "text_scale": text_scale.current(),
         "dpr": page.devicePixelRatioF(),
@@ -397,6 +390,15 @@ def viewport_problems(observation: dict[str, Any]) -> list[str]:
         x, y, w, h = control["rect"]
         if x < 0 or y < 0 or x + w > width or y + h > height:
             problems.append(f"{control['name']} is outside the viewport")
+    # Advanced controls may be below the viewport until the reader scrolls.
+    # Their horizontal extent must still fit the scroll area's content.
+    content_width = observation["content"][0]
+    for control in observation["advanced_controls"]:
+        x, _, w, _ = control["rect"]
+        if x < 0 or x + w > content_width:
+            problems.append(f"{control['name']} is outside the sidebar horizontally")
+    if not observation["footer_visible"]:
+        problems.append("sidebar footer is outside the window")
     return problems
 
 

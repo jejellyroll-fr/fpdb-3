@@ -589,3 +589,58 @@ def test_requested_dimensions_and_menu_checks_detect_real_widget_changes(corpus)
         assert not problems()
     finally:
         screens.close(fresh)
+
+
+def test_viewport_checks_advanced_horizontal_extent_and_footer(corpus) -> None:
+    """Scrolling vertically is valid, but a sideways control or lost footer is not."""
+    from PySide6.QtWidgets import QScrollArea
+
+    fresh = screens.assemble("hand viewer", corpus)
+    try:
+        fresh.show(*BASE)
+        fresh.set_sidebar_width(320)
+        fresh.page.filters._more.set_open(True)
+        for _ in range(4):
+            screens.settle()
+
+        def problems():
+            return screens.viewport_problems(screens.viewport_observation(fresh, BASE, 320))
+
+        assert not problems()
+        scroll = fresh.sidebar.findChild(QScrollArea, "filterSidebar")
+        advanced = screens.viewport_observation(fresh, BASE, 320)["advanced_controls"]
+        assert advanced
+        name = advanced[0]["name"]
+        control = getattr(fresh.page, name)
+        scrollbar = scroll.verticalScrollBar()
+        original_scroll = scrollbar.value()
+        try:
+            scrollbar.setValue(scrollbar.maximum())
+            screens.settle()
+            # The preset selector may scroll out of view with the sidebar.
+            assert all(problem == "presetActions is outside the viewport" for problem in problems())
+        finally:
+            scrollbar.setValue(original_scroll)
+            screens.settle()
+        assert not problems()
+
+        position = control.pos()
+        try:
+            control.move(control.parentWidget().width() + scroll.widget().width(), position.y())
+            assert f"{name} is outside the sidebar horizontally" in problems()
+        finally:
+            control.move(position)
+            screens.settle()
+        assert not problems()
+
+        footer = fresh.page.filters._footer
+        position = footer.pos()
+        try:
+            footer.move(position.x(), position.y() + fresh.page.height() + 10)
+            assert "sidebar footer is outside the window" in problems()
+        finally:
+            footer.move(position)
+            screens.settle()
+        assert not problems()
+    finally:
+        screens.close(fresh)

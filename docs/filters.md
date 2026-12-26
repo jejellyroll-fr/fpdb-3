@@ -18,6 +18,10 @@ Session Viewer, Hand Viewer, Tournament Hand Viewer and the Opponents report.
 - Only the filters that make sense for the screen are shown. A cash screen has stakes and no buy-ins; a
   tournament screen has buy-ins and no cash stakes.
 
+When the sidebar is narrow or text is enlarged, action buttons can stack and their captions can wrap onto
+multiple lines. This also applies to longer translated captions. The buttons retain their full accessible names
+and remain available by keyboard. The Session Viewer summary wraps to the results width as well.
+
 ## Choosing several values
 
 Games, currencies, stakes, buy-ins and the other long lists use one compact selector, with the criterion's

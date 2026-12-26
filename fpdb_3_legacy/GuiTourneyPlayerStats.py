@@ -749,6 +749,7 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         self.totals_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.hint_label = QLabel()
         self.hint_label.setObjectName("mutedLabel")
+        self.hint_label.setWordWrap(True)
         footer.addWidget(self.totals_label, 1)
         footer.addWidget(self.hint_label)
         layout.addLayout(footer)

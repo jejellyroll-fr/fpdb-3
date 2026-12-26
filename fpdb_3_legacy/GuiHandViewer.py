@@ -77,7 +77,7 @@ from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.annotation_cell import FAVORITE_MARK
 from fpdb_3_legacy.cell_colors import set_muted, set_tint, set_tone
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
-from fpdb_3_legacy.filter_row import ResponsiveButtons, WrappingButton
+from fpdb_3_legacy.filter_row import ResponsiveButtons, ResponsiveFormGroup, WrappingButton
 from fpdb_3_legacy.hand_annotation_actions import AnnotationActions
 from fpdb_3_legacy.hand_annotation_metadata import shared_tag_ids
 from fpdb_3_legacy.hand_bookmark_batch_ui import add_batch_actions
@@ -803,23 +803,10 @@ class GuiHandViewer(QSplitter):
                 end_read_transaction()
 
     def _build_advanced_filters(self) -> QGroupBox:
-        title = _("Advanced review filters")
-        group = QGroupBox()
-        group.setAccessibleName(title)
+        group = ResponsiveFormGroup(_("Advanced review filters"))
         # A form can move a field below its label when the sidebar is narrow.
         # Its size hints follow the current font, style and translated labels.
-        form = QFormLayout(group)
-        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
-        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        heading = QLabel(title)
-        heading.setWordWrap(True)
-        form.addRow(heading)
-
-        def add_field(label: str, field: QWidget) -> None:
-            caption = QLabel(label)
-            caption.setWordWrap(True)
-            form.addRow(caption, field)
-
+        form = group.form
         self.startingHandButton = WrappingButton(_("Choose hands…"))  # pylint: disable=invalid-name  # legacy public API
         self.startingHandSummary = QLabel(_("All starting hands"))
         self.startingHandButton.clicked.connect(self._choose_starting_hands)
@@ -829,7 +816,7 @@ class GuiHandViewer(QSplitter):
         starting_layout.setContentsMargins(0, 0, 0, 0)
         starting_layout.addWidget(self.startingHandButton)
         starting_layout.addWidget(self.startingHandSummary)
-        add_field(_("Hold'em starting hand"), starting)
+        form.addRow(_("Hold'em starting hand"), starting)
 
         self.exactCard1 = QComboBox()
         self.exactCard2 = QComboBox()
@@ -841,7 +828,7 @@ class GuiHandViewer(QSplitter):
         exact = ResponsiveButtons()
         exact.add_button(self.exactCard1, 1)
         exact.add_button(self.exactCard2, 1)
-        add_field(_("Exact known cards"), exact)
+        form.addRow(_("Exact known cards"), exact)
 
         self.preflopFilter = QComboBox()
         for label, value in (
@@ -859,7 +846,7 @@ class GuiHandViewer(QSplitter):
             (_("Went all-in"), "all_in"),
         ):
             self.preflopFilter.addItem(label, value)
-        add_field(_("Preflop"), self.preflopFilter)
+        form.addRow(_("Preflop"), self.preflopFilter)
 
         self.postflopFilter = QComboBox()
         for label, value in (
@@ -878,7 +865,7 @@ class GuiHandViewer(QSplitter):
             (_("Showdown"), "showdown"),
         ):
             self.postflopFilter.addItem(label, value)
-        add_field(_("Postflop"), self.postflopFilter)
+        form.addRow(_("Postflop"), self.postflopFilter)
 
         self.potMinBB = QLineEdit()
         self.potMinBB.setPlaceholderText(_("min BB"))
@@ -916,7 +903,7 @@ class GuiHandViewer(QSplitter):
             bounds = ResponsiveButtons()
             bounds.add_button(low, 1)
             bounds.add_button(high, 1)
-            add_field(label, bounds)
+            form.addRow(label, bounds)
 
         self.sizingBucketFilter = QComboBox()
         self.sizingBucketFilter.addItem(_("Any sizing"), "")
@@ -929,7 +916,7 @@ class GuiHandViewer(QSplitter):
             (_("Over 150% pot"), "over_150"),
         ):
             self.sizingBucketFilter.addItem(label, value)
-        add_field(_("Bet / raise sizing"), self.sizingBucketFilter)
+        form.addRow(_("Bet / raise sizing"), self.sizingBucketFilter)
         # Keep each selector's minimum hint independent of its longest option.
         for selector in (self.exactCard1, self.exactCard2, self.preflopFilter, self.postflopFilter, self.sizingBucketFilter):
             selector.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -944,6 +931,10 @@ class GuiHandViewer(QSplitter):
         self.applyAdvancedFilters = WrappingButton(_("Apply review filters"))  # pylint: disable=invalid-name  # legacy public API
         self.applyAdvancedFilters.clicked.connect(lambda: self.loadHands(None))
         form.addRow(self.applyAdvancedFilters)
+        for row in range(form.rowCount()):
+            item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+            if item is not None and isinstance(item.widget(), QLabel):
+                item.widget().setWordWrap(True)
         return group
 
     def _choose_starting_hands(self) -> None:

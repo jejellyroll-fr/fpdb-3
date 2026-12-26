@@ -292,6 +292,11 @@ class MultiSelect(QToolButton):
         """The value the button holds, in words: All, None, one label or N selected."""
         return self._summary.text
 
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """The summary elides as the sidebar narrows; it need not set its minimum width."""
+        hint = super().minimumSizeHint()
+        return QSize(min(hint.width(), self.fontMetrics().horizontalAdvance("…") + ARROW_ROOM), hint.height())
+
     def setAccessibleName(self, name: str) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """The criterion's own name; what it holds is said with it (#1089).
 
@@ -416,12 +421,6 @@ class MultiSelect(QToolButton):
         super().setAccessibleName(self._summary.named(self._criterion_name))
         self.setAccessibleDescription(self._summary.detail or self._summary.text)
         self._show_summary()
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
-        """The summary can elide within the field without widening the sidebar."""
-        hint = super().minimumSizeHint()
-        width = self.fontMetrics().horizontalAdvance("…") + ARROW_ROOM + 12
-        return QSize(width, hint.height())
 
     def _show_summary(self) -> None:
         """Draw the value, shortened with an ellipsis when the column is too narrow.
