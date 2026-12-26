@@ -58,7 +58,7 @@ _MISSING = {"availability": "missing"}
 
 
 def _index(rows: Iterable[Evidence], side: str, differences: list[Difference]) -> dict[DecisionKey, Evidence]:
-    indexed = {}
+    indexed: dict[DecisionKey, Evidence] = {}
     for row in rows:
         if row.key in indexed:
             differences.append(Difference(row.key, "duplicate_" + side, False, True))
