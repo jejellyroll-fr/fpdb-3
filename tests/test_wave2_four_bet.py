@@ -170,3 +170,9 @@ Seat 4: Big collected ($0.90)
     assert players["Btn"]["street0_4BChance"] is reopened
     assert players["Btn"]["street0_FoldTo3BDone"] is True
     assert players["Btn"].get("street0_4BDone", False) is False
+    # Co folded before the opening raise. Small has called the open and
+    # later faces the all-in alone after Btn folds, so no one can respond.
+    assert players["Co"]["street0_4BChance"] is False
+    assert players["Co"]["street0_C4BChance"] is False
+    assert players["Small"]["street0_4BChance"] is False
+    assert players["Small"]["street0_C4BChance"] is False
