@@ -102,9 +102,9 @@ def hands_in_tourney_selection(rows, *, categories, limits, buyins) -> list:
     return hand_ids
 
 
-#: What the table shows first until the user moves a column: the hand and its result fit
-#: next to the filters on half a 1920 px screen (#1378). The others follow in their order.
-DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net")
+#: The hand, result and game fit next to the filters on half a 1920 px screen (#1378).
+#: The others follow in their order until the user chooses a layout.
+DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net", "Game")
 
 
 class TourHandViewer(QSplitter):
