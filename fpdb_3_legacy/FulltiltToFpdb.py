@@ -753,12 +753,12 @@ class Fulltilt(HandHistoryConverter):
 
     def readAntes(self, hand):
         # log.debug(_("reading antes"))
-        returned = {}
+        returned: dict[str, Decimal] = {}
         for refund in self.re_ReturnsAnte.finditer(hand.handText):
             player = refund.group("PNAME")
             returned[player] = returned.get(player, Decimal(0)) + Decimal(self.clearMoneyString(refund.group("BET")))
         posted = []
-        totals = {}
+        totals: dict[str, Decimal] = {}
         for ante in self.re_Antes.finditer(hand.handText):
             player = ante.group("PNAME")
             amount = self.clearMoneyString(ante.group("ANTE"))
@@ -773,7 +773,7 @@ class Fulltilt(HandHistoryConverter):
             # returns leave the remainder in the pot and reduce the stack.
             if returned.get(player, Decimal(0)) == totals[player]:
                 # A fully returned ante is explicit pre-deal sitting-out evidence.
-                inactive = getattr(hand, "_source_inactive_players", set())
+                inactive: set[str] = getattr(hand, "_source_inactive_players", set())
                 hand._source_inactive_players = inactive | {player}
                 continue
             hand.addAnte(player, amount)
