@@ -175,6 +175,75 @@ def test_invalid_source_numbers_rejected(field, value, mapping):
         project(hand, players, actions, rights)
 
 
+def test_source_numbers_exclude_integer_subclasses():
+    class SourceInteger(int):
+        @property
+        def __class__(self):
+            return int
+
+    hand, players, rows, rights = hand05()
+    rows[-1]["actionNo"] = SourceInteger(rows[-1]["actionNo"])
+    with pytest.raises(ValueError, match="actionNo"):
+        project(hand, players, rows, rights)
+
+
+def test_nested_identity_rejects_spoofed_class():
+    class SourceInteger(int):
+        @property
+        def __class__(self):
+            return int
+
+    hand, players, rows, rights = hand05()
+    key = list(rights)[-1]
+    source_id = SimpleNamespace(
+        room=hand.sitename,
+        hand=str(hand.handid),
+        variant="NLHE",
+        seat=source_seat(hand, "Btn"),
+        street="preflop",
+        source_action=SourceInteger(key[-1]),
+    )
+    rights[key] = SimpleNamespace(can_fold=True, rule_provenance="fixture", source_id=source_id)
+    with pytest.raises(ValueError, match="legal source_id source_action differs"):
+        project(hand, players, rows, rights)
+
+
+def test_rights_reject_spoofed_boolean_class():
+    class PretendBool:
+        @property
+        def __class__(self):
+            return bool
+
+    hand, players, rows, rights = hand05()
+    rights[list(rights)[-1]] = SimpleNamespace(can_fold=PretendBool(), rule_provenance="fixture")
+    with pytest.raises(ValueError, match="legal can_fold must be bool"):
+        project(hand, players, rows, rights)
+
+
+def test_provenance_requires_real_nonempty_text():
+    class PretendText:
+        @property
+        def __class__(self):
+            return str
+
+        def strip(self):
+            return "fixture"
+
+    class Text(str):
+        def strip(self, *args, **kwargs):
+            return "fixture" if not self else ""
+
+    hand, players, rows, rights = hand05()
+    key = list(rights)[-1]
+    legal = SimpleNamespace(can_fold=True, can_call=True, can_raise=False, rule_provenance=Text("fixture"))
+    rights[key] = legal
+    assert_fold(project(hand, players, rows, rights))
+    for provenance in (PretendText(), Text("  ")):
+        legal.rule_provenance = provenance
+        with pytest.raises(ValueError, match="legal rule_provenance must be nonempty text"):
+            project(hand, players, rows, rights)
+
+
 def test_mapping_key_conflict_rejected():
     hand, players, rows, rights = hand05()
     actions = {r["actionNo"]: r for r in rows}
@@ -237,7 +306,9 @@ def test_corrupt_five_bet_counter_rejected():
     from tests.test_issue_1450_five_bet_level import opener_five_bet
 
     hand, players, rows, rights = sample(opener_five_bet())
-    assert not project(hand, players, rows, rights)
+    result = project(hand, players, rows, rights)
+    assert isinstance(result, tuple)
+    assert len(result) == 0
     rows[-1]["raiserCount"] = 2
     with pytest.raises(ValueError, match="raise prefix"):
         project(hand, players, rows, rights)

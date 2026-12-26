@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from decimal import Decimal
-from typing import Any
+from typing import Any, TypeGuard
 
 from fpdb_3_legacy.player_situations import DecisionContext, PlayerSituation, decision_contexts, enumerate_situations
 from fpdb_3_legacy.raise_eligibility import BettingDecision
@@ -78,9 +78,16 @@ def fold_to_3bet_after_open(situation: PlayerSituation, legality: DecisionContex
     return FoldAfterOpenDecision(situation, legality, situation.response == "fold", True, None)
 
 
-def _is_source_int(value: Any) -> bool:
-    """Accept integer source values while excluding booleans."""
-    return isinstance(value, int) and not isinstance(value, bool)
+def _is_source_int(value: Any) -> TypeGuard[int]:
+    """Accept only built-in integers, excluding booleans and int subclasses."""
+    value_type = type(value)
+    return value_type is int
+
+
+def _same_source_type(left: Any, right: Any) -> bool:
+    """Compare actual types, even when an object overrides __class__."""
+    left_type, right_type = type(left), type(right)
+    return left_type is right_type
 
 
 def _ordered_action_rows(actions: Any) -> list[dict[str, Any]]:
@@ -172,12 +179,6 @@ def _fold_preflop_action(row: dict[str, Any], committed: dict[str, int], price: 
     return price
 
 
-def _require_live_price(price: int | None) -> int:
-    if price is None:
-        raise ValueError("live blind must establish a preflop price")
-    return price
-
-
 def _fold_prefix(rows: list[dict[str, Any]], stop: int) -> _FoldPrefix:
     """Replay source amounts in cents up to, and excluding, the decision."""
     raises: list[str] = []
@@ -199,9 +200,8 @@ def _fold_prefix(rows: list[dict[str, Any]], stop: int) -> _FoldPrefix:
             live_blind |= word in ("big blind", "button blind")
             small_blind |= word == "small blind"
         elif street == 0:
-            if not live_blind or not small_blind:
+            if price is None or not all((live_blind, small_blind)):
                 raise ValueError("small and live big blind required to establish preflop price")
-            price = _require_live_price(price)
             if word in ("raises", "bets", "completes"):
                 raises.append(player)
                 last_raise_action = row["actionNo"]
@@ -249,22 +249,13 @@ def _validate_fold_level(
     _validate_opener_active(rows, situation.player)
     _validate_blind_amounts(situation, rows)
     raises = prefix.raises
-    if len(raises) != 2:
+    if len(raises) != 2 or not {"facing_3bet", "opener_vs_3bet"}.issubset(situation.labels):
         raise ValueError("fold level differs from source raise prefix")
-    source = (raises[0], raises[0], raises[-1], "raises", 3)
-    reported = (
-        situation.first_aggressor,
-        situation.previous_raiser,
-        situation.facing_player,
-        situation.facing_action,
-        situation.bet_level_faced,
-    )
-    if (
-        not {"facing_3bet", "opener_vs_3bet"}.issubset(situation.labels)
-        or raises[0] != situation.player
-        or raises[-1] == situation.player
-        or reported != source
-    ):
+    if (raises[0], raises[-1]) != (situation.player, situation.facing_player) or raises[-1] == situation.player:
+        raise ValueError("fold level differs from source raise prefix")
+    if (situation.first_aggressor, situation.previous_raiser) != (raises[0], raises[0]):
+        raise ValueError("fold level differs from source raise prefix")
+    if (situation.facing_action, situation.bet_level_faced) != ("raises", 3):
         raise ValueError("fold level differs from source raise prefix")
     if "raiserCount" in row and (not _is_source_int(row["raiserCount"]) or row["raiserCount"] != len(raises)):
         raise ValueError("raiserCount differs from source raise prefix")
@@ -280,7 +271,9 @@ def _validate_raise_counts(rows: list[dict[str, Any]]) -> None:
     for previous in rows:
         if previous["street"] != 0:
             continue
-        if "raiserCount" in previous and (not _is_source_int(previous["raiserCount"]) or previous["raiserCount"] != count):
+        if "raiserCount" in previous and (
+            not _is_source_int(previous["raiserCount"]) or previous["raiserCount"] != count
+        ):
             raise ValueError("raiserCount differs from source raise prefix")
         if previous.get("actionType") in ("raises", "bets", "completes"):
             count += 1
@@ -300,7 +293,7 @@ def _validate_right_identity(key: tuple[int, str, int, int, int], legal: Any, si
     for attr, expected in zip(("hand_id", "player_id", "street", "street_action_index", "action_no"), key):
         if hasattr(legal, attr):
             actual = getattr(legal, attr)
-            if type(actual) is not type(expected) or actual != expected:
+            if not _same_source_type(actual, expected) or actual != expected:
                 raise ValueError(f"legal {attr} differs from decision key")
     if hasattr(legal, "player") and legal.player != key[1]:
         raise ValueError("legal player differs from decision key")
@@ -350,24 +343,27 @@ def _validate_right_source(hand: Any, key: tuple[int, str, int, int, int], legal
     if source_id is not None:
         for attr, value in expected:
             actual = getattr(source_id, attr, None)
-            if value is None or type(actual) is not type(value) or actual != value:
+            if value is None or not _same_source_type(actual, value) or actual != value:
                 raise ValueError(f"legal source_id {attr} differs from source decision")
     for attr, actual, value in (
         ("facing_seat", facing_seat, seats.get(prefix.raises[-1]) if prefix.raises else None),
         ("facing_source_action", facing_action, prefix.last_raise_action),
     ):
-        if actual is not None and (value is None or type(actual) is not type(value) or actual != value):
+        if actual is not None and (value is None or not _same_source_type(actual, value) or actual != value):
             raise ValueError(f"legal {attr} differs from source decision")
 
 
 def _validate_right_flags(legal: Any) -> None:
     for attr in ("can_check", "can_bet", "can_call", "can_fold", "can_raise", "can_complete"):
         value = getattr(legal, attr, None)
-        if value is not None and not isinstance(value, bool):
+        value_type = type(value)
+        if value is not None and value_type is not bool:
             raise ValueError(f"legal {attr} must be bool or None")
     provenance = getattr(legal, "rule_provenance", None)
-    if provenance is not None and (not isinstance(provenance, str) or not provenance.strip()):
-        raise ValueError("legal rule_provenance must be nonempty text")
+    if provenance is not None:
+        provenance_type = type(provenance)
+        if not issubclass(provenance_type, str) or not str.strip(provenance):
+            raise ValueError("legal rule_provenance must be nonempty text")
     remaining = getattr(legal, "remaining_stack", None)
     if getattr(legal, "can_fold", None) is True and remaining is not None:
         if not isinstance(remaining, Decimal) or not remaining.is_finite() or remaining <= 0:
