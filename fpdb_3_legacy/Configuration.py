@@ -432,7 +432,8 @@ def check_dir(path, create=True):
         msg = f"Creating directory: '{path}'"
 
         log.info(f"Directory: {msg}")
-        os.makedirs(path)  # , "utf-8"))
+        # Another process may have made it since the check above.
+        os.makedirs(path, exist_ok=True)
         return None
     return False
 

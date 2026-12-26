@@ -167,12 +167,31 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           uv pip install --system pywin32==306
+      - name: Reproduce the historical Windows batch failure
+        if: ${{ runner.os == 'Windows' && github.event_name == 'pull_request' && github.event.pull_request.number == 1660 }}
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tools/hh_wave3_windows_baseline.py
       # A fresh runner has no ~/.fpdb/HUD_config.xml. Several test modules build
       # the configuration when they are imported, so the -n workers below would
       # all create it at once, and one reads it half written ("Unable to load
       # configuration file", macOS, #1073). Create it here, once.
       - name: Create the default configuration once
         run: python -c "from fpdb_3_legacy.Configuration import Config; Config()"
+      - name: Certify the batch lifecycle and real Qt transport
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1660 }}
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: >-
+          python -m pytest -q -o addopts= -m "not perf"
+          tests/test_hh_batch_isolation.py
+          tests/test_hh_batch_windows_lifecycle.py
+          tests/test_hh_batch_worker_save.py
+          tests/test_hh_batch_qt.py
+          tests/test_hh_batch_qt_live.py
+          tests/test_hh_batch_qt_privacy.py
+          tests/test_hh_batch_protocol_privacy.py
+          tests/test_hh_batch_wave3_contracts.py
       - name: Run FastHUD platform contracts
         env:
           QT_QPA_PLATFORM: offscreen
@@ -660,6 +679,9 @@ jobs:
           fi
       - name: Bundle HUD inside fpdb
         run: python tools/bundle_pyinstaller_hud.py dist
+      - name: Smoke-test the packaged batch worker on the anonymization PR
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1660 }}
+        run: python tools/hh_wave3_frozen_smoke.py --bundle dist/fpdb
       - name: Smoke-test packaged PLO5 equity backend
         shell: bash
         run: |
