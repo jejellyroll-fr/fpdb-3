@@ -881,7 +881,7 @@ def _decision_source_context(hand: Any) -> tuple[str, str, str, dict[str, int]] 
             return None
         seats[name] = seat
         used_seats.add(seat)
-    return (room, str(hand_id), variant.strip().lower(), seats) if seats else None
+    return (room, str(hand_id), variant, seats) if seats else None
 
 
 def _hand_timeline_context(
