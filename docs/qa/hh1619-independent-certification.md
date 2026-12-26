@@ -16,8 +16,8 @@ The runner contains the exact source changes and test selectors. Install the
 without executing Git commands or repository-configured filters. The runner
 compares tracked files with their stored Git blobs, rejects untracked and ignored
 files, and requires a registered detached worktree at the source revision.
-On Windows only, a UTF-8 text blob with LF endings may match its exact uniform
-CRLF checkout representation. Binary and mixed-ending blobs, root attributes
+On Windows only, a text blob with LF endings may match its exact uniform
+CRLF checkout representation, including legacy encodings. Binary and mixed-ending blobs, root attributes
 that prohibit conversion, and paths under nested attribute files receive no
 conversion allowance. Mutation anchors follow the checkout's line endings.
 Hashes, reported replacements, and restoration preserve the actual bytes.
