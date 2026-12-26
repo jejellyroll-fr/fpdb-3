@@ -105,14 +105,29 @@ def reconcile_decisions(site, report):
             )
             if observed != annotated:
                 raise ValueError(f"Native decision metadata mismatch for {site} action {action_index}")
-            row[metric + "_actual_state"] = result["state"]
-            row[metric + "_actual_numerator"] = int(result["numerator"])
-            row[metric + "_actual_denominator"] = int(result["state"] == "eligible")
+            state = result["state"]
+            numerator = result["numerator"]
+            if state != "eligible":
+                # The legacy ledger uses False as a sentinel outside the
+                # eligible population. The export preserves the missing value.
+                if numerator is not False and numerator is not None:
+                    raise ValueError(f"Invalid noneligible numerator for {site} action {action_index} {metric}")
+                numerator = None
+            row[metric + "_actual_state"] = state
+            row[metric + "_actual_numerator"] = int(numerator) if numerator is not None else None
+            row[metric + "_actual_denominator"] = int(state == "eligible")
+            # The legacy CSV stores zero for non-eligible rows. Compare its
+            # explicit state first and preserve missing numerators in the report.
+            expected_state = row[metric + "_state"]
+            csv_numerator = int(row[metric + "_numerator"])
+            expected_numerator = csv_numerator if expected_state == "eligible" else None
+            if expected_state != "eligible" and csv_numerator != 0:
+                raise ValueError(f"Invalid native annotation for {site} action {row['action_index']} {metric}")
             if (
                 row[metric + "_actual_state"],
                 row[metric + "_actual_numerator"],
                 row[metric + "_actual_denominator"],
-            ) != (row[metric + "_state"], int(row[metric + "_numerator"]), int(row[metric + "_denominator"])):
+            ) != (expected_state, expected_numerator, int(row[metric + "_denominator"])):
                 raise ValueError(f"Native decision mismatch for {site} action {row['action_index']} {metric}")
     return rows
 

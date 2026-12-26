@@ -14,6 +14,7 @@ import pytest
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import _matches_draw_number, run_draw_advantage_research
+from fpdb_3_legacy.research_draw_batch import BatchHandLoader
 from tests.helpers import analytics_golden as golden
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,6 +161,14 @@ def _exercise(config, tmp_path):
         database._run_feature_migrations()
         rebuilt = run_draw_advantage_research(database, {})
         assert _normalized(rebuilt) == expected
+        # These two A-5 hands normally select the individual path. Force the
+        # same data through a single batch on each disposable CI backend.
+        ids = sorted({row["database_hand_id"] for row in rebuilt.decision_ledger})
+        assert len(ids) == 2
+        loader = BatchHandLoader(database, ids)
+        assert run_draw_advantage_research(database, {}, load_hand=loader) == rebuilt
+        assert loader.batch is not None and not loader.batch.disabled
+        assert len(loader.batch._buffers) == 8
         return expected
     finally:
         importer.close()
