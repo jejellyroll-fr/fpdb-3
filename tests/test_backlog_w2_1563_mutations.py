@@ -36,7 +36,7 @@ def test_missing_count_does_not_become_pat():
 
 def test_actor_must_match_source():
     ctx = _context(0, 2, collision=False, facing=None)
-    hero, opponent = ctx.draw_observations
+    hero = ctx.draw_observations[0]
     ctx.draw_observations = (replace(hero, player_id="Other"),)
     assert resolve_hero_draw(ctx).state != EvidenceState.KNOWN
 
