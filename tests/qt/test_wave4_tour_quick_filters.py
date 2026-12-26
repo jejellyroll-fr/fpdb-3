@@ -4,7 +4,9 @@ import pytest
 from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QScrollArea
 
-from tests.qt.test_tour_hand_viewer_annotations import viewer as viewer
+from tests.qt.test_tour_hand_viewer_annotations import viewer
+
+__all__ = ["viewer"]
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 

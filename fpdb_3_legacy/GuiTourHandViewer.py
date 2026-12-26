@@ -459,14 +459,14 @@ class TourHandViewer(QSplitter):
         )
         # A visible horizontal scrollbar takes height from the viewport. Keep
         # the full control row visible when the pane is narrow.
-        bar = scroll.horizontalScrollBar()
+        horizontal_scrollbar = scroll.horizontalScrollBar()
 
         def fit_scroll_height(minimum: int, maximum: int) -> None:
-            extra = bar.sizeHint().height() if maximum > minimum else 0
+            extra = horizontal_scrollbar.sizeHint().height() if maximum > minimum else 0
             scroll.setFixedHeight(row.sizeHint().height() + extra)
 
-        bar.rangeChanged.connect(fit_scroll_height)
-        fit_scroll_height(bar.minimum(), bar.maximum())
+        horizontal_scrollbar.rangeChanged.connect(fit_scroll_height)
+        fit_scroll_height(horizontal_scrollbar.minimum(), horizontal_scrollbar.maximum())
         return scroll
 
     def _fit_columns(self) -> None:
