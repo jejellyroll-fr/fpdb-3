@@ -2137,7 +2137,7 @@ class Filters(QWidget):
             self.phands = QSpinBox()
             self.phands.setMaximum(int(1e5))
             minimum_hands = QFormLayout()
-            minimum_hands.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+            minimum_hands.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
             minimum_hands.addRow(_("Min # Hands:"), self.phands)
             vbox.addLayout(minimum_hands)
 
