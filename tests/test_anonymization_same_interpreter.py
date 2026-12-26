@@ -139,3 +139,49 @@ def test_reserved_token_alias_never_matches_a_source():
     mapping.add_token("acct_0002", "acct_{:04d}")
     assert len(set(mapping.tokens.values())) == 2
     assert not set(mapping.tokens) & set(mapping.tokens.values())
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_failure_does_not_capture_late_seat_or_next_parse(tmp_path, cancel):
+    from asyncio import CancelledError
+    from types import SimpleNamespace
+
+    original = Hand.addPlayer
+    second_started, first_done = Event(), Event()
+
+    def fail(*, seat_observer, **_kwargs):
+        seat_observer(object(), 1, "FirstOnly", "10", None, False)
+        assert second_started.wait(15)
+        assert Hand.addPlayer is original
+        if cancel:
+            raise CancelledError
+        raise RuntimeError("synthetic failure")
+
+    def late(*, seat_observer, **_kwargs):
+        token = object()
+        seat_observer(token, 1, "SecondEarly", "10", None, False)
+        second_started.set()
+        assert first_done.wait(15)
+        assert Hand.addPlayer is original
+        seat_observer(token, 2, "SecondLate", None, None, True)
+        return SimpleNamespace(numErrors=0, numPartial=0, getProcessedHands=lambda: [])
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(anonymize_hh._parse, fail, _Config(), tmp_path / "first")
+        second = pool.submit(anonymize_hh._parse, late, _Config(), tmp_path / "second")
+        try:
+            with pytest.raises(CancelledError if cancel else ValueError):
+                first.result(15)
+        finally:
+            first_done.set()
+        parsed = second.result(15)
+    assert parsed.seated == ["SecondEarly", "SecondLate"]
+    assert parsed.seat_evidence == [[(1, "SecondEarly"), (2, "SecondLate")]]
+    assert Hand.addPlayer is original
+
+    def clean(*, seat_observer, **_kwargs):
+        seat_observer(object(), 1, "Clean", "10", None, False)
+        return SimpleNamespace(numErrors=0, numPartial=0, getProcessedHands=lambda: [])
+
+    assert anonymize_hh._parse(clean, _Config(), tmp_path / "clean").seated == ["Clean"]
+    assert Hand.addPlayer is original
