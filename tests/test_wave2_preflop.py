@@ -194,13 +194,13 @@ def test_three_bet_opportunity_persists_in_player_and_position_caches(tmp_path, 
         def verify():
             cursor = database.get_cursor()
             queries = (
-                ("HandsPlayers", "SELECT hp.street0_3BChance, hp.street0_3BDone FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId WHERE p.name = ?"),
-                ("HudCache", "SELECT hc.street0_3BChance, hc.street0_3BDone FROM HudCache hc JOIN Players p ON p.id = hc.playerId WHERE p.name = ?"),
-                ("PositionsCache", "SELECT pc.street0_3BChance, pc.street0_3BDone FROM PositionsCache pc JOIN Players p ON p.id = pc.playerId WHERE p.name = ?"),
+                ("HandsPlayers", "SELECT hp.street0_3BChance, hp.street0_3BDone, hp.street0_SqueezeChance, hp.street0_SqueezeDone FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId WHERE p.name = ?"),
+                ("HudCache", "SELECT hc.street0_3BChance, hc.street0_3BDone, hc.street0_SqueezeChance, hc.street0_SqueezeDone FROM HudCache hc JOIN Players p ON p.id = hc.playerId WHERE p.name = ?"),
+                ("PositionsCache", "SELECT pc.street0_3BChance, pc.street0_3BDone, pc.street0_SqueezeChance, pc.street0_SqueezeDone FROM PositionsCache pc JOIN Players p ON p.id = pc.playerId WHERE p.name = ?"),
             )
             for table, query in queries:
                 row = cursor.execute(query, ("Big",)).fetchone()
-                assert row == (eligible, 0), table
+                assert row == (eligible, 0, eligible, 0), table
 
         verify()
         for table in ("HudCache", "PositionsCache"):
