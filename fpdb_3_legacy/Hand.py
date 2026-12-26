@@ -1290,6 +1290,13 @@ class Hand:
         if observer is not None:
             observer(self.seat_observation_token, seat, name, chips, position, sitout)
 
+    def updateSourceStartingStack(self, player, stack) -> None:
+        """Retain parser corrections to starting stacks in the source snapshot."""
+        self._source_seats = tuple(
+            (seat, name, str(stack) if name == player else chips, sitout)
+            for seat, name, chips, sitout in self._source_seats
+        )
+
     def removePlayer(self, name) -> None:
         if self.stacks.get(name):
             self.players = [p for p in self.players if p[1] != name]
