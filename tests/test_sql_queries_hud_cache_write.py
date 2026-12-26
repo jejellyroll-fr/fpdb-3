@@ -41,16 +41,37 @@ def test_v2_check_raise_cache_addition_treats_unknown_nulls_as_unmeasured() -> N
     for column in columns:
         assert f"{column}={column}+%s" in update
 
-    # Exercise the same nullable writer used by the production cache flush.
+    # Exercise the production nullable writer for every V2 column.
     connection = sqlite3.connect(":memory:")
     try:
-        connection.execute("CREATE TABLE HudCache (" + ", ".join(f"{c} INTEGER" for c in columns) + ")")
+        connection.execute(
+            "CREATE TABLE HudCache ("
+            "street1CheckRaiseChanceV2 INTEGER, street1CheckRaiseDoneV2 INTEGER, "
+            "street2CheckRaiseChanceV2 INTEGER, street2CheckRaiseDoneV2 INTEGER, "
+            "street3CheckRaiseChanceV2 INTEGER, street3CheckRaiseDoneV2 INTEGER, "
+            "street4CheckRaiseChanceV2 INTEGER, street4CheckRaiseDoneV2 INTEGER)"
+        )
         connection.execute("INSERT INTO HudCache DEFAULT VALUES")
-        sql = "UPDATE HudCache SET " + ", ".join(f"{c}={c}+%s" for c in columns)
+        sql = (
+            "UPDATE HudCache SET "
+            "street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+%s, "
+            "street1CheckRaiseDoneV2=street1CheckRaiseDoneV2+%s, "
+            "street2CheckRaiseChanceV2=street2CheckRaiseChanceV2+%s, "
+            "street2CheckRaiseDoneV2=street2CheckRaiseDoneV2+%s, "
+            "street3CheckRaiseChanceV2=street3CheckRaiseChanceV2+%s, "
+            "street3CheckRaiseDoneV2=street3CheckRaiseDoneV2+%s, "
+            "street4CheckRaiseChanceV2=street4CheckRaiseChanceV2+%s, "
+            "street4CheckRaiseDoneV2=street4CheckRaiseDoneV2+%s"
+        )
         cursor = connection.cursor()
         _execute_cache_update(cursor, sql, [1] * len(columns), "?")
         assert cursor.execute("SELECT * FROM HudCache").fetchone() == (None,) * len(columns)
-        cursor.execute("UPDATE HudCache SET " + ", ".join(f"{c}=0" for c in columns))
+        cursor.execute(
+            "UPDATE HudCache SET street1CheckRaiseChanceV2=0, street1CheckRaiseDoneV2=0, "
+            "street2CheckRaiseChanceV2=0, street2CheckRaiseDoneV2=0, "
+            "street3CheckRaiseChanceV2=0, street3CheckRaiseDoneV2=0, "
+            "street4CheckRaiseChanceV2=0, street4CheckRaiseDoneV2=0"
+        )
         _execute_cache_update(cursor, sql, [1] * len(columns), "?")
         assert cursor.execute("SELECT * FROM HudCache").fetchone() == (1,) * len(columns)
         _execute_cache_update(cursor, sql, [None] * len(columns), "?")
