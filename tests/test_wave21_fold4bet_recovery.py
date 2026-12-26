@@ -87,6 +87,7 @@ def new_import(directory, order=HANDS):
 
 def historical_import(root, destination):
     # Spawned process only. The parent must retain its current FPDB modules.
+    sys.dont_write_bytecode = True
     sys.path.insert(0, str(root))
     os.chdir(root)
     import fpdb_3_legacy
