@@ -319,7 +319,7 @@ def _seat_role_column(alias: str) -> str:
     if alias != "A" and not (alias.startswith("L") and alias[1:].isascii() and alias[1:].isdigit()):
         raise ValueError("Unexpected action table alias")
     return (
-        f"(CASE WHEN {alias}.position = -1 AND EXISTS "
+        f"(CASE WHEN {alias}.position = -1 AND EXISTS "  # nosec B608  # nosemgrep
         f"(SELECT 1 FROM Hands RH WHERE RH.id = {alias}.handId AND RH.seats = 2) "
         f"THEN 0 ELSE {alias}.position END)"
     )

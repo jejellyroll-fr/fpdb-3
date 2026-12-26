@@ -29,9 +29,9 @@ from fpdb_3_legacy.plo_checkthrough_research import (
 from fpdb_3_legacy.research_export import build_checkthrough_export, canonical_json
 from fpdb_3_legacy.research_studies import builtin_studies
 from tests import test_wave2_plo_semantics as semantics
+from tools.make_demo_db import write_config
 
 synthetic_db = semantics.synthetic_db
-from tools.make_demo_db import write_config
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTS = {
@@ -307,13 +307,16 @@ def test_duplicate_persisted_decisions_are_not_counted_twice(monkeypatch):
     row = (1, 8, 0, "bets", 750, 1500, 10000, 9650, False, 0, 6, 100, "2026-01-01", 17, 1, None)
 
     class Cursor:
+        def __init__(self):
+            self.rows = []
+
         def execute(self, sql, *_):
             self.rows = [(1, "player", 8)] if sql == "SELECT 1" else [row, row]
 
         def fetchall(self):
             return self.rows
 
-    db = SimpleNamespace(get_cursor=lambda: Cursor())
+    db = SimpleNamespace(get_cursor=Cursor)
     monkeypatch.setattr(study, "_backend_name", lambda _: "sqlite")
     monkeypatch.setattr(study, "_placeholder", lambda _: "?")
     monkeypatch.setattr(study, "compile_decision_ids", lambda *_: SimpleNamespace(sql="SELECT 1", params=[]))

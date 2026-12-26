@@ -1137,8 +1137,10 @@ def _checkthrough_group(row: Mapping[str, Any]) -> dict[str, Any]:
     """Copy only typed public fields and aggregate counts from a local summary."""
     group = {name: row.get(name) for name in _GROUP_FIELDS}
     currency = group["currency"]
-    if currency is not None and (not isinstance(currency, str) or len(currency) != 3 or not currency.isascii()
-                                 or not currency.isalpha() or not currency.isupper()):
+    if currency is not None and not (
+        isinstance(currency, str) and len(currency) == 3 and currency.isascii()
+        and currency.isalpha() and currency.isupper()
+    ):
         raise ValueError("currency must be an uppercase three-letter code")
     if group["line"] not in ("R1", "R2") or group["depth"] not in _DEPTH_LABELS:
         raise ValueError("unknown line or depth")
