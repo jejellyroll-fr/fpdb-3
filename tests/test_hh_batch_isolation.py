@@ -60,20 +60,17 @@ UNRELATED = {"Alice": "Xavier", "Bob": "Yvonne", "Charlie": "Zoran", "David": "W
 @pytest.fixture(autouse=True)
 def private_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Staging and HOME of this test only; no job survives it."""
-    # Keep worker paths below the Windows path limit even with long pytest IDs.
-    with tempfile.TemporaryDirectory(prefix="fpd-") as directory:
-        temp, home = Path(directory), tmp_path / "home"
-        home.mkdir()
-        monkeypatch.setattr(tempfile, "tempdir", str(temp))
-        monkeypatch.setenv("TMPDIR", str(temp))
-        monkeypatch.setenv("TEMP", str(temp))
-        monkeypatch.setenv("TMP", str(temp))
-        monkeypatch.setenv("HOME", str(home))
-        monkeypatch.setenv("USERPROFILE", str(home))
-        monkeypatch.delenv("HH_DOUBLE", raising=False)
-        monkeypatch.delenv("HH_DOUBLE_PACKAGE", raising=False)
-        yield tmp_path
-        client.close_all()
+    temp, home = tmp_path / "systemp", tmp_path / "home"
+    temp.mkdir()
+    home.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temp))
+    monkeypatch.setenv("TMPDIR", str(temp))
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.delenv("HH_DOUBLE", raising=False)
+    monkeypatch.delenv("HH_DOUBLE_PACKAGE", raising=False)
+    yield tmp_path
+    client.close_all()
 
 
 @pytest.fixture
@@ -747,15 +744,8 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
     # No sweep from here: the orphaned worker removes its own job and exits.
     deadline = time.monotonic() + 30
     while job_dir.exists() or staging.lock_path(job_dir).exists():
-        if time.monotonic() >= deadline:
-            # The worker may remove the directory while we collect diagnostics.
-            try:
-                left = [path.relative_to(job_dir).as_posix() for path in job_dir.rglob("*")]
-            except FileNotFoundError:
-                left = []
-            assert not (job_dir.exists() or staging.lock_path(job_dir).exists()), (
-                f"job still there: {job_dir.exists()}, holding {left}"
-            )
+        left = [path.relative_to(job_dir).as_posix() for path in job_dir.rglob("*")]
+        assert time.monotonic() < deadline, f"job still there: {job_dir.exists()}, holding {left}"
         time.sleep(0.01)
 
 
