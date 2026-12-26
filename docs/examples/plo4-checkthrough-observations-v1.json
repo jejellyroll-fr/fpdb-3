@@ -2,7 +2,7 @@
   "populations": {
     "H": {
       "manifest": {
-        "content_hash": "sha256:731ba364f3e5b7ac83fca018767c4f5eb5199c4c4ab7394a082e707cefa169ff",
+        "content_hash": "sha256:0adac62f365f5daa8035a0ca5aa4af9617c4b47f9e08157b1841d29b7ff25502",
         "kind": "aggregate_population_observations",
         "schema": "fpdb-3.plo4-checkthrough-manifest/v1"
       },
@@ -11,6 +11,7 @@
           {
             "calls": 45,
             "censored": 0,
+            "currency": "USD",
             "decisions": 100,
             "depth": "100_to_200",
             "folds": 40,
@@ -63,6 +64,7 @@
           {
             "calls": 30,
             "censored": 0,
+            "currency": "USD",
             "decisions": 400,
             "depth": "100_to_200",
             "folds": 360,
@@ -115,6 +117,7 @@
           {
             "calls": 45,
             "censored": 0,
+            "currency": "USD",
             "decisions": 100,
             "depth": "100_to_200",
             "folds": 40,
@@ -167,6 +170,7 @@
           {
             "calls": 30,
             "censored": 0,
+            "currency": "USD",
             "decisions": 400,
             "depth": "100_to_200",
             "folds": 360,
@@ -401,7 +405,7 @@
     },
     "U": {
       "manifest": {
-        "content_hash": "sha256:591ac8b9c3c2a90439b037875b4e1da7d23cbf054f6c51df3a1bae2e3c2754dd",
+        "content_hash": "sha256:6a15be2b6e7c296d5dff522115d977cd8e6c443cc4608ba449ed1bdf806f28b2",
         "kind": "aggregate_population_observations",
         "schema": "fpdb-3.plo4-checkthrough-manifest/v1"
       },
@@ -410,6 +414,7 @@
           {
             "calls": 15,
             "censored": 0,
+            "currency": "USD",
             "decisions": 100,
             "depth": "100_to_200",
             "folds": 80,
@@ -462,6 +467,7 @@
           {
             "calls": 60,
             "censored": 0,
+            "currency": "USD",
             "decisions": 400,
             "depth": "100_to_200",
             "folds": 320,
@@ -514,6 +520,7 @@
           {
             "calls": 15,
             "censored": 0,
+            "currency": "USD",
             "decisions": 100,
             "depth": "100_to_200",
             "folds": 80,
@@ -566,6 +573,7 @@
           {
             "calls": 60,
             "censored": 0,
+            "currency": "USD",
             "decisions": 400,
             "depth": "100_to_200",
             "folds": 320,

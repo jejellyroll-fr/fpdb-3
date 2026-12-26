@@ -40,6 +40,7 @@ def summary(population="U"):
                     depth="100_to_200",
                     month="2026-01",
                     sizing="pot",
+                    currency="USD",
                     decisions=n,
                     hands=n,
                     players=20,
