@@ -48,7 +48,11 @@ SUBSYSTEMS: Final[tuple[str, ...]] = (
 
 EXTRACTOR_VERSIONS: Final[dict[str, int]] = {
     "action_events": 1,
-    "situations": 1,
+    # Version 2 excludes Stud players already all-in from later betting
+    # decisions. Versions are global per subsystem, so a whole-database
+    # situations rebuild re-derives all games from stored actions. Scoped
+    # rebuilds leave the subsystem stale until the whole database is rebuilt.
+    "situations": 2,
     "board_features": 1,
     "sizing_buckets": 1,
     # The postflop hand states (#302). Version 1 is the first extractor: a

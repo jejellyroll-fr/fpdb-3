@@ -269,9 +269,10 @@ def test_native_a5_import_research_and_rebuild(
         r["database_hand_id"] == database_id and r["site_hand_id"] == external_id for r in initial.decision_ledger
     )
     for rate in initial.rates:
+        details = initial.decision_ledger if rate.metric in DRAW_METRICS else initial.transition_details
         ledger = [
             r
-            for r in initial.decision_ledger
+            for r in details
             if (r["variant"], r["rule_version"], r["draw_number"], r["metric"])
             == (rate.variant, rate.rule_version, rate.draw_number, rate.metric)
         ]
@@ -283,4 +284,5 @@ def test_native_a5_import_research_and_rebuild(
     rebuilt = report()
     assert rebuilt.rates == initial.rates
     assert rebuilt.decision_ledger == initial.decision_ledger
+    assert rebuilt.transition_details == initial.transition_details
     assert rebuilt.draw_matrix == initial.draw_matrix

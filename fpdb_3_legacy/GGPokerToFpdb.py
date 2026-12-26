@@ -353,7 +353,7 @@ class GGPoker(HandHistoryConverter):
         re.MULTILINE,
     )
     re_post_straddle = re.compile(
-        r"^{PLYR}: straddle {CUR}(?P<STRADDLE>[,.0-9]+)".format(**substitutions),
+        r"^{PLYR}: (?:posts )?straddle {CUR}(?P<STRADDLE>[,.0-9]+)".format(**substitutions),
         re.MULTILINE,
     )
     re_action = re.compile(

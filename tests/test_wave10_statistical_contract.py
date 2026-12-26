@@ -137,16 +137,18 @@ def _assert_native_report(hand, expected):
         action_index = int(row["action_index"])
         for metric in METRICS:
             actual = actual_metrics[action_index, metric]
-            assert (actual["state"], int(actual["numerator"])) == (
-                row[metric + "_state"],
-                int(row[metric + "_numerator"]),
-            )
+            expected_state = row[metric + "_state"]
+            csv_numerator = int(row[metric + "_numerator"])
+            if expected_state != "eligible":
+                assert csv_numerator == 0  # legacy annotation convention
+            assert (actual["state"], actual["numerator"]) == (expected_state, bool(csv_numerator))
             assert int(row[metric + "_denominator"]) == int(actual["state"] == "eligible")
+            exported_numerator = int(row[metric + "_actual_numerator"])
             assert (
                 row[metric + "_actual_state"],
-                int(row[metric + "_actual_numerator"]),
+                exported_numerator,
                 int(row[metric + "_actual_denominator"]),
-            ) == (actual["state"], int(actual["numerator"]), int(actual["state"] == "eligible"))
+            ) == (actual["state"], csv_numerator, int(actual["state"] == "eligible"))
         own = int(row["draw_count"]) if row["draw_count"] else None
         for item in row["opponent_counts"].split("|"):
             opponent, value = item.split(":")
