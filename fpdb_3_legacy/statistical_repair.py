@@ -82,6 +82,68 @@ def stale_rules(db: Any, rules: Iterable[str]) -> tuple[str, ...]:
 
 _SOURCE_BATCH_SIZE = 256
 
+# Fixed, parameterized statements keep data out of SQL text. Short batches
+# are padded with NULL, which cannot match a hand ID in the IN predicate.
+_PLAYER_QUERY = (
+    "SELECT handId, playerId FROM HandsPlayers WHERE handId IN ("
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?'
+    ")"
+)
+_ACTION_QUERY = (
+    "SELECT ha.handId, ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
+    "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id WHERE ha.handId IN ("
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?'
+    ") ORDER BY ha.handId, ha.actionNo"
+)
+_SOURCE_QUERIES = {
+    "?": (_PLAYER_QUERY, _ACTION_QUERY),
+    "%s": (_PLAYER_QUERY.replace("?", "%s"), _ACTION_QUERY.replace("?", "%s")),
+}
+
+
+def _valid_action_identity(street_no: Any, street: Any, player: Any, action_name: Any, players: list[int]) -> bool:
+    valid_index = isinstance(street_no, int) and not isinstance(street_no, bool) and street_no >= 1
+    valid_street = isinstance(street, int) and not isinstance(street, bool) and street >= -1
+    return valid_index and valid_street and player in players and bool(action_name)
+
+
+def _wager_problem(action_name: str, amount: Any, raise_to: Any) -> str | None:
+    if action_name.lower() in {"raises", "raise", "completes", "complete"} and not raise_to:
+        return "raise_amount_missing"
+    if action_name.lower() in {"calls", "call", "bets", "bet"} and not amount:
+        return "wager_amount_missing"
+    return None
+
 
 def _action_problem(actions: Any, players: list[int]) -> str | None:
     if not actions:
@@ -91,46 +153,36 @@ def _action_problem(actions: Any, players: list[int]) -> str | None:
     previous_street = None
     street_index = 0
     for _, street_no, street, player, action_name, amount, raise_to in actions:
-        if (
-            not isinstance(street_no, int) or isinstance(street_no, bool) or street_no < 1
-            or not isinstance(street, int) or isinstance(street, bool) or street < -1
-            or player not in players or not action_name
-        ):
+        if not _valid_action_identity(street_no, street, player, action_name, players):
             return "legacy_or_ambiguous_action_identity"
-        if previous_street is not None and street < previous_street:
-            return "ambiguous_street_action_sequence"
+        out_of_order = previous_street is not None and street < previous_street
         street_index = street_index + 1 if street == previous_street else 1
-        if street_no != street_index:
+        if out_of_order or street_no != street_index:
             return "ambiguous_street_action_sequence"
         previous_street = street
-        if action_name.lower() in {"raises", "raise", "completes", "complete"} and not raise_to:
-            return "raise_amount_missing"
-        if action_name.lower() in {"calls", "call", "bets", "bet"} and not amount:
-            return "wager_amount_missing"
+        problem = _wager_problem(action_name, amount, raise_to)
+        if problem:
+            return problem
     return None
 
 
 def _source_problems(db: Any, ids: tuple[int, ...]) -> dict[int, str]:
     """Read bounded batches once for all rules. Never infer source completeness."""
     placeholder = db.sql.query["placeholder"]
-    if placeholder not in {"?", "%s"}:
+    if placeholder not in _SOURCE_QUERIES:
         raise ValueError("Unsupported database placeholder")
+    player_query, action_query = _SOURCE_QUERIES[placeholder]
     cursor = db.get_cursor()
     problems: dict[int, str] = {}
     for start in range(0, len(ids), _SOURCE_BATCH_SIZE):
         batch = ids[start : start + _SOURCE_BATCH_SIZE]
-        markers = ", ".join([placeholder] * len(batch))
+        parameters = batch + (None,) * (_SOURCE_BATCH_SIZE - len(batch))
         players: dict[int, list[int]] = {hand_id: [] for hand_id in batch}
         actions: dict[int, list[Any]] = {hand_id: [] for hand_id in batch}
-        cursor.execute(f"SELECT handId, playerId FROM HandsPlayers WHERE handId IN ({markers})", batch)
+        cursor.execute(player_query, parameters)
         for hand_id, player_id in cursor.fetchall():
             players[hand_id].append(player_id)
-        cursor.execute(
-            "SELECT ha.handId, ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
-            "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id "
-            f"WHERE ha.handId IN ({markers}) ORDER BY ha.handId, ha.actionNo",
-            batch,
-        )
+        cursor.execute(action_query, parameters)
         for hand_id, *action in cursor.fetchall():
             actions[hand_id].append(action)
         for hand_id in batch:
