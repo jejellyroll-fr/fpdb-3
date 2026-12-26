@@ -17,6 +17,7 @@ def linked_tree(tmp_path):
     for name in ("certify_hh1619_mutations.py", "hh1619_mutation_oracle.py"):
         (source / "tools" / name).write_bytes(b"# fixture\n# second line\n")
     (source / "tools" / "pinned.py").write_bytes(b"# pinned\n")
+    (source / "legacy.txt").write_bytes(b"caf\xe9\nna\xefve\n")
     (source / ".gitattributes").write_bytes(b"tools/pinned.py -text\n")
     (source / ".gitignore").write_bytes(b"*.ignored\n")
     with porcelain.init(source):
@@ -63,6 +64,8 @@ def test_windows_checkout_accepts_only_uniform_text_conversion(linked_tree, monk
     for root in (source, target):
         for path in (root / "tools").glob("*mutation*.py"):
             path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        legacy = root / "legacy.txt"
+        legacy.write_bytes(legacy.read_bytes().replace(b"\n", b"\r\n"))
     assert runner.validate_worktree(target, source)
     path = target / "tools" / "hh1619_mutation_oracle.py"
     converted = path.read_bytes()
@@ -75,7 +78,9 @@ def test_windows_checkout_accepts_only_uniform_text_conversion(linked_tree, monk
     pinned.write_bytes(b"# pinned\r\n")
     assert not runner.repository_clean(target)
     assert not runner._checkout_matches_blob(b"a\x00\r\n", b"a\x00\n")
-    assert not runner._checkout_matches_blob(b"\xff\r\n", b"\xff\n")
+    assert runner._checkout_matches_blob(b"\xff\r\n", b"\xff\n")
+    assert not runner._checkout_matches_blob(b"a\x01\r\n", b"a\x01\n")
+    assert not runner._checkout_matches_blob(b"a\r\nb\r\n", b"a\r\nb\n")
     monkeypatch.setattr(runner, "_windows_checkout", lambda: False)
     assert not runner._checkout_matches_blob(b"a\r\n", b"a\n")
 

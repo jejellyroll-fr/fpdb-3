@@ -297,15 +297,17 @@ def _checkout_matches_blob(actual: bytes, expected: bytes) -> bool:
     """Accept only exact bytes or a Windows uniform text newline conversion.
 
     Hashes and mutation restoration still use the original checkout bytes.
-    Binary, mixed-ending and non-UTF-8 blobs never receive this allowance.
+    Reject binary and mixed-ending blobs. Text may use a legacy encoding.
     """
     if actual == expected:
         return True
     if not _windows_checkout() or b"\x00" in expected or b"\r" in expected or b"\n" not in expected:
         return False
-    try:
-        expected.decode("utf-8")
-    except UnicodeDecodeError:
+    # Git's text heuristic treats high bytes as printable and limits other
+    # control bytes. This also covers legacy encodings without decoding them.
+    controls = sum(byte < 32 and byte not in b"\b\t\n\f\x1b" or byte == 127 for byte in expected)
+    printable = len(expected) - controls - expected.count(b"\n")
+    if controls > (printable >> 7):
         return False
     return actual == expected.replace(b"\n", b"\r\n")
 
