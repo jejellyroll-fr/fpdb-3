@@ -13,24 +13,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
+from fpdb_3_legacy.decision_identity import DecisionId as DecisionId
+
 
 class Eligibility(StrEnum):
     ELIGIBLE = "eligible"
     EXCLUDED = "excluded"
     UNKNOWN = "unknown"
     UNSUPPORTED = "unsupported"
-
-
-@dataclass(frozen=True)
-class DecisionId:  # pylint: disable=too-many-instance-attributes
-    room: str
-    hand: str
-    variant: str
-    seat: int
-    street: str
-    source_action: int
-    statistic: str
-    rule_version: str
 
 
 @dataclass(frozen=True)
@@ -64,6 +54,8 @@ def partition_decisions(labels: Iterable[DecisionLabel]) -> dict[Eligibility, di
             raise ValueError(f"invalid classification: {label.decision}")
         if label.eligibility in (Eligibility.ELIGIBLE, Eligibility.EXCLUDED) and not isinstance(label.done, bool):
             raise ValueError(f"missing or invalid event: {label.decision}")
+        if label.eligibility in (Eligibility.UNKNOWN, Eligibility.UNSUPPORTED) and label.done is not None:
+            raise ValueError(f"unavailable event: {label.decision}")
         seen.add(label.decision)
         reasons = counts[label.eligibility]
         reasons[label.reason] = reasons.get(label.reason, 0) + 1
@@ -74,10 +66,13 @@ def _index_labels(
     labels: Iterable[DecisionLabel], side: str, done_requires_eligible: bool, findings: list[DecisionFinding]
 ) -> dict[DecisionId, DecisionLabel]:
     result: dict[DecisionId, DecisionLabel] = {}
-    for label in labels:
+    # The representative of a duplicate must not depend on join row order.
+    for label in sorted(labels, key=repr):
         key = label.decision
         if key in result:
             findings.append(DecisionFinding(key, f"duplicate_{side}"))
+            if label != result[key]:
+                findings.append(DecisionFinding(key, f"conflicting_duplicate_{side}"))
             continue
         result[key] = label
         if not isinstance(label.eligibility, Eligibility) or not isinstance(label.reason, str) or not label.reason.strip():
