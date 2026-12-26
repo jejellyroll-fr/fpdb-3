@@ -68,7 +68,7 @@ def test_check_raise_source_cache_hud_and_research(tmp_path, game, branch, nlhe,
             hud = database.get_stats_from_hand(hand_id)
             assert (hud[hero_id]["ccr_opp_1"], hud[hero_id]["cr_1"]) == expected
             formatted = check_raise_street(hud, hero_id, 1, "Flop check-raise")
-            if expected == (None, None) or expected == (0, 0):
+            if expected in ((None, None), (0, 0)):
                 assert formatted[1] in ("-", "NA")
             else:
                 assert formatted[4] == f"({expected[1]}/{expected[0]})"
