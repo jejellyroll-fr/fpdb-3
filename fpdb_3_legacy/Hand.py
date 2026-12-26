@@ -286,6 +286,7 @@ class Hand:
         self.players: list[Any] = []
         self._source_seats: tuple[tuple[int, str, str, bool], ...] = ()
         self._verified_source_seats: dict[str, int | None] = {}
+        self._source_inactive_players: set[str] = set()
         self.seat_map: dict[int, str] = {}
         # Cache used for checkPlayerExists.
         self.player_exists_cache: set[str] = set()

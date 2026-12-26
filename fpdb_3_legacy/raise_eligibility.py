@@ -921,7 +921,8 @@ def _hand_timeline_context(
             source_seats = getattr(hand, "_source_seats", ())
             if source_seats:
                 # The parser recorded these facts when adding each seat.
-                participating = {str(seat[1]) for seat in source_seats if not seat[3]}
+                inactive = getattr(hand, "_source_inactive_players", set())
+                participating = {str(seat[1]) for seat in source_seats if not seat[3] and seat[1] not in inactive}
             else:
                 # Legacy callers may supply a hand-like object without source
                 # seats. Preserve their historical behaviour, but the timeline
