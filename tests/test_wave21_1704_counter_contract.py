@@ -237,7 +237,7 @@ def test_corrupt_five_bet_counter_rejected():
     from tests.test_issue_1450_five_bet_level import opener_five_bet
 
     hand, players, rows, rights = sample(opener_five_bet())
-    assert project(hand, players, rows, rights) == ()
+    assert not project(hand, players, rows, rights)
     rows[-1]["raiserCount"] = 2
     with pytest.raises(ValueError, match="raise prefix"):
         project(hand, players, rows, rights)

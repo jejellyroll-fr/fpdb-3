@@ -100,7 +100,7 @@ def test_wrong_street_action_no():
 
 def test_bleed_from_five_bet():
     hand, players, rows, rights = sample(opener_five_bet())
-    assert project(hand, players, rows, rights) == ()
+    assert not project(hand, players, rows, rights)
     assert rows[-1]["raiserCount"] == 4
     # Sole corruption. The four actual raises and all five-part keys stay intact.
     rows[-1]["raiserCount"] = 2
@@ -156,7 +156,7 @@ def test_baseline(scenario):  # noqa: C901, PLR0912
             rows.pop()
     if scenario in ("4bet", "5bet"):
         hand, players, rows, rights = sample(side_pot_history() if scenario == "4bet" else opener_five_bet())
-        assert project(hand, players, rows, rights) == ()
+        assert not project(hand, players, rows, rights)
         return
     if scenario == "missing":
         rights = {}

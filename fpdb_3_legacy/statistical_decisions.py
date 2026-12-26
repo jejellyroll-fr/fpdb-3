@@ -78,10 +78,15 @@ def fold_to_3bet_after_open(situation: PlayerSituation, legality: DecisionContex
     return FoldAfterOpenDecision(situation, legality, situation.response == "fold", True, None)
 
 
+def _is_source_int(value: Any) -> bool:
+    """Accept integer source values while excluding booleans."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _ordered_action_rows(actions: Any) -> list[dict[str, Any]]:
     if isinstance(actions, dict):
         for key, row in actions.items():
-            if type(key) is not int or not isinstance(row, dict) or key != row.get("actionNo"):
+            if not _is_source_int(key) or not isinstance(row, dict) or key != row.get("actionNo"):
                 raise ValueError("action mapping key differs from actionNo")
         return [actions[key] for key in sorted(actions)]
     if isinstance(actions, (list, tuple)):
@@ -100,14 +105,14 @@ def _strict_action_rows(actions: Any) -> list[dict[str, Any]]:
             raise ValueError("action row must be a mapping")
         number = row.get("actionNo")
         street = row.get("street")
-        if type(number) is not int or number <= previous:
+        if not _is_source_int(number) or number <= previous:
             raise ValueError("ambiguous decision identity: actionNo must be a positive, strictly increasing integer")
         if number != previous + 1:
             raise ValueError("incomplete source actionNo sequence")
-        if type(street) is not int or street < -1 or street < previous_street:
+        if not _is_source_int(street) or street < -1 or street < previous_street:
             raise ValueError("invalid action street order")
         index = street_counts.get(street, 0) + 1
-        if "streetActionNo" in row and (type(row["streetActionNo"]) is not int or row["streetActionNo"] != index):
+        if "streetActionNo" in row and (not _is_source_int(row["streetActionNo"]) or row["streetActionNo"] != index):
             raise ValueError("streetActionNo differs from source street index")
         street_counts[street] = index
         previous, previous_street = number, street
@@ -124,7 +129,7 @@ class _FoldPrefix:
 
 def _fold_post(row: dict[str, Any], committed: dict[str, int], price: int | None) -> int:
     amount = row.get("amount")
-    if type(amount) is not int or amount <= 0:
+    if not _is_source_int(amount) or amount <= 0:
         raise ValueError("blind amount must be positive source evidence")
     player = row["player"]
     committed[player] = committed.get(player, 0) + amount
@@ -134,7 +139,7 @@ def _fold_post(row: dict[str, Any], committed: dict[str, int], price: int | None
 def _fold_raise(row: dict[str, Any], committed: dict[str, int], price: int | None) -> int:
     target = row.get("raiseTo")
     player = row["player"]
-    if type(target) is not int or target <= 0:
+    if not _is_source_int(target) or target <= 0:
         raise ValueError("raiseTo must be a positive source amount")
     if price is not None and target <= price:
         raise ValueError("aggression does not increase the live price")
@@ -146,7 +151,7 @@ def _fold_call(row: dict[str, Any], committed: dict[str, int], price: int) -> No
     amount = row.get("amount")
     player = row["player"]
     owed = max(0, price - committed.get(player, 0))
-    if type(amount) is not int or amount <= 0 or amount > owed or (amount < owed and row.get("allIn") is not True):
+    if not _is_source_int(amount) or amount <= 0 or amount > owed or (amount < owed and row.get("allIn") is not True):
         raise ValueError("call amount differs from source price")
     committed[player] = committed.get(player, 0) + amount
 
@@ -156,7 +161,7 @@ def _fold_preflop_action(row: dict[str, Any], committed: dict[str, int], price: 
     if "toCall" in row:
         to_call = row["toCall"]
         expected = max(0, price - committed.get(player, 0))
-        if type(to_call) is not int or to_call != expected:
+        if not _is_source_int(to_call) or to_call != expected:
             raise ValueError("toCall differs from source price")
     if word in ("raises", "bets", "completes"):
         return _fold_raise(row, committed, price)
@@ -164,6 +169,12 @@ def _fold_preflop_action(row: dict[str, Any], committed: dict[str, int], price: 
         _fold_call(row, committed, price)
     elif word not in ("folds", "checks"):
         raise ValueError("unsupported preflop source action")
+    return price
+
+
+def _require_live_price(price: int | None) -> int:
+    if price is None:
+        raise ValueError("live blind must establish a preflop price")
     return price
 
 
@@ -190,7 +201,7 @@ def _fold_prefix(rows: list[dict[str, Any]], stop: int) -> _FoldPrefix:
         elif street == 0:
             if not live_blind or not small_blind:
                 raise ValueError("small and live big blind required to establish preflop price")
-            assert price is not None
+            price = _require_live_price(price)
             if word in ("raises", "bets", "completes"):
                 raises.append(player)
                 last_raise_action = row["actionNo"]
@@ -238,24 +249,29 @@ def _validate_fold_level(
     _validate_opener_active(rows, situation.player)
     _validate_blind_amounts(situation, rows)
     raises = prefix.raises
+    if len(raises) != 2:
+        raise ValueError("fold level differs from source raise prefix")
+    source = (raises[0], raises[0], raises[-1], "raises", 3)
+    reported = (
+        situation.first_aggressor,
+        situation.previous_raiser,
+        situation.facing_player,
+        situation.facing_action,
+        situation.bet_level_faced,
+    )
     if (
         not {"facing_3bet", "opener_vs_3bet"}.issubset(situation.labels)
-        or len(raises) != 2
         or raises[0] != situation.player
         or raises[-1] == situation.player
-        or situation.first_aggressor != raises[0]
-        or situation.previous_raiser != raises[0]
-        or situation.facing_player != raises[-1]
-        or situation.facing_action != "raises"
-        or situation.bet_level_faced != 3
+        or reported != source
     ):
         raise ValueError("fold level differs from source raise prefix")
-    if "raiserCount" in row and (type(row["raiserCount"]) is not int or row["raiserCount"] != len(raises)):
+    if "raiserCount" in row and (not _is_source_int(row["raiserCount"]) or row["raiserCount"] != len(raises)):
         raise ValueError("raiserCount differs from source raise prefix")
     _validate_raise_counts(rows)
     if prefix.live_price is not None and "toCall" in row:
         expected = max(0, prefix.live_price - prefix.commitments.get(situation.player, 0))
-        if type(row["toCall"]) is not int or row["toCall"] != expected:
+        if not _is_source_int(row["toCall"]) or row["toCall"] != expected:
             raise ValueError("toCall differs from source raise prefix")
 
 
@@ -264,7 +280,7 @@ def _validate_raise_counts(rows: list[dict[str, Any]]) -> None:
     for previous in rows:
         if previous["street"] != 0:
             continue
-        if "raiserCount" in previous and (type(previous["raiserCount"]) is not int or previous["raiserCount"] != count):
+        if "raiserCount" in previous and (not _is_source_int(previous["raiserCount"]) or previous["raiserCount"] != count):
             raise ValueError("raiserCount differs from source raise prefix")
         if previous.get("actionType") in ("raises", "bets", "completes"):
             count += 1
@@ -309,7 +325,7 @@ def _fold_source_seats(hand: Any) -> dict[str, int]:
             number = verified.get(name)
             if number is None:
                 continue
-        if type(number) is not int or number <= 0 or number in seats.values() or name in seats:
+        if not _is_source_int(number) or number <= 0 or number in seats.values() or name in seats:
             raise ValueError("invalid source seat")
         seats[name] = number
     return seats
@@ -347,7 +363,7 @@ def _validate_right_source(hand: Any, key: tuple[int, str, int, int, int], legal
 def _validate_right_flags(legal: Any) -> None:
     for attr in ("can_check", "can_bet", "can_call", "can_fold", "can_raise", "can_complete"):
         value = getattr(legal, attr, None)
-        if value is not None and type(value) is not bool:
+        if value is not None and not isinstance(value, bool):
             raise ValueError(f"legal {attr} must be bool or None")
     provenance = getattr(legal, "rule_provenance", None)
     if provenance is not None and (not isinstance(provenance, str) or not provenance.strip()):
@@ -408,7 +424,7 @@ def fold_to_3bet_after_open_for_hand(
         or len(key) != 5
         or not isinstance(key[1], str)
         or not key[1]
-        or any(type(value) is not int or value < 0 for value in (key[0], key[2], key[3], key[4]))
+        or any(not _is_source_int(value) or value < 0 for value in (key[0], key[2], key[3], key[4]))
         for key in legal_decisions
     ):
         raise ValueError("canonical decision key required")
