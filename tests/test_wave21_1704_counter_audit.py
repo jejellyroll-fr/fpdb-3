@@ -158,7 +158,9 @@ def test_baseline(scenario):  # noqa: C901, PLR0912
             rows.pop()
     if scenario in ("4bet", "5bet"):
         hand, players, rows, rights = sample(side_pot_history() if scenario == "4bet" else opener_five_bet())
-        assert project(hand, players, rows, rights) == ()
+        result = project(hand, players, rows, rights)
+        assert isinstance(result, tuple)
+        assert len(result) == 0
         return
     if scenario == "missing":
         rights = {}
