@@ -104,8 +104,13 @@ def run_repair(db, plan, **overrides):
 
 def snapshot(db):
     return tuple(
-        tuple(db.get_cursor().execute(f"SELECT * FROM {table} ORDER BY 1").fetchall())
-        for table in ("HandsPlayers", "HandsActions", "AnalyticsMeta", "HudCache")
+        tuple(db.get_cursor().execute(query).fetchall())
+        for query in (
+            "SELECT * FROM HandsPlayers ORDER BY 1",
+            "SELECT * FROM HandsActions ORDER BY 1",
+            "SELECT * FROM AnalyticsMeta ORDER BY 1",
+            "SELECT * FROM HudCache ORDER BY 1",
+        )
     )
 
 

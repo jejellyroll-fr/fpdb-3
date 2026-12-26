@@ -80,24 +80,23 @@ def stale_rules(db: Any, rules: Iterable[str]) -> tuple[str, ...]:
     return tuple(name for name in names if versions.get(f"statistical_rule_{name}") != RULES[name].version)
 
 
-def _source_problem(db: Any, hand_id: int) -> str | None:
-    """Reject missing or ambiguous saved actions before asking a rederiver."""
-    cursor = db.get_cursor()
-    placeholder = db.sql.query["placeholder"]
-    cursor.execute(
-        f"SELECT playerId FROM HandsPlayers WHERE handId = {placeholder}",  # nosec B608
-        (hand_id,),
-    )
-    players = [row[0] for row in cursor.fetchall()]
-    if not players or len(set(players)) != len(players):
-        return "missing_or_duplicate_player_rows"
-    cursor.execute(
+_SOURCE_QUERIES = {
+    "?": (
+        "SELECT playerId FROM HandsPlayers WHERE handId = ?",
         "SELECT ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
         "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id "
-        f"WHERE ha.handId = {placeholder} ORDER BY ha.actionNo",  # nosec B608
-        (hand_id,),
-    )
-    actions = cursor.fetchall()
+        "WHERE ha.handId = ? ORDER BY ha.actionNo",
+    ),
+    "%s": (
+        "SELECT playerId FROM HandsPlayers WHERE handId = %s",
+        "SELECT ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
+        "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id "
+        "WHERE ha.handId = %s ORDER BY ha.actionNo",
+    ),
+}
+
+
+def _action_problem(actions: Any, players: list[int]) -> str | None:
     if not actions:
         return "saved_actions_missing"
     if [row[0] for row in actions] != list(range(1, len(actions) + 1)):
@@ -110,6 +109,18 @@ def _source_problem(db: Any, hand_id: int) -> str | None:
         if action_name.lower() in {"calls", "call", "bets", "bet"} and not amount:
             return "wager_amount_missing"
     return None
+
+
+def _source_problem(db: Any, hand_id: int) -> str | None:
+    """Reject missing or ambiguous saved actions before asking a rederiver."""
+    cursor = db.get_cursor()
+    player_query, action_query = _SOURCE_QUERIES[db.sql.query["placeholder"]]
+    cursor.execute(player_query, (hand_id,))
+    players = [row[0] for row in cursor.fetchall()]
+    if not players or len(set(players)) != len(players):
+        return "missing_or_duplicate_player_rows"
+    cursor.execute(action_query, (hand_id,))
+    return _action_problem(cursor.fetchall(), players)
 
 
 def preview(
@@ -159,10 +170,15 @@ def _stamp(db: Any, name: str, version: int, previous: int | None) -> None:
     cursor = db.get_cursor()
     ph = db.sql.query["placeholder"]
     key = f"statistical_rule_{name}"
+    statements = {
+        "?": ("INSERT INTO AnalyticsMeta (name, value) VALUES (?, ?)", "UPDATE AnalyticsMeta SET value = ? WHERE name = ?"),
+        "%s": ("INSERT INTO AnalyticsMeta (name, value) VALUES (%s, %s)", "UPDATE AnalyticsMeta SET value = %s WHERE name = %s"),
+    }
+    insert, update = statements[ph]
     if previous is None:
-        cursor.execute(f"INSERT INTO AnalyticsMeta (name, value) VALUES ({ph}, {ph})", (key, str(version)))  # nosec B608
+        cursor.execute(insert, (key, str(version)))
     else:
-        cursor.execute(f"UPDATE AnalyticsMeta SET value = {ph} WHERE name = {ph}", (str(version), key))  # nosec B608
+        cursor.execute(update, (str(version), key))
 
 
 def _verify_findings(
