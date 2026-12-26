@@ -127,7 +127,28 @@ def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
             else (EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
         )
         return _unknown_fact(state, reason)
+    if _source_has_conflicting_identity(context, matching[0]):
+        return _unknown_fact(EvidenceState.AMBIGUOUS, "draw_ambiguous")
     return _source_fact(matching[0], context)
+
+
+def _source_has_conflicting_identity(context: Any, event: Any) -> bool:
+    """A normalized action number cannot identify two actors or draw rounds."""
+    source = getattr(event, "source_action_no", None)
+    if not _integer(source):
+        return False
+    player = getattr(event, "player_id", None)
+    draw = getattr(event, "draw_number", None)
+    return any(
+        _integer(getattr(other, "source_action_no", None))
+        and other.source_action_no == source
+        and (
+            getattr(other, "player_id", None) != player
+            or not _integer(getattr(other, "draw_number", None))
+            or other.draw_number != draw
+        )
+        for other in (getattr(context, "draw_observations", ()) or ())
+    )
 
 
 def _opponent_projection(context: Any, player: str | None) -> tuple[list[Any], list[Any]]:
