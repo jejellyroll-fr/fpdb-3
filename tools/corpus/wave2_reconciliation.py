@@ -32,7 +32,7 @@ class State(StrEnum):
 
 
 @dataclass(frozen=True, order=True)
-class DecisionKey(DecisionId):  # pylint: disable=too-many-instance-attributes
+class DecisionKey(DecisionId):
     """Source action number is global to the hand, never street-local."""
 
     # Make the inherited dataclass fields explicit for static analyzers.
