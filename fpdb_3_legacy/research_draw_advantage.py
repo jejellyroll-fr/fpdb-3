@@ -419,6 +419,20 @@ def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required
         raise _DecisionIdentityError("action_sequence_mismatch")
 
 
+def _prepare_draw_stats(hand: Any) -> Any:
+    """Initialize a freshly loaded hand before reading its derived action rows."""
+    stats = getattr(hand, "stats", None)
+    if stats is None:
+        return None
+    # The database replayer can restore an absent bounty as the string "None".
+    # Normalize only the in-memory hand before deriving its statistics.
+    for player in getattr(hand, "players", ()):
+        if len(player) > 4 and (player[4] is None or str(player[4]).lower() == "none"):
+            player[4] = "0"
+    stats.getStats(hand)
+    return stats
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
@@ -430,17 +444,9 @@ def _hand_decisions(
     from .fixed_limit_eligibility import fixed_limit_timeline
     from .player_situations import _position_code, decision_contexts
 
-    stats = getattr(hand, "stats", None)
+    stats = _prepare_draw_stats(hand)
     if stats is None:
         return [], False, Counter()
-    # ``hand_factory`` can restore an absent bounty as the string "None";
-    # derived situations require only a numeric zero for that unrelated field.
-    # Normalize the in-memory replayer row before asking it for action/player
-    # statistics, leaving the persisted source untouched.
-    for player in getattr(hand, "players", ()):
-        if len(player) > 4 and (player[4] is None or str(player[4]).lower() == "none"):
-            player[4] = "0"
-    stats.getStats(hand)
     players = stats.getHandsPlayers()
     actions = stats.getHandsActions()
     _verify_persisted_actions(hand, actions, required=require_persisted_identity)
@@ -905,7 +911,11 @@ def _transition_report(
             continue
         selected_id, variant, version = metadata
         selected = by_hand.get(selected_id, []) if selected_id is not None else []
-        stats = hand.stats
+        # A lazy hand mapping may return a new object on each access. Prepare
+        # this instance even when the betting pass prepared an earlier one.
+        stats = _prepare_draw_stats(hand)
+        if stats is None:
+            continue
         players = stats.getHandsPlayers()
         actions = stats.getHandsActions()
         street_map = {
