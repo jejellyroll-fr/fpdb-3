@@ -67,6 +67,14 @@ def test_synthetic_squeeze_reports_before_and_after_rebuild(tmp_path):
                     (player_id, position),
                 ).fetchone()
                 assert tuple(row) == ((5, 5, 2, 2, 1, 2, 1, 2, 1) if name == "Big" else (5, 5, 5, 5, 0, 5, 0, 0, 0))
+                hud_row = cursor.execute(
+                    "SELECT SUM(n),SUM(street0VPIChance),SUM(street0VPI),SUM(street0AggrChance),"
+                    "SUM(street0Aggr),SUM(street0_3BChance),SUM(street0_3BDone),"
+                    "SUM(street0_SqueezeChance),SUM(street0_SqueezeDone) "
+                    "FROM HudCache WHERE playerId=?",
+                    (player_id,),
+                ).fetchone()
+                assert tuple(hud_row) == tuple(row)
                 for key in ("playerStats", "playerStatsByPosition"):
                     report = cursor.execute(_report_query(queries[key], player_id))
                     columns = [column[0].lower() for column in report.description]
