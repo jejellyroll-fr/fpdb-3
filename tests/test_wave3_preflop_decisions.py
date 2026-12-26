@@ -5,6 +5,7 @@ Expected values below are derived from the posted blinds, prices, stacks
 and action order, independently of the statistics calculators.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -105,6 +106,58 @@ def test_99000000007_reopening_against_live_caller(price, increment, reopened):
     assert players["Btn"].get("street0_4BDone", False) is False
     # Once the opener folds, the caller has nobody able to answer a raise.
     assert players["Small"]["street0_C4BChance"] is False
+
+
+def _unknown_rights(monkeypatch, actor, hand_id=None):
+    from fpdb_3_legacy import derived_stats_preflop
+
+    original = derived_stats_preflop.hand_decision_timeline
+
+    def timeline(hand):
+        result = original(hand)
+        if result.decisions is None or (hand_id is not None and str(hand.handid) != hand_id):
+            return result
+        decisions = {
+            key: replace(decision, actions=replace(decision.actions, can_raise=None))
+            if decision.player == actor and decision.can_raise is True else decision
+            for key, decision in result.decisions.items()
+        }
+        return replace(result, decisions=decisions)
+
+    monkeypatch.setattr(derived_stats_preflop, "hand_decision_timeline", timeline)
+
+
+@pytest.mark.parametrize("kind", ["squeeze", "opener"])
+def test_unverified_right_is_unknown_in_player_stats(monkeypatch, kind):
+    if kind == "squeeze":
+        _unknown_rights(monkeypatch, "Big")
+        _, players = parse(source("99000000011").replace("Big ($0.20 in chips)", "Big ($10 in chips)"))
+        p = players["Big"]
+        assert p["street0_3BChance"] is None
+        assert p["street0_SqueezeChance"] is None
+        assert p["street0_3BDone"] is False
+    else:
+        _unknown_rights(monkeypatch, "Btn")
+        text = source("99000000005").replace("Big ($1 in chips)", "Big ($10 in chips)")
+        text = text.replace("to $1 and is all-in", "to $1")
+        _, players = parse(text)
+        p = players["Btn"]
+        assert p["street0_4BChance"] is None
+        assert p["street0_FoldTo3BDone"] is True
+        assert p["street0_4BDone"] is False
+
+
+def test_player_hand_flag_preserves_unknown_and_known_opportunities():
+    from fpdb_3_legacy.derived_stats_preflop import _record_preflop_flag
+
+    stats = {"chance": False}
+    _record_preflop_flag(stats, "chance", None)
+    _record_preflop_flag(stats, "chance", False)
+    assert stats["chance"] is None
+    _record_preflop_flag(stats, "chance", True)
+    _record_preflop_flag(stats, "chance", None)
+    _record_preflop_flag(stats, "chance", False)
+    assert stats["chance"] is True
 
 
 def scenario(kind):
