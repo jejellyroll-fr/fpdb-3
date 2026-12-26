@@ -92,7 +92,7 @@ def _preflop_raise_is_open(
     initial_full_raise: Decimal | None,
     limit_type: str,
     decision: Any,
-) -> bool:
+) -> bool | None:
     if decision is not None:
         return decision.can_raise
     # Fixed-limit hands use the established opportunity calculation until
@@ -105,6 +105,21 @@ def _preflop_raise_is_open(
         players,
         initial_full_raise=initial_full_raise,
     ).can_raise
+
+
+def _record_preflop_flag(stats: dict, key: str, value: bool | None) -> None:
+    """Combine decisions at player/hand grain without losing a known event.
+
+    An unverified right stays unknown until a confirmed opportunity or event
+    makes the hand-level flag true. A later negative decision cannot erase it.
+    """
+    previous = stats.get(key, False)
+    if previous is True or value is True:
+        stats[key] = True
+    elif previous is None or value is None:
+        stats[key] = None
+    else:
+        stats[key] = False
 
 
 # The preflop actions that put money in the pot voluntarily.
@@ -349,10 +364,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 # any earlier 3-bet opportunity already recorded for this
                 # player; a later call must not erase the earlier decision.
                 if not (act == "calls" and allin):
-                    player_stats["street0_3BChance"] = raise_chance and can_raise
+                    _record_preflop_flag(player_stats, "street0_3BChance", can_raise if raise_chance else False)
                     # A squeeze also requires a legal raise at this decision.
                     # An all-in call must not erase a previous opportunity.
-                    player_stats["street0_SqueezeChance"] = squeeze_chance and raise_chance and can_raise
+                    _record_preflop_flag(
+                        player_stats, "street0_SqueezeChance", can_raise if squeeze_chance and raise_chance else False
+                    )
                 log.debug(
                     "calc34BetStreet0: Setting squeeze chance for %s: %s",
                     pname,
@@ -370,9 +387,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     continue
                 if aggr:
                     log.debug("calc34BetStreet0: Setting 3B done for %s", pname)
-                    player_stats["street0_3BDone"] = can_raise
+                    _record_preflop_flag(player_stats, "street0_3BDone", can_raise)
                     log.debug("calc34BetStreet0: Setting squeeze done for %s: %s", pname, squeeze_chance)
-                    player_stats["street0_SqueezeDone"] = squeeze_chance
+                    _record_preflop_flag(player_stats, "street0_SqueezeDone", can_raise if squeeze_chance else False)
                     bet_level += 1
                     log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue
@@ -397,12 +414,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     )
                 if pname == first_agressor:
                     log.debug("calc34BetStreet0: Setting 4B chance for original aggressor %s: %s", pname, raise_chance)
-                    player_stats["street0_4BChance"] = raise_chance and can_raise
+                    _record_preflop_flag(player_stats, "street0_4BChance", can_raise if raise_chance else False)
                     log.debug("calc34BetStreet0: Setting fold to 3B chance for original aggressor %s", pname)
                     player_stats["street0_FoldTo3BChance"] = True
                     if aggr:
                         log.debug("calc34BetStreet0: Setting 4B done for original aggressor %s", pname)
-                        player_stats["street0_4BDone"] = raise_chance and can_raise
+                        _record_preflop_flag(player_stats, "street0_4BDone", can_raise if raise_chance else False)
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                     elif act == "folds":
@@ -410,10 +427,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                         player_stats["street0_FoldTo3BDone"] = True
                 else:
                     log.debug("calc34BetStreet0: Setting C4B chance for %s: %s", pname, raise_chance)
-                    player_stats["street0_C4BChance"] = raise_chance and can_raise
+                    _record_preflop_flag(player_stats, "street0_C4BChance", can_raise if raise_chance else False)
                     if aggr:
                         log.debug("calc34BetStreet0: Setting C4B done for %s", pname)
-                        player_stats["street0_C4BDone"] = raise_chance and can_raise
+                        _record_preflop_flag(player_stats, "street0_C4BDone", can_raise if raise_chance else False)
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue
