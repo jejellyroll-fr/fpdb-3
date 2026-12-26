@@ -12,7 +12,14 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monkeypatch):
+    from fpdb_3_legacy.draw_decision_reference import DrawDecisionReference
+
+    reference = DrawDecisionReference(
+        81, "PokerStars", 90001, "27_3draw", "A", 1, 1, 2, 5, "stands pat",
+        (5, 3, 1, "A", 10, 9, 0, 0, 0, False), transition_kind="break_pat",
+    )
     source = {
+        "draw_reference": reference.as_dict(),
         "database_hand_id": 81,
         "site_hand_id": 90001,
         "variant": "27_3draw",
@@ -62,9 +69,8 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     seen = []
 
     class InspectDialog(gui._DrawDecisionLedgerDialog):
-        def exec(self):
+        def show(self):
             seen.append(self)
-            return 0
 
     monkeypatch.setattr(gui, "_DrawDecisionLedgerDialog", InspectDialog)
     gui.GuiResearchBrowser._open_draw_decision_detail(browser, rate)
@@ -75,7 +81,8 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     assert dialog.table.item(0, headers.index("Outcome")).text() == "break"
     assert dialog.table.item(0, headers.index("Raise exposures")).text() == "raise B #8"
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
-    assert opened == [([81], (5, "A"))]
+    assert opened == [([81], reference)]
+    dialog.close()
 
 
 def test_draw_detail_routes_legacy_and_transition_ledgers_separately(qtbot, monkeypatch):
@@ -93,8 +100,11 @@ def test_draw_detail_routes_legacy_and_transition_ledgers_separately(qtbot, monk
         def __init__(self, _parent, _rate, rows):
             captured.append(rows)
 
-        def exec(self):
-            return 0
+        def setAttribute(self, _attribute):
+            pass
+
+        def show(self):
+            pass
 
     monkeypatch.setattr(gui, "_DrawDecisionLedgerDialog", CaptureDialog)
     for metric in ("fold_vs_pat", "break_pat"):

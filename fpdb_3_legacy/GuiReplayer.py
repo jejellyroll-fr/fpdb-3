@@ -73,6 +73,7 @@ from fpdb_3_legacy import (
 )
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
 from fpdb_3_legacy.deck_picker import DeckPickerDialog, deck_display_name
+from fpdb_3_legacy.draw_decision_reference import DrawDecisionReference, verified_draw_frame
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
 from fpdb_3_legacy.hand_review_pane import HandReviewPane, repository_for
@@ -1285,7 +1286,7 @@ class GuiReplayer(QWidget):
     SHOWDOWN_DELAY_MS = 1800  # on a finished hand before auto-play loads the next one
     SPEEDS = (0.5, 1.0, 2.0, 4.0)  # keys 1 to 4
 
-    def __init__(self, config, querylist, mainwin, handlist, db=None) -> None:
+    def __init__(self, config, querylist, mainwin, handlist, db=None, *, show_window: bool = True) -> None:
         QWidget.__init__(self, None)
         self.resize(1800, 1080)
         # A half-screen replay keeps its table usable by folding the inspector.
@@ -1645,7 +1646,8 @@ class GuiReplayer(QWidget):
         # Tab reaches, and Space would favorite the hand instead of playing it (#977).
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setFocus()
-        self.show()
+        if show_window:
+            self.show()
 
     def _key_actions(self) -> dict:
         """What each key does, for the window's shortcuts and for ``keyPressEvent``."""
@@ -4242,6 +4244,19 @@ class GuiReplayer(QWidget):
             dialog.set_entries(self._history_entries(), index, blind)
         else:
             dialog.sync(index)
+
+    def seek_draw_decision(self, reference: DrawDecisionReference) -> bool:
+        """Seek only after the loaded hand and its persisted source agree."""
+        index = verified_draw_frame(reference, self.shared_hand, self.replay_contexts)
+        if index is None:
+            return False
+        self._pause_playback()
+        self._seek_slider(index)
+        context = self.replay_context()
+        return (
+            self._frame_on_screen() == index and self.stateSlider.value() == index
+            and not self.playing and context is not None and context.frame_index == index
+        )
 
     def seek_before_action(self, action_no: int, actor: str) -> bool:
         """Show the verified frame immediately before one stored action."""
