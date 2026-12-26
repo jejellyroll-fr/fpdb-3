@@ -273,6 +273,15 @@ def _action_matches(ref: DrawDecisionReference, action: Any) -> bool:
     )
 
 
+def _source_matches(ref: DrawDecisionReference, action: Any, hand: Any) -> bool:
+    draw_streets = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
+    return (
+        _action_matches(ref, action)
+        and draw_streets.get(action.street.upper()) == ref.draw_number
+        and (ref.transition_kind is None or _transition_still_valid(ref, hand))
+    )
+
+
 def _context_matches(ref: DrawDecisionReference, context: Any, action: Any, index: int) -> bool:
     from .replay_context import PHASE_PRE_ACTION
 
@@ -302,12 +311,7 @@ def verified_draw_frame(ref: DrawDecisionReference, hand: Any, contexts: Any) ->
     if not _loaded_identity_matches(ref, hand, contexts) or ref.action_no > len(contexts.stream):
         return None
     action = contexts.stream[ref.action_no - 1]
-    if not _action_matches(ref, action):
-        return None
-    draw_streets = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
-    if draw_streets.get(action.street.upper()) != ref.draw_number:
-        return None
-    if ref.transition_kind is not None and not _transition_still_valid(ref, hand):
+    if not _source_matches(ref, action, hand):
         return None
     matches = [
         i for i, step in enumerate(contexts.steps) if step.kind == STEP_ACTION and step.actions_applied == ref.action_no

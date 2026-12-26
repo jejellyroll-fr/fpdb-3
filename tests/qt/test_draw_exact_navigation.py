@@ -123,7 +123,7 @@ def test_wrong_transition_action_is_refused(draw_case, qtbot):
 
 
 def test_old_report_rejects_modified_persisted_street_index(draw_case, fresh_db, qtbot):
-    original, report, browser = draw_case
+    _, report, browser = draw_case
     rows = [r for r in report.decision_ledger if r["metric"] == "fold_vs_pat"]
     assert len(rows) >= 2
     row = rows[0]
