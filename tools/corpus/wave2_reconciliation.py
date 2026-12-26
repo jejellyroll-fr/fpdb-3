@@ -24,7 +24,7 @@ class State(StrEnum):
 
 
 @dataclass(frozen=True, order=True)
-class DecisionKey:
+class DecisionKey:  # pylint: disable=too-many-instance-attributes
     """Source action number is global to the hand, never street-local."""
 
     room: str
@@ -119,7 +119,7 @@ class Counts:
 def _classification(row: Evidence) -> tuple[State, bool | None]:
     state = State(row.facts["state"])
     done = row.facts.get("done")
-    if state is State.ELIGIBLE and type(done) is not bool:
+    if state is State.ELIGIBLE and not isinstance(done, bool):
         raise ValueError("eligible decision requires a known boolean event")
     if state in {State.UNKNOWN, State.UNSUPPORTED} and done is not None:
         raise ValueError("unavailable decision cannot have a known event")

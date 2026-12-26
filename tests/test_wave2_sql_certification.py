@@ -104,9 +104,13 @@ def _open(config, backend):
             create=False,
         )
         db.rollback()
-        schema = "current_schema()" if backend == "postgresql" else "DATABASE()"
         cursor = db.get_cursor()
-        cursor.execute(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = {schema}")
+        query = (
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema()"
+            if backend == "postgresql"
+            else "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
+        )
+        cursor.execute(query)
         count = cursor.fetchone()[0]
         if count:
             pytest.fail("refusing a nonempty server database")
@@ -135,19 +139,13 @@ def _import(db, config, path):
 
 def _verify(db):
     cursor = db.get_cursor()
-    fields = ", ".join("hp." + field for field in FIELDS)
-    cursor.execute(
-        f"SELECT h.siteHandNo, {fields} FROM HandsPlayers hp "
-        "JOIN Hands h ON h.id = hp.handId JOIN Players p ON p.id = hp.playerId "
-        "WHERE p.name = 'Btn' ORDER BY h.siteHandNo"
-    )
+    cursor.execute("SELECT h.siteHandNo, hp.street0AggrChance, hp.street0Aggr, hp.street0_FoldTo3BChance, hp.street0_FoldTo3BDone, hp.street0_4BChance, hp.street0_4BDone FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId JOIN Players p ON p.id = hp.playerId WHERE p.name = 'Btn' ORDER BY h.siteHandNo")
     rows = cursor.fetchall()
     assert [tuple(int(v) for v in row[1:]) for row in rows] == [(1, 1, 1, 1, 0, 0), (1, 1, 1, 1, 1, 0)]
-    for table in ("HudCache", "PositionsCache"):
-        sums = ", ".join(f"SUM(c.{field})" for field in FIELDS)
-        cursor.execute(f"SELECT {sums} FROM {table} c JOIN Players p ON p.id = c.playerId WHERE p.name = 'Btn'")
+    for query in ("SELECT SUM(c.street0AggrChance), SUM(c.street0Aggr), SUM(c.street0_FoldTo3BChance), SUM(c.street0_FoldTo3BDone), SUM(c.street0_4BChance), SUM(c.street0_4BDone) FROM HudCache c JOIN Players p ON p.id = c.playerId WHERE p.name = 'Btn'", "SELECT SUM(c.street0AggrChance), SUM(c.street0Aggr), SUM(c.street0_FoldTo3BChance), SUM(c.street0_FoldTo3BDone), SUM(c.street0_4BChance), SUM(c.street0_4BDone) FROM PositionsCache c JOIN Players p ON p.id = c.playerId WHERE p.name = 'Btn'"):
+        cursor.execute(query)
         row = cursor.fetchone()
-        assert tuple(int(v) for v in row) == (2, 2, 2, 2, 1, 0), table
+        assert tuple(int(v) for v in row) == (2, 2, 2, 2, 1, 0)
 
 
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql84", "mariadb"])
