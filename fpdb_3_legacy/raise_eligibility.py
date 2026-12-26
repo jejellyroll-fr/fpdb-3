@@ -151,6 +151,14 @@ class PotLimitPolicy:
 
     rule_id: str
     version: str
+    source: str
+    variant: str = "PLO4"
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(value, str) and value.strip() for value in (self.rule_id, self.version, self.source)):
+            raise ValueError("Pot-limit policy requires an identifier, version and source")
+        if self.variant != "PLO4":
+            raise ValueError("Pot-limit policy is restricted to PLO4")
 
     def maximum_raise_to(self, *, live_price: Decimal, pot_before: Decimal, to_call: Decimal) -> Decimal:
         """Return the pot-sized raise-to after calling the outstanding price."""
@@ -173,7 +181,10 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         minimum_raise: Decimal = Decimal(0),
         *,
         pot_limit_policy: PotLimitPolicy | None = None,
+        betting_variant: str = "NLHE",
     ):
+        if pot_limit_policy is not None and betting_variant != pot_limit_policy.variant:
+            raise ValueError("Pot-limit policy does not match the betting variant")
         self.pot_limit_policy = pot_limit_policy
         self.pot_carried = Decimal(0)
         self.minimum_raise = Decimal(minimum_raise)
@@ -355,7 +366,7 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             rule_provenance=(
                 "PreActionBettingState:no-limit-action-tuples"
                 if self.pot_limit_policy is None
-                else f"{self.pot_limit_policy.rule_id}:{self.pot_limit_policy.version}"
+                else f"{self.pot_limit_policy.rule_id}:{self.pot_limit_policy.version} ({self.pot_limit_policy.source})"
             ),
             pot_before=pot_before,
             dead_contribution=self.dead_contribution[player],

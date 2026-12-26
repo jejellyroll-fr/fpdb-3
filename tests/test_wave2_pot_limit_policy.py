@@ -8,11 +8,12 @@ from fpdb_3_legacy.raise_eligibility import BettingAction, PotLimitPolicy, PreAc
 
 
 def _state(stack=100, pot_limit=True):
-    policy = PotLimitPolicy("synthetic-pot-limit", "1") if pot_limit else None
+    policy = PotLimitPolicy("synthetic-pot-limit", "1", "synthetic fixture") if pot_limit else None
     state = PreActionBettingState(
         {"A": D(100), "B": D(100), "C": D(stack)},
         minimum_raise=D(5),
         pot_limit_policy=policy,
+        betting_variant="PLO4" if pot_limit else "NLHE",
     )
     state.apply(BettingAction("A", "post", D(10), live_post=False))
     state.next_street()
@@ -26,7 +27,7 @@ def test_pot_limit_bounds_use_pre_action_pot_and_call_price():
     assert decision.to_call == D(5)
     assert decision.minimum_full_raise_to == D(10)
     assert decision.maximum_raise_to == D(25)
-    assert decision.rule_provenance == "synthetic-pot-limit:1"
+    assert decision.rule_provenance == "synthetic-pot-limit:1 (synthetic fixture)"
     assert decision.permits_raise_to(D(10))
     assert decision.permits_raise_to(D(25))
     assert not decision.permits_raise_to(D(26))
@@ -48,3 +49,13 @@ def test_no_responder_cannot_raise_even_with_pot_limit_room():
     state.apply(BettingAction("A", "fold"))
     state.apply(BettingAction("B", "fold"))
     assert not state.decision("C").can_raise
+
+
+def test_pot_limit_policy_requires_provenance_and_matching_variant():
+    with pytest.raises(ValueError, match="source"):
+        PotLimitPolicy("test", "1", "")
+    with pytest.raises(ValueError, match="restricted"):
+        PotLimitPolicy("test", "1", "fixture", variant="NLHE")
+    policy = PotLimitPolicy("test", "1", "fixture")
+    with pytest.raises(ValueError, match="variant"):
+        PreActionBettingState({"A": D(10)}, pot_limit_policy=policy, betting_variant="NLHE")
