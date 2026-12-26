@@ -198,6 +198,15 @@ def _stamp_versions(db: Any, versions: tuple[tuple[str, int | None], ...]) -> No
             _stamp(db, name, RULES[name].version, previous)
 
 
+def _require_verified_backup(
+    expected: Preview, confirmed: bool, reference: str, verify_backup: Callable[[str], bool]
+) -> None:
+    if not confirmed or not reference.strip() or not expected.whole_database:
+        raise ValueError("Confirmed backup and whole-database preview required")
+    if not verify_backup(reference):
+        raise ValueError("Verified backup required")
+
+
 def repair(
     db: Any,
     expected: Preview,
@@ -209,6 +218,7 @@ def repair(
     verify_caches: Callable[[Any], bool],
     maintenance_lock: AbstractContextManager,
     backup_reference: str,
+    verify_backup: Callable[[str], bool],
     confirmed: bool = False,
     cancelled: Callable[[], bool] = lambda: False,
 ) -> tuple[tuple[str, int], ...]:
@@ -218,27 +228,29 @@ def repair(
     supplies a real exclusive maintenance lock and a verified backup reference.
     No partial or unresolved plan may advance a global rule version.
     """
-    if not confirmed or not backup_reference.strip() or not expected.whole_database:
-        raise ValueError("Confirmed backup and whole-database preview required")
+    _require_verified_backup(expected, confirmed, backup_reference, verify_backup)
     names = tuple(name for name, _ in expected.versions)
-    with maintenance_lock, db.transaction():
-        fresh = preview(db, names, assess=assess)
-        if fresh != expected:
-            raise ValueError("Statistical repair preview changed")
-        if any(f.status not in {"unchanged", "repairable"} for f in fresh.findings):
-            raise ValueError("Unresolved hands require reimport or independent assessment")
-        changed = tuple((f.rule, f.hand_id) for f in fresh.findings if f.status == "repairable")
-        for name, hand_id in changed:
+    with maintenance_lock:
+        if getattr(db, "_in_transaction", 0):
+            raise RuntimeError("Statistical repair requires an independent transaction")
+        with db.transaction():
+            fresh = preview(db, names, assess=assess)
+            if fresh != expected:
+                raise ValueError("Statistical repair preview changed")
+            if any(f.status not in {"unchanged", "repairable"} for f in fresh.findings):
+                raise ValueError("Unresolved hands require reimport or independent assessment")
+            changed = tuple((f.rule, f.hand_id) for f in fresh.findings if f.status == "repairable")
+            for name, hand_id in changed:
+                if cancelled():
+                    raise RuntimeError("Statistical repair cancelled")
+                apply(db, hand_id, RULES[name])
+            stale = any(previous != RULES[name].version for name, previous in fresh.versions)
+            if stale:
+                rebuild_caches(db)
+            _verify_findings(db, fresh.findings, verify, cancelled)
+            if stale and not verify_caches(db):
+                raise RuntimeError("Statistical cache verification failed")
             if cancelled():
                 raise RuntimeError("Statistical repair cancelled")
-            apply(db, hand_id, RULES[name])
-        stale = any(previous != RULES[name].version for name, previous in fresh.versions)
-        if stale:
-            rebuild_caches(db)
-        _verify_findings(db, fresh.findings, verify, cancelled)
-        if stale and not verify_caches(db):
-            raise RuntimeError("Statistical cache verification failed")
-        if cancelled():
-            raise RuntimeError("Statistical repair cancelled")
-        _stamp_versions(db, fresh.versions)
+            _stamp_versions(db, fresh.versions)
     return changed

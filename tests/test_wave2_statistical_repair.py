@@ -98,6 +98,7 @@ def run_repair(db, plan, **overrides):
         verify_caches=verify_caches,
         maintenance_lock=nullcontext(),
         backup_reference="synthetic-backup",
+        verify_backup=lambda reference: reference == "synthetic-backup",
         confirmed=True,
     )
     options.update(overrides)
@@ -244,3 +245,17 @@ def test_preview_on_public_import_does_not_change_stored_rows(tmp_path):
     finally:
         importer.close()
         database.disconnect()
+
+
+def test_repair_rejects_unverified_backup_and_nested_transaction(db):
+    plan = preview(db, ["squeeze"], assess=assess)
+    before = snapshot(db)
+    with pytest.raises(ValueError, match="Verified backup"):
+        run_repair(db, plan, verify_backup=lambda _reference: False)
+    assert snapshot(db) == before
+    with db.transaction():
+        db.get_cursor().execute("UPDATE HandsPlayers SET street0VPIChance = 0 WHERE handId = 2")
+        with pytest.raises(RuntimeError, match="independent transaction"):
+            run_repair(db, plan)
+        assert db.get_cursor().execute("SELECT street0VPIChance FROM HandsPlayers WHERE handId = 2").fetchone() == (0,)
+    assert db.get_cursor().execute("SELECT street0VPIChance FROM HandsPlayers WHERE handId = 2").fetchone() == (0,)
