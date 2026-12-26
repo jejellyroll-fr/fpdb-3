@@ -19,7 +19,6 @@ def test_invalid_global_action_sequence_is_rejected():
 
 
 def test_unresolved_repair_is_rejected_before_writes(db):
-    import pytest
 
     from fpdb_3_legacy.statistical_repair import preview
     from tests.test_wave2_statistical_repair import run_repair
