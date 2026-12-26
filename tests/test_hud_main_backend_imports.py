@@ -72,3 +72,14 @@ def test_every_backend_is_importable_through_the_package(backend: str) -> None:
         pytest.skip(f"{backend} needs platform bindings unavailable here: {exc}")
     else:
         assert module.__name__ == f"fpdb_3_legacy.{backend}"
+
+
+def test_pyinstaller_hook_includes_batch_dispatch_and_desktop_adapter() -> None:
+    """The worker and desktop adapter are reached dynamically in a frozen app."""
+    tree = ast.parse(PYINSTALLER_HOOK.read_text(encoding="utf-8"))
+    lists = [
+        ast.literal_eval(node.generators[0].iter)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ListComp) and isinstance(node.elt, ast.JoinedStr)
+    ]
+    assert any({"worker", "engine", "inventory", "qt_job", "client"} <= set(names) for names in lists)

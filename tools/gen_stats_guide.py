@@ -159,16 +159,15 @@ def _hud_aliases() -> dict[str, str]:
     """``alias.lower()`` -> SQL expression, from the HUD queries."""
     found: dict[str, str] = {}
     aggregate = re.compile(r"\b(sum|max|avg)\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s+(?:AS|as)\s+(\w+)", re.S)
-    conditional = re.compile(
-        r"\b(CASE\s+WHEN\s+COUNT\(hc\.\w+\)\s*<\s*COUNT\(\*\)\s+THEN\s+NULL\s+"
-        r"ELSE\s+SUM\(hc\.\w+\)\s+END)\s+AS\s+(\w+)",
-        re.I,
+    nullable_sum = re.compile(
+        r"\bCASE\s+WHEN\s+COUNT\(hc\.(\w+)\)\s*<\s*COUNT\(\*\)\s+THEN\s+NULL\s+"
+        r"ELSE\s+SUM\(hc\.\1\)\s+END\s+AS\s+(\w+)", re.I,
     )
     plain = re.compile(r"\bhc\.(\w+)\s+AS\s+(\w+)\s*,?\s*$", re.M)
     for name in HUD_SQL_FILES:
         text = (ROOT / "fpdb_3_legacy" / name).read_text(encoding="utf-8")
-        for match in conditional.finditer(text):
-            expr = re.sub(r"\s+", " ", match.group(1)).strip()
+        for match in nullable_sum.finditer(text):
+            expr = re.sub(r"\s+", " ", match.group(0).rsplit(None, 2)[0])
             found.setdefault(match.group(2).lower(), expr.replace("hc.", "HudCache."))
         for match in aggregate.finditer(text):
             expr = re.sub(r"\s+", " ", match.group(2)).strip()
@@ -504,6 +503,10 @@ def pt4_common_stats() -> dict[str, tuple[str, str]]:
 
 def _column_of(expr: str) -> str | None:
     match = re.fullmatch(r"SUM\(HudCache\.(\w+)\)", expr)
+    if not match:
+        match = re.fullmatch(
+            r"CASE WHEN COUNT\(HudCache\.(\w+)\) < COUNT\(\*\) THEN NULL ELSE SUM\(HudCache\.\1\) END", expr,
+        )
     return match.group(1) if match else None
 
 

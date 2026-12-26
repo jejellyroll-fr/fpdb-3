@@ -453,7 +453,20 @@ class TourHandViewer(QSplitter):
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        scroll.setFixedHeight(row.sizeHint().height())
+        # Keep each picker fully reachable. The review buttons can scroll individually.
+        scroll.setMinimumWidth(
+            max(max(widget.sizeHint().width(), widget.minimumWidth()) for widget in (self.flag_tags, self.row_tags))
+        )
+        # A visible horizontal scrollbar takes height from the viewport. Keep
+        # the full control row visible when the pane is narrow.
+        horizontal_scrollbar = scroll.horizontalScrollBar()
+
+        def fit_scroll_height(minimum: int, maximum: int) -> None:
+            extra = horizontal_scrollbar.sizeHint().height() if maximum > minimum else 0
+            scroll.setFixedHeight(row.sizeHint().height() + extra)
+
+        horizontal_scrollbar.rangeChanged.connect(fit_scroll_height)
+        fit_scroll_height(horizontal_scrollbar.minimum(), horizontal_scrollbar.maximum())
         return scroll
 
     def _fit_columns(self) -> None:
