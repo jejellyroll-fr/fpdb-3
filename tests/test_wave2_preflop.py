@@ -1,4 +1,4 @@
-"""Synthetic decision controls for issue 1449. Squeeze gating awaits PR 1664."""
+"""Synthetic decision controls for issue 1449. Squeeze gating is supplied by the integrated PR 1664."""
 
 from pathlib import Path
 
@@ -102,6 +102,8 @@ def test_fold_retains_vpip_but_raise_right_requires_chips_above_price(stack):
     assert player["street0AggrChance"] is (stack == "10.00")
     assert player["street0_3BChance"] is (stack == "10.00")
     assert player["street0_3BDone"] is False
+    assert player["street0_SqueezeChance"] is (stack == "10.00")
+    assert player["street0_SqueezeDone"] is False
 
 
 @pytest.mark.parametrize("stack", ["0.20", "0.30"])
@@ -112,6 +114,8 @@ def test_all_in_call_is_not_a_three_bet_opportunity(stack):
     assert player["street0AggrChance"] is False
     assert player["street0_3BChance"] is False
     assert player["street0_3BDone"] is False
+    assert player["street0_SqueezeChance"] is False
+    assert player["street0_SqueezeDone"] is False
 
 
 def test_deep_squeeze_is_a_three_bet_and_a_voluntary_raise():
