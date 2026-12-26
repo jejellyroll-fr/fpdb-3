@@ -11,7 +11,7 @@ import argparse
 import json
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
@@ -52,6 +52,7 @@ class Difference:
     field: str
     expected: Any
     actual: Any
+    layer: str | None = None
 
 
 _MISSING = {"availability": "missing"}
@@ -72,7 +73,10 @@ def _index(rows: Iterable[Evidence], side: str, differences: list[Difference]) -
     return indexed
 
 
-def reconcile(expected: Iterable[Evidence], actual: Iterable[Evidence], *, fields: Iterable[str]) -> list[Difference]:
+def reconcile(
+    expected: Iterable[Evidence], actual: Iterable[Evidence], *, fields: Iterable[str],
+    hand_order: Mapping[tuple[str, str], int] | None = None, layer: str | None = None,
+) -> list[Difference]:
     """Compare both set differences and selected facts before any aggregation.
 
     Absent fields and explicit None are distinct. Fields must be selected by the
@@ -95,19 +99,38 @@ def reconcile(expected: Iterable[Evidence], actual: Iterable[Evidence], *, field
                     differences.append(Difference(key, field, "required", _MISSING))
                 elif type(a) is not type(b) or a != b:
                     differences.append(Difference(key, field, a, b))
+    return _order_differences(differences, hand_order, layer)
+
+
+def _order_differences(
+    differences: list[Difference], hand_order: Mapping[tuple[str, str], int] | None, layer: str | None,
+) -> list[Difference]:
+    if hand_order is not None:
+        hands = {(d.key.room, d.key.hand) for d in differences}
+        if any(hand not in hand_order for hand in hands):
+            raise ValueError("Source chronology is missing a hand")
+        ranks = [hand_order[hand] for hand in hands]
+        if any(not isinstance(rank, int) or isinstance(rank, bool) for rank in ranks) or len(set(ranks)) != len(ranks):
+            raise ValueError("Source chronology must uniquely order hands")
+    if layer is not None:
+        differences = [replace(d, layer=layer) for d in differences]
     return sorted(
         differences,
         key=lambda d: (
-            d.key.room, d.key.hand, d.key.variant, d.key.street, d.key.action_no,
-            d.key.seat, d.key.statistic, d.key.rule_version, d.field,
+            (hand_order[(d.key.room, d.key.hand)],) if hand_order is not None else (d.key.room, d.key.hand)
+        ) + (
+            d.key.variant, d.key.street, d.key.action_no, d.key.seat, d.key.statistic, d.key.rule_version, d.field,
         ),
     )
 
-
 def first_difference(
-    expected: Iterable[Evidence], actual: Iterable[Evidence], *, fields: Iterable[str]
+    expected: Iterable[Evidence], actual: Iterable[Evidence], *, fields: Iterable[str],
+    hand_order: Mapping[tuple[str, str], int] | None = None, layer: str | None = None,
 ) -> Difference | None:
-    differences = reconcile(expected, actual, fields=fields)
+    """Return the earliest divergence, requiring source chronology across hands."""
+    differences = reconcile(expected, actual, fields=fields, hand_order=hand_order, layer=layer)
+    if hand_order is None and len({(d.key.room, d.key.hand) for d in differences}) > 1:
+        raise ValueError("Source chronology is required to identify the first difference")
     return differences[0] if differences else None
 
 
@@ -213,11 +236,25 @@ def main() -> int:
     parser.add_argument("expected", help="Reviewed, redacted JSON evidence")
     parser.add_argument("actual", help="Redacted JSON evidence from one consumer")
     parser.add_argument("--field", action="append", required=True, help="Comparable field for this layer")
+    parser.add_argument("--layer", help="Name of the consumer layer being compared")
+    parser.add_argument("--hand-order", help="JSON array of room/hand objects in source chronological order")
     args = parser.parse_args()
-    differences = reconcile(_load(args.expected), _load(args.actual), fields=args.field)
+    hand_order = None
+    if args.hand_order:
+        with open(args.hand_order, encoding="utf-8") as source:
+            hands = json.load(source)
+        hand_order = {(hand["room"], hand["hand"]): index for index, hand in enumerate(hands)}
+        if len(hand_order) != len(hands):
+            raise ValueError("Duplicate hand in source chronology")
+    differences = reconcile(
+        _load(args.expected), _load(args.actual), fields=args.field, hand_order=hand_order, layer=args.layer
+    )
     # Never export hand IDs, player aliases or arbitrary fact values from the CLI.
     aliases = {key: index for index, key in enumerate(sorted({d.key for d in differences}), start=1)}
-    safe = [{"decision": aliases[d.key], "field": d.field} for d in differences]
+    safe = [
+        {"decision": aliases[d.key], "field": d.field, **({"layer": d.layer} if d.layer is not None else {})}
+        for d in differences
+    ]
     print(json.dumps(safe, indent=2))
     return int(bool(differences))
 

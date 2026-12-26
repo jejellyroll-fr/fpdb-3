@@ -216,3 +216,26 @@ def test_difference_order_is_stable_across_variants_and_versions():
     forward = reconcile(rows, [], fields=["done"])
     backward = reconcile(list(reversed(rows)), [], fields=["done"])
     assert [d.key for d in forward] == [d.key for d in backward]
+
+
+def test_first_difference_uses_explicit_source_chronology_and_layer():
+    later = replace(_row(4), key=replace(_row(4).key, hand="100"))
+    earlier = replace(_row(8), key=replace(_row(8).key, hand="900"))
+    order = {("Stars", "900"): 1, ("Stars", "100"): 2}
+    first = first_difference([later, earlier], [], fields=["done"], hand_order=order, layer="persisted")
+    assert first.key.hand == "900"
+    assert first.layer == "persisted"
+    with pytest.raises(ValueError, match="chronology"):
+        first_difference([later, earlier], [], fields=["done"])
+    with pytest.raises(ValueError, match="chronology"):
+        reconcile([later, earlier], [], fields=["done"], hand_order={("Stars", "900"): 1})
+
+
+def test_each_wager_fact_is_compared_without_changing_decision_identity():
+    facts = {"wager_id": "w1", "observed_response": "fold", "eligible_actions": ("fold",), "reason": "limited"}
+    expected = _row(4, **facts)
+    actual = _row(4, **{**facts, "wager_id": "w2", "observed_response": "call", "eligible_actions": ("call",),
+                        "reason": "other"})
+    differences = reconcile([expected], [actual], fields=facts, layer="facts")
+    assert {d.field for d in differences} == set(facts)
+    assert {d.layer for d in differences} == {"facts"}
