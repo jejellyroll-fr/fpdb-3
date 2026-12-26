@@ -22,6 +22,8 @@ hiddenimports += [
     f"fpdb_3_legacy.hh_batch.{name}"
     for name in (
         "worker",
+        "client",
+        "qt_job",
         "engine",
         "inventory",
         "identity",
