@@ -130,6 +130,21 @@ def test_real_parser_hand_player_projection_matches_independent_rfi_and_limp(mon
         result = original(db, scrub)
         cursor = db.get_cursor()
         try:
+            expected_cache = cursor.execute(
+                """SELECT playerId, sum(street0OpenLimpChance), sum(street0OpenLimp),
+                          sum(cnt_gp_open_opp), sum(cnt_gp_limp)
+                   FROM HandsPlayers GROUP BY playerId ORDER BY playerId"""
+            ).fetchall()
+            cache_query = """SELECT playerId, sum(street0OpenLimpChance), sum(street0OpenLimp),
+                                    sum(cnt_gp_open_opp), sum(cnt_gp_limp)
+                             FROM HudCache GROUP BY playerId ORDER BY playerId"""
+            assert cursor.execute(cache_query).fetchall() == expected_cache
+            db.rebuild_cache(None, None, "HudCache")
+            assert cursor.execute(cache_query).fetchall() == expected_cache
+        finally:
+            cursor.close()
+        cursor = db.get_cursor()
+        try:
             cursor.execute(
                 "SELECT h.siteHandNo, p.name, hp.raiseFirstInChance, hp.raisedFirstIn, "
                 "hp.street0OpenLimpChance, hp.street0OpenLimp, hp.cnt_gp_limp "
