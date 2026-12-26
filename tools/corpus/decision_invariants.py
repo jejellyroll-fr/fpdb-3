@@ -22,7 +22,7 @@ class Eligibility(StrEnum):
 
 
 @dataclass(frozen=True)
-class DecisionId:
+class DecisionId:  # pylint: disable=too-many-instance-attributes
     room: str
     hand: str
     variant: str
@@ -80,7 +80,7 @@ def _index_labels(
         result[key] = label
         if not isinstance(label.eligibility, Eligibility) or not label.reason.strip():
             findings.append(DecisionFinding(key, f"invalid_classification_{side}"))
-        if label.done is not None and type(label.done) is not bool:
+        if label.done is not None and not isinstance(label.done, bool):
             findings.append(DecisionFinding(key, f"invalid_done_{side}"))
         if label.eligibility in (Eligibility.UNKNOWN, Eligibility.UNSUPPORTED) and label.done is not None:
             findings.append(DecisionFinding(key, f"unavailable_done_{side}"))
