@@ -805,7 +805,7 @@ def _collect_draw_decisions(
     selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
     draw_filters: Mapping[str, Any] | None = None,
     *,
-    transition_hands: dict[int, tuple[int | None, str, str]] | None = None,
+    transition_data: Any | None = None,
 ) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, Any]]:
     decisions: list[tuple[Any, str]] = []
     excluded: Counter[str] = Counter()
@@ -848,11 +848,15 @@ def _collect_draw_decisions(
         if not had_rows:
             excluded["no_action_context"] += 1
             continue
-        if transition_hands is not None:
-            transition_hands[hand_id] = (
-                selected_hand_id, str(gametype.get("category") or ""), profile.version if profile is not None else "UNKNOWN",
-            )
         hand_decisions = _select_hand_decisions(hand_decisions, selected_decisions, hand_id, draw_filters or {})
+        if transition_data is not None:
+            metadata = (selected_hand_id, str(gametype.get("category") or ""), profile.version if profile is not None else "UNKNOWN")
+            ledger, errors = _transition_report(
+                hand_id, hand, hand_decisions, metadata, selected_decisions, draw_filters or {},
+                grouped=transition_data[2],
+            )
+            transition_data[0].extend(ledger)
+            transition_data[1].extend(errors)
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -923,90 +927,65 @@ def _matrix_generation_row(
 
 
 def _transition_report(
-    hands: Mapping[int, Any], decisions: list[tuple[Any, str]],
-    transition_hands: Mapping[int, tuple[int | None, str, str]],
-    selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
-    draw_filters: Mapping[str, Any],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    """Link full source histories while admitting only the selected decisions.
-
-    A selected source draw or betting decision selects its actor's PAT once.
-    Source draws remain selectable for all-in players who cannot bet. Freeze
-    lines require the exact selected call. Other players' actions are context.
-    """
+    hand_key: int, hand: Any, decisions: list[tuple[Any, str]],
+    metadata: tuple[int | None, str, str], selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
+    draw_filters: Mapping[str, Any], *, grouped: dict[tuple[str, str], list[Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Collect transitions while the selected hand is already loaded."""
     from .player_situations import enumerate_situations
 
-    by_hand: dict[int, list[Any]] = {}
-    for context, _action in decisions:
-        if context.database_hand_id is not None:
-            by_hand.setdefault(context.database_hand_id, []).append(context)
-
+    selected_id, variant, version = metadata
+    selected = [context for context, _ in decisions if context.database_hand_id == selected_id]
     ledger: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
-    grouped: dict[tuple[str, str], list[Any]] = {}
     draw_streets = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
-    for hand_key, hand in hands.items():
-        if hand is None:
-            continue
-        metadata = transition_hands.get(hand_key)
-        if metadata is None:
-            continue
-        selected_id, variant, version = metadata
-        selected = by_hand.get(selected_id, []) if selected_id is not None else []
-        # A lazy hand mapping may return a new object on each access. Prepare
-        # this instance even when the betting pass prepared an earlier one.
-        stats = _prepare_draw_stats(hand)
-        if stats is None:
-            continue
-        players = stats.getHandsPlayers()
-        actions = stats.getHandsActions()
-        street_map = {
-            index: draw_streets[name.upper()]
-            for index, name in enumerate(hand.actionStreets[1:]) if name.upper() in draw_streets
-        }
-        events = [
-            DrawTransitionEvent(
-                int(row["actionNo"]), street_map.get(int(row["street"]), 0),
-                str(row.get("player") or ""), str(row.get("actionType") or "").casefold(),
-                row.get("numDiscarded"), row.get("toCall"), bool(row.get("allIn")),
-            )
-            for row in actions.values()
-        ]
-        positions = {
-            situation.action_no: situation.in_position_vs_facing
-            for situation in enumerate_situations(hand, players, actions)
-        }
-        try:
-            transitions = classify_draw_transitions(variant, events, positions)
-        except ValueError as exc:
-            errors.append({"database_hand_id": selected_id, "reason": str(exc)})
-            continue
-        selected_rounds = {(c.player_id, c.draw_number) for c in selected}
-        allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
-        for row in transitions:
-            source_selected = allowed is None or (row.player_id, row.source_action_no) in allowed
-            round_selected = (row.player_id, row.draw_number) in selected_rounds
-            admitted = source_selected or (row.kind == "break_pat" and round_selected)
-            if not admitted:
-                continue
-            context = SimpleNamespace(
-                hand_id=getattr(hand, "handid", None), player_id=row.player_id, variant=variant,
-                draw_number=row.draw_number, cards_drawn=row.previous_count, action_no=row.source_action_no,
-            )
-            if draw_filters and not _matches_draw_evidence(context, draw_filters):
-                continue
-            grouped.setdefault((variant, version), []).append(row)
-            ledger.append({
-                "database_hand_id": _selected_database_hand_id(hand, hand_key, required=False),
-                "site_hand_id": getattr(hand, "handid", None),
-                "variant": variant, "rule_version": version, **row.as_dict(),
-            })
-    rates = [
-        {"variant": variant, "rule_version": version, **row}
-        for (variant, version), rows in sorted(grouped.items())
-        for row in summarize_draw_transitions(rows)
+    stats = _prepare_draw_stats(hand)
+    if stats is None:
+        return ledger, errors
+    players = stats.getHandsPlayers()
+    actions = stats.getHandsActions()
+    street_map = {
+        index: draw_streets[name.upper()]
+        for index, name in enumerate(hand.actionStreets[1:]) if name.upper() in draw_streets
+    }
+    events = [
+        DrawTransitionEvent(
+            int(row["actionNo"]), street_map.get(int(row["street"]), 0),
+            str(row.get("player") or ""), str(row.get("actionType") or "").casefold(),
+            row.get("numDiscarded"), row.get("toCall"), bool(row.get("allIn")),
+        )
+        for row in actions.values()
     ]
-    return ledger, rates, errors
+    positions = {
+        situation.action_no: situation.in_position_vs_facing
+        for situation in enumerate_situations(hand, players, actions)
+    }
+    try:
+        transitions = classify_draw_transitions(variant, events, positions)
+    except ValueError as exc:
+        errors.append({"database_hand_id": selected_id, "reason": str(exc)})
+        return ledger, errors
+    selected_rounds = {(c.player_id, c.draw_number) for c in selected}
+    allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
+    for row in transitions:
+        source_selected = allowed is None or (row.player_id, row.source_action_no) in allowed
+        round_selected = (row.player_id, row.draw_number) in selected_rounds
+        admitted = source_selected or (row.kind == "break_pat" and round_selected)
+        if not admitted:
+            continue
+        context = SimpleNamespace(
+            hand_id=getattr(hand, "handid", None), player_id=row.player_id, variant=variant,
+            draw_number=row.draw_number, cards_drawn=row.previous_count, action_no=row.source_action_no,
+        )
+        if draw_filters and not _matches_draw_evidence(context, draw_filters):
+            continue
+        grouped.setdefault((variant, version), []).append(row)
+        ledger.append({
+            "database_hand_id": _selected_database_hand_id(hand, hand_key, required=False),
+            "site_hand_id": getattr(hand, "handid", None),
+            "variant": variant, "rule_version": version, **row.as_dict(),
+        })
+    return ledger, errors
 
 
 def _transition_breakdown(ledger: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1112,9 +1091,9 @@ def analyze_draw_advantage_hands(
         raise ValueError("min_sample must be non-negative")
 
     draw_filters = {key: value for key, value in (filters or {}).items() if key in _DRAW_EVIDENCE_FILTERS and value is not None}
-    transition_hands: dict[int, tuple[int | None, str, str]] = {}
+    transition_data: Any = ([], [], {})
     decisions, excluded, invalid_exchange_counts, base_coverage = _collect_draw_decisions(
-        hands, rule_profile_for_hand, selected_decisions, draw_filters, transition_hands=transition_hands,
+        hands, rule_profile_for_hand, selected_decisions, draw_filters, transition_data=transition_data,
     )
 
     versions_by_generation: dict[tuple[str, str, int], list[tuple[Any, str]]] = {}
@@ -1153,9 +1132,12 @@ def analyze_draw_advantage_hands(
                     position_decisions, variant, rule_version, draw_number, position
                 )
             )
-    transition_ledger, transition_rates, transition_errors = _transition_report(
-        hands, decisions, transition_hands, selected_decisions, draw_filters,
-    )
+    transition_ledger, transition_errors, transition_groups = transition_data
+    transition_rates = [
+        {"variant": variant, "rule_version": version, **row}
+        for (variant, version), rows in sorted(transition_groups.items())
+        for row in summarize_draw_transitions(rows)
+    ]
     _transition_rate_rows, transition_details = _transition_research_rows(
         transition_ledger, transition_rates, min_sample,
     )
