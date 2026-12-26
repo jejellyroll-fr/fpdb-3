@@ -13,6 +13,26 @@ not a claim that existing rows were calculated with it.
 | Direct continuation-bet response | `foldToStreet{1,2,3}CB{Chance,Done}` and the flop/turn/river C-bet action enums | Ordered wagers, prior-street aggressor and intervening raises |
 | Check-raise V2 | `street{1,2,3,4}CheckRaise{Chance,Done}V2` | Prior check, first response, live price, stack and responsive opponents |
 
+The marker transition is unknown (no marker) to version 1 for each family.
+A recorded version newer than 1 is rejected. The following cache keys are
+derived from the repository's `CACHE_KEYS`, `SESSION_CACHE_KEYS` and
+`HUDCACHE_EXTRA_KEYS`. The identifiers below refer to stored columns, not
+display labels.
+
+| Rule | Marker | HudCache keys | CardsCache / PositionsCache keys | On-demand recalculation sufficient |
+|---|---|---|---|---|
+| Squeeze (#1448, #1498) | `statistical_rule_squeeze` | `street0_SqueezeChance`, `street0_SqueezeDone` | Same pair | No for persisted counters |
+| Opener four-bet (#1448) | `statistical_rule_opener_four_bet` | `street0_4BChance`, `street0_4BDone` | Same pair | No for persisted counters |
+| Direct C-bet (#1498) | `statistical_rule_direct_cbet` | `foldToStreet{1,2,3}CB{Chance,Done}` and `cnt_{f,t,r}_{face,call,raise}_cbet` | `foldToStreet{1,2,3}CB{Chance,Done}` | No for persisted counters and HUD enum totals |
+| Check-raise V2 (#1605) | `statistical_rule_check_raise_v2` | `street{1,2,3,4}CheckRaise{Chance,Done}V2` | No V2 keys in these caches | No for persisted player and HUD counters |
+
+The C-bet enum characters in HandsPlayers are converted into HUD counters;
+CardsCache and PositionsCache do not store these enum-derived counters.
+Session caches also need rebuilding where they contain affected keys.
+Use `rebuild_hand_caches(commit=False)` inside the caller's transaction
+and verify the resulting tables before marking versions current. An
+on-demand explanation alone does not replace persisted values.
+
 These are statistical changes. Parser corrections need independent source
 verification. A missing or misparsed forced post cannot be repaired by
 rebuilding a cache from the old player flags. Monetary and tournament
