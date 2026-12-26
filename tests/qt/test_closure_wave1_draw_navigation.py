@@ -8,7 +8,9 @@ from PySide6.QtWidgets import QWidget
 
 from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser, _DrawDecisionLedgerDialog
 from fpdb_3_legacy.replay_context import PHASE_PRE_ACTION, STEP_ACTION
-from tests.qt.test_replayer_frame_selection import make_replayer as make_replayer
+from tests.qt import test_replayer_frame_selection
+
+make_replayer = test_replayer_frame_selection.make_replayer
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 

@@ -210,7 +210,7 @@ class _DrawDecisionLedgerDialog(QDialog):
                 self.table.setItem(row_index, column, item)
         self.table.resizeColumnsToContents()
         layout.addWidget(self.table)
-        self.navigation_status = QLabel(_("Double-click a row to open its decision in the replayer."))
+        self.navigation_status = QLabel(_("Double-click a row to open its source hand in the replayer."))
         layout.addWidget(self.navigation_status)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
         buttons.rejected.connect(self.reject)
@@ -230,17 +230,16 @@ class _DrawDecisionLedgerDialog(QDialog):
             ):
                 action_no = decision_id[3]
         actor = source.get("player_id") if isinstance(source, dict) else None
-        if (
-            hand_id is None or isinstance(action_no, bool) or not isinstance(action_no, int) or action_no <= 0
-            or not isinstance(actor, str) or not actor
-        ):
-            self.navigation_status.setText(_("The selected decision is unavailable in the replayer."))
+        valid_action = isinstance(action_no, int) and not isinstance(action_no, bool) and action_no > 0
+        valid_actor = isinstance(actor, str) and bool(actor)
+        if hand_id is None or not valid_action or not valid_actor:
+            self.navigation_status.setText(_("Decision ID") + " — " + _("Unavailable"))
             return
         browser = self.parent()
         if hasattr(browser, "_open_in_replayer"):
             available = browser._open_in_replayer([hand_id], decision=(action_no, actor))
             if not available:
-                self.navigation_status.setText(_("The selected decision is unavailable in the replayer."))
+                self.navigation_status.setText(_("Decision ID") + " — " + _("Unavailable"))
 
 
 def _result_header_label(column: Any) -> str:
