@@ -380,6 +380,39 @@ def test_an_order_the_user_saved_wins_over_the_default(qtbot) -> None:
     assert _header_order(view) == ["Won", "Net", "Date"]
 
 
+def test_width_only_layout_keeps_previous_default_order(qtbot) -> None:
+    layouts = _Layouts()
+    layouts.set_table_layout("test", {"widths": {"Won": 150}})
+    view = _table(qtbot, ["Date", "Won", "Net"])
+
+    columns = ColumnLayout(view, "test", layouts, default_order=["Net"], previous_default_order=["Won"])
+    columns.restore()
+    assert _header_order(view) == ["Won", "Date", "Net"]
+    columns.reset()
+    assert _header_order(view) == ["Net", "Date", "Won"]
+
+
+def test_resizing_a_new_layout_saves_the_visible_order(qtbot) -> None:
+    layouts = _Layouts()
+    view = _table(qtbot, ["Date", "Won", "Net"])
+    columns = ColumnLayout(view, "test", layouts, default_order=["Net"], previous_default_order=["Won"])
+    columns.restore()
+    view.horizontalHeader().resizeSection(0, 150)
+    columns.save()
+
+    assert layouts.get_table_layout("test")["order"] == ["Net", "Date", "Won"]
+
+
+def test_tournament_widths_only_layout_keeps_its_previous_order(layouts, request) -> None:
+    layouts.set_table_layout("tourney_hand_viewer", {"widths": {"Stakes": 150}})
+    viewer = request.getfixturevalue("tourney_viewer")
+    header = viewer.view.horizontalHeader()
+    shown = [viewer.column_keys[header.logicalIndex(i)] for i in range(header.count())]
+
+    assert shown[:4] == ["Stakes", "Pos", "Street0", "Net"]
+    assert shown[4:] == [key for key in viewer.column_keys if key not in shown[:4]]
+
+
 def test_tournament_default_shows_game_next_to_the_hand_result(tourney_viewer) -> None:
     """Mixed tournaments need the game visible alongside cards and net at half width (#1378)."""
     header = tourney_viewer.view.horizontalHeader()

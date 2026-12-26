@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QAbstractItemView, QApplication
 
 from fpdb_3_legacy import Hand
 from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
@@ -51,6 +51,7 @@ def _mixed_viewer(qtbot, importer, fresh_db, legacy_config, tmp_path):
         _on_annotations_changed=lambda *_: None,
     )
     qtbot.addWidget(viewer.view)
+    viewer.view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     for row, (number, hand_id) in enumerate(reversed(list(ids.items()))):
         hand = Hand.hand_factory(hand_id, legacy_config, fresh_db)
         hand.tourneyId = 900000001

@@ -104,7 +104,8 @@ def hands_in_tourney_selection(rows, *, categories, limits, buyins) -> list:
 
 #: The hand, result and game fit next to the filters on half a 1920 px screen (#1378).
 #: The others follow in their order until the user chooses a layout.
-DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net", "Game")
+PREVIOUS_DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net")
+DEFAULT_COLUMN_ORDER = (*PREVIOUS_DEFAULT_COLUMN_ORDER, "Game")
 
 
 class TourHandViewer(QSplitter):
@@ -279,6 +280,7 @@ class TourHandViewer(QSplitter):
             self.config,
             key_for=lambda logical: self.column_keys[logical] if logical < len(self.column_keys) else None,
             default_order=DEFAULT_COLUMN_ORDER,
+            previous_default_order=PREVIOUS_DEFAULT_COLUMN_ORDER,
         )
         self._columns.install_header_menu()
         self._columns.restore()
@@ -1015,6 +1017,7 @@ class TourHandViewer(QSplitter):
                 # Follow vertically only: the columns stay where the user scrolled them.
                 horizontal = self.view.horizontalScrollBar()
                 position = horizontal.value()
+                self.view.clearSelection()
                 self.view.selectRow(row)
                 # Qt does not scroll to a hidden column, and HandId can be hidden.
                 for column in range(self.filterModel.columnCount()):
