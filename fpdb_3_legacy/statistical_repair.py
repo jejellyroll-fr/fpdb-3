@@ -245,7 +245,8 @@ def _valid_action_identity(street_no: Any, street: Any, player: Any, action_name
     return (
         valid_index
         and valid_street
-        and type(player) is int
+        and isinstance(player, int)
+        and not isinstance(player, bool)
         and player in players
         and isinstance(action_name, str)
         and bool(action_name.strip())
@@ -337,7 +338,7 @@ def _hand_batches(db: Any, hand_ids: Iterable[int] | None) -> Iterator[tuple[int
         previous = None
         while batch := tuple(islice(iterator, _SOURCE_BATCH_SIZE)):
             for hand_id in batch:
-                if type(hand_id) is not int or (previous is not None and hand_id <= previous):
+                if not isinstance(hand_id, int) or isinstance(hand_id, bool) or (previous is not None and hand_id <= previous):
                     raise ValueError("Streaming hand IDs must be unique and increasing")
                 previous = hand_id
             yield batch
@@ -347,13 +348,21 @@ def _hand_batches(db: Any, hand_ids: Iterable[int] | None) -> Iterator[tuple[int
         raise ValueError("Unsupported database placeholder")
     cursor = db.get_cursor()
     previous = None
+    queries = {
+        "?": (
+            "SELECT id FROM Hands ORDER BY id LIMIT ?",
+            "SELECT id FROM Hands WHERE id > ? ORDER BY id LIMIT ?",
+        ),
+        "%s": (
+            "SELECT id FROM Hands ORDER BY id LIMIT %s",
+            "SELECT id FROM Hands WHERE id > %s ORDER BY id LIMIT %s",
+        ),
+    }[ph]
     while True:
         if previous is None:
-            cursor.execute(f"SELECT id FROM Hands ORDER BY id LIMIT {ph}", (_SOURCE_BATCH_SIZE,))
+            cursor.execute(queries[0], (_SOURCE_BATCH_SIZE,))
         else:
-            cursor.execute(
-                f"SELECT id FROM Hands WHERE id > {ph} ORDER BY id LIMIT {ph}", (previous, _SOURCE_BATCH_SIZE)
-            )
+            cursor.execute(queries[1], (previous, _SOURCE_BATCH_SIZE))
         batch = tuple(int(row[0]) for row in cursor.fetchall())
         if not batch:
             return
