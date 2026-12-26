@@ -9,7 +9,7 @@ from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
 from tests.test_raise_eligibility import _Config
 
 
-def test_fully_returned_ante_does_not_create_a_responder():
+def test_fully_returned_ante_does_not_create_a_responder(monkeypatch):
     history = """Full Tilt Poker Game #99000000001: $1 + $0.10 Sit & Go (99000000002), Table 1 - 5/10 Ante 7 - No Limit Hold'em - 12:00:00 ET - 2025/01/01
 The button is in seat #1
 Seat 1: Alpha (100)
@@ -38,7 +38,7 @@ Seat 4: Delta
 """
     parser = Fulltilt(config=_Config())
     parser.obs, parser.index = history, 0
-    parser.readFile = lambda: True
+    monkeypatch.setattr(parser, "readFile", lambda: True)
     hand = parser.processHand(parser.allHandsAsList()[0])
     timeline = hand_decision_timeline(hand)
     assert timeline.decisions is not None
@@ -50,7 +50,7 @@ def test_persisted_session_merge_keeps_all_unknown_null(monkeypatch):
     monkeypatch.setattr(database_caches, "SESSION_CACHE_KEYS", ["n", "chance"])
     now = datetime(2026, 1, 1)
     cache = database_caches.DatabaseCachesMixin()
-    cache.sessionTimeout = 30
+    monkeypatch.setattr(cache, "sessionTimeout", 30, raising=False)
     cache.sc = {(2, 1): [{"hid": 3, "startTime": now, "endTime": now, "line": [1, None]}]}
     cache.s = {3: {"id": 8}}
     cache.sql = SimpleNamespace(query={
@@ -59,9 +59,9 @@ def test_persisted_session_merge_keeps_all_unknown_null(monkeypatch):
     })
     cursor = Mock()
     cache.get_cursor = lambda: cursor
-    cache.fetchallDict = lambda *args: [
+    monkeypatch.setattr(cache, "fetchallDict", lambda *args: [
         dict(id=i, sessionId=8, startTime=now, endTime=now, n=1, chance=None) for i in (1, 2)
-    ]
+    ], raising=False)
     cache.get_last_insert_id = lambda cursor: 9
     cache.commit = lambda: None
     cache.storeSessionsCache(3, {}, now, 2, {"type": "ring"}, {}, [1], doinsert=True)
