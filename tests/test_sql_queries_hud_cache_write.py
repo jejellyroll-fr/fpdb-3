@@ -2,6 +2,7 @@
 
 import sqlite3
 
+from fpdb_3_legacy.database_caches import _execute_cache_update
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_queries_hud_cache_write import hud_cache_write_queries
 
@@ -44,18 +45,17 @@ def test_v2_check_raise_cache_addition_treats_unknown_nulls_as_unmeasured() -> N
 def test_v2_hud_cache_preserves_unknown_counts() -> None:
     columns = [f"street{street}CheckRaise{field}V2" for street in range(1, 5) for field in ("Chance", "Done")]
     query = hud_cache_write_queries()["update_hudcache"]
-    assignments = [f"{column}={column}+?" for column in columns]
-    assert all(assignment.replace("?", "%s") in query for assignment in assignments)
+    assert all(f"{column}={column}+%s" in query for column in columns)
     connection = sqlite3.connect(":memory:")
     try:
-        connection.execute("CREATE TABLE HudCache (" + ", ".join(f"{column} INTEGER" for column in columns) + ")")
-        connection.execute("INSERT INTO HudCache VALUES (" + ", ".join("NULL" for _ in columns) + ")")
-        update = "UPDATE HudCache SET " + ", ".join(assignments)
-        connection.execute(update, (1,) * len(columns))
-        assert connection.execute("SELECT * FROM HudCache").fetchone() == (None,) * len(columns)
-        connection.execute("UPDATE HudCache SET " + ", ".join(f"{column}=0" for column in columns))
-        connection.execute(update, (1,) * len(columns))
-        assert connection.execute("SELECT * FROM HudCache").fetchone() == (1,) * len(columns)
+        connection.execute("CREATE TABLE HudCache (street1CheckRaiseChanceV2 INTEGER)")
+        connection.execute("INSERT INTO HudCache VALUES (NULL)")
+        update = "UPDATE HudCache SET street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+%s"
+        _execute_cache_update(connection.cursor(), update, [1], "?")
+        assert connection.execute("SELECT * FROM HudCache").fetchone() == (None,)
+        connection.execute("UPDATE HudCache SET street1CheckRaiseChanceV2=0")
+        _execute_cache_update(connection.cursor(), update, [1], "?")
+        assert connection.execute("SELECT * FROM HudCache").fetchone() == (1,)
     finally:
         connection.close()
 
