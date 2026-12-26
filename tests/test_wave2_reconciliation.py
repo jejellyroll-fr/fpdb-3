@@ -412,3 +412,11 @@ def test_stable_redaction_does_not_export_private_values():
     assert _safe_value("reason", "private person") == "redacted"
     assert _safe_value("facing_actor", 3) == 3
     assert _safe_field("private person") == "other"
+
+
+def test_known_hand_flags_survive_another_unavailable_decision():
+    known = _row(80, state=State.ELIGIBLE, done=True)
+    unknown = _row(81, state=State.UNKNOWN, done=None)
+    flags = list(project_hand_flags([known, unknown]).values())
+    assert len(flags) == 1
+    assert flags[0].chance is True and flags[0].done is True

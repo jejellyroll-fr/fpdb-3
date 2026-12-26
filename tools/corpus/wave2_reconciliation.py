@@ -18,7 +18,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from fpdb_3_legacy.decision_identity import DecisionId
+from fpdb_3_legacy.decision_identity import DecisionId, canonical_variant
 
 STREETS = ("preflop", "flop", "turn", "river")
 
@@ -221,8 +221,8 @@ def project_hand_flags(rows: Iterable[Evidence]) -> dict[HandKey, HandFlags]:
     """Project source decisions to the player/hand grain stored by HandsPlayers."""
     groups = aggregate(rows, grain="hand")
     return {
-        key: HandFlags(None, None) if c.unknown or c.unsupported
-        else HandFlags(bool(c.eligible), bool(c.done))
+        key: HandFlags(True if c.eligible else None, True if c.done else None)
+        if c.unknown or c.unsupported else HandFlags(bool(c.eligible), bool(c.done))
         for key, c in groups.items()
     }
 
@@ -245,9 +245,7 @@ def _stored_bool(value: Any) -> bool | None:
 
 
 def _variant(category: str, limit: str) -> str:
-    return {("holdem", "nl"): "NLHE", ("omahahi", "pl"): "PLO4"}.get(
-        (str(category).lower(), str(limit).lower()), "unsupported"
-    )
+    return canonical_variant(category, limit) or "unsupported"
 
 
 def read_source_actions(cursor: Any, *, table: str, hand_id: int, room: str,

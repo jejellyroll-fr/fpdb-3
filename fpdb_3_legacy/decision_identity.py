@@ -10,6 +10,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
+def canonical_variant(category: str, limit: str) -> str | None:
+    """Name known game formats without asserting that their rules are supported."""
+    return {
+        ("holdem", "nl"): "NLHE",
+        ("holdem", "fl"): "FLHE",
+        ("omahahi", "pl"): "PLO4",
+    }.get((str(category).strip().lower(), str(limit).strip().lower()))
+
+
 @dataclass(frozen=True)
 class SourceDecisionId:
     room: str
