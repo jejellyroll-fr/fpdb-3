@@ -3766,5 +3766,9 @@
   "winning/plo8_cap_2026.txt": {
     "hand_count": 1,
     "sha256": "c854664333379479371581837171846f225a47ac5c1e2102aa6ec65523706d89"
+  },
+  "winning/plo_reshuffle_2026.txt": {
+    "hand_count": 1,
+    "sha256": "a1e183f1f55ddfa58d24d3fccdd964f4169abe125cd61ca1fe52c4c1fb364fd7"
   }
 }

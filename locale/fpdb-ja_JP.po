@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:58+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -2670,7 +2670,7 @@ msgstr "サイトを検索..."
 msgid "Next"
 msgstr "次"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next action"
 msgstr "次のアクション"
@@ -2933,10 +2933,6 @@ msgid "Ask your own question"
 msgstr "質問をする"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Bet / opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Break down by"
 msgstr "分割"
@@ -3045,6 +3041,10 @@ msgid "Draw Advantage uses per-variant rows; clear group-by."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "質問の対象となるすべての判断: サンプルサイズ。"
@@ -3117,6 +3117,11 @@ msgid "Multiway outcomes"
 msgstr "マルチウェイ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next draw"
+msgstr "次のアクション"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "No"
 msgstr "いいえ"
@@ -3169,6 +3174,10 @@ msgstr "対戦相手レポート"
 msgid "Opponent drew"
 msgstr "対戦相手レポート"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pair outcome"
 msgstr ""
@@ -3215,6 +3224,11 @@ msgstr ""
 #, fuzzy
 msgid "Query cancelled."
 msgstr "クエリをキャンセルしました。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Raise exposures"
+msgstr "前のレイズ回数"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rate"
@@ -3368,6 +3382,11 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "次のいずれかを試してください:"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "プレビューを更新"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 #| msgid "Unknown Site"
@@ -3479,7 +3498,9 @@ msgstr "不明なポーカーサイト"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -11003,11 +11024,6 @@ msgid "Tournament — ICM"
 msgstr "トーナメント"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "プレビューを更新"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11606,10 +11622,6 @@ msgstr "このハンド ID より前にインポートされたハンドのみ�
 #, fuzzy
 msgid "Opponent position"
 msgstr "相手のポジション"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

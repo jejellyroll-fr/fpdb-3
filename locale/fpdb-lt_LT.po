@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:58+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -2718,7 +2718,7 @@ msgstr "Ieškoti svetainių..."
 msgid "Next"
 msgstr "Kitas"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next action"
 msgstr "Kitas veiksmas"
@@ -2981,10 +2981,6 @@ msgid "Ask your own question"
 msgstr "Užduokite savo klausimą"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Bet / opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Break down by"
 msgstr "Skaidyti pagal"
@@ -3095,6 +3091,10 @@ msgid "Draw Advantage uses per-variant rows; clear group-by."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "Visi sprendimai, kuriems taikomas klausimas: imties dydis."
@@ -3169,6 +3169,11 @@ msgid "Multiway outcomes"
 msgstr "Keli žaidėjai"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next draw"
+msgstr "Kitas veiksmas"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "No"
 msgstr "Ne"
@@ -3221,6 +3226,10 @@ msgstr "Varžovų ataskaita"
 msgid "Opponent drew"
 msgstr "Varžovų ataskaita"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pair outcome"
 msgstr ""
@@ -3267,6 +3276,11 @@ msgstr ""
 #, fuzzy
 msgid "Query cancelled."
 msgstr "Užklausa atšaukta."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Raise exposures"
+msgstr "Pakėlimai prieš"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rate"
@@ -3422,6 +3436,11 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Išbandykite vieną iš šių:"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "Atnaujinti peržiūrą"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Unknown"
@@ -3531,7 +3550,9 @@ msgstr "Nežinoma svetainė"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -11017,11 +11038,6 @@ msgid "Tournament — ICM"
 msgstr "Turnyrai"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "Atnaujinti peržiūrą"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11616,10 +11632,6 @@ msgstr "Tik rankos, importuotos prieš šį rankos ID."
 #, fuzzy
 msgid "Opponent position"
 msgstr "Varžovo pozicija"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

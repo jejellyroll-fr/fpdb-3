@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:58+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -2716,7 +2716,7 @@ msgstr "Pesquisar salas..."
 msgid "Next"
 msgstr "Próximo"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next action"
 msgstr "Próxima ação"
@@ -2979,10 +2979,6 @@ msgid "Ask your own question"
 msgstr "Faça sua própria pergunta"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Bet / opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Break down by"
 msgstr "Dividir por"
@@ -3091,6 +3087,10 @@ msgid "Draw Advantage uses per-variant rows; clear group-by."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "Cada decisão à qual a pergunta se aplica: o tamanho da amostra."
@@ -3165,6 +3165,11 @@ msgid "Multiway outcomes"
 msgstr "Multiway"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next draw"
+msgstr "Próxima ação"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "No"
 msgstr "Não"
@@ -3219,6 +3224,10 @@ msgstr "Relatório de adversários"
 msgid "Opponent drew"
 msgstr "Relatório de adversários"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pair outcome"
 msgstr ""
@@ -3265,6 +3274,11 @@ msgstr ""
 #, fuzzy
 msgid "Query cancelled."
 msgstr "Consulta cancelada."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Raise exposures"
+msgstr "Aumentos antes"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rate"
@@ -3422,6 +3436,11 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Experimente uma destas:"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "Atualizar prévia"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Unknown"
@@ -3532,7 +3551,9 @@ msgstr "Sala desconhecida"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -11016,11 +11037,6 @@ msgid "Tournament — ICM"
 msgstr "Torneios"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "Atualizar prévia"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11618,10 +11634,6 @@ msgstr "Somente mãos importadas antes deste id de mão."
 #, fuzzy
 msgid "Opponent position"
 msgstr "Posição do adversário"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

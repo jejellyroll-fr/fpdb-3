@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:58+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2427,7 +2427,7 @@ msgstr "Plus d’options…"
 msgid "Next"
 msgstr "Suiv."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Next action"
 msgstr "Action suivante"
 
@@ -2668,10 +2668,6 @@ msgid "Ask your own question"
 msgstr "Posez votre propre question"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Bet / opportunities"
-msgstr "Mises / occasions"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Break down by"
 msgstr "Ventiler par"
 
@@ -2772,6 +2768,10 @@ msgstr ""
 "Draw Advantage affiche des lignes par variante ; retirez les regroupements."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr "Événements / occasions"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Every decision the question applies to: the sample size."
 msgstr ""
 "Toutes les décisions auxquelles la question s'applique : la taille de "
@@ -2835,6 +2835,10 @@ msgid "Multiway outcomes"
 msgstr "Résultats multiway"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Next draw"
+msgstr "Échange suivant"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "No"
 msgstr "Non"
@@ -2883,6 +2887,10 @@ msgstr "ID de l'adversaire"
 msgid "Opponent drew"
 msgstr "Échanges de l'adversaire"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr "Issue"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pair outcome"
 msgstr "Résultat de la paire"
@@ -2927,6 +2935,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Query cancelled."
 msgstr "Requête annulée."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Raise exposures"
+msgstr "Relances subies"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rate"
@@ -3068,6 +3080,10 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+msgid "Unavailable"
+msgstr "Indisponible"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Unknown"
 msgstr "inconnu"
@@ -3165,9 +3181,12 @@ msgstr "inconnu"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
-"{count} mains candidates ; {known} occasions connues ; {unknown} inconnues"
+"{count} mains candidates ; {known} occasions de mise initiale connues ; "
+"{unknown} inconnues"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -10164,10 +10183,6 @@ msgid "Tournament — ICM"
 msgstr "Tournoi — ICM"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Unavailable"
-msgstr "Indisponible"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr "Non payé ou pot annexe"
 
@@ -10368,7 +10383,6 @@ msgid "Board texture flags the board must have all of."
 msgstr "Indicateurs de texture que le board doit tous avoir."
 
 #: fpdb_3_legacy/research_labels.py
-#| msgid "% of pot"
 msgid "Bomb pot"
 msgstr "Bomb pot"
 
@@ -10676,10 +10690,6 @@ msgid "Opponent position"
 msgstr "Position de l'adversaire"
 
 #: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
-msgstr "Issue"
-
-#: fpdb_3_legacy/research_labels.py
 msgid "Pair detail"
 msgstr "Détail de la paire"
 
@@ -10793,7 +10803,6 @@ msgid "Showdown seen"
 msgstr "Abattage vu"
 
 #: fpdb_3_legacy/research_labels.py
-#| msgid "(single grid)"
 msgid "Single board"
 msgstr "Tableau unique"
 
@@ -10810,7 +10819,6 @@ msgid "Situation, including the ones it led to"
 msgstr "Situation, y compris celles auxquelles elle a mené"
 
 #: fpdb_3_legacy/research_labels.py
-#| msgid "Splash pots only"
 msgid "Splash pot"
 msgstr "Splash pot"
 
@@ -10868,7 +10876,9 @@ msgstr "Les 169 classes de mains de départ du Hold'em."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The actor's seat role, treating the heads-up small blind as the button."
-msgstr "Rôle du joueur à la table, la petite blind étant assimilée au bouton en tête-à-tête."
+msgstr ""
+"Rôle du joueur à la table, la petite blind étant assimilée au bouton en tête-"
+"à-tête."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The bet size faced, in the configured sizing buckets."
@@ -11076,12 +11086,10 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Si le board est non apparié, apparié ou plus."
 
 #: fpdb_3_legacy/research_labels.py
-#| msgid "Whether the actor was in position."
 msgid "Whether the hand was a bomb pot."
 msgstr "Indique si la main était un bomb pot."
 
 #: fpdb_3_legacy/research_labels.py
-#| msgid "Whether the actor was in position."
 msgid "Whether the hand was a splash pot."
 msgstr "Indique si la main était un splash pot."
 
@@ -11123,7 +11131,8 @@ msgstr "Gagné à l'abattage"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Yes for hands played on one board, No for multiple boards."
-msgstr "Oui pour les mains jouées sur un seul tableau, non pour plusieurs tableaux."
+msgstr ""
+"Oui pour les mains jouées sur un seul tableau, non pour plusieurs tableaux."
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
@@ -12888,6 +12897,9 @@ msgstr ""
 
 #~ msgid "BUYIN CURRENCY"
 #~ msgstr "DEVISE D'INSCRIPTION"
+
+#~ msgid "Bet / opportunities"
+#~ msgstr "Mises / occasions"
 
 #, fuzzy
 #~ msgid ""
@@ -15033,6 +15045,12 @@ msgstr ""
 #, python-brace-format
 #~ msgid "{blind} BB band"
 #~ msgstr "bande de {blind} BB"
+
+#, python-brace-format
+#~ msgid ""
+#~ "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+#~ msgstr ""
+#~ "{count} mains candidates ; {known} occasions connues ; {unknown} inconnues"
 
 #, python-brace-format
 #~ msgid "{hands} hands, {decisions} decisions before the cutoff"
