@@ -119,7 +119,13 @@ def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
         return _unknown_fact(EvidenceState.MISSING, "draw_missing")
     if any(not _integer(getattr(event, "draw_number", None)) for event in events):
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
-    matching = [event for event in events if event.draw_number == round_no]
+    matching = []
+    reconciled = getattr(context, "draw_observations_authoritative", False) is True
+    for event in events:
+        if event.draw_number != round_no:
+            continue
+        if not reconciled or not any(_same_source_copy(event, prior) for prior in matching):
+            matching.append(event)
     if len(matching) != 1:
         state, reason = (
             (EvidenceState.AMBIGUOUS, "draw_ambiguous")
@@ -130,6 +136,15 @@ def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
     if _source_has_conflicting_identity(context, matching[0]):
         return _unknown_fact(EvidenceState.AMBIGUOUS, "draw_ambiguous")
     return _source_fact(matching[0], context)
+
+
+def _same_source_copy(event: Any, prior: Any) -> bool:
+    """Collapse copies of a proven source without equating booleans and integers."""
+    source = getattr(event, "source_action_no", None)
+    if not _integer(source) or source <= 0 or event != prior:
+        return False
+    fields = ("draw_number", "cards_drawn", "explicit_pat", "source_action_no", "reported_num_discarded")
+    return all(type(getattr(event, field, None)) is type(getattr(prior, field, None)) for field in fields)
 
 
 def _source_has_conflicting_identity(context: Any, event: Any) -> bool:

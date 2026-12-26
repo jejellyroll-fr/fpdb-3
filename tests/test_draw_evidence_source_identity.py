@@ -88,6 +88,20 @@ def test_distinct_source_actions_remain_eligible():
     assert classify_check_raise_draw_disadvantage(check_raise, "raises").eligible
 
 
+def test_identical_source_copies_are_idempotent_but_conflicts_are_not():
+    context = _context(0, 2, collision=False)
+    hero, opponent = context.draw_observations
+    context.draw_observations = (hero, hero, opponent, opponent)
+    assert resolve_hero_draw(context).state == EvidenceState.KNOWN
+    assert resolve_opponent_draw(context, "Villain").count == 2
+    conflict = DrawObservation("Hero", 2, 1, False, 11, 1)
+    context.draw_observations = (hero, conflict, opponent)
+    assert resolve_hero_draw(context).state == EvidenceState.AMBIGUOUS
+    boolean_count = DrawObservation("Hero", 2, False, True, 11, 0)
+    context.draw_observations = (hero, boolean_count, opponent)
+    assert resolve_hero_draw(context).state == EvidenceState.AMBIGUOUS
+
+
 def _draw_facts(hand, database_id=None):
     decisions, _available, _invalid = _hand_decisions(hand, _profile(hand), database_id)
     return {
