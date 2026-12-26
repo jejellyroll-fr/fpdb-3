@@ -51,6 +51,15 @@ def browser_db(tmp_path_factory) -> Database:
 _MODULE_STATE: list[object] = []
 
 
+def _draw_reference(hand, site_hand, site, actor, *, opponent=None):
+    from fpdb_3_legacy.draw_decision_reference import DrawDecisionReference
+
+    return DrawDecisionReference(
+        hand, site, site_hand, "27_3draw", actor, 2, 2, 1, 8, "checks",
+        (8, 2, 2, actor, 10, 11, 0, 0, None, False), opponent_id=opponent,
+    )
+
+
 @pytest.fixture
 def browser(qtbot, browser_db: Database):
     from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser
@@ -243,8 +252,9 @@ def test_draw_matrix_replay_uses_database_pk_and_displays_site_hand_identity(bro
 
     opened: list[list[int]] = []
 
-    def record_open(ids: list[int]) -> None:
-        opened.append(ids)
+    def record_open(ids, *, decision):
+        opened.append((ids, decision))
+        return True
 
     monkeypatch.setattr(browser, "_open_in_replayer", record_open)
     shared_site_number = 9_876_543_210_123
@@ -263,6 +273,10 @@ def test_draw_matrix_replay_uses_database_pk_and_displays_site_hand_identity(bro
                 "hand_id": shared_site_number,
                 "site_name": site,
                 "decision_id": [database_id, "Hero", 2, 1, 8, 2],
+                "draw_number": 2, "variant": "27_3draw", "action_type": "checks",
+                "draw_reference": _draw_reference(
+                    database_id, shared_site_number, site, "Hero", opponent="Bettor"
+                ).as_dict(),
                 "player_id": "Hero",
                 "opponent_id": "Bettor",
                 "hero_count": 0,
@@ -285,7 +299,11 @@ def test_draw_matrix_replay_uses_database_pk_and_displays_site_hand_identity(bro
     assert browser.draw_matrix_table.item(0, 2).text() == "2"
     browser._open_draw_matrix_hand(browser.draw_matrix_table.item(0, 6))
     browser._open_draw_matrix_hand(browser.draw_matrix_table.item(1, 6))
-    assert opened == [[41], [42]]
+    assert [(ids, ref.database_hand_id, ref.site_hand_id, ref.site_name, ref.opponent_id)
+            for ids, ref in opened] == [
+                ([41], 41, shared_site_number, "Site A", "Bettor"),
+                ([42], 42, shared_site_number, "Site B", "Bettor"),
+            ]
 
 
 def test_draw_matrix_without_database_source_does_not_open_external_number(browser, monkeypatch) -> None:
@@ -1047,30 +1065,36 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
     detail = {
         "hand_id": 90001,
         "database_hand_id": 81,
-        "decision_id": "81:4:player-a",
+        "decision_id": [81, "player-a", 2, 1, 8],
+        "action_no": 8, "site_name": "PokerStars", "variant": "27_3draw",
+        "draw_reference": _draw_reference(81, 90001, "PokerStars", "player-a").as_dict(),
         "draw_number": 2,
         "player_id": "player-a",
         "opponent_id": "player-b",
-        "action_type": "raise",
+        "action_type": "checks",
         "cards_drawn": 1,
         "opponent_count": 0,
         "state": "eligible",
         "numerator": True,
         "reason": "pat_opponent_raised_legally",
-        "street": "DEAL3",
+        "street": 2,
     }
     opened = []
-    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
+    def open_decision(ids, *, decision):
+        opened.append((ids, decision))
+        return True
+
+    monkeypatch.setattr(browser, "_open_in_replayer", open_decision)
     dialog = _DrawDecisionLedgerDialog(browser, rate, [detail])
     headers = [dialog.table.horizontalHeaderItem(i).text() for i in range(dialog.table.columnCount())]
     assert headers[0] == "Hand ID"
     assert dialog.table.item(0, headers.index("Hand ID")).text() == "90001"
     assert dialog.table.item(0, headers.index("Round")).text() == "2"
-    assert dialog.table.item(0, headers.index("Decision ID")).text() == "81:4:player-a"
+    assert dialog.table.item(0, headers.index("Decision ID")).text() == str(detail["decision_id"])
     assert dialog.table.item(0, headers.index("Opponent ID")).text() == "player-b"
     assert dialog.table.item(0, headers.index("Opponent drew")).text() == "0"
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
-    assert opened == [[81]]
+    assert opened == [([81], _draw_reference(81, 90001, "PokerStars", "player-a"))]
     dialog.close()
 
 
@@ -1110,35 +1134,40 @@ def test_draw_replay_rejects_missing_or_invalid_database_key(browser, monkeypatc
 def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fresh_db, importer) -> None:
     from unittest.mock import MagicMock
 
+    from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+
     browser.db = fresh_db
-    for path in golden.golden_files()[:2]:
+    fixtures = Path(__file__).parents[1] / "fixtures/hands/pokerstars/draw"
+    for path in (fixtures / "triple_draw.txt", fixtures / "badugi.txt"):
         importer.addImportFile(str(path), "PokerStars")
     importer.runImport()
-    cursor = fresh_db.get_cursor()
-    cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY id LIMIT 2")
-    hands = cursor.fetchall()
-    assert len(hands) == 2
-    # Both rooms may display the same external number, including a number
-    # matching another hand's internal key. Only the stored key can identify it.
-    rows = [
-        {"hand_id": hands[1][0], "database_hand_id": hands[0][0], "site_name": "Room A", "player_id": "P1"},
-        {"hand_id": hands[1][0], "database_hand_id": hands[1][0], "site_name": "Room B", "player_id": "P2"},
-    ]
+    report = run_draw_advantage_research(fresh_db, {})
+    candidates = (report.decision_ledger if route == "ledger" else
+                  [cell for group in report.draw_matrix for cell in group["pairwise_cells"]])
+    by_hand = {}
+    for row in candidates:
+        if row.get("draw_reference"):
+            by_hand.setdefault(row["database_hand_id"], row)
+    assert len(by_hand) == 2
+    rows = list(by_hand.values())
     table, dialog = _draw_replay_table(browser, rows, route)
     browser.conf = browser.db.config
     browser.sql = browser.db.sql
     browser.main_window = MagicMock()
-    # Sort on distinct player labels so both row movement and source roles are exercised.
-    player_column = 3 if route == "ledger" else 7
+    # Sort on distinct displayed site hand numbers while retaining internal keys.
+    player_column = 0 if route == "ledger" else 6
     table.setSortingEnabled(True)
     table.sortItems(player_column, Qt.SortOrder.DescendingOrder)
-    for row_index, expected_index in ((0, 1), (1, 0)):
+    expected_order = sorted(range(2), key=lambda i: str(rows[i]["hand_id"]), reverse=True)
+    for row_index, expected_index in enumerate(expected_order):
         table.itemDoubleClicked.emit(table.item(row_index, player_column))
         replayer = browser.replayers[-1]
-        assert replayer.shared_hand_id == hands[expected_index][0]
-        assert str(replayer.shared_hand.handid) == str(hands[expected_index][1])
+        expected = rows[expected_index]
+        assert replayer.shared_hand_id == expected["database_hand_id"]
+        assert str(replayer.shared_hand.handid) == str(expected["hand_id"])
+        assert replayer.replay_context().next_action.action_no == expected["draw_reference"]["action_no"]
         expected_players = {
-            player["screen_name"] for player in browser.db.get_seat_players(hands[expected_index][0]).values()
+            player["screen_name"] for player in browser.db.get_seat_players(expected["database_hand_id"]).values()
         }
         assert expected_players
         assert {player[1] for player in replayer.shared_hand.players} == expected_players
@@ -1151,20 +1180,19 @@ def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fre
 def test_draw_replay_large_external_id_and_unavailable_hand(browser, route, fresh_db) -> None:
     from unittest.mock import MagicMock
 
-    row = {"hand_id": 900010000000, "database_hand_id": 999999999, "player_id": "P1"}
+    row = {"hand_id": 900010000000, "database_hand_id": 999999999, "player_id": "P1", "action_no": 1}
     table, dialog = _draw_replay_table(browser, [row], route)
     browser.db = fresh_db
     browser.conf = browser.db.config
     browser.sql = browser.db.sql
     browser.main_window = MagicMock()
     table.itemDoubleClicked.emit(table.item(0, 0))
-    replayer = browser.replayers[-1]
-    assert replayer.shared_hand is None
-    assert replayer.shared_hand_id is None
-    assert not replayer.handlist
-    replayer.close()
-    if dialog:
+    assert not getattr(browser, "replayers", [])
+    if route == "ledger":
+        assert "unavailable" in dialog.navigation_status.text().lower()
         dialog.close()
+    else:
+        assert "unavailable" in browser.result_note.text().lower()
 
 
 def test_draw_advantage_table_displays_rule_version_and_round(browser) -> None:
@@ -1246,9 +1274,9 @@ def test_draw_advantage_matrix_tab_shows_pair_cells_and_one_decision_summary(bro
     assert browser.draw_matrix_table.item(0, headers.index("Position")).text() == "SB"
     assert browser.draw_matrix_table.item(0, headers.index("Pair outcome")).text() == "hero more"
     opened = []
-    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
+    monkeypatch.setattr(browser, "_open_in_replayer", lambda *args, **kwargs: opened.append(args))
     browser.draw_matrix_table.itemDoubleClicked.emit(browser.draw_matrix_table.item(0, headers.index("Hand ID")))
-    assert opened == [[81]]
+    assert not opened  # The displayed example has no certified source reference.
 
     capture_dir = os.environ.get("FPDB_WAVE6_CAPTURE_DIR")
     if capture_dir:

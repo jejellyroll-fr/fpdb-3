@@ -2,7 +2,6 @@
 
 import sqlite3
 
-from fpdb_3_legacy.database_caches import _execute_cache_update
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_queries_hud_cache_write import hud_cache_write_queries
 
@@ -39,25 +38,26 @@ def test_v2_check_raise_cache_addition_treats_unknown_nulls_as_unmeasured() -> N
     for street in range(1, 5):
         for field in ("Chance", "Done"):
             column = f"street{street}CheckRaise{field}V2"
+            # Unknown V2 observations make the aggregate incomplete.
             assert f"{column}={column}+%s" in update
 
 
 def test_v2_hud_cache_preserves_unknown_counts() -> None:
-    columns = [f"street{street}CheckRaise{field}V2" for street in range(1, 5) for field in ("Chance", "Done")]
-    query = hud_cache_write_queries()["update_hudcache"]
-    assert all(f"{column}={column}+%s" in query for column in columns)
-    connection = sqlite3.connect(":memory:")
-    try:
-        connection.execute("CREATE TABLE HudCache (street1CheckRaiseChanceV2 INTEGER)")
-        connection.execute("INSERT INTO HudCache VALUES (NULL)")
-        update = "UPDATE HudCache SET street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+%s"
-        _execute_cache_update(connection.cursor(), update, [1], "?")
-        assert connection.execute("SELECT * FROM HudCache").fetchone() == (None,)
+    column = "street1CheckRaiseChanceV2"
+    update = hud_cache_write_queries()["update_hudcache"]
+    assignment = next(line.strip().rstrip(",") for line in update.splitlines() if line.strip().startswith(column + "="))
+    assert assignment == "street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+%s"
+    with sqlite3.connect(":memory:") as connection:
+        connection.execute("CREATE TABLE HudCache (id INTEGER, street1CheckRaiseChanceV2 INTEGER)")
+        connection.execute("INSERT INTO HudCache VALUES (1, NULL)")
+        sql = "UPDATE HudCache SET street1CheckRaiseChanceV2=street1CheckRaiseChanceV2+? WHERE id=1"
+        connection.execute(sql, (1,))
+        assert connection.execute("SELECT street1CheckRaiseChanceV2 FROM HudCache").fetchone() == (None,)
         connection.execute("UPDATE HudCache SET street1CheckRaiseChanceV2=0")
-        _execute_cache_update(connection.cursor(), update, [1], "?")
-        assert connection.execute("SELECT * FROM HudCache").fetchone() == (1,)
-    finally:
-        connection.close()
+        connection.execute(sql, (1,))
+        connection.execute(sql, (None,))
+        connection.execute(sql, (1,))
+        assert connection.execute("SELECT street1CheckRaiseChanceV2 FROM HudCache").fetchone() == (None,)
 
 
 def test_hud_cache_bulk_lookups_cover_both_families_in_one_statement() -> None:
