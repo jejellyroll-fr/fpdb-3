@@ -1071,6 +1071,12 @@ class PartyPoker(HandHistoryConverter):
         placeholder_detected = False
         hero_seat_info = None
 
+        # Only explicit status lines before the deal describe pre-action seats.
+        predeal, marker, _ = hand.handText.partition("** Dealing down cards **")
+        sitout_names = {m.group(1).strip() for m in re.finditer(
+            r"^(.+?) is sitting out\s*$", predeal if marker else "", re.MULTILINE | re.IGNORECASE
+        )}
+
         # Collect seat information and identify placeholders
         for match in self.re_PlayerInfo.finditer(hand.handText):
             pname = match.group("PNAME").strip()
@@ -1103,7 +1109,7 @@ class PartyPoker(HandHistoryConverter):
             if len(real_player_names) == len(placeholder_seats):
                 # Assign real player names to placeholder seats in order
                 for (seat, cash), pname in zip(placeholder_seats, real_player_names, strict=False):
-                    hand.addPlayer(seat, pname, cash, source_seat=None)
+                    hand.addPlayer(seat, pname, cash, sitout=pname in sitout_names, source_seat=None)
                     log.debug(
                         f"Assigned real name to seat player: {pname}, seat: {seat}, stack: {cash}",
                     )
@@ -1115,7 +1121,7 @@ class PartyPoker(HandHistoryConverter):
                 )
                 for seat_info, pname in zip(placeholder_seats, real_player_names, strict=False):
                     seat, cash = seat_info
-                    hand.addPlayer(seat, pname, cash, source_seat=None)
+                    hand.addPlayer(seat, pname, cash, sitout=pname in sitout_names, source_seat=None)
                     log.debug(
                         f"Assigned real name to seat arbitrarily player: {pname}, seat: {seat}, stack: {cash}",
                     )
@@ -1133,7 +1139,7 @@ class PartyPoker(HandHistoryConverter):
         else:
             # No placeholders detected, process normally
             for seat, pname, cash in seat_info_list:
-                hand.addPlayer(seat, pname, cash)
+                hand.addPlayer(seat, pname, cash, sitout=pname in sitout_names)
                 log.debug(
                     f"Added player with stack player: {pname}, seat: {seat}, stack: {cash}",
                 )
@@ -1141,7 +1147,7 @@ class PartyPoker(HandHistoryConverter):
         # Add the hero to the player list
         if hero_seat_info:
             seat, pname, cash = hero_seat_info
-            hand.addPlayer(seat, pname, cash)
+            hand.addPlayer(seat, pname, cash, sitout=pname in sitout_names)
             log.debug(f"Added hero player: {pname}, seat: {seat}, stack: {cash}")
 
         log.debug(f"Completed player stacks read total_players: {len(hand.players)}")

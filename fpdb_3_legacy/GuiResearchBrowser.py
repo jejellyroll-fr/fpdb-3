@@ -74,6 +74,7 @@ from fpdb_3_legacy import research_views as rviews
 from fpdb_3_legacy.analytics_query import DIMENSIONS, KNOWN_METRICS
 from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.color_contrast import theme_ink
+from fpdb_3_legacy.draw_decision_reference import DrawDecisionReference, reference_from_row
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
     install_card_image_delegates,
@@ -210,19 +211,28 @@ class _DrawDecisionLedgerDialog(QDialog):
                 self.table.setItem(row_index, column, item)
         self.table.resizeColumnsToContents()
         layout.addWidget(self.table)
-        layout.addWidget(QLabel(_("Double-click a row to open its source hand in the replayer.")))
+        self.navigation_status = QLabel(_("Double-click a row to open its source hand in the replayer."))
+        layout.addWidget(self.navigation_status)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
         layout.addWidget(buttons)
 
     def _open_source_hand(self, item: QTableWidgetItem) -> None:
-        hand_id = _draw_source_hand_id(self.table, item, 0)
-        if hand_id is None:
+        source_item = self.table.item(item.row(), 0)
+        source = source_item.data(_DRAW_SOURCE_ROLE) if source_item is not None else None
+        reference = reference_from_row(source, surface="transition" if "transition_kind" in source else "ledger") \
+            if isinstance(source, dict) else None
+        if reference is None:
+            self.navigation_status.setText(_("Decision ID") + " — " + _("Unavailable"))
             return
         browser = self.parent()
         if hasattr(browser, "_open_in_replayer"):
-            browser._open_in_replayer([hand_id])
+            available = browser._open_in_replayer([reference.database_hand_id], decision=reference)
+            if not available:
+                self.navigation_status.setText(_("Decision ID") + " — " + _("Unavailable"))
+            else:
+                self.navigation_status.setText(_("Double-click a row to open its source hand in the replayer."))
 
 
 def _result_header_label(column: Any) -> str:
@@ -1765,6 +1775,8 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _render_draw_matrix(self, report: DrawAdvantageResearchReport) -> None:
         """Render exact pair cells and one-per-decision multiway summaries."""
+        sorting_enabled = self.draw_matrix_table.isSortingEnabled()
+        self.draw_matrix_table.setSortingEnabled(False)
         columns = (
             _("Variant"), _("Rule version"), _("Round"), _("Position"), _("Decision ID"),
             _("Site"), _("Hand ID"), _("Player"), _("Opponent"), _("Hero drew"), _("Opponent drew"),
@@ -1860,6 +1872,7 @@ texture*. The label already existed; nothing called it. Technical names
                 self.draw_matrix_summary.setItem(row_index, column_index, item)
         # Size translated headers and rule names after populating the table.
         self.draw_matrix_summary.resizeColumnsToContents()
+        self.draw_matrix_table.setSortingEnabled(sorting_enabled)
 
     def _on_draw_result_tab_changed(self, index: int) -> None:
         if index == 1:
@@ -1868,10 +1881,13 @@ texture*. The label already existed; nothing called it. Technical names
             )
 
     def _open_draw_matrix_hand(self, item: QTableWidgetItem) -> None:
-        hand_id = _draw_source_hand_id(self.draw_matrix_table, item, 6)
-        if hand_id is None:
-            return
-        self._open_in_replayer([hand_id])
+        source_item = self.draw_matrix_table.item(item.row(), 6)
+        source = source_item.data(_DRAW_SOURCE_ROLE) if source_item is not None else None
+        reference = reference_from_row(source, surface="matrix") if isinstance(source, dict) else None
+        if reference is None or not self._open_in_replayer([reference.database_hand_id], decision=reference):
+            self.result_note.setText(_("Decision ID") + " — " + _("Unavailable"))
+        else:
+            self.result_note.setText(_("Double-click a row to open its source hand in the replayer."))
 
     def _open_draw_decision_detail(self, rate: Any) -> None:
         """Show exact counted/unknown decisions for the selected rate slice."""
@@ -1891,7 +1907,9 @@ texture*. The label already existed; nothing called it. Technical names
         if self.drill_mode_combo.currentIndex() == 1:
             rows = [detail for detail in rows if detail.get("numerator") is True]
         dialog = _DrawDecisionLedgerDialog(self, rate, rows)
-        dialog.exec()
+        # A modal dialog prevents interaction with the separate Replayer window.
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.show()
 
     def _render_comparison(self, comparison: Any) -> None:
         """Your number beside the field's, and the gap between them (#357).
@@ -2378,24 +2396,45 @@ texture*. The label already existed; nothing called it. Technical names
             return
         self._open_in_replayer([hand_id])
 
-    def _open_in_replayer(self, hand_ids: list[int]) -> None:
+    def _open_in_replayer(self, hand_ids: list[int], *, decision: DrawDecisionReference | None = None) -> bool:
+        replayer = None
         try:
             from fpdb_3_legacy import GuiReplayer
 
             replayer = GuiReplayer.GuiReplayer(
-                self.conf, self.sql, self.main_window, hand_ids, db=self.db,
+                self.conf, self.sql, self.main_window, hand_ids, db=self.db, show_window=decision is None,
             )
             replayer.play_hand(0)
+            available = decision is None or (
+                len(hand_ids) == 1 and hand_ids[0] == decision.database_hand_id
+                and replayer.seek_draw_decision(decision)
+            )
+            if not available:
+                replayer.close()
+                replayer.deleteLater()
+                return False
+            if decision is not None:
+                replayer.show()
             replayer.raise_()
             replayer.activateWindow()
             if not hasattr(self, "replayers"):
                 self.replayers: list[Any] = []
             self.replayers.append(replayer)
+            replayer.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            replayer.destroyed.connect(
+                lambda _object=None, opened=replayer: self.replayers.remove(opened)
+                if opened in self.replayers else None
+            )
+            return available
         except Exception as exc:  # noqa: BLE001 - replayer failures must not break the browser.
+            if replayer is not None:
+                replayer.close()
+                replayer.deleteLater()
             log.exception("Unable to open hand replayer from research browser")
             QMessageBox.critical(self, _("FPDB Replayer"), f"Unable to open hand replayer:\n{exc}")
 
     # -- the empty state -----------------------------------------------------
+            return False
 
     def _refresh_empty_state(self) -> None:
         """Fill the first-open screen: example questions and the rebuild note."""

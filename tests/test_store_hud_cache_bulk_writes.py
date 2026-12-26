@@ -187,10 +187,10 @@ def test_unknown_counters_accumulate_as_sql_sum_does(fresh_db, values, expected)
     """A None counter (unknown eligibility) must neither fail the import nor count as a measured zero."""
     when = datetime(2026, 7, 20, 14, 30)
     for value in values:
-        fresh_db.storeHudCache(7, RING, {"Hero": 11}, when, {"Hero": player_stats(street1CheckRaiseChanceV2=value)})
+        fresh_db.storeHudCache(7, RING, {"Hero": 11}, when, {"Hero": player_stats(street0_4BChance=value)})
     fresh_db.storeHudCache(7, RING, {"Hero": 11}, when, {}, doinsert=True)
 
-    assert rows(fresh_db, "SELECT n, street1CheckRaiseChanceV2 FROM HudCache") == [(len(values), expected)]
+    assert rows(fresh_db, "SELECT n, street0_4BChance FROM HudCache") == [(len(values), expected)]
 
 
 def test_hudcache_updates_never_go_through_executemany(fresh_db, monkeypatch) -> None:

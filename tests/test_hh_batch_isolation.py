@@ -744,15 +744,13 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
     # No sweep from here: the orphaned worker removes its own job and exits.
     deadline = time.monotonic() + 30
     while job_dir.exists() or staging.lock_path(job_dir).exists():
-        if time.monotonic() >= deadline:
-            # The worker may remove the directory while we collect diagnostics.
-            try:
-                left = [path.relative_to(job_dir).as_posix() for path in job_dir.rglob("*")]
-            except FileNotFoundError:
-                left = []
-            assert not (job_dir.exists() or staging.lock_path(job_dir).exists()), (
-                f"job still there: {job_dir.exists()}, holding {left}"
-            )
+        # The orphan may remove a directory while rglob is enumerating it,
+        # particularly on Windows. The cleanup deadline still governs success.
+        try:
+            left = [path.relative_to(job_dir).as_posix() for path in job_dir.rglob("*")]
+        except FileNotFoundError:
+            left = []
+        assert time.monotonic() < deadline, f"job still there: {job_dir.exists()}, holding {left}"
         time.sleep(0.01)
 
 
@@ -1041,6 +1039,10 @@ def test_pyinstaller_is_told_about_the_worker(monkeypatch: pytest.MonkeyPatch, p
     stages = "worker engine inventory identity policies policy_pokerstars integrity package report"
     assert {f"fpdb_3_legacy.hh_batch.{name}" for name in stages.split()} <= set(hook["hiddenimports"])
     assert importlib.util.find_spec(worker.MODULE) is not None
+    for name in ("client", "qt_job"):
+        module = f"fpdb_3_legacy.hh_batch.{name}"
+        assert module in hook["hiddenimports"]
+        assert importlib.util.find_spec(module) is not None
 
 
 @pytest.mark.parametrize("shipped", ["beside the package", "at the root"])

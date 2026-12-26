@@ -45,6 +45,13 @@ from .draw_advantage_matrix import (
     pairwise_matrix_cells,
     summarize_decisions,
 )
+from .draw_decision_reference import (
+    DrawDecisionReference,
+    make_draw_reference,
+    persisted_identities,
+    prepared_draw_stats,
+    transition_inputs,
+)
 from .draw_evidence import resolve_hero_draw, resolve_opponent_draw
 from .draw_response_advantage import (
     DrawBettingAction,
@@ -52,7 +59,7 @@ from .draw_response_advantage import (
     classify_raise_pat_vs_draw,
     summarize_draw_raise_responses,
 )
-from .draw_transitions import DrawTransitionEvent, classify_draw_transitions, summarize_draw_transitions
+from .draw_transitions import classify_draw_transitions, summarize_draw_transitions
 from .loggingFpdb import get_logger
 
 RESEARCH_SCHEMA: Final = "fpdb-3.research.draw-advantage"
@@ -285,6 +292,7 @@ class _VersionedDecision:
     position: int | None
     database_hand_id: int | None = None
     site_name: str | None = None
+    source_identity: tuple[Any, ...] | None = None
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.context, name)
@@ -453,16 +461,7 @@ def _verify_persisted_actions(hand: Any, actions: Mapping[Any, Any], *, required
 
 def _prepare_draw_stats(hand: Any) -> Any:
     """Initialize a freshly loaded hand before reading its derived action rows."""
-    stats = getattr(hand, "stats", None)
-    if stats is None:
-        return None
-    # The database replayer can restore an absent bounty as the string "None".
-    # Normalize only the in-memory hand before deriving its statistics.
-    for player in getattr(hand, "players", ()):
-        if len(player) > 4 and (player[4] is None or str(player[4]).lower() == "none"):
-            player[4] = "0"
-    stats.getStats(hand)
-    return stats
+    return prepared_draw_stats(hand)
 
 
 def _draw_action_prefixes(actions: Mapping[Any, Any]) -> dict[int, tuple[tuple[int, ...], tuple[DrawBettingAction, ...]]]:
@@ -519,6 +518,7 @@ def _hand_decisions(
         )
 
     contexts = decision_contexts(hand, players, actions, legal)
+    identities = persisted_identities(hand)
     action_by_no = {int(row["actionNo"]): str(row.get("actionType") or "") for row in actions.values()}
     action_prefixes = _draw_action_prefixes(actions)
     draw_decisions = []
@@ -542,6 +542,7 @@ def _hand_decisions(
             position,
             database_hand_id=database_hand_id,
             site_name=str(getattr(hand, "sitename", "") or "") or None,
+            source_identity=identities.get(validated.action_no),
         )
         draw_decisions.append((versioned, action_by_no[validated.action_no]))
     return draw_decisions, True, invalid_counts
@@ -648,6 +649,21 @@ def _opponent_evidence(context: Any) -> dict[str, Any]:
     }
 
 
+def _context_reference(
+    context: Any, variant: str, draw_number: int, action_type: str, *, opponent_id: str | None = None,
+) -> DrawDecisionReference | None:
+    return make_draw_reference(
+        database_hand_id=getattr(context, "database_hand_id", None),
+        site_name=getattr(context, "site_name", None),
+        site_hand_id=getattr(context, "hand_id", None),
+        variant=variant, player_id=getattr(context, "player_id", None), draw_number=draw_number,
+        street=getattr(context, "street", None),
+        street_action_index=getattr(context, "street_action_index", None),
+        action_no=getattr(context, "action_no", None), action_type=action_type,
+        source_identity=getattr(context, "source_identity", None), opponent_id=opponent_id,
+    )
+
+
 def _decision_ledger_rows(
     decisions: list[tuple[Any, str]], variant: str, rule_version: str, draw_number: int
 ) -> list[dict[str, Any]]:
@@ -682,7 +698,9 @@ def _decision_ledger_rows(
                 and decision_key
             ):
                 decision_key = (database_hand_id, *tuple(decision_key)[1:])
+            reference = _context_reference(context, variant, draw_number, action_type)
             rows.append({
+                "draw_reference": reference.as_dict() if reference else None,
                 "decision_id": list(decision_key),
                 "hand_id": site_hand_id,
                 "site_hand_id": site_hand_id,
@@ -899,6 +917,9 @@ def _matrix_generation_row(
         cells = pairwise_matrix_cells(hero_count, opponent_counts, variant)
         pairwise_counts.update(cell.outcome.value for cell in cells)
         pairwise_details.extend({
+            "draw_reference": reference.as_dict() if reference else None,
+            "variant": variant,
+            "action_type": _action_type,
             "decision_id": list(decision_id),
             "hand_id": site_hand_id,
             "site_hand_id": site_hand_id,
@@ -911,7 +932,9 @@ def _matrix_generation_row(
             "hero_count": cell.hero_count,
             "opponent_count": cell.opponent_count,
             "outcome": cell.outcome.value,
-        } for cell in cells)
+        } for cell in cells
+          for reference in [_context_reference(context, variant, draw_number, _action_type,
+                                               opponent_id=cell.opponent_id)])
     multiway = summarize_decisions(comparisons)
     return {
         "variant": variant,
@@ -932,34 +955,16 @@ def _transition_report(
     draw_filters: Mapping[str, Any], *, grouped: dict[tuple[str, str], list[Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Collect transitions while the selected hand is already loaded."""
-    from .player_situations import enumerate_situations
-
     selected_id, variant, version = metadata
     selected = [context for context, _ in decisions if context.database_hand_id == selected_id]
     ledger: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
-    draw_streets = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
     stats = _prepare_draw_stats(hand)
     if stats is None:
         return ledger, errors
     players = stats.getHandsPlayers()
     actions = stats.getHandsActions()
-    street_map = {
-        index: draw_streets[name.upper()]
-        for index, name in enumerate(hand.actionStreets[1:]) if name.upper() in draw_streets
-    }
-    events = [
-        DrawTransitionEvent(
-            int(row["actionNo"]), street_map.get(int(row["street"]), 0),
-            str(row.get("player") or ""), str(row.get("actionType") or "").casefold(),
-            row.get("numDiscarded"), row.get("toCall"), bool(row.get("allIn")),
-        )
-        for row in actions.values()
-    ]
-    positions = {
-        situation.action_no: situation.in_position_vs_facing
-        for situation in enumerate_situations(hand, players, actions)
-    }
+    events, positions = transition_inputs(hand, players, actions)
     try:
         transitions = classify_draw_transitions(variant, events, positions)
     except ValueError as exc:
@@ -967,6 +972,8 @@ def _transition_report(
         return ledger, errors
     selected_rounds = {(c.player_id, c.draw_number) for c in selected}
     allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
+    identities = persisted_identities(hand)
+    actions_by_no = {action["actionNo"]: action for action in actions.values()}
     for row in transitions:
         source_selected = allowed is None or (row.player_id, row.source_action_no) in allowed
         round_selected = (row.player_id, row.draw_number) in selected_rounds
@@ -980,7 +987,20 @@ def _transition_report(
         if draw_filters and not _matches_draw_evidence(context, draw_filters):
             continue
         grouped.setdefault((variant, version), []).append(row)
+        source = actions_by_no.get(row.source_action_no, {})
+        local_index = source.get("streetActionNo")
+        reference = make_draw_reference(
+            database_hand_id=selected_id, site_name=getattr(hand, "sitename", None),
+            site_hand_id=getattr(hand, "handid", None), variant=variant, player_id=row.player_id,
+            draw_number=row.draw_number, street=source.get("street"),
+            street_action_index=local_index - 1
+            if isinstance(local_index, int) and not isinstance(local_index, bool) and local_index > 0
+            else None,
+            action_no=row.source_action_no, action_type=source.get("actionType"),
+            source_identity=identities.get(row.source_action_no), transition_kind=row.kind,
+        )
         ledger.append({
+            "draw_reference": reference.as_dict() if reference else None,
             "database_hand_id": _selected_database_hand_id(hand, hand_key, required=False),
             "site_hand_id": getattr(hand, "handid", None),
             "variant": variant, "rule_version": version, **row.as_dict(),
@@ -1053,6 +1073,7 @@ def _transition_research_rows(
                 "unknown" if outcome in {"unknown", "unknown_position"} else "unsupported"
             )
             details.append({
+                "draw_reference": row.get("draw_reference"),
                 "hand_id": row["site_hand_id"],
                 "database_hand_id": row["database_hand_id"],
                 "decision_id": [row["database_hand_id"], row["player_id"], row["draw_number"], row["source_action_no"]],
@@ -1060,7 +1081,8 @@ def _transition_research_rows(
                 "draw_number": row["draw_number"], "metric": name, "player_id": row["player_id"],
                 "action_type": "stands pat" if row["kind"] == "break_pat" else "calls",
                 "cards_drawn": row["previous_count"], "facing_player": row["bettor"],
-                "opponent_count": row["bettor_next_count"], "street": row["draw_number"],
+                "opponent_count": row["bettor_next_count"],
+                "street": row["draw_reference"]["street"] if row.get("draw_reference") else row["draw_number"],
                 "state": state, "numerator": (outcome == ("pat" if metric == "call_then_pat" else "break")) if eligible else None,
                 "reason": row["reason"] or (None if eligible else outcome),
                 "transition_kind": row["kind"], "outcome": row["outcome"], "next_action_no": row["next_action_no"],

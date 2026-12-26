@@ -976,6 +976,7 @@ class PokerTracker(HandHistoryConverter):
                         stack = Decimal(p[2])
                         stack += amount
                         p[2] = str(stack)
+                        hand.updateSourceStartingStack(player, stack)
                 hand.stacks[player] += amount
 
     def readCollectPot(self, hand) -> None:

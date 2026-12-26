@@ -435,12 +435,15 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue
 
-            if bet_level == FOLD_TO_4BET_LEVEL and pname != first_agressor:
-                log.debug("calc34BetStreet0: Setting fold to 4B chance for %s", pname)
-                player_stats["street0_FoldTo4BChance"] = True
-                if act == "folds":
-                    log.debug("calc34BetStreet0: Setting fold to 4B done for %s", pname)
-                    player_stats["street0_FoldTo4BDone"] = True
+            if bet_level == FOLD_TO_4BET_LEVEL:
+                # Attribution excludes the opener, but every 5-bet advances
+                # the level, including one made by the opener after a cold 4-bet.
+                if pname != first_agressor:
+                    log.debug("calc34BetStreet0: Setting fold to 4B chance for %s", pname)
+                    player_stats["street0_FoldTo4BChance"] = True
+                    if act == "folds":
+                        log.debug("calc34BetStreet0: Setting fold to 4B done for %s", pname)
+                        player_stats["street0_FoldTo4BDone"] = True
                 if aggr:
                     # A 5-bet supersedes the 4-bet. Later folds answer that
                     # raise and must not inflate fold-to-4-bet statistics.
