@@ -1350,3 +1350,22 @@ def test_a_situation_serialises_flat(parsed, situations) -> None:
     assert flat["player"] == "Frank"
     assert isinstance(json.dumps(flat, default=str), str)
     assert set(flat) >= {"hand_id", "action_no", "street", "player", "labels", "primary", "enum_answers"}
+
+
+def test_missing_discard_observation_preserves_unknown_count():
+    hand = SimpleNamespace(
+        handid=1619,
+        sitename="synthetic",
+        gametype={"category": "27_3draw", "limitType": "fl"},
+        maxseats=2,
+        hero="A",
+        board={},
+        actionStreets=["BLINDSANTES", "DRAWONE"],
+    )
+    rows = [
+        {"actionNo": 1, "street": 0, "player": "A", "actionType": "discards", "numDiscarded": None},
+        {"actionNo": 2, "street": 0, "player": "A", "actionType": "checks", "toCall": 0},
+    ]
+    (context,) = decision_contexts(hand, {"A": {}, "B": {}}, rows)
+    observation = context.draw_observations[0]
+    assert (observation.cards_drawn, observation.reported_num_discarded, observation.explicit_pat) == (None, None, False)

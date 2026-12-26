@@ -66,6 +66,20 @@ def test_batch_rebuilds_after_source_change(importer, fresh_db, legacy_config, t
     assert after.decision_ledger != before.decision_ledger
 
 
+def test_transition_analysis_loads_each_selected_hand_once(importer, fresh_db, legacy_config, tmp_path):
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    loaded = []
+
+    def load(hand_id):
+        loaded.append(hand_id)
+        return hand_factory(hand_id, legacy_config, fresh_db)
+
+    report = _run(fresh_db, legacy_config, load)
+    assert loaded == list(ids)
+    assert report.transition_ledger
+    assert report.as_dict() == _run(fresh_db, legacy_config).as_dict()
+
+
 def test_prefix_index_excludes_future_and_other_streets():
     rows = {
         3: {"actionNo": 9, "street": 1, "player": "B", "actionType": "raises"},
@@ -199,7 +213,7 @@ def _automatic_report(db, config, expected_selects):
 
 
 def _check_committed_edit(db, config, before):
-    # One persisted identity mismatch invalidates the affected hand as a unit.
+    # A local index mismatch invalidates only the selected decision.
     target = before.decision_ledger[-1]
     hid, action = target["database_hand_id"], target["action_no"]
     cursor = db.get_cursor()
@@ -211,10 +225,14 @@ def _check_committed_edit(db, config, before):
     db.connection.commit()
     changed = _automatic_report(db, config, 9)
     rejected = changed.coverage["unreconciled_decisions"]
-    assert {row["database_hand_id"] for row in rejected} == {hid}
+    assert [(row["database_hand_id"], row["player_id"], row["action_no"]) for row in rejected] == [
+        (hid, target["player_id"], action)
+    ]
     assert {row["reason"] for row in rejected} == {"action_sequence_mismatch"}
-    assert (target["player_id"], action) in {(row["player_id"], row["action_no"]) for row in rejected}
-    assert list(changed.decision_ledger) == [row for row in before.decision_ledger if row["database_hand_id"] != hid]
+    assert list(changed.decision_ledger) == [
+        row for row in before.decision_ledger
+        if (row["database_hand_id"], row["player_id"], row["action_no"]) != (hid, target["player_id"], action)
+    ]
     cursor.execute("UPDATE HandsActions SET streetActionNo = ? WHERE id = ?", (original, row_id))
     db.connection.commit()
     assert _automatic_report(db, config, 9) == before

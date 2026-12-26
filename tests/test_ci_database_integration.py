@@ -16,7 +16,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
-GATE = re.compile(r"FPDB_TEST_DATABASES|\b_enabled_backends\b")
+GATE = re.compile(r"FPDB_TEST_DATABASES|\b_enabled_backends\b|\brequire_hh1619_disposable_backend\b")
 BOTH_BACKENDS = "          FPDB_TEST_DATABASES: postgresql,mysql\n"
 
 #: The one file run in part: this test is all it has that needs a server.
@@ -107,12 +107,12 @@ def test_a_partial_selection_is_refused(old: str, new: str, problem: str) -> Non
     assert problem in "\n".join(_problems(job.replace(old, new), _gated_test_files()))
 
 
-@pytest.mark.parametrize("step", [0, 1, 2])
+@pytest.mark.parametrize("step", range(_job().count(BOTH_BACKENDS)))
 @pytest.mark.parametrize("setting", ["", "          FPDB_TEST_DATABASES: postgresql\n"], ids=["missing", "one backend"])
 def test_a_step_without_both_backends_is_refused(step: int, setting: str) -> None:
     parts = _job().split(BOTH_BACKENDS)
-    assert len(parts) == 4
-    seams = [BOTH_BACKENDS] * 3
+    assert len(parts) >= 4
+    seams = [BOTH_BACKENDS] * (len(parts) - 1)
     seams[step] = setting
 
     problems = _problems(
