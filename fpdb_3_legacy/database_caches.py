@@ -511,6 +511,9 @@ POSITION_CACHE_KEYS = SESSION_CACHE_KEYS
 _CHECK_RAISE_V2_INDEXES = tuple(CACHE_KEYS.index(column) for column in CHECK_RAISE_V2_COLUMNS)
 
 
+_CHECK_RAISE_V2_INDEXES = tuple(CACHE_KEYS.index(column) for column in CHECK_RAISE_V2_COLUMNS)
+
+
 class DatabaseCachesMixin:
     """Writes the aggregate caches the HUD and the reports read from.
 
@@ -613,10 +616,7 @@ class DatabaseCachesMixin:
                     # SQL's SUM does. The sidecar preserves V2 availability
                     # for the persisted cache independently of these sums.
                     for idx, val in enumerate(line):
-                        if idx < len(CACHE_KEYS) and CACHE_KEYS[idx] in CHECK_RAISE_V2_COLUMNS:
-                            hud[idx] = None if hud[idx] is None or val is None else hud[idx] + val
-                        else:
-                            hud[idx] = _sum_known(hud[idx], val)
+                        hud[idx] = _sum_known(hud[idx], val)
                 else:
                     self.hcbulk[k] = line
 
