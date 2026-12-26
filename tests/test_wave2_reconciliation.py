@@ -1,14 +1,18 @@
 """Independent decision comparisons and a disposable SQLite consumer check."""
 
+import sqlite3
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from tools.corpus.wave2_reconciliation import (
+    CacheCounts,
     Counts,
     DecisionKey,
     Evidence,
+    HandFlags,
     Layer,
     State,
     aggregate,
@@ -23,6 +27,63 @@ from tools.corpus.wave2_reconciliation import (
     reconcile_layers,
     summarize,
 )
+
+
+def test_partial_sqlite_schema_and_batched_selections():
+    """Only requested columns may be required, in caller order across batches."""
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript("""
+            CREATE TABLE Sites (id INTEGER, name TEXT);
+            CREATE TABLE Gametypes (id INTEGER, siteId INTEGER, category TEXT, limitType TEXT);
+            CREATE TABLE Hands (id INTEGER, siteHandNo TEXT, gametypeId INTEGER);
+            CREATE TABLE HandsPlayers (handId INTEGER, seatNo INTEGER,
+                raiseFirstInChance INTEGER, raisedFirstIn INTEGER,
+                street0_FoldTo3BChance INTEGER, street0_FoldTo3BDone INTEGER);
+            CREATE TABLE HudCache (playerId INTEGER, gametypeId INTEGER, position TEXT,
+                raiseFirstInChance INTEGER, raisedFirstIn INTEGER,
+                street0_FoldTo3BChance INTEGER, street0_FoldTo3BDone INTEGER);
+            CREATE TABLE PositionsCache (playerId INTEGER, gametypeId INTEGER, position TEXT,
+                raiseFirstInChance INTEGER, raisedFirstIn INTEGER,
+                street0_FoldTo3BChance INTEGER, street0_FoldTo3BDone INTEGER);
+            INSERT INTO Sites VALUES (1, 'Stars');
+            INSERT INTO Gametypes VALUES (1, 1, 'holdem', 'nl');
+        """)
+        db.executemany("INSERT INTO Hands VALUES (?, ?, 1)", [(i, str(i)) for i in range(1, 71)])
+        db.executemany("INSERT INTO HandsPlayers VALUES (?, 2, 1, ?, 1, NULL)",
+                       [(i, i % 2) for i in range(1, 71)])
+        for insert in ("INSERT INTO HudCache VALUES (?, ?, '0', 2, 1, 3, NULL)",
+                       "INSERT INTO PositionsCache VALUES (?, ?, '0', 2, 1, 3, NULL)"):
+            db.executemany(insert, [(i, i) for i in range(1, 71)])
+
+        ids = tuple(range(70, 0, -1))
+        stats = ("fold_to_3bet", "rfi")
+        flags = read_hand_flags(
+            db.cursor(), hands=(*map(str, ids), "' OR 1=1 --"), room="Stars",
+            variant="NLHE", statistics=stats, rule_version="1",
+        )
+        assert flags == {
+            ("Stars", str(i), "NLHE", 2, stat, "1"): value
+            for i in ids for stat, value in (
+                ("fold_to_3bet", HandFlags(True, None)), ("rfi", HandFlags(True, bool(i % 2))),
+            )
+        }
+        for table, by_position in (("HudCache", False), ("PositionsCache", True)):
+            counts = read_cache_counts(
+                db.cursor(), table=table, player_ids=ids, game_ids=ids, statistics=stats,
+                rule_version="1", by_position=by_position,
+            )
+            assert counts == {
+                (i, i, "0" if by_position else None, stat, "1"): value
+                for i in ids for stat, value in (
+                    ("fold_to_3bet", CacheCounts(3, None)), ("rfi", CacheCounts(2, 1)),
+                )
+            }
+        with pytest.raises(sqlite3.OperationalError, match="no such column"):
+            read_cache_counts(db.cursor(), table="PositionsCache", player_ids=(1,), game_ids=(1,),
+                              statistics=("open_limp",), rule_version="1", by_position=True)
+        with pytest.raises(ValueError, match="unsupported stored statistic"):
+            read_hand_flags(db.cursor(), hands=("1",), room="Stars", variant="NLHE",
+                            statistics=("rfi; DROP TABLE Hands",), rule_version="1")
 
 
 def _row(action, *, room="Stars", seat=2, state=State.ELIGIBLE, done=False, **facts):

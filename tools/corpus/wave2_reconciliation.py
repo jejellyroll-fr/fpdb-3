@@ -16,6 +16,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
+from string import Template
 from typing import Any
 
 from fpdb_3_legacy.decision_identity import DecisionId, canonical_variant
@@ -234,16 +235,12 @@ _HAND_COLUMNS = {
     "opener_4bet": ("street0_4BChance", "street0_4BDone"),
     "fold_to_3bet": ("street0_FoldTo3BChance", "street0_FoldTo3BDone"),
 }
-_STAT_ORDER = tuple(_HAND_COLUMNS)
 _SELECTION_SIZE = 32
 
-# All identifiers are fixed here. Values are bound separately, and short
-# batches are padded with NULL, which cannot match an IN predicate.
-_HAND_QUERY = (
-    "SELECT s.name, h.siteHandNo, g.category, g.limitType, hp.seatNo, "
-    "hp.raiseFirstInChance, hp.raisedFirstIn, hp.street0OpenLimpChance, hp.street0OpenLimp, "
-    "hp.street0_SqueezeChance, hp.street0_SqueezeDone, hp.street0_4BChance, hp.street0_4BDone, "
-    "hp.street0_FoldTo3BChance, hp.street0_FoldTo3BDone "
+# Column identifiers come exclusively from _HAND_COLUMNS. Values are bound
+# separately, and short batches are padded with NULL, which cannot match IN.
+_HAND_QUERY = Template(
+    "SELECT s.name, h.siteHandNo, g.category, g.limitType, hp.seatNo, $columns "
     "FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId "
     "JOIN Gametypes g ON g.id = h.gametypeId JOIN Sites s ON s.id = g.siteId "
     "WHERE s.name = ? AND h.siteHandNo IN ("
@@ -251,20 +248,16 @@ _HAND_QUERY = (
     "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 _CACHE_QUERIES = {
-    "HudCache": (
-        "SELECT playerId, gametypeId, position, raiseFirstInChance, raisedFirstIn, "
-        "street0OpenLimpChance, street0OpenLimp, street0_SqueezeChance, street0_SqueezeDone, "
-        "street0_4BChance, street0_4BDone, street0_FoldTo3BChance, street0_FoldTo3BDone "
+    "HudCache": Template(
+        "SELECT playerId, gametypeId, position, $columns "
         "FROM HudCache WHERE playerId IN ("
         "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
         "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND gametypeId IN ("
         "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
         "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ),
-    "PositionsCache": (
-        "SELECT playerId, gametypeId, position, raiseFirstInChance, raisedFirstIn, "
-        "NULL, NULL, street0_SqueezeChance, street0_SqueezeDone, "
-        "street0_4BChance, street0_4BDone, street0_FoldTo3BChance, street0_FoldTo3BDone "
+    "PositionsCache": Template(
+        "SELECT playerId, gametypeId, position, $columns "
         "FROM PositionsCache WHERE playerId IN ("
         "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
         "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND gametypeId IN ("
@@ -272,16 +265,11 @@ _CACHE_QUERIES = {
         "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ),
 }
-_POSITION_OPEN_LIMP_QUERY = (
-    "SELECT playerId, gametypeId, position, raiseFirstInChance, raisedFirstIn, "
-    "street0OpenLimpChance, street0OpenLimp, street0_SqueezeChance, street0_SqueezeDone, "
-    "street0_4BChance, street0_4BDone, street0_FoldTo3BChance, street0_FoldTo3BDone "
-    "FROM PositionsCache WHERE playerId IN ("
-    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND gametypeId IN ("
-    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-)
+
+
+def _selected_columns(statistics: tuple[str, ...], prefix: str = "") -> str:
+    """Resolve identifiers from the fixed mapping, preserving caller order."""
+    return ", ".join(prefix + column for stat in statistics for column in _HAND_COLUMNS[stat])
 
 
 def _selection_batches(values: tuple) -> Iterable[tuple]:
@@ -352,15 +340,15 @@ def read_hand_flags(cursor: Any, *, hands: Iterable[str], room: str, variant: st
         raise ValueError("duplicate selection")
     if any(stat not in _HAND_COLUMNS for stat in statistics):
         raise ValueError("unsupported stored statistic")
+    query = _HAND_QUERY.substitute(columns=_selected_columns(statistics, "hp."))
     result: dict[HandKey, HandFlags] = {}
     for batch in _selection_batches(hands):
-        cursor.execute(_HAND_QUERY, (site_name or room, *batch))
+        cursor.execute(query, (site_name or room, *batch))
         for _site, hand, category, limit, seat, *values in cursor.fetchall():
             actual_variant = _variant(category, limit)
             if actual_variant != variant:
                 continue
-            for stat in statistics:
-                i = _STAT_ORDER.index(stat)
+            for i, stat in enumerate(statistics):
                 key = (room, str(hand), actual_variant, int(seat), stat, rule_version)
                 if key in result:
                     raise ValueError("duplicate stored player/hand")
@@ -431,15 +419,12 @@ def read_cache_counts(cursor: Any, *, table: str, player_ids: Iterable[int], gam
     if any(len(set(values)) != len(values) for values in (players, games, statistics)):
         raise ValueError("duplicate selection")
     result: dict[CacheKey, CacheCounts] = {}
-    # Older PositionsCache schemas do not have open-limp columns. Select
-    # them only when requested, preserving the database's missing-column error.
-    query = _POSITION_OPEN_LIMP_QUERY if table == "PositionsCache" and "open_limp" in statistics else _CACHE_QUERIES[table]
+    query = _CACHE_QUERIES[table].substitute(columns=_selected_columns(statistics))
     for player_batch in _selection_batches(players):
         for game_batch in _selection_batches(games):
             cursor.execute(query, (*player_batch, *game_batch))
             for player, game, position, *values in cursor.fetchall():
-                for stat in statistics:
-                    i = _STAT_ORDER.index(stat)
+                for i, stat in enumerate(statistics):
                     chance, done = values[2 * i:2 * i + 2]
                     if any(v is not None and (not isinstance(v, int) or isinstance(v, bool) or v < 0)
                            for v in (chance, done)):
