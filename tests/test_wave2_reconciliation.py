@@ -9,10 +9,18 @@ from tools.corpus.wave2_reconciliation import (
     Counts,
     DecisionKey,
     Evidence,
+    Layer,
     State,
     aggregate,
+    compare_hand_flags,
     first_difference,
+    project_cache_counts,
+    project_hand_flags,
+    read_cache_counts,
+    read_hand_flags,
+    read_source_actions,
     reconcile,
+    reconcile_layers,
     summarize,
 )
 
@@ -113,6 +121,99 @@ Seat 4: Big collected ($0.65)
 """
 
 
+def _assert_source_projections(database):
+    # The source decisions are labelled from the two histories above.
+    # In both hands Btn folds to Big's raise. Only the deep Big can
+    # respond to a further raise. The second decision is source action 7.
+    source = [
+        Evidence(DecisionKey("PokerStars", hand, "NLHE", 2, "preflop", 7, stat, "1"),
+                 {"state": state, "done": done})
+        for hand, stat, state, done in (
+            ("99000000005", "opener_4bet", State.EXCLUDED, False),
+            ("99000000015", "opener_4bet", State.ELIGIBLE, False),
+            ("99000000005", "fold_to_3bet", State.ELIGIBLE, True),
+            ("99000000015", "fold_to_3bet", State.ELIGIBLE, True),
+        )
+    ]
+    observed = read_hand_flags(
+        database.get_cursor(), hands=("99000000005", "99000000015"),
+        room="PokerStars", site_name="PokerStars.COM", variant="NLHE",
+        statistics=("opener_4bet", "fold_to_3bet"),
+        rule_version="1",
+    )
+    observed = {key: value for key, value in observed.items() if key[3] == 2}
+    assert compare_hand_flags(project_hand_flags(source), observed) == []
+    cursor = database.get_cursor()
+    cursor.execute(
+        "SELECT h.siteHandNo, hp.playerId, h.gametypeId, hp.position "
+        "FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId WHERE hp.seatNo=2"
+    )
+    identities = {
+        ("PokerStars", str(hand), "NLHE", 2): (player, game, position)
+        for hand, player, game, position in cursor.fetchall()
+    }
+    # FPDB stores the button as position code 0 in this fixture.
+    assert {identity[2] for identity in identities.values()} == {"0"}
+    player_ids = {identity[0] for identity in identities.values()}
+    game_ids = {identity[1] for identity in identities.values()}
+    for table, by_position in (("HudCache", False), ("PositionsCache", True)):
+        expected_cache = project_cache_counts(project_hand_flags(source), identities, by_position=by_position)
+        actual_cache = read_cache_counts(
+            database.get_cursor(), table=table, player_ids=player_ids, game_ids=game_ids,
+            statistics=("opener_4bet", "fold_to_3bet"), rule_version="1",
+            by_position=by_position,
+        )
+        assert actual_cache == expected_cache
+    cursor.execute("SELECT MAX(id) FROM Hands WHERE siteHandNo IN (?, ?)", ("99000000005", "99000000015"))
+    last_hand = cursor.fetchone()[0]
+    _assert_source_actions(database, last_hand)
+    hud = database.get_stats_from_hand(last_hand, num_seats=4)
+    assert len(player_ids) == 1
+    player = hud[next(iter(player_ids))]
+    assert tuple(player[k] for k in ("fb_opp_0", "fb_0", "f3b_opp_0", "f3b_0")) == (1, 0, 2, 2)
+
+
+def _assert_source_actions(database, hand_id):
+    # Independently annotated voluntary actions. Amounts are cents to call.
+    # Forced posts occupy source numbers 1 and 2, but are not decisions.
+    source = [
+        Evidence(DecisionKey("PokerStars", "99000000015", "NLHE", seat, "preflop", number, "source_action", "1"),
+                 {"action": action, "facing_action": facing, "facing_amount": amount, "to_call": due})
+        for number, seat, action, facing, amount, due in (
+            (3, 1, "folds", None, 0, 10),
+            (4, 2, "raises", None, 0, 10),
+            (5, 3, "folds", "raises", 25, 25),
+            (6, 4, "raises", "raises", 20, 20),
+            (7, 2, "folds", "raises", 70, 70),
+        )
+    ]
+    layers = [
+        Layer(table, read_source_actions(
+            database.get_cursor(), table=table, hand_id=hand_id, room="PokerStars",
+            site_name="PokerStars.COM", hand="99000000015", variant="NLHE", rule_version="1",
+        ), fields)
+        for table, fields in (
+            ("HandsActions", ("action", "facing_action", "facing_amount")),
+            ("HandsSituations", ("facing_action", "facing_amount", "to_call")),
+        )
+    ]
+    assert reconcile_layers(source, layers) == []
+
+
+def _assert_stale_cache_detected(database, check):
+    cursor = database.get_cursor()
+    cursor.execute(
+        "UPDATE HudCache SET street0_FoldTo3BDone = 0 "
+        "WHERE playerId = (SELECT id FROM Players WHERE name = ?)", ("Btn",)
+    )
+    assert cursor.rowcount > 0
+    try:
+        with pytest.raises(AssertionError):
+            check()
+    finally:
+        database.rollback()
+
+
 def test_sqlite_hand_flags_and_hud_match_independent_paired_expectations(tmp_path):
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
@@ -120,6 +221,9 @@ def test_sqlite_hand_flags_and_hud_match_independent_paired_expectations(tmp_pat
 
     example = Path(__file__).resolve().parents[1] / "HUD_config.xml.example"
     config = golden.build_config(tmp_path, config_file=example)
+    settings = config.get_import_parameters()
+    settings["cacheSessions"] = True
+    config.get_import_parameters = lambda: settings
     database = Database(config)
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
@@ -135,6 +239,7 @@ def test_sqlite_hand_flags_and_hud_match_independent_paired_expectations(tmp_pat
             assert importer.runImport()[0] == 1
 
         def check():
+            _assert_source_projections(database)
             cursor = database.get_cursor()
             cursor.execute(
                 """SELECT h.siteHandNo, hp.street0_4BChance, hp.street0_4BDone,
@@ -152,6 +257,9 @@ def test_sqlite_hand_flags_and_hud_match_independent_paired_expectations(tmp_pat
             )
             assert tuple(cursor.fetchone()) == (1, 0, 2, 2)
 
+        check()
+        # A stale cache is detected even though the hand flags are unchanged.
+        _assert_stale_cache_detected(database, check)
         check()
         # A compensated swap leaves the HUD total unchanged. The per-hand
         # comparison must still identify the wrong source hand.
@@ -178,7 +286,7 @@ def test_sqlite_hand_flags_and_hud_match_independent_paired_expectations(tmp_pat
 
 def test_evidence_key_keeps_global_action_number():
     original = _row(12, street_index=2)
-    wrong = replace(original, key=replace(original.key, action_no=2))
+    wrong = replace(original, key=replace(original.key, source_action=2))
     assert {d.field for d in reconcile([original], [wrong], fields=["street_index"])} == {"decision"}
 
 
@@ -239,3 +347,68 @@ def test_each_wager_fact_is_compared_without_changing_decision_identity():
     differences = reconcile([expected], [actual], fields=facts, layer="facts")
     assert {d.field for d in differences} == set(facts)
     assert {d.layer for d in differences} == {"facts"}
+
+
+def test_missing_current_event_interleaved_actors_and_two_turns():
+    first = _row(4, done=True, facing_actor=3)
+    other = _row(5, seat=3, done=False, facing_actor=2)
+    second = _row(8, done=False, facing_actor=4)
+    neighbour = _row(9, seat=4, done=False, facing_actor=2)
+    source = [first, other, second, neighbour]
+    missing = [first, other, neighbour]
+    assert [(d.key, d.field) for d in reconcile(source, missing, fields=("done",))] == [
+        (second.key, "decision")
+    ]
+    swapped = [first, replace(other, facts={**other.facts, "facing_actor": 4}), second, neighbour]
+    assert [(d.key, d.field) for d in reconcile(source, swapped, fields=("facing_actor",))] == [
+        (other.key, "facing_actor")
+    ]
+    assert reconcile([neighbour], [neighbour], fields=("done",)) == []
+
+
+def test_first_failing_layer_and_downstream_are_reported():
+    first, second = _row(4, done=True), _row(8, done=False)
+    wrong = replace(first, facts={**first.facts, "done": False})
+    findings = reconcile_layers(
+        [first, second],
+        [Layer("parser", [first, second], ("done",)),
+         Layer("derived", [wrong, second], ("done",)),
+         Layer("situations", [wrong, second], ("done",))],
+    )
+    assert len(findings) == 1
+    finding = findings[0]
+    assert (finding.key, finding.field, finding.first_layer) == (first.key, "done", "derived")
+    assert (finding.expected, finding.observed, finding.cause) == (True, False, "fact mismatch")
+    assert finding.downstream == ("situations",)
+    with pytest.raises(ValueError, match="duplicate layer"):
+        reconcile_layers([first], [Layer("parser", [first], ("done",)), Layer("parser", [first], ("done",))])
+
+
+def test_conflicting_duplicates_are_order_independent():
+    first, second = _row(4, done=False), _row(4, done=True)
+    assert reconcile([first], [first, second], fields=("done",)) == reconcile(
+        [first], [second, first], fields=("done",)
+    )
+
+
+def test_future_card_change_is_not_a_source_decision_fact():
+    before = _row(4, done=True, facing_actor=3, future_card="As")
+    after = replace(before, facts={**before.facts, "future_card": "Kd"})
+    assert reconcile([before], [after], fields=("state", "done", "facing_actor")) == []
+    changed = replace(after, facts={**after.facts, "facing_actor": 4})
+    assert [d.field for d in reconcile([before], [changed], fields=("state", "done", "facing_actor"))] == [
+        "facing_actor"
+    ]
+
+
+def test_stable_redaction_does_not_export_private_values():
+    from tools.corpus.wave2_reconciliation import _decision_alias, _safe_field, _safe_value
+
+    key = _row(4).key
+    secret = b"x" * 32
+    assert _decision_alias(key, secret) == _decision_alias(key, secret)
+    assert _decision_alias(key, secret) != _decision_alias(key, b"y" * 32)
+    assert _decision_alias(key, secret) != _decision_alias(replace(key, source_action=5), secret)
+    assert _safe_value("reason", "private person") == "redacted"
+    assert _safe_value("facing_actor", 3) == 3
+    assert _safe_field("private person") == "other"
