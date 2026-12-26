@@ -2940,7 +2940,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **SQL database field / logic**: rv4b_opp = SUM(HudCache.street3_4BChance); rv4b = SUM(HudCache.street3_4BDone)
 - **Tooltip**: % 4 bet river
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6762 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
