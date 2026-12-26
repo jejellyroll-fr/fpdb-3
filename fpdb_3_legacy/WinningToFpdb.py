@@ -75,7 +75,6 @@ class Winning(HandHistoryConverter):
         "Holdem": ("hold", "holdem"),
         "Omaha": ("hold", "omahahi"),
         "Omaha H/L": ("hold", "omahahilo"),
-        "Omaha H/L Reshuffle": ("hold", "omahahilo"),
         "Omaha Reshuffle": ("hold", "omahahi"),
         "5Card Omaha H/L": ("hold", "5_omaha8"),
         "5Card Omaha": ("hold", "5_omahahi"),
@@ -174,7 +173,7 @@ class Winning(HandHistoryConverter):
         (Game\s)?Hand\s\#(?P<HID>\d+)\s-\s
         (?:(?P<TOUR>(?P<GTD>[\$.,\dK]+\sGTD\s)?Tournament\s\#(?P<TOURNO>\d+)\s-\s))?
         (?P<GAME>Holdem|Omaha|Omaha\sH/L|4Card\sOmaha\sH/L|4Card\sOmaha|5Card\sOmaha\sH/L|5Card\sOmaha|
-        Omaha\sH/L\sReshuffle|Omaha\sReshuffle|4Card\sOmaha\sH/L\sReshuffle|4Card\sOmaha\sReshuffle|5Card\sOmaha\sH/L\sReshuffle|5Card\sOmaha\sReshuffle|7Stud|7Stud\sH/L)\s?
+        Omaha\sReshuffle|4Card\sOmaha\sH/L\sReshuffle|4Card\sOmaha\sReshuffle|5Card\sOmaha\sH/L\sReshuffle|5Card\sOmaha\sReshuffle|7Stud|7Stud\sH/L)\s?
         \((?P<LIMIT>No\sLimit|Fixed\sLimit|Pot\sLimit|All\-in\sor\sFold\sLimit)\)\s-\s
         (Level\s(?P<LEVEL>[IVXLC\d]+)\s)?
         \(?(?P<CURRENCY>\$)?(?P<SB>[.0-9]+)/\$?(?P<BB>[.0-9]+)\)?\s?-\s?

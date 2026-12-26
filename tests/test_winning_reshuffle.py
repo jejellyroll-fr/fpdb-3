@@ -48,7 +48,6 @@ def test_omaha_reshuffle_hand_is_imported(config: Config) -> None:
         ("Omaha", "omahahi"),
         ("Omaha Reshuffle", "omahahi"),
         ("Omaha H/L", "omahahilo"),
-        ("Omaha H/L Reshuffle", "omahahilo"),
         # The header regex accepts any whitespace between the words.
         ("Omaha\tReshuffle", "omahahi"),
         ("5Card Omaha Reshuffle", "5_omahahi"),
