@@ -32,7 +32,7 @@ class State(StrEnum):
 
 
 @dataclass(frozen=True, order=True)
-class DecisionKey(DecisionId):
+class DecisionKey(DecisionId):  # pylint: disable=too-many-instance-attributes
     """Source action number is global to the hand, never street-local."""
 
     # Make the inherited dataclass fields explicit for static analyzers.
@@ -391,10 +391,14 @@ class CacheCounts:
 
 
 def _add_counts(a: CacheCounts, b: CacheCounts) -> CacheCounts:
-    return CacheCounts(
-        None if a.chance is None or b.chance is None else a.chance + b.chance,
-        None if a.done is None or b.done is None else a.done + b.done,
-    )
+    def known_sum(left: int | None, right: int | None) -> int | None:
+        if right is None:
+            return left
+        return right if left is None else left + right
+
+    # These are legacy columns. SQL SUM ignores NULL and returns NULL only
+    # when every contributing observation is NULL.
+    return CacheCounts(known_sum(a.chance, b.chance), known_sum(a.done, b.done))
 
 
 def project_cache_counts(
@@ -413,7 +417,7 @@ def project_cache_counts(
         key = (player, game, position if by_position else None, stat, version)
         value = CacheCounts(None if flag.chance is None else int(flag.chance),
                             None if flag.done is None else int(flag.done))
-        result[key] = _add_counts(result.get(key, CacheCounts(0, 0)), value)
+        result[key] = _add_counts(result.get(key, CacheCounts(None, None)), value)
     return result
 
 
@@ -442,7 +446,7 @@ def read_cache_counts(cursor: Any, *, table: str, player_ids: Iterable[int], gam
                            for v in (chance, done)):
                         raise ValueError("invalid cache count")
                     key = (player, game, position if by_position else None, stat, rule_version)
-                    result[key] = _add_counts(result.get(key, CacheCounts(0, 0)), CacheCounts(chance, done))
+                    result[key] = _add_counts(result.get(key, CacheCounts(None, None)), CacheCounts(chance, done))
     return result
 
 
