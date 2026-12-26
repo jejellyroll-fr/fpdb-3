@@ -273,7 +273,7 @@ class Fulltilt(HandHistoryConverter):
                 r"^{PLAYERS} antes [{LS}]?(?P<ANTE>[{NUM}]+)".format(**substitutions), re.MULTILINE
             )
             self.re_ReturnsAnte = re.compile(
-                r"^Ante of [{LS}]?[{NUM}]+ returned to {PLAYERS}".format(**substitutions), re.MULTILINE
+                r"^Ante of [{LS}]?(?P<BET>[{NUM}]+) returned to {PLAYERS}".format(**substitutions), re.MULTILINE
             )
             # Before the first street, an uncalled bet can only be the part of an
             # ante that a short all-in ante does not cover (#869).
@@ -753,16 +753,31 @@ class Fulltilt(HandHistoryConverter):
 
     def readAntes(self, hand):
         # log.debug(_("reading antes"))
-        slist = []
-        n = self.re_ReturnsAnte.finditer(hand.handText)
-        for player in n:
-            # If a player has their ante returned, then they timed out and are actually sitting out
-            slist.append(player.group("PNAME"))
-        m = self.re_Antes.finditer(hand.handText)
-        for player in m:
-            # log.debug("hand.addAnte(%s,%s)" %(player.group('PNAME'), player.group('ANTE')))
-            if player.group("PNAME") not in slist:
-                hand.addAnte(player.group("PNAME"), self.clearMoneyString(player.group("ANTE")))
+        returned = {}
+        for refund in self.re_ReturnsAnte.finditer(hand.handText):
+            player = refund.group("PNAME")
+            returned[player] = returned.get(player, Decimal(0)) + Decimal(self.clearMoneyString(refund.group("BET")))
+        posted = []
+        totals = {}
+        for ante in self.re_Antes.finditer(hand.handText):
+            player = ante.group("PNAME")
+            amount = self.clearMoneyString(ante.group("ANTE"))
+            posted.append((player, amount))
+            totals[player] = totals.get(player, Decimal(0)) + Decimal(amount)
+        for player, total in totals.items():
+            refund = returned.get(player, Decimal(0))
+            if refund > total:
+                raise FpdbParseError("Returned ante exceeds posted ante")
+        for player, amount in posted:
+            # Fully returned antes belong to players sitting out. Partial
+            # returns leave the remainder in the pot and reduce the stack.
+            if returned.get(player, Decimal(0)) == totals[player]:
+                continue
+            hand.addAnte(player, amount)
+        for player, total in totals.items():
+            refund = returned.get(player, Decimal(0))
+            if refund and refund != total:
+                hand.addUncalledAnte(player, refund)
         # A player whose ante is not covered by an all-in ante gets the
         # difference back before the cards are dealt (#869).
         preamble = hand.handText.split("*** ", 1)[0]
