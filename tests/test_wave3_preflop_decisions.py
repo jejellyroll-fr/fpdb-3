@@ -207,19 +207,36 @@ def scenario(kind):
 
 def verify(database, actor, fields, hud_fields, position, expected):
     c = database.get_cursor()
-    cols = ", ".join("hp." + field for field in fields)
+    columns = (
+        "street0_3BChance", "street0_3BDone", "street0_SqueezeChance", "street0_SqueezeDone",
+        "street0AggrChance", "street0Aggr", "street0_FoldTo3BChance", "street0_FoldTo3BDone",
+        "street0_4BChance", "street0_4BDone",
+    )
+    indices = [columns.index(field) for field in fields]
     c.execute(
-        f"SELECT h.siteHandNo, {cols} FROM HandsPlayers hp "
+        "SELECT h.siteHandNo, hp.street0_3BChance, hp.street0_3BDone, hp.street0_SqueezeChance, hp.street0_SqueezeDone, "
+        "hp.street0AggrChance, hp.street0Aggr, hp.street0_FoldTo3BChance, hp.street0_FoldTo3BDone, "
+        "hp.street0_4BChance, hp.street0_4BDone FROM HandsPlayers hp "
         "JOIN Hands h ON h.id=hp.handId JOIN Players p ON p.id=hp.playerId WHERE p.name=?",
         (actor,),
     )
-    actual = {str(row[0]): tuple(int(v or 0) for v in row[1:]) for row in c.fetchall()}
+    actual = {str(row[0]): tuple(int(row[i + 1] or 0) for i in indices) for row in c.fetchall()}
     assert actual == expected
     totals = tuple(sum(row[i] for row in expected.values()) for i in range(len(fields)))
-    for table in ("HudCache", "PositionsCache"):
-        cols = ", ".join("SUM(c." + field + ")" for field in fields)
-        c.execute(f"SELECT {cols} FROM {table} c JOIN Players p ON p.id=c.playerId WHERE p.name=?", (actor,))
-        assert tuple(int(v or 0) for v in c.fetchone()) == totals, table
+    queries = (
+        ("HudCache", "SELECT SUM(c.street0_3BChance), SUM(c.street0_3BDone), "
+         "SUM(c.street0_SqueezeChance), SUM(c.street0_SqueezeDone), SUM(c.street0AggrChance), SUM(c.street0Aggr), "
+         "SUM(c.street0_FoldTo3BChance), SUM(c.street0_FoldTo3BDone), SUM(c.street0_4BChance), SUM(c.street0_4BDone) "
+         "FROM HudCache c JOIN Players p ON p.id=c.playerId WHERE p.name=?"),
+        ("PositionsCache", "SELECT SUM(c.street0_3BChance), SUM(c.street0_3BDone), "
+         "SUM(c.street0_SqueezeChance), SUM(c.street0_SqueezeDone), SUM(c.street0AggrChance), SUM(c.street0Aggr), "
+         "SUM(c.street0_FoldTo3BChance), SUM(c.street0_FoldTo3BDone), SUM(c.street0_4BChance), SUM(c.street0_4BDone) "
+         "FROM PositionsCache c JOIN Players p ON p.id=c.playerId WHERE p.name=?"),
+    )
+    for table, query in queries:
+        c.execute(query, (actor,))
+        row = c.fetchone()
+        assert tuple(int(row[i] or 0) for i in indices) == totals, table
     c.execute("SELECT c.position FROM PositionsCache c JOIN Players p ON p.id=c.playerId WHERE p.name=?", (actor,))
     assert [r[0] for r in c.fetchall()] == [position]
     # The actual HUD reader must return a nonempty result for each hand.
