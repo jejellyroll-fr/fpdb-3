@@ -1,0 +1,239 @@
+"""Disposable SQLite tests for conservative repair coordination."""
+
+import sqlite3
+from contextlib import nullcontext
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from fpdb_3_legacy.database_connection import DatabaseTransaction
+from fpdb_3_legacy.statistical_repair import preview, repair, stale_rules
+
+
+class ScratchDatabase:
+    def __init__(self):
+        self.connection = sqlite3.connect(":memory:")
+        self.sql = SimpleNamespace(query={"placeholder": "?"})
+        self._in_transaction = 0
+        self.fail_commit = False
+        self.connection.executescript(
+            """
+            CREATE TABLE Hands (id INTEGER PRIMARY KEY);
+            CREATE TABLE HandsPlayers (handId INTEGER, playerId INTEGER, street0_SqueezeChance INTEGER,
+                                       street0VPIChance INTEGER);
+            CREATE TABLE HandsActions (handId INTEGER, actionNo INTEGER, streetActionNo INTEGER, street INTEGER,
+                                       playerId INTEGER, actionId INTEGER, amount INTEGER, raiseTo INTEGER);
+            CREATE TABLE Actions (id INTEGER PRIMARY KEY, name TEXT);
+            CREATE TABLE AnalyticsMeta (name TEXT PRIMARY KEY, value TEXT);
+            CREATE TABLE HudCache (chance INTEGER);
+            INSERT INTO Hands VALUES (1), (2);
+            INSERT INTO HandsPlayers VALUES (1, 10, 1, 1), (2, 20, 0, 1);
+            INSERT INTO Actions VALUES (1, 'folds');
+            INSERT INTO HandsActions VALUES (1, 1, 1, 0, 10, 1, 0, 0), (2, 1, 1, 0, 20, 1, 0, 0);
+            INSERT INTO HudCache VALUES (1);
+            """
+        )
+
+    def get_cursor(self):
+        return self.connection.cursor()
+
+    def transaction(self):
+        return DatabaseTransaction(self)
+
+    def commit(self, force=False):
+        if self.fail_commit:
+            raise RuntimeError("commit failed")
+        self.connection.commit()
+
+    def rollback(self, force=False):
+        self.connection.rollback()
+
+    def resetCache(self):
+        pass
+
+    def resetBulkCache(self):
+        pass
+
+
+@pytest.fixture
+def db():
+    database = ScratchDatabase()
+    yield database
+    database.connection.close()
+
+
+def assess(db, hand_id, rule):
+    # Synthetic independent labels: hand 1 has a false squeeze opportunity.
+    return "repairable" if hand_id == 1 else "unchanged"
+
+
+def apply(db, hand_id, rule):
+    db.get_cursor().execute("UPDATE HandsPlayers SET street0_SqueezeChance = 0 WHERE handId = ?", (hand_id,))
+
+
+def rebuild(db):
+    db.get_cursor().execute("DELETE FROM HudCache")
+    db.get_cursor().execute("INSERT INTO HudCache SELECT sum(street0_SqueezeChance) FROM HandsPlayers")
+
+
+def verify(db, hand_id, rule):
+    return db.get_cursor().execute(
+        "SELECT street0_SqueezeChance FROM HandsPlayers WHERE handId = ?", (hand_id,)
+    ).fetchone() == (0,)
+
+
+def verify_caches(db):
+    return db.get_cursor().execute("SELECT chance FROM HudCache").fetchone() == (0,)
+
+
+def run_repair(db, plan, **overrides):
+    options = dict(
+        assess=assess,
+        apply=apply,
+        rebuild_caches=rebuild,
+        verify=verify,
+        verify_caches=verify_caches,
+        maintenance_lock=nullcontext(),
+        backup_reference="synthetic-backup",
+        confirmed=True,
+    )
+    options.update(overrides)
+    return repair(db, plan, **options)
+
+
+def snapshot(db):
+    return tuple(
+        tuple(db.get_cursor().execute(f"SELECT * FROM {table} ORDER BY 1").fetchall())
+        for table in ("HandsPlayers", "HandsActions", "AnalyticsMeta", "HudCache")
+    )
+
+
+def test_preview_is_read_only_and_does_not_infer_complete_sources(db):
+    before = snapshot(db)
+    changes = db.connection.total_changes
+    plan = preview(db, ["squeeze"])
+    assert [f.status for f in plan.findings] == ["replay_required", "replay_required"]
+    assert snapshot(db) == before
+    assert db.connection.total_changes == changes
+    verified = preview(db, ["squeeze"], assess=assess)
+    assert [f.status for f in verified.findings] == ["repairable", "unchanged"]
+
+
+def test_missing_and_legacy_actions_require_reimport(db):
+    db.get_cursor().execute("DELETE FROM HandsActions WHERE handId = 1")
+    db.get_cursor().execute("UPDATE HandsActions SET streetActionNo = NULL WHERE handId = 2")
+    plan = preview(db, ["squeeze"], assess=assess)
+    assert [f.reason for f in plan.findings] == ["saved_actions_missing", "legacy_or_ambiguous_action_identity"]
+    with pytest.raises(ValueError, match="Unresolved"):
+        run_repair(db, plan)
+
+
+def test_success_is_idempotent_and_preserves_other_counters(db):
+    assert stale_rules(db, ["squeeze", "direct_cbet"]) == ("direct_cbet", "squeeze")
+    plan = preview(db, ["squeeze"], assess=assess)
+    assert run_repair(db, plan) == (("squeeze", 1),)
+    assert stale_rules(db, ["squeeze", "direct_cbet"]) == ("direct_cbet",)
+    assert db.get_cursor().execute("SELECT sum(street0VPIChance) FROM HandsPlayers").fetchone() == (2,)
+    after = snapshot(db)
+    assert run_repair(db, preview(db, ["squeeze"], assess=assess)) == ()
+    assert snapshot(db) == after
+
+
+@pytest.mark.parametrize("failure", ["cancel", "write", "cache", "verify", "commit"])
+def test_failure_rolls_back_rows_caches_and_version(db, failure):
+    plan = preview(db, ["squeeze"], assess=assess)
+    before = snapshot(db)
+
+    def fail(*args):
+        raise RuntimeError("injected failure")
+
+    def fail_after_write(*args):
+        apply(*args)
+        fail()
+
+    def fail_after_cache_write(*args):
+        rebuild(*args)
+        fail()
+
+    overrides = {
+        "cancel": {"cancelled": lambda: True},
+        "write": {"apply": fail_after_write},
+        "cache": {"rebuild_caches": fail_after_cache_write},
+        "verify": {"verify_caches": lambda _: False},
+        "commit": {},
+    }
+    db.fail_commit = failure == "commit"
+    with pytest.raises(RuntimeError):
+        run_repair(db, plan, **overrides[failure])
+    assert snapshot(db) == before
+
+
+def test_scope_confirmation_and_future_versions_are_rejected(db):
+    plan = preview(db, ["squeeze"], [1], assess=assess)
+    with pytest.raises(ValueError, match="whole-database"):
+        run_repair(db, plan)
+    plan = preview(db, ["squeeze"], assess=assess)
+    with pytest.raises(ValueError, match="Confirmed backup"):
+        run_repair(db, plan, confirmed=False)
+    db.get_cursor().execute("INSERT INTO AnalyticsMeta VALUES ('statistical_rule_squeeze', '2')")
+    with pytest.raises(ValueError, match="newer"):
+        preview(db, ["squeeze"])
+
+
+def test_stale_preview_cannot_be_applied(db):
+    plan = preview(db, ["squeeze"], assess=assess)
+    db.get_cursor().execute("DELETE FROM HandsActions WHERE handId = 2")
+    with pytest.raises(ValueError, match="preview changed"):
+        run_repair(db, plan)
+
+
+def test_cache_is_rebuilt_even_if_player_rows_are_already_correct(db):
+    def unchanged(*args):
+        return "unchanged"
+
+    def refresh(db):
+        db.get_cursor().execute("UPDATE HudCache SET chance = 0")
+
+    db.get_cursor().execute("UPDATE HandsPlayers SET street0_SqueezeChance = 0")
+    db.commit()
+    plan = preview(db, ["squeeze"], assess=unchanged)
+    assert run_repair(db, plan, assess=unchanged, rebuild_caches=refresh) == ()
+    assert verify_caches(db)
+
+
+def test_preview_on_public_import_does_not_change_stored_rows(tmp_path):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+    from tests.helpers.analytics_golden import build_config
+
+    root = Path(__file__).resolve().parents[1]
+    config = build_config(tmp_path, config_file=root / "HUD_config.xml.example")
+    database = Database(config)
+    database.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = database
+    fixture = root / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+    try:
+        importer.addImportFile(str(fixture), "PokerStars")
+        assert importer.runImport()[0] == 78
+        cursor = database.get_cursor()
+
+        def stored():
+            return tuple(
+                tuple(cursor.execute(query).fetchall())
+                for query in (
+                    "SELECT id, street0_SqueezeChance, street0_SqueezeDone FROM HandsPlayers ORDER BY id",
+                    "SELECT name, value FROM AnalyticsMeta ORDER BY name",
+                    "SELECT playerId, sum(street0_SqueezeChance) FROM HudCache GROUP BY playerId ORDER BY playerId",
+                )
+            )
+
+        before = stored()
+        plan = preview(database, ["squeeze"])
+        assert len(plan.findings) == 78
+        assert all(f.status == "replay_required" for f in plan.findings)
+        assert stored() == before
+    finally:
+        importer.close()
+        database.disconnect()
