@@ -308,7 +308,7 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
         raise AssertionError(f"{assembly.name}: missing filter scroll area")
     viewport = scroll.viewport()
     content = scroll.widget()
-    bar = scroll.horizontalScrollBar()
+    horizontal_scrollbar = scroll.horizontalScrollBar()
     controls = []
     for widget in content.findChildren(QWidget):
         if widget.isVisible() and widget.objectName() in ("presetActions",):
@@ -351,8 +351,8 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
         "actual": [page.width(), page.height(), assembly.sidebar.width()],
         "viewport": [viewport.width(), viewport.height()],
         "content": [content.width(), content.height()],
-        "horizontal_range": [bar.minimum(), bar.maximum()],
-        "horizontal_visible": bar.isVisible(),
+        "horizontal_range": [horizontal_scrollbar.minimum(), horizontal_scrollbar.maximum()],
+        "horizontal_visible": horizontal_scrollbar.isVisible(),
         "vertical_range": [scroll.verticalScrollBar().minimum(), scroll.verticalScrollBar().maximum()],
         "controls": controls,
         "advanced_controls": advanced,

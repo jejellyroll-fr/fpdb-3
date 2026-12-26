@@ -417,7 +417,7 @@ class MultiSelect(QToolButton):
         self.setAccessibleDescription(self._summary.detail or self._summary.text)
         self._show_summary()
 
-    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """The summary can elide within the field without widening the sidebar."""
         hint = super().minimumSizeHint()
         width = self.fontMetrics().horizontalAdvance("…") + ARROW_ROOM + 12

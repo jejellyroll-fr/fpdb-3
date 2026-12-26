@@ -820,7 +820,7 @@ class GuiHandViewer(QSplitter):
             caption.setWordWrap(True)
             form.addRow(caption, field)
 
-        self.startingHandButton = WrappingButton(_("Choose hands…"))
+        self.startingHandButton = WrappingButton(_("Choose hands…"))  # pylint: disable=invalid-name  # legacy public API
         self.startingHandSummary = QLabel(_("All starting hands"))
         self.startingHandButton.clicked.connect(self._choose_starting_hands)
         self.startingHandSummary.setWordWrap(True)
@@ -941,7 +941,7 @@ class GuiHandViewer(QSplitter):
                               for i in range(selector.count())) + 32
             selector.view().setMinimumWidth(popup_width)
 
-        self.applyAdvancedFilters = WrappingButton(_("Apply review filters"))
+        self.applyAdvancedFilters = WrappingButton(_("Apply review filters"))  # pylint: disable=invalid-name  # legacy public API
         self.applyAdvancedFilters.clicked.connect(lambda: self.loadHands(None))
         form.addRow(self.applyAdvancedFilters)
         return group

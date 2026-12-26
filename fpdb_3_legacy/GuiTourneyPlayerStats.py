@@ -261,7 +261,7 @@ class _KpiStrip(QWidget):
         self._hidden: set[int] = set()
         self._columns = 0
 
-    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """One card is enough width for the strip to reflow."""
         cards = self._visible_cards()
         width = max((card.minimumSizeHint().width() for card in cards), default=0)

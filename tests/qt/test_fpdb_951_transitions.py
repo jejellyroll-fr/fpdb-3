@@ -51,7 +51,7 @@ def test_preset_menu_is_actionable_without_horizontal_scroll(corpus, input_metho
                     QTest.mouseClick(menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(action).center())
                 menu.close()
 
-            with patch.object(help_links, "open_help", side_effect=lambda topic: called.append(topic)):
+            with patch.object(help_links, "open_help", side_effect=called.append):
                 QTimer.singleShot(30, choose_help)
                 if input_method == "keyboard":
                     button.setFocus()

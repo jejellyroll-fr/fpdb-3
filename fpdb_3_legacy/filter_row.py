@@ -86,19 +86,19 @@ class WrappingButton(QPushButton):
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
 
-    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         return QSize(60, self.fontMetrics().height() + 12)
 
-    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
+    def heightForWidth(self, width: int) -> int:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         return _caption_height(self, width, 16)
 
-    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
+    def resizeEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         super().resizeEvent(event)
         height = self.heightForWidth(self.width())
         if self.minimumHeight() != height:
             self.setMinimumHeight(height)
 
-    def paintEvent(self, event) -> None:  # noqa: N802  # Qt override
+    def paintEvent(self, _event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         option = QStyleOptionButton()
         self.initStyleOption(option)
         option.text = ""
@@ -127,19 +127,19 @@ class _WrappingToolButton(QToolButton):
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
 
-    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         return QSize(60, self.fontMetrics().height() + 12)
 
-    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
+    def heightForWidth(self, width: int) -> int:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         return _caption_height(self, width, 34)
 
-    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
+    def resizeEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         super().resizeEvent(event)
         height = self.heightForWidth(self.width())
         if self.minimumHeight() != height:
             self.setMinimumHeight(height)
 
-    def paintEvent(self, event) -> None:  # noqa: N802  # Qt override
+    def paintEvent(self, _event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         option = QStyleOptionToolButton()
         self.initStyleOption(option)
         option.text = ""
@@ -191,13 +191,13 @@ class ResponsiveButtons(QWidget):
         sizes = self._sizes()
         return sum(size.width() for size in sizes) + max(0, len(sizes) - 1) * self._box.spacing()
 
-    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         sizes = [item.minimumSize() for i in range(self._box.count()) if (item := self._box.itemAt(i)) is not None]
         return QSize(
             max((size.width() for size in sizes), default=0), max((size.height() for size in sizes), default=0)
         )
 
-    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
+    def heightForWidth(self, width: int) -> int:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         items = [self._box.itemAt(i) for i in range(self._box.count())]
         widgets: list[QWidget] = []
         for item in items:
@@ -215,7 +215,7 @@ class ResponsiveButtons(QWidget):
         ]
         return sum(heights) + max(0, len(heights) - 1) * self._box.spacing()
 
-    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
+    def resizeEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         super().resizeEvent(event)
         direction = (
             QBoxLayout.Direction.LeftToRight

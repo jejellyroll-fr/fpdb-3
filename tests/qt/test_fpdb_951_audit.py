@@ -21,6 +21,7 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 @pytest.fixture(scope="module")
 def populated(tmp_path_factory, qapp):
+    assert qapp is not None
     return build_corpus(tmp_path_factory.mktemp("fpdb951"))
 
 
@@ -36,13 +37,18 @@ def measure(report):
     assert report.page.width() == 1280 and report.page.height() == 800
     assert report.sidebar.width() == 320
     viewport = scroll.viewport()
-    bar = scroll.horizontalScrollBar()
-    bar.setValue(bar.minimum())
+    horizontal_scrollbar = scroll.horizontalScrollBar()
+    horizontal_scrollbar.setValue(horizontal_scrollbar.minimum())
     screens.settle()
     left = button.mapTo(viewport, QPoint()).x()
-    return dict(viewport=viewport.width(), content=scroll.widget().width(),
-                overflow=bar.maximum()-bar.minimum(), visible=bar.isVisible(),
-                left=left, right_exclusive=left+button.width())
+    return {
+        "viewport": viewport.width(),
+        "content": scroll.widget().width(),
+        "overflow": horizontal_scrollbar.maximum() - horizontal_scrollbar.minimum(),
+        "visible": horizontal_scrollbar.isVisible(),
+        "left": left,
+        "right_exclusive": left + button.width(),
+    }
 
 
 @pytest.mark.parametrize("theme", [None, "dark_teal.xml", "light_teal.xml"])

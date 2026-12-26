@@ -1016,10 +1016,10 @@ class Filters(QWidget):
         """
         button_frame = ResponsiveButtons()
         if self.display.get("Button1", False):
-            self.Button1 = WrappingButton("Unnamed 1")
+            self.Button1 = WrappingButton("Unnamed 1")  # pylint: disable=invalid-name  # legacy public API
             button_frame.add_button(self.Button1, 1)
         if self.display.get("Button2", False):
-            self.Button2 = WrappingButton("Unnamed 2")
+            self.Button2 = WrappingButton("Unnamed 2")  # pylint: disable=invalid-name  # legacy public API
             button_frame.add_button(self.Button2, 1)
         self.reset_button = WrappingButton(_("Reset filters"))
         self.reset_button.setObjectName("filterReset")  # secondary: Apply is the primary action
