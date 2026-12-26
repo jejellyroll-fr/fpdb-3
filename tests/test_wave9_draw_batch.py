@@ -199,7 +199,7 @@ def _automatic_report(db, config, expected_selects):
 
 
 def _check_committed_edit(db, config, before):
-    # One persisted identity mismatch invalidates the affected hand as a unit.
+    # A local index mismatch invalidates only the selected decision.
     target = before.decision_ledger[-1]
     hid, action = target["database_hand_id"], target["action_no"]
     cursor = db.get_cursor()
@@ -211,10 +211,14 @@ def _check_committed_edit(db, config, before):
     db.connection.commit()
     changed = _automatic_report(db, config, 9)
     rejected = changed.coverage["unreconciled_decisions"]
-    assert {row["database_hand_id"] for row in rejected} == {hid}
+    assert [(row["database_hand_id"], row["player_id"], row["action_no"]) for row in rejected] == [
+        (hid, target["player_id"], action)
+    ]
     assert {row["reason"] for row in rejected} == {"action_sequence_mismatch"}
-    assert (target["player_id"], action) in {(row["player_id"], row["action_no"]) for row in rejected}
-    assert list(changed.decision_ledger) == [row for row in before.decision_ledger if row["database_hand_id"] != hid]
+    assert list(changed.decision_ledger) == [
+        row for row in before.decision_ledger
+        if (row["database_hand_id"], row["player_id"], row["action_no"]) != (hid, target["player_id"], action)
+    ]
     cursor.execute("UPDATE HandsActions SET streetActionNo = ? WHERE id = ?", (original, row_id))
     db.connection.commit()
     assert _automatic_report(db, config, 9) == before
