@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from itertools import islice
 from types import MappingProxyType, SimpleNamespace
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from fpdb_3_legacy.dialects import MYSQL, PGSQL, SQLITE
 
@@ -148,6 +148,16 @@ def _read_only_view(db: Any) -> Iterator[_ReadOnlyDatabase]:
                 worker.rollback()
     else:
         raise ValueError("Unsupported database for read-only statistical assessment")
+
+
+class MaintenanceLock(Protocol):
+    """An exclusive database lock that can verify its ownership."""
+
+    def __enter__(self) -> object: ...
+
+    def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> bool | None: ...
+
+    def assert_held(self, db: Any) -> None: ...
 
 
 class SQLiteMaintenanceLock(AbstractContextManager):
@@ -414,9 +424,11 @@ def _assess_page(
             if problem:
                 findings.append(Finding(rule.name, hand_id, "reimport_required", problem))
             elif assessments is not None or assess is not None:
-                status = (
-                    assessments[(rule.name, hand_id)] if assessments is not None else assess(readonly, hand_id, rule)
-                )
+                if assessments is not None:
+                    status = assessments[(rule.name, hand_id)]
+                else:
+                    assert assess is not None
+                    status = assess(readonly, hand_id, rule)
                 if status not in _ASSESSMENTS:
                     raise ValueError("Invalid statistical repair assessment")
                 findings.append(Finding(rule.name, hand_id, status, "verified_assessment"))
@@ -456,7 +468,7 @@ def preview(
     """
     recorded = _preview_versions(db, rules)
     ids = None if hand_ids is None else tuple(sorted(set(hand_ids)))
-    findings = []
+    findings: list[Finding] = []
     for page in _preview_batches(db, recorded, ids, assess, assess_batch):
         findings.extend(page.findings)
     return Preview(recorded, tuple(sorted(findings, key=lambda f: (f.rule, f.hand_id))), hand_ids is None)
@@ -550,7 +562,7 @@ def repair(
     rebuild_caches: Callable[[Any], None],
     verify: Callable[[Any, int, Rule], bool],
     verify_caches: Callable[[Any], bool],
-    maintenance_lock: AbstractContextManager,
+    maintenance_lock: MaintenanceLock,
     backup_reference: str,
     verify_backup: Callable[[str], bool],
     confirmed: bool = False,
