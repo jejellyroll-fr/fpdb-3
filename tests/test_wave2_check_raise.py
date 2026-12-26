@@ -110,3 +110,13 @@ def test_v2_persists_and_rebuilds(tmp_path, branch, expected):
     finally:
         importer.close()
         database.disconnect()
+
+
+def test_checked_through_street_has_no_check_raise_opportunity():
+    history = _check_raise_hand(1, "call").split("A: bets $0.80", 1)[0]
+    history += "A: checks\nHero collected $1.95 from pot\n*** SUMMARY ***\nTotal pot $1.95 | Rake $0\n"
+    _, stats = _parsed_stats(history)
+    hero = stats.handsplayers["Hero"]
+    assert hero["street1CheckRaiseChanceV2"] is False
+    assert hero["street1CheckRaiseDoneV2"] is False
+    assert hero["street1CheckCallRaiseChance"] is False
