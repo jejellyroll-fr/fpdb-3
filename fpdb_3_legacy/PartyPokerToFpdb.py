@@ -1109,7 +1109,7 @@ class PartyPoker(HandHistoryConverter):
             if len(real_player_names) == len(placeholder_seats):
                 # Assign real player names to placeholder seats in order
                 for (seat, cash), pname in zip(placeholder_seats, real_player_names, strict=False):
-                    hand.addPlayer(seat, pname, cash, source_seat=None)
+                    hand.addPlayer(seat, pname, cash, sitout=pname in sitout_names, source_seat=None)
                     log.debug(
                         f"Assigned real name to seat player: {pname}, seat: {seat}, stack: {cash}",
                     )
@@ -1121,7 +1121,7 @@ class PartyPoker(HandHistoryConverter):
                 )
                 for seat_info, pname in zip(placeholder_seats, real_player_names, strict=False):
                     seat, cash = seat_info
-                    hand.addPlayer(seat, pname, cash, source_seat=None)
+                    hand.addPlayer(seat, pname, cash, sitout=pname in sitout_names, source_seat=None)
                     log.debug(
                         f"Assigned real name to seat arbitrarily player: {pname}, seat: {seat}, stack: {cash}",
                     )
