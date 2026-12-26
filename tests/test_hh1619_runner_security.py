@@ -63,9 +63,9 @@ def test_windows_checkout_accepts_only_uniform_text_conversion(linked_tree, monk
     monkeypatch.setattr(runner, "_windows_checkout", lambda: True)
     for root in (source, target):
         for path in (root / "tools").glob("*mutation*.py"):
-            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
         legacy = root / "legacy.txt"
-        legacy.write_bytes(legacy.read_bytes().replace(b"\n", b"\r\n"))
+        legacy.write_bytes(legacy.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     assert runner.validate_worktree(target, source)
     path = target / "tools" / "hh1619_mutation_oracle.py"
     converted = path.read_bytes()
