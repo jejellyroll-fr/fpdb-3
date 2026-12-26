@@ -71,6 +71,8 @@ def test_two_parses_and_normal_import_keep_seat_observations_scoped(tmp_path, or
                 resume[i].set()
                 parsed = futures[i].result(15)
                 assert set(parsed.seated) == expected[i]
+                first, second = sorted(expected[i])
+                assert parsed.seat_evidence == [[(1, first), (2, second)]]
                 assert len(parsed.hands) == 1
                 assert {player[1] for player in parsed.hands[0].players} == expected[i]
                 assert Hand.addPlayer is original
