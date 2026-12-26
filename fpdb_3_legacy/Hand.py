@@ -1269,7 +1269,9 @@ class Hand:
             self.players.append([seat, name, chips, position, bounty])
             # Preserve the source seat facts before sittingOut() removes or
             # reclassifies seats using end-of-hand information.
-            self._source_seats += ((seat, name, chips, bool(sitout)),)
+            self._source_seats = getattr(self, "_source_seats", ()) + ((seat, name, chips, bool(sitout)),)
+            if not hasattr(self, "_verified_source_seats"):
+                self._verified_source_seats = {}
             self._verified_source_seats[name] = original_seat
             self.stacks[name] = Decimal(chips)
             self.pot.addPlayer(name)
