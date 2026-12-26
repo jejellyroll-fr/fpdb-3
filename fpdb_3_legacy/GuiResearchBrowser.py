@@ -210,7 +210,8 @@ class _DrawDecisionLedgerDialog(QDialog):
                 self.table.setItem(row_index, column, item)
         self.table.resizeColumnsToContents()
         layout.addWidget(self.table)
-        layout.addWidget(QLabel(_("Double-click a row to open its source hand in the replayer.")))
+        self.navigation_status = QLabel(_("Double-click a row to open its decision in the replayer."))
+        layout.addWidget(self.navigation_status)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
@@ -218,11 +219,28 @@ class _DrawDecisionLedgerDialog(QDialog):
 
     def _open_source_hand(self, item: QTableWidgetItem) -> None:
         hand_id = _draw_source_hand_id(self.table, item, 0)
-        if hand_id is None:
+        source_item = self.table.item(item.row(), 0)
+        source = source_item.data(_DRAW_SOURCE_ROLE) if source_item is not None else None
+        action_no = source.get("action_no") if isinstance(source, dict) else None
+        if isinstance(source, dict) and action_no is None and source.get("transition_kind"):
+            decision_id = source.get("decision_id")
+            if (
+                isinstance(decision_id, (tuple, list)) and len(decision_id) == 4
+                and tuple(decision_id[:3]) == (hand_id, source.get("player_id"), source.get("draw_number"))
+            ):
+                action_no = decision_id[3]
+        actor = source.get("player_id") if isinstance(source, dict) else None
+        if (
+            hand_id is None or isinstance(action_no, bool) or not isinstance(action_no, int) or action_no <= 0
+            or not isinstance(actor, str) or not actor
+        ):
+            self.navigation_status.setText(_("The selected decision is unavailable in the replayer."))
             return
         browser = self.parent()
         if hasattr(browser, "_open_in_replayer"):
-            browser._open_in_replayer([hand_id])
+            available = browser._open_in_replayer([hand_id], decision=(action_no, actor))
+            if not available:
+                self.navigation_status.setText(_("The selected decision is unavailable in the replayer."))
 
 
 def _result_header_label(column: Any) -> str:
@@ -2378,7 +2396,7 @@ texture*. The label already existed; nothing called it. Technical names
             return
         self._open_in_replayer([hand_id])
 
-    def _open_in_replayer(self, hand_ids: list[int]) -> None:
+    def _open_in_replayer(self, hand_ids: list[int], *, decision: tuple[int, str] | None = None) -> bool:
         try:
             from fpdb_3_legacy import GuiReplayer
 
@@ -2386,16 +2404,22 @@ texture*. The label already existed; nothing called it. Technical names
                 self.conf, self.sql, self.main_window, hand_ids, db=self.db,
             )
             replayer.play_hand(0)
+            available = decision is None or (
+                bool(hand_ids) and replayer.shared_hand_id == hand_ids[0]
+                and replayer.seek_before_action(*decision)
+            )
             replayer.raise_()
             replayer.activateWindow()
             if not hasattr(self, "replayers"):
                 self.replayers: list[Any] = []
             self.replayers.append(replayer)
+            return available
         except Exception as exc:  # noqa: BLE001 - replayer failures must not break the browser.
             log.exception("Unable to open hand replayer from research browser")
             QMessageBox.critical(self, _("FPDB Replayer"), f"Unable to open hand replayer:\n{exc}")
 
     # -- the empty state -----------------------------------------------------
+            return False
 
     def _refresh_empty_state(self) -> None:
         """Fill the first-open screen: example questions and the rebuild note."""

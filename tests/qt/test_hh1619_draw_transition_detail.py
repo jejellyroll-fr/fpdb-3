@@ -54,7 +54,11 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     browser._last_result = DrawAdvantageResearchReport({}, 1, tuple(rates), {}, transition_details=tuple(details))
     browser.drill_mode_combo = SimpleNamespace(currentIndex=lambda: 0)
     opened = []
-    browser._open_in_replayer = opened.append
+    def open_decision(ids, *, decision):
+        opened.append((ids, decision))
+        return True
+
+    browser._open_in_replayer = open_decision
     seen = []
 
     class InspectDialog(gui._DrawDecisionLedgerDialog):
@@ -71,7 +75,7 @@ def test_transition_rate_drilldown_shows_next_draw_and_opens_source(qtbot, monke
     assert dialog.table.item(0, headers.index("Outcome")).text() == "break"
     assert dialog.table.item(0, headers.index("Raise exposures")).text() == "raise B #8"
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
-    assert opened == [[81]]
+    assert opened == [([81], (5, "A"))]
 
 
 def test_draw_detail_routes_legacy_and_transition_ledgers_separately(qtbot, monkeypatch):

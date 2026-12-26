@@ -4243,6 +4243,29 @@ class GuiReplayer(QWidget):
         else:
             dialog.sync(index)
 
+    def seek_before_action(self, action_no: int, actor: str) -> bool:
+        """Show the verified frame immediately before one stored action."""
+        from .replay_context import PHASE_PRE_ACTION, STEP_ACTION
+
+        contexts = getattr(self, "replay_contexts", None)
+        if (
+            isinstance(action_no, bool) or not isinstance(action_no, int) or action_no <= 0
+            or not isinstance(actor, str) or not actor or contexts is None or not contexts.consistent
+        ):
+            return False
+        for index, step in enumerate(contexts.steps):
+            if step.kind != STEP_ACTION or step.actions_applied != action_no or index == 0:
+                continue
+            context = contexts.at(index - 1)
+            next_action = context.next_action if context is not None else None
+            if (context is None or context.phase != PHASE_PRE_ACTION or next_action is None
+                    or next_action.action_no != action_no or next_action.actor != actor):
+                return False
+            self._pause_playback()
+            self._seek_slider(index - 1)
+            return True
+        return False
+
     def history_seek(self, index: int) -> None:
         """Show the state an entry of the history points at."""
         if self.playing:

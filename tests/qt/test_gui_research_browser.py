@@ -1048,6 +1048,7 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
         "hand_id": 90001,
         "database_hand_id": 81,
         "decision_id": "81:4:player-a",
+        "action_no": 4,
         "draw_number": 2,
         "player_id": "player-a",
         "opponent_id": "player-b",
@@ -1060,7 +1061,11 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
         "street": "DEAL3",
     }
     opened = []
-    monkeypatch.setattr(browser, "_open_in_replayer", opened.append)
+    def open_decision(ids, *, decision):
+        opened.append((ids, decision))
+        return True
+
+    monkeypatch.setattr(browser, "_open_in_replayer", open_decision)
     dialog = _DrawDecisionLedgerDialog(browser, rate, [detail])
     headers = [dialog.table.horizontalHeaderItem(i).text() for i in range(dialog.table.columnCount())]
     assert headers[0] == "Hand ID"
@@ -1070,7 +1075,7 @@ def test_draw_decision_detail_dialog_exposes_round_and_source_hand(browser, monk
     assert dialog.table.item(0, headers.index("Opponent ID")).text() == "player-b"
     assert dialog.table.item(0, headers.index("Opponent drew")).text() == "0"
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
-    assert opened == [[81]]
+    assert opened == [([81], (4, "player-a"))]
     dialog.close()
 
 
@@ -1121,8 +1126,8 @@ def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fre
     # Both rooms may display the same external number, including a number
     # matching another hand's internal key. Only the stored key can identify it.
     rows = [
-        {"hand_id": hands[1][0], "database_hand_id": hands[0][0], "site_name": "Room A", "player_id": "P1"},
-        {"hand_id": hands[1][0], "database_hand_id": hands[1][0], "site_name": "Room B", "player_id": "P2"},
+        {"hand_id": hands[1][0], "database_hand_id": hands[0][0], "site_name": "Room A", "player_id": "P1", "action_no": 1},
+        {"hand_id": hands[1][0], "database_hand_id": hands[1][0], "site_name": "Room B", "player_id": "P2", "action_no": 1},
     ]
     table, dialog = _draw_replay_table(browser, rows, route)
     browser.conf = browser.db.config
@@ -1151,7 +1156,7 @@ def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fre
 def test_draw_replay_large_external_id_and_unavailable_hand(browser, route, fresh_db) -> None:
     from unittest.mock import MagicMock
 
-    row = {"hand_id": 900010000000, "database_hand_id": 999999999, "player_id": "P1"}
+    row = {"hand_id": 900010000000, "database_hand_id": 999999999, "player_id": "P1", "action_no": 1}
     table, dialog = _draw_replay_table(browser, [row], route)
     browser.db = fresh_db
     browser.conf = browser.db.config
