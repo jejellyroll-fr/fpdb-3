@@ -21,8 +21,9 @@ observations as UNKNOWN and returns no frequency.
 from __future__ import annotations
 
 import traceback
+from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from types import SimpleNamespace
@@ -232,15 +233,46 @@ class DrawAdvantageResearchReport:
         }
 
 
-def _default_hand_loader(db: Any) -> Callable[[int], Any]:
+def _default_hand_loader(db: Any, hand_ids: tuple[int, ...]) -> Callable[[int], Any]:
+    from .research_draw_batch import MIN_BATCH_HANDS, BatchHandLoader
+
+    if len(hand_ids) >= MIN_BATCH_HANDS:
+        return BatchHandLoader(db, hand_ids)
+
     from .Hand import hand_factory
 
-    config = getattr(db, "config", None)
+    return lambda hand_id: hand_factory(hand_id, getattr(db, "config", None), db)
 
-    def load(hand_id: int) -> Any:
-        return hand_factory(hand_id, config, db)
 
-    return load
+class _LoadedHands(Mapping[int, Any]):
+    """Load hands as the analysis consumes them, without retaining hand objects."""
+
+    def __init__(self, hand_ids: tuple[int, ...], loader: Callable[[int], Any]):
+        self.ids = hand_ids
+        self.known_ids = frozenset(hand_ids)
+        self.loader = loader
+
+    def __len__(self) -> int:
+        return len(self.ids)
+
+    def __iter__(self) -> Iterator[int]:
+        return iter(self.ids)
+
+    def __getitem__(self, hand_id: int) -> Any:
+        if hand_id not in self.known_ids:
+            raise KeyError(hand_id)
+        try:
+            return self.loader(hand_id)
+        except Exception as exc:  # noqa: BLE001 - unavailable source rows stay visible in coverage.
+            frames = traceback.extract_tb(exc.__traceback__, limit=8)
+            locations = " > ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
+            # Importer exceptions may contain raw source text or player names.
+            log.warning(
+                "Draw hand loader failed; candidate marked unavailable "
+                "(exception_type=%s, traceback=%s)",
+                type(exc).__name__, locations[:512],
+            )
+            return None
 
 
 @dataclass(frozen=True)
@@ -433,6 +465,23 @@ def _prepare_draw_stats(hand: Any) -> Any:
     return stats
 
 
+def _draw_action_prefixes(actions: Mapping[Any, Any]) -> dict[int, tuple[tuple[int, ...], tuple[DrawBettingAction, ...]]]:
+    """Index actions once per street. Each decision takes only its strict prefix."""
+    by_street: dict[int, list[DrawBettingAction]] = {}
+    for row in sorted(actions.values(), key=lambda value: int(value["actionNo"])):
+        street = int(row.get("street") or 0)
+        action = DrawBettingAction(
+            action_no=int(row["actionNo"]),
+            player_id=str(row.get("player") or row.get("playerId") or ""),
+            action_type=str(row.get("actionType") or "").casefold(),
+        )
+        by_street.setdefault(street, []).append(action)
+    return {
+        street: (tuple(action.action_no for action in rows), tuple(rows))
+        for street, rows in by_street.items()
+    }
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
@@ -471,6 +520,7 @@ def _hand_decisions(
 
     contexts = decision_contexts(hand, players, actions, legal)
     action_by_no = {int(row["actionNo"]): str(row.get("actionType") or "") for row in actions.values()}
+    action_prefixes = _draw_action_prefixes(actions)
     draw_decisions = []
     invalid_counts: Counter[str] = Counter()
     for context in contexts:
@@ -480,16 +530,8 @@ def _hand_decisions(
         validated, invalid_roles = _variant_validated_context(context)
         for role in invalid_roles:
             invalid_counts[f"{context.variant}:{role}_count_exceeds_variant_limit"] += 1
-        prior_actions = tuple(
-            DrawBettingAction(
-                action_no=int(row["actionNo"]),
-                player_id=str(row.get("player") or row.get("playerId") or ""),
-                action_type=str(row.get("actionType") or "").casefold(),
-            )
-            for row in sorted(actions.values(), key=lambda value: int(value["actionNo"]))
-            if int(row["actionNo"]) < validated.action_no
-            and int(row.get("street") or 0) == validated.street
-        )
+        numbers, actions_on_street = action_prefixes.get(validated.street, ((), ()))
+        prior_actions = actions_on_street[:bisect_left(numbers, validated.action_no)]
         version = profile.version if profile is not None else "UNKNOWN"
         player_stats = players.get(validated.player_id, {})
         position = _position_code(player_stats.get("position"))
@@ -1170,29 +1212,13 @@ def run_draw_advantage_research(
     for hand_id, player_name, action_no in selected_ids:
         selected_decisions.setdefault(hand_id, set()).add((player_name, action_no))
     candidate_ids = sorted(selected_decisions)
-    loader = load_hand or _default_hand_loader(db)
+    loader = load_hand or _default_hand_loader(db, tuple(candidate_ids))
     effective_profile_for_hand = rule_profile_for_hand
     if effective_profile_for_hand is None:
         from .fixed_limit_profiles import resolve_fixed_limit_profile
 
         effective_profile_for_hand = resolve_fixed_limit_profile
-    hands: dict[int, Any] = {}
-    for hand_id in candidate_ids:
-        try:
-            hand = loader(hand_id)
-        except Exception as exc:  # noqa: BLE001 - unavailable source rows stay visible in coverage.
-            frames = traceback.extract_tb(exc.__traceback__, limit=8)
-            locations = " > ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
-            # Do not log the candidate hand id, exception text, or stack locals;
-            # importer errors can include raw source text and player names.
-            log.warning(
-                "Draw hand loader failed; candidate marked unavailable "
-                "(exception_type=%s, traceback=%s)",
-                type(exc).__name__,
-                locations[:512],
-            )
-            hand = None
-        hands[hand_id] = hand
+    hands = _LoadedHands(tuple(candidate_ids), loader)
     report = analyze_draw_advantage_hands(
         hands,
         filters=effective_filters,

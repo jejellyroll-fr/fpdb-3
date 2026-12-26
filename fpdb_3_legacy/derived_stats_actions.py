@@ -182,7 +182,10 @@ class DerivedStatsActionsMixin(DerivedStatsBase):
                             )
                             if act[-1]:
                                 self.handsplayers[player_name]["wentAllIn"] = True
-                                self.handsplayers[player_name][f"street{(i - 1)}AllIn"] = True
+                                # Forced posts belong to BLINDSANTES, outside the
+                                # voluntary betting streets.
+                                if i > 0:
+                                    self.handsplayers[player_name][f"street{(i - 1)}AllIn"] = True
                                 log.debug(
                                     "Player %s wentAllIn set to True for street %s.",
                                     player_name,
