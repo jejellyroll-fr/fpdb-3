@@ -399,3 +399,49 @@ def test_detail_does_not_block_replayer_interaction(draw_case, qtbot):
     assert replay._frame_on_screen() == 0
     replay.close()
     dialog.close()
+
+
+def test_real_browser_filter_reset_and_sorted_matrix(make_replayer, legacy_config, fresh_db, qtbot):
+    from PySide6.QtCore import Qt
+
+    original = make_replayer("draw/triple_draw.txt")
+    browser = GuiResearchBrowser(None, None, None, db=fresh_db)
+    qtbot.addWidget(browser)
+    browser.conf, browser.sql = legacy_config, fresh_db.sql
+    browser.main_window = MagicMock()
+    browser.show()
+    browser.pane_switcher.set_active(1)
+    browser.set_metric("draw_advantage")
+    browser.group_edit.clear()
+
+    def run_query():
+        browser.run_query()
+        qtbot.waitUntil(lambda: browser._worker is None, timeout=15000)
+
+    try:
+        run_query()
+        assert browser.draw_matrix_table.rowCount() > 0
+        game = next(row for row in browser._filter_rows if row.spec.name == "game")
+        game.value_edit.setText("no such game")
+        run_query()
+        assert browser.draw_matrix_table.rowCount() == 0
+        game.value_edit.clear()
+        run_query()
+        table = browser.draw_matrix_table
+        browser.draw_result_tabs.setCurrentIndex(1)
+        browser.draw_matrix_detail_tabs.setCurrentIndex(0)
+        table.setSortingEnabled(True)
+        table.sortItems(6, Qt.SortOrder.DescendingOrder)
+        item = table.item(0, 6)
+        source = item.data(Qt.ItemDataRole.UserRole + 3)
+        table.itemDoubleClicked.emit(item)
+        replay = browser.replayers[-1]
+        context = replay.replay_context()
+        assert context.db_hand_id == original.shared_hand_id == source["database_hand_id"]
+        assert (context.phase, context.next_action.action_no) == (PHASE_PRE_ACTION, source["decision_id"][4])
+        assert not replay.playing
+    finally:
+        for replay in getattr(browser, "replayers", []):
+            replay.close()
+            replay.deleteLater()
+        browser.close()
