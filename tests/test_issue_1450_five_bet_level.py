@@ -62,7 +62,7 @@ def opener_five_bet(all_in=False):
         "Seat 1: Co collected ($5.10)\nSeat 2: Btn folded before Flop\n"
         "Seat 3: Small folded before Flop\nSeat 4: Big folded before Flop", "5.10")
     if all_in:
-        text = text.replace("Co ($20 in chips)", "Co ($4 in chips)")
+        text = text.replace("99000000145", "99000000147").replace("Co ($20 in chips)", "Co ($4 in chips)")
     return text
 
 
@@ -93,7 +93,9 @@ def test_other_player_five_bet_and_six_bet_do_not_relabel_later_folds():
         "Co: calls $1.70\nBtn: raises $2 to $4\nSmall: folds\nCo: folds\n"
         "Uncalled bet ($2) returned to Btn\nBtn collected $6.10 from pot",
         "Seat 1: Co folded before Flop\nSeat 2: Btn collected ($6.10)\n"
-        "Seat 3: Small folded before Flop\nSeat 4: Big folded before Flop", "6.10")
+        "Seat 3: Small folded before Flop\nSeat 4: Big folded before Flop", "6.10").replace(
+            "99000000145", "99000000148"
+        )
     players = parse(text)
     assert players["Btn"]["street0_FoldTo4BChance"] is True
     assert players["Btn"]["street0_FoldTo4BDone"] is False
@@ -112,9 +114,51 @@ def test_legitimate_fold_to_four_bet_is_preserved():
     assert players["Btn"]["street0_FoldTo4BDone"] is True
 
 
-def test_five_bet_import_and_rebuilt_caches(tmp_path):
+def side_pot_history():
+    return """PokerStars Game #99000000146: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test IV' 6-max Seat #2 is the button
+Seat 1: Co ($20 in chips)
+Seat 2: Btn ($20 in chips)
+Seat 3: Small ($1 in chips)
+Seat 4: Big ($20 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Big [4c 8h]
+Co: raises $0.20 to $0.30
+Btn: calls $0.30
+Small: raises $0.70 to $1 and is all-in
+Big: raises $1 to $2
+Co: folds
+Btn: folds
+Uncalled bet ($1) returned to Big
+Big collected $2.60 from pot
+*** SUMMARY ***
+Total pot $2.60 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn folded before Flop
+Seat 3: Small showed [2c 3c] and lost
+Seat 4: Big collected ($2.60)
+"""
+
+
+def test_short_three_bet_all_in_leaves_legal_side_pot_four_bet():
+    players = parse(side_pot_history())
+    assert players["Small"]["street0_3BDone"] is True
+    assert players["Big"]["street0_C4BChance"] is True
+    assert players["Big"]["street0_C4BDone"] is True
+    assert players["Big"]["street0_4BDone"] is False
+    assert players["Btn"]["street0_FoldTo4BChance"] is True
+    assert players["Btn"]["street0_FoldTo4BDone"] is True
+    assert players["Co"]["street0_4BDone"] is False
+    assert players["Co"]["street0_FoldTo3BDone"] is False
+
+
+@pytest.mark.parametrize("side_pot", [False, True])
+def test_five_bet_import_and_rebuilt_caches(tmp_path, side_pot):
     hand_path = tmp_path / "five_bet.txt"
-    hand_path.write_text(opener_five_bet(), encoding="utf-8")
+    hand_path.write_text(side_pot_history() if side_pot else opener_five_bet(), encoding="utf-8")
+    expected = {"Btn": (1, 1) if side_pot else (0, 0), "Small": (0, 0)}
     db_dir = tmp_path / "db"
     db_dir.mkdir()
     config = golden.build_config(db_dir)
@@ -134,16 +178,18 @@ def test_five_bet_import_and_rebuilt_caches(tmp_path):
             "SELECT p.name, hp.street0_FoldTo4BChance, hp.street0_FoldTo4BDone "
             "FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId"
         ).fetchall()
-        assert {name: (chance, done) for name, chance, done in rows}["Btn"] == (0, 0)
-        assert {name: (chance, done) for name, chance, done in rows}["Small"] == (0, 0)
+        assert {name: (chance, done) for name, chance, done in rows}.items() >= expected.items()
         for table in ("HudCache", "PositionsCache"):
             rows = cursor.execute(
                 f"SELECT p.name, SUM(c.street0_FoldTo4BChance), SUM(c.street0_FoldTo4BDone) "
                 f"FROM {table} c JOIN Players p ON p.id=c.playerId GROUP BY p.name"
             ).fetchall()
-            assert "Btn" in {name for name, _, _ in rows}, (table, rows)
-            assert {name: (chance, done) for name, chance, done in rows}["Btn"] == (0, 0)
-            assert {name: (chance, done) for name, chance, done in rows}["Small"] == (0, 0)
+            assert {name: (chance, done) for name, chance, done in rows}.items() >= expected.items()
+        positions = cursor.execute(
+            "SELECT p.name, c.position, c.street0_FoldTo4BChance, c.street0_FoldTo4BDone "
+            "FROM PositionsCache c JOIN Players p ON p.id=c.playerId WHERE p.name='Btn'"
+        ).fetchall()
+        assert positions == [("Btn", "0", *expected["Btn"])]
         hand_id = cursor.execute("SELECT id FROM Hands").fetchone()[0]
         assert database.get_stats_from_hand(hand_id, "ring", num_seats=6)
 
