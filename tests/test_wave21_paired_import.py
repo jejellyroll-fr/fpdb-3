@@ -167,3 +167,17 @@ def test_conflicting_duplicate_is_not_certified_in_either_order(tmp_path):
         result = import_disposable(source, tmp_path / order, "auto", order, 1)
         assert result["import_return"]["duplicates"] == 1
         assert result["status"] == "duplicate-content-unverified"
+
+
+def test_mixed_summary_does_not_count_as_a_hand(tmp_path):
+    from tests.test_pokertracker_export_format import SUMMARY
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "hands.txt").write_text(PT4_EXPORT, encoding="utf-8")
+    (source / "summary.txt").write_text(SUMMARY.format(site="GG Poker"), encoding="utf-8")
+    result = import_disposable(source, tmp_path / "db", "auto", "original", 1)
+    assert result["persisted_hands"] == 1
+    assert result["imported_summary_count"] == 1
+    assert not result["return_vs_persisted_mismatch"]
+    assert result["status"] == "summary-content-unverified"

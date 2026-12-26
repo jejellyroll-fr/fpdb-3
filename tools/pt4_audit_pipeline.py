@@ -806,12 +806,14 @@ def _reject_output_aliases(inputs: Sequence[Path], outputs: Sequence[Path], mess
         raise AuditPipelineError(message)
 
 
-def assess_import_accounting(return_counts: Sequence[int], persisted_hands: int) -> dict[str, bool]:
+def assess_import_accounting(
+    return_counts: Sequence[int], persisted_hands: int, imported_summaries: int = 0
+) -> dict[str, bool]:
     """Keep importer return counters separate from persisted table evidence."""
     if len(return_counts) < 5:
         raise AuditPipelineError("import return counters are incomplete")
     normalized = [int(value) for value in return_counts[:5]]
-    return {"return_vs_persisted_mismatch": normalized[0] != int(persisted_hands)}
+    return {"return_vs_persisted_mismatch": normalized[0] - imported_summaries != int(persisted_hands)}
 
 
 def discover(source: Path, output: Path, suffixes: Sequence[str]) -> dict[str, Any]:
@@ -1174,11 +1176,14 @@ def import_disposable(source: Path, disposable_dir: Path, site: str, order: str,
         importer.setCallHud(False)
         importer.set_progress_callbacks(lambda _total: None, lambda _name, _count: None, lambda: None)
         first, rejected_file_count = _run_import_files(importer, files, site)
+        imported_summaries = sum(
+            result.summaries for result in importer.file_results.values() if result.is_summary_file
+        )
     finally:
         importer.close()
 
     hands, hands_players, file_rows, foreign_key_violations = _read_disposable_counts(disposable_dir / "fpdb.sqlite3")
-    accounting = assess_import_accounting(first, hands)
+    accounting = assess_import_accounting(first, hands, imported_summaries)
     incomplete = (
         rejected_file_count != 0
         or any(int(count) != 0 for count in first[2:5])
@@ -1190,11 +1195,14 @@ def import_disposable(source: Path, disposable_dir: Path, site: str, order: str,
         "status": (
             "incomplete-file-coverage"
             if incomplete
+            else "summary-content-unverified"
+            if imported_summaries
             else "duplicate-content-unverified"
             if first[1]
             else "imported-into-disposable-sqlite"
         ),
         "source_file_count": len(files),
+        "imported_summary_count": imported_summaries,
         "rejected_file_count": rejected_file_count,
         "order": order,
         "seed": seed if order == "shuffle" else None,
@@ -1383,6 +1391,8 @@ def run_snapshot(
                 if import_result and import_result["status"] == "incomplete-file-coverage"
                 else "duplicate_content_unverified"
                 if import_result and import_result["status"] == "duplicate-content-unverified"
+                else "summary_content_unverified"
+                if import_result and import_result["status"] == "summary-content-unverified"
                 else "completed_with_accounting_mismatch"
                 if import_result and import_result["return_vs_persisted_mismatch"]
                 else "completed_and_persisted_counts_checked"
