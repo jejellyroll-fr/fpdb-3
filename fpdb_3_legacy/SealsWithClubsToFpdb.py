@@ -153,7 +153,7 @@ class SealsWithClubs(HandHistoryConverter):
     )
 
     re_PlayerInfo = re.compile(
-        r"""^Seat\s+(?P<SEAT>\d+):\s+(?P<PNAME>.+?)\s+\((?P<CASH>\d{1,3}(,\d{3})*(\.\d+)?)\sin\schips\)""",
+        r"""^Seat\s+(?P<SEAT>\d+):\s+(?P<PNAME>.+?)\s+\((?P<CASH>\d{1,3}(,\d{3})*(\.\d+)?)\sin\schips\)(?P<SITOUT>\s-\ssitting\sout)?""",
         re.MULTILINE | re.VERBOSE,
     )
 
@@ -229,7 +229,7 @@ class SealsWithClubs(HandHistoryConverter):
     re_OldTable = re.compile(r"^Table:\s(?P<TABLE>.+?)\s*$", re.MULTILINE)
     re_OldMax = re.compile(r"\b(?:(?P<MAX>\d+)max|(?P<HU>HU))\b")
     re_OldPlayerInfo = re.compile(
-        r"^Seat\s(?P<SEAT>\d+):\s(?P<PNAME>.+?)\s\((?P<CASH>[\d.]+)\)(?:\s-\s.+)?\s*$",
+        r"^Seat\s(?P<SEAT>\d+):\s(?P<PNAME>.+?)\s\((?P<CASH>[\d.]+)\)(?P<SITOUT>\s-\ssitting\sout)?(?:\s-\s.+)?\s*$",
         re.MULTILINE,
     )
     re_OldButton = re.compile(r"^(?P<PNAME>.+?) has the dealer button", re.MULTILINE)
@@ -402,7 +402,7 @@ class SealsWithClubs(HandHistoryConverter):
         plist: dict[str, bool] = {}
         for a in self.re_OldPlayerInfo.finditer(hand.handText):
             if plist.get(a.group("PNAME")) is None:
-                hand.addPlayer(int(a.group("SEAT")), a.group("PNAME"), a.group("CASH"))
+                hand.addPlayer(int(a.group("SEAT")), a.group("PNAME"), a.group("CASH"), sitout=bool(a.group("SITOUT")))
                 plist[a.group("PNAME")] = True
         if len(plist) < 2:
             msg = f"Less than 2 players in hand! {hand.handid}."
@@ -524,7 +524,7 @@ class SealsWithClubs(HandHistoryConverter):
 
         for a in m:
             if plist.get(a.group("PNAME")) is None:
-                hand.addPlayer(int(a.group("SEAT")), a.group("PNAME"), a.group("CASH"))
+                hand.addPlayer(int(a.group("SEAT")), a.group("PNAME"), a.group("CASH"), sitout=bool(a.group("SITOUT")))
                 plist[a.group("PNAME")] = [int(a.group("SEAT")), a.group("CASH")]
 
         if len(plist.keys()) < 2:

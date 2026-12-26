@@ -1011,6 +1011,7 @@ class Winning(HandHistoryConverter):
                 int(a.group("SEAT")),
                 a.group("PNAME"),
                 self.clearMoneyString(a.group("CASH")),
+                sitout=bool(a.group("SITOUT")),
             )
 
     def markStreets(self, hand) -> None:
