@@ -91,16 +91,9 @@ def copy_db(source, destination):
         src.backup(dst)
 
 
-def rows(directory, sql, params=()):
-    with sqlite3.connect(directory / "test.sqlite3") as conn:
-        return conn.execute(sql, params).fetchall()
-
-
-def facts(directory):
-    # Stable identities and metadata, independent of insertion order and generated IDs.
-    return rows(
-        directory,
-        """SELECT h.siteHandNo, p.name, h.seats, h.maxPosition,
+def rows(directory, query, params=()):
+    queries = {
+        "facts": """SELECT h.siteHandNo, p.name, h.seats, h.maxPosition,
         h.startTime, h.heroSeat, p.siteId, p.hero, g.siteId, g.currency, g.type,
         g.base, g.category, g.limitType, g.hiLo, g.smallBlind, g.bigBlind, g.ante,
         hp.seatNo, hp.position, hp.street0AggrChance, hp.street0Aggr,
@@ -110,41 +103,75 @@ def facts(directory):
         FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId
         JOIN Players p ON p.id=hp.playerId JOIN Gametypes g ON g.id=h.gametypeId
         ORDER BY h.siteHandNo, p.name""",
-    )
+        "stored": "SELECT * FROM HandsPlayers ORDER BY handId, playerId",
+        "actor": """SELECT hp.position, hp.street0_FoldTo4BChance, hp.street0_FoldTo4BDone
+        FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId JOIN Players p ON p.id=hp.playerId
+        WHERE h.siteHandNo=? AND p.name=?""",
+        "HudCache": """SELECT p.name, SUM(c.street0_FoldTo4BChance), SUM(c.street0_FoldTo4BDone)
+        FROM HudCache c JOIN Players p ON p.id=c.playerId GROUP BY p.name ORDER BY p.name""",
+        "PositionsCache": """SELECT p.name, SUM(c.street0_FoldTo4BChance), SUM(c.street0_FoldTo4BDone)
+        FROM PositionsCache c JOIN Players p ON p.id=c.playerId GROUP BY p.name ORDER BY p.name""",
+    }
+    with sqlite3.connect(directory / "test.sqlite3") as conn:
+        return conn.execute(queries[query], params).fetchall()
+
+
+def facts(directory):
+    # Stable identities and metadata, independent of insertion order and generated IDs.
+    return rows(directory, "facts")
 
 
 def stored_players(directory):
     # Within one database/copy, compare every persisted HandsPlayers column.
-    return rows(directory, "SELECT * FROM HandsPlayers ORDER BY handId, playerId")
+    return rows(directory, "stored")
+
+
+def normalized_players(directory):
+    with sqlite3.connect(directory / "test.sqlite3") as conn:
+        hands = dict(conn.execute("SELECT id, siteHandNo FROM Hands"))
+        players = dict(conn.execute("SELECT id, name FROM Players"))
+        cursor = conn.execute("SELECT * FROM HandsPlayers")
+        columns = [column[0] for column in cursor.description]
+        result = {}
+        for values in cursor:
+            row = dict(zip(columns, values, strict=True))
+            key = (hands[row.pop("handId")], players[row.pop("playerId")])
+            row.pop("id")
+            if key in result:
+                raise ValueError("Duplicate player-hand identity")
+            result[key] = row
+        return result
+
+
+def stored_fold_totals(directory):
+    with sqlite3.connect(directory / "test.sqlite3") as conn:
+        return conn.execute("""SELECT p.name, SUM(hp.street0_FoldTo4BChance), SUM(hp.street0_FoldTo4BDone)
+            FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId
+            GROUP BY p.name ORDER BY p.name""").fetchall()
 
 
 def actor_flags(directory, hand, actor):
-    return rows(
-        directory,
-        """SELECT hp.position, hp.street0_FoldTo4BChance, hp.street0_FoldTo4BDone
-        FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId JOIN Players p ON p.id=hp.playerId
-        WHERE h.siteHandNo=? AND p.name=?""",
-        (hand, actor),
-    )[0]
+    return rows(directory, "actor", (hand, actor))[0]
 
 
 def cache_flags(directory, table):
-    assert table in ("HudCache", "PositionsCache")
-    return rows(
-        directory,
-        f"""SELECT p.name, SUM(c.street0_FoldTo4BChance), SUM(c.street0_FoldTo4BDone)
-        FROM {table} c JOIN Players p ON p.id=c.playerId GROUP BY p.name ORDER BY p.name""",
-    )
+    if table not in ("HudCache", "PositionsCache"):
+        raise ValueError("Unsupported cache")
+    return rows(directory, table)
 
 
 def cache(directory, table):
-    assert table in ("HudCache", "PositionsCache")
+    queries = {
+        "HudCache": ("PRAGMA table_info(HudCache)", "SELECT * FROM HudCache"),
+        "PositionsCache": ("PRAGMA table_info(PositionsCache)", "SELECT * FROM PositionsCache"),
+    }
+    pragma, select = queries[table]
     with sqlite3.connect(directory / "test.sqlite3") as conn:
-        columns = [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
+        columns = [r[1] for r in conn.execute(pragma)]
         # Compare all stored cache columns except generated IDs and normalize player IDs.
         names = dict(conn.execute("SELECT id, name FROM Players"))
         records = []
-        for row in conn.execute(f"SELECT * FROM {table}"):
+        for row in conn.execute(select):
             record = dict(zip(columns, row, strict=True))
             record.pop("id", None)
             record["playerId"] = names[record["playerId"]]
@@ -236,8 +263,12 @@ def test_fresh_reimport_and_cache_recovery(tmp_path):
     copy_db(c, f)
     before_corruption = stored_players(f)
     for table in ("HudCache", "PositionsCache"):
+        statements = {
+            "HudCache": "UPDATE HudCache SET street0_FoldTo4BChance=777, street0_FoldTo4BDone=888",
+            "PositionsCache": "UPDATE PositionsCache SET street0_FoldTo4BChance=777, street0_FoldTo4BDone=888",
+        }
         with sqlite3.connect(f / "test.sqlite3") as conn:
-            assert conn.execute(f"UPDATE {table} SET street0_FoldTo4BChance=777, street0_FoldTo4BDone=888").rowcount > 0
+            assert conn.execute(statements[table]).rowcount > 0
         assert cache(f, table) != expected_cache[table]
         assert facts(f) == expected
         rebuild(f, (table,))
@@ -255,7 +286,8 @@ def test_historical_cache_rebuild_does_not_repair_stored_flags(tmp_path):
         assert hashlib.sha256((Path(old_root) / "fpdb_3_legacy" / filename).read_bytes()).hexdigest() == digest
     a = tmp_path / "a"
     env = {**os.environ, "PYTHONPATH": str(Path(old_root).resolve()), "PYTHONDONTWRITEBYTECODE": "1"}
-    subprocess.run(
+    # The interpreter and script are local test paths. No shell is used.
+    subprocess.run(  # nosec B603
         [sys.executable, str(Path(__file__).resolve()), "--historical-import", str(a)],
         cwd=old_root,
         env=env,
@@ -284,8 +316,28 @@ def test_historical_cache_rebuild_does_not_repair_stored_flags(tmp_path):
     c = tmp_path / "c"
     new_import(c)
     rebuild(c)
+    assert [row[:24] + row[26:] for row in facts(a)] == [row[:24] + row[26:] for row in facts(c)]
+    old_rows, new_rows = normalized_players(a), normalized_players(c)
+    assert old_rows.keys() == new_rows.keys()
+    differences = {}
+    for key in old_rows:
+        changed = {
+            field: (value, new_rows[key][field])
+            for field, value in old_rows[key].items()
+            if value != new_rows[key][field]
+        }
+        if changed:
+            differences[key] = changed
+    expected_changes = {
+        (int(hand), actor): {"street0_FoldTo4BChance": (1, 0), "street0_FoldTo4BDone": (1, 0)}
+        for hand in HANDS[:2]
+        for actor in ("Btn", "Small")
+    }
+    assert differences == expected_changes
     for table in ("HudCache", "PositionsCache"):
         assert cache_flags(b, table) != cache_flags(c, table)
+        assert cache_flags(b, table) == stored_fold_totals(b)
+        assert cache_flags(c, table) == stored_fold_totals(c)
         assert dict((name, (chance, done)) for name, chance, done in cache_flags(c, table)) == {
             "Big": (2, 2),
             "Btn": (1, 1),
