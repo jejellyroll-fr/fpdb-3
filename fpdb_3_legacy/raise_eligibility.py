@@ -762,6 +762,7 @@ def _initialize_hand_state(
     net_antes: dict[str, Decimal] | None = None,
     *,
     reopening_policy: str = "cumulative_full_increment",
+    folded_posts: set[str] | None = None,
 ) -> PreActionBettingState | None:
     state = PreActionBettingState(stacks, minimum_raise=big_blind, reopening_policy=reopening_policy)
     player_names = set(stacks)
@@ -784,6 +785,8 @@ def _initialize_hand_state(
                 remaining_antes[forced_post.player] -= amount
                 forced_post = BettingAction(forced_post.player, "post", amount)
             state.apply(forced_post)
+    for player in sorted(folded_posts or ()):
+        state.apply(BettingAction(player, "fold"))
     # A short all-in big blind still sets the nominal price and minimum raise.
     # The chips posted are capped by the blind poster's stack, but the amount
     # to call is not reduced for players who can still act.
@@ -839,7 +842,7 @@ def _collect_hand_decisions(
         if street_index == 0:
             posts = actions_by_street.get(street, ())
             source_action = len(posts)
-            facing_actor, facing_action = _initial_facing_source(posts, players, state.live_price)
+            facing_actor, facing_action = _initial_facing_source(posts, set(state.remaining), state.live_price)
             continue
         if street_index > 1:
             state.next_street()
@@ -847,7 +850,13 @@ def _collect_hand_decisions(
         for action_index, raw_action in enumerate(actions_by_street.get(street, ())):
             source_action += 1
             normalized = _normalize_hand_action(raw_action)
-            if normalized is None or normalized.player not in players:
+            if normalized is None:
+                return None
+            if normalized.player not in players:
+                if (normalized.player in state.folded and normalized.player in state.remaining
+                        and normalized.kind in {"fold", "folds"}):
+                    # An explicitly sitting-out seat can have an automatic fold.
+                    continue
                 return None
             decision = state.decision(normalized.player)
             source_id = _source_id(source_context, street, normalized.player, source_action)
@@ -938,10 +947,15 @@ def _hand_timeline_context(
                     | _player_names(getattr(hand, "collectees", None))
                     | _player_names(getattr(hand, "shown", None))
                 )
-            stacks = {player: stack for player, stack in stacks.items() if player in participating}
-            players = set(stacks)
             blind_actions = actions_by_street.get(streets[0], ())
-            if not stacks:
+            # Sitting-out seats can still contribute forced tournament posts.
+            # Include only seats with a recorded post, then mark them folded.
+            posted = {str(action[0]) for action in blind_actions if len(action) >= 3}
+            forced_only = (posted & set(stacks)) - participating
+            forced_only -= getattr(hand, "_source_inactive_players", set())
+            stacks = {player: stack for player, stack in stacks.items() if player in participating | forced_only}
+            players = set(stacks) - forced_only
+            if not players:
                 unsupported_reason = "no_participating_players"
             elif any(len(action) >= 2 and str(action[1]).strip().lower() == "straddle" for action in blind_actions):
                 unsupported_reason = "unsupported_straddle_rules"
@@ -955,6 +969,7 @@ def _hand_timeline_context(
                     big_blind,
                     net_antes if isinstance(net_antes, dict) else None,
                     reopening_policy=reopening_policy,
+                    folded_posts=forced_only,
                 )
                 if state is None:
                     unsupported_reason = "unsupported_forced_post"
