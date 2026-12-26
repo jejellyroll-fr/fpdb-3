@@ -20,7 +20,9 @@ from fpdb_3_legacy.research_export import (
 )
 from fpdb_3_legacy.research_export_manifest import checkthrough_manifest, verify_manifest
 from fpdb_3_legacy.research_uncertainty import clustered_interval, wilson_interval
-from tests.test_wave2_plo_semantics import synthetic_db as synthetic_db
+from tests import test_wave2_plo_semantics as semantics
+
+synthetic_db = semantics.synthetic_db
 
 
 def summary(population="U"):

@@ -28,7 +28,9 @@ from fpdb_3_legacy.plo_checkthrough_research import (
 )
 from fpdb_3_legacy.research_export import build_checkthrough_export, canonical_json
 from fpdb_3_legacy.research_studies import builtin_studies
-from tests.test_wave2_plo_semantics import synthetic_db as synthetic_db
+from tests import test_wave2_plo_semantics as semantics
+
+synthetic_db = semantics.synthetic_db
 from tools.make_demo_db import write_config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -432,10 +434,14 @@ def test_native_heads_up_table_is_distinct_from_six_max(tmp_path):
             actual = {hand_numbers[int(hand)] for hand in run_hand_ids(db, query)}
             assert actual == {str(8900000000 + n) for n in expected}
         # Unknown format flags cannot certify the hand as eligible.
-        for flag in ("runItTwice", "bombPot", "splashPot"):
+        for update in (
+            "UPDATE Hands SET runItTwice = NULL WHERE siteHandNo = ?",
+            "UPDATE Hands SET bombPot = NULL WHERE siteHandNo = ?",
+            "UPDATE Hands SET splashPot = NULL WHERE siteHandNo = ?",
+        ):
             cursor.execute("SAVEPOINT wave2_unknown")
             try:
-                cursor.execute(f"UPDATE Hands SET {flag} = NULL WHERE siteHandNo = ?", ("8900000001",))
+                cursor.execute(update, ("8900000001",))
                 grouped = grouped_summary(db)
                 assert sum(r["decisions"] for r in grouped["groups"] if r["line"] == "R1") == 1
                 query = Query("opportunities", filters=studies[ids[0]].base_filters)

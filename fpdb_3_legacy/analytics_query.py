@@ -316,6 +316,8 @@ POSITION_CODES: Final[dict[str, int]] = {
 
 def _seat_role_column(alias: str) -> str:
     """Map the native heads-up small blind to the button role only in HU."""
+    if alias != "A" and not (alias.startswith("L") and alias[1:].isascii() and alias[1:].isdigit()):
+        raise ValueError("Unexpected action table alias")
     return (
         f"(CASE WHEN {alias}.position = -1 AND EXISTS "
         f"(SELECT 1 FROM Hands RH JOIN Gametypes RG ON RG.id = RH.gametypeId "

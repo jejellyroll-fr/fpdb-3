@@ -2,7 +2,9 @@
 from dataclasses import replace
 
 from fpdb_3_legacy import plo_checkthrough_research as study
-from tests.test_wave2_plo_semantics import synthetic_db as synthetic_db
+from tests import test_wave2_plo_semantics as semantics
+
+synthetic_db = semantics.synthetic_db
 
 
 def test_grouped_native_history_reconciles_without_identifiers(synthetic_db):

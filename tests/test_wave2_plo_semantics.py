@@ -148,3 +148,21 @@ def test_showdown_and_winnings_do_not_select_the_population(synthetic_db):
     finally:
         cursor.execute("ROLLBACK TO wave2_outcome")
         cursor.execute("RELEASE wave2_outcome")
+
+
+def test_seat_role_aliases_are_limited_to_compiler_identifiers():
+    from fpdb_3_legacy.analytics_query import _seat_role_column
+
+    assert "L12.position" in _seat_role_column("L12")
+    for alias in ("A; DROP TABLE Hands", "L1 OR 1=1", "", "L", "L１"):
+        with pytest.raises(ValueError):
+            _seat_role_column(alias)
+
+
+def test_date_filters_remain_bound_parameters():
+    from fpdb_3_legacy.analytics_query import Query, compile_decision_ids
+
+    injected = "2026-01-01' OR 1=1 --"
+    compiled = compile_decision_ids(Query("opportunities", {"date_from": injected}), "?", "sqlite")
+    assert injected not in compiled.sql
+    assert injected in compiled.params

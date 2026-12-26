@@ -1075,7 +1075,7 @@ _COUNT_FIELDS: Final = ("decisions", "hands", "players", "sessions", "folds", "c
 def _count(value: Any, name: str, *, nullable: bool = False) -> int | None:
     if nullable and value is None:
         return None
-    if type(value) is not int or value < 0:
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
         raise ValueError(f"{name} must be a non-negative integer")
     return value
 
@@ -1247,7 +1247,7 @@ def build_checkthrough_export(
     """
     if summary.get("schema") != "fpdb-plo4-checkthrough-groups/v1":
         raise ValueError("unknown check-through summary schema")
-    if type(small_cell_threshold) is not int or small_cell_threshold < DEFAULT_SMALL_CELL_THRESHOLD:
+    if not isinstance(small_cell_threshold, int) or isinstance(small_cell_threshold, bool) or small_cell_threshold < DEFAULT_SMALL_CELL_THRESHOLD:
         raise ValueError("check-through exports require a threshold of at least five")
     if not 0 <= icc < 1:
         raise ValueError("ICC must be in [0, 1)")
