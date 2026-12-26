@@ -561,7 +561,7 @@ class DatabaseCachesMixin:
         # missing V2 observations separately so persisted totals remain unknown.
         if getattr(self, "_hcbulk_v2_owner", None) is not self.hcbulk:
             self._hcbulk_v2_owner = self.hcbulk
-            self._hcbulk_v2_unknown = {}
+            self._hcbulk_v2_unknown: dict[tuple, set[int]] = {}
         if pdata:
             # starttime is UTC; the hand's own local time, moved back by
             # day_start, buckets it into the player's day (#600). The cache
