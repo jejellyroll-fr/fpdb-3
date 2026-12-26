@@ -896,12 +896,13 @@ def _collect_draw_decisions(
         if not had_rows:
             excluded["no_action_context"] += 1
             continue
-        hand_decisions = _select_hand_decisions(hand_decisions, selected_decisions, hand_id, draw_filters or {})
+        hand_decisions = _select_hand_decisions(hand_decisions, selected_decisions, hand_id, {})
         hand_decisions = _exclude_invalid_actions(
             hand_id, hand_decisions, invalid_actions, excluded, coverage, unreconciled
         )
+        hand_decisions = _filter_draw_evidence(hand_decisions, draw_filters or {})
         _append_transition_report(transition_data, hand_id, hand, hand_decisions, selected_hand_id,
-                                  gametype, profile, selected_decisions, draw_filters or {})
+                                  gametype, profile, selected_decisions, draw_filters or {}, invalid_actions)
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -975,12 +976,13 @@ def _append_transition_report(
     output: Any | None, hand_id: int, hand: Any, decisions: list[tuple[Any, str]],
     selected_hand_id: int | None, gametype: Mapping[str, Any], profile: Any | None,
     selected_decisions: Mapping[int, set[tuple[str, int]]] | None, draw_filters: Mapping[str, Any],
+    invalid_actions: set[int],
 ) -> None:
     if output is None:
         return
     metadata = (selected_hand_id, str(gametype.get("category") or ""), profile.version if profile is not None else "UNKNOWN")
     ledger, errors = _transition_report(
-        hand_id, hand, decisions, metadata, selected_decisions, draw_filters, grouped=output[2]
+        hand_id, hand, decisions, metadata, selected_decisions, draw_filters, grouped=output[2], invalid_actions=invalid_actions
     )
     output[0].extend(ledger)
     output[1].extend(errors)
@@ -990,6 +992,7 @@ def _transition_report(
     hand_key: int, hand: Any, decisions: list[tuple[Any, str]],
     metadata: tuple[int | None, str, str], selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
     draw_filters: Mapping[str, Any], *, grouped: dict[tuple[str, str], list[Any]],
+    invalid_actions: set[int] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Collect transitions while the selected hand is already loaded."""
     from .player_situations import enumerate_situations
@@ -1028,6 +1031,8 @@ def _transition_report(
     selected_rounds = {(c.player_id, c.draw_number) for c in selected}
     allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
     for row in transitions:
+        if invalid_actions and row.source_action_no in invalid_actions:
+            continue
         source_selected = allowed is None or (row.player_id, row.source_action_no) in allowed
         round_selected = (row.player_id, row.draw_number) in selected_rounds
         admitted = source_selected or (row.kind == "break_pat" and round_selected)
