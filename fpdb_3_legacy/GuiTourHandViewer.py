@@ -453,6 +453,10 @@ class TourHandViewer(QSplitter):
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        # Even with a narrow splitter, a single picker must fit in the viewport.
+        scroll.setMinimumWidth(
+            max(widget.minimumSizeHint().width() for widget in (self.review_bar, self.flag_tags, self.row_tags))
+        )
         # A visible horizontal scrollbar takes height from the viewport. Keep
         # the full control row visible when the pane is narrow.
         bar = scroll.horizontalScrollBar()
