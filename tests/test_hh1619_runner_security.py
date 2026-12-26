@@ -310,3 +310,25 @@ def test_success_stops_test_descendants(tmp_path):
     assert result["status"] == "PASS", result
     time.sleep(1.2)
     assert not marker.exists()
+
+
+def test_worker_preserves_active_venv_but_excludes_checkout(tmp_path, monkeypatch):
+    import sys
+    import sysconfig
+    from types import SimpleNamespace
+
+    source = tmp_path / "source"
+    dependencies = source / ".venv" / "Lib" / "site-packages"
+    external = tmp_path / "external"
+    captured = []
+    monkeypatch.setattr(runner, "SOURCE_ROOT", source)
+    monkeypatch.setattr(sysconfig, "get_paths", lambda: {"purelib": str(dependencies), "platlib": str(dependencies)})
+    monkeypatch.setattr(sys, "path", [str(source), str(source / "fpdb_3_legacy"), str(dependencies), str(external), ""])
+    monkeypatch.setattr(os, "setsid", lambda: None, raising=False)
+    monkeypatch.setattr(os, "chdir", lambda _: None)
+    monkeypatch.setattr(pytest, "main", lambda _: captured.extend(sys.path) or 0)
+    monkeypatch.setenv("HH1619_REPORT_PATH", "")
+    monkeypatch.setenv("HH1619_RUN_NONCE", "")
+    channel = SimpleNamespace(send=lambda _: None, recv=lambda: None)
+    runner._pytest_worker(str(tmp_path / "worker"), "test", "report", "nonce", channel)
+    assert captured == [str(tmp_path / "worker"), str(dependencies), str(external)]
