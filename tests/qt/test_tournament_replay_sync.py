@@ -1,6 +1,6 @@
 """Exercise the Viewer/Replayer handoff across mixed-game transitions (#1380)."""
 
-from types import MethodType
+from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import Qt
@@ -14,8 +14,20 @@ from tools.replayer_certification.hands import mixed_tournament
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
-class _Viewer:
+class _Viewer(SimpleNamespace):
     """Weak-referenceable holder for the real viewer methods and table widgets."""
+
+    row_activated = TourHandViewer.row_activated
+    _chip_series = TourHandViewer._chip_series
+    _show_chip_series = TourHandViewer._show_chip_series
+    _close_chip_graph = TourHandViewer._close_chip_graph
+    open_chip_graph = TourHandViewer.open_chip_graph
+    _open_chip_graph_window = TourHandViewer._open_chip_graph_window
+    _chip_graph_closed = TourHandViewer._chip_graph_closed
+    _follow_chip_graph = TourHandViewer._follow_chip_graph
+    _replay_hand_id = TourHandViewer._replay_hand_id
+    displayed_hand_ids = TourHandViewer.displayed_hand_ids
+    _select_hand_row = TourHandViewer._select_hand_row
 
 
 def _mixed_viewer(qtbot, importer, fresh_db, legacy_config, tmp_path):
@@ -26,13 +38,19 @@ def _mixed_viewer(qtbot, importer, fresh_db, legacy_config, tmp_path):
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT siteHandNo, id FROM Hands ORDER BY siteHandNo")
     ids = {int(number): int(hand) for number, hand in cursor.fetchall()}
-    viewer = _Viewer()
-    viewer.__dict__.update(vars(_table_viewer(QApplication.instance(), rows=20)))
+    viewer = _Viewer(
+        **vars(_table_viewer(QApplication.instance(), rows=20)),
+        config=legacy_config,
+        sql=fresh_db.sql,
+        db=fresh_db,
+        main_window=None,
+        replayer=None,
+        chip_graph_window=None,
+        _chip_tourney=None,
+        hands={},
+        _on_annotations_changed=lambda *_: None,
+    )
     qtbot.addWidget(viewer.view)
-    viewer.config, viewer.sql, viewer.db = legacy_config, fresh_db.sql, fresh_db
-    viewer.main_window = None
-    viewer.replayer = viewer.chip_graph_window = viewer._chip_tourney = None
-    viewer.hands = {}
     for row, (number, hand_id) in enumerate(reversed(list(ids.items()))):
         hand = Hand.hand_factory(hand_id, legacy_config, fresh_db)
         hand.tourneyId = 900000001
@@ -41,21 +59,6 @@ def _mixed_viewer(qtbot, importer, fresh_db, legacy_config, tmp_path):
         item = viewer.model.item(row, 0)
         item.setText("keep" if 8012 <= number <= 8017 else "omit")
         item.setData(number, Qt.ItemDataRole.UserRole)
-    for name in (
-        "row_activated",
-        "_chip_series",
-        "_show_chip_series",
-        "_close_chip_graph",
-        "open_chip_graph",
-        "_open_chip_graph_window",
-        "_chip_graph_closed",
-        "_follow_chip_graph",
-        "_replay_hand_id",
-        "displayed_hand_ids",
-        "_select_hand_row",
-    ):
-        setattr(viewer, name, MethodType(getattr(TourHandViewer, name), viewer))
-    viewer._on_annotations_changed = lambda *_: None
     viewer.filterModel.setFilterKeyColumn(0)
     viewer.filterModel.setFilterRegularExpression("^keep$")
     viewer.filterModel.sort(0, Qt.SortOrder.AscendingOrder)
