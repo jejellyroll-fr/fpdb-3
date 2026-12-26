@@ -102,9 +102,10 @@ def hands_in_tourney_selection(rows, *, categories, limits, buyins) -> list:
     return hand_ids
 
 
-#: What the table shows first until the user moves a column: the hand and its result fit
-#: next to the filters on half a 1920 px screen (#1378). The others follow in their order.
-DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net")
+#: The hand, result and game fit next to the filters on half a 1920 px screen (#1378).
+#: The others follow in their order until the user chooses a layout.
+PREVIOUS_DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net")
+DEFAULT_COLUMN_ORDER = (*PREVIOUS_DEFAULT_COLUMN_ORDER, "Game")
 
 
 class TourHandViewer(QSplitter):
@@ -279,6 +280,7 @@ class TourHandViewer(QSplitter):
             self.config,
             key_for=lambda logical: self.column_keys[logical] if logical < len(self.column_keys) else None,
             default_order=DEFAULT_COLUMN_ORDER,
+            previous_default_order=PREVIOUS_DEFAULT_COLUMN_ORDER,
         )
         self._columns.install_header_menu()
         self._columns.restore()
@@ -451,7 +453,20 @@ class TourHandViewer(QSplitter):
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        scroll.setFixedHeight(row.sizeHint().height())
+        # Keep each picker fully reachable. The review buttons can scroll individually.
+        scroll.setMinimumWidth(
+            max(max(widget.sizeHint().width(), widget.minimumWidth()) for widget in (self.flag_tags, self.row_tags))
+        )
+        # A visible horizontal scrollbar takes height from the viewport. Keep
+        # the full control row visible when the pane is narrow.
+        horizontal_scrollbar = scroll.horizontalScrollBar()
+
+        def fit_scroll_height(minimum: int, maximum: int) -> None:
+            extra = horizontal_scrollbar.sizeHint().height() if maximum > minimum else 0
+            scroll.setFixedHeight(row.sizeHint().height() + extra)
+
+        horizontal_scrollbar.rangeChanged.connect(fit_scroll_height)
+        fit_scroll_height(horizontal_scrollbar.minimum(), horizontal_scrollbar.maximum())
         return scroll
 
     def _fit_columns(self) -> None:
@@ -1015,6 +1030,7 @@ class TourHandViewer(QSplitter):
                 # Follow vertically only: the columns stay where the user scrolled them.
                 horizontal = self.view.horizontalScrollBar()
                 position = horizontal.value()
+                self.view.clearSelection()
                 self.view.selectRow(row)
                 # Qt does not scroll to a hidden column, and HandId can be hidden.
                 for column in range(self.filterModel.columnCount()):

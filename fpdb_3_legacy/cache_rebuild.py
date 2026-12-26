@@ -95,7 +95,15 @@ def stat_expressions(db_server: str, keys: Sequence[str]) -> list[str]:
     if unknown:
         msg = f"the cache rebuild cannot compute {', '.join(unknown)}"
         raise ValueError(msg)
-    return [derived.get(key) or f"sum({_as_number(db_server, key)})" for key in keys]
+    from fpdb_3_legacy.postgresql_check_raise_migration import CHECK_RAISE_V2_COLUMNS
+
+    def aggregate(key: str) -> str:
+        value = _as_number(db_server, key)
+        if key in CHECK_RAISE_V2_COLUMNS:
+            return f"case when count({value}) < count(*) then null else sum({value}) end"
+        return f"sum({value})"
+
+    return [derived.get(key) or aggregate(key) for key in keys]
 
 
 def rebuild_stat_columns(db_server: str, keys: Sequence[str]) -> tuple[str, str]:

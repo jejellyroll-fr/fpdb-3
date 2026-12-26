@@ -270,3 +270,15 @@ def test_the_cli_reports_each_file(export: Path, tmp_path: Path, capsys: pytest.
     assert code == 0
     assert "2 hands" in capsys.readouterr().out
     shutil.rmtree(tmp_path / "out")
+
+
+def test_a_batch_mapping_is_refused_and_left_as_it_was(tmp_path: Path) -> None:
+    """Saving it back would drop the identifier tables and the date shift (#1626)."""
+    mapping = tmp_path / "map.json"
+    stored = '{"format": "fpdb-hh-batch-map/1", "names": {}, "hand": {"1": "2"}, "time_shift": {"s": "0"}}'
+    mapping.write_text(stored, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="batch anonymizer"):
+        anonymize_hh.Mapping.load(mapping)
+
+    assert mapping.read_text(encoding="utf-8") == stored

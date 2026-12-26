@@ -2378,7 +2378,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'cr_1',
             'description': '% check-raise flop/4th street',
             'formula': 'cr_1 / ccr_opp_1 × 100',
-            'sql': 'ccr_opp_1 = SUM(HudCache.street1CheckRaiseChanceV2); cr_1 = SUM(HudCache.street1CheckRaiseDoneV2)',
+            'sql': 'ccr_opp_1 = CASE WHEN COUNT(HudCache.street1CheckRaiseChanceV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street1CheckRaiseChanceV2) END; cr_1 = CASE WHEN '
+                   'COUNT(HudCache.street1CheckRaiseDoneV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street1CheckRaiseDoneV2) END',
             'note': '',
             'status': 'active',
             'formula_words': 'Number of check-raises on the flop / Number of times the player checked on the flop and '
@@ -3418,7 +3421,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'cr_2',
             'description': '% check-raise turn/5th street',
             'formula': 'cr_2 / ccr_opp_2 × 100',
-            'sql': 'ccr_opp_2 = SUM(HudCache.street2CheckRaiseChanceV2); cr_2 = SUM(HudCache.street2CheckRaiseDoneV2)',
+            'sql': 'ccr_opp_2 = CASE WHEN COUNT(HudCache.street2CheckRaiseChanceV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street2CheckRaiseChanceV2) END; cr_2 = CASE WHEN '
+                   'COUNT(HudCache.street2CheckRaiseDoneV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street2CheckRaiseDoneV2) END',
             'note': '',
             'status': 'active',
             'formula_words': 'Number of check-raises on the turn / Number of times the player checked on the turn and '
@@ -4506,7 +4512,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'cr_3',
             'description': '% check-raise river/6th street',
             'formula': 'cr_3 / ccr_opp_3 × 100',
-            'sql': 'ccr_opp_3 = SUM(HudCache.street3CheckRaiseChanceV2); cr_3 = SUM(HudCache.street3CheckRaiseDoneV2)',
+            'sql': 'ccr_opp_3 = CASE WHEN COUNT(HudCache.street3CheckRaiseChanceV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street3CheckRaiseChanceV2) END; cr_3 = CASE WHEN '
+                   'COUNT(HudCache.street3CheckRaiseDoneV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street3CheckRaiseDoneV2) END',
             'note': '',
             'status': 'active',
             'formula_words': 'Number of check-raises on the river / Number of times the player checked on the river '
@@ -5401,7 +5410,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'cr_4',
             'description': '% check-raise 7th street',
             'formula': 'cr_4 / ccr_opp_4 × 100',
-            'sql': 'ccr_opp_4 = SUM(HudCache.street4CheckRaiseChanceV2); cr_4 = SUM(HudCache.street4CheckRaiseDoneV2)',
+            'sql': 'ccr_opp_4 = CASE WHEN COUNT(HudCache.street4CheckRaiseChanceV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street4CheckRaiseChanceV2) END; cr_4 = CASE WHEN '
+                   'COUNT(HudCache.street4CheckRaiseDoneV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street4CheckRaiseDoneV2) END',
             'note': '',
             'status': 'active',
             'formula_words': 'Number of check-raises on the 7th street / Number of times the player checked on the 7th '
@@ -5574,10 +5586,18 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'CheckRaiseFreq',
             'description': 'Check-Raise Frequency',
             'formula': '(cr_1 + cr_2 + cr_3) / (ccr_opp_1 + ccr_opp_2 + ccr_opp_3) × 100',
-            'sql': 'cr_1 = SUM(HudCache.street1CheckRaiseDoneV2); cr_2 = SUM(HudCache.street2CheckRaiseDoneV2); cr_3 = '
-                   'SUM(HudCache.street3CheckRaiseDoneV2); ccr_opp_1 = SUM(HudCache.street1CheckRaiseChanceV2); '
-                   'ccr_opp_2 = SUM(HudCache.street2CheckRaiseChanceV2); ccr_opp_3 = '
-                   'SUM(HudCache.street3CheckRaiseChanceV2)',
+            'sql': 'cr_1 = CASE WHEN COUNT(HudCache.street1CheckRaiseDoneV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street1CheckRaiseDoneV2) END; cr_2 = CASE WHEN '
+                   'COUNT(HudCache.street2CheckRaiseDoneV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street2CheckRaiseDoneV2) END; cr_3 = CASE WHEN '
+                   'COUNT(HudCache.street3CheckRaiseDoneV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street3CheckRaiseDoneV2) END; ccr_opp_1 = CASE WHEN '
+                   'COUNT(HudCache.street1CheckRaiseChanceV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street1CheckRaiseChanceV2) END; ccr_opp_2 = CASE WHEN '
+                   'COUNT(HudCache.street2CheckRaiseChanceV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street2CheckRaiseChanceV2) END; ccr_opp_3 = CASE WHEN '
+                   'COUNT(HudCache.street3CheckRaiseChanceV2) < COUNT(*) THEN NULL ELSE '
+                   'SUM(HudCache.street3CheckRaiseChanceV2) END',
             'note': '',
             'status': 'active',
             'formula_words': '(Number of check-raises on the flop plus Number of check-raises on the turn plus Number '
@@ -7871,7 +7891,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
                    'description': '',
                    'hud_stat': ''}],
  'corpus': {'hands': {'ring:draw': 178,
-                      'ring:hold': 2697,
+                      'ring:hold': 2698,
                       'ring:stud': 171,
                       'tour:draw': 257,
                       'tour:hold': 4064,

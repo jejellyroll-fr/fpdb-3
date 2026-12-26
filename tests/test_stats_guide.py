@@ -67,6 +67,17 @@ def test_ring_columns_carry_the_legacy_xml_titles() -> None:
     assert "wonAtSD" in columns["wmsd"]["sql"]
 
 
+def test_nullable_check_raise_sql_is_documented() -> None:
+    from tools.gen_stats_guide import _column_of, _hud_aliases  # noqa: PLC0415
+
+    aliases = _hud_aliases()
+    for street in range(1, 5):
+        for alias, field in ((f"ccr_opp_{street}", "Chance"), (f"cr_{street}", "Done")):
+            column = f"street{street}CheckRaise{field}V2"
+            assert _column_of(aliases[alias]) == column
+            assert "THEN NULL" in aliases[alias]
+
+
 def test_generated_files_are_not_stale() -> None:
     spec = importlib.util.spec_from_file_location("gen_stats_guide", ROOT / "tools" / "gen_stats_guide.py")
     module = importlib.util.module_from_spec(spec)

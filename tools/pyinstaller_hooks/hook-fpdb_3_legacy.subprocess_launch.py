@@ -1,4 +1,4 @@
-"""Include the HUD backend hidden behind the macOS ``--hud`` dispatcher."""
+"""Include the modules this launcher only reaches by name (``--hud``, ``--run-module``)."""
 
 from PyInstaller import compat
 
@@ -14,3 +14,23 @@ hiddenimports = (
     if compat.is_darwin
     else []
 )
+
+# The bulk anonymizer starts its worker by name (#1626). Include the
+# desktop adapter and client for the installed smoke test and Qt API as well.
+# Some engine stages are declared here ahead of their separate implementation.
+hiddenimports += [
+    f"fpdb_3_legacy.hh_batch.{name}"
+    for name in (
+        "worker",
+        "client",
+        "qt_job",
+        "engine",
+        "inventory",
+        "identity",
+        "policies",
+        "policy_pokerstars",
+        "integrity",
+        "package",
+        "report",
+    )
+]
