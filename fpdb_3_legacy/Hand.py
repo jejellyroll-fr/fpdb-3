@@ -284,6 +284,8 @@ class Hand:
 
         self.seating: list[Any] = []
         self.players: list[Any] = []
+        self._source_seats: tuple[tuple[int, str, str, bool], ...] = ()
+        self._verified_source_seats: dict[str, int | None] = {}
         self.seat_map: dict[int, str] = {}
         # Cache used for checkPlayerExists.
         self.player_exists_cache: set[str] = set()
@@ -1251,8 +1253,8 @@ class Hand:
         # Observe the original attempt before any rejection or filtering.
         # Admission remains governed by the historical code below. Observers
         # receive no Hand reference and must keep their own per-parse state.
+        original_seat = seat if source_seat is _DEFAULT_SOURCE_SEAT else source_seat
         if observe_seat and getattr(self, "_seat_observer", None) is not None:
-            original_seat = seat if source_seat is _DEFAULT_SOURCE_SEAT else source_seat
             self.observeSeat(original_seat, name, chips, position, sitout)
 
         if len(self.players) > 0 and seat in [p[0] for p in self.players]:
@@ -1264,6 +1266,10 @@ class Hand:
         if chips is not None:
             chips = chips.replace(",", "")  # some sites have commas
             self.players.append([seat, name, chips, position, bounty])
+            # Preserve the source seat facts before sittingOut() removes or
+            # reclassifies seats using end-of-hand information.
+            self._source_seats += ((seat, name, chips, bool(sitout)),)
+            self._verified_source_seats[name] = original_seat
             self.stacks[name] = Decimal(chips)
             self.pot.addPlayer(name)
             for street in self.actionStreets:
