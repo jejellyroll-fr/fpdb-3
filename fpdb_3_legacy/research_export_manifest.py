@@ -31,6 +31,21 @@ EXPORT_SCHEMA_VERSION: Final = 1
 #: The provenance string the manifest stamps on every export.
 GENERATOR_NAME: Final = "fpdb-3 research_export"
 
+# Separate from the general Study Explorer format. This contract contains only
+# public strata and aggregate observations for the two PLO river lines.
+CHECKTHROUGH_EXPORT_SCHEMA: Final = "fpdb-3.plo4-checkthrough-observations/v1"
+
+
+def checkthrough_manifest(document: Mapping[str, Any]) -> dict[str, Any]:
+    """Make a content-addressed manifest for a check-through observation document."""
+    if document.get("schema") != CHECKTHROUGH_EXPORT_SCHEMA:
+        raise ValueError("unknown check-through observation schema")
+    return {
+        "schema": "fpdb-3.plo4-checkthrough-manifest/v1",
+        "content_hash": content_hash(document),
+        "kind": "aggregate_population_observations",
+    }
+
 
 #: The observation kinds, and what each one claims.
 KIND_OBSERVED_COUNT: Final = "observed_count"
@@ -310,6 +325,8 @@ def verify_manifest(manifest: Mapping[str, Any], document: Mapping[str, Any]) ->
 
 
 __all__ = [
+    "CHECKTHROUGH_EXPORT_SCHEMA",
+    "checkthrough_manifest",
     "EXPORT_JSON_SCHEMA",
     "EXPORT_SCHEMA_ID",
     "EXPORT_SCHEMA_VERSION",

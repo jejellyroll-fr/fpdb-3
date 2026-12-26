@@ -76,6 +76,7 @@ from .analytics_query import (
 )
 from .research_evidence import DEFAULT_RESPONSES, RESPONSE_METRICS, evidence_for_query
 from .research_export_manifest import (
+    CHECKTHROUGH_EXPORT_SCHEMA,
     COUNT_METRICS,
     EXPORT_JSON_SCHEMA,
     EXPORT_SCHEMA_ID,
@@ -93,7 +94,7 @@ from .research_export_manifest import (
     validate_export_document,
     verify_manifest,
 )
-from .research_uncertainty import DEFAULT_ICC
+from .research_uncertainty import DEFAULT_ICC, DEFAULT_LEVEL, ClusterSample
 
 #: The marker a redacted value is replaced with. The fact that a filter was
 #: applied survives; its value does not.
@@ -387,6 +388,96 @@ def _suppressed(opportunities: int, threshold: int) -> bool:
     return 0 < opportunities < threshold
 
 
+def _checkthrough_query(query: Query) -> bool:
+    value = query.filters.get("action_line")
+    lines = (value,) if isinstance(value, str) else value if isinstance(value, (tuple, list, set)) else ()
+    return any(line in ("srp_btn_checks_through_bb_checked_btn_bet", "srp_btn_checks_through_bb_bet") for line in lines)
+
+
+def _sensitive_response(opportunities: int, actions: int, threshold: int) -> bool:
+    return (
+        _suppressed(opportunities, threshold)
+        or _suppressed(actions, threshold)
+        or _suppressed(opportunities - actions, threshold)
+    )
+
+
+def _checkthrough_evidence(evidence: Any, threshold: int) -> bool:
+    """Refuse exposed sample metadata, and identify jointly sensitive responses."""
+    sample = evidence.sample
+    if sample.decisions and (not sample.hands or not sample.players):
+        raise ValueError("Check-through export requires known hand and player counts")
+    counts = (sample.hands, sample.players, sample.sessions, evidence.actor_states_known, evidence.facing_states_known)
+    if any(_suppressed(count, threshold) for count in counts):
+        raise ValueError("Check-through sample metadata is below the small-cell threshold")
+    if any(
+        _suppressed(sample.decisions - count, threshold)
+        for count in (evidence.actor_states_known, evidence.facing_states_known)
+    ):
+        raise ValueError("Check-through missingness is below the small-cell threshold")
+    return any(_sensitive_response(t.opportunities, t.actions, threshold) for t in evidence.responses)
+
+
+_CHECKTHROUGH_FILTERS: Final = frozenset(
+    {
+        "action_line",
+        "game",
+        "limit",
+        "tournament",
+        "single_board",
+        "bomb_pot",
+        "street",
+        "pot_type",
+        "players_in_hand",
+        "position",
+        "seat_role",
+        "in_position",
+        "max_seats",
+        "site",
+        "stakes",
+        "big_blind",
+        "stake_bb",
+        "effective_stack_bb",
+        "effective_stack_bucket",
+        "date_from",
+        "date_to",
+        "board_pairing",
+        "board_suit",
+        "board_connectivity",
+    }
+)
+_CHECKTHROUGH_DIMENSIONS: Final = frozenset(
+    {
+        "position",
+        "response",
+        "max_seats",
+        "big_blind",
+        "currency",
+        "effective_stack_bucket",
+        "site",
+        "board_pairing",
+        "board_suit",
+        "board_connectivity",
+    }
+)
+
+
+def _checkthrough_permissions(query: Query, config: ExportConfig) -> None:
+    line = query.filters.get("action_line")
+    if not isinstance(line, str) and not (isinstance(line, (tuple, list)) and len(line) == 1):
+        raise ValueError("Check-through exports require one exact river line")
+    if (
+        config.small_cell_threshold < DEFAULT_SMALL_CELL_THRESHOLD
+        or config.responses != DEFAULT_RESPONSES
+        or config.include_rake
+        or query.numerator
+        or query.metric not in {"opportunities", *(RESPONSE_METRICS[name] for name in DEFAULT_RESPONSES)}
+        or not set(query.filters).issubset(_CHECKTHROUGH_FILTERS)
+        or not set(query.group_by).issubset(_CHECKTHROUGH_DIMENSIONS)
+    ):
+        raise ValueError("Check-through exports require public response metrics and a threshold of at least five")
+
+
 def _interval_dict(interval: Any) -> dict[str, Any] | None:
     """An interval as data, rounded so two runs render the same bytes."""
     if interval is None:
@@ -410,12 +501,13 @@ def _observation(
     unit: str = "",
     interval: Any = None,
     config: ExportConfig,
+    force_suppressed: bool = False,
 ) -> dict[str, Any]:
     """One exported number, with the small-cell rule applied."""
     observation: dict[str, Any] = {"metric": metric, "kind": kind, "unit": unit}
     if response:
         observation["response"] = response
-    if _suppressed(opportunities, config.small_cell_threshold):
+    if force_suppressed or _suppressed(opportunities, config.small_cell_threshold):
         observation.update(
             {
                 "opportunities": None,
@@ -632,6 +724,8 @@ def _collect_observations(
     evidence: Any,
     config: ExportConfig,
     redacted_numerator: Mapping[str, Any],
+    *,
+    withhold_responses: bool = False,
 ) -> tuple[list[dict[str, Any]], int]:
     """The exported numbers: one tally per outcome, plus the query's own metric.
 
@@ -653,6 +747,7 @@ def _collect_observations(
             unit="bp",
             interval=tally.interval,
             config=config,
+            force_suppressed=withhold_responses,
         )
         suppressed += int(bool(observation["suppressed"]))
         observations.append(observation)
@@ -676,6 +771,7 @@ def _collect_observations(
             value=(row.value if row else None),
             unit=(row.unit if row else ""),
             config=config,
+            force_suppressed=withhold_responses,
         )
         if query.numerator:
             # The observation carries the numerator it was computed with
@@ -729,14 +825,31 @@ def _breakdown_row(row: Any, query: Query, spec: Any, config: ExportConfig) -> d
     return entry
 
 
-def _collect_breakdown(db: Any, query: Query, config: ExportConfig) -> tuple[dict[str, Any] | None, int]:
+def _collect_breakdown(
+    db: Any, query: Query, config: ExportConfig, *, checkthrough: bool = False, withhold_responses: bool = False
+) -> tuple[dict[str, Any] | None, int]:
     """The query's own grouping as export rows; small cells withheld."""
     if not query.group_by:
         return None, 0
     spec, _filters, _numerator = query.resolved()
     result = run_query(db, query)
     rows = [_breakdown_row(row, query, spec, config) for row in result.rows]
-    suppressed_cells = sum(1 for row in rows if row["suppressed"])
+    # Totals are also present in observations and sample. Publishing even one
+    # sibling alongside a withheld cell can disclose it by subtraction.
+    # Suppress the entire joint breakdown when any of its cells is small.
+    sensitive = (
+        checkthrough
+        and spec.frequency
+        and any(_sensitive_response(row.opportunities, row.actions, config.small_cell_threshold) for row in result.rows)
+    )
+    if withhold_responses and checkthrough:
+        rows = []
+    elif sensitive or any(row["suppressed"] for row in rows):
+        rows = [{"group": row["group"], "suppressed": True} for row in rows]
+        if checkthrough:
+            rows = []
+    withheld_count = len(result.rows) if checkthrough and not rows else sum(1 for row in rows if row["suppressed"])
+    suppressed_cells = withheld_count
     rows.sort(key=lambda item: canonical_json(item["group"]))
     breakdown = {
         "dimensions": list(query.group_by),
@@ -836,6 +949,9 @@ def build_export(
     config = config or ExportConfig()
     _check_grouping(query, config)
     _check_metric_permissions(query, config)
+    checkthrough = _checkthrough_query(query)
+    if checkthrough:
+        _checkthrough_permissions(query, config)
     # The metric must be known before anything runs: an export of a question
     # the engine cannot answer is refused, not written half-empty.
     query.resolved()
@@ -853,9 +969,16 @@ def build_export(
         responses=config.responses,
         icc=config.icc,
     )
+    if _suppressed(evidence.sample.decisions, config.small_cell_threshold):
+        raise ValueError("A population below the small-cell threshold cannot be exported with its totals")
+    withhold_responses = _checkthrough_evidence(evidence, config.small_cell_threshold) if checkthrough else False
     scope = rb.population_scope(db, population_query)
-    observations, suppressed_observations = _collect_observations(db, query, evidence, config, numerator)
-    breakdown, suppressed_cells = _collect_breakdown(db, query, config)
+    observations, suppressed_observations = _collect_observations(
+        db, query, evidence, config, numerator, withhold_responses=withhold_responses
+    )
+    breakdown, suppressed_cells = _collect_breakdown(
+        db, query, config, checkthrough=checkthrough, withhold_responses=withhold_responses
+    )
     scope_dict = _collect_scope(db, population_query, scope, config, redactions)
 
     sample = evidence.sample
@@ -944,6 +1067,242 @@ def build_export(
     return ResearchExport(document=document, manifest=manifest, csv_text=_csv_text(document))
 
 
+_DEPTH_LABELS: Final = frozenset({"under_25", "25_to_50", "50_to_100", "100_to_200", "over_200", "unknown"})
+_GROUP_FIELDS: Final = ("line", "texture", "seats", "stake_cents", "depth", "month", "sizing")
+_COUNT_FIELDS: Final = ("decisions", "hands", "players", "sessions", "folds", "calls", "raises", "censored")
+
+
+def _count(value: Any, name: str, *, nullable: bool = False) -> int | None:
+    if nullable and value is None:
+        return None
+    if type(value) is not int or value < 0:
+        raise ValueError(f"{name} must be a non-negative integer")
+    return value
+
+
+def _public_date(value: Any, *, month: bool = False) -> str | None:
+    if value is None:
+        return None
+    if month:
+        if not isinstance(value, str) or len(value) != 7:
+            raise ValueError("month must be YYYY-MM or null")
+        try:
+            date.fromisoformat(value + "-01")
+        except ValueError as exc:
+            raise ValueError("month must be YYYY-MM or null") from exc
+        return value
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if not isinstance(value, str):
+        raise ValueError("window bounds must be ISO dates or timestamps")
+    try:
+        return (
+            datetime.fromisoformat(value).isoformat()
+            if "T" in value or " " in value
+            else date.fromisoformat(value).isoformat()
+        )
+    except ValueError as exc:
+        raise ValueError("window bounds must be ISO dates or timestamps") from exc
+
+
+def _checkthrough_counts(row: Mapping[str, Any]) -> dict[str, Any]:
+    counts = {
+        name: _count(row[name], name, nullable=name in ("hands", "players", "sessions")) for name in _COUNT_FIELDS
+    }
+    if counts["folds"] + counts["calls"] + counts["raises"] != counts["decisions"]:
+        raise ValueError("responses do not reconcile to decisions")
+    for name in ("hands", "players", "sessions"):
+        if counts[name] is not None and counts[name] > counts["decisions"]:
+            raise ValueError(f"{name} cannot exceed valid decisions")
+    return counts
+
+
+def _checkthrough_group(row: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy only typed public fields and aggregate counts from a local summary."""
+    group = {name: row[name] for name in _GROUP_FIELDS}
+    if group["line"] not in ("R1", "R2") or group["depth"] not in _DEPTH_LABELS:
+        raise ValueError("unknown line or depth")
+    if group["sizing"] not in ("pot", "pot_no_raise_rights"):
+        raise ValueError("unknown pot sizing stratum")
+    texture = _count(group["texture"], "texture", nullable=True)
+    if texture is not None and texture >= 2**63:
+        raise ValueError("texture is outside the public mask range")
+    seats = _count(group["seats"], "seats", nullable=True)
+    if seats is not None and not 2 <= seats <= 10:
+        raise ValueError("seats must be between 2 and 10")
+    stake = _count(group["stake_cents"], "stake_cents", nullable=True)
+    if stake == 0:
+        raise ValueError("stake must be positive when known")
+    group["month"] = _public_date(group["month"], month=True)
+    counts = _checkthrough_counts(row)
+    if group["sizing"] == "pot_no_raise_rights" and counts["raises"]:
+        raise ValueError("raise is impossible in the no-raise-rights stratum")
+    return {**group, **counts}
+
+
+def _private_group(row: Mapping[str, Any], threshold: int) -> bool:
+    """A conservative rule for the entire partition, including rare outcomes."""
+    if not row["decisions"] and not row["censored"]:
+        return False
+    # Unknown player or hand counts cannot establish a minimum population.
+    if not row["decisions"] or not row["hands"] or not row["players"]:
+        return True
+    counts = [row[name] for name in _COUNT_FIELDS if row[name] is not None]
+    return any(0 < count < threshold for count in counts)
+
+
+def _checkthrough_rates(row: Mapping[str, Any], icc: float) -> dict[str, Any]:
+    sample = ClusterSample(row["decisions"], row["hands"] or 0, row["players"] or 0, row["sessions"] or 0)
+    result = dict(row)
+    result["responses"] = {}
+    for action in ("folds", "calls", "raises"):
+        count = row[action]
+        result["responses"][action[:-1]] = {
+            "count": count,
+            "opportunities": sample.decisions,
+            "rate": round(count / sample.decisions, 6) if sample.decisions else None,
+            "interval": _interval_dict(sample.interval(count, icc=icc)) if sample.uncertainty_available else None,
+        }
+    return result
+
+
+def _checkthrough_totals(summary: Mapping[str, Any], groups: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Validate totals and distinct cluster unions against the public partition."""
+    provided_totals = summary.get("line_totals")
+    line_counts = {}
+    for line in ("R1", "R2"):
+        selected = [row for row in groups if row["line"] == line]
+        counts = _checkthrough_counts(provided_totals[line])
+        for key in ("decisions", "folds", "calls", "raises", "censored"):
+            if counts[key] != sum(row[key] for row in selected):
+                raise ValueError(f"{line} total does not reconcile for {key}")
+        for key in ("hands", "players", "sessions"):
+            known = [row[key] for row in selected if row[key] is not None]
+            if counts[key] is not None and (
+                len(known) != len(selected) or counts[key] < max(known, default=0) or counts[key] > sum(known)
+            ):
+                raise ValueError(f"{line} distinct {key} cannot be reconciled")
+        line_counts[line] = counts
+    return line_counts
+
+
+def _checkthrough_flow(summary: Mapping[str, Any], totals: Mapping[str, Any], threshold: int) -> dict[str, Any] | None:
+    """Release the opportunity funnel only when its nested differences are safe."""
+    if "denominators" not in summary or "lines" not in summary:
+        return None
+    raw = summary["denominators"]
+    stages = {f"D{i:02}": _count(raw[f"D{i:02}"], f"D{i:02}") for i in range(1, 9)}
+    differences = [
+        stages["D01"] - stages["D02"],
+        stages["D02"] - stages["D03"],
+        stages["D03"] - stages["D04"],
+        stages["D06"] - stages["D07"],
+        stages["D07"] - stages["D08"],
+    ]
+    if stages["D04"] != stages["D05"] or stages["D05"] != stages["D06"] or min(differences) < 0:
+        raise ValueError("opportunity funnel does not reconcile")
+    lines = {}
+    for line in ("R1", "R2"):
+        source = summary["lines"][line]
+        counts = {f"D{i:02}": _count(source[f"D{i:02}"], f"D{i:02}") for i in range(9, 14)}
+        expected = totals[line]
+        if [counts[f"D{i:02}"] for i in range(10, 14)] != [
+            expected[key] for key in ("decisions", "folds", "calls", "raises")
+        ] or counts["D09"] != expected["decisions"] + expected["censored"]:
+            raise ValueError(f"{line} funnel does not reconcile to responses")
+        sizing = {
+            key: _count(value, "sizing count")
+            for key, value in source["sizing"].items()
+            if key in ("pot", "pot_no_raise_rights", "short_all_in", "other_size", "unknown", "over_pot")
+        }
+        counts["censored"] = expected["censored"]
+        counts["sizing"] = sizing
+        lines[line] = counts
+    differences.extend(
+        (
+            stages["D08"] - lines["R1"]["D09"],
+            stages["D06"] - stages["D07"] - lines["R2"]["D09"],
+        )
+    )
+    if min(differences) < 0:
+        raise ValueError("pot exposures exceed their opportunities")
+    exposed_counts = [*stages.values(), *differences]
+    for counts in lines.values():
+        exposed_counts.extend(value for key, value in counts.items() if key != "sizing")
+        exposed_counts.extend(counts["sizing"].values())
+    if any(0 < value < threshold for value in exposed_counts):
+        return None
+    return {"stages": stages, "lines": lines}
+
+
+def build_checkthrough_export(
+    summary: Mapping[str, Any], *, small_cell_threshold: int = DEFAULT_SMALL_CELL_THRESHOLD, icc: float = DEFAULT_ICC
+) -> dict[str, Any]:
+    """Export a disjoint local R1/R2 partition without identifiers or policy inference.
+
+    All groups and line totals are withheld together when any group is small.
+    This prevents subtraction within this document, including across overlapping
+    projections of the same joint grouping. Separate exports need independent
+    disclosure review. Cluster unions cannot be recovered by adding group counts.
+    """
+    if summary.get("schema") != "fpdb-plo4-checkthrough-groups/v1":
+        raise ValueError("unknown check-through summary schema")
+    if type(small_cell_threshold) is not int or small_cell_threshold < DEFAULT_SMALL_CELL_THRESHOLD:
+        raise ValueError("check-through exports require a threshold of at least five")
+    if not 0 <= icc < 1:
+        raise ValueError("ICC must be in [0, 1)")
+    window = summary["window"]
+    public_window = {key: _public_date(window.get(key)) for key in ("from", "to")}
+    groups = [_checkthrough_group(row) for row in summary["groups"]]
+    keys = [canonical_json({key: row[key] for key in _GROUP_FIELDS}) for row in groups]
+    if len(set(keys)) != len(keys):
+        raise ValueError("duplicate public group")
+    groups.sort(key=lambda row: canonical_json({key: row[key] for key in _GROUP_FIELDS}))
+    withheld = any(_private_group(row, small_cell_threshold) for row in groups)
+    totals = None
+    line_counts = _checkthrough_totals(summary, groups)
+    flow = None if withheld else _checkthrough_flow(summary, line_counts, small_cell_threshold)
+    if not withheld:
+        totals = {line: _checkthrough_rates(counts, icc) for line, counts in line_counts.items()}
+    return {
+        "schema": CHECKTHROUGH_EXPORT_SCHEMA,
+        "kind": KIND_OBSERVED_FREQUENCY,
+        "scope": {
+            "variant": "plo4-high",
+            "format": "cash",
+            "pot": "single-raised",
+            "postflop_players": 2,
+            "board_count": 1,
+            "flop_actions": ["BB check", "BTN check"],
+            "turn_actions": ["BB check", "BTN check"],
+            "size_convention": "amount added equals pot immediately before bet in integer units",
+            "line_roles": {
+                "R1": {"bettor": "BTN", "responder": "BB", "river_prefix": "BB check"},
+                "R2": {"bettor": "BB", "responder": "BTN", "river_prefix": "BB lead"},
+            },
+            "line_totals_sizing": "all exact pot exposures, including no-raise-rights",
+        },
+        "window": public_window,
+        "groups": [] if withheld else [_checkthrough_rates(row, icc) for row in groups],
+        "line_totals": totals,
+        "opportunity_flow": flow,
+        "suppression": {"threshold": small_cell_threshold, "withheld": withheld},
+        "uncertainty": {
+            "level": DEFAULT_LEVEL,
+            "assumed_icc": icc,
+            "icc_source": "declared_assumption",
+            "method": "Wilson with design-effect adjustment",
+            "cluster_proxy": "minimum known player and session counts, capped at decisions",
+            "line_total_intervals": "based on distinct local cluster unions when known",
+        },
+        "limits": [
+            "Observed responses are conditional on the recorded betting line.",
+            "No per-combination strategy or causal effect is inferred.",
+            "Separate exports may permit differencing and require disclosure review.",
+        ],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Reading an export back: the version gate and the structural self-check.
 # ---------------------------------------------------------------------------
@@ -956,6 +1315,7 @@ def build_export(
 
 
 __all__ = [
+    "build_checkthrough_export",
     "COUNT_METRICS",
     "CSV_FILE",
     "DEFAULT_SMALL_CELL_THRESHOLD",

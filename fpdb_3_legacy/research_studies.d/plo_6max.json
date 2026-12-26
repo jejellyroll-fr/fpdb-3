@@ -3815,6 +3815,296 @@
           ]
         }
       ]
-    }
+    },
+      {
+        "id": "plo_river_srp_bb_facing_pot_after_checks",
+        "title": "PLO4 \u00b7 River \u00b7 BB faces BTN pot after two checked streets",
+        "description": "Single-board cash SRP, BTN open and BB call, flop and turn checked through. Exact pot bets only. All-in bettors and capped facing amounts are excluded from this response population. Grouped by table size, stake and effective depth.",
+        "path": [
+          "postflop",
+          "single-raised",
+          "river",
+          "plo_river_srp_bb_facing_pot_after_checks"
+        ],
+        "game": "omahahi",
+        "supported_games": [
+          "omahahi"
+        ],
+        "table_size": null,
+        "base_filters": {
+          "game": [
+            "omahahi"
+          ],
+          "limit": [
+            "pl"
+          ],
+          "tournament": false,
+          "single_board": true,
+          "bomb_pot": [
+            0,
+            0
+          ],
+          "splash_pot": [
+            0,
+            0
+          ],
+          "street": "river",
+          "pot_type": "single_raised",
+          "players_in_hand": [
+            2,
+            2
+          ],
+          "position": "BB",
+          "in_position": false,
+          "action_line": "srp_btn_checks_through_bb_checked_btn_bet"
+        },
+        "variables": [
+          "max_seats",
+          "site",
+          "stakes",
+          "effective_stack_bb",
+          "date_from",
+          "date_to"
+        ],
+        "min_sample": 50,
+        "tags": [
+          "river",
+          "plo4",
+          "single raised",
+          "checked through",
+          "pot"
+        ],
+        "aliases": [
+          "PLO4",
+          "Omaha",
+          "BTN vs BB"
+        ],
+        "default_panel": "responses",
+        "default_comparison": true,
+        "panels": [
+          {
+            "id": "responses",
+            "title": "First response by table size, stake and depth",
+            "kind": "response_distribution",
+            "metric": "opportunities",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket",
+              "response"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "fold",
+            "title": "Fold frequency",
+            "kind": "frequency",
+            "metric": "fold_frequency",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "call",
+            "title": "Call frequency",
+            "kind": "frequency",
+            "metric": "call_frequency",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "raise",
+            "title": "Raise frequency",
+            "kind": "frequency",
+            "metric": "raise_frequency",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "texture",
+            "title": "Responses by public board texture",
+            "kind": "response_distribution",
+            "metric": "opportunities",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket",
+              "board_suit",
+              "board_pairing",
+              "board_connectivity",
+              "response"
+            ],
+            "recommended_view": "board"
+          },
+          {
+            "id": "hands",
+            "title": "Source hands",
+            "kind": "hands",
+            "metric": "opportunities",
+            "recommended_view": "hands"
+          }
+        ]
+      },
+      {
+        "id": "plo_river_srp_btn_facing_pot_after_checks",
+        "title": "PLO4 \u00b7 River \u00b7 BTN faces BB pot lead after two checked streets",
+        "description": "Single-board cash SRP, BTN open and BB call, flop and turn checked through. Exact pot bets only. All-in bettors and capped facing amounts are excluded from this response population. Grouped by table size, stake and effective depth.",
+        "path": [
+          "postflop",
+          "single-raised",
+          "river",
+          "plo_river_srp_btn_facing_pot_after_checks"
+        ],
+        "game": "omahahi",
+        "supported_games": [
+          "omahahi"
+        ],
+        "table_size": null,
+        "base_filters": {
+          "game": [
+            "omahahi"
+          ],
+          "limit": [
+            "pl"
+          ],
+          "tournament": false,
+          "single_board": true,
+          "bomb_pot": [
+            0,
+            0
+          ],
+          "splash_pot": [
+            0,
+            0
+          ],
+          "street": "river",
+          "pot_type": "single_raised",
+          "players_in_hand": [
+            2,
+            2
+          ],
+          "seat_role": "BTN",
+          "in_position": true,
+          "action_line": "srp_btn_checks_through_bb_bet"
+        },
+        "variables": [
+          "max_seats",
+          "site",
+          "stakes",
+          "effective_stack_bb",
+          "date_from",
+          "date_to"
+        ],
+        "min_sample": 50,
+        "tags": [
+          "river",
+          "plo4",
+          "single raised",
+          "checked through",
+          "pot"
+        ],
+        "aliases": [
+          "PLO4",
+          "Omaha",
+          "BTN vs BB"
+        ],
+        "default_panel": "responses",
+        "default_comparison": true,
+        "panels": [
+          {
+            "id": "responses",
+            "title": "First response by table size, stake and depth",
+            "kind": "response_distribution",
+            "metric": "opportunities",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket",
+              "response"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "fold",
+            "title": "Fold frequency",
+            "kind": "frequency",
+            "metric": "fold_frequency",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "call",
+            "title": "Call frequency",
+            "kind": "frequency",
+            "metric": "call_frequency",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "raise",
+            "title": "Raise frequency",
+            "kind": "frequency",
+            "metric": "raise_frequency",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket"
+            ],
+            "recommended_view": "summary"
+          },
+          {
+            "id": "texture",
+            "title": "Responses by public board texture",
+            "kind": "response_distribution",
+            "metric": "opportunities",
+            "group_by": [
+              "max_seats",
+              "big_blind",
+              "currency",
+              "effective_stack_bucket",
+              "board_suit",
+              "board_pairing",
+              "board_connectivity",
+              "response"
+            ],
+            "recommended_view": "board"
+          },
+          {
+            "id": "hands",
+            "title": "Source hands",
+            "kind": "hands",
+            "metric": "opportunities",
+            "recommended_view": "hands"
+          }
+        ]
+      }
   ]
 }

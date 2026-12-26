@@ -371,10 +371,9 @@ def test_a_breakdown_separates_variants_and_stakes_instead_of_averaging_them(syn
     assert breakdown["dimensions"] == ["game", "big_blind"]
     rows = {(row["group"]["game"], row["group"]["big_blind"]): row for row in breakdown["rows"]}
     assert set(rows) == {("holdem", 100), ("omahahi", 200)}
-    # The Hold'em cell is above the threshold and keeps its counts; the Omaha
-    # cell (four decisions) is withheld -- separated, never pooled.
-    assert rows[("holdem", 100)]["opportunities"] == 12
-    assert rows[("holdem", 100)]["suppressed"] is False
+    # The sibling must also be withheld to prevent subtraction from the total.
+    assert rows[("holdem", 100)]["suppressed"] is True
+    assert "opportunities" not in rows[("holdem", 100)]
     assert rows[("omahahi", 200)]["suppressed"] is True
     assert "opportunities" not in rows[("omahahi", 200)]
 
@@ -403,33 +402,24 @@ def test_cells_below_the_threshold_are_withheld_and_counted(synthetic_db: Databa
     breakdown = export.document["breakdown"]
     rows = {row["group"]["position"]: row for row in breakdown["rows"]}
 
-    assert rows[1]["opportunities"] == 6 and rows[1]["suppressed"] is False
+    assert rows[1]["suppressed"] is True and "opportunities" not in rows[1]
     assert rows[2]["suppressed"] is True and "opportunities" not in rows[2]
     assert rows[3]["suppressed"] is True and "opportunities" not in rows[3]
-    assert breakdown["suppressed_cells"] == 2
+    assert breakdown["suppressed_cells"] == 3
     assert export.document["suppression"] == {
         "small_cell_threshold": 5,
         "suppressed_observations": 0,
-        "suppressed_cells": 2,
+        "suppressed_cells": 3,
     }
     review = export.document["disclosure_review"]
-    assert review["suppressed_cells"] == 2
+    assert review["suppressed_cells"] == 3
     assert review["reviewed"] is False
 
 
-def test_a_whole_population_below_the_threshold_has_its_tallies_withheld(synthetic_db: Database) -> None:
-    export = build_export(synthetic_db, Query(metric="fold_frequency", filters={"game": "omahahi"}))
-
-    # Four decisions: every tally is a small cell, so no count leaves the
-    # machine -- but the suppression is declared, so a reader can tell a
-    # withheld cell from a zero one.
-    for response in ("fold", "call", "raise"):
-        tally = _tally(export.document, response)
-        assert tally["suppressed"] is True
-        assert tally["opportunities"] is None
-        assert tally["actions"] is None
-        assert tally["rate"] is None
-    assert export.document["suppression"]["suppressed_observations"] == 3
+def test_a_whole_population_below_the_threshold_is_refused(synthetic_db: Database) -> None:
+    # The sample and window otherwise disclose the supposedly hidden total.
+    with pytest.raises(ValueError, match="small-cell threshold"):
+        build_export(synthetic_db, Query(metric="fold_frequency", filters={"game": "omahahi"}))
 
 
 def test_the_threshold_is_configurable_and_zero_disables_suppression(synthetic_db: Database) -> None:
@@ -518,6 +508,7 @@ def test_no_hand_ids_reach_the_export(synthetic_db: Database) -> None:
     export = build_export(
         synthetic_db,
         Query(metric="fold_frequency", filters={"hand_id": [1, 2, 3]}),
+        config=ExportConfig(small_cell_threshold=0),  # Synthetic identity-redaction test.
     )
 
     assert export.document["population"]["criteria"]["hand_id"] == REDACTED
@@ -720,10 +711,9 @@ def test_the_breakdown_sums_to_the_ungrouped_population(synthetic_db: Database) 
 
     kept = [row for row in grouped.document["breakdown"]["rows"] if not row["suppressed"]]
     suppressed = [row for row in grouped.document["breakdown"]["rows"] if row["suppressed"]]
-    # The kept rows plus the withheld cells account for the whole population:
-    # suppression hides cells, it does not lose them.
-    assert sum(row["opportunities"] for row in kept) == 6
-    assert len(suppressed) == 2
+    # All siblings are withheld to prevent subtraction from the total.
+    assert not kept
+    assert len(suppressed) == 3
     assert ungrouped.document["sample"]["decisions"] == 12
 
 
@@ -776,8 +766,8 @@ def test_the_export_agrees_with_the_engine_on_the_golden_corpus(golden_db: Datab
     assert len(exported) <= len(engine_rows)
     for engine_row in engine_rows:
         key = tuple(sorted((name, engine_row.group[name]) for name in query.group_by))
-        if engine_row.opportunities < 5:
-            assert key not in exported, "a small cell must be withheld, not exported"
+        if any(row.opportunities < 5 for row in engine_rows):
+            assert key not in exported, "a sibling can disclose a small cell by subtraction"
             continue
         row = exported[key]
         assert row["opportunities"] == engine_row.opportunities

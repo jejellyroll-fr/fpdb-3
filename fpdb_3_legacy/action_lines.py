@@ -59,6 +59,7 @@ class LineStep:
     street: str
     action: str
     position: str | None = None
+    exact_pot_bet: bool = False
 
     def __post_init__(self) -> None:
         if self.street not in STREETS:
@@ -67,12 +68,16 @@ class LineStep:
             raise ValueError(f"Unknown line action {self.action!r}; known: {list(ACTIONS)}")
         if self.position is not None and self.position not in POSITIONS:
             raise ValueError(f"Unknown line position {self.position!r}; known: {list(POSITIONS)}")
+        if self.exact_pot_bet and self.action != "bets":
+            raise ValueError("an exact pot bet step must name a bet")
 
     def as_dict(self) -> dict[str, Any]:
         """The step as a JSON-shaped mapping, for a study definition or a log."""
         out: dict[str, Any] = {"street": self.street, "action": self.action}
         if self.position is not None:
             out["position"] = self.position
+        if self.exact_pot_bet:
+            out["exact_pot_bet"] = True
         return out
 
     def describe(self) -> str:
@@ -88,6 +93,7 @@ class ActionLine:
     name: str
     title: str
     steps: tuple[LineStep, ...]
+    strict_postflop: bool = False
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -156,8 +162,64 @@ _TWO_BARRELS: Final = (
 _BARREL_THEN_CHECKBACK: Final = (
     _PREFLOP_BTN_RAISES_BB_CALLS + _FLOP_BB_CHECKS_BTN_BETS_BB_CALLS + _TURN_BB_CHECKS_BTN_CHECKS
 )
+_CHECKED_THROUGH: Final = _PREFLOP_BTN_RAISES_BB_CALLS + (
+    LineStep("flop", "checks", "BB"),
+    LineStep("flop", "checks", "BTN"),
+    *_TURN_BB_CHECKS_BTN_CHECKS,
+)
 
 _LINES: Final[tuple[ActionLine, ...]] = (
+    ActionLine(
+        name="srp_btn_open_bb_call",
+        title="BTN opened and BB called",
+        steps=_PREFLOP_BTN_RAISES_BB_CALLS,
+        strict_postflop=True,
+    ),
+    ActionLine(
+        name="srp_btn_raised",
+        title="BTN opened",
+        steps=(_PREFLOP_BTN_RAISES_BB_CALLS[0],),
+        strict_postflop=True,
+    ),
+    ActionLine(
+        name="srp_btn_flop_checked",
+        title="SRP BTN vs BB, BB checked the flop",
+        steps=_PREFLOP_BTN_RAISES_BB_CALLS + (LineStep("flop", "checks", "BB"),),
+        strict_postflop=True,
+    ),
+    ActionLine(
+        name="srp_btn_flop_checkthrough",
+        title="SRP BTN vs BB, flop checked through",
+        steps=_PREFLOP_BTN_RAISES_BB_CALLS + (
+            LineStep("flop", "checks", "BB"),
+            LineStep("flop", "checks", "BTN"),
+        ),
+        strict_postflop=True,
+    ),
+    ActionLine(
+        name="srp_btn_checks_through",
+        title="SRP BTN vs BB, flop and turn checked through",
+        steps=_CHECKED_THROUGH,
+        strict_postflop=True,
+    ),
+    ActionLine(
+        name="srp_btn_checks_through_bb_checked",
+        title="SRP BTN vs BB, two checked streets, BB checked the river",
+        steps=_CHECKED_THROUGH + _RIVER_BB_CHECKS,
+        strict_postflop=True,
+    ),
+    ActionLine(
+        name="srp_btn_checks_through_bb_checked_btn_bet",
+        title="SRP BTN vs BB, two checked streets, BB checked and BTN bet pot",
+        steps=_CHECKED_THROUGH + _RIVER_BB_CHECKS + (LineStep("river", "bets", "BTN", exact_pot_bet=True),),
+        strict_postflop=True,
+    ),
+    ActionLine(
+        name="srp_btn_checks_through_bb_bet",
+        title="SRP BTN vs BB, two checked streets, BB led pot",
+        steps=_CHECKED_THROUGH + (LineStep("river", "bets", "BB", exact_pot_bet=True),),
+        strict_postflop=True,
+    ),
     ActionLine(
         name="srp_btn_two_barrels",
         title="SRP BTN vs BB, bet flop and turn, BB called both",
