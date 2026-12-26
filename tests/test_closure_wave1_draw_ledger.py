@@ -232,6 +232,12 @@ def test_native_grid_reconciles_scoped_keys_before_metric_totals(
         ): r
         for r in report.decision_ledger
     }
+    # Independently pinned first global action of each draw street in the
+    # source fixtures. The local index counts preceding events on that street.
+    street_starts = {
+        "kingsclub-37581342": {1: 17, 2: 24, 3: 32},
+        "merge-33997611-33": {1: 7, 2: 11, 3: 16},
+    }[fixture_id]
     expected_keys = {
         (str(stored_id), 81, r["player"], int(r["round"]), int(r["action_index"]), metric)
         for r in expected
@@ -249,5 +255,9 @@ def test_native_grid_reconciles_scoped_keys_before_metric_totals(
         for metric in DRAW_METRICS:
             key = (str(stored_id), 81, r["player"], int(r["round"]), int(r["action_index"]), metric)
             row = actual[key]
-            assert tuple(row["decision_id"])[0:2] == (81, r["player"])
+            street = int(r["round"])
+            action = int(r["action_index"])
+            assert tuple(row["decision_id"]) == (
+                81, r["player"], street, action - street_starts[street], action
+            )
             assert (row["state"], int(row["numerator"])) == (r[metric + "_state"], int(r[metric + "_numerator"]))

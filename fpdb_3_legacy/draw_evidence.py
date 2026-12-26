@@ -1,9 +1,9 @@
 """Resolve draw facts at a decision's strict action prefix.
 
 Source events are authoritative when available. They are selected by player
-and draw number, never by row position. Two events for the same player and
-round are ambiguous, even if they agree. No deduplication is attempted until
-the source identity and all its attributes can be reconciled upstream.
+and draw number, never by row position. Copies of an authoritative source
+are reconciled only when their identity and typed attributes agree. Other
+duplicates remain ambiguous.
 
 Older callers may supply only the normalized DecisionContext projections.
 Those projections promise that zero denotes an explicit stand-pat event and
@@ -119,7 +119,7 @@ def _read_sources(context: Any, player: str | None, round_no: int) -> _Fact:
         return _unknown_fact(EvidenceState.MISSING, "draw_missing")
     if any(not _integer(getattr(event, "draw_number", None)) for event in events):
         return _unknown_fact(EvidenceState.UNKNOWN, "draw_round_unknown_or_mismatched")
-    matching = []
+    matching: list[Any] = []
     reconciled = getattr(context, "draw_observations_authoritative", False) is True
     for event in events:
         if event.draw_number != round_no:
