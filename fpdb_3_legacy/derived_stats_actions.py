@@ -23,7 +23,7 @@ from fpdb_3_legacy.action_enum_stats import derive_counters as derive_action_enu
 from fpdb_3_legacy.action_events import (
     attach_action_events,
 )
-from fpdb_3_legacy.cbet_responses import direct_cbet_responses
+from fpdb_3_legacy.cbet_responses import continuation_aggressor, direct_cbet_responses
 from fpdb_3_legacy.derived_stats_base import (
     ACTION_AMOUNT_IDX,
     ACTION_CALLED_IDX,
@@ -419,24 +419,8 @@ class DerivedStatsActionsMixin(DerivedStatsBase):
         # street, the prior aggressor's chain ownership is preserved
         # (donk defence / re-raise is handled by the 3-bet/4-bet enum and
         # the donk enum).
-        flop_first_i, flop_first_a = first_agg(acts_by["FLOP"])
-        flop_lrs = raises_only(acts_by["FLOP"])
-        if flop_lrs:
-            flop_aggr = flop_lrs[-1][1][0]
-        elif preflop_aggr is not None and flop_first_a is not None \
-                and flop_first_a[0] == preflop_aggr:
-            flop_aggr = preflop_aggr
-        else:
-            flop_aggr = None
-        turn_first_i, turn_first_a = first_agg(acts_by["TURN"])
-        turn_lrs = raises_only(acts_by["TURN"])
-        if turn_lrs:
-            turn_aggr = turn_lrs[-1][1][0]
-        elif turn_first_a is not None and flop_aggr is not None \
-                and turn_first_a[0] == flop_aggr:
-            turn_aggr = flop_aggr
-        else:
-            turn_aggr = None
+        flop_aggr = continuation_aggressor(acts_by["FLOP"], preflop_aggr)
+        turn_aggr = continuation_aggressor(acts_by["TURN"], flop_aggr)
 
         # ---- cbet facing ---------------------------------------------------
         def face_cbet(acts, aggr, key):
