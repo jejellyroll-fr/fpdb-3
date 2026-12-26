@@ -156,3 +156,20 @@ def test_real_parser_hand_player_projection_matches_independent_rfi_and_limp(mon
     assert len(captured) == 1
     assert captured[0] == expected
     assert tuple(sum(row[i] for row in expected.values()) for i in (0, 2, 3, 4)) == (236, 230, 32, 32)
+
+
+def test_malformed_reasons_are_reported_without_crashing():
+    from dataclasses import replace
+
+    import pytest
+
+    from tools.corpus.decision_invariants import compare_decisions, partition_decisions
+
+    key = DecisionId("room", "hand", "NLHE", 1, "preflop", 1, "rfi", "1")
+    label = DecisionLabel(key, Eligibility.ELIGIBLE, "valid", False)
+    for reason in (None, 42, ""):
+        broken = replace(label, reason=reason)
+        assert any(f.reason == "invalid_classification_observed"
+                   for f in compare_decisions([label], [broken], done_requires_eligible=True))
+        with pytest.raises(ValueError, match="invalid classification"):
+            partition_decisions([broken])
