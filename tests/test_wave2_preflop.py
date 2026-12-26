@@ -189,13 +189,13 @@ def test_three_bet_opportunity_persists_in_player_and_position_caches(tmp_path, 
 
         def verify():
             cursor = database.get_cursor()
-            for table, alias in (("HandsPlayers", "hp"), ("HudCache", "hc"), ("PositionsCache", "pc")):
-                # The player identity is part of every join, including the positional cache.
-                row = cursor.execute(
-                    f"SELECT {alias}.street0_3BChance, {alias}.street0_3BDone "
-                    f"FROM {table} {alias} JOIN Players p ON p.id = {alias}.playerId WHERE p.name = ?",
-                    ("Big",),
-                ).fetchone()
+            queries = (
+                ("HandsPlayers", "SELECT hp.street0_3BChance, hp.street0_3BDone FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId WHERE p.name = ?"),
+                ("HudCache", "SELECT hc.street0_3BChance, hc.street0_3BDone FROM HudCache hc JOIN Players p ON p.id = hc.playerId WHERE p.name = ?"),
+                ("PositionsCache", "SELECT pc.street0_3BChance, pc.street0_3BDone FROM PositionsCache pc JOIN Players p ON p.id = pc.playerId WHERE p.name = ?"),
+            )
+            for table, query in queries:
+                row = cursor.execute(query, ("Big",)).fetchone()
                 assert row == (eligible, 0), table
 
         verify()
