@@ -59,3 +59,10 @@ def test_pot_limit_policy_requires_provenance_and_matching_variant():
     policy = PotLimitPolicy("test", "1", "fixture")
     with pytest.raises(ValueError, match="variant"):
         PreActionBettingState({"A": D(10)}, pot_limit_policy=policy, betting_variant="NLHE")
+
+
+def test_non_nl_variants_cannot_silently_use_no_limit_sizing():
+    with pytest.raises(ValueError, match="explicit pot-limit policy"):
+        PreActionBettingState({"A": D(10)}, betting_variant="PLO4")
+    with pytest.raises(ValueError, match="Unsupported"):
+        PreActionBettingState({"A": D(10)}, betting_variant="FL")

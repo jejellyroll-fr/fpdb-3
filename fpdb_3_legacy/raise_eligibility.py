@@ -183,6 +183,10 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         pot_limit_policy: PotLimitPolicy | None = None,
         betting_variant: str = "NLHE",
     ):
+        if betting_variant not in {"NLHE", "PLO4"}:
+            raise ValueError("Unsupported betting variant")
+        if betting_variant == "PLO4" and pot_limit_policy is None:
+            raise ValueError("PLO4 requires an explicit pot-limit policy")
         if pot_limit_policy is not None and betting_variant != pot_limit_policy.variant:
             raise ValueError("Pot-limit policy does not match the betting variant")
         self.pot_limit_policy = pot_limit_policy
