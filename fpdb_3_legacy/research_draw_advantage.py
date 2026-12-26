@@ -414,6 +414,15 @@ class _DecisionIdentityError(ValueError):
     """The reconstructed action stream cannot be matched to the stored one."""
 
 
+def _validate_action_indices(action_no: Any, street_action_no: Any) -> None:
+    """Reject malformed identities before comparison or sorting."""
+    if (
+        not _is_draw_integer(action_no) or action_no <= 0
+        or not _is_draw_integer(street_action_no) or street_action_no < 0
+    ):
+        raise _DecisionIdentityError("action_sequence_mismatch")
+
+
 def _verify_persisted_actions(
     hand: Any, actions: Mapping[Any, Any], *, required: bool, allow_street_index_mismatch: bool = False,
 ) -> set[int]:
@@ -431,6 +440,9 @@ def _verify_persisted_actions(
     player_ids: dict[str, int] = {}
     player_names: dict[int, str] = {}
     for row in source:
+        if not isinstance(row, (tuple, list)) or len(row) != 10:
+            raise _DecisionIdentityError("action_sequence_mismatch")
+        _validate_action_indices(row[0], row[1])
         name, player_id = row[3:5]
         if not isinstance(name, str) or not name:
             raise _DecisionIdentityError("ambiguous_persisted_player")
@@ -440,6 +452,8 @@ def _verify_persisted_actions(
             raise _DecisionIdentityError("ambiguous_persisted_player")
         player_ids[name] = player_id
         player_names[player_id] = name
+    for row in actions.values():
+        _validate_action_indices(row.get("actionNo"), row.get("streetActionNo"))
     reconstructed = tuple(
         (
             row.get("actionNo"), row.get("streetActionNo"), row.get("street"), row.get("player"),
@@ -449,11 +463,10 @@ def _verify_persisted_actions(
         )
         for row in sorted(actions.values(), key=lambda row: row["actionNo"])
     )
-    if tuple(source) == reconstructed:
-        return set()
-    if not allow_street_index_mismatch:
+    invalid = _street_index_mismatches(source, reconstructed)
+    if invalid and not allow_street_index_mismatch:
         raise _DecisionIdentityError("action_sequence_mismatch")
-    return _street_index_mismatches(source, reconstructed)
+    return invalid
 
 
 def _street_index_mismatches(source: Any, reconstructed: Any) -> set[int]:
@@ -465,13 +478,17 @@ def _street_index_mismatches(source: Any, reconstructed: Any) -> set[int]:
     invalid: set[int] = set()
     seen: set[int] = set()
     for stored, rebuilt in zip(source, reconstructed):
+        if not isinstance(stored, (tuple, list)) or not isinstance(rebuilt, (tuple, list)) or len(stored) != 10 or len(rebuilt) != 10:
+            raise _DecisionIdentityError("action_sequence_mismatch")
+        _validate_action_indices(stored[0], stored[1])
+        _validate_action_indices(rebuilt[0], rebuilt[1])
         number = stored[0]
-        if not isinstance(number, int) or isinstance(number, bool) or number <= 0 or number in seen:
+        if number in seen:
             raise _DecisionIdentityError("action_sequence_mismatch")
         seen.add(number)
-        if stored[:1] + stored[2:] != rebuilt[:1] + rebuilt[2:]:
+        if stored[0] != rebuilt[0] or tuple(stored[2:]) != tuple(rebuilt[2:]):
             raise _DecisionIdentityError("action_sequence_mismatch")
-        if stored[1] != rebuilt[1] or type(stored[1]) is not type(rebuilt[1]):
+        if stored[1] != rebuilt[1]:
             invalid.add(number)
     return invalid
 

@@ -197,3 +197,87 @@ def test_invalid_selected_call_cannot_enter_transitions_or_disappear_from_covera
         assert any(row["source_action_no"] == action for row in collect({})[2][0])
     finally:
         db.disconnect()
+
+
+def _triple_with_raise(hand_id):
+    """Synthetic three-draw hand with an intervening raise."""
+    from tests.test_hh1619_draw_research import SYNTHETIC_HAND
+
+    source = SYNTHETIC_HAND.replace("4234567891", str(hand_id)).replace(
+        "5 Card Draw Limit", "Triple Draw 2-7 Lowball Limit"
+    )
+    old = (
+        "*** DRAW ***\nPlayer2: stands pat\nPlayer3: discards 1 card\nPlayer1: discards 2 cards\n"
+        "Player2: checks\nPlayer3: checks\nPlayer1: checks"
+    )
+    new = (
+        "*** FIRST DRAW ***\nPlayer2: stands pat\nPlayer3: discards 1 card\nPlayer1: discards 2 cards\n"
+        "Player2: checks\nPlayer3: checks\nPlayer1: checks\n"
+        "*** SECOND DRAW ***\nPlayer2: stands pat\nPlayer3: discards 2 cards\n"
+        "Player1: discards 1 card\nPlayer2: checks\nPlayer3: bets $1.00\n"
+        "Player1: raises $1.00 to $2.00\nPlayer2: calls $2.00\nPlayer3: calls $1.00\n"
+        "*** THIRD DRAW ***\nPlayer2: discards 2 cards\nPlayer3: discards 1 card\n"
+        "Player1: stands pat\nPlayer2: checks\nPlayer3: checks\nPlayer1: checks"
+    )
+    assert source.count(old) == 1
+    return source.replace(old, new)
+
+
+def test_raise_call_then_pat_is_removed_from_every_projection(tmp_path):
+    config = _config(tmp_path, "sqlite")
+    db = Database(config)
+    db.recreate_tables()
+    try:
+        source = tmp_path / "synthetic-raise.txt"
+        source.write_text(_triple_with_raise(991000000002), encoding="utf-8")
+        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        importer.database = db
+        importer.addImportFile(str(source), "PokerStars")
+        assert importer.runImport()[0] == 1
+
+        def report(filters=None):
+            return run_draw_advantage_research(db, {"game": ["27_3draw"], **(filters or {})})
+
+        before = report()
+        target = next(row for row in before.transition_ledger
+                      if row["kind"] == "call_then_pat" and row["facing_kind"] == "raise")
+        hid, actor, action = target["database_hand_id"], target["player_id"], target["source_action_no"]
+        cursor = db.get_cursor()
+        cursor.execute("SELECT id, streetActionNo FROM HandsActions WHERE handId=? AND actionNo=?", (hid, action))
+        row_id, original = cursor.fetchall()[0]
+        cursor.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (original + 1000, row_id))
+        db.commit()
+        db.disconnect()
+        db = Database(config)
+        try:
+            changed = report()
+            rejected = changed.coverage["unreconciled_decisions"]
+            assert [(r["database_hand_id"], r["player_id"], r["action_no"]) for r in rejected] == [(hid, actor, action)]
+            assert list(changed.transition_ledger) == [
+                r for r in before.transition_ledger
+                if (r["database_hand_id"], r["source_action_no"]) != (hid, action)
+            ]
+            assert list(changed.transition_details) == [
+                r for r in before.transition_details if (r["decision_id"][0], r["decision_id"][3]) != (hid, action)
+            ]
+            a, b = _keyed(before), _keyed(changed)
+            assert not b.keys() - a.keys() and all(a[k] == v for k, v in b.items())
+            assert {k[3] for k in a.keys() - b.keys()} == {action}
+            for rate in changed.transition_rates:
+                matching = [r for r in changed.transition_ledger
+                            if r["kind"] == rate["metric"] and r["draw_number"] == rate["draw_number"]
+                            and (r.get("facing_kind") or "all") == rate["facing_kind"]]
+                if rate["metric"] == "call_then_pat":
+                    assert rate["decisions"] == len(matching)
+            filtered = report({"draw_number": [99, 99]})
+            assert not filtered.decision_ledger and not filtered.transition_ledger
+            assert filtered.coverage["unreconciled_decisions"] == rejected
+        finally:
+            cursor = db.get_cursor()
+            cursor.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (original, row_id))
+            db.commit()
+            db.disconnect()
+            db = Database(config)
+        assert report().as_dict() == before.as_dict()
+    finally:
+        db.disconnect()
