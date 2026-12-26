@@ -348,7 +348,7 @@ def _blob_matches(
         if _windows_checkout():
             possible_sizes.add(len(expected) + expected.count(b"\n"))
         if executable_matches and before.st_size in possible_sizes:
-            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
             with os.fdopen(os.open(path, flags), "rb") as handle:
                 opened = os.fstat(handle.fileno())
                 if (opened.st_dev, opened.st_ino) == (before.st_dev, before.st_ino):
