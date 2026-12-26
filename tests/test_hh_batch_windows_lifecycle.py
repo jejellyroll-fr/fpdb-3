@@ -195,7 +195,7 @@ def test_w05_w06_w08_w11_failed_cleanup_is_reported_and_retried(monkeypatch):
     assert not job.path.exists() and not staging.lock_path(job.path).exists()
 
 
-@pytest.mark.parametrize("transport", ["subprocess", "qt"])
+@pytest.mark.parametrize("transport", ["subprocess", pytest.param("qt", marks=pytest.mark.qt)])
 def test_w03_worker_cwd_is_outside_its_job(tmp_path, monkeypatch, request, transport):
     marker = tmp_path / "cwd.json"
     code = "import os; from pathlib import Path; Path(os.environ['CWD_MARKER']).write_text(os.getcwd())"

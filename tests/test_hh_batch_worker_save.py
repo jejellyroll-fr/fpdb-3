@@ -127,6 +127,7 @@ def test_cancel_before_publication_removes_staging(tmp_path, reviewed, monkeypat
     assert not list(tmp_path.glob(f"{staging.PARTIAL_PREFIX}*"))
 
 
+@pytest.mark.qt
 def test_qt_save_uses_a_real_qprocess(tmp_path, reviewed, qtbot):
     from PySide6.QtCore import QProcess
 
@@ -143,6 +144,7 @@ def test_qt_save_uses_a_real_qprocess(tmp_path, reviewed, qtbot):
         job.close()
 
 
+@pytest.mark.qt
 @pytest.mark.parametrize("close_during_finish", [False, True])
 def test_qt_finalization_keeps_event_loop_responsive(tmp_path, reviewed, qtbot, monkeypatch, close_during_finish):
     from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
@@ -181,6 +183,7 @@ def test_qt_finalization_keeps_event_loop_responsive(tmp_path, reviewed, qtbot, 
         job.close()
 
 
+@pytest.mark.qt
 def test_qt_close_timeout_preserves_job_until_finalization_stops(tmp_path, reviewed, qtbot, monkeypatch):
     from fpdb_3_legacy.hh_batch import qt_job
 
@@ -213,6 +216,7 @@ def test_qt_close_timeout_preserves_job_until_finalization_stops(tmp_path, revie
         job.close()
 
 
+@pytest.mark.qt
 def test_qt_close_waits_for_finisher_even_if_session_is_finished(tmp_path, reviewed, qtbot, monkeypatch):
     from fpdb_3_legacy.hh_batch import qt_job
 
@@ -427,6 +431,7 @@ def test_interrupted_publication_blocks_later_mapping_until_recovered(tmp_path, 
         first.close()
 
 
+@pytest.mark.qt
 def test_qt_finalization_failure_is_sanitized_and_announced(tmp_path, reviewed, qtbot, monkeypatch, caplog):
     from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 
