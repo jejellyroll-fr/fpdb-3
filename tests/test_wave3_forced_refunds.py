@@ -38,7 +38,7 @@ Seat 3: Gamma folded before the Flop
     parser = Fulltilt(config=_Config())
     parser.obs = history
     parser.index = 0
-    parser.readFile = lambda: True
+    setattr(parser, "readFile", lambda: True)
     hand = parser.processHand(parser.allHandsAsList()[0])
     assert hand.pot.antes == {"Alpha": D(6), "Beta": D(6), "Gamma": D(7)}
     timeline = hand_decision_timeline(hand)
