@@ -66,6 +66,20 @@ def test_batch_rebuilds_after_source_change(importer, fresh_db, legacy_config, t
     assert after.decision_ledger != before.decision_ledger
 
 
+def test_transition_analysis_loads_each_selected_hand_once(importer, fresh_db, legacy_config, tmp_path):
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    loaded = []
+
+    def load(hand_id):
+        loaded.append(hand_id)
+        return hand_factory(hand_id, legacy_config, fresh_db)
+
+    report = _run(fresh_db, legacy_config, load)
+    assert loaded == list(ids)
+    assert report.transition_ledger
+    assert report.as_dict() == _run(fresh_db, legacy_config).as_dict()
+
+
 def test_prefix_index_excludes_future_and_other_streets():
     rows = {
         3: {"actionNo": 9, "street": 1, "player": "B", "actionType": "raises"},

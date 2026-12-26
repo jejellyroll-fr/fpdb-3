@@ -736,6 +736,8 @@ def import_fpdb_hand(
         hand.insertHandsPlayers(db, doinsert, printtest)
         hand.insertHandsActions(db, doinsert, printtest)
         hand.insertHandsStove(db, doinsert)
+        hand.insertHandsSituations(db, doinsert)
+        hand.insertHandStates(db, doinsert)
         hand.insertHandsShowdown(db, doinsert)
         hand.insertHandsCashout(db, doinsert)
     if doinsert:

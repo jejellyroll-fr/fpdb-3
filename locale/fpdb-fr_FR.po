@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-26 00:27+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -756,6 +756,15 @@ msgstr "Aucun joueur détecté dans la main %s."
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+"\n"
+"Impossible de démarrer l’import automatique. Consultez le journal pour plus "
+"de détails."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
 "Database damaged. Auto Import stopped; no hand history was moved or marked "
 "as read. Back up the .db, -wal and -shm files together, then repair or "
 "restore the database and start Auto Import again."
@@ -937,12 +946,6 @@ msgstr ""
 msgid "Time between imports (seconds):"
 msgstr "Délai entre imports (secondes) :"
 
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid ""
-"\n"
-"Could not start Auto Import. See the log for details."
-msgstr "\nImpossible de démarrer l’import automatique. Consultez le journal pour plus de détails."
-
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
@@ -1065,7 +1068,8 @@ msgid "Search"
 msgstr "Rechercher"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Site"
@@ -2423,7 +2427,7 @@ msgstr "Plus d’options…"
 msgid "Next"
 msgstr "Suiv."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Next action"
 msgstr "Action suivante"
 
@@ -2664,11 +2668,6 @@ msgid "Ask your own question"
 msgstr "Posez votre propre question"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Repair Walk Opportunities"
-msgid "Bet / opportunities"
-msgstr "Mises / occasions"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Break down by"
 msgstr "Ventiler par"
 
@@ -2698,12 +2697,10 @@ msgid "Count"
 msgstr "Nombre"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Decisions"
 msgid "Decision ID"
 msgstr "ID de décision"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Decisions"
 msgid "Decision summary"
 msgstr "Synthèse des décisions"
 
@@ -2721,7 +2718,10 @@ msgid ""
 "Double-click a rate for its decision ledger. Rates require proven legal "
 "opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not "
 "0%."
-msgstr "Double-cliquez sur un taux pour consulter son registre de décisions. Les taux exigent des occasions légales avérées ; les règles de salle ou de cap manquantes restent INCONNUES, et un tiret ne vaut pas 0 %."
+msgstr ""
+"Double-cliquez sur un taux pour consulter son registre de décisions. Les "
+"taux exigent des occasions légales avérées ; les règles de salle ou de cap "
+"manquantes restent INCONNUES, et un tiret ne vaut pas 0 %."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Double-click a result row to load its hands."
@@ -2736,9 +2736,9 @@ msgstr ""
 "dénominateur sont affichés par ligne."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Double-click a row to see your hands and the field's, side by side."
 msgid "Double-click a row to open its source hand in the replayer."
-msgstr "Double-cliquez sur une ligne pour ouvrir la main source dans le replayer."
+msgstr ""
+"Double-cliquez sur une ligne pour ouvrir la main source dans le replayer."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Double-click a row to see your hands and the field's, side by side."
@@ -2764,7 +2764,12 @@ msgstr "Draw Advantage ne permet pas de comparer des populations."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Draw Advantage uses per-variant rows; clear group-by."
-msgstr "Draw Advantage affiche des lignes par variante ; retirez les regroupements."
+msgstr ""
+"Draw Advantage affiche des lignes par variante ; retirez les regroupements."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr "Événements / occasions"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Every decision the question applies to: the sample size."
@@ -2806,7 +2811,6 @@ msgid "Hand ID"
 msgstr "ID de main"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Hero Profiles"
 msgid "Hero drew"
 msgstr "Échanges du héros"
 
@@ -2827,9 +2831,12 @@ msgid "Metric"
 msgstr "Mesure"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Multiway"
 msgid "Multiway outcomes"
 msgstr "Résultats multiway"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Next draw"
+msgstr "Échange suivant"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -2837,14 +2844,15 @@ msgid "No"
 msgstr "Non"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "No matching hands were found for either population."
 msgid "No matching Triple Draw hands were found."
 msgstr "Aucune main Triple Draw correspondante n'a été trouvée."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid ""
 "No matching Triple Draw hands. Adjust the player, game, or date filters."
-msgstr "Aucune main Triple Draw correspondante. Modifiez les filtres de joueur, de jeu ou de date."
+msgstr ""
+"Aucune main Triple Draw correspondante. Modifiez les filtres de joueur, de "
+"jeu ou de date."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "No matching hands were found for either population."
@@ -2868,22 +2876,22 @@ msgid "Open the Research Browser quick start"
 msgstr "Ouvrir le guide de démarrage du Research Browser"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Opponents"
 msgid "Opponent"
 msgstr "Adversaire"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Opponents"
 msgid "Opponent ID"
 msgstr "ID de l'adversaire"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Opponents"
 msgid "Opponent drew"
 msgstr "Échanges de l'adversaire"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr "Issue"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Outcome"
 msgid "Pair outcome"
 msgstr "Résultat de la paire"
 
@@ -2895,14 +2903,16 @@ msgstr "Comparaisons par adversaire"
 msgid ""
 "Pairwise rows retain one cell per opponent. Multiway totals count one result "
 "per player decision; double-click a row to open its hand in the replayer."
-msgstr "Chaque ligne conserve une cellule par adversaire. Les totaux multiway comptent un résultat par décision du joueur ; double-cliquez sur une ligne pour ouvrir sa main dans le replayer."
+msgstr ""
+"Chaque ligne conserve une cellule par adversaire. Les totaux multiway "
+"comptent un résultat par décision du joueur ; double-cliquez sur une ligne "
+"pour ouvrir sa main dans le replayer."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Choisissez une des réponses que cet atelier sait afficher."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Player"
 msgid "Player ID"
 msgstr "ID du joueur"
 
@@ -2925,6 +2935,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Query cancelled."
 msgstr "Requête annulée."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Raise exposures"
+msgstr "Relances subies"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rate"
@@ -2955,12 +2969,10 @@ msgid "Results"
 msgstr "Résultats"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Found"
 msgid "Round"
 msgstr "Tirage"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "FPDB version"
 msgid "Rule version"
 msgstr "Version des règles"
 
@@ -3002,7 +3014,6 @@ msgid "Size faced"
 msgstr "Taille affrontée"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Stat"
 msgid "State"
 msgstr "État"
 
@@ -3070,7 +3081,6 @@ msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "unknown"
 msgid "Unknown"
 msgstr "inconnu"
 
@@ -3122,7 +3132,6 @@ msgid "equal"
 msgstr "égalité"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Viewers"
 msgid "fewer"
 msgstr "moins"
 
@@ -3143,7 +3152,6 @@ msgid "no decisions"
 msgstr "aucune décision"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Top N opponents:"
 msgid "no opponents"
 msgstr "aucun adversaire"
 
@@ -3152,7 +3160,6 @@ msgid "or type a value"
 msgstr "ou saisissez une valeur"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#| msgid "Buy-in + fee"
 msgid "tie + fewer"
 msgstr "égalité + moins"
 
@@ -3169,9 +3176,10 @@ msgid "unknown"
 msgstr "inconnu"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
-msgstr "{count} mains candidates ; {known} occasions connues ; {unknown} inconnues"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
+msgstr "{count} mains candidates ; {known} occasions de mise initiale connues ; {unknown} inconnues"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -8743,10 +8751,6 @@ msgid "Anonymization incomplete"
 msgstr "Anonymisation incomplète"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."
-msgstr "Impossible d’attribuer des pseudonymes distincts. Vérifiez les noms des joueurs et le héros dans la main d’origine, puis réessayez."
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr "Anonymiser la fixture"
 
@@ -8813,6 +8817,14 @@ msgstr "Convertisseur"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Copy bug report"
 msgstr "Copier le rapport de bug"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
+msgstr ""
+"Impossible d’attribuer des pseudonymes distincts. Vérifiez les noms des "
+"joueurs et le héros dans la main d’origine, puis réessayez."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Could not save fixture"
@@ -10669,10 +10681,6 @@ msgstr "Seulement les mains importées avant cet id de main."
 #: fpdb_3_legacy/research_labels.py
 msgid "Opponent position"
 msgstr "Position de l'adversaire"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
-msgstr "Issue"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Pair detail"
