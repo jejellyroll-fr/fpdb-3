@@ -59,6 +59,18 @@ def test_missing_rights_remain_unknown():
     assert (decision.event, decision.opportunity) == (None, None)
 
 
+@pytest.mark.parametrize(("response", "event"), [("folds", True), ("calls", False)])
+def test_facing_all_in_keeps_fold_opportunity_without_raise_right(response, event):
+    hand, players, actions = source()
+    actions[1]["allIn"] = True
+    actions[2]["actionType"] = response
+    key = decision_contexts(hand, players, actions)[-1].decision_key
+    rights = SimpleNamespace(can_fold=True, can_call=True, can_raise=False, rule_provenance="synthetic NL")
+    ((_, decision),) = fold_to_3bet_after_open_for_hand(hand, players, actions, {key: rights})
+    assert decision.situation.facing_all_in is True
+    assert (decision.event, decision.opportunity, decision.can_raise) == (event, True, False)
+
+
 @pytest.mark.parametrize("key", [(0, 3), ("A", 3), (77, "A", 0, 1, 3), (78, "A", 0, 2, 3), (77, "A", False, 2, 3)])
 def test_legacy_or_wrong_prefix_is_rejected(key):
     hand, players, actions = source()
