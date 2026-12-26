@@ -140,6 +140,12 @@ def test_missing_and_legacy_actions_require_reimport(db):
 def test_success_is_idempotent_and_preserves_other_counters(db):
     assert stale_rules(db, ["squeeze", "direct_cbet"]) == ("direct_cbet", "squeeze")
     plan = preview(db, ["squeeze"], assess=assess)
+    repeated = preview(db, ["squeeze"], assess=assess)
+
+    def eligible(result):
+        return tuple(f.hand_id for f in result.findings if f.status == "repairable")
+
+    assert eligible(plan) == eligible(repeated) == (1,)
     assert run_repair(db, plan) == (("squeeze", 1),)
     assert stale_rules(db, ["squeeze", "direct_cbet"]) == ("direct_cbet",)
     assert db.get_cursor().execute("SELECT sum(street0VPIChance) FROM HandsPlayers").fetchone() == (2,)
@@ -288,9 +294,7 @@ def test_ambiguous_street_action_sequences_never_reach_assessor(db, first_street
 def test_preview_batches_source_reads_across_rules_and_keeps_missing_hands(db):
     connection = db.connection
     connection.executemany("INSERT INTO Hands VALUES (?)", ((i,) for i in range(3, 601)))
-    connection.executemany(
-        "INSERT INTO HandsPlayers VALUES (?, ?, 0, 0)", ((i, i * 10) for i in range(3, 601))
-    )
+    connection.executemany("INSERT INTO HandsPlayers VALUES (?, ?, 0, 0)", ((i, i * 10) for i in range(3, 601)))
     connection.executemany(
         "INSERT INTO HandsActions VALUES (?, 1, 1, 0, ?, 1, 0, 0)",
         ((i, i * 10) for i in range(3, 601) if i != 513),
@@ -303,6 +307,79 @@ def test_preview_batches_source_reads_across_rules_and_keeps_missing_hands(db):
         connection.set_trace_callback(None)
     assert len(plan.findings) == 1200
     assert [(f.rule, f.hand_id) for f in plan.findings if f.status == "reimport_required"] == [
-        ("opener_four_bet", 513), ("squeeze", 513)
+        ("opener_four_bet", 513),
+        ("squeeze", 513),
     ]
     assert len([s for s in statements if s.lstrip().upper().startswith("SELECT")]) <= 8
+
+
+def test_rollback_preserves_both_1442_repairs(importer, fresh_db, monkeypatch):
+    from fpdb_3_legacy import statistical_repair
+    from fpdb_3_legacy.DerivedStats import DerivedStats
+    from tests.test_repair_blind_chances import RING, _as_stored_before_1440
+    from tests.test_repair_walk_chances import WALK, _as_the_affected_versions_stored_it
+
+    # Import historical states, then run the real independent maintenance actions.
+    for path, old_stats in ((RING, _as_stored_before_1440), (WALK, _as_the_affected_versions_stored_it)):
+        with monkeypatch.context() as old:
+            old.setattr(DerivedStats, "vpip", old_stats)
+            importer.addBulkImportImportFileOrDir(str(path))
+            importer.runImport()
+    assert fresh_db.repair_blind_chances() > 0
+    assert fresh_db.repair_walk_chances() > 0
+    assert fresh_db.count_missing_blind_chances() == 0
+    assert fresh_db.count_wrong_walk_chances() == 0
+    cursor = fresh_db.get_cursor()
+    cursor.execute("INSERT INTO AnalyticsMeta (name, value) VALUES ('statistical_rule_squeeze', '0')")
+    cursor.execute("INSERT INTO AnalyticsMeta (name, value) VALUES ('statistical_rule_direct_cbet', '1')")
+    fresh_db.commit()
+
+    def stored():
+        cursor = fresh_db.get_cursor()
+        rows = []
+        for table in ("HandsPlayers", "HandsActions", "HudCache", "PositionsCache", "AnalyticsMeta"):
+            cursor.execute(f"SELECT * FROM {table} ORDER BY 1, 2")
+            rows.append(tuple(cursor.fetchall()))
+        return tuple(rows)
+
+    before = stored()
+    # The synthetic squeeze callback exercises the coordinator transaction only.
+    first_id = fresh_db.get_cursor().execute("SELECT MIN(id) FROM Hands").fetchone()[0]
+
+    def labelled(_db, hand_id, _rule):
+        return "repairable" if hand_id == first_id else "unchanged"
+
+    plan = preview(fresh_db, ["squeeze"], assess=labelled)
+    assert all(f.status in {"repairable", "unchanged"} for f in plan.findings)
+    assert any(f.status == "repairable" for f in plan.findings)
+
+    def write(db, hand_id, _rule):
+        cursor = db.get_cursor()
+        cursor.execute(
+            "UPDATE HandsPlayers SET street0_SqueezeChance = CASE WHEN street0_SqueezeChance = 0 THEN 1 ELSE 0 END "
+            "WHERE handId = ?",
+            (hand_id,),
+        )
+        assert cursor.rowcount > 0
+
+    stamp = statistical_repair._stamp_versions
+
+    def fail_after_stamp(db, versions):
+        stamp(db, versions)
+        raise RuntimeError("injected after version stamp")
+
+    monkeypatch.setattr(statistical_repair, "_stamp_versions", fail_after_stamp)
+    with pytest.raises(RuntimeError, match="injected after version stamp"):
+        run_repair(
+            fresh_db,
+            plan,
+            assess=labelled,
+            apply=write,
+            rebuild_caches=lambda _: None,
+            verify=lambda *_: True,
+            verify_caches=lambda _: True,
+        )
+    assert stored() == before
+    assert stale_rules(fresh_db, ["squeeze"]) == ("squeeze",)
+    assert fresh_db.count_missing_blind_chances() == 0
+    assert fresh_db.count_wrong_walk_chances() == 0
