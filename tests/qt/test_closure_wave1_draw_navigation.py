@@ -79,3 +79,33 @@ def test_missing_or_mismatched_action_is_reported_without_seeking(make_replayer,
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
     assert "unavailable" in dialog.navigation_status.text().lower()
     assert not browser.replayers
+
+
+def test_transition_row_opens_its_source_action(make_replayer, legacy_config, fresh_db, qtbot):
+    original = make_replayer("draw/triple_draw.txt")
+    step = next(
+        step for step in original.replay_contexts.steps
+        if step.kind == STEP_ACTION and step.action in {"stands pat", "discards"}
+    )
+    browser = Browser(legacy_config, fresh_db)
+    qtbot.addWidget(browser)
+    rate = SimpleNamespace(variant="27_3draw", rule_version="test", draw_number=1, metric="break_pat")
+    row = {
+        "database_hand_id": original.shared_hand_id,
+        "player_id": step.actor,
+        "draw_number": 1,
+        "transition_kind": "break_pat",
+        "decision_id": [original.shared_hand_id, step.actor, 1, step.actions_applied],
+    }
+    dialog = _DrawDecisionLedgerDialog(browser, rate, [row])
+    qtbot.addWidget(dialog)
+    try:
+        dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
+        opened = browser.replayers[-1]
+        qtbot.addWidget(opened)
+        context = opened.replay_contexts.at(opened._frame_on_screen())
+        assert context.phase == PHASE_PRE_ACTION
+        assert (context.next_action.action_no, context.next_action.actor) == (step.actions_applied, step.actor)
+    finally:
+        for opened in browser.replayers:
+            opened.close()
