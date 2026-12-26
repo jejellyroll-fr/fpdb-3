@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-26 20:58+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -795,6 +795,12 @@ msgstr "Keine Spieler in Hand %s gefunden."
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
 "Database damaged. Auto Import stopped; no hand history was moved or marked "
 "as read. Back up the .db, -wal and -shm files together, then repair or "
 "restore the database and start Auto Import again."
@@ -968,12 +974,6 @@ msgstr ""
 msgid "Time between imports (seconds):"
 msgstr "Zeit zwischen Importen (Sekunden):"
 
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid ""
-"\n"
-"Could not start Auto Import. See the log for details."
-msgstr ""
-
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
@@ -1112,7 +1112,8 @@ msgid "Search"
 msgstr "Suchen"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Site"
@@ -9578,12 +9579,6 @@ msgid "Anonymization incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid ""
-"Could not assign distinct aliases. Check the player names and Hero in the "
-"original hand, then try again."
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr ""
 
@@ -9657,6 +9652,12 @@ msgstr "Umkehren"
 #, fuzzy
 msgid "Copy bug report"
 msgstr "Bericht kopieren"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
+msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
@@ -11287,6 +11288,11 @@ msgid "Board texture flags the board must have all of."
 msgstr "Texturmerkmale, die das Board alle haben muss."
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bomb pot"
+msgstr "% des Pots"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
 msgstr ""
 
@@ -11764,6 +11770,10 @@ msgid "SPR band"
 msgstr "SPR-Bereich"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Seats between the actor and the button."
 msgstr "Sitze zwischen dem Handelnden und dem Button."
@@ -11784,6 +11794,10 @@ msgid "Showdown seen"
 msgstr "% gesehene Showdowns"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Situation"
 msgstr "Situation"
@@ -11797,6 +11811,11 @@ msgstr "Situationsfamilie"
 #, fuzzy
 msgid "Situation, including the ones it led to"
 msgstr "Situation, einschließlich der daraus folgenden"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Splash pot"
+msgstr "Nur Splash Pots"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11858,6 +11877,10 @@ msgstr "Tisch gewechselt"
 #, fuzzy
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "Die 169 Hold'em-Starthandklassen."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12108,6 +12131,16 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Ob das Board ungepaart, gepaart oder mehr ist."
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a bomb pot."
+msgstr "Ob der Handelnde in Position war."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a splash pot."
+msgstr "Ob der Handelnde in Position war."
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -12147,6 +12180,10 @@ msgstr "In welchem Pokerraum die Hände gespielt wurden."
 #, fuzzy
 msgid "Won at showdown"
 msgstr "% Geld gewonnen im Showdown"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

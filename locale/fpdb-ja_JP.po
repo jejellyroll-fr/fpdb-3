@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-26 20:58+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -798,6 +798,12 @@ msgstr "ハンド %s で自動判別できたプレイヤーがいません。"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
 "Database damaged. Auto Import stopped; no hand history was moved or marked "
 "as read. Back up the .db, -wal and -shm files together, then repair or "
 "restore the database and start Auto Import again."
@@ -970,12 +976,6 @@ msgstr ""
 msgid "Time between imports (seconds):"
 msgstr "インポート間隔 (秒):"
 
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid ""
-"\n"
-"Could not start Auto Import. See the log for details."
-msgstr ""
-
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
@@ -1115,7 +1115,8 @@ msgid "Search"
 msgstr "検索"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Site"
@@ -9540,12 +9541,6 @@ msgid "Anonymization incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid ""
-"Could not assign distinct aliases. Check the player names and Hero in the "
-"original hand, then try again."
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr ""
 
@@ -9620,6 +9615,12 @@ msgstr "反転"
 #, fuzzy
 msgid "Copy bug report"
 msgstr "レポートをコピー"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
+msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
@@ -11246,6 +11247,11 @@ msgid "Board texture flags the board must have all of."
 msgstr "ボードがすべて持つ必要のあるテクスチャフラグ。"
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bomb pot"
+msgstr "ポットの %"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
 msgstr ""
 
@@ -11722,6 +11728,10 @@ msgid "SPR band"
 msgstr "SPR の帯"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Seats between the actor and the button."
 msgstr "アクションしたプレイヤーとボタンの間の席数。"
@@ -11742,6 +11752,10 @@ msgid "Showdown seen"
 msgstr "% ショーダウンを見た"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Situation"
 msgstr "状況"
@@ -11755,6 +11769,11 @@ msgstr "状況のファミリー"
 #, fuzzy
 msgid "Situation, including the ones it led to"
 msgstr "状況 (そこから派生したものを含む)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Splash pot"
+msgstr "スプラッシュポットのみ"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11816,6 +11835,10 @@ msgstr "テーブルサイズ"
 #, fuzzy
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "ホールデムのスターティングハンド 169 クラス。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12065,6 +12088,16 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "ボードがペアなし、ペアあり、それ以上か。"
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a bomb pot."
+msgstr "アクションしたプレイヤーがインポジションだったか。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a splash pot."
+msgstr "アクションしたプレイヤーがインポジションだったか。"
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -12104,6 +12137,10 @@ msgstr "ハンドがプレイされたポーカールーム。"
 #, fuzzy
 msgid "Won at showdown"
 msgstr "% ショーダウンで勝った"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

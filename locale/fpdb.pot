@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-26 20:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -989,7 +989,8 @@ msgid "Latest: -"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Site"
@@ -9548,6 +9549,22 @@ msgid "Not added to ICM $EV: this is not a complete PKO model."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bomb pot"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Splash pot"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Review status"
 msgstr ""
 
@@ -9917,6 +9934,22 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bettor's blocker (none of)"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the hand was a bomb pot."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the hand was a splash pot."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
