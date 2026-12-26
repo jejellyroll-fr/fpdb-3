@@ -249,6 +249,10 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
                 other
                 for other in self.remaining
                 if other != player and other not in self.folded and other not in self.all_in
+                # Chips that cannot cover the existing price cannot respond
+                # to any additional wager. Such a player may still call for
+                # less, but cannot create a side pot with the actor.
+                and self.street_commitment[other] + self.remaining[other] > self.live_price
             )
         )
         can_act = player not in self.folded and player not in self.all_in
