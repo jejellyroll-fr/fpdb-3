@@ -8,12 +8,14 @@ No importer, startup migration or UI invokes this module automatically.
 import re
 import sqlite3
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from itertools import islice
 from types import MappingProxyType, SimpleNamespace
 from typing import Any, Literal
+
+from fpdb_3_legacy.dialects import MYSQL, PGSQL, SQLITE
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,9 @@ class _ReadOnlyCursor:
     def execute(self, statement: str, *args: Any) -> "_ReadOnlyCursor":
         sql = statement.strip()
         if not re.match(r"^SELECT\b", sql, re.IGNORECASE) or re.search(
-            r";|--|/\*|#|\b(?:INTO|FOR\s+(?:UPDATE|SHARE)|LOCK)\b", sql, re.IGNORECASE
+            r";|--|/\*|#|@|\b(?:INTO|FOR\s+(?:UPDATE|SHARE|NO\s+KEY\s+UPDATE|KEY\s+SHARE)"
+            r"|LOCK|GET_LOCK|RELEASE_LOCK|RELEASE_ALL_LOCKS|PG_ADVISORY_\w+|NEXTVAL|SETVAL"
+            r"|DBLINK\w*|LOAD_EXTENSION|WRITEFILE)\b", sql, re.IGNORECASE
         ):
             raise ValueError("Statistical preview permits read-only SELECT statements")
         self._cursor.execute(statement, *args)
@@ -90,12 +94,60 @@ class _ReadOnlyCursor:
 
 
 class _ReadOnlyDatabase:
-    def __init__(self, db: Any):
-        self._db = db
-        self.sql = SimpleNamespace(query=MappingProxyType({"placeholder": db.sql.query["placeholder"]}))
+    def __init__(self, get_cursor: Callable, placeholder: str):
+        self._get_cursor = get_cursor
+        self.sql = SimpleNamespace(query=MappingProxyType({"placeholder": placeholder}))
 
     def get_cursor(self) -> _ReadOnlyCursor:
-        return _ReadOnlyCursor(self._db.get_cursor())
+        return _ReadOnlyCursor(self._get_cursor())
+
+
+@contextmanager
+def _read_only_view(db: Any) -> Iterator[_ReadOnlyDatabase]:
+    """Enforce database read-only mode for assessment, restoring it afterwards.
+
+    Assessor Python and database functions with external side effects remain
+    trusted. Read-only transactions protect persistent tables, not arbitrary
+    external resources or a hostile Python callback.
+    """
+    placeholder = db.sql.query["placeholder"]
+    connection = getattr(db, "connection", None)
+    backend = getattr(db, "backend", None)
+    if isinstance(connection, sqlite3.Connection) or backend == SQLITE:
+        cursor = db.get_cursor()
+        cursor.execute("PRAGMA query_only")
+        previous = bool(cursor.fetchone()[0])
+        cursor.execute("PRAGMA query_only = ON")
+        try:
+            yield _ReadOnlyDatabase(db.get_cursor, placeholder)
+        finally:
+            cursor.execute("PRAGMA query_only = ON" if previous else "PRAGMA query_only = OFF")
+    elif backend == PGSQL:
+        # A savepoint restores the transaction setting without ending the
+        # enclosing repair transaction or releasing its maintenance lock.
+        cursor = db.get_cursor()
+        cursor.execute("SAVEPOINT statistical_preview_guard")
+        try:
+            cursor.execute("SET LOCAL transaction_read_only = on")
+            yield _ReadOnlyDatabase(db.get_cursor, placeholder)
+        finally:
+            cursor.execute("ROLLBACK TO SAVEPOINT statistical_preview_guard")
+            cursor.execute("RELEASE SAVEPOINT statistical_preview_guard")
+    elif backend == MYSQL:
+        # MySQL cannot switch an active transaction to read-only. Use a
+        # dedicated read-only worker transaction, before repair writes begin.
+        # The maintenance lock must also exclude outside writers.
+        with db.worker_connection() as worker:
+            if worker is None:
+                raise RuntimeError("A dedicated read-only preview connection is required")
+            cursor = worker.cursor()
+            cursor.execute("START TRANSACTION READ ONLY")
+            try:
+                yield _ReadOnlyDatabase(worker.cursor, placeholder)
+            finally:
+                worker.rollback()
+    else:
+        raise ValueError("Unsupported database for read-only statistical assessment")
 
 
 class SQLiteMaintenanceLock(AbstractContextManager):
@@ -111,7 +163,7 @@ class SQLiteMaintenanceLock(AbstractContextManager):
 
     def __enter__(self) -> "SQLiteMaintenanceLock":
         connection = self.db.connection
-        if not isinstance(connection, sqlite3.Connection):
+        if not isinstance(connection, sqlite3.Connection) and getattr(self.db, "backend", None) != SQLITE:
             raise ValueError("SQLite maintenance lock requires a SQLite connection")
         if self._held or connection.in_transaction or getattr(self.db, "_in_transaction", 0):
             raise RuntimeError("Statistical repair requires an independent transaction")
@@ -322,12 +374,16 @@ def _preview_batches(
         return
     for batch in _hand_batches(db, hand_ids):
         problems = _source_problems(db, batch)
-        findings = _assess_page(_ReadOnlyDatabase(db), batch, stale, problems, assess, assess_batch)
+        if assess is None and assess_batch is None:
+            findings = _assess_page(None, batch, stale, problems, assess, assess_batch)
+        else:
+            with _read_only_view(db) as readonly:
+                findings = _assess_page(readonly, batch, stale, problems, assess, assess_batch)
         yield Preview(recorded, findings, hand_ids is None)
 
 
 def _assess_page(
-    readonly: _ReadOnlyDatabase,
+    readonly: _ReadOnlyDatabase | None,
     batch: tuple[int, ...],
     stale: tuple[Rule, ...],
     problems: dict[int, str],

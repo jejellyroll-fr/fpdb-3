@@ -320,7 +320,13 @@ def test_preview_batches_source_reads_across_rules_and_keeps_missing_hands(db):
     assert len([s for s in statements if s.lstrip().upper().startswith("SELECT")]) <= 8
 
 
-def test_rollback_preserves_both_1442_repairs(importer, fresh_db, monkeypatch):
+def _rebuild_both_caches(db):
+    db.rebuild_cache(None, None, "HudCache", commit=False)
+    db.rebuild_cache(None, None, "PositionsCache", commit=False)
+
+
+@pytest.mark.parametrize("fail_stamp", [False, True])
+def test_coexists_with_both_1442_repairs(importer, fresh_db, monkeypatch, fail_stamp):
     from fpdb_3_legacy import statistical_repair
     from fpdb_3_legacy.DerivedStats import DerivedStats
     from tests.test_repair_blind_chances import RING, _as_stored_before_1440
@@ -344,8 +350,14 @@ def test_rollback_preserves_both_1442_repairs(importer, fresh_db, monkeypatch):
     def stored():
         cursor = fresh_db.get_cursor()
         rows = []
-        for table in ("HandsPlayers", "HandsActions", "HudCache", "PositionsCache", "AnalyticsMeta"):
-            cursor.execute(f"SELECT * FROM {table} ORDER BY 1, 2")
+        for query in (
+            "SELECT * FROM HandsPlayers ORDER BY 1, 2",
+            "SELECT * FROM HandsActions ORDER BY 1, 2",
+            "SELECT * FROM HudCache ORDER BY 1, 2",
+            "SELECT * FROM PositionsCache ORDER BY 1, 2",
+            "SELECT * FROM AnalyticsMeta ORDER BY 1, 2",
+        ):
+            cursor.execute(query)
             rows.append(tuple(cursor.fetchall()))
         return tuple(rows)
 
@@ -375,18 +387,21 @@ def test_rollback_preserves_both_1442_repairs(importer, fresh_db, monkeypatch):
         stamp(db, versions)
         raise RuntimeError("injected after version stamp")
 
-    monkeypatch.setattr(statistical_repair, "_stamp_versions", fail_after_stamp)
-    with pytest.raises(RuntimeError, match="injected after version stamp"):
-        run_repair(
-            fresh_db,
-            plan,
-            assess=labelled,
-            apply=write,
-            rebuild_caches=lambda _: None,
-            verify=lambda *_: True,
-            verify_caches=lambda _: True,
+    def perform():
+        return run_repair(
+            fresh_db, plan, assess=labelled, apply=write, rebuild_caches=_rebuild_both_caches,
+            verify=lambda *_: True, verify_caches=lambda _: True,
         )
-    assert stored() == before
-    assert stale_rules(fresh_db, ["squeeze"]) == ("squeeze",)
+
+    if fail_stamp:
+        monkeypatch.setattr(statistical_repair, "_stamp_versions", fail_after_stamp)
+        with pytest.raises(RuntimeError, match="injected after version stamp"):
+            perform()
+        assert stored() == before
+        assert stale_rules(fresh_db, ["squeeze"]) == ("squeeze",)
+    else:
+        assert perform() == (("squeeze", first_id),)
+        assert stored() != before
+        assert stale_rules(fresh_db, ["squeeze"]) == ()
     assert fresh_db.count_missing_blind_chances() == 0
     assert fresh_db.count_wrong_walk_chances() == 0

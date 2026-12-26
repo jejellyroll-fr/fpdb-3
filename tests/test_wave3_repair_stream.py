@@ -1,7 +1,10 @@
 """Safety checks for bounded historical previews on disposable SQLite."""
 
+import json
+import os
 import sqlite3
 from contextlib import nullcontext
+from pathlib import Path
 
 import pytest
 
@@ -37,6 +40,104 @@ def test_preview_assessors_cannot_write(db, statement):
     assert snapshot(db) == before
 
 
+def test_preview_blocks_sql_function_writes_and_restores_sqlite(db):
+    before = snapshot(db)
+
+    def mutate():
+        db.connection.execute("UPDATE HandsPlayers SET street0_SqueezeChance = 0")
+        return 1
+
+    db.connection.create_function("mutate", 0, mutate)
+
+    def unsafe(view, _hand, _rule):
+        view.get_cursor().execute("SELECT mutate()").fetchone()
+        return "unchanged"
+
+    with pytest.raises(sqlite3.OperationalError, match="user-defined function"):
+        repair.preview(db, ["squeeze"], assess=unsafe)
+    assert snapshot(db) == before
+    assert db.connection.execute("PRAGMA query_only").fetchone() == (0,)
+    db.connection.execute("UPDATE HandsPlayers SET street0_SqueezeChance = 0")
+    db.rollback()
+
+
+@pytest.mark.parametrize("statement", [
+    "SELECT * FROM Hands FOR NO KEY UPDATE",
+    "SELECT * FROM Hands FOR KEY SHARE",
+    "SELECT nextval('sequence')",
+    "SELECT GET_LOCK('preview', 10)",
+])
+def test_preview_rejects_locking_and_mutating_selects(db, statement):
+    with repair._read_only_view(db) as view:
+        with pytest.raises(ValueError, match="read-only"):
+            view.get_cursor().execute(statement)
+
+
+@pytest.mark.parametrize("backend", ["postgresql", "mysql84", "mariadb"])
+def test_server_assessment_transaction_is_read_only(tmp_path, backend):
+    from fpdb_3_legacy.Database import Database
+    from tests.helpers import analytics_golden as golden
+
+    filename = os.environ.get("FPDB_W2_SQL_CONFIG")
+    if not filename:
+        pytest.skip("dedicated server configuration not supplied")
+    servers = json.loads(Path(filename).read_text(encoding="utf-8"))
+    if backend not in servers:
+        pytest.skip("dedicated server not supplied")
+    server = servers[backend]
+    if not server["database"].startswith("fpdb_w2_") or server["host"] != "127.0.0.1":
+        pytest.fail("refusing a non-campaign database")
+    root = Path(__file__).resolve().parents[1]
+    config = golden.build_config(tmp_path, config_file=root / "HUD_config.xml.example")
+    params = config.get_db_parameters()
+    pg = backend == "postgresql"
+    params.update({
+        "db-server": "postgresql" if pg else "mysql",
+        "db-backend": Database.PGSQL if pg else Database.MYSQL_INNODB,
+        "db-host": server["host"], "db-port": server["port"], "db-user": server["user"],
+        "db-password": server["password"], "db-databaseName": server["database"], "db-path": "",
+    })
+    database = Database(config, autoconnect=False)
+    database.connect(backend=params["db-backend"], host=params["db-host"], port=params["db-port"],
+                     database=params["db-databaseName"], user=params["db-user"],
+                     password=params["db-password"], create=False)
+    database.rollback()
+    created = False
+    try:
+        cursor = database.get_cursor()
+        cursor.execute(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema()"
+            if pg else "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
+        )
+        if cursor.fetchone()[0]:
+            pytest.fail("refusing a nonempty server database")
+        cursor.execute("CREATE TABLE Wave2ReadOnlyProbe (value INTEGER)")
+        created = True
+        database.commit()
+        cursor.execute("INSERT INTO Wave2ReadOnlyProbe VALUES (1)")
+        database.commit()
+        with pytest.raises(Exception, match="read.only|READ ONLY|read-only"):
+            with repair._read_only_view(database) as view:
+                guarded = view.get_cursor()
+                assert guarded.execute("SELECT value FROM Wave2ReadOnlyProbe").fetchone()[0] == 1
+                # Exercise engine enforcement even if a SQL function were to
+                # bypass the SELECT syntax filter.
+                guarded._cursor.execute("INSERT INTO Wave2ReadOnlyProbe VALUES (2)")
+        database.rollback()
+        cursor = database.get_cursor()
+        cursor.execute("INSERT INTO Wave2ReadOnlyProbe VALUES (3)")
+        database.commit()
+        cursor.execute("SELECT value FROM Wave2ReadOnlyProbe ORDER BY value")
+        assert tuple(cursor.fetchall()) == ((1,), (3,))
+    finally:
+        database.rollback()
+        if created:
+            database.get_cursor().execute("DROP TABLE Wave2ReadOnlyProbe")
+            database.commit()
+        database.close_worker_pool()
+        database.disconnect()
+
+
 def test_streaming_assessor_gets_all_rules_once_per_page(db):
     db.connection.executemany("INSERT INTO Hands VALUES (?)", ((i,) for i in range(3, 601)))
     db.connection.executemany("INSERT INTO HandsPlayers VALUES (?, ?, 0, 0)", ((i, i * 10) for i in range(3, 601)))
@@ -52,7 +153,7 @@ def test_streaming_assessor_gets_all_rules_once_per_page(db):
         view.get_cursor().execute("SELECT COUNT(*) FROM Hands").fetchone()
         return {(rule.name, hand): "unchanged" for rule in rules for hand in hands}
 
-    db.connection.set_trace_callback(lambda sql: queries.append(sql.split()[0]))
+    db.connection.set_trace_callback(lambda sql: queries.append(sql.split()[0]) if sql.startswith("SELECT") else None)
     try:
         pages = list(repair.preview_batches(db, ["squeeze", "opener_four_bet"], assess_batch=assess_batch))
     finally:
