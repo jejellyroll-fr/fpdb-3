@@ -67,3 +67,16 @@ def test_future_board_and_actions_do_not_change_pre_action_rights():
     street = changed.actionStreets[1]
     changed.actions[street][-1] = ("Big", "calls", Decimal("0.70"), False)
     assert _response_decision(changed) == expected
+
+
+def test_structure_policies_do_not_leak_between_hands():
+    hand = _hand("folds")
+    for limit in ("fl", "pl", "nl", "pl", "fl", "nl"):
+        changed = deepcopy(hand)
+        changed.gametype["limitType"] = limit
+        timeline = hand_decision_timeline(changed)
+        if limit == "nl":
+            assert _response_decision(changed).rule_provenance == "PreActionBettingState:no-limit-action-tuples"
+        else:
+            assert timeline.decisions is None
+            assert timeline.unsupported_reason == "unsupported_betting_structure"
