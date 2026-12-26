@@ -153,7 +153,7 @@ class SealsWithClubs(HandHistoryConverter):
     )
 
     re_PlayerInfo = re.compile(
-        r"""^Seat\s+(?P<SEAT>\d+):\s+(?P<PNAME>.+?)\s+\((?P<CASH>\d{1,3}(,\d{3})*(\.\d+)?)\sin\schips\)(?P<SITOUT>\s-\ssitting out)?""",
+        r"""^Seat\s+(?P<SEAT>\d+):\s+(?P<PNAME>.+?)\s+\((?P<CASH>\d{1,3}(,\d{3})*(\.\d+)?)\sin\schips\)(?P<SITOUT>\s-\ssitting\sout)?""",
         re.MULTILINE | re.VERBOSE,
     )
 
@@ -229,7 +229,7 @@ class SealsWithClubs(HandHistoryConverter):
     re_OldTable = re.compile(r"^Table:\s(?P<TABLE>.+?)\s*$", re.MULTILINE)
     re_OldMax = re.compile(r"\b(?:(?P<MAX>\d+)max|(?P<HU>HU))\b")
     re_OldPlayerInfo = re.compile(
-        r"^Seat\s(?P<SEAT>\d+):\s(?P<PNAME>.+?)\s\((?P<CASH>[\d.]+)\)(?P<SITOUT>\s-\ssitting out)?(?:\s-\s.+)?\s*$",
+        r"^Seat\s(?P<SEAT>\d+):\s(?P<PNAME>.+?)\s\((?P<CASH>[\d.]+)\)(?P<SITOUT>\s-\ssitting\sout)?(?:\s-\s.+)?\s*$",
         re.MULTILINE,
     )
     re_OldButton = re.compile(r"^(?P<PNAME>.+?) has the dealer button", re.MULTILINE)
