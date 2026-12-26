@@ -1129,6 +1129,19 @@ def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fre
         {"hand_id": hands[1][0], "database_hand_id": hands[0][0], "site_name": "Room A", "player_id": "P1", "action_no": 1},
         {"hand_id": hands[1][0], "database_hand_id": hands[1][0], "site_name": "Room B", "player_id": "P2", "action_no": 1},
     ]
+    if route == "ledger":
+        for row in rows:
+            cursor.execute(
+                "SELECT p.name, a.actionNo FROM HandsActions a JOIN Players p ON p.id=a.playerId "
+                "WHERE a.handId=? AND a.actionType IN ('checks','bets','calls','raises','folds') "
+                "ORDER BY a.actionNo",
+                (row["database_hand_id"],),
+            )
+            choices = cursor.fetchall()
+            assert choices
+            actor, action_no = next((name, number) for name, number in choices if name != rows[0]["player_id"]) \
+                if row is rows[1] else choices[0]
+            row.update(player_id=actor, action_no=action_no)
     table, dialog = _draw_replay_table(browser, rows, route)
     browser.conf = browser.db.config
     browser.sql = browser.db.sql
@@ -1137,7 +1150,8 @@ def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fre
     player_column = 3 if route == "ledger" else 7
     table.setSortingEnabled(True)
     table.sortItems(player_column, Qt.SortOrder.DescendingOrder)
-    for row_index, expected_index in ((0, 1), (1, 0)):
+    expected_order = sorted(range(2), key=lambda i: rows[i]["player_id"], reverse=True)
+    for row_index, expected_index in enumerate(expected_order):
         table.itemDoubleClicked.emit(table.item(row_index, player_column))
         replayer = browser.replayers[-1]
         assert replayer.shared_hand_id == hands[expected_index][0]
@@ -1163,6 +1177,11 @@ def test_draw_replay_large_external_id_and_unavailable_hand(browser, route, fres
     browser.sql = browser.db.sql
     browser.main_window = MagicMock()
     table.itemDoubleClicked.emit(table.item(0, 0))
+    if route == "ledger":
+        assert not getattr(browser, "replayers", [])
+        assert "unavailable" in dialog.navigation_status.text().lower()
+        dialog.close()
+        return
     replayer = browser.replayers[-1]
     assert replayer.shared_hand is None
     assert replayer.shared_hand_id is None

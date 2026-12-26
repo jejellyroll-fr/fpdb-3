@@ -2407,6 +2407,10 @@ texture*. The label already existed; nothing called it. Technical names
                 bool(hand_ids) and replayer.shared_hand_id == hand_ids[0]
                 and replayer.seek_before_action(*decision)
             )
+            if not available:
+                replayer.close()
+                replayer.deleteLater()
+                return False
             replayer.raise_()
             replayer.activateWindow()
             if not hasattr(self, "replayers"):

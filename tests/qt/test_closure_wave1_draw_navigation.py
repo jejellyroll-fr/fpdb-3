@@ -81,6 +81,13 @@ def test_missing_or_mismatched_action_is_reported_without_seeking(make_replayer,
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
     assert "unavailable" in dialog.navigation_status.text().lower()
     assert not browser.replayers
+    wrong_actor = _DrawDecisionLedgerDialog(browser, rate, [{
+        "database_hand_id": original.shared_hand_id, "action_no": step.actions_applied, "player_id": "wrong actor",
+    }])
+    qtbot.addWidget(wrong_actor)
+    wrong_actor.table.itemDoubleClicked.emit(wrong_actor.table.item(0, 0))
+    assert "unavailable" in wrong_actor.navigation_status.text().lower()
+    assert not browser.replayers
 
 
 def test_transition_row_opens_its_source_action(make_replayer, legacy_config, fresh_db, qtbot):
