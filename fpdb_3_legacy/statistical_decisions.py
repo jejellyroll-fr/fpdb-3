@@ -219,11 +219,14 @@ def _validate_blind_amounts(situation: PlayerSituation, rows: list[dict[str, Any
     for previous in rows:
         if previous["street"] != -1:
             continue
+        action_type = previous.get("actionType")
+        if not isinstance(action_type, str):
+            raise ValueError("forced source action requires a type")
         expected = {
             "small blind": situation.small_blind,
             "big blind": situation.big_blind,
             "button blind": situation.big_blind,
-        }.get(previous.get("actionType"))
+        }.get(action_type)
         if expected is not None and (expected <= 0 or previous.get("amount") != expected):
             raise ValueError("blind amount differs from nominal source price")
 
