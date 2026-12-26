@@ -227,7 +227,8 @@ _SOURCE_BATCH_SIZE = 512
 _BATCH_PARAMETERS = ", ".join("?" for _ in range(_SOURCE_BATCH_SIZE))
 _PLAYER_QUERY = "SELECT handId, playerId FROM HandsPlayers WHERE handId IN (" + _BATCH_PARAMETERS + ")"
 _ACTION_QUERY = (
-    "SELECT ha.handId, ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
+    "SELECT ha.handId, ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, "
+    "CASE WHEN a.name IS NULL AND ha.actionId = 17 THEN 'cashout' ELSE a.name END, ha.amount, ha.raiseTo "
     "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id WHERE ha.handId IN ("
     + _BATCH_PARAMETERS
     + ") ORDER BY ha.handId, ha.actionNo"
