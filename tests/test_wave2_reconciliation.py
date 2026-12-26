@@ -206,3 +206,13 @@ def test_cli_does_not_export_identifiers_or_facts(tmp_path, monkeypatch, capsys)
     output = capsys.readouterr().out
     assert "private" not in output
     assert json.loads(output) == [{"decision": 1, "field": "done"}]
+
+
+def test_difference_order_is_stable_across_variants_and_versions():
+    first = _row(4, done=True)
+    second = replace(first, key=replace(first.key, variant="PLO4", rule_version="v2"))
+    third = replace(first, key=replace(first.key, rule_version="v2"))
+    rows = [first, second, third]
+    forward = reconcile(rows, [], fields=["done"])
+    backward = reconcile(list(reversed(rows)), [], fields=["done"])
+    assert [d.key for d in forward] == [d.key for d in backward]

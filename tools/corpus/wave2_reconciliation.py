@@ -97,7 +97,10 @@ def reconcile(expected: Iterable[Evidence], actual: Iterable[Evidence], *, field
                     differences.append(Difference(key, field, a, b))
     return sorted(
         differences,
-        key=lambda d: (d.key.room, d.key.hand, d.key.street, d.key.action_no, d.key.seat, d.key.statistic, d.field),
+        key=lambda d: (
+            d.key.room, d.key.hand, d.key.variant, d.key.street, d.key.action_no,
+            d.key.seat, d.key.statistic, d.key.rule_version, d.field,
+        ),
     )
 
 
