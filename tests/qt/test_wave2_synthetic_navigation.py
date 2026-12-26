@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QWidget
 
 from fpdb_3_legacy import Configuration
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
-from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser, _DrawDecisionLedgerDialog
+from fpdb_3_legacy.GuiResearchBrowser import _DRAW_SOURCE_ROLE, GuiResearchBrowser, _DrawDecisionLedgerDialog
 from fpdb_3_legacy.replay_context import PHASE_PRE_ACTION, STEP_ACTION
 
 
@@ -259,3 +259,54 @@ def test_transition_row_opens_its_source_action(make_replayer, legacy_config, fr
     finally:
         for opened in browser.replayers:
             opened.close()
+
+
+def test_browser_filter_reset_and_sorted_matrix_navigation(make_replayer, legacy_config, fresh_db, qtbot):
+    original = make_replayer("synthetic")
+    browser = GuiResearchBrowser(None, None, None, db=fresh_db)
+    qtbot.addWidget(browser)
+    browser.conf = legacy_config
+    browser.sql = fresh_db.sql
+    browser.main_window = MagicMock()
+    browser.resize(1280, 720)
+    browser.show()
+    browser.pane_switcher.set_active(1)
+    browser.set_metric("draw_advantage")
+    browser.group_edit.clear()
+
+    def run_query():
+        browser.run_query()
+        qtbot.waitUntil(lambda: browser._worker is None, timeout=15000)
+
+    run_query()
+    assert browser.draw_matrix_table.rowCount() > 0
+    game = next(row for row in browser._filter_rows if row.spec.name == "game")
+    game.value_edit.setText("no such game")
+    run_query()
+    assert browser.draw_matrix_table.rowCount() == 0
+    game.value_edit.clear()
+    run_query()
+    table = browser.draw_matrix_table
+    browser.draw_result_tabs.setCurrentIndex(1)
+    browser.draw_matrix_detail_tabs.setCurrentIndex(0)
+    table.setSortingEnabled(True)
+    table.sortItems(6, Qt.SortOrder.DescendingOrder)
+    cell = table.item(0, 6)
+    table.scrollToItem(cell)
+    qtbot.wait(100)
+    assert table.isVisible()
+    pos = table.visualItemRect(cell).center()
+    assert table.viewport().rect().contains(pos)
+    expected = cell.data(_DRAW_SOURCE_ROLE)
+    qtbot.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=pos)
+    qtbot.mouseDClick(table.viewport(), Qt.MouseButton.LeftButton, pos=pos)
+    qtbot.waitUntil(lambda: bool(getattr(browser, "replayers", [])), timeout=5000)
+    replay = browser.replayers[-1]
+    try:
+        assert replay.shared_hand_id == original.shared_hand_id == expected["database_hand_id"]
+        # The matrix opens the source hand. Exact decision navigation belongs
+        # to the ledger dialog and is checked separately above.
+        assert replay.shared_hand is not None
+    finally:
+        replay.close()
+        browser.close()
