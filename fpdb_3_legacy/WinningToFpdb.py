@@ -576,7 +576,7 @@ class Winning(HandHistoryConverter):
             log.debug(f"Updated groupdict with file info: {mg}")
 
         if "LIMIT" in mg:
-            info["limitType"] = self.limits[mg["LIMIT"]]
+            info["limitType"] = self.limits[" ".join(mg["LIMIT"].split())]
             log.debug(f"Determined limitType: {info['limitType']}")
         if "GAME" in mg:
             (info["base"], info["category"]) = self.games2[" ".join(mg["GAME"].split())]

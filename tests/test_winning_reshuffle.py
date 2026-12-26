@@ -58,3 +58,13 @@ def test_reshuffle_suffix_keeps_the_game(config: Config, game: str, category: st
     parser = Winning(config=config, in_path=str(PLO_RESHUFFLE), autostart=False)
 
     assert parser.determineGameType(header)["category"] == category
+
+
+def test_tab_in_the_limit_does_not_stop_the_file(config: Config, tmp_path: Path) -> None:
+    hand = PLO_RESHUFFLE.read_text(encoding="utf-8").strip()
+    path = tmp_path / "tab.txt"
+    path.write_text("\n\n\n".join((hand.replace("Pot Limit", "Pot\tLimit"), hand)), encoding="utf-8")
+
+    hands = Winning(config=config, in_path=str(path), autostart=True).getProcessedHands()
+
+    assert [parsed.gametype["limitType"] for parsed in hands] == ["pl", "pl"]
