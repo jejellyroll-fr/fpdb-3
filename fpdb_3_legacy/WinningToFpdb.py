@@ -580,7 +580,7 @@ class Winning(HandHistoryConverter):
             info["limitType"] = self.limits[mg["LIMIT"]]
             log.debug(f"Determined limitType: {info['limitType']}")
         if "GAME" in mg:
-            (info["base"], info["category"]) = self.games2[mg["GAME"]]
+            (info["base"], info["category"]) = self.games2[" ".join(mg["GAME"].split())]
             log.debug(f"Determined base: {info['base']}, category: {info['category']}")
         if "SB" in mg:
             info["sb"] = mg["SB"]
