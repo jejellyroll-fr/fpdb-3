@@ -81,3 +81,19 @@ def test_batch_aggregation_uses_known_values():
     assert _sum_known(None, 1) == 1
     assert _sum_known(1, None) == 1
     assert _sum_known(None, None) is None
+
+def test_interrupted_transaction_rolls_back_without_losing_committed_rows(cache_connection):
+    connection, placeholder = cache_connection
+    cursor = connection.cursor()
+    cursor.execute("CREATE TEMPORARY TABLE wave3_transaction_probe (id INTEGER PRIMARY KEY)")
+    connection.commit()
+    insert = "INSERT INTO wave3_transaction_probe VALUES (" + placeholder + ")"
+    cursor.execute(insert, (1,))
+    connection.commit()
+    try:
+        cursor.execute(insert, (2,))
+        raise KeyboardInterrupt("controlled interruption")
+    except KeyboardInterrupt:
+        connection.rollback()
+    cursor.execute("SELECT id FROM wave3_transaction_probe ORDER BY id")
+    assert list(cursor.fetchall()) == [(1,)]

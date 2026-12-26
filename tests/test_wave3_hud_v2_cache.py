@@ -148,6 +148,8 @@ def test_unknown_v2_persists_through_incremental_and_rebuild(tmp_path, monkeypat
                 history = _check_raise_hand().replace("99000000160", hand_id).replace("Hero", name)
                 path.write_text(history, encoding="utf-8")
                 assert _import(db, config, path)[0] == 1
+        # Reimporting an identical hand must not change its cached contribution.
+        assert _import(db, config, tmp_path / "synthetic-99000000160.txt")[1] == 1
         # A single multi-hand import exercises the buffered insert/flush path.
         calls = []
         store = db.storeHudCache
@@ -175,5 +177,8 @@ def test_unknown_v2_persists_through_incremental_and_rebuild(tmp_path, monkeypat
         for table in ("HudCache", "PositionsCache"):
             db.rebuild_cache(None, None, table)
         _verify_counts(cursor, placeholder)
+        db.disconnect()
+        db = Database(config)
+        _verify_counts(db.get_cursor(), placeholder)
     finally:
         db.disconnect()
