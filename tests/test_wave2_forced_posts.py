@@ -85,6 +85,8 @@ def test_forced_all_in_has_no_voluntary_street_decision(tmp_path):
     stats.getStats(hand)
     player = stats.handsplayers["Small"]
     assert player["wentAllIn"] is True
+    assert player["street0VPIChance"] is False
+    assert player["street0VPI"] is False
     assert "street-1AllIn" not in player
     assert player["street0AllIn"] is False
     assert player["street0OpenLimpChance"] is False
