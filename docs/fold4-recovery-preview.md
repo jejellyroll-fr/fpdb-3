@@ -12,7 +12,7 @@ all-in state. The adapter compares these facts; it cannot establish that the
 caller supplied genuine imports. A missing or ambiguous identity, changed
 source, unsupported action format, incomplete trace, invalid flag or untested
 revision pair prevents a recalculation candidate. Duplicate identities in a
-batch also prevent a candidate.
+batch also prevent a candidate. The batch result records duplicate and extra identities and binds all supplied evidence in its digest.
 
 `HEALTHY` refers only to the stored Fold-to-4Bet flags compared with the
 fresh replay. A cache is verified only when a separate comparison supplies
@@ -32,3 +32,22 @@ Run the unit tests with
 ```sh
 python -m pytest -q tests/test_wave21_fold4_preview.py
 ```
+
+## Synthetic source controls
+
+The parser test uses the existing #1450 synthetic histories. The source
+fingerprints and expected chance/done changes are listed below. The historical
+ledger is checked by the separate historical-import recovery test when the
+pinned parent source is available.
+
+| Synthetic hand | SHA-256 | Expected changes |
+|---|---|---|
+| 99000000145 | 3e35ddbe78c4627cc8b032be056680025b9749ce3bfecd52b7b560465116d093 | BTN and SB, 1/1 to 0/0 |
+| 99000000147 | 1eb8314b4d1753003a74f452399aee0298d4fe18fb517e88fa4e15df7bfffbe7 | BTN and SB, 1/1 to 0/0 |
+| 99000000146 | 1a3fd2b63b64cdf606bb718246be4bc6473358add515dde739b4d3e28451de6a | Side-pot control, no change |
+
+The test replays the source with the current parser and statistics calculator.
+The historical values supplied to this adapter are the explicit ledger above.
+To verify those values against persisted historical rows, run the recovery
+test with the pinned baseline source as described in the recovery test
+documentation when available. The adapter does not independently replay rules.
