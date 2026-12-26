@@ -253,12 +253,15 @@ def test_raise_call_then_pat_is_removed_from_every_projection(tmp_path):
             changed = report()
             rejected = changed.coverage["unreconciled_decisions"]
             assert [(r["database_hand_id"], r["player_id"], r["action_no"]) for r in rejected] == [(hid, actor, action)]
+            # Source 12 uses the corrupted action 18 as a pressure response.
+            rejected_sources = {action, 12}
             assert list(changed.transition_ledger) == [
                 r for r in before.transition_ledger
-                if (r["database_hand_id"], r["source_action_no"]) != (hid, action)
+                if r["database_hand_id"] != hid or r["source_action_no"] not in rejected_sources
             ]
             assert list(changed.transition_details) == [
-                r for r in before.transition_details if (r["decision_id"][0], r["decision_id"][3]) != (hid, action)
+                r for r in before.transition_details
+                if r["decision_id"][0] != hid or r["decision_id"][3] not in rejected_sources
             ]
             a, b = _keyed(before), _keyed(changed)
             assert not b.keys() - a.keys() and all(a[k] == v for k, v in b.items())

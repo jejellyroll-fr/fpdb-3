@@ -1057,6 +1057,12 @@ def _transition_report(
         return ledger, errors
     selected_rounds = {(c.player_id, c.draw_number) for c in selected}
     allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
+    invalid_draws = {
+        (event.player_id, event.street)
+        for event in events
+        if invalid_actions and event.action_no in invalid_actions
+        and event.action_type in {"stands pat", "discards"}
+    }
     for row in transitions:
         if invalid_actions and row.source_action_no in invalid_actions:
             continue
@@ -1064,6 +1070,19 @@ def _transition_report(
         round_selected = (row.player_id, row.draw_number) in selected_rounds
         admitted = source_selected or (row.kind == "break_pat" and round_selected)
         if not admitted:
+            continue
+        pressure_ids = {
+            number for pressure in row.pressure_exposures
+            for number in (pressure.aggression_action_no, pressure.response_action_no)
+        }
+        draw_keys = {(row.player_id, row.draw_number), (row.player_id, row.draw_number + 1)}
+        if row.bettor:
+            draw_keys.add((row.bettor, row.draw_number + 1))
+        if invalid_actions and (
+            row.next_action_no in invalid_actions or pressure_ids & invalid_actions or draw_keys & invalid_draws
+        ):
+            errors.append({"database_hand_id": selected_id, "source_action_no": row.source_action_no,
+                           "reason": "action_sequence_mismatch"})
             continue
         context = SimpleNamespace(
             hand_id=getattr(hand, "handid", None), player_id=row.player_id, variant=variant,
