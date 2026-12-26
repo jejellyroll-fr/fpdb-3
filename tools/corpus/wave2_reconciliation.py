@@ -34,9 +34,10 @@ class DecisionKey:
     street: int
     action_no: int
     statistic: str
+    rule_version: str
 
-    def hand_key(self) -> tuple[str, str, str, int, str]:
-        return self.room, self.hand, self.variant, self.seat, self.statistic
+    def hand_key(self) -> tuple[str, str, str, int, str, str]:
+        return self.room, self.hand, self.variant, self.seat, self.statistic, self.rule_version
 
 
 @dataclass(frozen=True)
@@ -147,7 +148,7 @@ def _counts(values: list[tuple[State, bool | None]], grain: str) -> Counts:
     )
 
 
-def aggregate(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, str, int, str], Counts]:
+def aggregate(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, str, int, str, str], Counts]:
     """Project labelled decisions to player/hand or decision counts.
 
     For hand grain, a known eligible decision establishes the opportunity and
@@ -161,16 +162,16 @@ def aggregate(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, s
     indexed = _index(rows, "input", differences)
     if differences:
         raise ValueError("duplicate decision")
-    groups: dict[tuple[str, str, str, int, str], list[tuple[State, bool | None]]] = defaultdict(list)
+    groups: dict[tuple[str, str, str, int, str, str], list[tuple[State, bool | None]]] = defaultdict(list)
     for row in indexed.values():
         groups[row.key.hand_key()].append(_classification(row))
     return {key: _counts(values, grain) for key, values in groups.items()}
 
 
-def summarize(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, str | None, str], Counts]:
-    """Group counts by room, variant, declared position and statistic."""
-    groups: dict[tuple[str, str, str | None, str], list[Evidence]] = defaultdict(list)
-    positions: dict[tuple[str, str, str, int, str], str | None] = {}
+def summarize(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, str | None, str, str], Counts]:
+    """Group counts by room, variant, position, statistic and rule version."""
+    groups: dict[tuple[str, str, str | None, str, str], list[Evidence]] = defaultdict(list)
+    positions: dict[tuple[str, str, str, int, str, str], str | None] = {}
     for row in rows:
         position = row.facts.get("position")
         if position is not None and not isinstance(position, str):
@@ -179,7 +180,7 @@ def summarize(rows: Iterable[Evidence], *, grain: str) -> dict[tuple[str, str, s
         if hand_key in positions and positions[hand_key] != position:
             raise ValueError("inconsistent position within a player/hand")
         positions[hand_key] = position
-        groups[(row.key.room, row.key.variant, position, row.key.statistic)].append(row)
+        groups[(row.key.room, row.key.variant, position, row.key.statistic, row.key.rule_version)].append(row)
     result = {}
     for key, group in groups.items():
         counts = aggregate(group, grain=grain).values()

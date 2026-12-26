@@ -18,7 +18,7 @@ from tools.corpus.wave2_reconciliation import (
 
 
 def _row(action, *, room="Stars", seat=2, state=State.ELIGIBLE, done=False, **facts):
-    key = DecisionKey(room, "99000000005", "NLHE", seat, 0, action, "opener_4bet")
+    key = DecisionKey(room, "99000000005", "NLHE", seat, 0, action, "opener_4bet", "v1")
     return Evidence(key, {"state": state, "done": done, "version": "v1", **facts})
 
 
@@ -71,10 +71,18 @@ def test_hand_and_decision_grains_preserve_unknowns():
 def test_summary_keeps_room_variant_position_and_statistic():
     rows = [_row(4, done=True, position="BTN"), _row(8, position="BTN"), _row(4, room="GG", position="BTN")]
     summary = summarize(rows, grain="decision")
-    assert summary[("Stars", "NLHE", "BTN", "opener_4bet")] == Counts(1, 2, 0, 0, 0)
-    assert summary[("GG", "NLHE", "BTN", "opener_4bet")] == Counts(0, 1, 0, 0, 0)
+    assert summary[("Stars", "NLHE", "BTN", "opener_4bet", "v1")] == Counts(1, 2, 0, 0, 0)
+    assert summary[("GG", "NLHE", "BTN", "opener_4bet", "v1")] == Counts(0, 1, 0, 0, 0)
     with pytest.raises(ValueError, match="position"):
         summarize([_row(4, position="BTN"), _row(8, position="SB")], grain="hand")
+
+
+def test_different_rule_versions_never_merge():
+    first = _row(4, done=True, position="BTN")
+    second = replace(first, key=replace(first.key, rule_version="v2"))
+    assert {d.field for d in reconcile([first], [second], fields=["done"])} == {"decision"}
+    assert len(aggregate([first, second], grain="hand")) == 2
+    assert len(summarize([first, second], grain="hand")) == 2
 
 
 def _synthetic_hand(number, stack):
