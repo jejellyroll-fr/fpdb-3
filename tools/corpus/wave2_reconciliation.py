@@ -35,6 +35,16 @@ class State(StrEnum):
 class DecisionKey(DecisionId):
     """Source action number is global to the hand, never street-local."""
 
+    # Make the inherited dataclass fields explicit for static analyzers.
+    room: str
+    hand: str
+    variant: str
+    seat: int
+    street: str
+    source_action: int
+    statistic: str
+    rule_version: str
+
     def __post_init__(self):
         # Accept the previous JSON format's numeric streets at the boundary.
         if isinstance(self.street, int):
