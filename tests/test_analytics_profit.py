@@ -250,7 +250,9 @@ def test_a_position_dimension_also_partitions_the_money(db):
         ({"primary_situation": "facing_3bet", "response": "call"}, 2, 2, -21600),
         ({"primary_situation": "three_bet", "response": "raise"}, 3, 3, 26500),
         ({"primary_situation": "cbet", "sizing_bucket": ["25-33", "33-40"]}, 2, 2, 1600),
-        ({"primary_situation": "cbet_spot", "response": "check"}, 8, 7, -2700),
+        # A delayed c-bet cannot start a river barrel chain, and a lead in a
+        # limped pot is not a c-bet. Hands 08 and 18 contain those checks.
+        ({"primary_situation": "cbet_spot", "response": "check"}, 6, 6, -2100),
         ({"primary_situation": "open_raise", "position": "co"}, 20, 20, 17400),
         ({"situation": "squeeze"}, 1, 1, 1300),
     ],
@@ -331,7 +333,8 @@ def test_an_action_split_overlaps_too(db):
 def test_a_board_texture_split_is_available_per_street(db):
     report_ = report(db, metric="total_profit", filters={"primary_situation": "cbet_spot"}, group_by=("board_rank",))
     by_rank = {row.group["board_rank"]: row.realized_cents for row in report_.rows}
-    assert by_rank == {"broadway": -2400, "king-high": -1800, "middle": 1500}
+    # The limped-pot turn check in hand 18 is outside the c-bet population.
+    assert by_rank == {"broadway": -1800, "king-high": -1800, "middle": 1500}
 
 
 def test_a_row_can_be_fetched_by_its_group_values(db):

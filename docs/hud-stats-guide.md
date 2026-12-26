@@ -1823,8 +1823,8 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Tooltip**: % 4 bet flop
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: yes, on 4th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the first draw
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The HUD abbreviation `F4B` is shared with: `f_4bet`.
 
 ### Flop Open (first bet) — `open_flop`
@@ -1934,8 +1934,8 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Tooltip**: % 3 bet flop
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: yes, on 4th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the first draw
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_3bet_postflop.py`
 - **Note**: The HUD abbreviation `F3B` is shared with: `f_3bet`.
 
@@ -2334,8 +2334,8 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Tooltip**: % 4 bet turn
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: yes, on 5th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the second draw (triple draw)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Turn Open (first bet) — `open_turn`
 
@@ -2597,8 +2597,8 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Tooltip**: % 3 bet turn
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: yes, on 5th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the second draw (triple draw)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_3bet_postflop.py`
 
 ## River / 6th street
@@ -2940,9 +2940,9 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **SQL database field / logic**: rv4b_opp = SUM(HudCache.street3_4BChance); rv4b = SUM(HudCache.street3_4BDone)
 - **Tooltip**: % 4 bet river
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: yes, on 6th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the third draw (triple draw)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6761 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### River Open (first bet) — `open_river`
 
@@ -3189,8 +3189,8 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Tooltip**: % 3 bet river
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: yes, on 6th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the third draw (triple draw)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_3bet_postflop.py`
 
 ## 7th street
