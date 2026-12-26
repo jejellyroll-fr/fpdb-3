@@ -1,0 +1,23 @@
+PokerStars Game #99000000005:  Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test IV' 6-max Seat #2 is the button
+Seat 1: Co ($10 in chips)
+Seat 2: Btn ($10 in chips)
+Seat 3: Small ($10 in chips)
+Seat 4: Big ($1 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Big [4c 8h]
+Co: folds
+Btn: raises $0.20 to $0.30
+Small: folds
+Big: raises $0.70 to $1 and is all-in
+Btn: folds
+Uncalled bet ($0.70) returned to Big
+Big collected $0.65 from pot
+*** SUMMARY ***
+Total pot $0.65 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn folded before Flop
+Seat 3: Small folded before Flop
+Seat 4: Big collected ($0.65)
