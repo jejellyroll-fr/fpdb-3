@@ -23,6 +23,7 @@ def test_individual_reopening_after_short_or_full_raise(short_to, reopened, incr
     assert decision.can_call and decision.can_fold and not decision.can_check
     assert decision.can_raise is reopened
     assert decision.last_full_raise == D(increment)
+    assert decision.minimum_full_raise_to == D(short_to + increment)
 
 
 @pytest.mark.parametrize("stack,can_raise", [(5, False), (10, False), (11, True)])
@@ -54,7 +55,7 @@ def test_short_all_in_does_not_remove_other_live_side_pot_rights():
     assert not state.decision("A").can_raise
 
 
-def test_cumulative_short_all_ins_reopen_only_after_individual_threshold():
+def test_cumulative_short_all_ins_reopen_at_the_full_raise_threshold():
     state = PreActionBettingState(
         {"A": D(100), "B": D(16), "C": D(20), "D": D(100)}, minimum_raise=D(1)
     )
