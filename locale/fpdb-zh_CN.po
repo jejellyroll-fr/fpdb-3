@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-26 00:27+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -834,6 +834,12 @@ msgstr "牌局 %s 中未发现玩家。"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
 "Database damaged. Auto Import stopped; no hand history was moved or marked "
 "as read. Back up the .db, -wal and -shm files together, then repair or "
 "restore the database and start Auto Import again."
@@ -1002,12 +1008,6 @@ msgstr "SwC 实时捕获无法连接: {reason}。SwC 手牌历史导入仍然可
 msgid "Time between imports (seconds):"
 msgstr "导入间隔（秒）:"
 
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid ""
-"\n"
-"Could not start Auto Import. See the log for details."
-msgstr ""
-
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
@@ -1147,7 +1147,8 @@ msgid "Search"
 msgstr "搜索"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
@@ -2715,7 +2716,7 @@ msgstr "搜索站点..."
 msgid "Next"
 msgstr "下一个"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next action"
 msgstr "下一个行动"
@@ -2977,10 +2978,6 @@ msgid "Ask your own question"
 msgstr "提出你的问题"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Bet / opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Break down by"
 msgstr "拆分依据"
@@ -3085,6 +3082,10 @@ msgid "Draw Advantage uses per-variant rows; clear group-by."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "问题适用的所有决策: 样本量。"
@@ -3159,6 +3160,11 @@ msgid "Multiway outcomes"
 msgstr "多人底池"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next draw"
+msgstr "下一个行动"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "No"
@@ -3212,6 +3218,10 @@ msgstr "对手报告"
 msgid "Opponent drew"
 msgstr "对手报告"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pair outcome"
 msgstr ""
@@ -3258,6 +3268,11 @@ msgstr ""
 #, fuzzy
 msgid "Query cancelled."
 msgstr "查询已取消。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Raise exposures"
+msgstr "之前的加注次数"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rate"
@@ -3520,7 +3535,9 @@ msgstr "未知站点"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -9501,12 +9518,6 @@ msgid "Anonymization incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid ""
-"Could not assign distinct aliases. Check the player names and Hero in the "
-"original hand, then try again."
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr ""
 
@@ -9580,6 +9591,12 @@ msgstr "反选"
 #, fuzzy
 msgid "Copy bug report"
 msgstr "复制报告"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
+msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
@@ -11524,10 +11541,6 @@ msgstr "仅在此手牌 ID 之前导入的手牌。"
 #, fuzzy
 msgid "Opponent position"
 msgstr "对手位置"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
