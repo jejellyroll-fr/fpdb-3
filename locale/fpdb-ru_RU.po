@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-26 00:27+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -817,6 +817,12 @@ msgstr "В раздаче %s не найдено игроков."
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
+"Could not start Auto Import. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
 "Database damaged. Auto Import stopped; no hand history was moved or marked "
 "as read. Back up the .db, -wal and -shm files together, then repair or "
 "restore the database and start Auto Import again."
@@ -990,12 +996,6 @@ msgstr ""
 msgid "Time between imports (seconds):"
 msgstr "Время между импортами (секунды):"
 
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid ""
-"\n"
-"Could not start Auto Import. See the log for details."
-msgstr ""
-
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
@@ -1135,7 +1135,8 @@ msgid "Search"
 msgstr "Поиск"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Site"
@@ -2707,7 +2708,7 @@ msgstr "Поиск румов..."
 msgid "Next"
 msgstr "Далее"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next action"
 msgstr "Следующее действие"
@@ -2971,10 +2972,6 @@ msgid "Ask your own question"
 msgstr "Задайте свой вопрос"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Bet / opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Break down by"
 msgstr "Разбить по"
@@ -3083,6 +3080,10 @@ msgid "Draw Advantage uses per-variant rows; clear group-by."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "Все решения, к которым относится вопрос: размер выборки."
@@ -3156,6 +3157,11 @@ msgid "Multiway outcomes"
 msgstr "Мультивей"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next draw"
+msgstr "Следующее действие"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "No"
 msgstr "Нет"
@@ -3208,6 +3214,10 @@ msgstr "Статы по кэш игрокам"
 msgid "Opponent drew"
 msgstr "Статы по кэш игрокам"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pair outcome"
 msgstr ""
@@ -3254,6 +3264,11 @@ msgstr ""
 #, fuzzy
 msgid "Query cancelled."
 msgstr "Запрос отменён."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Raise exposures"
+msgstr "Рейзов до этого"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rate"
@@ -3520,7 +3535,9 @@ msgstr "Неизвестный сайт"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -9559,12 +9576,6 @@ msgid "Anonymization incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid ""
-"Could not assign distinct aliases. Check the player names and Hero in the "
-"original hand, then try again."
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
 msgstr ""
 
@@ -9638,6 +9649,12 @@ msgstr "Инвертировать"
 #, fuzzy
 msgid "Copy bug report"
 msgstr "Копировать отчёт"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
+msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
@@ -11600,10 +11617,6 @@ msgstr "Только раздачи, импортированные до это�
 #, fuzzy
 msgid "Opponent position"
 msgstr "Позиция соперника"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

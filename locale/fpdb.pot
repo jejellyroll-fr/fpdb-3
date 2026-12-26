@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:18+0100\n"
+"POT-Creation-Date: 2026-12-26 00:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -989,7 +989,8 @@ msgid "Latest: -"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Site"
@@ -2202,7 +2203,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Next action"
 msgstr ""
 
@@ -2508,6 +2509,18 @@ msgid "Street"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Next draw"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+msgid "Outcome"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Raise exposures"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Double-click a row to open its source hand in the replayer."
 msgstr ""
 
@@ -2778,7 +2791,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -2790,7 +2805,7 @@ msgid "Rate"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Bet / opportunities"
+msgid "Events / opportunities"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -10427,10 +10442,6 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Street and pot"
-msgstr ""
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Outcome"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

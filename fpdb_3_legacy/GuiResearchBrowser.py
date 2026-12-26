@@ -43,6 +43,7 @@ result. Closing a tab waits until every owned worker has finished.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
 from PySide6.QtCore import Qt, QThread, Signal
@@ -82,7 +83,7 @@ from fpdb_3_legacy.GuiDrillDown import (
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport, run_draw_advantage_research
+from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawAdvantageResearchReport, run_draw_advantage_research
 from fpdb_3_legacy.research_worker_db import WorkerDatabase, worker_database
 from fpdb_3_legacy.responsive_layout import (
     PaneSwitcher,
@@ -153,7 +154,7 @@ def _comparison_gap_text(value: float | None, unit: str, frequency: bool) -> str
 class _DrawDecisionLedgerDialog(QDialog):
     """Auditable decision rows behind one Draw Advantage rate cell."""
 
-    def __init__(self, parent: QWidget, rate: Any, rows: list[dict[str, Any]]) -> None:
+    def __init__(self, parent: QWidget, rate: Any, rows: Sequence[Mapping[str, Any]]) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Draw Advantage decision detail"))
         self.resize(1040, 420)
@@ -170,27 +171,37 @@ class _DrawDecisionLedgerDialog(QDialog):
         )
         heading.setWordWrap(True)
         layout.addWidget(heading)
-        self.table = QTableWidget(len(rows), 12, self)
-        self.table.setHorizontalHeaderLabels(
-            [
-                _("Hand ID"), _("Decision ID"), _("Round"), _("Player ID"),
-                _("Opponent ID"), _("Action"), _("Hero drew"), _("Opponent drew"),
-                _("State"), _("Numerator"), _("Reason"), _("Street"),
-            ]
-        )
+        transition_detail = any("transition_kind" in row for row in rows)
+        headers = [
+            _("Hand ID"), _("Decision ID"), _("Round"), _("Player ID"),
+            _("Opponent ID"), _("Action"), _("Hero drew"), _("Opponent drew"),
+            _("State"), _("Numerator"), _("Reason"), _("Street"),
+        ]
+        if transition_detail:
+            headers.extend([_("Next action"), _("Next draw"), _("Outcome"), _("Raise exposures")])
+        self.table = QTableWidget(len(rows), len(headers), self)
+        self.table.setHorizontalHeaderLabels(headers)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSortingEnabled(False)
         self.table.itemDoubleClicked.connect(self._open_source_hand)
         for row_index, detail in enumerate(rows):
-            values = (
+            values = [
                 detail.get("hand_id"), detail.get("decision_id"), detail.get("draw_number"),
                 detail.get("player_id"), detail.get("opponent_id", detail.get("facing_player")),
                 detail.get("action_type"), detail.get("cards_drawn"),
                 detail.get("opponent_count", detail.get("opponent_cards_drawn")),
                 detail.get("state"), detail.get("numerator"), detail.get("reason"),
                 detail.get("street"),
-            )
+            ]
+            if transition_detail:
+                pressure = ", ".join(
+                    f"{exposure['kind']} {exposure['aggressor']} #{exposure['aggression_action_no']}"
+                    for exposure in detail.get("pressure_exposures", ())
+                )
+                values.extend([
+                    detail.get("next_action_no"), detail.get("next_count"), detail.get("outcome"), pressure or None,
+                ])
             for column, value in enumerate(values):
                 text = "—" if value is None else str(value)
                 item = QTableWidgetItem(text)
@@ -1707,7 +1718,7 @@ texture*. The label already existed; nothing called it. Technical names
         self.sample_label.setText(
             _("No matching Triple Draw hands. Adjust the player, game, or date filters.")
             if candidate_hands == 0
-            else _("{count} candidate hands; {known} known opportunities; {unknown} unknown").format(
+            else _("{count} candidate hands; {known} known opening-bet opportunities; {unknown} opening-bet unknown").format(
                 count=candidate_hands,
                 known=report.coverage.get("opening_advantage_known", 0),
                 unknown=report.coverage.get("opening_advantage_unknown", 0),
@@ -1716,14 +1727,15 @@ texture*. The label already existed; nothing called it. Technical names
         self.elapsed_label.setText("")
         headers = (
             _("Variant"), _("Rule version"), _("Round"), _("Measure"), _("State"), _("Rate"),
-            _("Bet / opportunities"), _("Unknown"), _("Unsupported"),
+            _("Events / opportunities"), _("Unknown"), _("Unsupported"),
         )
-        self.result_table.setRowCount(len(report.rates))
+        rates = report.rates + report.transition_rate_rows
+        self.result_table.setRowCount(len(rates))
         self.result_table.setColumnCount(len(headers))
         self.result_table.setHorizontalHeaderLabels(headers)
         sorting_enabled = self.result_table.isSortingEnabled()
         self.result_table.setSortingEnabled(False)
-        for row_index, rate in enumerate(report.rates):
+        for row_index, rate in enumerate(rates):
             cells = (
                 rate.variant,
                 getattr(rate, "rule_version", "unknown"),
@@ -1868,8 +1880,9 @@ texture*. The label already existed; nothing called it. Technical names
             return
         rule_version = getattr(rate, "rule_version", "unknown")
         draw_number = getattr(rate, "draw_number", None)
+        ledger = report.decision_ledger if rate.metric in DRAW_METRICS else report.transition_details
         rows = [
-            detail for detail in getattr(report, "decision_ledger", ())
+            detail for detail in ledger
             if detail.get("variant") == rate.variant
             and detail.get("rule_version", "unknown") == rule_version
             and detail.get("draw_number") == draw_number
