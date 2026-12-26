@@ -284,6 +284,7 @@ class Hand:
 
         self.seating: list[Any] = []
         self.players: list[Any] = []
+        self._source_seats: tuple[tuple[int, str, str, bool], ...] = ()
         self.seat_map: dict[int, str] = {}
         # Cache used for checkPlayerExists.
         self.player_exists_cache: set[str] = set()
@@ -1264,6 +1265,9 @@ class Hand:
         if chips is not None:
             chips = chips.replace(",", "")  # some sites have commas
             self.players.append([seat, name, chips, position, bounty])
+            # Preserve the source seat facts before sittingOut() removes or
+            # reclassifies seats using end-of-hand information.
+            self._source_seats += ((seat, name, chips, bool(sitout)),)
             self.stacks[name] = Decimal(chips)
             self.pot.addPlayer(name)
             for street in self.actionStreets:

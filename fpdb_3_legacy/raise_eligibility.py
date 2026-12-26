@@ -10,9 +10,11 @@ are not inferred here.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
+
+from fpdb_3_legacy.decision_identity import SourceDecisionId
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,7 @@ class DecisionActions:
     can_check: bool
     can_call: bool
     can_fold: bool
-    can_raise: bool
+    can_raise: bool | None
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,11 @@ class BettingDecision:
     minimum_full_raise_to: Decimal | None = None
     maximum_raise_to: Decimal | None = None
     action_reopened: bool | None = None
+    source_id: SourceDecisionId | None = None
+    facing_seat: int | None = None
+    facing_source_action: int | None = None
+    reopening_policy: str | None = None
+    rule_version: str = "1"
 
     @property
     def voluntary_entry_seen(self) -> bool:
@@ -101,23 +108,43 @@ class BettingDecision:
         return self.actions.can_fold
 
     @property
-    def can_raise(self) -> bool:
+    def can_raise(self) -> bool | None:
         return self.actions.can_raise
 
-    def permits_raise_to(self, amount: Decimal) -> bool:
+    @property
+    def can_call_all_in(self) -> bool:
+        return self.can_call and self.remaining_stack <= self.to_call
+
+    @property
+    def can_full_raise(self) -> bool | None:
+        if self.minimum_full_raise_to is None:
+            return False
+        return self.permits_raise_to(self.minimum_full_raise_to)
+
+    @property
+    def can_short_all_in_raise(self) -> bool | None:
+        stack_to = self.street_commitment + self.remaining_stack
+        if self.minimum_full_raise_to is None or stack_to >= self.minimum_full_raise_to:
+            return False
+        return self.permits_raise_to(stack_to)
+
+    def permits_raise_to(self, amount: Decimal) -> bool | None:
         """Check a full raise or a short raise that uses the entire stack."""
         stack_to = self.street_commitment + self.remaining_stack
-        if not self.can_raise or amount <= self.live_price or amount > stack_to:
+        if self.can_raise is False or amount <= self.live_price or amount > stack_to:
             return False
         if self.maximum_raise_to is not None and amount > self.maximum_raise_to:
             return False
-        return self.minimum_full_raise_to is not None and (amount >= self.minimum_full_raise_to or amount == stack_to)
+        if self.minimum_full_raise_to is None or (amount < self.minimum_full_raise_to and amount != stack_to):
+            return False
+        return self.can_raise
 
 
 @dataclass(frozen=True)
 class HandDecisionTimeline:
     decisions: dict[tuple[str, int], BettingDecision] | None
     unsupported_reason: str | None = None
+    participation_provenance: str | None = None
 
 
 @dataclass
@@ -182,6 +209,7 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         *,
         pot_limit_policy: PotLimitPolicy | None = None,
         betting_variant: str = "NLHE",
+        reopening_policy: str = "cumulative_full_increment",
     ):
         if betting_variant not in {"NLHE", "PLO4"}:
             raise ValueError("Unsupported betting variant")
@@ -189,6 +217,9 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             raise ValueError("PLO4 requires an explicit pot-limit policy")
         if pot_limit_policy is not None and betting_variant != pot_limit_policy.variant:
             raise ValueError("Pot-limit policy does not match the betting variant")
+        if reopening_policy not in {"cumulative_full_increment", "individual_full_increment", "unverified"}:
+            raise ValueError("Unsupported reopening policy")
+        self.reopening_policy = reopening_policy
         self.pot_limit_policy = pot_limit_policy
         self.pot_carried = Decimal(0)
         self.minimum_raise = Decimal(minimum_raise)
@@ -198,7 +229,7 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             dead_contribution={player: Decimal(0) for player in stacks},
             last_faced_price={player: Decimal(0) for player in stacks},
             folded=set(),
-            all_in=set(),
+            all_in={player for player, stack in stacks.items() if Decimal(stack) == 0},
         )
         self._round = _BettingRoundState(acted_since_full_raise=set(), last_action_price={})
         self.last_full_raise = self.minimum_raise
@@ -316,15 +347,17 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         )
         can_act = player not in self.folded and player not in self.all_in
         last_action_price = self.last_action_price.get(player)
-        reopened = (
-            player in self._round.checked_without_wager
-            or last_action_price is None
-            or self.live_price - last_action_price >= self.last_full_raise
-        )
-        can_raise = (
+        if player in self._round.checked_without_wager or last_action_price is None:
+            reopened: bool | None = True
+        elif self.live_price - last_action_price < self.last_full_raise:
+            reopened = False
+        elif self.reopening_policy == "unverified":
+            reopened = None
+        else:
+            reopened = self.reopening_policy == "cumulative_full_increment"
+        raise_possible = (
             can_act
             and bool(responders)
-            and reopened
             and self.remaining[player] > due
             and (maximum_raise_to is None or maximum_raise_to > self.live_price)
             and (
@@ -333,13 +366,16 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
                 or maximum_raise_to == self.street_commitment[player] + self.remaining[player]
             )
         )
+        can_raise = reopened if raise_possible else False
         reason = (
             "actor_cannot_act"
             if not can_act
             else "no_responsive_opponent"
             if not responders
+            else "unknown_reopening_policy"
+            if reopened is None and raise_possible
             else "action_not_reopened"
-            if not reopened
+            if reopened is False
             else "raise_open"
             if can_raise
             else "pot_limit_cannot_raise"
@@ -362,7 +398,8 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
                 ("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility")
                 if self.pot_limit_policy is None
                 else ("fixed_limit_caps", "side_pot_eligibility")
-            ),
+            )
+            + (("cumulative_reopening_policy",) if reopened is None else ()),
             remaining_stack=self.remaining[player],
             live_price=self.live_price,
             street_commitment=self.street_commitment[player],
@@ -377,6 +414,7 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             minimum_full_raise_to=minimum_full_raise_to,
             maximum_raise_to=maximum_raise_to,
             action_reopened=reopened,
+            reopening_policy=self.reopening_policy,
         )
 
     def next_street(self) -> None:
@@ -450,7 +488,11 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
                 self.cumulative_short_raises = Decimal(0)
             else:
                 self.cumulative_short_raises += increment
-                if self.last_full_raise and self.cumulative_short_raises >= self.last_full_raise:
+                if (
+                    self.reopening_policy == "cumulative_full_increment"
+                    and self.last_full_raise
+                    and self.cumulative_short_raises >= self.last_full_raise
+                ):
                     self.acted_since_full_raise.clear()
                     self.cumulative_short_raises = Decimal(0)
         elif kind in {"call", "calls"}:
@@ -665,9 +707,14 @@ def _normalize_raise_action(action: Sequence[Any], player: str, kind: str) -> Be
     return BettingAction(player, kind, amount_added=amount, all_in=_is_all_in(action))
 
 
+def _source_players(hand: Any) -> Sequence[Sequence[Any]]:
+    """Prefer the seats recorded at parse time over end-of-hand cleanup."""
+    return getattr(hand, "_source_seats", ()) or getattr(hand, "players", ()) or ()
+
+
 def _starting_stacks(hand: Any) -> tuple[dict[str, Decimal], Decimal] | None:
     gametype = getattr(hand, "gametype", None)
-    players = getattr(hand, "players", None)
+    players = _source_players(hand)
     if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
         return None
     if not players:
@@ -713,8 +760,10 @@ def _initialize_hand_state(
     stacks: dict[str, Decimal],
     big_blind: Decimal,
     net_antes: dict[str, Decimal] | None = None,
+    *,
+    reopening_policy: str = "cumulative_full_increment",
 ) -> PreActionBettingState | None:
-    state = PreActionBettingState(stacks, minimum_raise=big_blind)
+    state = PreActionBettingState(stacks, minimum_raise=big_blind, reopening_policy=reopening_policy)
     player_names = set(stacks)
     remaining_antes = dict(net_antes) if net_antes is not None else {}
     for action in actions_by_street.get(blind_street, ()):
@@ -743,29 +792,102 @@ def _initialize_hand_state(
     return state
 
 
+def _source_id(
+    context: tuple[str, str, str, dict[str, int]] | None, street: str, player: str, action: int
+) -> SourceDecisionId | None:
+    canonical_street = str(street).strip().lower()
+    if context is None or canonical_street not in {"preflop", "flop", "turn", "river"}:
+        return None
+    room, hand_id, variant, seats = context
+    return SourceDecisionId(room, hand_id, variant, seats[player], canonical_street, action)
+
+
+def _initial_facing_source(
+    actions: Sequence[Sequence[Any]], players: set[str], live_price: Decimal
+) -> tuple[str | None, int | None]:
+    highest_post = Decimal(0)
+    facing_actor = None
+    facing_action = None
+    for action_no, raw_action in enumerate(actions, 1):
+        for post in _forced_post_actions(raw_action, players) or ():
+            if post.live_post and post.amount_added > highest_post:
+                highest_post = post.amount_added
+                if highest_post == live_price:
+                    facing_actor, facing_action = post.player, action_no
+    return facing_actor, facing_action
+
+
 def _collect_hand_decisions(
     state: PreActionBettingState,
     streets: Sequence[str],
     actions_by_street: dict[str, Sequence[Sequence[Any]]],
     players: set[str],
+    source_context: tuple[str, str, str, dict[str, int]] | None = None,
 ) -> dict[tuple[str, int], BettingDecision] | None:
     timeline: dict[tuple[str, int], BettingDecision] = {}
+    source_action = 0
+    facing_actor: str | None = None
+    facing_action: int | None = None
     for street_index, street in enumerate(streets):
         if street_index == 0:
+            posts = actions_by_street.get(street, ())
+            source_action = len(posts)
+            facing_actor, facing_action = _initial_facing_source(posts, players, state.live_price)
             continue
         if street_index > 1:
             state.next_street()
+            facing_actor, facing_action = None, None
         for action_index, raw_action in enumerate(actions_by_street.get(street, ())):
+            source_action += 1
             normalized = _normalize_hand_action(raw_action)
             if normalized is None or normalized.player not in players:
                 return None
-            timeline[(street, action_index)] = state.decision(normalized.player)
+            decision = state.decision(normalized.player)
+            source_id = _source_id(source_context, street, normalized.player, source_action)
+            facing_seat = source_context[3].get(facing_actor) if source_context and facing_actor else None
+            timeline[(street, action_index)] = replace(
+                decision,
+                source_id=source_id,
+                facing_seat=facing_seat if decision.to_call > 0 else None,
+                facing_source_action=facing_action if decision.to_call > 0 else None,
+            )
+            previous_price = state.live_price
             state.apply(normalized)
+            if state.live_price > previous_price:
+                facing_actor, facing_action = normalized.player, source_action
     return timeline
+
+
+def _decision_source_context(hand: Any) -> tuple[str, str, str, dict[str, int]] | None:
+    """Return only source identifiers that can be traced to the parsed hand."""
+    room = getattr(hand, "sitename", None)
+    hand_id = getattr(hand, "handid", None)
+    gametype = getattr(hand, "gametype", None)
+    variant = gametype.get("category") if isinstance(gametype, dict) else None
+    if not isinstance(room, str) or not room.strip() or not isinstance(variant, str) or not variant.strip():
+        return None
+    if not isinstance(hand_id, (str, int)) or isinstance(hand_id, bool) or str(hand_id) in {"", "0"}:
+        return None
+    seats: dict[str, int] = {}
+    used_seats: set[int] = set()
+    source_seats = getattr(hand, "_source_seats", ())
+    if not source_seats:
+        return None
+    for player in source_seats:
+        if len(player) < 2:
+            return None
+        seat, name = player[0], str(player[1])
+        if not isinstance(seat, int) or isinstance(seat, bool) or seat <= 0 or seat in used_seats or name in seats:
+            return None
+        seats[name] = seat
+        used_seats.add(seat)
+    return (room, str(hand_id), variant.strip().lower(), seats) if seats else None
 
 
 def _hand_timeline_context(
     hand: Any,
+    *,
+    reopening_policy: str,
 ) -> tuple[PreActionBettingState | None, Sequence[str], dict[str, Sequence[Sequence[Any]]], set[str], str | None]:
     gametype = getattr(hand, "gametype", None)
     actions_by_street = getattr(hand, "actions", None)
@@ -776,7 +898,7 @@ def _hand_timeline_context(
 
     if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
         unsupported_reason = "unsupported_betting_structure"
-    elif not getattr(hand, "players", None):
+    elif not _source_players(hand):
         unsupported_reason = "missing_starting_stacks"
     else:
         initial = _starting_stacks(hand)
@@ -784,17 +906,25 @@ def _hand_timeline_context(
             unsupported_reason = "invalid_hand_state"
         else:
             stacks, big_blind = initial
-            action_players = {
-                str(action[0]) for actions in actions_by_street.values() for action in actions if len(action) >= 2
-            }
-            sitout = _player_names(getattr(hand, "sitout", None))
-            participating = (
-                (set(stacks) - sitout)
-                | action_players
-                | _player_names(getattr(hand, "dealt", None))
-                | _player_names(getattr(hand, "collectees", None))
-                | _player_names(getattr(hand, "shown", None))
-            )
+            source_seats = getattr(hand, "_source_seats", ())
+            if source_seats:
+                # The parser recorded these facts when adding each seat.
+                participating = {str(seat[1]) for seat in source_seats if not seat[3]}
+            else:
+                # Legacy callers may supply a hand-like object without source
+                # seats. Preserve their historical behaviour, but the timeline
+                # is marked unverified and has no certifiable source IDs.
+                sitout = _player_names(getattr(hand, "sitout", None))
+                action_players = {
+                    str(action[0]) for actions in actions_by_street.values() for action in actions if len(action) >= 2
+                }
+                participating = (
+                    (set(stacks) - sitout)
+                    | action_players
+                    | _player_names(getattr(hand, "dealt", None))
+                    | _player_names(getattr(hand, "collectees", None))
+                    | _player_names(getattr(hand, "shown", None))
+                )
             stacks = {player: stack for player, stack in stacks.items() if player in participating}
             players = set(stacks)
             blind_actions = actions_by_street.get(streets[0], ())
@@ -806,7 +936,12 @@ def _hand_timeline_context(
                 pot = getattr(hand, "pot", None)
                 net_antes = getattr(pot, "antes", None)
                 state = _initialize_hand_state(
-                    actions_by_street, streets[0], stacks, big_blind, net_antes if isinstance(net_antes, dict) else None
+                    actions_by_street,
+                    streets[0],
+                    stacks,
+                    big_blind,
+                    net_antes if isinstance(net_antes, dict) else None,
+                    reopening_policy=reopening_policy,
                 )
                 if state is None:
                     unsupported_reason = "unsupported_forced_post"
@@ -814,7 +949,7 @@ def _hand_timeline_context(
     return state, streets or (), actions_by_street or {}, players, unsupported_reason
 
 
-def hand_decision_timeline(hand: Any) -> HandDecisionTimeline:
+def hand_decision_timeline(hand: Any, *, reopening_policy: str | None = None) -> HandDecisionTimeline:
     """Build pre-action decisions in one pass for supported no-limit Hold'em hands.
 
     The timeline is reconstructed entirely from the already parsed Hand: player
@@ -823,8 +958,14 @@ def hand_decision_timeline(hand: Any) -> HandDecisionTimeline:
     an explicit ``unsupported_reason`` so callers can retain their existing
     handling without claiming that this state model covered them.
     """
-    state, streets, actions_by_street, players, unsupported_reason = _hand_timeline_context(hand)
+    # No room-specific cumulative-reopening rule has been established here.
+    # Decisions on which the policies disagree remain unknown by default.
+    policy = "unverified" if reopening_policy is None else reopening_policy
+    state, streets, actions_by_street, players, unsupported_reason = _hand_timeline_context(
+        hand, reopening_policy=policy
+    )
     if unsupported_reason is not None or state is None:
         return HandDecisionTimeline(None, unsupported_reason or "invalid_hand_state")
-    timeline = _collect_hand_decisions(state, streets, actions_by_street, players)
-    return HandDecisionTimeline(timeline, None if timeline is not None else "unsupported_action_tuple")
+    timeline = _collect_hand_decisions(state, streets, actions_by_street, players, _decision_source_context(hand))
+    provenance = "source_seats" if getattr(hand, "_source_seats", ()) else "legacy_unverified"
+    return HandDecisionTimeline(timeline, None if timeline is not None else "unsupported_action_tuple", provenance)
