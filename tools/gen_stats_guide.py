@@ -160,8 +160,18 @@ def _hud_aliases() -> dict[str, str]:
     found: dict[str, str] = {}
     aggregate = re.compile(r"\b(sum|max|avg)\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s+(?:AS|as)\s+(\w+)", re.S)
     plain = re.compile(r"\bhc\.(\w+)\s+AS\s+(\w+)\s*,?\s*$", re.M)
+    complete_sum = re.compile(
+        r"CASE WHEN COUNT\(hc\.(\w+)\) < COUNT\(\*\) THEN NULL ELSE SUM\(hc\.\1\) END\s+AS\s+(\w+)",
+        re.I,
+    )
     for name in HUD_SQL_FILES:
         text = (ROOT / "fpdb_3_legacy" / name).read_text(encoding="utf-8")
+        for match in complete_sum.finditer(text):
+            column, alias = match.groups()
+            found.setdefault(
+                alias.lower(),
+                f"CASE WHEN COUNT(HudCache.{column}) < COUNT(*) THEN NULL ELSE SUM(HudCache.{column}) END",
+            )
         for match in aggregate.finditer(text):
             expr = re.sub(r"\s+", " ", match.group(2)).strip()
             found.setdefault(match.group(3).lower(), f"{match.group(1).upper()}({expr.replace('hc.', 'HudCache.')})")

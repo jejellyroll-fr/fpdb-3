@@ -85,7 +85,10 @@ class TestCalcCheckCallRaise:
 
     def test_native_call_with_unknown_raise_rights_is_not_recorded_as_false(self) -> None:
         hand = self.parse_native_fixture("check_raise_normal_bet_after_check.txt")
-        hand.players = []  # Make the producer timeline unavailable while preserving the parsed actions.
+        # Both the source snapshot and the cleaned player list must be absent
+        # to make the producer timeline unavailable.
+        hand._source_seats = ()
+        hand.players = []
         self.derived_stats.handsplayers = {"Hero": {}, "Short": {}}
 
         self.derived_stats.calcCheckCallRaise(hand)

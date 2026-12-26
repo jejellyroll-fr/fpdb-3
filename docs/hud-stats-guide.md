@@ -1465,7 +1465,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the flop, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the flop / Number of times the player checked on the flop and acted again on that street × 100
 - **Formula (code)**: `cr_1 / ccr_opp_1 × 100`
-- **SQL database field / logic**: ccr_opp_1 = SUM(HudCache.street1CheckRaiseChanceV2); cr_1 = SUM(HudCache.street1CheckRaiseDoneV2)
+- **SQL database field / logic**: ccr_opp_1 = CASE WHEN COUNT(HudCache.street1CheckRaiseChanceV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street1CheckRaiseChanceV2) END; cr_1 = CASE WHEN COUNT(HudCache.street1CheckRaiseDoneV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street1CheckRaiseDoneV2) END
 - **Tooltip**: % check-raise flop/4th street
 - **Detailed HUD text**: `cr_1`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
@@ -2082,7 +2082,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the turn, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the turn / Number of times the player checked on the turn and acted again on that street × 100
 - **Formula (code)**: `cr_2 / ccr_opp_2 × 100`
-- **SQL database field / logic**: ccr_opp_2 = SUM(HudCache.street2CheckRaiseChanceV2); cr_2 = SUM(HudCache.street2CheckRaiseDoneV2)
+- **SQL database field / logic**: ccr_opp_2 = CASE WHEN COUNT(HudCache.street2CheckRaiseChanceV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street2CheckRaiseChanceV2) END; cr_2 = CASE WHEN COUNT(HudCache.street2CheckRaiseDoneV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street2CheckRaiseDoneV2) END
 - **Tooltip**: % check-raise turn/5th street
 - **Detailed HUD text**: `cr_2`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
@@ -2717,7 +2717,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the river, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the river / Number of times the player checked on the river and acted again on that street × 100
 - **Formula (code)**: `cr_3 / ccr_opp_3 × 100`
-- **SQL database field / logic**: ccr_opp_3 = SUM(HudCache.street3CheckRaiseChanceV2); cr_3 = SUM(HudCache.street3CheckRaiseDoneV2)
+- **SQL database field / logic**: ccr_opp_3 = CASE WHEN COUNT(HudCache.street3CheckRaiseChanceV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street3CheckRaiseChanceV2) END; cr_3 = CASE WHEN COUNT(HudCache.street3CheckRaiseDoneV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street3CheckRaiseDoneV2) END
 - **Tooltip**: % check-raise river/6th street
 - **Detailed HUD text**: `cr_3`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
@@ -3229,7 +3229,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised the 7th street, given that they checked and acted again on it.
 - **Formula**: Number of check-raises on the 7th street / Number of times the player checked on the 7th street and acted again on that street × 100
 - **Formula (code)**: `cr_4 / ccr_opp_4 × 100`
-- **SQL database field / logic**: ccr_opp_4 = SUM(HudCache.street4CheckRaiseChanceV2); cr_4 = SUM(HudCache.street4CheckRaiseDoneV2)
+- **SQL database field / logic**: ccr_opp_4 = CASE WHEN COUNT(HudCache.street4CheckRaiseChanceV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street4CheckRaiseChanceV2) END; cr_4 = CASE WHEN COUNT(HudCache.street4CheckRaiseDoneV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street4CheckRaiseDoneV2) END
 - **Tooltip**: % check-raise 7th street
 - **Detailed HUD text**: `cr_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
@@ -3339,7 +3339,7 @@ it reads get a value there. The corpus: 178 ring draw, 2697 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player check-raised, given that they checked and acted again on the street, pooled over the flop, turn and river.
 - **Formula**: (Number of check-raises on the flop plus Number of check-raises on the turn plus Number of check-raises on the river) / (Number of times the player checked on the flop and acted again on that street plus Number of times the player checked on the turn and acted again on that street plus Number of times the player checked on the river and acted again on that street) × 100
 - **Formula (code)**: `(cr_1 + cr_2 + cr_3) / (ccr_opp_1 + ccr_opp_2 + ccr_opp_3) × 100`
-- **SQL database field / logic**: cr_1 = SUM(HudCache.street1CheckRaiseDoneV2); cr_2 = SUM(HudCache.street2CheckRaiseDoneV2); cr_3 = SUM(HudCache.street3CheckRaiseDoneV2); ccr_opp_1 = SUM(HudCache.street1CheckRaiseChanceV2); ccr_opp_2 = SUM(HudCache.street2CheckRaiseChanceV2); ccr_opp_3 = SUM(HudCache.street3CheckRaiseChanceV2)
+- **SQL database field / logic**: cr_1 = CASE WHEN COUNT(HudCache.street1CheckRaiseDoneV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street1CheckRaiseDoneV2) END; cr_2 = CASE WHEN COUNT(HudCache.street2CheckRaiseDoneV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street2CheckRaiseDoneV2) END; cr_3 = CASE WHEN COUNT(HudCache.street3CheckRaiseDoneV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street3CheckRaiseDoneV2) END; ccr_opp_1 = CASE WHEN COUNT(HudCache.street1CheckRaiseChanceV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street1CheckRaiseChanceV2) END; ccr_opp_2 = CASE WHEN COUNT(HudCache.street2CheckRaiseChanceV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street2CheckRaiseChanceV2) END; ccr_opp_3 = CASE WHEN COUNT(HudCache.street3CheckRaiseChanceV2) &lt; COUNT(*) THEN NULL ELSE SUM(HudCache.street3CheckRaiseChanceV2) END
 - **Tooltip**: Check-Raise Frequency
 - **Detailed HUD text**: `CheckRaiseFreq`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
