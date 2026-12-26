@@ -26,6 +26,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, Final, TypeGuard
 
 from .analytics_query import Query, run_decision_ids
@@ -51,10 +52,11 @@ from .draw_response_advantage import (
     classify_raise_pat_vs_draw,
     summarize_draw_raise_responses,
 )
+from .draw_transitions import DrawTransitionEvent, classify_draw_transitions, summarize_draw_transitions
 from .loggingFpdb import get_logger
 
 RESEARCH_SCHEMA: Final = "fpdb-3.research.draw-advantage"
-RESEARCH_SCHEMA_VERSION: Final = 2
+RESEARCH_SCHEMA_VERSION: Final = 3
 DRAW_METRICS: Final = (
     "bet_draw_advantage",
     "bet_draw_disadvantage",
@@ -196,6 +198,16 @@ class DrawAdvantageResearchReport:
     coverage: Mapping[str, Any]
     decision_ledger: tuple[Mapping[str, Any], ...] = ()
     draw_matrix: tuple[Mapping[str, Any], ...] = ()
+    transition_ledger: tuple[Mapping[str, Any], ...] = ()
+    transition_rates: tuple[Mapping[str, Any], ...] = ()
+    transition_breakdown: tuple[Mapping[str, Any], ...] = ()
+    transition_details: tuple[Mapping[str, Any], ...] = ()
+
+    @property
+    def transition_rate_rows(self) -> tuple[DrawResearchRate, ...]:
+        """Project transition summaries for display without changing legacy rates."""
+        rates, _details = _transition_research_rows([], [dict(row) for row in self.transition_rates], self.min_sample)
+        return tuple(rates)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -207,6 +219,10 @@ class DrawAdvantageResearchReport:
             "coverage": dict(self.coverage),
             "decision_ledger": [dict(row) for row in self.decision_ledger],
             "draw_matrix": [dict(row) for row in self.draw_matrix],
+            "transition_ledger": [dict(row) for row in self.transition_ledger],
+            "transition_rates": [dict(row) for row in self.transition_rates],
+            "transition_breakdown": [dict(row) for row in self.transition_breakdown],
+            "transition_details": [dict(row) for row in self.transition_details],
             "limitations": [
                 "Opening-bet rates require known draw counts and proven betting rights.",
                 "Fold vs Pat counts observed responses to a same-round PAT opening bet, including raises with unknown rights.",
@@ -460,6 +476,20 @@ def _street_index_mismatches(source: Any, reconstructed: Any) -> set[int]:
     return invalid
 
 
+def _prepare_draw_stats(hand: Any) -> Any:
+    """Initialize a freshly loaded hand before reading its derived action rows."""
+    stats = getattr(hand, "stats", None)
+    if stats is None:
+        return None
+    # The database replayer can restore an absent bounty as the string "None".
+    # Normalize only the in-memory hand before deriving its statistics.
+    for player in getattr(hand, "players", ()):
+        if len(player) > 4 and (player[4] is None or str(player[4]).lower() == "none"):
+            player[4] = "0"
+    stats.getStats(hand)
+    return stats
+
+
 def _draw_action_prefixes(actions: Mapping[Any, Any]) -> dict[int, tuple[tuple[int, ...], tuple[DrawBettingAction, ...]]]:
     """Index actions once per street. Each decision takes only its strict prefix."""
     by_street: dict[int, list[DrawBettingAction]] = {}
@@ -519,17 +549,9 @@ def _hand_decisions(
     from .fixed_limit_eligibility import fixed_limit_timeline
     from .player_situations import _position_code, decision_contexts
 
-    stats = getattr(hand, "stats", None)
+    stats = _prepare_draw_stats(hand)
     if stats is None:
         return [], False, Counter()
-    # ``hand_factory`` can restore an absent bounty as the string "None";
-    # derived situations require only a numeric zero for that unrelated field.
-    # Normalize the in-memory replayer row before asking it for action/player
-    # statistics, leaving the persisted source untouched.
-    for player in getattr(hand, "players", ()):
-        if len(player) > 4 and (player[4] is None or str(player[4]).lower() == "none"):
-            player[4] = "0"
-    stats.getStats(hand)
     players = stats.getHandsPlayers()
     actions = stats.getHandsActions()
     invalid_actions = _verify_persisted_actions(
@@ -823,11 +845,26 @@ def _filter_draw_evidence(decisions: list[tuple[Any, str]], filters: Mapping[str
     return [(context, action) for context, action in decisions if _matches_draw_evidence(context, filters)]
 
 
+def _select_hand_decisions(
+    decisions: list[tuple[Any, str]], selected: Mapping[int, set[tuple[str, int]]] | None,
+    hand_id: int, draw_filters: Mapping[str, Any],
+) -> list[tuple[Any, str]]:
+    if selected is not None:
+        allowed = selected.get(hand_id, set())
+        decisions = [
+            (context, action_type) for context, action_type in decisions
+            if (context.player_id, context.action_no) in allowed
+        ]
+    return _filter_draw_evidence(decisions, draw_filters)
+
+
 def _collect_draw_decisions(
     hands: Mapping[int, Any],
     rule_profile_for_hand: Callable[[Any], Any | None] | None,
     selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
     draw_filters: Mapping[str, Any] | None = None,
+    *,
+    transition_data: Any | None = None,
 ) -> tuple[list[tuple[Any, str]], Counter[str], Counter[str], dict[str, Any]]:
     decisions: list[tuple[Any, str]] = []
     excluded: Counter[str] = Counter()
@@ -885,6 +922,14 @@ def _collect_draw_decisions(
             getattr(hand, "_persisted_action_identities", ()),
         )
         hand_decisions = _filter_draw_evidence(hand_decisions, draw_filters or {})
+        if transition_data is not None:
+            metadata = (selected_hand_id, str(gametype.get("category") or ""), profile.version if profile is not None else "UNKNOWN")
+            ledger, errors = _transition_report(
+                hand_id, hand, hand_decisions, metadata, selected_decisions, draw_filters or {},
+                grouped=transition_data[2],
+            )
+            transition_data[0].extend(ledger)
+            transition_data[1].extend(errors)
         coverage["decision_contexts"] += len(hand_decisions)
         decisions.extend(hand_decisions)
         invalid_exchange_counts.update(invalid_counts)
@@ -954,6 +999,150 @@ def _matrix_generation_row(
     }
 
 
+def _transition_report(
+    hand_key: int, hand: Any, decisions: list[tuple[Any, str]],
+    metadata: tuple[int | None, str, str], selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
+    draw_filters: Mapping[str, Any], *, grouped: dict[tuple[str, str], list[Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Collect transitions while the selected hand is already loaded."""
+    from .player_situations import enumerate_situations
+
+    selected_id, variant, version = metadata
+    selected = [context for context, _ in decisions if context.database_hand_id == selected_id]
+    ledger: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    draw_streets = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
+    stats = _prepare_draw_stats(hand)
+    if stats is None:
+        return ledger, errors
+    players = stats.getHandsPlayers()
+    actions = stats.getHandsActions()
+    street_map = {
+        index: draw_streets[name.upper()]
+        for index, name in enumerate(hand.actionStreets[1:]) if name.upper() in draw_streets
+    }
+    events = [
+        DrawTransitionEvent(
+            int(row["actionNo"]), street_map.get(int(row["street"]), 0),
+            str(row.get("player") or ""), str(row.get("actionType") or "").casefold(),
+            row.get("numDiscarded"), row.get("toCall"), bool(row.get("allIn")),
+        )
+        for row in actions.values()
+    ]
+    positions = {
+        situation.action_no: situation.in_position_vs_facing
+        for situation in enumerate_situations(hand, players, actions)
+    }
+    try:
+        transitions = classify_draw_transitions(variant, events, positions)
+    except ValueError as exc:
+        errors.append({"database_hand_id": selected_id, "reason": str(exc)})
+        return ledger, errors
+    selected_rounds = {(c.player_id, c.draw_number) for c in selected}
+    allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
+    for row in transitions:
+        source_selected = allowed is None or (row.player_id, row.source_action_no) in allowed
+        round_selected = (row.player_id, row.draw_number) in selected_rounds
+        admitted = source_selected or (row.kind == "break_pat" and round_selected)
+        if not admitted:
+            continue
+        context = SimpleNamespace(
+            hand_id=getattr(hand, "handid", None), player_id=row.player_id, variant=variant,
+            draw_number=row.draw_number, cards_drawn=row.previous_count, action_no=row.source_action_no,
+        )
+        if draw_filters and not _matches_draw_evidence(context, draw_filters):
+            continue
+        grouped.setdefault((variant, version), []).append(row)
+        ledger.append({
+            "database_hand_id": _selected_database_hand_id(hand, hand_key, required=False),
+            "site_hand_id": getattr(hand, "handid", None),
+            "variant": variant, "rule_version": version, **row.as_dict(),
+        })
+    return ledger, errors
+
+
+def _transition_breakdown(ledger: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the caller's prior draw and the bettor's final draw as distinct dimensions."""
+    groups: dict[tuple[Any, ...], Counter[str]] = {}
+    for row in ledger:
+        if row["kind"] != "call_then_pat":
+            continue
+        key = (
+            row["variant"], row["rule_version"], row["draw_number"], row["facing_kind"],
+            row["previous_count"], row["bettor_next_count"],
+        )
+        counts = groups.setdefault(key, Counter())
+        counts["decisions"] += 1
+        counts["numerator"] += int(row["outcome"] == "pat")
+        counts["denominator"] += int(row["outcome"] in {"pat", "break"})
+        counts["unknown"] += int(row["outcome"] in {"unknown", "unknown_position"})
+        counts["excluded"] += int(row["outcome"] not in {"pat", "break", "unknown", "unknown_position"})
+    fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count")
+    return [
+        {**dict(zip(fields, key, strict=True)), **{name: counts[name] for name in
+         ("decisions", "numerator", "denominator", "unknown", "excluded")}}
+        for key, counts in sorted(groups.items(), key=lambda item: tuple(str(value) for value in item[0]))
+    ]
+
+
+def _transition_metric_name(metric: str, facing_kind: str) -> str:
+    if metric == "call_then_pat":
+        return f"call_then_pat_facing_{facing_kind}"
+    return metric
+
+
+def _transition_research_rows(
+    ledger: list[dict[str, Any]], summaries: list[dict[str, Any]], min_sample: int,
+) -> tuple[list[DrawResearchRate], list[dict[str, Any]]]:
+    """Project transition evidence into the existing Research rate and drill-down views.
+
+    One PAT contributes once to each applicable metric. A call facing a bet
+    and a call facing a raise are separate populations.
+    """
+    rates = [
+        DrawResearchRate.from_counts(
+            row["variant"], row["rule_version"], row["draw_number"],
+            _transition_metric_name(row["metric"], row["facing_kind"]),
+            {
+                "numerator": row["numerator"], "denominator": row["denominator"], "unknown": row["unknown"],
+                "unsupported": row["folds"] + row["terminal"] + row["excluded"],
+            },
+            min_sample,
+        )
+        for row in summaries
+    ]
+    details: list[dict[str, Any]] = []
+    for row in ledger:
+        metrics = (
+            ["break_pat"] + (["break_pat_vs_raise"] if row["pressure_exposures"] else [])
+            if row["kind"] == "break_pat"
+            else ["call_then_pat"]
+        )
+        for metric in metrics:
+            name = _transition_metric_name(metric, row.get("facing_kind") or "unknown")
+            outcome = row["outcome"]
+            eligible = outcome in {"pat", "break"}
+            state = "eligible" if eligible else (
+                "unknown" if outcome in {"unknown", "unknown_position"} else "unsupported"
+            )
+            details.append({
+                "hand_id": row["site_hand_id"],
+                "database_hand_id": row["database_hand_id"],
+                "decision_id": [row["database_hand_id"], row["player_id"], row["draw_number"], row["source_action_no"]],
+                "variant": row["variant"], "rule_version": row["rule_version"],
+                "draw_number": row["draw_number"], "metric": name, "player_id": row["player_id"],
+                "action_type": "stands pat" if row["kind"] == "break_pat" else "calls",
+                "cards_drawn": row["previous_count"], "facing_player": row["bettor"],
+                "opponent_count": row["bettor_next_count"], "street": row["draw_number"],
+                "state": state, "numerator": (outcome == ("pat" if metric == "call_then_pat" else "break")) if eligible else None,
+                "reason": row["reason"] or (None if eligible else outcome),
+                "transition_kind": row["kind"], "outcome": row["outcome"], "next_action_no": row["next_action_no"],
+                "next_count": row["next_count"], "pressure_exposures": row["pressure_exposures"],
+                "facing_kind": row["facing_kind"],
+            })
+    return rates, details
+
+
 def analyze_draw_advantage_hands(
     hands: Mapping[int, Any],
     *,
@@ -974,9 +1163,10 @@ def analyze_draw_advantage_hands(
     if min_sample < 0:
         raise ValueError("min_sample must be non-negative")
 
+    draw_filters = {key: value for key, value in (filters or {}).items() if key in _DRAW_EVIDENCE_FILTERS and value is not None}
+    transition_data: Any = ([], [], {})
     decisions, excluded, invalid_exchange_counts, base_coverage = _collect_draw_decisions(
-        hands, rule_profile_for_hand, selected_decisions,
-        {key: value for key, value in (filters or {}).items() if key in _DRAW_EVIDENCE_FILTERS and value is not None},
+        hands, rule_profile_for_hand, selected_decisions, draw_filters, transition_data=transition_data,
     )
 
     versions_by_generation: dict[tuple[str, str, int], list[tuple[Any, str]]] = {}
@@ -1015,6 +1205,15 @@ def analyze_draw_advantage_hands(
                     position_decisions, variant, rule_version, draw_number, position
                 )
             )
+    transition_ledger, transition_errors, transition_groups = transition_data
+    transition_rates = [
+        {"variant": variant, "rule_version": version, **row}
+        for (variant, version), rows in sorted(transition_groups.items())
+        for row in summarize_draw_transitions(rows)
+    ]
+    _transition_rate_rows, transition_details = _transition_research_rows(
+        transition_ledger, transition_rates, min_sample,
+    )
     rates = tuple(rate_rows)
     known = sum(rate.denominator for rate in rates if rate.metric == "bet_draw_advantage")
     unknown = sum(rate.unknown for rate in rates if rate.metric == "bet_draw_advantage")
@@ -1031,9 +1230,14 @@ def analyze_draw_advantage_hands(
             "opening_advantage_unsupported": unsupported,
             "invalid_exchange_counts": dict(sorted(invalid_exchange_counts.items())),
             "exclusions": dict(sorted(excluded.items())),
+            "transition_unreconciled_hands": transition_errors,
         },
         decision_ledger=tuple(decision_ledger),
         draw_matrix=tuple(matrix_rows),
+        transition_ledger=tuple(transition_ledger),
+        transition_rates=tuple(transition_rates),
+        transition_breakdown=tuple(_transition_breakdown(transition_ledger)),
+        transition_details=tuple(transition_details),
     )
 
 
@@ -1087,6 +1291,10 @@ def run_draw_advantage_research(
         coverage=coverage,
         decision_ledger=report.decision_ledger,
         draw_matrix=report.draw_matrix,
+        transition_ledger=report.transition_ledger,
+        transition_rates=report.transition_rates,
+        transition_breakdown=report.transition_breakdown,
+        transition_details=report.transition_details,
     )
 
 

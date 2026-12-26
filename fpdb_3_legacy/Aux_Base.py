@@ -780,7 +780,7 @@ class AuxSeats(AuxWindow):
 
             self.m_windows[i].create()  # ensure there is a native window handle for topify
             log.debug(
-                "=== AUX_BASE CALLING TOPIFY === window[%d]=%s, table=%s",
+                "=== AUX_BASE CALLING TOPIFY === window[%s]=%s, table=%s",
                 i,
                 self.m_windows[i],
                 self.hud.table.title if hasattr(self.hud.table, "title") else "NO_TITLE",
