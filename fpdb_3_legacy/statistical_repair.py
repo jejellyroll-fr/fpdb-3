@@ -80,20 +80,7 @@ def stale_rules(db: Any, rules: Iterable[str]) -> tuple[str, ...]:
     return tuple(name for name in names if versions.get(f"statistical_rule_{name}") != RULES[name].version)
 
 
-_SOURCE_QUERIES = {
-    "?": (
-        "SELECT playerId FROM HandsPlayers WHERE handId = ?",
-        "SELECT ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
-        "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id "
-        "WHERE ha.handId = ? ORDER BY ha.actionNo",
-    ),
-    "%s": (
-        "SELECT playerId FROM HandsPlayers WHERE handId = %s",
-        "SELECT ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
-        "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id "
-        "WHERE ha.handId = %s ORDER BY ha.actionNo",
-    ),
-}
+_SOURCE_BATCH_SIZE = 256
 
 
 def _action_problem(actions: Any, players: list[int]) -> str | None:
@@ -101,9 +88,21 @@ def _action_problem(actions: Any, players: list[int]) -> str | None:
         return "saved_actions_missing"
     if [row[0] for row in actions] != list(range(1, len(actions) + 1)):
         return "missing_or_duplicate_action_numbers"
+    previous_street = None
+    street_index = 0
     for _, street_no, street, player, action_name, amount, raise_to in actions:
-        if street_no is None or street_no < 1 or street is None or player not in players or not action_name:
+        if (
+            not isinstance(street_no, int) or isinstance(street_no, bool) or street_no < 1
+            or not isinstance(street, int) or isinstance(street, bool) or street < -1
+            or player not in players or not action_name
+        ):
             return "legacy_or_ambiguous_action_identity"
+        if previous_street is not None and street < previous_street:
+            return "ambiguous_street_action_sequence"
+        street_index = street_index + 1 if street == previous_street else 1
+        if street_no != street_index:
+            return "ambiguous_street_action_sequence"
+        previous_street = street
         if action_name.lower() in {"raises", "raise", "completes", "complete"} and not raise_to:
             return "raise_amount_missing"
         if action_name.lower() in {"calls", "call", "bets", "bet"} and not amount:
@@ -111,16 +110,39 @@ def _action_problem(actions: Any, players: list[int]) -> str | None:
     return None
 
 
-def _source_problem(db: Any, hand_id: int) -> str | None:
-    """Reject missing or ambiguous saved actions before asking a rederiver."""
+def _source_problems(db: Any, ids: tuple[int, ...]) -> dict[int, str]:
+    """Read bounded batches once for all rules. Never infer source completeness."""
+    placeholder = db.sql.query["placeholder"]
+    if placeholder not in {"?", "%s"}:
+        raise ValueError("Unsupported database placeholder")
     cursor = db.get_cursor()
-    player_query, action_query = _SOURCE_QUERIES[db.sql.query["placeholder"]]
-    cursor.execute(player_query, (hand_id,))
-    players = [row[0] for row in cursor.fetchall()]
-    if not players or len(set(players)) != len(players):
-        return "missing_or_duplicate_player_rows"
-    cursor.execute(action_query, (hand_id,))
-    return _action_problem(cursor.fetchall(), players)
+    problems: dict[int, str] = {}
+    for start in range(0, len(ids), _SOURCE_BATCH_SIZE):
+        batch = ids[start : start + _SOURCE_BATCH_SIZE]
+        markers = ", ".join([placeholder] * len(batch))
+        players: dict[int, list[int]] = {hand_id: [] for hand_id in batch}
+        actions: dict[int, list[Any]] = {hand_id: [] for hand_id in batch}
+        cursor.execute(f"SELECT handId, playerId FROM HandsPlayers WHERE handId IN ({markers})", batch)
+        for hand_id, player_id in cursor.fetchall():
+            players[hand_id].append(player_id)
+        cursor.execute(
+            "SELECT ha.handId, ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
+            "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id "
+            f"WHERE ha.handId IN ({markers}) ORDER BY ha.handId, ha.actionNo",
+            batch,
+        )
+        for hand_id, *action in cursor.fetchall():
+            actions[hand_id].append(action)
+        for hand_id in batch:
+            people = players[hand_id]
+            problem = (
+                "missing_or_duplicate_player_rows"
+                if not people or len(set(people)) != len(people)
+                else _action_problem(actions[hand_id], people)
+            )
+            if problem:
+                problems[hand_id] = problem
+    return problems
 
 
 def preview(
@@ -148,12 +170,13 @@ def preview(
         ids = tuple(int(row[0]) for row in cursor.fetchall())
     else:
         ids = tuple(sorted(set(hand_ids)))
+    problems = _source_problems(db, ids) if any(version != RULES[name].version for name, version in recorded) else {}
     findings = []
     for name, version in recorded:
         if version == RULES[name].version:
             continue
         for hand_id in ids:
-            problem = _source_problem(db, hand_id)
+            problem = problems.get(hand_id)
             if problem:
                 findings.append(Finding(name, hand_id, "reimport_required", problem))
             elif assess is None:

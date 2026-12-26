@@ -259,3 +259,50 @@ def test_repair_rejects_unverified_backup_and_nested_transaction(db):
             run_repair(db, plan)
         assert db.get_cursor().execute("SELECT street0VPIChance FROM HandsPlayers WHERE handId = 2").fetchone() == (0,)
     assert db.get_cursor().execute("SELECT street0VPIChance FROM HandsPlayers WHERE handId = 2").fetchone() == (0,)
+
+
+@pytest.mark.parametrize(
+    ("first_street", "second_street", "second_index"),
+    [(0, 0, 1), (0, 0, 3), (1, 0, 1)],
+)
+def test_ambiguous_street_action_sequences_never_reach_assessor(db, first_street, second_street, second_index):
+    cursor = db.get_cursor()
+    cursor.execute("UPDATE HandsActions SET street = ? WHERE handId = 1", (first_street,))
+    cursor.execute(
+        "INSERT INTO HandsActions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (1, 2, second_index, second_street, 10, 1, 0, 0),
+    )
+    assessed = []
+
+    def labelled(_db, hand_id, _rule):
+        assessed.append(hand_id)
+        return "unchanged"
+
+    plan = preview(db, ["squeeze"], assess=labelled)
+    assert 1 not in assessed
+    assert plan.findings[0].status == "reimport_required"
+    assert plan.findings[0].reason == "ambiguous_street_action_sequence"
+    assert assessed == [2]
+
+
+def test_preview_batches_source_reads_across_rules_and_keeps_missing_hands(db):
+    connection = db.connection
+    connection.executemany("INSERT INTO Hands VALUES (?)", ((i,) for i in range(3, 601)))
+    connection.executemany(
+        "INSERT INTO HandsPlayers VALUES (?, ?, 0, 0)", ((i, i * 10) for i in range(3, 601))
+    )
+    connection.executemany(
+        "INSERT INTO HandsActions VALUES (?, 1, 1, 0, ?, 1, 0, 0)",
+        ((i, i * 10) for i in range(3, 601) if i != 513),
+    )
+    statements = []
+    connection.set_trace_callback(statements.append)
+    try:
+        plan = preview(db, ["squeeze", "opener_four_bet"], assess=lambda *_: "unchanged")
+    finally:
+        connection.set_trace_callback(None)
+    assert len(plan.findings) == 1200
+    assert [(f.rule, f.hand_id) for f in plan.findings if f.status == "reimport_required"] == [
+        ("opener_four_bet", 513), ("squeeze", 513)
+    ]
+    assert len([s for s in statements if s.lstrip().upper().startswith("SELECT")]) <= 8
