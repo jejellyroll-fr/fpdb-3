@@ -159,10 +159,13 @@ def test_second_draw_pat_can_continue_to_third_draw_pat():
 
 
 def test_persisted_research_transition_reconnect_and_rebuild(importer, fresh_db, legacy_config, tmp_path):
+    from collections.abc import Mapping
     from decimal import Decimal
 
     from fpdb_3_legacy.Hand import hand_factory
-    from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawRuleProfile, run_draw_advantage_research
+    from fpdb_3_legacy.research_draw_advantage import (
+        DRAW_METRICS, DrawRuleProfile, analyze_draw_advantage_hands, run_draw_advantage_research,
+    )
     from tests.test_hh1619_draw_research import SYNTHETIC_HAND
 
     source = SYNTHETIC_HAND.replace("5 Card Draw Limit", "Triple Draw 2-7 Lowball Limit")
@@ -190,6 +193,26 @@ def test_persisted_research_transition_reconnect_and_rebuild(importer, fresh_db,
         )
 
     initial = report({"game": ["27_3draw"]})
+
+    class FreshHands(Mapping):
+        def __iter__(self):
+            return iter((1,))
+
+        def __len__(self):
+            return 1
+
+        def __getitem__(self, hand_id):
+            if hand_id != 1:
+                raise KeyError(hand_id)
+            return hand_factory(hand_id, legacy_config, fresh_db)
+
+    lazy = analyze_draw_advantage_hands(
+        FreshHands(), rule_profile_for_hand=lambda _: DrawRuleProfile(
+            "synthetic-v1", {i: Decimal(1) for i in range(4)}, 4
+        )
+    )
+    assert lazy.transition_ledger == initial.transition_ledger
+    assert lazy.transition_rates == initial.transition_rates
     call = next(
         row for row in initial.transition_ledger if row["kind"] == "call_then_pat" and row["player_id"] == "Player1"
     )

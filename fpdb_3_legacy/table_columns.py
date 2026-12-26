@@ -66,6 +66,7 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         config: Any,
         key_for: Callable[[int], str | None] | None = None,
         default_order: Sequence[str] = (),
+        previous_default_order: Sequence[str] = (),
     ) -> None:
         super().__init__(view)
         self.view = view
@@ -76,7 +77,8 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         self._order: list[str] = []
         self._widths: dict[str, int] = {}
         self._programmatic = 0
-        self._load()
+        self._remember_order_on_resize = bool(previous_default_order)
+        self._load(previous_default_order)
 
         self._save_timer = QTimer(self)
         self._save_timer.setSingleShot(True)
@@ -103,7 +105,7 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         return keys
 
     # --------------------------------------------------------------- storage
-    def _load(self) -> None:
+    def _load(self, previous_default_order: Sequence[str] = ()) -> None:
         getter = getattr(self._config, "get_table_layout", None)
         layout = getter(self.name) if callable(getter) else None
         if not isinstance(layout, dict):
@@ -118,6 +120,9 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
                 for key, width in widths.items()
                 if isinstance(width, int) and MIN_WIDTH <= width <= MAX_WIDTH
             }
+        # Older layouts could save widths without recording their visible order.
+        if self._widths and not self._order and previous_default_order:
+            self._order = list(previous_default_order)
 
     def save(self) -> None:
         """Write the layout to the config now."""
@@ -212,6 +217,8 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         keys = self.keys()
         if logical >= len(keys):
             return
+        if self._remember_order_on_resize and not self._order:
+            self._section_moved()
         self._widths[keys[logical]] = max(MIN_WIDTH, min(MAX_WIDTH, new_size))
         self._save_timer.start()
 
