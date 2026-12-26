@@ -42,7 +42,7 @@ def test_source_action_numbers_match_persisted_global_action_no():
     decision = timeline.decisions["FLOP", 2]
     source = decision.source_id
     assert source is not None
-    assert (source.room, source.hand, source.variant, source.seat) == ("TestRoom", "99000000031", "holdem", 2)
+    assert (source.room, source.hand, source.variant, source.seat) == ("TestRoom", "99000000031", "NLHE", 2)
     assert (source.street, source.source_action) == ("flop", 8)
     assert source.for_statistic("check_raise", "2").statistic == "check_raise"
     assert (decision.facing_seat, decision.facing_source_action) == (3, 7)

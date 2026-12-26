@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from fpdb_3_legacy.decision_identity import SourceDecisionId
+from fpdb_3_legacy.decision_identity import SourceDecisionId, canonical_variant
 
 
 @dataclass(frozen=True)
@@ -863,7 +863,7 @@ def _decision_source_context(hand: Any) -> tuple[str, str, str, dict[str, int]] 
     room = getattr(hand, "sitename", None)
     hand_id = getattr(hand, "handid", None)
     gametype = getattr(hand, "gametype", None)
-    variant = gametype.get("category") if isinstance(gametype, dict) else None
+    variant = canonical_variant(gametype.get("category", ""), gametype.get("limitType", "")) if isinstance(gametype, dict) else None
     if not isinstance(room, str) or not room.strip() or not isinstance(variant, str) or not variant.strip():
         return None
     if not isinstance(hand_id, (str, int)) or isinstance(hand_id, bool) or str(hand_id) in {"", "0"}:
