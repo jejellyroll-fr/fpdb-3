@@ -320,8 +320,9 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                     ps[f"street{idx}_3BChance"] = can_raise
                     if aggr:
                         ps[f"street{idx}_3BDone"] = can_raise
-                # The level-2 raiser, once a 3-bet has landed, faces fold-to-3bet.
-                if bet_level >= 3 and pname == raiser:
+                # Attribute only the response to the live 3-bet. A later fold
+                # can face a 4-bet or higher after this player already called.
+                if bet_level == 3 and pname == raiser:
                     ps[f"street{idx}_FoldTo3BChance"] = True
                     if act == "folds":
                         ps[f"street{idx}_FoldTo3BDone"] = True
@@ -383,7 +384,9 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                     ps[f"street{idx}_4BChance"] = can_raise
                     if aggr:
                         ps[f"street{idx}_4BDone"] = can_raise
-                if bet_level >= 4 and pname == three_bettor:
+                # A subsequent fold after responding to the 4-bet faces a
+                # different wager and must not be counted as a fold to 4-bet.
+                if bet_level == 4 and pname == three_bettor:
                     ps[f"street{idx}_FoldTo4BChance"] = True
                     if act == "folds":
                         ps[f"street{idx}_FoldTo4BDone"] = True
