@@ -159,12 +159,6 @@ def test_real_parser_hand_player_projection_matches_independent_rfi_and_limp(mon
 
 
 def test_malformed_reasons_are_reported_without_crashing():
-    from dataclasses import replace
-
-    import pytest
-
-    from tools.corpus.decision_invariants import compare_decisions, partition_decisions
-
     key = DecisionId("room", "hand", "NLHE", 1, "preflop", 1, "rfi", "1")
     label = DecisionLabel(key, Eligibility.ELIGIBLE, "valid", False)
     for reason in (None, 42, ""):
