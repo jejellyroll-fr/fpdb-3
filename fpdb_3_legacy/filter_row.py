@@ -65,7 +65,12 @@ def _caption_flags(widget: QPushButton | QToolButton, width: int) -> Qt.Alignmen
 
 def _caption_height(widget: QPushButton | QToolButton, width: int, padding: int) -> int:
     available = max(1, width - padding)
-    bounds = widget.fontMetrics().boundingRect(
+    metrics = widget.fontMetrics()
+    # The multi-line bounding rectangle includes leading even for one line.
+    # Use the same single-line height for adjacent actions.
+    if "\n" not in widget.text() and metrics.horizontalAdvance(widget.text()) <= available:
+        return max(28, metrics.height() + 12)
+    bounds = metrics.boundingRect(
         QRect(0, 0, available, 10000), _caption_flags(widget, available), widget.text()
     )
     return bounds.height() + 12
@@ -85,7 +90,7 @@ class WrappingButton(QPushButton):
         return QSize(60, self.fontMetrics().height() + 12)
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
-        return _caption_height(self, width, 24)
+        return _caption_height(self, width, 16)
 
     def resizeEvent(self, event) -> None:  # noqa: N802  # Qt override
         super().resizeEvent(event)
@@ -99,7 +104,7 @@ class WrappingButton(QPushButton):
         option.text = ""
         painter = QPainter(self)
         self.style().drawControl(QStyle.ControlElement.CE_PushButton, option, painter, self)
-        rect = self.rect().adjusted(12, 6, -12, -6)
+        rect = self.rect().adjusted(8, 6, -8, -6)
         self.style().drawItemText(
             painter,
             rect,
