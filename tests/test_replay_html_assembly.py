@@ -84,6 +84,13 @@ def test_the_document_declares_language_viewport_and_focusable_links() -> None:
     assert "<a href=" in document  # natively focusable and activatable from the keyboard
 
 
+def test_unbroken_custom_title_can_wrap_on_mobile() -> None:
+    title = "SyntheticTitle" * 20
+    document = assemble_html([page("f0", "FLOP", "Flop", "caption")], title=title)
+    assert f"<h1>{title}</h1>" in document
+    assert "h1 { overflow-wrap: anywhere; }" in document
+
+
 def test_decisions_are_grouped_in_responsive_street_columns() -> None:
     pages = [
         page("f0", "PREFLOP", "Preflop", "Open $1"),
