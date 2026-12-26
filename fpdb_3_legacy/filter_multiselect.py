@@ -30,6 +30,7 @@ from PySide6.QtCore import (
     QObject,
     QPersistentModelIndex,
     QRegularExpression,
+    QSize,
     QSortFilterProxyModel,
     Qt,
     Signal,
@@ -415,6 +416,12 @@ class MultiSelect(QToolButton):
         super().setAccessibleName(self._summary.named(self._criterion_name))
         self.setAccessibleDescription(self._summary.detail or self._summary.text)
         self._show_summary()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
+        """The summary can elide within the field without widening the sidebar."""
+        hint = super().minimumSizeHint()
+        width = self.fontMetrics().horizontalAdvance("…") + ARROW_ROOM + 12
+        return QSize(width, hint.height())
 
     def _show_summary(self) -> None:
         """Draw the value, shortened with an ellipsis when the column is too narrow.

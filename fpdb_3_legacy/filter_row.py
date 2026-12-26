@@ -56,14 +56,14 @@ UNBOUNDED = 16777215
 STACK_MARGIN = 8
 
 
-def _caption_flags(widget: QWidget, width: int) -> Qt.AlignmentFlag | Qt.TextFlag:
+def _caption_flags(widget: QPushButton | QToolButton, width: int) -> Qt.AlignmentFlag | Qt.TextFlag:
     words = widget.text().split()
     longest = max((widget.fontMetrics().horizontalAdvance(word) for word in words), default=0)
     wrap = Qt.TextFlag.TextWrapAnywhere if longest > width else Qt.TextFlag.TextWordWrap
     return Qt.AlignmentFlag.AlignCenter | wrap
 
 
-def _caption_height(widget: QWidget, width: int, padding: int) -> int:
+def _caption_height(widget: QPushButton | QToolButton, width: int, padding: int) -> int:
     available = max(1, width - padding)
     bounds = widget.fontMetrics().boundingRect(
         QRect(0, 0, available, 10000), _caption_flags(widget, available), widget.text()
@@ -194,7 +194,12 @@ class ResponsiveButtons(QWidget):
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
         items = [self._box.itemAt(i) for i in range(self._box.count())]
-        widgets = [item.widget() for item in items if item is not None and item.widget() is not None]
+        widgets: list[QWidget] = []
+        for item in items:
+            if item is not None:
+                widget = item.widget()
+                if widget is not None:
+                    widgets.append(widget)
         if width >= self._inline_width():
             return max((widget.sizeHint().height() for widget in widgets), default=0)
         heights = [

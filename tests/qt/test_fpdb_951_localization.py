@@ -65,3 +65,34 @@ def test_session_long_actions_and_summary_fit(tmp_path, theme) -> None:
         finally:
             text_scale.apply(original_scale, app)
             ThemeManager().set_filter_density(original_density, save=False)
+
+
+@pytest.mark.parametrize("theme", ("dark_teal.xml", "light_teal.xml"))
+@pytest.mark.parametrize("name", ("hand viewer", "session viewer"))
+def test_all_long_sidebar_translations_fit(tmp_path, theme, name) -> None:
+    corpus = build_corpus(tmp_path)
+    original_scale = text_scale.current()
+    original_density = ThemeManager().get_filter_density()
+    with application_state(), screens.long_translations():
+        app = screens.application()
+        try:
+            ThemeManager().set_qt_material_theme(theme, save=False)
+            text_scale.apply(1.25, app)
+            report = screens.assemble(name, corpus)
+            try:
+                for width in (320, 480, 320):
+                    report.show(1280, 800)
+                    report.set_sidebar_width(width)
+                    for _ in range(4):
+                        screens.settle()
+                    observation = screens.viewport_observation(report, (1280, 800), width)
+                    assert not screens.viewport_problems(observation), observation
+                    if name == "session viewer":
+                        label = report.page.summary_label
+                        assert label.wordWrap()
+                        assert label.height() >= label.heightForWidth(label.width())
+            finally:
+                screens.close(report)
+        finally:
+            text_scale.apply(original_scale, app)
+            ThemeManager().set_filter_density(original_density, save=False)
