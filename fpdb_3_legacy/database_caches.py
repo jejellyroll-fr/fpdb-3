@@ -1006,7 +1006,7 @@ class DatabaseCachesMixin:
                         row = [start, end] + session["line"] + [id]
                         c.execute(update_SC, row)  # nosemgrep
                     elif num > 1:
-                        start, end, merge, line = None, None, [], [0] * len(SESSION_CACHE_KEYS)
+                        start, end, merge, line = None, None, [], [None] * len(SESSION_CACHE_KEYS)
                         for n in r:
                             merge.append(n["id"])
                         merge.sort()

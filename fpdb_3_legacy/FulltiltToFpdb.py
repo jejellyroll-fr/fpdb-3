@@ -772,6 +772,9 @@ class Fulltilt(HandHistoryConverter):
             # Fully returned antes belong to players sitting out. Partial
             # returns leave the remainder in the pot and reduce the stack.
             if returned.get(player, Decimal(0)) == totals[player]:
+                # A fully returned ante is explicit pre-deal sitting-out evidence.
+                inactive = getattr(hand, "_source_inactive_players", set())
+                hand._source_inactive_players = inactive | {player}
                 continue
             hand.addAnte(player, amount)
         for player, total in totals.items():
