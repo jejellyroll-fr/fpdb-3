@@ -70,6 +70,11 @@ class BettingDecision:
     can_complete: bool | None = None
     full_bets_used: int | None = None
     cap: int | None = None
+    pot_before: Decimal | None = None
+    dead_contribution: Decimal | None = None
+    minimum_full_raise_to: Decimal | None = None
+    maximum_raise_to: Decimal | None = None
+    action_reopened: bool | None = None
 
     @property
     def voluntary_entry_seen(self) -> bool:
@@ -99,6 +104,15 @@ class BettingDecision:
     def can_raise(self) -> bool:
         return self.actions.can_raise
 
+    def permits_raise_to(self, amount: Decimal) -> bool:
+        """Check a full raise or a short raise that uses the entire stack."""
+        stack_to = self.street_commitment + self.remaining_stack
+        if not self.can_raise or amount <= self.live_price or amount > stack_to:
+            return False
+        if self.maximum_raise_to is not None and amount > self.maximum_raise_to:
+            return False
+        return self.minimum_full_raise_to is not None and (amount >= self.minimum_full_raise_to or amount == stack_to)
+
 
 @dataclass(frozen=True)
 class HandDecisionTimeline:
@@ -127,6 +141,22 @@ class _BettingRoundState:
     voluntary_entry_seen: bool = False
 
 
+@dataclass(frozen=True)
+class PotLimitPolicy:
+    """Explicit pot-limit sizing policy for callers with a verified action prefix.
+
+    This policy is opt-in. The hand-history timeline does not select it for
+    rooms or variants whose forced-post and pot rules have not been verified.
+    """
+
+    rule_id: str
+    version: str
+
+    def maximum_raise_to(self, *, live_price: Decimal, pot_before: Decimal, to_call: Decimal) -> Decimal:
+        """Return the pot-sized raise-to after calling the outstanding price."""
+        return live_price + pot_before + to_call
+
+
 class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
     """Incremental no-limit decision facts, evaluated before each action.
 
@@ -141,7 +171,11 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         stacks: dict[str, Decimal],
         live_posts: dict[str, Decimal] | None = None,
         minimum_raise: Decimal = Decimal(0),
+        *,
+        pot_limit_policy: PotLimitPolicy | None = None,
     ):
+        self.pot_limit_policy = pot_limit_policy
+        self.pot_carried = Decimal(0)
         self.minimum_raise = Decimal(minimum_raise)
         self._players = _PlayerState(
             remaining={player: Decimal(stack) for player, stack in stacks.items()},
@@ -244,11 +278,21 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
 
     def decision(self, player: str) -> BettingDecision:
         due = max(Decimal(0), self.live_price - self.street_commitment[player])
+        pot_before = self.pot_carried + sum(self.street_commitment.values()) + sum(self.dead_contribution.values())
+        minimum_full_raise_to = self.live_price + self.last_full_raise
+        maximum_raise_to = None
+        if self.pot_limit_policy is not None:
+            maximum_raise_to = min(
+                self.street_commitment[player] + self.remaining[player],
+                self.pot_limit_policy.maximum_raise_to(live_price=self.live_price, pot_before=pot_before, to_call=due),
+            )
         responders = tuple(
             sorted(
                 other
                 for other in self.remaining
-                if other != player and other not in self.folded and other not in self.all_in
+                if other != player
+                and other not in self.folded
+                and other not in self.all_in
                 # Chips that cannot cover the existing price cannot respond
                 # to any additional wager. Such a player may still call for
                 # less, but cannot create a side pot with the actor.
@@ -262,7 +306,18 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             or last_action_price is None
             or self.live_price - last_action_price >= self.last_full_raise
         )
-        can_raise = can_act and bool(responders) and reopened and self.remaining[player] > due
+        can_raise = (
+            can_act
+            and bool(responders)
+            and reopened
+            and self.remaining[player] > due
+            and (maximum_raise_to is None or maximum_raise_to > self.live_price)
+            and (
+                maximum_raise_to is None
+                or maximum_raise_to >= minimum_full_raise_to
+                or maximum_raise_to == self.street_commitment[player] + self.remaining[player]
+            )
+        )
         reason = (
             "actor_cannot_act"
             if not can_act
@@ -272,6 +327,8 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             if not reopened
             else "raise_open"
             if can_raise
+            else "pot_limit_cannot_raise"
+            if maximum_raise_to is not None and self.remaining[player] > due
             else "stack_cannot_raise"
         )
         return BettingDecision(
@@ -286,16 +343,30 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             ),
             responders=responders,
             reason=reason,
-            unsupported_rules=("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility"),
+            unsupported_rules=(
+                ("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility")
+                if self.pot_limit_policy is None
+                else ("fixed_limit_caps", "side_pot_eligibility")
+            ),
             remaining_stack=self.remaining[player],
             live_price=self.live_price,
             street_commitment=self.street_commitment[player],
             last_full_raise=self.last_full_raise,
-            rule_provenance="PreActionBettingState:no-limit-action-tuples",
+            rule_provenance=(
+                "PreActionBettingState:no-limit-action-tuples"
+                if self.pot_limit_policy is None
+                else f"{self.pot_limit_policy.rule_id}:{self.pot_limit_policy.version}"
+            ),
+            pot_before=pot_before,
+            dead_contribution=self.dead_contribution[player],
+            minimum_full_raise_to=minimum_full_raise_to,
+            maximum_raise_to=maximum_raise_to,
+            action_reopened=reopened,
         )
 
     def next_street(self) -> None:
         """Reset street-local price while carrying folds and all-ins forward."""
+        self.pot_carried += sum(self.street_commitment.values())
         self.street_commitment = {player: Decimal(0) for player in self.remaining}
         self.last_faced_price = {player: Decimal(0) for player in self.remaining}
         self.live_price = Decimal(0)
