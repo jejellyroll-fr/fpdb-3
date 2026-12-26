@@ -242,7 +242,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         if not wager_seen:
                             continue
                         decision = decisions.get((street_name, action_index)) if decisions else None
-                        if decision is None:
+                        if decision is None or decision.can_raise is None:
                             # Eligibility is unknown for this response. Keep it
                             # NULL so an observed raise cannot selectively prove
                             # its own denominator, and calls/folds do not become
