@@ -19,7 +19,7 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from fpdb_3_legacy.decision_identity import DecisionId, canonical_variant
+from fpdb_3_legacy.decision_identity import DecisionId, SourceDecisionId, canonical_variant
 
 STREETS = ("preflop", "flop", "turn", "river")
 
@@ -319,8 +319,11 @@ def read_source_actions(cursor: Any, *, table: str, hand_id: int, room: str,
     for site, number, category, limit, seat, street, action, *facts in cursor.fetchall():
         if (site, str(number), _variant(category, limit)) != (site_name, hand, variant) or seat is None:
             raise ValueError("stored action identity does not match the selected hand")
-        key = DecisionKey(room=room, hand=hand, variant=variant, seat=int(seat), street=int(street),
-                          source_action=int(action), statistic="source_action", rule_version=rule_version)
+        street_index = int(street)
+        if not 0 <= street_index < len(STREETS):
+            raise ValueError("unsupported street")
+        source = SourceDecisionId(room, hand, variant, int(seat), STREETS[street_index], int(action))
+        key = DecisionKey.from_decision(source.for_statistic("source_action", rule_version))
         result.append(Evidence(key, dict(zip(fields, facts, strict=True))))
     return result
 
