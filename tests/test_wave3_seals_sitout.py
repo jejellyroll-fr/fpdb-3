@@ -20,3 +20,13 @@ def test_public_seals_sitting_out_seat_is_preserved_as_inactive(monkeypatch):
     timeline = hand_decision_timeline(hand)
     assert timeline.decisions is not None
     assert all("Player2" not in decision.responders for decision in timeline.decisions.values())
+
+
+def test_modern_seals_seat_line_captures_sitout_suffix():
+    line = "Seat 3: Ghost (100 in chips) - sitting out"
+    match = SealsWithClubs.re_PlayerInfo.search(line)
+    assert match is not None
+    assert match.group("SITOUT") is not None
+    active = SealsWithClubs.re_PlayerInfo.search("Seat 2: Active (100 in chips)")
+    assert active is not None
+    assert active.group("SITOUT") is None
