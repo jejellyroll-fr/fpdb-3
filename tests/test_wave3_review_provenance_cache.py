@@ -64,3 +64,9 @@ def test_unknown_counter_when_a_hand_bridges_two_sessions(monkeypatch):
                                  {"type": "ring"}, {"A": {"chance": value}}, [1])
     assert len(cache.sc[2, 1]) == 1
     assert cache.sc[2, 1][0]["line"] == [3, 2]
+
+@pytest.mark.parametrize("post", [("ghost", "big blind", D("0.75")), ("B", "big blind", D("-0.75")), ("B", "big blind")])
+def test_invalid_big_blind_cannot_supply_facing_identity(post):
+    from fpdb_3_legacy.raise_eligibility import _initial_facing_source
+
+    assert _initial_facing_source([post], {"A", "B"}, D(1)) == (None, None)

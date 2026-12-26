@@ -812,9 +812,9 @@ def _initial_facing_source(
     facing_action = None
     nominal_blinds: list[tuple[str, int]] = []
     for action_no, raw_action in enumerate(actions, 1):
-        if len(raw_action) >= 2 and str(raw_action[1]).strip().lower() in {"big blind", "bb"}:
-            nominal_blinds.append((str(raw_action[0]), action_no))
         for post in _forced_post_actions(raw_action, players) or ():
+            if post.live_post and post.amount_added > 0 and str(raw_action[1]).strip().lower() in {"big blind", "bb"}:
+                nominal_blinds.append((post.player, action_no))
             if post.live_post and post.amount_added > highest_post:
                 highest_post = post.amount_added
                 if highest_post == live_price:
