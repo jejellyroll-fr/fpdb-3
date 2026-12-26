@@ -94,7 +94,7 @@ def test_cli_api_and_debugger_use_collision_safe_aliases(tmp_path):
     assert len(result) == 1 and result[0].hands == 1
     subprocess.run(
         [
-            sys.executable,
+            "python",
             "-m",
             "fpdb_3_legacy.anonymize_hh",
             str(source),
@@ -105,6 +105,7 @@ def test_cli_api_and_debugger_use_collision_safe_aliases(tmp_path):
             "--map",
             str(cli_map),
         ],
+        executable=sys.executable,
         check=True,
         capture_output=True,
         text=True,
