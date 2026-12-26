@@ -20,12 +20,20 @@ record a legal fold opportunity.
 ## Source checks
 
 The strict entry point checks raw action numbers before the legacy walker can
-normalize them. Mapping keys must match the global action number. An optional
+normalize them. Global numbers must be contiguous from one, as written by the
+importer. Mapping keys must match the global action number. An optional
 street action number must match the one-based index within its source street,
 with forced posts on their own street. The ordered preflop prefix establishes
 the number and identities of actual aggressors independently of `raiserCount`.
 The opener must face the second raise, with matching situation labels and
 counter evidence. A caller or an uninvolved defender is excluded.
+
+An opener who already folded, went all-in or responded after opening cannot
+respond again. The replay requires the ordinary small and live big blinds,
+matching their nominal amounts, and positive raise targets. It checks recorded
+call prices against the reconstructed commitments. Combined or dead blind posts
+and short blind evidence are rejected when the source cannot establish this
+ordinary sequence. A legal fold with a known remaining stack requires chips.
 
 The supplied legal value is checked against the canonical key and any
 identities and pre-action facts it carries. Parser row amounts are integer

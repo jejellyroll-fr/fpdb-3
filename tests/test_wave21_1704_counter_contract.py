@@ -265,6 +265,110 @@ def test_corrupt_price_rejected():
         project(hand, players, rows, rights)
 
 
+@pytest.mark.parametrize("mapping", [False, True])
+def test_duplicate_opener_response_rejected(mapping):
+    hand, players, rows, rights = hand05()
+    key = list(rights)[-1]
+    duplicate = dict(rows[-1], actionNo=8, streetActionNo=6)
+    rows.append(duplicate)
+    rights[(*key[:3], 5, 8)] = SimpleNamespace(can_fold=True, can_call=True, can_raise=False, rule_provenance="fixture")
+    actions = {r["actionNo"]: r for r in rows} if mapping else rows
+    with pytest.raises(ValueError, match="opener folded or all-in"):
+        project(hand, players, actions, rights)
+
+
+def test_all_in_opener_cannot_respond():
+    hand, players, rows, rights = hand05()
+    rows[3]["allIn"] = True
+    with pytest.raises(ValueError, match="opener folded or all-in"):
+        project(hand, players, rows, rights)
+
+
+def test_zero_stack_cannot_have_a_fold_right():
+    hand, players, rows, rights = hand05()
+    key = list(rights)[-1]
+    rights[key] = replace(rights[key], remaining_stack=Decimal(0))
+    with pytest.raises(ValueError, match="positive remaining stack"):
+        project(hand, players, rows, rights)
+
+
+def test_zero_raise_target_rejected():
+    hand, players, rows, rights = hand05()
+    rows[5]["raiseTo"] = 0
+    with pytest.raises(ValueError, match="raiseTo must be a positive"):
+        project(hand, players, rows, rights)
+
+
+def test_live_price_checked_against_blind_rows():
+    hand, players, rows, rights = hand05()
+    key = list(rights)[-1]
+    rights[key] = replace(rights[key], live_price=Decimal("9"))
+    with pytest.raises(ValueError, match="legal live_price differs"):
+        project(hand, players, rows, rights)
+
+
+def test_missing_blind_in_global_sequence_rejected():
+    hand, players, rows, rights = hand05()
+    del rows[1]
+    with pytest.raises(ValueError):
+        project(hand, players, rows, rights)
+
+
+def test_unproven_live_price_rejected_without_blinds():
+    from fpdb_3_legacy.statistical_decisions import _fold_prefix
+
+    _, _, rows, _ = hand05()
+    with pytest.raises(ValueError, match="blind|price"):
+        _fold_prefix(rows[2:], len(rows) - 2)
+
+
+def test_inconsistent_blind_price_rejected():
+    hand, players, rows, rights = hand05()
+    rows[1]["amount"] = 11
+    with pytest.raises(ValueError, match="toCall|price"):
+        project(hand, players, rows, rights)
+
+
+def test_nominal_blind_must_match_even_if_to_call_was_altered():
+    hand, players, rows, rights = hand05()
+    rows[1]["amount"] = 11
+    rows[2]["toCall"] = rows[3]["toCall"] = 11
+    rows[5]["toCall"] = 19
+    with pytest.raises(ValueError, match="nominal source price"):
+        project(hand, players, rows, rights)
+
+
+@pytest.mark.parametrize("missing", ["small blind", "big blind"])
+def test_missing_blind_even_after_renumbering_rejected(missing):
+    from fpdb_3_legacy.statistical_decisions import _fold_prefix
+
+    _, _, rows, _ = hand05()
+    rows = [row for row in rows if row["actionType"] != missing]
+    with pytest.raises(ValueError, match="blind|price"):
+        _fold_prefix(rows, len(rows) - 1)
+
+
+def test_missing_raise_target_rejected():
+    hand, players, rows, rights = hand05()
+    del rows[5]["raiseTo"]
+    with pytest.raises(ValueError, match="raiseTo"):
+        project(hand, players, rows, rights)
+
+
+def test_non_increasing_raise_target_rejected():
+    hand, players, rows, rights = hand05()
+    rows[5]["raiseTo"] = rows[3]["raiseTo"]
+    with pytest.raises(ValueError, match="does not increase"):
+        project(hand, players, rows, rights)
+
+
+def test_inconsistent_pre_action_call_price_rejected():
+    hand, players, rows, rights = hand05()
+    rows[3]["toCall"] += 1
+    with pytest.raises(ValueError, match="toCall|price"):
+        project(hand, players, rows, rights)
+
+
 def test_later_action_does_not_change_earlier_decision():
     hand, players, rows, rights = example7()
     key = list(rights)[-2]
