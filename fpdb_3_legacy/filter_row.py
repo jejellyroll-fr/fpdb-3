@@ -59,14 +59,14 @@ class ResponsiveButtons(QWidget):
         self._box.addWidget(button, stretch)
 
     def _sizes(self) -> list[QSize]:
-        return [self._box.itemAt(i).sizeHint() for i in range(self._box.count())]
+        return [item.sizeHint() for i in range(self._box.count()) if (item := self._box.itemAt(i)) is not None]
 
     def _inline_width(self) -> int:
         sizes = self._sizes()
         return sum(size.width() for size in sizes) + max(0, len(sizes) - 1) * self._box.spacing()
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802  # Qt override
-        sizes = [self._box.itemAt(i).minimumSize() for i in range(self._box.count())]
+        sizes = [item.minimumSize() for i in range(self._box.count()) if (item := self._box.itemAt(i)) is not None]
         return QSize(max((size.width() for size in sizes), default=0), max((size.height() for size in sizes), default=0))
 
     def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt override
