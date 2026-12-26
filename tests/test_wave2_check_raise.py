@@ -1,5 +1,7 @@
 """Check-raise V2 labels the first response to the opening wager only."""
 
+from pathlib import Path
+
 import pytest
 
 from fpdb_3_legacy.Database import Database
@@ -12,8 +14,13 @@ def _check_raise_hand(street: int, branch: str, game: str = "Hold'em No Limit") 
     # A opens, Hero and B call. A has exactly 8 BB behind on the flop.
     # For later streets A has the same amount behind after the prior checks.
     cards = "4c 8h" if game == "Hold'em No Limit" else "4c 8h 5d 6d"
-    b_stack = "1.45" if branch == "all-in-call" else "10"
-    a_stack = "10" if branch == "intervening-raise" else "1.45"
+    pot_limit = game == "Omaha Pot Limit"
+    short_stack = "1.10" if pot_limit else "1.45"
+    b_stack = short_stack if branch == "all-in-call" else "10"
+    a_stack = "10" if branch == "intervening-raise" else short_stack
+    opening = "A: raises $0.20 to $0.30\nHero: calls $0.25\nB: calls $0.20" if pot_limit else (
+        "A: raises $0.55 to $0.65\nHero: calls $0.60\nB: calls $0.55"
+    )
     hand = f"""PokerStars Game #99000000160: {game} ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test V2' 3-max Seat #1 is the button
 Seat 1: A (${a_stack} in chips)
@@ -23,9 +30,7 @@ Hero: posts small blind $0.05
 B: posts big blind $0.10
 *** HOLE CARDS ***
 Dealt to Hero [{cards}]
-A: raises $0.55 to $0.65
-Hero: calls $0.60
-B: calls $0.55
+{opening}
 """
     headings = ["*** FLOP *** [2s 7d 9c]", "*** TURN *** [2s 7d 9c] [Jh]", "*** RIVER *** [2s 7d 9c Jh] [Qs]"]
     for number, heading in enumerate(headings, start=1):
@@ -34,7 +39,7 @@ B: calls $0.55
             break
         hand += "A: checks\n"
     hand += "A: bets $0.80" + ("" if branch == "intervening-raise" else " and is all-in") + "\n"
-    pot = 1.95
+    pot = 0.90 if pot_limit else 1.95
     if branch == "fold":
         hand += "B: folds\nHero: calls $0.80\n"
         pot += 1.60
@@ -80,7 +85,7 @@ def test_uncertified_pot_limit_rights_remain_unknown(branch):
     "branch,expected", [("fold", (0, 0)), ("call", (1, 0)), ("raise", (1, 1)), ("intervening-raise", (0, 0))]
 )
 def test_v2_persists_and_rebuilds(tmp_path, branch, expected):
-    config = golden.build_config(tmp_path)
+    config = golden.build_config(tmp_path, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
     database = Database(config)
     database.recreate_tables()
     path = tmp_path / "synthetic.txt"
