@@ -8,6 +8,7 @@ import os
 import re
 from contextlib import contextmanager
 from pathlib import Path
+from string import Template
 
 import pytest
 
@@ -195,6 +196,8 @@ def _remove_created_tables(config, backend, created):
     """Drop only tables whose CREATE succeeded, including after a setup failure."""
     if not created:
         return
+    if any(not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name) for name in created):
+        raise ValueError("invalid recorded table identifier")
     from fpdb_3_legacy.dialects import dialect_for_backend
 
     db = _server_connection(config)
@@ -202,15 +205,18 @@ def _remove_created_tables(config, backend, created):
         cursor = db.get_cursor()
         quote = dialect_for_backend(db.backend).quote_identifier
         tables = [quote(name) for name in reversed(created)]
+        # SQL identifiers cannot be bound as values. Only validated, dialect-
+        # quoted names recorded from successful CREATE statements reach here.
+        drop = Template("DROP TABLE IF EXISTS $tables")
         if backend == "postgresql":
             # Drop together to satisfy internal foreign keys. Without CASCADE,
             # dependencies outside the test's tables cause a safe failure.
-            cursor.execute("DROP TABLE IF EXISTS " + ", ".join(tables))
+            cursor.execute(drop.substitute(tables=", ".join(tables)))
         else:
             cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
             try:
                 for table in tables:
-                    cursor.execute(f"DROP TABLE IF EXISTS {table}")
+                    cursor.execute(drop.substitute(tables=table))
             finally:
                 cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
         db.commit()
@@ -284,14 +290,11 @@ def test_server_cleanup_after_partial_setup(tmp_path, backend, monkeypatch):
     created = []
 
     def fail_after_create(db):
-        db.get_cursor().execute("CREATE TABLE `Wave2CleanupProbe` (id INTEGER)")
-        raise RuntimeError("injected setup failure")
-
-    if backend == "postgresql":
-
-        def fail_after_create(db):
+        if backend == "postgresql":
             db.get_cursor().execute('CREATE TABLE "Wave2CleanupProbe" (id INTEGER)')
-            raise RuntimeError("injected setup failure")
+        else:
+            db.get_cursor().execute("CREATE TABLE `Wave2CleanupProbe` (id INTEGER)")
+        raise RuntimeError("injected setup failure")
 
     monkeypatch.setattr(Database, "create_tables", fail_after_create)
     try:

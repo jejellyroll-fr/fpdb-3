@@ -234,12 +234,66 @@ _HAND_COLUMNS = {
     "opener_4bet": ("street0_4BChance", "street0_4BDone"),
     "fold_to_3bet": ("street0_FoldTo3BChance", "street0_FoldTo3BDone"),
 }
+_STAT_ORDER = tuple(_HAND_COLUMNS)
+_SELECTION_SIZE = 32
+
+# All identifiers are fixed here. Values are bound separately, and short
+# batches are padded with NULL, which cannot match an IN predicate.
+_HAND_QUERY = (
+    "SELECT s.name, h.siteHandNo, g.category, g.limitType, hp.seatNo, "
+    "hp.raiseFirstInChance, hp.raisedFirstIn, hp.street0OpenLimpChance, hp.street0OpenLimp, "
+    "hp.street0_SqueezeChance, hp.street0_SqueezeDone, hp.street0_4BChance, hp.street0_4BDone, "
+    "hp.street0_FoldTo3BChance, hp.street0_FoldTo3BDone "
+    "FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId "
+    "JOIN Gametypes g ON g.id = h.gametypeId JOIN Sites s ON s.id = g.siteId "
+    "WHERE s.name = ? AND h.siteHandNo IN ("
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+)
+_CACHE_QUERIES = {
+    "HudCache": (
+        "SELECT playerId, gametypeId, position, raiseFirstInChance, raisedFirstIn, "
+        "street0OpenLimpChance, street0OpenLimp, street0_SqueezeChance, street0_SqueezeDone, "
+        "street0_4BChance, street0_4BDone, street0_FoldTo3BChance, street0_FoldTo3BDone "
+        "FROM HudCache WHERE playerId IN ("
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND gametypeId IN ("
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ),
+    "PositionsCache": (
+        "SELECT playerId, gametypeId, position, raiseFirstInChance, raisedFirstIn, "
+        "NULL, NULL, street0_SqueezeChance, street0_SqueezeDone, "
+        "street0_4BChance, street0_4BDone, street0_FoldTo3BChance, street0_FoldTo3BDone "
+        "FROM PositionsCache WHERE playerId IN ("
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND gametypeId IN ("
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ),
+}
+_POSITION_OPEN_LIMP_QUERY = (
+    "SELECT playerId, gametypeId, position, raiseFirstInChance, raisedFirstIn, "
+    "street0OpenLimpChance, street0OpenLimp, street0_SqueezeChance, street0_SqueezeDone, "
+    "street0_4BChance, street0_4BDone, street0_FoldTo3BChance, street0_FoldTo3BDone "
+    "FROM PositionsCache WHERE playerId IN ("
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND gametypeId IN ("
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+)
+
+
+def _selection_batches(values: tuple) -> Iterable[tuple]:
+    for start in range(0, len(values), _SELECTION_SIZE):
+        batch = values[start:start + _SELECTION_SIZE]
+        yield batch + (None,) * (_SELECTION_SIZE - len(batch))
 
 
 def _stored_bool(value: Any) -> bool | None:
     if value is None:
         return None
-    if type(value) not in (int, bool) or value not in (0, 1):
+    if not isinstance(value, int) or value not in (0, 1):
         raise ValueError("stored flag must be 0, 1 or NULL")
     return bool(value)
 
@@ -252,21 +306,28 @@ def read_source_actions(cursor: Any, *, table: str, hand_id: int, room: str,
                         site_name: str, hand: str, variant: str, rule_version: str) -> list[Evidence]:
     """Read voluntary action or situation facts from one explicitly identified SQLite hand."""
     if table == "HandsActions":
-        columns = "a.actionType, a.facingActionType, a.facingAmount"
+        query = (
+            "SELECT s.name, h.siteHandNo, g.category, g.limitType, hp.seatNo, a.street, a.actionNo, "
+            "a.actionType, a.facingActionType, a.facingAmount "
+            "FROM HandsActions a JOIN Hands h ON h.id=a.handId "
+            "JOIN Gametypes g ON g.id=h.gametypeId JOIN Sites s ON s.id=g.siteId "
+            "LEFT JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
+            "WHERE a.handId=? AND a.street>=0 ORDER BY a.actionNo"
+        )
         fields = ("action", "facing_action", "facing_amount")
     elif table == "HandsSituations":
-        columns = "a.facingAction, a.facingAmount, a.toCall"
+        query = (
+            "SELECT s.name, h.siteHandNo, g.category, g.limitType, hp.seatNo, a.street, a.actionNo, "
+            "a.facingAction, a.facingAmount, a.toCall "
+            "FROM HandsSituations a JOIN Hands h ON h.id=a.handId "
+            "JOIN Gametypes g ON g.id=h.gametypeId JOIN Sites s ON s.id=g.siteId "
+            "LEFT JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
+            "WHERE a.handId=? AND a.street>=0 ORDER BY a.actionNo"
+        )
         fields = ("facing_action", "facing_amount", "to_call")
     else:
         raise ValueError("unsupported action table")
-    cursor.execute(
-        "SELECT s.name, h.siteHandNo, g.category, g.limitType, hp.seatNo, a.street, a.actionNo, "
-        + columns + f" FROM {table} a JOIN Hands h ON h.id=a.handId "
-        "JOIN Gametypes g ON g.id=h.gametypeId JOIN Sites s ON s.id=g.siteId "
-        "LEFT JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-        "WHERE a.handId=? AND a.street>=0 ORDER BY a.actionNo",
-        (hand_id,),
-    )
+    cursor.execute(query, (hand_id,))
     result = []
     for site, number, category, limit, seat, street, action, *facts in cursor.fetchall():
         if (site, str(number), _variant(category, limit)) != (site_name, hand, variant) or seat is None:
@@ -291,26 +352,19 @@ def read_hand_flags(cursor: Any, *, hands: Iterable[str], room: str, variant: st
         raise ValueError("duplicate selection")
     if any(stat not in _HAND_COLUMNS for stat in statistics):
         raise ValueError("unsupported stored statistic")
-    columns = [c for stat in statistics for c in _HAND_COLUMNS[stat]]
-    placeholders = ",".join("?" for _ in hands)
-    cursor.execute(
-        "SELECT s.name, h.siteHandNo, g.category, g.limitType, hp.seatNo, "
-        + ", ".join("hp." + c for c in columns)
-        + " FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId "
-        "JOIN Gametypes g ON g.id = h.gametypeId JOIN Sites s ON s.id = g.siteId "
-        f"WHERE s.name = ? AND h.siteHandNo IN ({placeholders})",
-        (site_name or room, *hands),
-    )
     result: dict[HandKey, HandFlags] = {}
-    for site, hand, category, limit, seat, *values in cursor.fetchall():
-        actual_variant = _variant(category, limit)
-        if actual_variant != variant:
-            continue
-        for i, stat in enumerate(statistics):
-            key = (room, str(hand), actual_variant, int(seat), stat, rule_version)
-            if key in result:
-                raise ValueError("duplicate stored player/hand")
-            result[key] = HandFlags(_stored_bool(values[2 * i]), _stored_bool(values[2 * i + 1]))
+    for batch in _selection_batches(hands):
+        cursor.execute(_HAND_QUERY, (site_name or room, *batch))
+        for _site, hand, category, limit, seat, *values in cursor.fetchall():
+            actual_variant = _variant(category, limit)
+            if actual_variant != variant:
+                continue
+            for stat in statistics:
+                i = _STAT_ORDER.index(stat)
+                key = (room, str(hand), actual_variant, int(seat), stat, rule_version)
+                if key in result:
+                    raise ValueError("duplicate stored player/hand")
+                result[key] = HandFlags(_stored_bool(values[2 * i]), _stored_bool(values[2 * i + 1]))
     return result
 
 
@@ -376,21 +430,22 @@ def read_cache_counts(cursor: Any, *, table: str, player_ids: Iterable[int], gam
         return {}
     if any(len(set(values)) != len(values) for values in (players, games, statistics)):
         raise ValueError("duplicate selection")
-    columns = [c for stat in statistics for c in _HAND_COLUMNS[stat]]
-    cursor.execute(
-        "SELECT playerId, gametypeId, position, " + ", ".join(columns) + f" FROM {table} "
-        + "WHERE playerId IN (" + ",".join("?" for _ in players) + ") "
-        + "AND gametypeId IN (" + ",".join("?" for _ in games) + ")",
-        (*players, *games),
-    )
     result: dict[CacheKey, CacheCounts] = {}
-    for player, game, position, *values in cursor.fetchall():
-        for i, stat in enumerate(statistics):
-            chance, done = values[2 * i:2 * i + 2]
-            if any(v is not None and (type(v) is not int or v < 0) for v in (chance, done)):
-                raise ValueError("invalid cache count")
-            key = (player, game, position if by_position else None, stat, rule_version)
-            result[key] = _add_counts(result.get(key, CacheCounts(0, 0)), CacheCounts(chance, done))
+    # Older PositionsCache schemas do not have open-limp columns. Select
+    # them only when requested, preserving the database's missing-column error.
+    query = _POSITION_OPEN_LIMP_QUERY if table == "PositionsCache" and "open_limp" in statistics else _CACHE_QUERIES[table]
+    for player_batch in _selection_batches(players):
+        for game_batch in _selection_batches(games):
+            cursor.execute(query, (*player_batch, *game_batch))
+            for player, game, position, *values in cursor.fetchall():
+                for stat in statistics:
+                    i = _STAT_ORDER.index(stat)
+                    chance, done = values[2 * i:2 * i + 2]
+                    if any(v is not None and (not isinstance(v, int) or isinstance(v, bool) or v < 0)
+                           for v in (chance, done)):
+                        raise ValueError("invalid cache count")
+                    key = (player, game, position if by_position else None, stat, rule_version)
+                    result[key] = _add_counts(result.get(key, CacheCounts(0, 0)), CacheCounts(chance, done))
     return result
 
 
@@ -503,7 +558,7 @@ def _safe_value(field: str, value: Any) -> Any:
         return value
     if isinstance(value, dict) and value == _MISSING:
         return _MISSING
-    if field in {"facing_actor", "seat"} and type(value) is int and 0 <= value <= 10:
+    if field in {"facing_actor", "seat"} and isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 10:
         return value
     if field in {"state", "action", "facing_action", "decision"} and isinstance(value, str) and value in {
         "eligible", "excluded", "unknown", "unsupported", "folds", "checks", "calls", "bets", "raises", "present",

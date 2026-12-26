@@ -143,6 +143,12 @@ def _assert_source_projections(database):
     )
     observed = {key: value for key, value in observed.items() if key[3] == 2}
     assert compare_hand_flags(project_hand_flags(source), observed) == []
+    selected = read_hand_flags(
+        database.get_cursor(), hands=(*map(str, range(32)), "99000000005", "99000000015", "' OR 1=1 --"),
+        room="PokerStars", site_name="PokerStars.COM", variant="NLHE",
+        statistics=("opener_4bet", "fold_to_3bet"), rule_version="1",
+    )
+    assert {key: value for key, value in selected.items() if key[3] == 2} == observed
     cursor = database.get_cursor()
     cursor.execute(
         "SELECT h.siteHandNo, hp.playerId, h.gametypeId, hp.position "
@@ -164,6 +170,12 @@ def _assert_source_projections(database):
             by_position=by_position,
         )
         assert actual_cache == expected_cache
+        batched_cache = read_cache_counts(
+            database.get_cursor(), table=table, player_ids=(*range(100, 133), *player_ids),
+            game_ids=(*range(100, 133), *game_ids), statistics=("opener_4bet", "fold_to_3bet"),
+            rule_version="1", by_position=by_position,
+        )
+        assert batched_cache == expected_cache
     cursor.execute("SELECT MAX(id) FROM Hands WHERE siteHandNo IN (?, ?)", ("99000000005", "99000000015"))
     last_hand = cursor.fetchone()[0]
     _assert_source_actions(database, last_hand)
@@ -197,7 +209,7 @@ def _assert_source_actions(database, hand_id):
             ("HandsSituations", ("facing_action", "facing_amount", "to_call")),
         )
     ]
-    assert reconcile_layers(source, layers) == []
+    assert not reconcile_layers(source, layers)
 
 
 def _assert_stale_cache_detected(database, check):
