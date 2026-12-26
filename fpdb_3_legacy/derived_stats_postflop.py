@@ -237,14 +237,20 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                     if action[0] == player and action[1] == "checks"
                 )
                 wager_seen = False
+                intervening_raise = False
                 for action_index in range(first_check_index + 1, len(street_actions)):
                     action = street_actions[action_index]
                     action_player, action_type = action[0], action[1]
                     if action_player == player:
-                        if not wager_seen:
+                        if not wager_seen or action_type not in ("calls", "folds", "raises"):
                             continue
+                        # A raise over the opening wager changes the decision
+                        # to a response to a raise. It is not a check-raise
+                        # opportunity, even if the player can legally re-raise.
+                        if intervening_raise:
+                            break
                         decision = decisions.get((street_name, action_index)) if decisions else None
-                        if decision is None:
+                        if decision is None or decision.can_raise is None:
                             # Eligibility is unknown for this response. Keep it
                             # NULL so an observed raise cannot selectively prove
                             # its own denominator, and calls/folds do not become
@@ -261,6 +267,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             self.handsplayers[player][done_key] = None
                         break
                     if action_type in ("bets", "raises", "completes"):
+                        intervening_raise = wager_seen
                         wager_seen = True
 
     def calc3BetPostflop(self, hand: Any) -> None:

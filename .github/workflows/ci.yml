@@ -167,12 +167,31 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           uv pip install --system pywin32==306
+      - name: Reproduce the historical Windows batch failure
+        if: ${{ runner.os == 'Windows' && github.event_name == 'pull_request' && github.event.pull_request.number == 1660 }}
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tools/hh_wave3_windows_baseline.py
       # A fresh runner has no ~/.fpdb/HUD_config.xml. Several test modules build
       # the configuration when they are imported, so the -n workers below would
       # all create it at once, and one reads it half written ("Unable to load
       # configuration file", macOS, #1073). Create it here, once.
       - name: Create the default configuration once
         run: python -c "from fpdb_3_legacy.Configuration import Config; Config()"
+      - name: Certify the batch lifecycle and real Qt transport
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1660 }}
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: >-
+          python -m pytest -q -o addopts= -m "not perf"
+          tests/test_hh_batch_isolation.py
+          tests/test_hh_batch_windows_lifecycle.py
+          tests/test_hh_batch_worker_save.py
+          tests/test_hh_batch_qt.py
+          tests/test_hh_batch_qt_live.py
+          tests/test_hh_batch_qt_privacy.py
+          tests/test_hh_batch_protocol_privacy.py
+          tests/test_hh_batch_wave3_contracts.py
       - name: Run FastHUD platform contracts
         env:
           QT_QPA_PLATFORM: offscreen
@@ -597,6 +616,55 @@ jobs:
           python -m pytest -q -rs -p no:pytest-qt
           tests/test_hh1619_live_persistence.py
 
+      # HH1619 owns these databases. Creation must fail if they already exist.
+      - name: Create isolated HH1619 draw parity databases
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          python - <<'PY'
+          import psycopg
+
+          with psycopg.connect(host="127.0.0.1", dbname="fpdb", user="fpdb", password="fpdb", autocommit=True) as db:
+              db.execute("CREATE DATABASE fpdb_hh1619_draw_ci")
+          PY
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
+            "CREATE DATABASE fpdb_hh1619_draw_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_hh1619_draw_ci.* TO 'fpdb'@'%'"
+          python - <<'PY'
+          import psycopg
+          import pymysql
+
+          name = "fpdb_hh1619_draw_ci"
+          connections = (
+              psycopg.connect(host="127.0.0.1", dbname=name, user="fpdb", password="fpdb"),
+              pymysql.connect(host="127.0.0.1", database=name, user="fpdb", password="fpdb"),
+          )
+          for db in connections:
+              try:
+                  with db.cursor() as cursor:
+                      cursor.execute("CREATE TABLE hh1619_disposable_guard (token VARCHAR(64) PRIMARY KEY)")
+                      cursor.execute("INSERT INTO hh1619_disposable_guard (token) VALUES ('hh1619-wave2')")
+                  db.commit()
+              finally:
+                  db.close()
+          PY
+      - name: Verify HH1619 Draw parity on isolated databases
+        env:
+          FPDB_TEST_DATABASES: postgresql,mysql
+          FPDB_HH1619_DISPOSABLE: "1"
+          FPDB_POSTGRES_HOST: "127.0.0.1"
+          FPDB_POSTGRES_DB: fpdb_hh1619_draw_ci
+          FPDB_POSTGRES_PORT: "5432"
+          FPDB_POSTGRES_USER: fpdb
+          FPDB_POSTGRES_PASSWORD: fpdb
+          FPDB_MYSQL_HOST: "127.0.0.1"
+          FPDB_MYSQL_DB: fpdb_hh1619_draw_ci
+          FPDB_MYSQL_PORT: "3306"
+          FPDB_MYSQL_USER: fpdb
+          FPDB_MYSQL_PASSWORD: fpdb
+        run: >-
+          python -m pytest -q -rs -p no:pytest-qt
+          tests/test_hh1619_draw_sql_parity.py
+
   release:
     name: Draft the GitHub release
     if: startsWith(github.ref, 'refs/tags/v')
@@ -709,6 +777,9 @@ jobs:
           fi
       - name: Bundle HUD inside fpdb
         run: python tools/bundle_pyinstaller_hud.py dist
+      - name: Smoke-test the packaged batch worker on the anonymization PR
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1660 }}
+        run: python tools/hh_wave3_frozen_smoke.py --bundle dist/fpdb
       - name: Smoke-test packaged PLO5 equity backend
         shell: bash
         run: |
