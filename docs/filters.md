@@ -21,6 +21,7 @@ Session Viewer, Hand Viewer, Tournament Hand Viewer and the Opponents report.
 When the sidebar is narrow or text is enlarged, action buttons can stack and their captions can wrap onto
 multiple lines. This also applies to longer translated captions. The buttons retain their full accessible names
 and remain available by keyboard. The Session Viewer summary wraps to the results width as well.
+The Min # Hands label and field can move onto separate lines when space is limited.
 
 ## Choosing several values
 

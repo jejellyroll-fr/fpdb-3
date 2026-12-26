@@ -34,3 +34,26 @@ style and font metrics. The macOS run had six failures and six passes, compared
 with five historical Linux failures. The underlying layout failures remain actionable.
 The instrumented and isolated protocols can differ at the first Tournament Player
 Stats reduction. A later successful resize does not replace that first measurement.
+
+## Classification
+
+The table above groups the measurements by view, theme, text scale and density.
+Each nonzero group is classified below. The counts for dimensions and scrolling
+are independent and should not be added as distinct failing configurations.
+
+| View and affected settings | Classification | Reason |
+| --- | --- | --- |
+| Session Viewer, both themes, all scales and densities | Reproducible layout defect | The summary imposed a minimum width that prevented the requested sidebar width. |
+| Ring Player Stats, both themes, 125%, all densities | Reproducible layout defect | The minimum width hint exceeded the requested sidebar width at enlarged text size. |
+| Tournament Player Stats, affected theme, scale and density cells above | Reproducible layout defect | The card strip constrained the first resize; the isolated resize sequence checks that first result. |
+| Hand Viewer, both themes, all scales and densities | Reproducible layout defect | Advanced filter content forced horizontal scrolling and could hide the preset action. |
+| Original default-theme case across platforms | Fixture portability | An unspecified Qt style and system fonts change the measured extent. The explicit-theme cases and geometry checks remain necessary. |
+
+The twelve adapted original cases were also run on the baseline with macOS,
+offscreen Qt and the default device pixel ratio. The three Hand Viewer cases
+(default, dark and light) and three Session Viewer cases failed. The three
+Tournament Hand Viewer and three Graph Viewer cases passed. Hand Viewer measured
+63 px of overflow with the default theme and 122 px with each explicit theme.
+Session Viewer measured sidebar widths of 277 px with the default theme and
+288 px with each explicit theme, against 320 px requested. These measurements
+use a different device pixel ratio from the table above.
