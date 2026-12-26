@@ -180,3 +180,29 @@ def test_evidence_key_keeps_global_action_number():
     original = _row(12, street_index=2)
     wrong = replace(original, key=replace(original.key, action_no=2))
     assert {d.field for d in reconcile([original], [wrong], fields=["street_index"])} == {"decision"}
+
+
+def test_conflicting_duplicates_report_the_conflicting_fact():
+    first = _row(4, done=False)
+    duplicate = _row(4, done=True)
+    differences = reconcile([first], [first, duplicate], fields=["done"])
+    assert {(d.field, d.expected, d.actual) for d in differences} == {
+        ("duplicate_actual", False, True), ("duplicate_actual_done", False, True)
+    }
+
+
+def test_cli_does_not_export_identifiers_or_facts(tmp_path, monkeypatch, capsys):
+    import json
+
+    from tools.corpus.wave2_reconciliation import main
+
+    key = {"room": "private-room", "hand": "private-hand", "variant": "NLHE", "seat": 2,
+           "street": 0, "action_no": 1, "statistic": "rfi", "rule_version": "v1"}
+    first, second = tmp_path / "expected.json", tmp_path / "actual.json"
+    first.write_text(json.dumps([{"key": key, "facts": {"done": "private-value"}}]))
+    second.write_text(json.dumps([{"key": key, "facts": {"done": False}}]))
+    monkeypatch.setattr("sys.argv", ["reconcile", str(first), str(second), "--field", "done"])
+    assert main() == 1
+    output = capsys.readouterr().out
+    assert "private" not in output
+    assert json.loads(output) == [{"decision": 1, "field": "done"}]

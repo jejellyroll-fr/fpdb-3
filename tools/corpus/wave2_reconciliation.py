@@ -11,7 +11,7 @@ import argparse
 import json
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
@@ -62,6 +62,11 @@ def _index(rows: Iterable[Evidence], side: str, differences: list[Difference]) -
     for row in rows:
         if row.key in indexed:
             differences.append(Difference(row.key, "duplicate_" + side, False, True))
+            for field in sorted(indexed[row.key].facts.keys() | row.facts.keys()):
+                original = indexed[row.key].facts.get(field, _MISSING)
+                repeated = row.facts.get(field, _MISSING)
+                if type(original) is not type(repeated) or original != repeated:
+                    differences.append(Difference(row.key, "duplicate_" + side + "_" + field, original, repeated))
         else:
             indexed[row.key] = row
     return indexed
@@ -207,7 +212,10 @@ def main() -> int:
     parser.add_argument("--field", action="append", required=True, help="Comparable field for this layer")
     args = parser.parse_args()
     differences = reconcile(_load(args.expected), _load(args.actual), fields=args.field)
-    print(json.dumps([asdict(d) for d in differences], indent=2))
+    # Never export hand IDs, player aliases or arbitrary fact values from the CLI.
+    aliases = {key: index for index, key in enumerate(sorted({d.key for d in differences}), start=1)}
+    safe = [{"decision": aliases[d.key], "field": d.field} for d in differences]
+    print(json.dumps(safe, indent=2))
     return int(bool(differences))
 
 
