@@ -400,7 +400,9 @@ def test_resizing_a_new_layout_saves_the_visible_order(qtbot) -> None:
     view.horizontalHeader().resizeSection(0, 150)
     columns.save()
 
-    assert layouts.get_table_layout("test")["order"] == ["Net", "Date", "Won"]
+    saved = layouts.get_table_layout("test")
+    assert saved is not None
+    assert saved["order"] == ["Net", "Date", "Won"]
 
 
 def test_tournament_widths_only_layout_keeps_its_previous_order(layouts, request) -> None:
