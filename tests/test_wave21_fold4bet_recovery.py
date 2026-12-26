@@ -4,10 +4,10 @@ No PT4 access. All databases are disposable SQLite files under pytest's temp dir
 """
 
 import hashlib
+import multiprocessing
 import os
 import runpy
 import sqlite3
-import subprocess
 import sys
 from pathlib import Path
 
@@ -83,6 +83,28 @@ def new_import(directory, order=HANDS):
         assert result[0] == len(order)
     finally:
         db.disconnect()
+
+
+def historical_import(root, destination):
+    # Spawned process only. The parent must retain its current FPDB modules.
+    sys.path.insert(0, str(root))
+    os.chdir(root)
+    import fpdb_3_legacy
+
+    if not Path(fpdb_3_legacy.__file__).resolve().is_relative_to(Path(root).resolve()):
+        raise RuntimeError("Historical FPDB source was not selected")
+    new_import(Path(destination))
+
+
+def run_historical(root, destination):
+    process = multiprocessing.get_context("spawn").Process(target=historical_import, args=(root, str(destination)))
+    process.start()
+    process.join(timeout=120)
+    if process.is_alive():
+        process.terminate()
+        process.join()
+        pytest.fail("Historical import timed out")
+    assert process.exitcode == 0
 
 
 def copy_db(source, destination):
@@ -285,16 +307,7 @@ def test_historical_cache_rebuild_does_not_repair_stored_flags(tmp_path):
     for filename, digest in BASELINE_HASHES.items():
         assert hashlib.sha256((Path(old_root) / "fpdb_3_legacy" / filename).read_bytes()).hexdigest() == digest
     a = tmp_path / "a"
-    env = {**os.environ, "PYTHONPATH": str(Path(old_root).resolve()), "PYTHONDONTWRITEBYTECODE": "1"}
-    # The interpreter and script are local test paths. No shell is used.
-    subprocess.run(
-        ["python", str(Path(__file__).resolve()), "--historical-import", str(a)],
-        executable=sys.executable,
-        cwd=old_root,
-        env=env,
-        check=True,
-        capture_output=True,
-    )
+    run_historical(old_root, a)
     original = facts(a)
     assert len(original) == 12
     original_players = stored_players(a)
@@ -357,7 +370,3 @@ def test_historical_cache_rebuild_does_not_repair_stored_flags(tmp_path):
     rebuild(damaged)
     assert facts(damaged) == damaged_facts
     assert stored_players(damaged) != original_players
-
-
-if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--historical-import":
-    new_import(Path(sys.argv[2]))
