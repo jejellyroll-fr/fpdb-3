@@ -1143,7 +1143,11 @@ def regression(snapshots: Sequence[Path], fields: Sequence[str], output: Path) -
 
 
 def import_disposable(source: Path, disposable_dir: Path, site: str, order: str, seed: int) -> dict[str, Any]:
-    """Import files through the normal importer into a brand-new local SQLite DB."""
+    """Import into a new SQLite DB and assess file coverage.
+
+    The duplicate counter reflects importer decisions. Duplicate contents are
+    not checked, so any duplicate prevents a complete coverage verdict.
+    """
     source = source.expanduser().resolve()
     if not source.is_dir():
         raise AuditPipelineError("source directory does not exist")
@@ -1175,8 +1179,21 @@ def import_disposable(source: Path, disposable_dir: Path, site: str, order: str,
 
     hands, hands_players, file_rows, foreign_key_violations = _read_disposable_counts(disposable_dir / "fpdb.sqlite3")
     accounting = assess_import_accounting(first, hands)
+    incomplete = (
+        rejected_file_count != 0
+        or any(int(count) != 0 for count in first[2:5])
+        or accounting["return_vs_persisted_mismatch"]
+        or foreign_key_violations != 0
+        or hands == 0
+    )
     result = {
-        "status": "incomplete-file-coverage" if rejected_file_count else "imported-into-disposable-sqlite",
+        "status": (
+            "incomplete-file-coverage"
+            if incomplete
+            else "duplicate-content-unverified"
+            if first[1]
+            else "imported-into-disposable-sqlite"
+        ),
         "source_file_count": len(files),
         "rejected_file_count": rejected_file_count,
         "order": order,
@@ -1363,7 +1380,9 @@ def run_snapshot(
             "extract": extracted["status"],
             "import": (
                 "incomplete_file_coverage"
-                if import_result and import_result["rejected_file_count"]
+                if import_result and import_result["status"] == "incomplete-file-coverage"
+                else "duplicate_content_unverified"
+                if import_result and import_result["status"] == "duplicate-content-unverified"
                 else "completed_with_accounting_mismatch"
                 if import_result and import_result["return_vs_persisted_mismatch"]
                 else "completed_and_persisted_counts_checked"
