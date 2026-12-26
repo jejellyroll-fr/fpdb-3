@@ -2,6 +2,9 @@
 
 import pytest
 
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.Importer import Importer
+from tests.helpers import analytics_golden as golden
 from tests.test_raise_eligibility import _parsed_stats
 
 
@@ -117,3 +120,41 @@ Seat 4: Big folded on the {"Turn" if street == 2 else "River"}
     assert stats.handsplayers["Small"][enum_key] == "R"
     assert stats.handsplayers["Big"].get(enum_key, "N") == "N"
     assert not stats.handsplayers["Big"].get(f"foldToStreet{street}CBChance", False)
+
+
+@pytest.mark.parametrize("response", ["raise", "call"])
+def test_persisted_direct_cbet_response_survives_cache_rebuild(tmp_path, response):
+    config = golden.build_config(tmp_path)
+    database = Database(config)
+    database.recreate_tables()
+    hand_path = tmp_path / "synthetic.txt"
+    hand_path.write_text(_multiway_hand(response), encoding="utf-8")
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = database
+    try:
+        importer.addImportFile(str(hand_path), "PokerStars")
+        assert importer.runImport()[0] == 1
+        cursor = database.get_cursor()
+
+        def verify():
+            cursor.execute(
+                """SELECT p.name, hp.foldToStreet1CBChance, hp.foldToStreet1CBDone, hp.enum_f_cbet_action
+                   FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId"""
+            )
+            rows = {name: (bool(chance), bool(done), enum) for name, chance, done, enum in cursor.fetchall()}
+            assert rows["Small"] == (True, False, "R" if response == "raise" else "C")
+            assert rows["Big"] == ((False, False, "N") if response == "raise" else (True, True, "F"))
+            cursor.execute(
+                """SELECT p.name, sum(hc.cnt_f_face_cbet), sum(hc.cnt_f_call_cbet), sum(hc.cnt_f_raise_cbet)
+                   FROM HudCache hc JOIN Players p ON p.id = hc.playerId GROUP BY p.name"""
+            )
+            hud = {name: (faced, called, raised) for name, faced, called, raised in cursor.fetchall()}
+            assert hud["Small"] == ((1, 0, 1) if response == "raise" else (1, 1, 0))
+            assert hud["Big"] == ((0, 0, 0) if response == "raise" else (1, 0, 0))
+
+        verify()
+        database.rebuild_cache(None, None, "HudCache")
+        verify()
+    finally:
+        importer.close()
+        database.disconnect()
