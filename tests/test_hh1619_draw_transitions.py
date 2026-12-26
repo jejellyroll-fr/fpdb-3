@@ -164,7 +164,10 @@ def test_persisted_research_transition_reconnect_and_rebuild(importer, fresh_db,
 
     from fpdb_3_legacy.Hand import hand_factory
     from fpdb_3_legacy.research_draw_advantage import (
-        DRAW_METRICS, DrawRuleProfile, analyze_draw_advantage_hands, run_draw_advantage_research,
+        DRAW_METRICS,
+        DrawRuleProfile,
+        analyze_draw_advantage_hands,
+        run_draw_advantage_research,
     )
     from tests.test_hh1619_draw_research import SYNTHETIC_HAND
 
