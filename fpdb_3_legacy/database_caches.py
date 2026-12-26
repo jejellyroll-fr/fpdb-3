@@ -508,6 +508,9 @@ SESSION_CACHE_KEYS = [
 ]
 
 
+_CHECK_RAISE_V2_INDEXES = tuple(CACHE_KEYS.index(column) for column in CHECK_RAISE_V2_COLUMNS)
+
+
 class DatabaseCachesMixin:
     """Writes the aggregate caches the HUD and the reports read from.
 
@@ -551,6 +554,11 @@ class DatabaseCachesMixin:
 
     def storeHudCache(self, gid, gametype, pids, starttime, pdata, doinsert=False) -> None:
         """Update cached statistics. If update fails because no record exists, do an insert."""
+        # hcbulk retains the historical known-only sums used by callers. Track
+        # missing V2 observations separately so persisted totals remain unknown.
+        if getattr(self, "_hcbulk_v2_owner", None) is not self.hcbulk:
+            self._hcbulk_v2_owner = self.hcbulk
+            self._hcbulk_v2_unknown = {}
         if pdata:
             # starttime is UTC; the hand's own local time, moved back by
             # day_start, buckets it into the player's day (#600). The cache
@@ -595,17 +603,17 @@ class DatabaseCachesMixin:
                 # HudCache-only columns (see HUDCACHE_EXTRA_KEYS): appended after
                 # the shared CACHE_KEYS values, matching insert/update_hudcache.
                 line += [int(player_stats.get(k, 0)) for k in HUDCACHE_EXTRA_KEYS]
+                unknown = self._hcbulk_v2_unknown.setdefault(k, set())
+                unknown.update(idx for idx in _CHECK_RAISE_V2_INDEXES if line[idx] is None)
 
                 hud = self.hcbulk.get(k)
                 # Add line to the old line in the hudcache.
                 if hud is not None:
                     # A counter whose eligibility is unknown is None: skip it as
-                    # SQL's SUM does in the rebuild, staying None if never known.
+                    # SQL's SUM does. The sidecar preserves V2 availability
+                    # for the persisted cache independently of these sums.
                     for idx, val in enumerate(line):
-                        if idx < len(CACHE_KEYS) and CACHE_KEYS[idx] in CHECK_RAISE_V2_COLUMNS:
-                            hud[idx] = None if hud[idx] is None or val is None else hud[idx] + val
-                        else:
-                            hud[idx] = _sum_known(hud[idx], val)
+                        hud[idx] = _sum_known(hud[idx], val)
                 else:
                     self.hcbulk[k] = line
 
@@ -618,7 +626,7 @@ class DatabaseCachesMixin:
             # Entries with no stored row are inserted.
             with latency_profile.scope("hudcache_write"):
                 placeholder = self.sql.query["placeholder"]
-                update_hudcache = self.sql.query["update_hudcache"].replace("%s", placeholder)
+                update_hudcache = self.sql.query["update_hudcache"]
                 insert_hudcache = self.sql.query["insert_hudcache"].replace("%s", placeholder)
                 ring_bulk = self.sql.query["select_hudcache_ring_bulk"]
                 tour_bulk = self.sql.query["select_hudcache_tour_bulk"]
@@ -654,6 +662,9 @@ class DatabaseCachesMixin:
                 updates = []
                 inserts = []
                 for k, item in list(self.hcbulk.items()):
+                    item = list(item)
+                    for idx in self._hcbulk_v2_unknown.get(k, ()):
+                        item[idx] = None
                     row_id = found.get(k if k[4] else _ring_key(k))
                     if row_id is not None:
                         updates.append([*item, row_id])

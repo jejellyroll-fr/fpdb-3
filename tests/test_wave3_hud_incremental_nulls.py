@@ -45,7 +45,9 @@ def test_hud_buffer_preserves_versioned_unknown(monkeypatch, values, legacy, ver
                 }
             },
         )
-    assert next(iter(cache.hcbulk.values())) == [2, legacy, versioned]
+    assert next(iter(cache.hcbulk.values())) == [2, legacy, legacy]
+    unknown = next(iter(cache._hcbulk_v2_unknown.values()))
+    assert (2 in unknown) == (versioned is None)
 
 
 def test_hud_update_uses_nullable_writer(monkeypatch):
