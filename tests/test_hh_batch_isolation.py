@@ -60,17 +60,20 @@ UNRELATED = {"Alice": "Xavier", "Bob": "Yvonne", "Charlie": "Zoran", "David": "W
 @pytest.fixture(autouse=True)
 def private_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Staging and HOME of this test only; no job survives it."""
-    temp, home = tmp_path / "systemp", tmp_path / "home"
-    temp.mkdir()
-    home.mkdir()
-    monkeypatch.setattr(tempfile, "tempdir", str(temp))
-    monkeypatch.setenv("TMPDIR", str(temp))
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("USERPROFILE", str(home))
-    monkeypatch.delenv("HH_DOUBLE", raising=False)
-    monkeypatch.delenv("HH_DOUBLE_PACKAGE", raising=False)
-    yield tmp_path
-    client.close_all()
+    # Keep worker paths below the Windows path limit even with long pytest IDs.
+    with tempfile.TemporaryDirectory(prefix="fpd-") as directory:
+        temp, home = Path(directory), tmp_path / "home"
+        home.mkdir()
+        monkeypatch.setattr(tempfile, "tempdir", str(temp))
+        monkeypatch.setenv("TMPDIR", str(temp))
+        monkeypatch.setenv("TEMP", str(temp))
+        monkeypatch.setenv("TMP", str(temp))
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("USERPROFILE", str(home))
+        monkeypatch.delenv("HH_DOUBLE", raising=False)
+        monkeypatch.delenv("HH_DOUBLE_PACKAGE", raising=False)
+        yield tmp_path
+        client.close_all()
 
 
 @pytest.fixture
