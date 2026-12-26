@@ -170,9 +170,13 @@ def test_native_pot_limit_unknown_survives_sql_and_cache_rebuild(tmp_path):
     def verify():
         cursor = db.get_cursor()
         # PositionsCache does not retain these postflop 3-bet counters.
-        for table in ("HandsPlayers", "HudCache"):
-            cursor.execute(f"SELECT t.street1_3BChance, t.street1_3BDone FROM {table} t "
-                           "JOIN Players p ON p.id = t.playerId WHERE p.name = 'Btn'")
+        for query in (
+            "SELECT t.street1_3BChance, t.street1_3BDone FROM HandsPlayers t "
+            "JOIN Players p ON p.id = t.playerId WHERE p.name = 'Btn'",
+            "SELECT t.street1_3BChance, t.street1_3BDone FROM HudCache t "
+            "JOIN Players p ON p.id = t.playerId WHERE p.name = 'Btn'",
+        ):
+            cursor.execute(query)
             assert cursor.fetchone() == (None, None)
 
     try:
