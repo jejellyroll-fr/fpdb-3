@@ -573,9 +573,15 @@ def _verify_last_lot(db, ids, reference):
     try:
         changed = _compare_loaders(db, ids)
         rejected = changed.coverage["unreconciled_decisions"]
-        _require({r["database_hand_id"] for r in rejected} == {hid}, "Unexpected action rejection")
-        _require(any(r["action_no"] == action for r in rejected), "Edited action was missed")
-        other = [r for r in reference.decision_ledger if r["database_hand_id"] != hid]
+        target_key = (hid, target["player_id"], action)
+        _require(
+            [(r["database_hand_id"], r["player_id"], r["action_no"]) for r in rejected] == [target_key],
+            "Expected only the edited decision to be rejected",
+        )
+        other = [
+            r for r in reference.decision_ledger
+            if (r["database_hand_id"], r["player_id"], r["action_no"]) != target_key
+        ]
         _require(list(changed.decision_ledger) == other, "Another decision changed")
     finally:
         _change_one_action(db, row_id, value)
