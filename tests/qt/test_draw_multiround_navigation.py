@@ -75,6 +75,55 @@ TRANSITIONS = {
     20: ("Beta", "break_pat", "stands pat"),
 }
 
+# This synthetic hand deliberately omits forced bets so the requested action
+# numbers begin at the first draw. It is not evidence of room betting rules.
+EXACT_HAND = """PokerStars Game #990000156499: Triple Draw 2-7 Lowball Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Synthetic' 2-max Seat #1 is the button
+Seat 1: Alpha ($10 in chips)
+Seat 2: Beta ($10 in chips)
+*** DEALING HANDS ***
+Dealt to Alpha [2c 3d 4h 7s 9c]
+*** FIRST DRAW ***
+Beta: stands pat
+Alpha: discards 1 card
+Beta: bets $0.05
+Alpha: raises $0.10 to $0.15
+Beta: calls $0.10
+*** SECOND DRAW ***
+Beta: stands pat
+Alpha: discards 1 card
+Beta: bets $0.10
+Alpha: calls $0.10
+*** THIRD DRAW ***
+Beta: discards 1 card
+Alpha: stands pat
+Beta: bets $0.10
+Alpha: calls $0.10
+*** SHOW DOWN ***
+Alpha: shows [2c 3d 4h 7s 9c] (a 9,7,4,3,2 low)
+Alpha collected $0.65 from pot
+*** SUMMARY ***
+Total pot $0.65 | Rake $0
+Seat 1: Alpha showed [2c 3d 4h 7s 9c] and won ($0.65) with a 9,7,4,3,2 low
+Seat 2: Beta mucked
+"""
+
+EXACT_DECISIONS = {
+    3: ("Beta", 1, "bets"),
+    4: ("Alpha", 1, "raises"),
+    5: ("Beta", 1, "calls"),
+    8: ("Beta", 2, "bets"),
+    9: ("Alpha", 2, "calls"),
+    12: ("Beta", 3, "bets"),
+    13: ("Alpha", 3, "calls"),
+}
+EXACT_TRANSITIONS = {
+    1: ("Beta", "break_pat"),
+    6: ("Beta", "break_pat"),
+    9: ("Alpha", "call_then_pat"),
+    11: ("Alpha", "break_pat"),
+}
+
 
 def check_matrix(browser, report, expected):
     browser._render_draw_matrix(report)
@@ -147,3 +196,72 @@ def test_multiround_ledger_matrix_and_transitions(importer, fresh_db, legacy_con
         for replay in browser.replayers:
             replay.close()
             replay.deleteLater()
+
+
+def test_requested_exact_action_numbers(importer, fresh_db, legacy_config, tmp_path, qtbot):
+    path = tmp_path / "exact-synthetic.txt"
+    path.write_text(EXACT_HAND, encoding="utf-8")
+    importer.addImportFile(str(path), "PokerStars")
+    assert importer.runImport()[0] == 1
+    browser = Browser(legacy_config, fresh_db)
+    qtbot.addWidget(browser)
+    try:
+        empty = run_draw_advantage_research(fresh_db, {"game": ["no_such_game"]})
+        assert not empty.decision_ledger
+        for filters in ({"game": ["27_3draw"]}, {}):
+            report = run_draw_advantage_research(fresh_db, filters)
+            check_exact_report(browser, report, qtbot)
+    finally:
+        for replay in browser.replayers:
+            replay.close()
+            replay.deleteLater()
+
+
+def check_exact_report(browser, report, qtbot):
+    ledger = {r["action_no"]: r for r in report.decision_ledger}
+    assert set(ledger) == set(EXACT_DECISIONS)
+    for action, (actor, draw, word) in EXACT_DECISIONS.items():
+        assert ledger[action]["draw_number"] == draw
+        check_dialog(browser, ledger[action], action, actor, word, qtbot)
+    check_matrix(browser, report, EXACT_DECISIONS)
+    transitions = {(r["decision_id"][3], r["transition_kind"]): r for r in report.transition_details}
+    for action, (actor, kind) in EXACT_TRANSITIONS.items():
+        row = transitions[action, kind]
+        check_dialog(browser, row, action, actor, "calls" if action == 9 else "stands pat", qtbot)
+    reject_other_round(browser, ledger[3])
+
+
+def check_dialog(browser, row, action, actor, word, qtbot):
+    rate = SimpleNamespace(
+        variant=row["variant"], rule_version=row["rule_version"], draw_number=row["draw_number"], metric=row["metric"]
+    )
+    dialog = _DrawDecisionLedgerDialog(browser, rate, [row])
+    qtbot.addWidget(dialog)
+    dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
+    replay = browser.replayers[-1]
+    context = replay.replay_context()
+    assert (context.phase, context.next_action.action_no, context.next_action.actor) == (
+        PHASE_PRE_ACTION,
+        action,
+        actor,
+    )
+    assert replay.replay_contexts.stream[action - 1].word == word
+    assert len(context.history) == action - 1 and not replay.playing
+    assert replay.stateSlider.value() == context.frame_index
+    replay.close()
+
+
+def reject_other_round(browser, row):
+    from dataclasses import replace
+
+    from fpdb_3_legacy.draw_decision_reference import persisted_identity, reference_from_row, verified_draw_frame
+
+    ref = reference_from_row(row, surface="ledger")
+    assert ref is not None
+    assert browser._open_in_replayer([ref.database_hand_id], decision=ref)
+    replay = browser.replayers[-1]
+    source = persisted_identity(replay.shared_hand, 8)
+    assert source is not None and source[3] == ref.player_id
+    wrong = replace(ref, action_no=8, street=source[2], street_action_index=source[1] - 1, source_identity=source)
+    assert verified_draw_frame(wrong, replay.shared_hand, replay.replay_contexts) is None
+    replay.close()
