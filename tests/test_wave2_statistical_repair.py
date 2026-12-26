@@ -402,6 +402,6 @@ def test_coexists_with_both_1442_repairs(importer, fresh_db, monkeypatch, fail_s
     else:
         assert perform() == (("squeeze", first_id),)
         assert stored() != before
-        assert stale_rules(fresh_db, ["squeeze"]) == ()
+        assert not stale_rules(fresh_db, ["squeeze"])
     assert fresh_db.count_missing_blind_chances() == 0
     assert fresh_db.count_wrong_walk_chances() == 0

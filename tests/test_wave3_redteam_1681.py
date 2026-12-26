@@ -1,5 +1,14 @@
 """Independent source-boundary regression checks."""
-from tests.test_wave2_statistical_repair import db as db
+import pytest
+
+from tests.test_wave2_statistical_repair import ScratchDatabase
+
+
+@pytest.fixture
+def db():
+    database = ScratchDatabase()
+    yield database
+    database.connection.close()
 
 
 def test_invalid_global_action_sequence_is_rejected():
@@ -21,7 +30,7 @@ def test_unresolved_repair_is_rejected_before_writes(db):
         run_repair(db, plan, assess=None, apply=lambda *args: writes.append("apply"),
                    rebuild_caches=lambda *args: writes.append("rebuild"), verify=lambda *args: True,
                    verify_caches=lambda *args: True)
-    assert writes == []
+    assert not writes
 
 
 def test_rule_version_is_stamped_only_after_verification(db):

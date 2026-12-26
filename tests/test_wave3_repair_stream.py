@@ -31,7 +31,7 @@ def db():
 def test_preview_assessors_cannot_write(db, statement):
     before = snapshot(db)
 
-    def unsafe(view, hand, rule):
+    def unsafe(view, _hand, _rule):
         view.get_cursor().execute(statement)
         return "unchanged"
 
