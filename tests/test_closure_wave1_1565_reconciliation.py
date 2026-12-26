@@ -145,3 +145,55 @@ def test_invalid_action_reporting_honors_selected_actor_and_action():
     assert rejected == [{"database_hand_id": 42, "player_id": "B", "action_no": 2,
                          "reason": "action_sequence_mismatch"}]
     assert coverage["unreconciled_selected_actions"] == 1
+
+
+def test_invalid_selected_call_cannot_enter_transitions_or_disappear_from_coverage(tmp_path):
+    from fpdb_3_legacy.research_draw_advantage import _collect_draw_decisions
+
+    config = _config(tmp_path, "sqlite")
+    db = Database(config)
+    db.recreate_tables()
+    try:
+        source = tmp_path / "synthetic.txt"
+        fixture = Path(__file__).parent / "fixtures/hands/pokerstars/draw/triple_draw.txt"
+        source.write_text(fixture.read_text())
+        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        importer.database = db
+        importer.addImportFile(str(source), "PokerStars")
+        assert importer.runImport()[0] == 1
+        report = run_draw_advantage_research(db, {"game": ["27_3draw"]})
+        target = next(row for row in report.transition_ledger if row["kind"] == "call_then_pat")
+        hid, actor, action = target["database_hand_id"], target["player_id"], target["source_action_no"]
+        selected = {hid: {(actor, action)}}
+
+        def collect(filters):
+            hand = hand_factory(hid, config, db)
+            transitions = ([], [], {})
+            decisions, _, _, coverage = _collect_draw_decisions(
+                {hid: hand}, None, selected, filters, transition_data=transitions
+            )
+            return decisions, coverage, transitions
+
+        assert any(row["source_action_no"] == action for row in collect({})[2][0])
+        cursor = db.get_cursor()
+        cursor.execute("SELECT id, streetActionNo FROM HandsActions WHERE handId=? AND actionNo=?", (hid, action))
+        row_id, original = cursor.fetchall()[0]
+        cursor.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (int(original) + 1000, row_id))
+        db.commit()
+        db.disconnect()
+        db = Database(config)
+        decisions, coverage, transitions = collect({})
+        assert not decisions
+        assert not transitions[0]
+        assert not transitions[2]
+        assert coverage["unreconciled_decisions"][0]["action_no"] == action
+        _, filtered_coverage, _ = collect({"draw_number": 999})
+        assert filtered_coverage["unreconciled_decisions"][0]["action_no"] == action
+        cursor = db.get_cursor()
+        cursor.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (original, row_id))
+        db.commit()
+        db.disconnect()
+        db = Database(config)
+        assert any(row["source_action_no"] == action for row in collect({})[2][0])
+    finally:
+        db.disconnect()
