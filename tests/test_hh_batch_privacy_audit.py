@@ -521,6 +521,8 @@ def load(module: str):
     return importlib.import_module(f"fpdb_3_legacy.hh_batch.{module}")
 
 
+# A test that captures output asks for ``capfd`` before the sandbox: its capture
+# files must not live in the swept folder, where Windows cannot reopen them.
 class Sandbox:
     def __init__(self, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         self.root = root
@@ -964,7 +966,7 @@ def test_identity_ambiguous_private_deal_blocks(dealt: tuple[str, ...]) -> None:
 PIPELINE = ("inventory", "policies", "identity", "integrity", "engine", "worker", "client", "staging")
 
 
-def test_clean_batch_is_ready_and_only_names_and_ids_change(sandbox: Sandbox, parent_log: list, capfd) -> None:
+def test_clean_batch_is_ready_and_only_names_and_ids_change(capfd, sandbox: Sandbox, parent_log: list) -> None:
     need(*PIPELINE)
     source = sandbox.private_source()
     before = sandbox.digest()
@@ -1043,7 +1045,7 @@ def run_variant(sandbox: Sandbox, content: bytes, destination: Path):
 
 
 @pytest.mark.parametrize(("content", "verdict"), [v[1:] for v in VARIANTS], ids=[v[0] for v in VARIANTS])
-def test_hostile_content_never_leaks(sandbox: Sandbox, parent_log: list, capfd, content: bytes, verdict: str) -> None:
+def test_hostile_content_never_leaks(capfd, sandbox: Sandbox, parent_log: list, content: bytes, verdict: str) -> None:
     need(*PIPELINE)
     destination = sandbox.root / "published"
     ready = run_variant(sandbox, content, destination)
@@ -1103,7 +1105,7 @@ def test_one_bad_file_keeps_the_whole_batch_unreleased(sandbox: Sandbox) -> None
     assert not destination.exists() or not any(destination.rglob("*"))
 
 
-def test_displayed_errors_name_nothing(sandbox: Sandbox, parent_log: list, capfd) -> None:
+def test_displayed_errors_name_nothing(capfd, sandbox: Sandbox, parent_log: list) -> None:
     """Missing input, unreadable input, existing destination, mapping inside the output."""
     need(*PIPELINE)
     client = load("client")
@@ -1273,7 +1275,7 @@ def build_package(sandbox: Sandbox, job, preview, selections, destination: Path,
         packaging.close()
 
 
-def test_package_holds_only_the_selected_hand_and_nothing_private(sandbox: Sandbox, parent_log: list, capfd) -> None:
+def test_package_holds_only_the_selected_hand_and_nothing_private(capfd, sandbox: Sandbox, parent_log: list) -> None:
     need(*PIPELINE, "package", "report")
     sandbox.private_source()
     client = load("client")
