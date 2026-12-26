@@ -338,6 +338,22 @@ def test_nominal_blind_must_match_even_if_to_call_was_altered():
         project(hand, players, rows, rights)
 
 
+@pytest.mark.parametrize("value", ["missing", None, 42, False, []])
+def test_forced_source_action_requires_text_type(value):
+    from fpdb_3_legacy.player_situations import enumerate_situations
+    from fpdb_3_legacy.statistical_decisions import _validate_blind_amounts
+
+    hand, players, rows, _ = hand05()
+    situation = enumerate_situations(hand, players, rows)[-1]
+    _validate_blind_amounts(situation, rows[:2])  # valid blind rows remain accepted
+    if value == "missing":
+        del rows[0]["actionType"]
+    else:
+        rows[0]["actionType"] = value
+    with pytest.raises(ValueError, match="forced source action requires a type"):
+        _validate_blind_amounts(situation, rows[:2])
+
+
 @pytest.mark.parametrize("missing", ["small blind", "big blind"])
 def test_missing_blind_even_after_renumbering_rejected(missing):
     from fpdb_3_legacy.statistical_decisions import _fold_prefix
