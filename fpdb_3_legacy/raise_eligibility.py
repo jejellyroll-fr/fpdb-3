@@ -799,6 +799,8 @@ def _source_id(
     if context is None or canonical_street not in {"preflop", "flop", "turn", "river"}:
         return None
     room, hand_id, variant, seats = context
+    if player not in seats:
+        return None
     return SourceDecisionId(room, hand_id, variant, seats[player], canonical_street, action)
 
 
@@ -808,12 +810,17 @@ def _initial_facing_source(
     highest_post = Decimal(0)
     facing_actor = None
     facing_action = None
+    nominal_blinds: list[tuple[str, int]] = []
     for action_no, raw_action in enumerate(actions, 1):
+        if len(raw_action) >= 2 and str(raw_action[1]).strip().lower() in {"big blind", "bb"}:
+            nominal_blinds.append((str(raw_action[0]), action_no))
         for post in _forced_post_actions(raw_action, players) or ():
             if post.live_post and post.amount_added > highest_post:
                 highest_post = post.amount_added
                 if highest_post == live_price:
                     facing_actor, facing_action = post.player, action_no
+    if facing_actor is None and len(nominal_blinds) == 1:
+        facing_actor, facing_action = nominal_blinds[0]
     return facing_actor, facing_action
 
 
@@ -849,7 +856,7 @@ def _collect_hand_decisions(
                 decision,
                 source_id=source_id,
                 facing_seat=facing_seat if decision.to_call > 0 else None,
-                facing_source_action=facing_action if decision.to_call > 0 else None,
+                facing_source_action=facing_action if decision.to_call > 0 and facing_seat is not None else None,
             )
             previous_price = state.live_price
             state.apply(normalized)
@@ -873,10 +880,15 @@ def _decision_source_context(hand: Any) -> tuple[str, str, str, dict[str, int]] 
     source_seats = getattr(hand, "_source_seats", ())
     if not source_seats:
         return None
+    verified = getattr(hand, "_verified_source_seats", None)
     for player in source_seats:
         if len(player) < 2:
             return None
         seat, name = player[0], str(player[1])
+        if verified is not None:
+            seat = verified.get(name)
+            if seat is None:
+                continue
         if not isinstance(seat, int) or isinstance(seat, bool) or seat <= 0 or seat in used_seats or name in seats:
             return None
         seats[name] = seat
@@ -968,4 +980,7 @@ def hand_decision_timeline(hand: Any, *, reopening_policy: str | None = None) ->
         return HandDecisionTimeline(None, unsupported_reason or "invalid_hand_state")
     timeline = _collect_hand_decisions(state, streets, actions_by_street, players, _decision_source_context(hand))
     provenance = "source_seats" if getattr(hand, "_source_seats", ()) else "legacy_unverified"
+    verified = getattr(hand, "_verified_source_seats", None)
+    if verified is not None and any(seat is None for seat in verified.values()):
+        provenance = "partial_source_seats"
     return HandDecisionTimeline(timeline, None if timeline is not None else "unsupported_action_tuple", provenance)

@@ -27,6 +27,14 @@ HANDS_ROW_SESSION_ID = 5
 
 log = get_logger("db")
 
+
+def _sum_known(previous: Any, value: Any) -> Any:
+    """Match SQL SUM: ignore unknown inputs and retain NULL if all are unknown."""
+    if value is None:
+        return previous
+    return value if previous is None else previous + value
+
+
 # Keys per grouped HudCache lookup. A flush at the end of a large file can hold
 # tens of thousands, and one statement for all of them passes the bound-parameter
 # limit of the backend: at 6 parameters a key this stays under the 999 of the
@@ -909,7 +917,7 @@ class DatabaseCachesMixin:
                         if lower <= sessionplayer[i]["endTime"] and upper >= sessionplayer[i]["startTime"]:
                             if len(session_indices) == 0:
                                 for idx, val in enumerate(hp["line"]):
-                                    sessionplayer[i]["line"][idx] += val
+                                    sessionplayer[i]["line"][idx] = _sum_known(sessionplayer[i]["line"][idx], val)
                             if (hp["startTime"] <= sessionplayer[i]["endTime"]) and (
                                 hp["startTime"] >= sessionplayer[i]["startTime"]
                             ):
@@ -933,7 +941,7 @@ class DatabaseCachesMixin:
                     else:
                         sessionplayer[i]["startTime"] = sessionplayer[j]["startTime"]
                     for idx, val in enumerate(sessionplayer[j]["line"]):
-                        sessionplayer[i]["line"][idx] += val
+                        sessionplayer[i]["line"][idx] = _sum_known(sessionplayer[i]["line"][idx], val)
                     g = sessionplayer.pop(j)
                     if pids[p] == heroes[0]:
                         self.sc[k][i]["ids"].append(hid)
@@ -1007,7 +1015,7 @@ class DatabaseCachesMixin:
                             start = min(start, n["startTime"]) if start else n["startTime"]
                             end = max(end, n["endTime"]) if end else n["endTime"]
                             for idx in range(len(SESSION_CACHE_KEYS)):
-                                line[idx] += int(n["line"][idx]) if isinstance(n["line"][idx], bool) else n["line"][idx]
+                                line[idx] = _sum_known(line[idx], n["line"][idx])
                         row = [sid, start, end, *list(k[:2]), *line]
                         c.execute(insert_SC, row)  # nosemgrep
                         id = self.get_last_insert_id(c)
@@ -1043,7 +1051,7 @@ class DatabaseCachesMixin:
                 # Add line to the old line in the tourcache.
                 if tourplayer is not None:
                     for idx, val in enumerate(line):
-                        tourplayer["line"][idx] += val
+                        tourplayer["line"][idx] = _sum_known(tourplayer["line"][idx], val)
                     if pids[p] == heroes[0]:
                         tourplayer["ids"].append(hid)
                 else:
