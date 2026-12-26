@@ -80,7 +80,8 @@ class _ReadOnlyCursor:
             r"|DBLINK\w*|LOAD_EXTENSION|WRITEFILE)\b", sql, re.IGNORECASE
         ):
             raise ValueError("Statistical preview permits read-only SELECT statements")
-        self._cursor.execute(statement, *args)
+        # The connection also enforces read-only transactions in _read_only_view.
+        self._cursor.execute(statement, *args)  # nosec B608  # nosemgrep
         return self
 
     def fetchone(self) -> Any:
@@ -235,12 +236,13 @@ _SOURCE_BATCH_SIZE = 512
 
 # Parameterized statements stay below SQLite's conservative 999-variable limit.
 _BATCH_PARAMETERS = ", ".join("?" for _ in range(_SOURCE_BATCH_SIZE))
-_PLAYER_QUERY = "SELECT handId, playerId FROM HandsPlayers WHERE handId IN (" + _BATCH_PARAMETERS + ")"
+# Only a fixed number of placeholders is interpolated. IDs are always bound.
+_PLAYER_QUERY = "SELECT handId, playerId FROM HandsPlayers WHERE handId IN (" + _BATCH_PARAMETERS + ")"  # nosec B608  # nosemgrep
 _ACTION_QUERY = (
     "SELECT ha.handId, ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, "
     "CASE WHEN a.name IS NULL AND ha.actionId = 17 THEN 'cashout' ELSE a.name END, ha.amount, ha.raiseTo "
     "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id WHERE ha.handId IN ("
-    + _BATCH_PARAMETERS
+    + _BATCH_PARAMETERS  # nosec B608  # nosemgrep
     + ") ORDER BY ha.handId, ha.actionNo"
 )
 _SOURCE_QUERIES = {
@@ -313,10 +315,10 @@ def _source_problems(db: Any, ids: tuple[int, ...]) -> dict[int, str]:
         parameters = batch + (None,) * (_SOURCE_BATCH_SIZE - len(batch))
         players: dict[int, list[int]] = {hand_id: [] for hand_id in batch}
         actions: dict[int, list[Any]] = {hand_id: [] for hand_id in batch}
-        cursor.execute(player_query, parameters)
+        cursor.execute(player_query, parameters)  # nosec B608  # nosemgrep
         for hand_id, player_id in cursor.fetchall():
             players[hand_id].append(player_id)
-        cursor.execute(action_query, parameters)
+        cursor.execute(action_query, parameters)  # nosec B608  # nosemgrep
         for hand_id, *action in cursor.fetchall():
             actions[hand_id].append(action)
         for hand_id in batch:
@@ -427,7 +429,8 @@ def _assess_page(
                 if assessments is not None:
                     status = assessments[(rule.name, hand_id)]
                 else:
-                    assert assess is not None
+                    if assess is None:
+                        raise ValueError("A statistical repair assessor is required")
                     status = assess(readonly, hand_id, rule)
                 if status not in _ASSESSMENTS:
                     raise ValueError("Invalid statistical repair assessment")
