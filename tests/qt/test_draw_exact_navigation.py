@@ -233,7 +233,9 @@ def test_navigation_query_budget(draw_case, fresh_db, capsys):
     measurements = {}
     for mode in ("hand", "decision"):
         counts = []
-        fresh_db.connection.set_trace_callback(lambda sql: counts.append(1) if sql.lstrip().upper().startswith("SELECT") else None)
+        fresh_db.connection.set_trace_callback(
+            lambda sql: counts.append(1) if sql.lstrip().upper().startswith("SELECT") else None
+        )
         try:
             start = perf_counter()
             assert browser._open_in_replayer([ref.database_hand_id], decision=ref if mode == "decision" else None)
@@ -244,12 +246,16 @@ def test_navigation_query_budget(draw_case, fresh_db, capsys):
         start = perf_counter()
         for _ in range(20):
             assert verified_draw_frame(ref, replay.shared_hand, replay.replay_contexts) is not None
-        measurements[mode] = {"selects": len(counts), "navigation_ms": elapsed * 1000,
-                              "identity_ms": (perf_counter() - start) * 50}
+        measurements[mode] = {
+            "selects": len(counts),
+            "navigation_ms": elapsed * 1000,
+            "identity_ms": (perf_counter() - start) * 50,
+        }
         replay.close()
     assert measurements["decision"]["selects"] == measurements["hand"]["selects"]
     with capsys.disabled():
         import json
+
         print("draw_navigation_measurements=" + json.dumps(measurements, sort_keys=True))
 
 
@@ -258,8 +264,12 @@ def test_all_transition_sources_and_multiway_cells(draw_case, qtbot):
     transitions = {tuple(r["decision_id"]): r for r in report.transition_details if r.get("draw_reference")}
     assert transitions
     for row in transitions.values():
-        rate = SimpleNamespace(variant=row["variant"], rule_version=row["rule_version"],
-                               draw_number=row["draw_number"], metric=row["metric"])
+        rate = SimpleNamespace(
+            variant=row["variant"],
+            rule_version=row["rule_version"],
+            draw_number=row["draw_number"],
+            metric=row["metric"],
+        )
         dialog = _DrawDecisionLedgerDialog(browser, rate, [row])
         qtbot.addWidget(dialog)
         dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
@@ -275,6 +285,7 @@ def test_all_transition_sources_and_multiway_cells(draw_case, qtbot):
 
     browser._render_draw_matrix(report)
     from PySide6.QtCore import Qt
+
     table = browser.draw_matrix_table
     groups = {}
     for index in range(table.rowCount()):
@@ -317,6 +328,41 @@ def test_native_fixture_actions_23_and_24_open_before_action(draw_case):
         assert len(context.history) == action_no - 1
         assert replay.stateSlider.value() == frame and not replay.playing
         replay.close()
+
+
+def test_native_fixture_rejects_pat_for_all_in_and_discard_as_break_pat(draw_case):
+    from dataclasses import replace
+
+    from fpdb_3_legacy.draw_decision_reference import (
+        persisted_identity,
+        reference_from_row,
+        verified_draw_frame,
+    )
+
+    original, report, _ = draw_case
+    hand, contexts = original.shared_hand, original.replay_contexts
+    cell = next(c for g in report.draw_matrix for c in g["pairwise_cells"] if c["decision_id"][4] == 24)
+    ref = reference_from_row(cell, surface="matrix")
+    assert ref is not None and verified_draw_frame(ref, hand, contexts) is not None
+    pat = persisted_identity(hand, 22)
+    discard = persisted_identity(hand, 13)
+    assert pat is not None and discard is not None
+    assert (pat[3], pat[5], ref.action_type) == (ref.player_id, 9, "calls")
+    assert discard[5] == 12
+    wrong_pat = replace(ref, action_no=22, street_action_index=pat[1] - 1, source_identity=pat)
+    wrong_break = replace(
+        ref,
+        action_no=13,
+        player_id=discard[3],
+        street=discard[2],
+        street_action_index=discard[1] - 1,
+        source_identity=discard,
+        action_type="stands pat",
+        transition_kind="break_pat",
+        opponent_id=None,
+    )
+    assert verified_draw_frame(wrong_pat, hand, contexts) is None
+    assert verified_draw_frame(wrong_break, hand, contexts) is None
 
 
 def test_detail_does_not_block_replayer_interaction(draw_case, qtbot):
