@@ -134,6 +134,11 @@ def test_old_report_rejects_modified_persisted_street_index(draw_case, fresh_db,
     action_id, index = cursor.fetchone()
     cursor.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (index + 10, action_id))
     fresh_db.connection.commit()
+    refreshed = run_draw_advantage_research(fresh_db, {})
+    assert not any(
+        r["database_hand_id"] == row["database_hand_id"] and r["action_no"] == row["action_no"]
+        for r in refreshed.decision_ledger
+    )
     rate = SimpleNamespace(
         variant=row["variant"], rule_version=row["rule_version"], draw_number=row["draw_number"], metric=row["metric"]
     )
@@ -150,6 +155,11 @@ def test_old_report_rejects_modified_persisted_street_index(draw_case, fresh_db,
     browser.replayers[-1].close()
     cursor.execute("UPDATE HandsActions SET streetActionNo=? WHERE id=?", (index, action_id))
     fresh_db.connection.commit()
+    restored = run_draw_advantage_research(fresh_db, {})
+    assert any(
+        r["database_hand_id"] == row["database_hand_id"] and r["action_no"] == row["action_no"]
+        for r in restored.decision_ledger
+    )
     dialog.table.itemDoubleClicked.emit(dialog.table.item(0, 0))
     assert browser.replayers
 
