@@ -5,9 +5,14 @@ present action stream alone never proves that a hand can be repaired.
 No importer, startup migration or UI invokes this module automatically.
 """
 
-from collections.abc import Callable, Iterable
+import re
+import sqlite3
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from itertools import islice
+from types import MappingProxyType, SimpleNamespace
 from typing import Any, Literal
 
 
@@ -39,8 +44,92 @@ RULES = {
     )
 }
 
-Assessment = Literal["unchanged", "repairable", "reimport_required"]
+Assessment = Literal[
+    "unchanged",
+    "repairable",
+    "replay_required",
+    "reimport_required",
+    "unsupported",
+    "insufficient_evidence",
+]
 Assessor = Callable[[Any, int, Rule], Assessment]
+BatchAssessor = Callable[[Any, tuple[int, ...], tuple[Rule, ...]], Mapping[tuple[str, int], Assessment]]
+_ASSESSMENTS = {
+    "unchanged",
+    "repairable",
+    "replay_required",
+    "reimport_required",
+    "unsupported",
+    "insufficient_evidence",
+}
+
+
+class _ReadOnlyCursor:
+    """Restrict assessment callbacks to read queries on the supplied connection."""
+
+    def __init__(self, cursor: Any):
+        self._cursor = cursor
+
+    def execute(self, statement: str, *args: Any) -> "_ReadOnlyCursor":
+        sql = statement.strip()
+        if not re.match(r"^SELECT\b", sql, re.IGNORECASE) or re.search(
+            r";|--|/\*|#|\b(?:INTO|FOR\s+(?:UPDATE|SHARE)|LOCK)\b", sql, re.IGNORECASE
+        ):
+            raise ValueError("Statistical preview permits read-only SELECT statements")
+        self._cursor.execute(statement, *args)
+        return self
+
+    def fetchone(self) -> Any:
+        return self._cursor.fetchone()
+
+    def fetchall(self) -> Any:
+        return self._cursor.fetchall()
+
+    def fetchmany(self, size: int) -> Any:
+        return self._cursor.fetchmany(size)
+
+
+class _ReadOnlyDatabase:
+    def __init__(self, db: Any):
+        self._db = db
+        self.sql = SimpleNamespace(query=MappingProxyType({"placeholder": db.sql.query["placeholder"]}))
+
+    def get_cursor(self) -> _ReadOnlyCursor:
+        return _ReadOnlyCursor(self._db.get_cursor())
+
+
+class SQLiteMaintenanceLock(AbstractContextManager):
+    """Reserve the SQLite write lock for the entire repair transaction.
+
+    Other backends require their own verified maintenance lock. A generic
+    process lock alone does not exclude other database writers.
+    """
+
+    def __init__(self, db: Any):
+        self.db = db
+        self._held = False
+
+    def __enter__(self) -> "SQLiteMaintenanceLock":
+        connection = self.db.connection
+        if not isinstance(connection, sqlite3.Connection):
+            raise ValueError("SQLite maintenance lock requires a SQLite connection")
+        if self._held or connection.in_transaction or getattr(self.db, "_in_transaction", 0):
+            raise RuntimeError("Statistical repair requires an independent transaction")
+        connection.execute("BEGIN IMMEDIATE")
+        self._held = True
+        return self
+
+    def assert_held(self, db: Any) -> None:
+        if db is not self.db or not self._held or not self.db.connection.in_transaction:
+            raise RuntimeError("Statistical repair maintenance lock is not held")
+
+    def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> None:
+        try:
+            # A transaction left open by an interrupted setup must not leak.
+            if self._held and self.db.connection.in_transaction:
+                self.db.connection.rollback()
+        finally:
+            self._held = False
 
 
 @dataclass(frozen=True)
@@ -80,50 +169,16 @@ def stale_rules(db: Any, rules: Iterable[str]) -> tuple[str, ...]:
     return tuple(name for name in names if versions.get(f"statistical_rule_{name}") != RULES[name].version)
 
 
-_SOURCE_BATCH_SIZE = 256
+_SOURCE_BATCH_SIZE = 512
 
-# Fixed, parameterized statements keep data out of SQL text. Short batches
-# are padded with NULL, which cannot match a hand ID in the IN predicate.
-_PLAYER_QUERY = (
-    "SELECT handId, playerId FROM HandsPlayers WHERE handId IN ("
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?'
-    ")"
-)
+# Parameterized statements stay below SQLite's conservative 999-variable limit.
+_BATCH_PARAMETERS = ", ".join("?" for _ in range(_SOURCE_BATCH_SIZE))
+_PLAYER_QUERY = "SELECT handId, playerId FROM HandsPlayers WHERE handId IN (" + _BATCH_PARAMETERS + ")"
 _ACTION_QUERY = (
     "SELECT ha.handId, ha.actionNo, ha.streetActionNo, ha.street, ha.playerId, a.name, ha.amount, ha.raiseTo "
     "FROM HandsActions ha LEFT JOIN Actions a ON ha.actionId = a.id WHERE ha.handId IN ("
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-    '?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?'
-    ") ORDER BY ha.handId, ha.actionNo"
+    + _BATCH_PARAMETERS
+    + ") ORDER BY ha.handId, ha.actionNo"
 )
 _SOURCE_QUERIES = {
     "?": (_PLAYER_QUERY, _ACTION_QUERY),
@@ -134,10 +189,25 @@ _SOURCE_QUERIES = {
 def _valid_action_identity(street_no: Any, street: Any, player: Any, action_name: Any, players: list[int]) -> bool:
     valid_index = isinstance(street_no, int) and not isinstance(street_no, bool) and street_no >= 1
     valid_street = isinstance(street, int) and not isinstance(street, bool) and street >= -1
-    return valid_index and valid_street and player in players and bool(action_name)
+    return (
+        valid_index
+        and valid_street
+        and type(player) is int
+        and player in players
+        and isinstance(action_name, str)
+        and bool(action_name.strip())
+    )
 
 
 def _wager_problem(action_name: str, amount: Any, raise_to: Any) -> str | None:
+    for value in (amount, raise_to):
+        if value is not None:
+            try:
+                number = Decimal(str(value))
+            except (InvalidOperation, ValueError):
+                return "invalid_wager_amount"
+            if not number.is_finite() or number < 0:
+                return "invalid_wager_amount"
     if action_name.lower() in {"raises", "raise", "completes", "complete"} and not raise_to:
         return "raise_amount_missing"
     if action_name.lower() in {"calls", "call", "bets", "bet"} and not amount:
@@ -197,18 +267,7 @@ def _source_problems(db: Any, ids: tuple[int, ...]) -> dict[int, str]:
     return problems
 
 
-def preview(
-    db: Any,
-    rules: Iterable[str],
-    hand_ids: Iterable[int] | None = None,
-    *,
-    assess: Assessor | None = None,
-) -> Preview:
-    """Read only. Without a verified assessor, complete-looking hands stay unresolved.
-
-    An assessor must independently establish source completeness, variant
-    support and exact rule attribution before returning 'repairable'.
-    """
+def _preview_versions(db: Any, rules: Iterable[str]) -> tuple[tuple[str, int | None], ...]:
     names = tuple(sorted(set(rules)))
     if not names or any(name not in RULES for name in names):
         raise ValueError("Unknown or empty statistical rule selection")
@@ -216,29 +275,125 @@ def preview(
     recorded = tuple((name, versions.get(f"statistical_rule_{name}")) for name in names)
     if any(version is not None and version > RULES[name].version for name, version in recorded):
         raise ValueError("A newer statistical rule version is recorded")
-    if hand_ids is None:
-        cursor = db.get_cursor()
-        cursor.execute("SELECT id FROM Hands ORDER BY id")
-        ids = tuple(int(row[0]) for row in cursor.fetchall())
-    else:
-        ids = tuple(sorted(set(hand_ids)))
-    problems = _source_problems(db, ids) if any(version != RULES[name].version for name, version in recorded) else {}
+    return recorded
+
+
+def _hand_batches(db: Any, hand_ids: Iterable[int] | None) -> Iterator[tuple[int, ...]]:
+    if hand_ids is not None:
+        iterator = iter(hand_ids)
+        previous = None
+        while batch := tuple(islice(iterator, _SOURCE_BATCH_SIZE)):
+            for hand_id in batch:
+                if type(hand_id) is not int or (previous is not None and hand_id <= previous):
+                    raise ValueError("Streaming hand IDs must be unique and increasing")
+                previous = hand_id
+            yield batch
+        return
+    ph = db.sql.query["placeholder"]
+    if ph not in _SOURCE_QUERIES:
+        raise ValueError("Unsupported database placeholder")
+    cursor = db.get_cursor()
+    previous = None
+    while True:
+        if previous is None:
+            cursor.execute(f"SELECT id FROM Hands ORDER BY id LIMIT {ph}", (_SOURCE_BATCH_SIZE,))
+        else:
+            cursor.execute(
+                f"SELECT id FROM Hands WHERE id > {ph} ORDER BY id LIMIT {ph}", (previous, _SOURCE_BATCH_SIZE)
+            )
+        batch = tuple(int(row[0]) for row in cursor.fetchall())
+        if not batch:
+            return
+        yield batch
+        previous = batch[-1]
+
+
+def _preview_batches(
+    db: Any,
+    recorded: tuple[tuple[str, int | None], ...],
+    hand_ids: Iterable[int] | None,
+    assess: Assessor | None,
+    assess_batch: BatchAssessor | None,
+) -> Iterator[Preview]:
+    if assess is not None and assess_batch is not None:
+        raise ValueError("Choose either a single-hand or batch assessor")
+    stale = tuple(RULES[name] for name, version in recorded if version != RULES[name].version)
+    if not stale:
+        return
+    for batch in _hand_batches(db, hand_ids):
+        problems = _source_problems(db, batch)
+        findings = _assess_page(_ReadOnlyDatabase(db), batch, stale, problems, assess, assess_batch)
+        yield Preview(recorded, findings, hand_ids is None)
+
+
+def _assess_page(
+    readonly: _ReadOnlyDatabase,
+    batch: tuple[int, ...],
+    stale: tuple[Rule, ...],
+    problems: dict[int, str],
+    assess: Assessor | None,
+    assess_batch: BatchAssessor | None,
+) -> tuple[Finding, ...]:
+    valid = tuple(hand_id for hand_id in batch if hand_id not in problems)
+    assessments = None
+    if assess_batch is not None and valid:
+        assessments = assess_batch(readonly, valid, stale)
+        expected_keys = {(rule.name, hand_id) for rule in stale for hand_id in valid}
+        if set(assessments) != expected_keys or any(s not in _ASSESSMENTS for s in assessments.values()):
+            raise ValueError("Invalid or incomplete batch statistical repair assessment")
     findings = []
-    for name, version in recorded:
-        if version == RULES[name].version:
-            continue
-        for hand_id in ids:
+    for rule in stale:
+        for hand_id in batch:
             problem = problems.get(hand_id)
             if problem:
-                findings.append(Finding(name, hand_id, "reimport_required", problem))
-            elif assess is None:
-                findings.append(Finding(name, hand_id, "replay_required", "source_completeness_unverified"))
-            else:
-                status = assess(db, hand_id, RULES[name])
-                if status not in {"unchanged", "repairable", "reimport_required"}:
+                findings.append(Finding(rule.name, hand_id, "reimport_required", problem))
+            elif assessments is not None or assess is not None:
+                status = (
+                    assessments[(rule.name, hand_id)] if assessments is not None else assess(readonly, hand_id, rule)
+                )
+                if status not in _ASSESSMENTS:
                     raise ValueError("Invalid statistical repair assessment")
-                findings.append(Finding(name, hand_id, status, "verified_assessment"))
-    return Preview(recorded, tuple(findings), hand_ids is None)
+                findings.append(Finding(rule.name, hand_id, status, "verified_assessment"))
+            else:
+                findings.append(Finding(rule.name, hand_id, "replay_required", "source_completeness_unverified"))
+    return tuple(findings)
+
+
+def preview_batches(
+    db: Any,
+    rules: Iterable[str],
+    hand_ids: Iterable[int] | None = None,
+    *,
+    assess_batch: BatchAssessor | None = None,
+) -> Iterator[Preview]:
+    """Stream bounded, read-only preview pages. Explicit IDs must be increasing.
+
+    The batch assessor receives one read-only connection facade and all stale
+    rules for the valid IDs in the page. It must return every requested pair.
+    """
+    recorded = _preview_versions(db, rules)
+    yield from _preview_batches(db, recorded, hand_ids, None, assess_batch)
+
+
+def preview(
+    db: Any,
+    rules: Iterable[str],
+    hand_ids: Iterable[int] | None = None,
+    *,
+    assess: Assessor | None = None,
+    assess_batch: BatchAssessor | None = None,
+) -> Preview:
+    """Materialize a preview for small plans. Use preview_batches for large ones.
+
+    The legacy single-hand assessor remains available for compatibility.
+    Batch assessors avoid repeated queries for each hand and rule.
+    """
+    recorded = _preview_versions(db, rules)
+    ids = None if hand_ids is None else tuple(sorted(set(hand_ids)))
+    findings = []
+    for page in _preview_batches(db, recorded, ids, assess, assess_batch):
+        findings.extend(page.findings)
+    return Preview(recorded, tuple(sorted(findings, key=lambda f: (f.rule, f.hand_id))), hand_ids is None)
 
 
 def _stamp(db: Any, name: str, version: int, previous: int | None) -> None:
@@ -246,8 +401,14 @@ def _stamp(db: Any, name: str, version: int, previous: int | None) -> None:
     ph = db.sql.query["placeholder"]
     key = f"statistical_rule_{name}"
     statements = {
-        "?": ("INSERT INTO AnalyticsMeta (name, value) VALUES (?, ?)", "UPDATE AnalyticsMeta SET value = ? WHERE name = ?"),
-        "%s": ("INSERT INTO AnalyticsMeta (name, value) VALUES (%s, %s)", "UPDATE AnalyticsMeta SET value = %s WHERE name = %s"),
+        "?": (
+            "INSERT INTO AnalyticsMeta (name, value) VALUES (?, ?)",
+            "UPDATE AnalyticsMeta SET value = ? WHERE name = ?",
+        ),
+        "%s": (
+            "INSERT INTO AnalyticsMeta (name, value) VALUES (%s, %s)",
+            "UPDATE AnalyticsMeta SET value = %s WHERE name = %s",
+        ),
     }
     insert, update = statements[ph]
     if previous is None:
@@ -282,11 +443,43 @@ def _require_verified_backup(
         raise ValueError("Verified backup required")
 
 
+def _apply_validated_plan(
+    db: Any,
+    fresh: Preview,
+    expected: Preview,
+    apply: Callable[[Any, int, Rule], None],
+    rebuild_caches: Callable[[Any], None],
+    verify: Callable[[Any, int, Rule], bool],
+    verify_caches: Callable[[Any], bool],
+    cancelled: Callable[[], bool],
+) -> tuple[tuple[str, int], ...]:
+    if fresh != expected:
+        raise ValueError("Statistical repair preview changed")
+    if any(f.status not in {"unchanged", "repairable"} for f in fresh.findings):
+        raise ValueError("Unresolved hands require reimport or independent assessment")
+    changed = tuple((f.rule, f.hand_id) for f in fresh.findings if f.status == "repairable")
+    for name, hand_id in changed:
+        if cancelled():
+            raise RuntimeError("Statistical repair cancelled")
+        apply(db, hand_id, RULES[name])
+    stale = any(previous != RULES[name].version for name, previous in fresh.versions)
+    if stale:
+        rebuild_caches(db)
+    _verify_findings(db, fresh.findings, verify, cancelled)
+    if stale and not verify_caches(db):
+        raise RuntimeError("Statistical cache verification failed")
+    if cancelled():
+        raise RuntimeError("Statistical repair cancelled")
+    _stamp_versions(db, fresh.versions)
+    return changed
+
+
 def repair(
     db: Any,
     expected: Preview,
     *,
-    assess: Assessor,
+    assess: Assessor | None = None,
+    assess_batch: BatchAssessor | None = None,
     apply: Callable[[Any, int, Rule], None],
     rebuild_caches: Callable[[Any], None],
     verify: Callable[[Any, int, Rule], bool],
@@ -304,28 +497,18 @@ def repair(
     No partial or unresolved plan may advance a global rule version.
     """
     _require_verified_backup(expected, confirmed, backup_reference, verify_backup)
+    if getattr(db, "_in_transaction", 0):
+        raise RuntimeError("Statistical repair requires an independent transaction")
+    if not callable(getattr(maintenance_lock, "assert_held", None)):
+        raise ValueError("A verified database maintenance lock is required")
     names = tuple(name for name, _ in expected.versions)
     with maintenance_lock:
+        maintenance_lock.assert_held(db)
         if getattr(db, "_in_transaction", 0):
             raise RuntimeError("Statistical repair requires an independent transaction")
         with db.transaction():
-            fresh = preview(db, names, assess=assess)
-            if fresh != expected:
-                raise ValueError("Statistical repair preview changed")
-            if any(f.status not in {"unchanged", "repairable"} for f in fresh.findings):
-                raise ValueError("Unresolved hands require reimport or independent assessment")
-            changed = tuple((f.rule, f.hand_id) for f in fresh.findings if f.status == "repairable")
-            for name, hand_id in changed:
-                if cancelled():
-                    raise RuntimeError("Statistical repair cancelled")
-                apply(db, hand_id, RULES[name])
-            stale = any(previous != RULES[name].version for name, previous in fresh.versions)
-            if stale:
-                rebuild_caches(db)
-            _verify_findings(db, fresh.findings, verify, cancelled)
-            if stale and not verify_caches(db):
-                raise RuntimeError("Statistical cache verification failed")
-            if cancelled():
-                raise RuntimeError("Statistical repair cancelled")
-            _stamp_versions(db, fresh.versions)
+            fresh = preview(db, names, assess=assess, assess_batch=assess_batch)
+            changed = _apply_validated_plan(
+                db, fresh, expected, apply, rebuild_caches, verify, verify_caches, cancelled
+            )
     return changed

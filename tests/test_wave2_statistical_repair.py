@@ -1,14 +1,13 @@
 """Disposable SQLite tests for conservative repair coordination."""
 
 import sqlite3
-from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from fpdb_3_legacy.database_connection import DatabaseTransaction
-from fpdb_3_legacy.statistical_repair import preview, repair, stale_rules
+from fpdb_3_legacy.statistical_repair import SQLiteMaintenanceLock, preview, repair, stale_rules
 
 
 class ScratchDatabase:
@@ -96,7 +95,7 @@ def run_repair(db, plan, **overrides):
         rebuild_caches=rebuild,
         verify=verify,
         verify_caches=verify_caches,
-        maintenance_lock=nullcontext(),
+        maintenance_lock=SQLiteMaintenanceLock(db),
         backup_reference="synthetic-backup",
         verify_backup=lambda reference: reference == "synthetic-backup",
         confirmed=True,
@@ -205,6 +204,7 @@ def test_scope_confirmation_and_future_versions_are_rejected(db):
 def test_stale_preview_cannot_be_applied(db):
     plan = preview(db, ["squeeze"], assess=assess)
     db.get_cursor().execute("DELETE FROM HandsActions WHERE handId = 2")
+    db.commit()
     with pytest.raises(ValueError, match="preview changed"):
         run_repair(db, plan)
 

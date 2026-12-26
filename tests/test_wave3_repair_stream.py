@@ -1,0 +1,143 @@
+"""Safety checks for bounded historical previews on disposable SQLite."""
+
+import sqlite3
+from contextlib import nullcontext
+
+import pytest
+
+from fpdb_3_legacy import statistical_repair as repair
+from tests.test_wave2_statistical_repair import ScratchDatabase, run_repair, snapshot
+
+
+@pytest.fixture
+def db():
+    database = ScratchDatabase()
+    yield database
+    database.connection.close()
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE HandsPlayers SET street0_SqueezeChance = 0",
+        "DELETE FROM HandsPlayers",
+        "SELECT 1; DELETE FROM HandsPlayers",
+        "SELECT * FROM HandsPlayers FOR UPDATE",
+    ],
+)
+def test_preview_assessors_cannot_write(db, statement):
+    before = snapshot(db)
+
+    def unsafe(view, hand, rule):
+        view.get_cursor().execute(statement)
+        return "unchanged"
+
+    with pytest.raises(ValueError, match="read-only"):
+        repair.preview(db, ["squeeze"], assess=unsafe)
+    assert snapshot(db) == before
+
+
+def test_streaming_assessor_gets_all_rules_once_per_page(db):
+    db.connection.executemany("INSERT INTO Hands VALUES (?)", ((i,) for i in range(3, 601)))
+    db.connection.executemany("INSERT INTO HandsPlayers VALUES (?, ?, 0, 0)", ((i, i * 10) for i in range(3, 601)))
+    db.connection.executemany(
+        "INSERT INTO HandsActions VALUES (?, 1, 1, 0, ?, 1, 0, 0)",
+        ((i, i * 10) for i in range(3, 601)),
+    )
+    calls = []
+    queries = []
+
+    def assess_batch(view, hands, rules):
+        calls.append((len(hands), tuple(r.name for r in rules)))
+        view.get_cursor().execute("SELECT COUNT(*) FROM Hands").fetchone()
+        return {(rule.name, hand): "unchanged" for rule in rules for hand in hands}
+
+    db.connection.set_trace_callback(lambda sql: queries.append(sql.split()[0]))
+    try:
+        pages = list(repair.preview_batches(db, ["squeeze", "opener_four_bet"], assess_batch=assess_batch))
+    finally:
+        db.connection.set_trace_callback(None)
+    assert [n for n, _ in calls] == [512, 88]
+    assert all(rules == ("opener_four_bet", "squeeze") for _, rules in calls)
+    assert len(queries) == 10  # versions, three page reads, four source reads, two assessments
+    assert len(pages) == 2 and sum(len(page.findings) for page in pages) == 1200
+    assert all(f.status == "unchanged" for page in pages for f in page.findings)
+
+
+def test_stream_rejects_unordered_or_incomplete_assessments(db):
+    with pytest.raises(ValueError, match="unique and increasing"):
+        list(repair.preview_batches(db, ["squeeze"], [2, 1]))
+    with pytest.raises(ValueError, match="incomplete"):
+        list(repair.preview_batches(db, ["squeeze"], assess_batch=lambda *_: {}))
+
+
+@pytest.mark.parametrize("status", ["replay_required", "reimport_required", "unsupported", "insufficient_evidence"])
+def test_unresolved_batch_status_cannot_advance_version(db, status):
+    def batch(_db, hands, rules):
+        return {(rule.name, hand): status for rule in rules for hand in hands}
+
+    plan = repair.preview(db, ["squeeze"], assess_batch=batch)
+    with pytest.raises(ValueError, match="Unresolved"):
+        run_repair(db, plan, assess=None, assess_batch=batch)
+    assert repair.stale_rules(db, ["squeeze"]) == ("squeeze",)
+
+
+def test_maintenance_lock_excludes_other_writers_and_releases(tmp_path):
+    database = ScratchDatabase()
+    database.connection.close()
+    path = tmp_path / "maintenance.sqlite"
+    database.connection = sqlite3.connect(path, timeout=0)
+    other = sqlite3.connect(path, timeout=0)
+    try:
+        database.connection.execute("CREATE TABLE changes (value INTEGER)")
+        lock = repair.SQLiteMaintenanceLock(database)
+        with lock:
+            lock.assert_held(database)
+            with pytest.raises(sqlite3.OperationalError, match="locked"):
+                other.execute("INSERT INTO changes VALUES (1)")
+        with pytest.raises(RuntimeError, match="not held"):
+            lock.assert_held(database)
+        other.execute("INSERT INTO changes VALUES (1)")
+        other.commit()
+    finally:
+        other.close()
+        database.connection.close()
+
+
+def test_repair_rejects_unverified_lock(db):
+    plan = repair.preview(db, ["squeeze"], assess=lambda *_: "unchanged")
+    before = snapshot(db)
+    with pytest.raises(ValueError, match="verified database maintenance lock"):
+        run_repair(db, plan, maintenance_lock=nullcontext())
+    assert snapshot(db) == before
+
+
+@pytest.mark.parametrize("amount", [-1, "NaN", "Infinity", "invalid"])
+def test_invalid_wager_evidence_requires_reimport(db, amount):
+    db.get_cursor().execute("UPDATE HandsActions SET amount = ? WHERE handId = 1", (amount,))
+    db.commit()
+    finding = repair.preview(db, ["squeeze"], assess=lambda *_: "unchanged").findings[0]
+    assert (finding.status, finding.reason) == ("reimport_required", "invalid_wager_amount")
+
+
+@pytest.mark.parametrize(
+    "mutation, reason",
+    [
+        ("UPDATE HandsActions SET actionNo = 2 WHERE handId = 1", "missing_or_duplicate_action_numbers"),
+        ("UPDATE HandsActions SET playerId = 99 WHERE handId = 1", "legacy_or_ambiguous_action_identity"),
+        ("UPDATE HandsActions SET streetActionNo = 2 WHERE handId = 1", "ambiguous_street_action_sequence"),
+        ("INSERT INTO HandsActions SELECT * FROM HandsActions WHERE handId = 1", "missing_or_duplicate_action_numbers"),
+    ],
+)
+def test_invalid_action_evidence_never_reaches_assessor(db, mutation, reason):
+    db.get_cursor().execute(mutation)
+    db.commit()
+    assessed = []
+
+    def assess(_db, hand_id, _rule):
+        assessed.append(hand_id)
+        return "unchanged"
+
+    finding = repair.preview(db, ["squeeze"], assess=assess).findings[0]
+    assert (finding.status, finding.reason) == ("reimport_required", reason)
+    assert assessed == [2]
