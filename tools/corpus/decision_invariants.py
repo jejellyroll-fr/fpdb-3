@@ -13,7 +13,20 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
-from fpdb_3_legacy.decision_identity import DecisionId as DecisionId
+from fpdb_3_legacy.decision_identity import DecisionId
+
+__all__ = [
+    "annotations",
+    "Iterable",
+    "dataclass",
+    "StrEnum",
+    "DecisionId",
+    "Eligibility",
+    "DecisionLabel",
+    "DecisionFinding",
+    "partition_decisions",
+    "compare_decisions",
+]
 
 
 class Eligibility(StrEnum):

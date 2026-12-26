@@ -115,7 +115,7 @@ def test_public_preflop_source_decisions_match_independent_text(monkeypatch):
     findings = []
     for hand_id in sorted(expected):
         findings.extend(compare_decisions(expected[hand_id], observed[hand_id], done_requires_eligible=True))
-    assert findings == []
+    assert not findings
     rfi = [label for labels in expected.values() for label in labels if label.decision.statistic == "rfi"]
     limp = [label for labels in expected.values() for label in labels if label.decision.statistic == "open_limp"]
     assert sum(x.eligibility == Eligibility.ELIGIBLE for x in rfi) == 236
