@@ -233,7 +233,8 @@ def test_tournament_player_stats_resize(qapp, tmp_path, wide_first, theme, densi
                XDG_CACHE_HOME=str(tmp_path / "cache"), XDG_DATA_HOME=str(tmp_path / "data"),
                XDG_RUNTIME_DIR=str(tmp_path / "run"), TMPDIR=str(tmp_path))
     (tmp_path / "run").mkdir(mode=0o700)
-    result = subprocess.run(
+    # The interpreter and pytest arguments are fixed; the case travels in the environment.
+    result = subprocess.run(  # nosemgrep
         [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", "-s",
          "tests/qt/test_fpdb_951_resize.py::test_tournament_player_stats_resize"],
         env=env, text=True, capture_output=True, timeout=120, check=False,
