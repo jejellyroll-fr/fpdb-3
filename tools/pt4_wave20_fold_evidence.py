@@ -51,11 +51,11 @@ def validate_row(row):
 def target_role(target, actions, first, prior):
     if actions[first]["actor"] == target:
         return "OPENER"
+    if any(a["actor"] == target for a in actions[:first]):
+        return "PRIOR_VOLUNTARY"
     if "CALL" in prior:
         return "PRIOR_CALLER"
-    if not any(a in ("RAISE", "FOLD") for a in prior):
-        return "UNINVESTED"
-    return "OTHER"
+    return "PRIOR_VOLUNTARY" if prior else "UNINVESTED"
 
 
 def replay(row):
@@ -121,6 +121,10 @@ def summarize(rows):
         for metric in ("event", "opportunity"):
             value = result[metric + "_direction"]
             counts[metric + ":" + value] += 1
+            position = row.get("position")
+            known_positions = {"SB", "BB", "BTN", *(f"BTN-{i}" for i in range(1, 8))}
+            position = position if isinstance(position, str) and position in known_positions else "UNKNOWN"
+            counts["position:" + position + ":" + metric + ":" + value] += 1
             if value not in ("BOTH", "NEITHER"):
                 for dimension in ("role", "response"):
                     counts[metric + ":" + dimension + ":" + result[dimension]] += 1

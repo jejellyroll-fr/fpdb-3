@@ -39,6 +39,30 @@ raise must be attributed using the action sequence and verified native
 definition. Compare event and opportunity vectors independently and preserve
 unknowns. Historical PT4 attribution remains outside this synthetic corpus.
 
-The 20 requested scenarios are covered by the parametrized test and separate
-rights and incomplete-source checks in `tests/test_pt4_wave20_fold_oracle.py`.
+The 19 parametrized scenarios and separate rights, prior-limp and incomplete-source
+checks cover the requested cases in `tests/test_pt4_wave20_fold_oracle.py`.
 All amounts are synthetic exact integers and all player labels are fictitious.
+
+## Reproduce
+
+Run the synthetic tests from the repository root:
+
+```sh
+python -m pytest -q tests/test_pt4_wave20_fold_evidence.py tests/test_pt4_wave20_fold_oracle.py
+```
+
+The offline CLI accepts one JSON object per line. Each row has a unique
+`token`, a `target` actor token, a boolean `complete`, ordered `actions`
+with `actor` and `action` values, optional `position`, and four independent
+0/1/null fields `native_event`, `fpdb_event`, `native_opportunity` and
+`fpdb_opportunity`. Use opaque tokens and keep real inputs private. A
+synthetic example follows.
+
+```json
+{"token":"sample","target":"A","complete":true,"position":"SB","actions":[{"actor":"A","action":"RAISE"},{"actor":"B","action":"RAISE"},{"actor":"A","action":"FOLD"}],"native_event":1,"fpdb_event":0,"native_opportunity":1,"fpdb_opportunity":0}
+```
+
+Save the example as a JSONL file and run
+`python -m tools.pt4_wave20_fold_evidence example.jsonl`. The output contains
+aggregate directions and separate position counts. Private detail output is
+optional and requires a new file in an already private directory.

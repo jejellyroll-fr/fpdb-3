@@ -80,3 +80,14 @@ def test_summary_independent_metrics_and_unique_tokens():
 def test_invalid_input_rejected(change):
     with pytest.raises(ValueError):
         replay(row(**change))
+
+
+def test_limp_before_open_is_not_a_cold_caller():
+    result = replay(row("a", [("a", "CALL"), ("b", "RAISE"), ("c", "CALL"), ("d", "RAISE"), ("a", "FOLD")]))
+    assert result["role"] == "PRIOR_VOLUNTARY"
+
+
+def test_summary_separates_blinds():
+    counts, _ = summarize([row(token="one", position="SB"), row(token="two", position="BB")])
+    assert counts["position:SB:event:PT4_ONLY"] == 1
+    assert counts["position:BB:event:PT4_ONLY"] == 1
