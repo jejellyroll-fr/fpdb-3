@@ -744,7 +744,12 @@ def test_the_worker_leaves_when_its_owner_is_killed(tmp_path: Path) -> None:
     # No sweep from here: the orphaned worker removes its own job and exits.
     deadline = time.monotonic() + 30
     while job_dir.exists() or staging.lock_path(job_dir).exists():
-        left = [path.relative_to(job_dir).as_posix() for path in job_dir.rglob("*")]
+        # The orphan may remove a directory while rglob is enumerating it,
+        # particularly on Windows. The cleanup deadline still governs success.
+        try:
+            left = [path.relative_to(job_dir).as_posix() for path in job_dir.rglob("*")]
+        except FileNotFoundError:
+            left = []
         assert time.monotonic() < deadline, f"job still there: {job_dir.exists()}, holding {left}"
         time.sleep(0.01)
 
