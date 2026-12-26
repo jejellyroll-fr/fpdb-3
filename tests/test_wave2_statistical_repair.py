@@ -42,17 +42,19 @@ class ScratchDatabase:
         return DatabaseTransaction(self)
 
     def commit(self, force=False):
+        del force
         if self.fail_commit:
             raise RuntimeError("commit failed")
         self.connection.commit()
 
     def rollback(self, force=False):
+        del force
         self.connection.rollback()
 
-    def resetCache(self):
+    def resetCache(self):  # pylint: disable=invalid-name
         pass
 
-    def resetBulkCache(self):
+    def resetBulkCache(self):  # pylint: disable=invalid-name
         pass
 
 
@@ -63,12 +65,12 @@ def db():
     database.connection.close()
 
 
-def assess(db, hand_id, rule):
+def assess(_db, hand_id, _rule):
     # Synthetic independent labels: hand 1 has a false squeeze opportunity.
     return "repairable" if hand_id == 1 else "unchanged"
 
 
-def apply(db, hand_id, rule):
+def apply(db, hand_id, _rule):
     db.get_cursor().execute("UPDATE HandsPlayers SET street0_SqueezeChance = 0 WHERE handId = ?", (hand_id,))
 
 
@@ -77,7 +79,7 @@ def rebuild(db):
     db.get_cursor().execute("INSERT INTO HudCache SELECT sum(street0_SqueezeChance) FROM HandsPlayers")
 
 
-def verify(db, hand_id, rule):
+def verify(db, hand_id, _rule):
     return db.get_cursor().execute(
         "SELECT street0_SqueezeChance FROM HandsPlayers WHERE handId = ?", (hand_id,)
     ).fetchone() == (0,)
@@ -141,7 +143,7 @@ def test_success_is_idempotent_and_preserves_other_counters(db):
     assert stale_rules(db, ["squeeze", "direct_cbet"]) == ("direct_cbet",)
     assert db.get_cursor().execute("SELECT sum(street0VPIChance) FROM HandsPlayers").fetchone() == (2,)
     after = snapshot(db)
-    assert run_repair(db, preview(db, ["squeeze"], assess=assess)) == ()
+    assert not run_repair(db, preview(db, ["squeeze"], assess=assess))
     assert snapshot(db) == after
 
 
@@ -203,7 +205,7 @@ def test_cache_is_rebuilt_even_if_player_rows_are_already_correct(db):
     db.get_cursor().execute("UPDATE HandsPlayers SET street0_SqueezeChance = 0")
     db.commit()
     plan = preview(db, ["squeeze"], assess=unchanged)
-    assert run_repair(db, plan, assess=unchanged, rebuild_caches=refresh) == ()
+    assert not run_repair(db, plan, assess=unchanged, rebuild_caches=refresh)
     assert verify_caches(db)
 
 
