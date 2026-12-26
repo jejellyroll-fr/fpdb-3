@@ -69,7 +69,7 @@ def test_straddle_syntaxes_preserve_live_total_and_order(tmp_path, verb):
 
 def test_straddle_words_in_non_action_text_do_not_create_posts():
     text = "Small: says posts straddle $0.16\nComment: mentions straddle $0.16\n"
-    assert list(GGPoker.re_post_straddle.finditer(text)) == []
+    assert not list(GGPoker.re_post_straddle.finditer(text))
 
 
 def test_forced_all_in_has_no_voluntary_street_decision(tmp_path):
@@ -137,7 +137,9 @@ STARS = ROOT / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-20
 
 
 def _assert_extra_bb_rows(cursor):
-    for hand_id, (eligible, limp_seat) in EXTRA_BB.items():
+    for hand_id, values in EXTRA_BB.items():
+        eligible: tuple[int, ...] = values[0]
+        limp_seat = values[1]
         rows = cursor.execute(
             """SELECT hp.seatNo, hp.street0OpenLimpChance, hp.street0OpenLimp,
                       hp.cnt_gp_open_opp, hp.cnt_gp_limp,
