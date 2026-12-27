@@ -9,7 +9,7 @@ it; whoever owns the replayer decides what to do with the request.
 from __future__ import annotations
 
 import pyqtgraph as pg
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget
 
@@ -174,7 +174,7 @@ class ChipGraphWindow(QWidget):
         self.setMinimumSize(*MIN_WINDOW_SIZE)
         self.resize(1100, 640)
         self.series = series
-        self._unlocked_constraints = None
+        self._unlocked_constraints: tuple[QSize, QSize] | None = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(4)
@@ -251,7 +251,9 @@ class ChipGraphWindow(QWidget):
         self.plot.scene().sigMouseClicked.connect(self._clicked)
 
     def _reflow_controls(self) -> None:
-        margins = self.layout().contentsMargins()
+        layout = self.layout()
+        assert layout is not None
+        margins = layout.contentsMargins()
         width = self.contentsRect().width() - margins.left() - margins.right()
         self.options.reflow(width)
         self.controls.reflow(width)
