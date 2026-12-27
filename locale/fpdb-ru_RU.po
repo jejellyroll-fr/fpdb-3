@@ -10194,9 +10194,8 @@ msgid "Largest stack (table)"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
-#, fuzzy
 msgid "Lock size"
-msgstr "Размер ставки"
+msgstr "Зафиксировать размер окна"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Opacity of the graph window"

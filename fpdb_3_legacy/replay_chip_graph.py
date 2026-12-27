@@ -279,6 +279,8 @@ class ChipGraphWindow(QWidget):
             opacity_layout.setContentsMargins(0, 0, 0, 0)
             self.opacity_caption = QLabel(_("Opacity:"))
             self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
+            self.opacity_caption.setBuddy(self.opacity_slider)
+            self.opacity_slider.setAccessibleName(_("Opacity:"))
             self.opacity_slider.setRange(MIN_OPACITY_PERCENT, 100)
             self.opacity_slider.setValue(100)
             self.opacity_slider.setToolTip(_("Opacity of the graph window"))

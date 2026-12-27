@@ -10204,9 +10204,8 @@ msgid "Largest stack (table)"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
-#, fuzzy
 msgid "Lock size"
-msgstr "Statymo dydis"
+msgstr "Užrakinti lango dydį"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Opacity of the graph window"

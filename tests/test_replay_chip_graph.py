@@ -108,6 +108,8 @@ def test_locking_the_size_then_unlocking_it(app) -> None:
 
 def test_opacity_follows_the_slider_and_never_goes_unreadable(app) -> None:
     window = ChipGraphWindow(_series())
+    assert window.opacity_caption.buddy() is window.opacity_slider
+    assert window.opacity_slider.accessibleName() == window.opacity_caption.text()
     window.set_opacity_percent(60)
     assert window.windowOpacity() == pytest.approx(0.6, abs=0.01)
     assert window.opacity_label.text() == "60%"
