@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:15+0100\n"
+"POT-Creation-Date: 2026-12-27 23:07+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -928,6 +928,11 @@ msgstr "FPDB automatikus importálás"
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Az importálási ciklus a szokásosnál tovább tart..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Import only (no HUD)"
+msgstr "OFC importálása az adatbázisba"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."

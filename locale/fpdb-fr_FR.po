@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:15+0100\n"
+"POT-Creation-Date: 2026-12-27 23:07+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -903,6 +903,10 @@ msgstr "Import automatique FPDB"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Import cycle is taking longer than usual..."
 msgstr "Le cycle d'import prend plus de temps que d'habitude..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import only (no HUD)"
+msgstr "Importer uniquement (sans HUD)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -3370,7 +3374,9 @@ msgstr "Effectif indisponible."
 msgid ""
 "{classified}/{total} classified decisions ({coverage}% coverage; "
 "{unclassified} without hand state)"
-msgstr "{classified}/{total} décisions classées (couverture {coverage}%, {unclassified} sans état de main)"
+msgstr ""
+"{classified}/{total} décisions classées (couverture {coverage}%, "
+"{unclassified} sans état de main)"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -11392,7 +11398,9 @@ msgstr "la dernière main de l'échantillon"
 msgid ""
 "Field includes only non-Hero decisions for {player}. If this name identifies "
 "Hero, the Field population is empty."
-msgstr "La population ne comprend que les décisions hors Héros pour {player}. Si ce nom désigne le Héros, cette population est vide."
+msgstr ""
+"La population ne comprend que les décisions hors Héros pour {player}. Si ce "
+"nom désigne le Héros, cette population est vide."
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"

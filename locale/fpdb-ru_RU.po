@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:15+0100\n"
+"POT-Creation-Date: 2026-12-27 23:07+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -947,6 +947,11 @@ msgstr "Автоимпорт FPDB"
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Цикл импорта занимает больше времени, чем обычно..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Import only (no HUD)"
+msgstr "Импортировать OFC в БД"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."

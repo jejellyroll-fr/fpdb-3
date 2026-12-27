@@ -90,6 +90,7 @@ class FakeImportThread(QThread):
     def start(self):
         type(self).starts += 1
 
+
 def test_desktop_start_is_one_shot_and_manual_stop_is_respected(desktop):
     window, options, launch = desktop
     FakeImportThread.starts = 0
@@ -294,3 +295,53 @@ def test_hud_launch_preserves_argument_boundaries(tmp_path, monkeypatch):
     assert command[-4] == str(Path(GuiAutoImport.__file__).parent / "HUD_main.pyw")
     # Windows invokes the interpreter explicitly before the script.
     assert len(command) == (5 if sys.platform == "win32" else 4)
+
+
+def test_import_only_then_normal_and_back(desktop):
+    window, _, launch = desktop
+    window.tab_auto_import(None)
+    tab = window.threads[0]
+    lock = window.settings["global_lock"]
+    assert not tab.importOnlyCheck.isChecked()
+
+    tab.importOnlyCheck.setChecked(True)
+    tab.startButton.setChecked(True)
+    assert tab.doAutoImportBool
+    assert not tab.importOnlyCheck.isEnabled()
+    tab.importer.setCallHud.assert_called_with(False)
+    launch.assert_not_called()
+    assert tab.importtimer.isActive()
+    tab.startButton.setChecked(False)
+    assert tab.importOnlyCheck.isEnabled()
+
+    tab.importOnlyCheck.setChecked(False)
+    tab.startButton.setChecked(True)
+    tab.importer.setCallHud.assert_called_with(True)
+    launch.assert_called_once()
+    tab.startButton.setChecked(False)
+    tab.importOnlyCheck.setChecked(True)
+    tab.startButton.setChecked(True)
+    tab.importer.setCallHud.assert_called_with(False)
+    launch.assert_called_once()
+    tab.startButton.setChecked(False)
+    assert lock.release.call_count == 3
+
+
+def test_import_only_busy_lock_can_retry(desktop):
+    window, _, launch = desktop
+    window.tab_auto_import(None)
+    tab = window.threads[0]
+    lock = window.settings["global_lock"]
+    tab.importOnlyCheck.setChecked(True)
+    lock.acquire.return_value = False
+    tab.startButton.setChecked(True)
+    assert not tab.doAutoImportBool
+    assert tab.importOnlyCheck.isEnabled()
+    lock.release.assert_not_called()
+    launch.assert_not_called()
+    lock.acquire.return_value = True
+    tab.startButton.setChecked(True)
+    assert tab.doAutoImportBool
+    tab.startButton.setChecked(False)
+    lock.release.assert_called_once()
+    launch.assert_not_called()
