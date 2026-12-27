@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:15+0100\n"
+"POT-Creation-Date: 2026-12-27 23:16+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -3370,7 +3370,9 @@ msgstr "Effectif indisponible."
 msgid ""
 "{classified}/{total} classified decisions ({coverage}% coverage; "
 "{unclassified} without hand state)"
-msgstr "{classified}/{total} décisions classées (couverture {coverage}%, {unclassified} sans état de main)"
+msgstr ""
+"{classified}/{total} décisions classées (couverture {coverage}%, "
+"{unclassified} sans état de main)"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -11387,12 +11389,42 @@ msgstr "la première main de l'échantillon"
 msgid "the last hand in the sample"
 msgstr "la dernière main de l'échantillon"
 
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I defend my blinds?"
+msgstr "Comment défendre mes blindes ?"
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play MTT all-ins?"
+msgstr "Comment jouer les tapis en tournoi ?"
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play the Omaha river?"
+msgstr "Comment jouer la river en Omaha ?"
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a c-bet?"
+msgstr "Comment répondre à un c-bet ?"
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a raise?"
+msgstr "Comment répondre à une relance ?"
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I c-bet?"
+msgstr "Quand faire un c-bet ?"
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I open?"
+msgstr "Quand ouvrir ?"
+
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
 msgid ""
 "Field includes only non-Hero decisions for {player}. If this name identifies "
 "Hero, the Field population is empty."
-msgstr "La population ne comprend que les décisions hors Héros pour {player}. Si ce nom désigne le Héros, cette population est vide."
+msgstr ""
+"La population ne comprend que les décisions hors Héros pour {player}. Si ce "
+"nom désigne le Héros, cette population est vide."
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
