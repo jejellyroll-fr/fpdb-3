@@ -59,7 +59,7 @@ from .draw_response_advantage import (
     classify_raise_pat_vs_draw,
     summarize_draw_raise_responses,
 )
-from .draw_transitions import classify_draw_transitions, summarize_draw_transitions
+from .draw_transitions import _pressure_by_action, classify_draw_transitions, summarize_draw_transitions
 from .loggingFpdb import get_logger
 
 RESEARCH_SCHEMA: Final = "fpdb-3.research.draw-advantage"
@@ -1064,6 +1064,7 @@ def _transition_report(
     allowed = selected_decisions.get(hand_key, set()) if selected_decisions is not None else None
     identities = persisted_identities(hand)
     actions_by_no = {action["actionNo"]: action for action in actions.values()}
+    pressures = _pressure_by_action(events) if invalid_actions else {}
     invalid_draws = {
         (event.player_id, event.street)
         for event in events
@@ -1082,6 +1083,9 @@ def _transition_report(
             number for pressure in row.pressure_exposures
             for number in (pressure.aggression_action_no, pressure.response_action_no)
         }
+        facing_pressure = pressures.get(row.source_action_no) if row.kind == "call_then_pat" else None
+        if facing_pressure is not None:
+            pressure_ids.add(facing_pressure.aggression_action_no)
         draw_keys = {(row.player_id, row.draw_number), (row.player_id, row.draw_number + 1)}
         if row.bettor:
             draw_keys.add((row.bettor, row.draw_number + 1))
