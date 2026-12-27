@@ -5,10 +5,11 @@ import builtins
 import gettext
 import io
 import json
+import multiprocessing
 import os
-import subprocess
-import sys
+import traceback
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -98,24 +99,41 @@ def probe(width, height, language, cycle=False):  # noqa: C901, PLR0915
     return result
 
 
+def _probe_worker(connection, w, h, lang, cycle):
+    try:
+        connection.send((True, probe(w, h, lang, cycle)))
+    except Exception:
+        connection.send((False, traceback.format_exc()))
+    finally:
+        connection.close()
+
+
 def run_probe(w, h, lang, scale, cycle=False):
-    env = os.environ.copy()
-    env.update(
-        QT_QPA_PLATFORM=env.get("FPDB_QT_BACKEND", "offscreen"),
-        QT_SCALE_FACTOR=str(scale),
-        QT_SCALE_FACTOR_ROUNDING_POLICY="PassThrough",
-        PYTHONDONTWRITEBYTECODE="1",
-        PYTHONPATH=str(ROOT) + os.pathsep + env.get("PYTHONPATH", ""),
-    )
-    run = subprocess.run(
-        [sys.executable, __file__, "--probe", str(w), str(h), lang, str(int(cycle))],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert run.returncode == 0, run.stderr
-    return json.loads(run.stdout)
+    env = {
+        "QT_QPA_PLATFORM": os.environ.get("FPDB_QT_BACKEND", "offscreen"),
+        "QT_SCALE_FACTOR": str(scale),
+        "QT_SCALE_FACTOR_ROUNDING_POLICY": "PassThrough",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    context = multiprocessing.get_context("spawn")
+    receiver, sender = context.Pipe(duplex=False)
+    process = context.Process(target=_probe_worker, args=(sender, w, h, lang, cycle))
+    try:
+        # The child inherits the scale before it creates QApplication.
+        with patch.dict(os.environ, env):
+            process.start()
+        sender.close()
+        assert receiver.poll(60), "Qt probe timed out"
+        ok, result = receiver.recv()
+        process.join(10)
+        assert process.exitcode == 0 and ok, result
+        return result
+    finally:
+        receiver.close()
+        sender.close()
+        if process.is_alive():
+            process.terminate()
+            process.join()
 
 
 @pytest.fixture(scope="module")
