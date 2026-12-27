@@ -9,7 +9,8 @@ from fpdb_3_legacy.analytics_query import QueryResult, QueryRow
 from fpdb_3_legacy.hand_state_composition import Composition
 from fpdb_3_legacy.research_studies import builtin_studies
 from fpdb_3_legacy.research_study_availability import panel_coverage, panel_readiness
-from fpdb_3_legacy.research_study_dashboard import DashboardComparison
+from fpdb_3_legacy.research_study_dashboard import DashboardComparison, StudyDashboardModel
+from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 
 
 def frequency(count, actions=0):
@@ -100,3 +101,42 @@ def test_invalid_comparison_or_threshold_fails_closed():
         panel_coverage(frequency(10), comparison="unknown")
     with pytest.raises(ValueError):
         panel_coverage(frequency(10), phase="unknown")
+
+
+@pytest.mark.parametrize(
+    "game,state",
+    [("omahahi", "pending"), ("5_omahahi", "unsupported"), (["omahahi", "5_omahahi"], "pending")],
+)
+def test_strength_eligibility_follows_effective_omaha_scope(tmp_path, monkeypatch, game, state):
+    import fpdb_3_legacy.research_studies as studies
+    import fpdb_3_legacy.research_study_dashboard as dashboard
+
+    def unexpected_query(*_args, **_kwargs):
+        pytest.fail("Panel navigation executed an analytic query")
+
+    monkeypatch.setattr(studies, "run_query", unexpected_query)
+    monkeypatch.setattr(dashboard, "run_query", unexpected_query)
+    explorer = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
+    selection = explorer.open_study("plo_srp_pfr_ip_flop", context_filters={"game": game}, remember=False)
+    model = StudyDashboardModel(selection)
+    readiness = panel_readiness(model.panel("strength"))
+    assert readiness.state == state
+    assert bool(readiness.reason) is (state == "unsupported")
+    assert panel_readiness(model.panel("overview")).state == "pending"
+    assert not (tmp_path / "history.json").exists()
+
+
+def test_river_lines_remain_distinct_and_range_is_holdem_only(tmp_path):
+    explorer = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
+    lines = []
+    for study_id in ("plo_river_srp_btn_after_barrels", "plo_river_srp_btn_after_checkback"):
+        selection = explorer.open_study(study_id, remember=False)
+        model = StudyDashboardModel(selection)
+        lines.append(model.panel("overview").query.filters["action_line"])
+    assert lines == [
+        "srp_btn_two_barrels_bb_checked",
+        "srp_btn_flop_barrel_turn_checkback_bb_checked",
+    ]
+    holdem = builtin_studies().get("srp_pfr_ip_flop").panel("range")
+    assert panel_readiness(holdem).state == "pending"
+    assert panel_readiness(replace(holdem, unavailable_reason="Hold'em only")).state == "unsupported"
