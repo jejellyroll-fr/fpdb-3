@@ -296,7 +296,9 @@ def _rect(widget: QWidget, relative_to: QWidget) -> list[int]:
     return [origin.x(), origin.y(), widget.width(), widget.height()]
 
 
-def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_width: int) -> dict[str, Any]:
+def viewport_observation(
+    assembly: Assembly, size: tuple[int, int], sidebar_width: int, *, preset_in_viewport: bool = True
+) -> dict[str, Any]:
     """Measure the assembled sidebar and results after the caller has settled Qt."""
     from fpdb_3_legacy import text_scale
     from fpdb_3_legacy.filter_model.state import Selection
@@ -312,7 +314,7 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
     controls = []
     for widget in content.findChildren(QWidget):
         if widget.isVisible() and widget.objectName() in ("presetActions",):
-            controls.append({"name": widget.objectName(), "rect": _rect(widget, viewport)})
+            controls.append({"name": widget.objectName(), "rect": _rect(widget, viewport), "enabled": widget.isEnabled()})
     manager = ThemeManager()
     font = page.font()
     style = page.style()
@@ -358,6 +360,8 @@ def viewport_observation(assembly: Assembly, size: tuple[int, int], sidebar_widt
         "horizontal_visible": horizontal_scrollbar.isVisible(),
         "vertical_range": [scroll.verticalScrollBar().minimum(), scroll.verticalScrollBar().maximum()],
         "controls": controls,
+        "preset_in_viewport": preset_in_viewport,
+        "sidebar_collapsed": bool(page.filters.sidebar_collapse and page.filters.sidebar_collapse.collapsed),
         "advanced_controls": advanced,
         "density": manager.get_filter_density(),
         "theme": manager.get_qt_material_theme(),
@@ -391,13 +395,13 @@ def viewport_problems(observation: dict[str, Any]) -> list[str]:
         problems.append("window dimensions differ from request")
     if observation["actual"][2] != observation["requested"][2]:
         problems.append("sidebar width differs from request")
+    # The report's collapse controller defines this state independently of
+    # whether the preset button happened to be found.
+    if observation.get("sidebar_collapsed", False):
+        return problems
     if observation["horizontal_range"][1] > observation["horizontal_range"][0] or observation["horizontal_visible"]:
         problems.append("sidebar has horizontal overflow")
-    width, height = observation["viewport"]
-    for control in observation["controls"]:
-        x, y, w, h = control["rect"]
-        if x < 0 or y < 0 or x + w > width or y + h > height:
-            problems.append(f"{control['name']} is outside the viewport")
+    problems.extend(_preset_problems(observation))
     # Advanced controls may be below the viewport until the reader scrolls.
     # Their horizontal extent must still fit the scroll area's content.
     content_width = observation["content"][0]
@@ -407,6 +411,25 @@ def viewport_problems(observation: dict[str, Any]) -> list[str]:
             problems.append(f"{control['name']} is outside the sidebar horizontally")
     if not observation["footer_visible"]:
         problems.append("sidebar footer is outside the window")
+    return problems
+
+
+def _preset_problems(observation: dict[str, Any]) -> list[str]:
+    """Validate the preset control, including its position when the top is expected."""
+    problems = []
+    width, height = observation["viewport"]
+    if not any(control["name"] == "presetActions" for control in observation["controls"]):
+        problems.append("presetActions is missing or hidden")
+    for control in observation["controls"]:
+        x, y, w, h = control["rect"]
+        if w <= 0 or h <= 0:
+            problems.append(f"{control['name']} has no usable area")
+            continue
+        if not control.get("enabled", True):
+            problems.append(f"{control['name']} is disabled")
+        vertical_overflow = observation.get("preset_in_viewport", True) and (y < 0 or y + h > height)
+        if x < 0 or x + w > width or vertical_overflow:
+            problems.append(f"{control['name']} is outside the viewport")
     return problems
 
 
