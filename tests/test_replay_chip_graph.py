@@ -192,3 +192,23 @@ def test_wayland_has_no_opacity_widgets(app, monkeypatch, platform):
     assert not window.findChildren(QSlider)
     assert len(window.options.items) == 2
     window.close()
+
+
+def test_plot_click_requests_hand_and_hover_tracks_it(app):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtTest import QSignalSpy, QTest
+
+    window = ChipGraphWindow(_series())
+    window.resize(800, 500)
+    window.show()
+    app.processEvents()
+    spy = QSignalSpy(window.hand_requested)
+    scene_point = window.view.mapViewToScene(QPointF(2, 1100))
+    point = window.plot.mapFromScene(scene_point)
+    QTest.mouseMove(window.plot.viewport(), point)
+    app.processEvents()
+    assert window.hover_label.text().startswith("Hand #2")
+    QTest.mouseClick(window.plot.viewport(), Qt.MouseButton.LeftButton, pos=point)
+    app.processEvents()
+    assert spy.count() == 1 and spy.at(0)[0] == 102
+    window.close()
