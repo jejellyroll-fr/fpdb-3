@@ -106,7 +106,6 @@ def test_projection_exception_is_a_failure():
 
 
 def test_inactive_seat_is_not_a_decision_population_member():
-    from tools.corpus.preflop_reference import reference
 
     source = "PokerStars Game #1\nSeat 1: A ($10 in chips)\nSeat 2: B ($10 in chips)\nSeat 3: C ($10 in chips)\nA: posts small blind $0.05\nB: posts big blind $0.10\nC: is sitting out\n*** HOLE CARDS ***\nA: folds\nB: checks\n*** FLOP ***"
     result = reference(source)

@@ -42,10 +42,7 @@ def _money(value: Any) -> Decimal | None:
         return None
 
 
-def financial_checks(  # noqa: C901, PLR0912, PLR0915 - ordered reconciliation of one hand
-    hand: Any, source: str = "", profits: dict[str, int] | None = None
-) -> dict[str, Any]:
-    """Return sanitized checks with seat-based identities and no source text."""
+def _financial_inputs(hand: Any) -> dict[str, Any] | tuple[Any, ...]:
     game = getattr(hand, "gametype", {}) or {}
     pot = getattr(hand, "pot", None)
     if game.get("type") != "ring":
@@ -70,6 +67,17 @@ def financial_checks(  # noqa: C901, PLR0912, PLR0915 - ordered reconciliation o
     total, rake = _money(getattr(hand, "totalpot", None)), _money(getattr(hand, "rake", None))
     if actions is None or returned is None or collected is None or total is None or rake is None:
         return {"status": "unknown", "reason": "missing_money_evidence"}
+    return game, pot, seats, actions, returned, collected, total, rake
+
+
+def financial_checks(  # noqa: C901, PLR0912, PLR0915 - ordered reconciliation of one hand
+    hand: Any, source: str = "", profits: dict[str, int] | None = None
+) -> dict[str, Any]:
+    """Return sanitized checks with seat-based identities and no source text."""
+    inputs = _financial_inputs(hand)
+    if isinstance(inputs, dict):
+        return inputs
+    game, pot, seats, actions, returned, collected, total, rake = inputs
     gross: dict[str, Decimal] = defaultdict(Decimal)
     issues: list[dict[str, Any]] = []
 

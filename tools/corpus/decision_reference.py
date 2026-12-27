@@ -25,23 +25,33 @@ COLUMNS = {
 
 
 @dataclass
-class State:
-    seats: dict[str, tuple[int, Decimal]]
-    steal_players: set[str]
+class Ledger:
     paid: dict[str, Decimal]
     remaining: dict[str, Decimal]
     price: Decimal
     minimum_raise: Decimal
     folded: set[str] = field(default_factory=set)
     last_price: dict[str, Decimal] = field(default_factory=dict)
-    flags: dict[str, dict[str, list[bool]]] = field(default_factory=dict)
-    rows: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class BettingRound:
     level: int = 1
     opener: str | None = None
     aggressor: str | None = None
     opened: bool = False
     cold_call: bool = False
     action_number: int = 0
+
+
+@dataclass
+class State:
+    seats: dict[str, tuple[int, Decimal]]
+    steal_players: set[str]
+    ledger: Ledger
+    flags: dict[str, dict[str, list[bool]]]
+    rows: list[dict[str, Any]] = field(default_factory=list)
+    round: BettingRound = field(default_factory=BettingRound)
 
 
 def _initial_state(source: str, names: dict[str, Any]) -> State | str:
@@ -70,16 +80,19 @@ def _initial_state(source: str, names: dict[str, Any]) -> State | str:
         return "invalid_blinds"
     remaining = {n: seats[n][1] - paid[n] for n in seats}
     flags = {n: {metric: [False, False] for metric in COLUMNS} for n in seats}
-    return State(seats, steal_players, paid, remaining, price, price, flags=flags)
+    return State(seats, steal_players, Ledger(paid, remaining, price, price), flags)
 
 
 def _raise_reason(state: State, name: str) -> str:
-    owed = max(Decimal(0), state.price - state.paid[name])
-    if state.remaining[name] <= owed:
+    owed = max(Decimal(0), state.ledger.price - state.ledger.paid[name])
+    if state.ledger.remaining[name] <= owed:
         return "stack_cannot_raise"
-    if not any(n != name and n not in state.folded and state.remaining[n] > 0 for n in state.seats):
+    if not any(n != name and n not in state.ledger.folded and state.ledger.remaining[n] > 0 for n in state.seats):
         return "no_responder"
-    if name in state.last_price and state.price - state.last_price[name] < state.minimum_raise:
+    if (
+        name in state.ledger.last_price
+        and state.ledger.price - state.ledger.last_price[name] < state.ledger.minimum_raise
+    ):
         return "raise_not_reopened"
     return "raise_available"
 
@@ -90,20 +103,20 @@ def _record(state: State, name: str, action: str) -> bool:
     eligible = {
         "vpip": True,
         "pfr": can_raise,
-        "steal": can_raise and not state.opened and name in state.steal_players,
-        "three_bet": can_raise and state.level == 2,
-        "four_bet": can_raise and state.level == 3 and name == state.opener,
-        "squeeze": can_raise and state.level == 2 and state.cold_call,
+        "steal": can_raise and not state.round.opened and name in state.steal_players,
+        "three_bet": can_raise and state.round.level == 2,
+        "four_bet": can_raise and state.round.level == 3 and name == state.round.opener,
+        "squeeze": can_raise and state.round.level == 2 and state.round.cold_call,
     }
     relevant = {
         "vpip": True,
         "pfr": True,
-        "steal": not state.opened and name in state.steal_players,
-        "three_bet": state.level == 2,
-        "four_bet": state.level == 3 and name == state.opener,
-        "squeeze": state.level == 2 and state.cold_call,
+        "steal": not state.round.opened and name in state.steal_players,
+        "three_bet": state.round.level == 2,
+        "four_bet": state.round.level == 3 and name == state.round.opener,
+        "squeeze": state.round.level == 2 and state.round.cold_call,
     }
-    state.action_number += 1
+    state.round.action_number += 1
     for metric, opportunity in eligible.items():
         done = action in {"calls", "raises", "bets"} if metric == "vpip" else action in {"raises", "bets"}
         state.flags[name][metric][0] |= opportunity
@@ -113,13 +126,13 @@ def _record(state: State, name: str, action: str) -> bool:
         )
         state.rows.append(
             {
-                "action": state.action_number,
+                "action": state.round.action_number,
                 "seat": state.seats[name][0],
                 "metric": metric,
                 "verb": action,
                 "state": "eligible" if opportunity else "excluded",
                 "reason": primary_reason,
-                "facing_seat": state.seats[state.aggressor][0] if state.aggressor else None,
+                "facing_seat": state.seats[state.round.aggressor][0] if state.round.aggressor else None,
                 "done": opportunity and done,
             }
         )
@@ -131,14 +144,14 @@ def _call(state: State, name: str, line: str) -> str | None:
     if not amount:
         return "unreadable_call"
     delta = Decimal(amount[1])
-    owed = max(Decimal(0), state.price - state.paid[name])
-    if delta != min(owed, state.remaining[name]):
+    owed = max(Decimal(0), state.ledger.price - state.ledger.paid[name])
+    if delta != min(owed, state.ledger.remaining[name]):
         return "inconsistent_call"
-    state.paid[name] += delta
-    state.remaining[name] -= delta
-    if state.level == 2 and name != state.opener:
-        state.cold_call = True
-    state.opened = True
+    state.ledger.paid[name] += delta
+    state.ledger.remaining[name] -= delta
+    if state.round.level == 2 and name != state.round.opener:
+        state.round.cold_call = True
+    state.round.opened = True
     return None
 
 
@@ -147,32 +160,31 @@ def _raise(state: State, name: str, line: str, can_raise: bool) -> str | None:
     if not amount:
         return "unreadable_raise"
     target = Decimal(amount[1])
-    delta = target - state.paid[name]
-    if not can_raise or target <= state.price or delta > state.remaining[name]:
+    delta = target - state.ledger.paid[name]
+    if not can_raise or target <= state.ledger.price or delta > state.ledger.remaining[name]:
         return "inconsistent_raise"
-    state.remaining[name] -= delta
-    state.paid[name] = target
-    increase = target - state.price
-    if increase >= state.minimum_raise:
-        state.minimum_raise = increase
-    state.price = target
-    if state.level == 1:
-        state.opener = name
-    state.aggressor = name
-    state.level += 1
-    state.opened = True
+    state.ledger.remaining[name] -= delta
+    state.ledger.paid[name] = target
+    increase = target - state.ledger.price
+    state.ledger.minimum_raise = max(state.ledger.minimum_raise, increase)
+    state.ledger.price = target
+    if state.round.level == 1:
+        state.round.opener = name
+    state.round.aggressor = name
+    state.round.level += 1
+    state.round.opened = True
     return None
 
 
 def _apply(state: State, name: str, action: str, line: str, can_raise: bool) -> str | None:
     error = None
     if action == "folds":
-        state.folded.add(name)
+        state.ledger.folded.add(name)
     elif action == "calls":
         error = _call(state, name, line)
     elif action in {"raises", "bets"}:
         error = _raise(state, name, line, can_raise)
-    state.last_price[name] = state.price
+    state.ledger.last_price[name] = state.ledger.price
     return error
 
 
@@ -194,7 +206,7 @@ def decisions(source: str) -> dict[str, Any]:
         name, action = match.groups()
         if name not in state.seats:
             return {"status": "unknown", "reason": "actor_outside_population"}
-        if name in state.folded or state.remaining[name] <= 0:
+        if name in state.ledger.folded or state.ledger.remaining[name] <= 0:
             return {"status": "unknown", "reason": "actor_cannot_act"}
         can_raise = _record(state, name, action)
         error = _apply(state, name, action, line, can_raise)

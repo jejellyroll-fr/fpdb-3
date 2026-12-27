@@ -74,17 +74,16 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
                     target[index] += value
 
             def cached():
-                columns = [
-                    *(column for pair in COLUMNS.values() for column in pair),
-                    "raiseFirstInChance",
-                    "raisedFirstIn",
-                    "street0OpenLimpChance",
-                    "street0OpenLimp",
-                    "cnt_gp_limp",
-                ]
-                sums = ", ".join(f"SUM(hc.{column})" for column in columns)
                 cursor.execute(
-                    f"SELECT p.name, hc.position, {sums} "
+                    "SELECT p.name, hc.position, "
+                    "SUM(hc.street0VPIChance), SUM(hc.street0VPI), "
+                    "SUM(hc.street0AggrChance), SUM(hc.street0Aggr), "
+                    "SUM(hc.stealChance), SUM(hc.stealDone), "
+                    "SUM(hc.street0_3BChance), SUM(hc.street0_3BDone), "
+                    "SUM(hc.street0_4BChance), SUM(hc.street0_4BDone), "
+                    "SUM(hc.street0_SqueezeChance), SUM(hc.street0_SqueezeDone), "
+                    "SUM(hc.raiseFirstInChance), SUM(hc.raisedFirstIn), "
+                    "SUM(hc.street0OpenLimpChance), SUM(hc.street0OpenLimp), SUM(hc.cnt_gp_limp) "
                     "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name, hc.position"
                 )
                 return {(name, str(pos)): list(values) for name, pos, *values in cursor.fetchall()}
