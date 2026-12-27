@@ -192,7 +192,7 @@ def test_incompatible_plo_panel_never_starts_a_worker(qtbot, monkeypatch):
     monkeypatch.setattr(SourceHandsPane, "set_context", lambda *_args, **_kwargs: None)
     with pytest.raises(StudyUnavailable):
         GuiStudyDashboard(db=object(), selection=selection, initial_panel_id="range")
-    assert calls == []
+    assert not calls
     page = GuiStudyDashboard(db=object(), selection=selection)
     qtbot.addWidget(page)
     assert calls == ["overview"]
