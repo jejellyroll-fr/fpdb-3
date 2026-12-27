@@ -39,6 +39,24 @@ def validate_version(backend, version):
         raise ValueError(f"wrong server engine for {backend}")
 
 
+def require_schema_select(grants, database):
+    """Require a direct, unrestricted SELECT grant covering the whole schema."""
+    grants = tuple(grants)
+    if any(str(row[0]).lstrip().upper().startswith("REVOKE ") for row in grants):
+        raise ValueError("partial revocations make schema visibility uncertain")
+    for (grant,) in grants:
+        match = re.match(r"^GRANT (.+?) ON (\*|`[^`]+`)\.(\*) TO ", str(grant), re.IGNORECASE)
+        if not match:
+            continue
+        privileges = {part.strip().upper() for part in match[1].split(",")}
+        scope = match[2]
+        if scope != "*":
+            scope = scope[1:-1].replace(r"\_", "_")
+        if (scope == "*" or scope == database) and privileges & {"SELECT", "ALL PRIVILEGES"}:
+            return
+    raise ValueError("schema-wide SELECT privilege is required")
+
+
 
 def enable_card_caches(config):
     options = config.get_import_parameters()
@@ -101,6 +119,9 @@ def open_disposable_server(tmp_path, backend, root, purpose="repair"):
             cursor.execute("SELECT current_schema()")
             if cursor.fetchone()[0] != "public":
                 raise ValueError("unexpected PostgreSQL cleanup schema")
+        else:
+            cursor.execute("SHOW GRANTS FOR CURRENT_USER()")
+            require_schema_select(cursor.fetchall(), server["database"])
         # Inspect the catalog directly so objects hidden from information_schema
         # by role permissions cannot make a populated database appear empty.
         cursor.execute(

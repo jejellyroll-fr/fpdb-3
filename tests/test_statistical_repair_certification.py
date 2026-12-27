@@ -137,3 +137,27 @@ def test_reference_must_not_reuse_repair_database(tmp_path, monkeypatch, purpose
     monkeypatch.setenv("FPDB_W2_SQL_CONFIG", str(path))
     with pytest.raises(pytest.fail.Exception):
         _server_entry("postgresql", purpose)
+
+
+@pytest.mark.parametrize("grant", [
+    "GRANT ALL PRIVILEGES ON `fpdb_w2_repair_test`.* TO `test`@`localhost`",
+    r"GRANT SELECT, INSERT ON `fpdb\_w2\_repair\_test`.* TO `test`@`localhost`",
+    "GRANT SELECT ON *.* TO `test`@`localhost`",
+])
+def test_schema_select_proof_accepts_direct_grants(grant):
+    from tests.helpers.disposable_repair_sql import require_schema_select
+
+    require_schema_select([(grant,)], "fpdb_w2_repair_test")
+
+
+@pytest.mark.parametrize("grants", [
+    ["GRANT SELECT ON `fpdb_w2_repair_test`.`visible` TO `test`@`localhost`"],
+    ["GRANT SELECT ON `other`.* TO `test`@`localhost`"],
+    ["GRANT `reader`@`%` TO `test`@`localhost`"],
+    ["GRANT SELECT ON *.* TO `test`@`localhost`", "REVOKE SELECT ON `other`.* FROM `test`@`localhost`"],
+])
+def test_schema_select_proof_rejects_limited_or_uncertain_grants(grants):
+    from tests.helpers.disposable_repair_sql import require_schema_select
+
+    with pytest.raises(ValueError):
+        require_schema_select([(grant,) for grant in grants], "fpdb_w2_repair_test")
