@@ -54,3 +54,18 @@ def test_bounded_capture_falls_back_and_reports_limit(tmp_path, monkeypatch):
     assert len(batch.items()) == 2
     assert all(item.text is None for item in batch.items())
     assert batch.omitted == 3
+
+
+def test_moved_into_same_named_directory_and_full_batch(tmp_path, monkeypatch):
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"synthetic")
+    batch = import_review.ImportReviewBatch()
+    batch.add(source, "site", 1, "partial", None, import_review.source_stamp(source), import_review.file_digest(source))
+    directory = tmp_path / "moved"
+    nested = directory / source.name
+    nested.mkdir(parents=True)
+    source.rename(nested / source.name)
+    assert batch.items()[0].read_verified((directory,))[1] == b"synthetic"
+    monkeypatch.setattr(import_review, "MAX_RECORDS", 1)
+    assert not batch.accepts_entry()
+    assert batch.omitted == 1
