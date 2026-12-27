@@ -72,7 +72,7 @@ def _assert_transition_groups(report):
             counts["denominator"] += outcome in {"pat", "break"}
         else:
             metrics = [("break_pat", "all")]
-            rates[(*common, "break_pat_vs_raise", "all")]
+            rates.setdefault((*common, "break_pat_vs_raise", "all"), Counter())
             if row["pressure_exposures"]:
                 metrics.append(("break_pat_vs_raise", "all"))
         for metric, facing in metrics:
