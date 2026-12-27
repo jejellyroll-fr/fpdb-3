@@ -78,14 +78,18 @@ class StudyDiscoveryPreferences:
             return None, "future-version"
         if raw["version"] != PREFERENCES_VERSION or set(raw) - {"version", "game", "tournament", "mode"}:
             return None, "invalid-file"
-        game, tournament = raw.get("game"), raw.get("tournament")
-        if game is not None and not isinstance(game, str):
-            return None, "invalid-file"
-        if tournament is not None and not isinstance(tournament, bool):
-            return None, "invalid-file"
-        if raw.get("mode", "browse") not in ("browse", "guided"):
+        if not StudyDiscoveryPreferences._valid_values(raw):
             return None, "invalid-file"
         return raw, None
+
+    @staticmethod
+    def _valid_values(raw: dict) -> bool:
+        game, tournament = raw.get("game"), raw.get("tournament")
+        return (
+            (game is None or isinstance(game, str))
+            and (tournament is None or isinstance(tournament, bool))
+            and raw.get("mode", "browse") in ("browse", "guided")
+        )
 
     def load(self) -> PreferenceRestore:
         """Restore only supported choices without opening a study or querying data."""
