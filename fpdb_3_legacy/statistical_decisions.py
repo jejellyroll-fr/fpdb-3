@@ -132,6 +132,7 @@ class _FoldPrefix:
     live_price: int | None
     commitments: dict[str, int]
     last_raise_action: int | None
+    remaining: dict[str, int]
 
 
 def _fold_post(row: dict[str, Any], committed: dict[str, int], price: int | None) -> int:
@@ -163,11 +164,13 @@ def _fold_call(row: dict[str, Any], committed: dict[str, int], price: int) -> No
     committed[player] = committed.get(player, 0) + amount
 
 
-def _fold_preflop_action(row: dict[str, Any], committed: dict[str, int], price: int) -> int:
+def _fold_preflop_action(row: dict[str, Any], committed: dict[str, int], price: int, remaining: int | None) -> int:
     player, word = row["player"], row.get("actionType")
     if "toCall" in row:
         to_call = row["toCall"]
         expected = max(0, price - committed.get(player, 0))
+        if remaining is not None:
+            expected = min(expected, remaining)
         if not _is_source_int(to_call) or to_call != expected:
             raise ValueError("toCall differs from source price")
     if word in ("raises", "bets", "completes"):
@@ -179,10 +182,55 @@ def _fold_preflop_action(row: dict[str, Any], committed: dict[str, int], price: 
     return price
 
 
-def _fold_prefix(rows: list[dict[str, Any]], stop: int) -> _FoldPrefix:
+def _source_stacks(players: dict[str, dict[str, Any]]) -> dict[str, int]:
+    """Read starting stacks independently of the action's payable price."""
+    remaining: dict[str, int] = {}
+    for name, player in players.items():
+        stack = player.get("startCash")
+        if stack is not None:
+            if not _is_source_int(stack) or stack < 0:
+                raise ValueError("startCash must be a nonnegative source amount")
+            remaining[name] = stack
+    return remaining
+
+
+def _consume_stack(row: dict[str, Any], before: int, committed: dict[str, int], remaining: dict[str, int]) -> None:
+    player = row["player"]
+    spent = committed.get(player, 0) - before
+    if row.get("actionType") == "ante":
+        amount = row.get("amount")
+        if not _is_source_int(amount) or amount < 0:
+            raise ValueError("ante must be a nonnegative source amount")
+        spent = amount
+    if player in remaining:
+        if spent < 0 or spent > remaining[player]:
+            raise ValueError("action exceeds source stack")
+        remaining[player] -= spent
+
+
+def _net_ante_row(row: dict[str, Any], antes: dict[str, int]) -> dict[str, Any]:
+    player = row["player"]
+    if row.get("actionType") != "ante" or player not in antes:
+        return row
+    amount = min(row["amount"], antes[player])
+    if amount < 0:
+        raise ValueError("invalid net ante")
+    antes[player] -= amount
+    return {**row, "amount": amount}
+
+
+def _fold_prefix(
+    rows: list[dict[str, Any]],
+    stop: int,
+    players: dict[str, dict[str, Any]] | None = None,
+    big_blind: int = 0,
+    net_antes: dict[str, int] | None = None,
+) -> _FoldPrefix:
     """Replay source amounts in cents up to, and excluding, the decision."""
     raises: list[str] = []
     committed: dict[str, int] = {}
+    remaining = _source_stacks(players or {})
+    antes = dict(net_antes or {})
     price: int | None = None
     live_blind = False
     small_blind = False
@@ -193,6 +241,7 @@ def _fold_prefix(rows: list[dict[str, Any]], stop: int) -> _FoldPrefix:
             continue
         if not isinstance(player, str) or not player:
             raise ValueError("source action requires a player")
+        before = committed.get(player, 0)
         if word in ("small blind", "big blind", "button blind", "straddle"):
             if street != -1:
                 raise ValueError("blind must precede preflop decisions")
@@ -202,13 +251,15 @@ def _fold_prefix(rows: list[dict[str, Any]], stop: int) -> _FoldPrefix:
         elif street == 0:
             if price is None or not all((live_blind, small_blind)):
                 raise ValueError("small and live big blind required to establish preflop price")
+            price = max(price, big_blind)
             if word in ("raises", "bets", "completes"):
                 raises.append(player)
                 last_raise_action = row["actionNo"]
-            price = _fold_preflop_action(row, committed, price)
+            price = _fold_preflop_action(row, committed, price, remaining.get(player))
         elif word != "ante":
             raise ValueError("unsupported forced source action")
-    return _FoldPrefix(tuple(raises), price if live_blind else None, committed, last_raise_action)
+        _consume_stack(_net_ante_row(row, antes), before, committed, remaining)
+    return _FoldPrefix(tuple(raises), price if live_blind else None, committed, last_raise_action, remaining)
 
 
 def _validate_opener_active(rows: list[dict[str, Any]], player: str) -> None:
@@ -226,7 +277,14 @@ def _validate_opener_active(rows: list[dict[str, Any]], player: str) -> None:
             opened = word in ("raises", "bets", "completes")
 
 
-def _validate_blind_amounts(situation: PlayerSituation, rows: list[dict[str, Any]]) -> None:
+def _validate_blind_amounts(
+    situation: PlayerSituation,
+    rows: list[dict[str, Any]],
+    players: dict[str, dict[str, Any]] | None = None,
+    net_antes: dict[str, int] | None = None,
+) -> None:
+    remaining = _source_stacks(players or {})
+    antes = dict(net_antes or {})
     for previous in rows:
         if previous["street"] != -1:
             continue
@@ -238,16 +296,30 @@ def _validate_blind_amounts(situation: PlayerSituation, rows: list[dict[str, Any
             "big blind": situation.big_blind,
             "button blind": situation.big_blind,
         }.get(action_type)
-        if expected is not None and (expected <= 0 or previous.get("amount") != expected):
-            raise ValueError("blind amount differs from nominal source price")
+        player = previous["player"]
+        if expected is not None:
+            payable = min(expected, remaining[player]) if player in remaining else expected
+            if expected <= 0 or not _is_source_int(previous.get("amount")) or previous["amount"] != payable:
+                raise ValueError("blind amount differs from nominal source price")
+        if player in remaining:
+            amount = previous["amount"]
+            if action_type == "ante" and player in antes:
+                amount = min(amount, antes[player])
+                antes[player] -= amount
+            remaining[player] -= amount
 
 
 def _validate_fold_level(
-    situation: PlayerSituation, row: dict[str, Any], prefix: _FoldPrefix, rows: list[dict[str, Any]]
+    situation: PlayerSituation,
+    row: dict[str, Any],
+    prefix: _FoldPrefix,
+    rows: list[dict[str, Any]],
+    players: dict[str, dict[str, Any]],
+    net_antes: dict[str, int] | None = None,
 ) -> None:
     """Cross-check labels and counters against independent ordered aggression."""
     _validate_opener_active(rows, situation.player)
-    _validate_blind_amounts(situation, rows)
+    _validate_blind_amounts(situation, rows, players, net_antes)
     raises = prefix.raises
     if len(raises) != 2 or not {"facing_3bet", "opener_vs_3bet"}.issubset(situation.labels):
         raise ValueError("fold level differs from source raise prefix")
@@ -262,6 +334,8 @@ def _validate_fold_level(
     _validate_raise_counts(rows)
     if prefix.live_price is not None and "toCall" in row:
         expected = max(0, prefix.live_price - prefix.commitments.get(situation.player, 0))
+        if situation.player in prefix.remaining:
+            expected = min(expected, prefix.remaining[situation.player])
         if not _is_source_int(row["toCall"]) or row["toCall"] != expected:
             raise ValueError("toCall differs from source raise prefix")
 
@@ -375,7 +449,14 @@ def _validate_right_amounts(
 ) -> None:
     monetary_facts = (("live_price", prefix.live_price), ("street_commitment", prefix.commitments.get(key[1], 0)))
     if isinstance(legal, BettingDecision):
-        for attr, cents in (("to_call", row.get("toCall")), *monetary_facts):
+        full_price = (
+            None if prefix.live_price is None else max(0, prefix.live_price - prefix.commitments.get(key[1], 0))
+        )
+        for attr, cents in (
+            ("to_call", full_price),
+            ("remaining_stack", prefix.remaining.get(key[1])),
+            *monetary_facts,
+        ):
             if cents is not None and getattr(legal, attr) != Decimal(cents) / 100:
                 raise ValueError(f"legal {attr} differs from source prefix")
     elif isinstance(legal, DecisionContext):
@@ -454,8 +535,12 @@ def fold_to_3bet_after_open_for_hand(
         )
         if key not in by_key:
             raise ValueError("missing decision identity")
-        prefix = _fold_prefix(rows, index)
-        _validate_fold_level(situation, rows[index], prefix, rows[:index])
+        raw_antes = getattr(getattr(hand, "pot", None), "antes", None)
+        net_antes = (
+            {name: int(amount * 100) for name, amount in raw_antes.items()} if isinstance(raw_antes, dict) else None
+        )
+        prefix = _fold_prefix(rows, index, players, situation.big_blind, net_antes)
+        _validate_fold_level(situation, rows[index], prefix, rows[:index], players, net_antes)
         legal = legal_decisions.get(key)
         context = by_key[key]
         if legal is not None:
