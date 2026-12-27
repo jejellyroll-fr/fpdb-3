@@ -162,7 +162,7 @@ class _WrappingControls(QWidget):
         self.updateGeometry()
 
 
-class ChipGraphWindow(QWidget):
+class ChipGraphWindow(QWidget):  # pylint: disable=too-many-instance-attributes
     """The full graph, in a window of its own: zoomable, with a legend and a toggle per curve."""
 
     hand_requested = Signal(int)  # the id of the hand under a click
@@ -252,13 +252,14 @@ class ChipGraphWindow(QWidget):
 
     def _reflow_controls(self) -> None:
         layout = self.layout()
-        assert layout is not None
+        if layout is None:
+            raise RuntimeError("Graph layout is not initialized")
         margins = layout.contentsMargins()
         width = self.contentsRect().width() - margins.left() - margins.right()
         self.options.reflow(width)
         self.controls.reflow(width)
 
-    def resizeEvent(self, event) -> None:  # noqa: N802
+    def resizeEvent(self, event) -> None:  # pylint: disable=invalid-name  # noqa: N802
         super().resizeEvent(event)
         if hasattr(self, "controls"):
             self._reflow_controls()
