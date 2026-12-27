@@ -221,7 +221,7 @@ def transition_inputs(hand: Any, players: Any, actions: Any) -> tuple[Any, Any]:
             row.get("toCall"),
             bool(row.get("allIn")),
         )
-        for row in actions.values()
+        for row in sorted(actions.values(), key=lambda row: int(row["actionNo"]))
     ]
     positions = {s.action_no: s.in_position_vs_facing for s in enumerate_situations(hand, players, actions)}
     return events, positions
