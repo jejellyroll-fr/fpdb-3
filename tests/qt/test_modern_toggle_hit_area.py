@@ -50,3 +50,24 @@ def test_room_enabled_value_survives_reopening(qtbot):
     reopened = ModernSiteCard("PokerStars", config)
     qtbot.addWidget(reopened)
     assert reopened.get_values()["enabled"] is True
+
+
+def test_room_enabled_is_saved_in_a_temporary_profile(qtbot, tmp_path):
+    import shutil
+    from pathlib import Path
+
+    from fpdb_3_legacy.Configuration import Config
+
+    profile = tmp_path / "HUD_config.xml"
+    shutil.copyfile(Path(__file__).resolve().parents[2] / "HUD_config.xml.example", profile)
+    config = Config(file=str(profile))
+    card = ModernSiteCard("PokerStars", config.supported_sites["PokerStars"])
+    qtbot.addWidget(card)
+    card.enable_toggle.setChecked(not card.enable_toggle.isChecked())
+    values = card.get_values()
+    config.edit_site("PokerStars", str(values["enabled"]), values["screen_name"], values["hh_path"], values["ts_path"])
+    config.save()
+    reopened = Config(file=str(profile))
+    reopened_card = ModernSiteCard("PokerStars", reopened.supported_sites["PokerStars"])
+    qtbot.addWidget(reopened_card)
+    assert reopened_card.get_values()["enabled"] is values["enabled"]
