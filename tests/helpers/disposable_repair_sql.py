@@ -52,7 +52,7 @@ def require_schema_select(grants, database):
         scope = match[2]
         if scope != "*":
             scope = scope[1:-1].replace(r"\_", "_")
-        if (scope == "*" or scope == database) and privileges & {"SELECT", "ALL PRIVILEGES"}:
+        if scope in ("*", database) and privileges & {"SELECT", "ALL PRIVILEGES"}:
             return
     raise ValueError("schema-wide SELECT privilege is required")
 
