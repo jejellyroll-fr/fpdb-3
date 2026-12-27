@@ -116,11 +116,13 @@ def financial_checks(  # noqa: C901, PLR0912, PLR0915 - ordered reconciliation o
         committed = getattr(pot, "committed", None)
         common = getattr(pot, "common", None)
         if committed is not None and common is not None:
-            stored = (_money(committed.get(name, ZERO)), _money(common.get(name, ZERO)))
-            if None in stored:
+            committed_amount = _money(committed.get(name, ZERO))
+            common_amount = _money(common.get(name, ZERO))
+            if committed_amount is None or common_amount is None:
                 return {"status": "unknown", "reason": "invalid_pot_components"}
-            if sum(stored, ZERO) != gross[name] - back:
-                mismatch("actor_commitment", gross[name] - back, sum(stored, ZERO), name)
+            stored = committed_amount + common_amount
+            if stored != gross[name] - back:
+                mismatch("actor_commitment", gross[name] - back, stored, name)
     for name in set(returned) | set(collected):
         if name not in seats:
             mismatch("unknown_money_actor", "seated", "unseated")
