@@ -114,8 +114,6 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
 
 
 def test_source_reference_separates_standard_and_additional_big_blinds():
-    from collections import Counter
-
     from tools.corpus.preflop_reference import POST, reference
 
     path = (
