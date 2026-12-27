@@ -1688,14 +1688,22 @@ class PokerStars(HandHistoryConverter):
         lines = list(re.finditer(r"(?m)^\*\*\* RIVER \*\*\* ([^\r\n]*)", text))
         if not lines:
             return text
-        if len(lines) != 1:
-            raise FpdbHandPartial("Multiple river markers")
-        line = lines[0]
         card = r"[2-9TJQKA][cdhs]"
         prefix = rf"{card} {card} {card} {card}"
+        if len(lines) != 1:
+            # Leave ordinary multi-board markers to the existing street parser.
+            # Never recover a malformed marker across multiple rivers.
+            for line in lines:
+                candidate = re.fullmatch(rf"\[({prefix})\] \[([^\]\r\n]*)\][ \t]*", line[1])
+                if candidate and not re.fullmatch(card, candidate[2]):
+                    raise FpdbHandPartial("Multiple river markers")
+            return text
+        line = lines[0]
         match = re.fullmatch(rf"\[({prefix})\] \[([^\]\r\n]*)\][ \t]*", line[1])
         if not match:
-            raise FpdbHandPartial("Unrecognized river marker")
+            # Older exports can omit the turn or use a shorter board prefix.
+            # Only normalize the specific four-card prefix supported below.
+            return text
         previous, value = match.groups()
         if re.fullmatch(card, value):
             return text
