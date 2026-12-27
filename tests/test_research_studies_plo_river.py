@@ -174,6 +174,15 @@ def test_every_hand_is_classified_on_the_river_including_the_missing_cards(river
 def test_a_line_names_the_hands_it_matches_and_nothing_else(river_db: Database) -> None:
     """Each shipped line matched against the hands the histories put on it."""
     expected = {
+        # Prefixes are also used for the Wave 2 opportunity reconciliation.
+        "srp_btn_raised": set(),
+        "srp_btn_open_bb_call": {1, 2, 3, 4, 5, 6, 7, 9, 10},
+        "srp_btn_flop_checked": set(),
+        "srp_btn_flop_checkthrough": {9},
+        "srp_btn_checks_through": set(),
+        "srp_btn_checks_through_bb_checked": set(),
+        "srp_btn_checks_through_bb_checked_btn_bet": set(),
+        "srp_btn_checks_through_bb_bet": set(),
         "srp_btn_two_barrels_bb_checked": {1, 2, 3, 4, 10},
         "srp_btn_two_barrels_bb_checked_btn_bet": {1, 2, 3, 10},
         "srp_btn_two_barrels": {1, 2, 3, 4, 7, 10},
@@ -829,6 +838,10 @@ def test_the_river_family_is_offered_for_four_card_pot_limit_omaha_only() -> Non
 
 def test_every_river_study_finds_its_spot_and_keeps_a_hands_panel(river_db: Database) -> None:
     for study_id, study in RIVER_STUDIES.items():
+        # This older corpus has no two-street check-through. Wave 2 uses
+        # its own synthetic corpus to test these two populations.
+        if study_id in {"plo_river_srp_bb_facing_pot_after_checks", "plo_river_srp_btn_facing_pot_after_checks"}:
+            continue
         assert _total(river_db, study.population_query()) > 0, study_id
         assert any(panel.kind == "hands" for panel in study.panels), study_id
         assert study.games == (river.PLO_RIVER_GAME,), study_id

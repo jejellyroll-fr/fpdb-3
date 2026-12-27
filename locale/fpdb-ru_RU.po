@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:27+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -3423,6 +3423,11 @@ msgstr ""
 #, fuzzy
 msgid "Try one of these:"
 msgstr "Попробуйте один из этих:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "Обновить предпросмотр"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -11022,11 +11027,6 @@ msgid "Tournament — ICM"
 msgstr "Турниры"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "Обновить предпросмотр"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11265,6 +11265,11 @@ msgstr "Текстура борда (все)"
 #, fuzzy
 msgid "Board texture flags the board must have all of."
 msgstr "Признаки текстуры, которые борд должен иметь все."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bomb pot"
+msgstr "% банка"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
@@ -11734,6 +11739,10 @@ msgid "SPR band"
 msgstr "Диапазон SPR"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Seats between the actor and the button."
 msgstr "Места между действующим и баттоном."
@@ -11754,6 +11763,10 @@ msgid "Showdown seen"
 msgstr "% увиденных шоудаунов"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Situation"
 msgstr "Ситуация"
@@ -11767,6 +11780,11 @@ msgstr "Семейство ситуаций"
 #, fuzzy
 msgid "Situation, including the ones it led to"
 msgstr "Ситуация, включая те, к которым она привела"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Splash pot"
+msgstr "Только splash pot"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11828,6 +11846,10 @@ msgstr "Размер стола"
 #, fuzzy
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "169 классов стартовых рук холдема."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12075,6 +12097,16 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Неспаренный, спаренный или ещё более спаренный борд."
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a bomb pot."
+msgstr "Был ли действующий в позиции."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a splash pot."
+msgstr "Был ли действующий в позиции."
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -12113,6 +12145,10 @@ msgstr "В каком покер-руме сыграны раздачи."
 #, fuzzy
 msgid "Won at showdown"
 msgstr "% выиграл деньги на шоудауне"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

@@ -26,3 +26,6 @@ gfx/cards/*_4c/** -text
 gfx/cards/backs/*_4c.svg -text
 docs/decks/proofs/*_4c-four.svg -text
 docs/decks/proofs/*_4c-review.svg -text
+
+# The published PLO observations are hashed as bytes, including line endings.
+docs/examples/plo4-checkthrough-observations-v1.json -text

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:27+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -3397,6 +3397,11 @@ msgstr ""
 #, fuzzy
 msgid "Try one of these:"
 msgstr "Prova una di queste:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "Aggiorna anteprima"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -11073,11 +11078,6 @@ msgid "Tournament — ICM"
 msgstr "Tornei"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "Aggiorna anteprima"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11315,6 +11315,11 @@ msgstr "Texture del board (tutte)"
 #, fuzzy
 msgid "Board texture flags the board must have all of."
 msgstr "Indicatori di texture che il board deve avere tutti."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bomb pot"
+msgstr "% del piatto"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
@@ -11792,6 +11797,10 @@ msgid "SPR band"
 msgstr "Fascia di SPR"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Seats between the actor and the button."
 msgstr "Posti tra chi agisce e il bottone."
@@ -11812,6 +11821,10 @@ msgid "Showdown seen"
 msgstr "% showdown visti"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Situation"
 msgstr "Situazione"
@@ -11825,6 +11838,11 @@ msgstr "Famiglia di situazioni"
 #, fuzzy
 msgid "Situation, including the ones it led to"
 msgstr "Situazione, comprese quelle che ha generato"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Splash pot"
+msgstr "Solo splash pot"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11886,6 +11904,10 @@ msgstr "Dimensione del tavolo"
 #, fuzzy
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "Le 169 classi di mani iniziali dell'Hold'em."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12134,6 +12156,16 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Se il board è non accoppiato, accoppiato o di più."
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a bomb pot."
+msgstr "Se chi agiva era in posizione."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a splash pot."
+msgstr "Se chi agiva era in posizione."
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -12172,6 +12204,10 @@ msgstr "In quale sala da poker sono state giocate le mani."
 #, fuzzy
 msgid "Won at showdown"
 msgstr "% vinto denaro allo showdown"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
