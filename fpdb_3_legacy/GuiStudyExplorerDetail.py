@@ -92,6 +92,7 @@ class GuiStudyExplorerDetail(QWidget):
         action = QHBoxLayout()
         self.open_button = QPushButton(_("Open study"))
         self.open_button.setDefault(False)
+        self.open_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.open_button.clicked.connect(self.open_requested)
         action.addWidget(self.open_button)
         self.minimum = QLabel()
