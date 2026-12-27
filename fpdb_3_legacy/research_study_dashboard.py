@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
-from .analytics_query import FILTERS, Query, run_query
+from .analytics_query import FILTERS, IMPLIED_NUMERATORS, METRICS, Query, run_query
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
 from .research_drilldown import DrillContext
 from .research_evidence import DEFAULT_RESPONSES, StudyEvidence, evidence_for_query
@@ -63,6 +63,57 @@ class DashboardComparison:
 
     hero: Any
     field: Any
+
+
+@dataclass(frozen=True)
+class SampleStatus:
+    """Counts for one requested population, before any text is formatted."""
+
+    opportunities: int | None
+    actions: int | None = None
+    classified: int | None = None
+    minimum: int = 0
+
+    @property
+    def state(self) -> str:
+        if self.opportunities is None:
+            return "unknown"
+        if self.opportunities == 0:
+            return "empty"
+        if self.opportunities < self.minimum:
+            return "low"
+        return "available"
+
+    @property
+    def zero_actions(self) -> bool:
+        return self.opportunities is not None and self.opportunities > 0 and self.actions == 0
+
+    @property
+    def partial_coverage(self) -> bool:
+        return (
+            self.opportunities is not None
+            and self.classified is not None
+            and 0 <= self.classified < self.opportunities
+        )
+
+
+def sample_status(result: Any, minimum: int = 0) -> SampleStatus:
+    """Read the population count, keeping classification and action counts separate."""
+    def count(value: Any) -> int | None:
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+    if hasattr(result, "classified") and hasattr(result, "total"):
+        return SampleStatus(count(result.total), classified=count(result.classified), minimum=minimum)
+    if hasattr(result, "total_opportunities"):
+        metric = getattr(getattr(result, "compiled", None), "metric", None)
+        spec = METRICS.get("frequency" if metric in IMPLIED_NUMERATORS else metric)
+        actions = count(getattr(result, "total_actions", None)) if spec and spec.frequency else None
+        return SampleStatus(count(result.total_opportunities), actions=actions, minimum=minimum)
+    if hasattr(result, "total") and hasattr(result.total, "opportunities"):
+        return SampleStatus(count(result.total.opportunities), minimum=minimum)
+    if hasattr(result, "total_matches"):
+        return SampleStatus(count(result.total_matches), minimum=minimum)
+    return SampleStatus(None, minimum=minimum)
 
 
 class StudyDashboardModel:
@@ -451,5 +502,7 @@ __all__ = [
     "DashboardComparison",
     "DashboardState",
     "DrillContext",
+    "SampleStatus",
     "StudyDashboardModel",
+    "sample_status",
 ]

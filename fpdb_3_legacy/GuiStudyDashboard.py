@@ -49,6 +49,7 @@ from fpdb_3_legacy.research_study_dashboard import (
     CrossFilter,
     DashboardComparison,
     StudyDashboardModel,
+    sample_status,
 )
 from fpdb_3_legacy.research_study_explorer import StudySelection, game_label
 from fpdb_3_legacy.research_worker_db import worker_database
@@ -752,7 +753,7 @@ class GuiStudyDashboard(QWidget):
         self._populate_result_table(table, rows, filter_columns=self._group_by(panel_id))
         sample = self._sample_text(result)
         self.sample_label.setText(sample)
-        note = " No matching hands for this context." if "0 decisions" in sample else ""
+        note = self._sample_notes(result, self.model.state.min_sample)
         status.setText(f"{sample}.{note} Double-click a grouped value to add a temporary cross-filter.")
 
     def _render_distribution(
@@ -788,7 +789,11 @@ class GuiStudyDashboard(QWidget):
             rows = [{"side": "Hero", **row} for row in hero.as_rows()] + [
                 {"side": "Field", **row} for row in field.as_rows()
             ]
-            warnings = [warning for warning in (hero.low_sample_warning, field.low_sample_warning) if warning]
+            warnings = [
+                f"{side}: {series.low_sample_warning}"
+                for side, series in (("Hero", hero), ("Field", field))
+                if series.total_opportunities and series.low_sample_warning
+            ]
             percentage_is_distinct = hero.is_rate or field.is_rate
         else:
             series = build_distribution(
@@ -799,7 +804,7 @@ class GuiStudyDashboard(QWidget):
             )
             chart.set_series(series)
             rows = series.as_rows()
-            warnings = [series.low_sample_warning] if series.low_sample_warning else []
+            warnings = [series.low_sample_warning] if series.total_opportunities and series.low_sample_warning else []
             percentage_is_distinct = series.is_rate
 
         is_rate = percentage_is_distinct
@@ -831,7 +836,7 @@ class GuiStudyDashboard(QWidget):
         )
         sample = self._sample_text(result)
         self.sample_label.setText(sample)
-        note = " No matching decisions for this context." if "0 decisions" in sample else ""
+        note = self._sample_notes(result, self.model.state.min_sample, include_low=False)
         warning_text = f" {' '.join(warnings)}" if warnings else ""
         status.setText(
             f"{warning_text}{note} Click a bar or double-click a data row to filter. "
@@ -917,7 +922,8 @@ class GuiStudyDashboard(QWidget):
         self.sample_label.setText(sample)
         warning = f" {low_sample} populated cells are below the minimum sample." if low_sample else ""
         status.setText(
-            f"{sample}.{warning} Numeric labels include sample and numerator; click a cell to filter both axes."
+            f"{sample}.{warning}{self._sample_notes(result, self.model.state.min_sample, include_low=False)}"
+            " Numeric labels include sample and numerator; click a cell to filter both axes."
         )
 
     def _distribution_bin_clicked(self, name: str, value: Any, label: str) -> None:
@@ -1036,7 +1042,7 @@ class GuiStudyDashboard(QWidget):
         warning_text = f" {' '.join(warnings)}" if warnings else ""
         notes_text = f" {'; '.join(notes)}" if notes else ""
         status.setText(
-            f"{sample}.{warning_text}{overlap} "
+            f"{sample}.{warning_text}{overlap}{self._sample_notes(result, self.model.state.min_sample, include_low=False)} "
             f"Dimension: {dimension}. Bars use classified decisions only; click a category to filter.{notes_text}",
         )
 
@@ -1096,7 +1102,8 @@ class GuiStudyDashboard(QWidget):
             if isinstance(result, DashboardComparison)
             else ""
         )
-        status.setText(f"{sample}.{side_note} Double-click a starting-hand row to add a filter.")
+        note = self._sample_notes(result, self.model.state.min_sample, include_low=False)
+        status.setText(f"{sample}.{side_note}{note} Double-click a starting-hand row to add a filter.")
 
     def _hand_strength_category_clicked(self, name: str, value: Any, label: str) -> None:
         if not name:
@@ -1280,18 +1287,41 @@ class GuiStudyDashboard(QWidget):
     def _sample_text(result: Any) -> str:
         if isinstance(result, DashboardComparison):
             return f"Hero: {GuiStudyDashboard._sample_text(result.hero)} · Field: {GuiStudyDashboard._sample_text(result.field)}"
-        if hasattr(result, "classified") and hasattr(result, "total") and hasattr(result, "coverage_bp"):
+        sample = sample_status(result)
+        if sample.opportunities is None:
+            return "Sample size unavailable"
+        if sample.classified is not None and hasattr(result, "coverage_bp"):
             return (
-                f"{result.classified}/{result.total} classified decisions "
-                f"({result.coverage_bp / 100:.1f}% coverage; {result.unclassified} without hand state)"
+                f"{sample.classified}/{sample.opportunities} classified decisions "
+                f"({result.coverage_bp / 100:.1f}% coverage; {sample.opportunities - sample.classified} without hand state)"
             )
-        if hasattr(result, "total_opportunities"):
-            return f"{result.total_opportunities} decisions"
-        if hasattr(result, "total") and hasattr(result.total, "opportunities"):
-            return f"{result.total.opportunities} decisions"
         if hasattr(result, "total_matches"):
-            return f"{result.total_matches} matching hands"
-        return "Result loaded"
+            return f"{sample.opportunities} matching hands"
+        unit = "decision" if sample.opportunities == 1 else "decisions"
+        return f"{sample.opportunities} {unit}"
+
+    @staticmethod
+    def _sample_notes(result: Any, minimum: int, *, include_low: bool = True) -> str:
+        """Describe each requested side using counts, independent of display text."""
+        if isinstance(result, DashboardComparison):
+            sides = (("Hero", sample_status(result.hero, minimum)), ("Field", sample_status(result.field, minimum)))
+        else:
+            sides = (("", sample_status(result, minimum)),)
+        notes = []
+        if all(sample.state == "empty" for _, sample in sides):
+            unit = "hands" if hasattr(result, "total_matches") else "decisions"
+            notes.append(f"No matching {unit} for this context.")
+        for side, sample in sides:
+            prefix = f"{side}: " if side else ""
+            if sample.state == "unknown":
+                notes.append(f"{prefix}Sample size unavailable.")
+            elif sample.state == "empty" and side:
+                notes.append(f"{prefix}No matching decisions for this context.")
+            elif sample.state == "low" and include_low:
+                notes.append(f"{prefix}Low sample: {sample.opportunities} decisions (recommended minimum {minimum}).")
+            if sample.zero_actions:
+                notes.append(f"{prefix}0 matching actions in {sample.opportunities} decisions.")
+        return " " + " ".join(notes) if notes else ""
 
     @staticmethod
     def _display(value: Any, column: str = "", row: Mapping[str, Any] | None = None, *, exact: bool = False) -> str:
