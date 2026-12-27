@@ -68,19 +68,22 @@ class StudyDiscoveryPreferences:
             return None, "invalid-file"
         except OSError:
             return None, "unreadable"
-        if not isinstance(raw, dict) or type(raw.get("version")) is not int:
+        return self._validate_file(raw)
+
+    @staticmethod
+    def _validate_file(raw: object) -> tuple[dict | None, str | None]:
+        if not isinstance(raw, dict) or not isinstance(raw.get("version"), int) or isinstance(raw.get("version"), bool):
             return None, "invalid-file"
         if raw["version"] > PREFERENCES_VERSION:
             return None, "future-version"
-        if raw["version"] != PREFERENCES_VERSION:
+        if raw["version"] != PREFERENCES_VERSION or set(raw) - {"version", "game", "tournament", "mode"}:
             return None, "invalid-file"
-        if set(raw) - {"version", "game", "tournament", "mode"}:
+        game, tournament = raw.get("game"), raw.get("tournament")
+        if game is not None and not isinstance(game, str):
             return None, "invalid-file"
-        if (
-            raw.get("game") is not None and not isinstance(raw["game"], str)
-            or raw.get("tournament") is not None and type(raw["tournament"]) is not bool
-            or raw.get("mode", "browse") not in ("browse", "guided")
-        ):
+        if tournament is not None and not isinstance(tournament, bool):
+            return None, "invalid-file"
+        if raw.get("mode", "browse") not in ("browse", "guided"):
             return None, "invalid-file"
         return raw, None
 
@@ -109,22 +112,23 @@ class StudyDiscoveryPreferences:
             reasons.append("guided-unavailable")
         return PreferenceRestore(DiscoveryPreferences(game, tournament, mode), tuple(reasons))
 
+    def _supported(self, preferences: DiscoveryPreferences) -> bool:
+        game, tournament, mode = preferences.game, preferences.tournament, preferences.mode
+        if game is not None and game not in self.games:
+            return False
+        if tournament is not None and (not isinstance(tournament, bool) or tournament not in self.formats):
+            return False
+        if game in self.game_formats and tournament is not None and tournament not in self.game_formats[game]:
+            return False
+        return mode in ("browse", "guided") and (mode != "guided" or self.guided_available)
+
     def save(self, preferences: DiscoveryPreferences) -> bool:
         """Save valid choices, returning False if storage must be preserved or fails.
 
         Invalid caller values raise ValueError, so a private or unsupported
         value cannot accidentally become a persisted discovery preference.
         """
-        if (
-            preferences.game is not None and preferences.game not in self.games
-            or preferences.tournament is not None and type(preferences.tournament) is not bool
-            or preferences.tournament is not None and preferences.tournament not in self.formats
-            or preferences.game in self.game_formats
-            and preferences.tournament is not None
-            and preferences.tournament not in self.game_formats[preferences.game]
-            or preferences.mode not in ("browse", "guided")
-            or preferences.mode == "guided" and not self.guided_available
-        ):
+        if not self._supported(preferences):
             raise ValueError("Unsupported discovery preferences")
         _, error = self._read()
         if error:
