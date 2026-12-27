@@ -155,3 +155,42 @@ def test_initial_panel_validated_before_execution():
     assert StudyDashboardModel(selection(), initial_panel_id="second").state.active_panel == "second"
     with pytest.raises(KeyError):
         StudyDashboardModel(selection(), initial_panel_id="removed")
+
+
+@pytest.mark.parametrize(
+    "count,state",
+    [
+        (0, "empty"),
+        (1, "low"),
+        (10, "low"),
+        (149, "low"),
+        (150, "available"),
+        (151, "available"),
+        (200, "available"),
+        (1000, "available"),
+    ],
+)
+def test_numeric_sample_thresholds(count, state):
+    from fpdb_3_legacy.analytics_query import QueryResult, QueryRow
+    from fpdb_3_legacy.research_study_dashboard import sample_status
+
+    result = QueryResult([QueryRow({}, count, 0, 0.0, "bp", 0)], SimpleNamespace(metric="frequency"))
+    status = sample_status(result, 150)
+    assert status.opportunities == count
+    assert status.state == state
+    assert status.zero_actions is (count > 0)
+
+
+def test_unknown_and_partial_coverage_do_not_mean_empty():
+    from fpdb_3_legacy.hand_state_composition import Composition
+    from fpdb_3_legacy.research_study_dashboard import sample_status
+
+    assert sample_status(object(), 150).state == "unknown"
+    partial = Composition("made_hand", "Made hand", 200, 10, 190, (), "partition", 150)
+    status = sample_status(partial, 150)
+    assert status.state == "available"
+    assert status.classified == 10
+    assert status.partial_coverage
+    no_cards = Composition("made_hand", "Made hand", 200, 0, 200, (), "partition", 150)
+    assert sample_status(no_cards, 150).state == "available"
+    assert sample_status(no_cards, 150).partial_coverage
