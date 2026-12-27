@@ -1,6 +1,7 @@
 """Independent synthetic and pinned native decision-key controls (#1564)."""
 
 import csv
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -102,7 +103,16 @@ def _cohort():
 def _raise_rows(cases):
     rows = _decision_ledger_rows(cases, "27_3draw", "synthetic-fixed-limit-v1", 1)
     selected = [r for r in rows if r["metric"] == "raise_pat_vs_draw"]
-    return {tuple(r["decision_id"]): (r["state"], r["numerator"], r["eligibility_reason"]) for r in selected}
+    keys = [tuple(r["decision_id"]) for r in selected]
+    expected_keys = [(c.database_hand_id, c.player_id, c.street, c.street_action_index, c.action_no) for c, _ in cases]
+    assert len(selected) == len(cases), "raw raise row count"
+    assert all(n == 1 for n in Counter(keys).values()), "duplicate raw raise decision key"
+    assert Counter(keys) == Counter(expected_keys), "raw raise decision keys"
+    sources = {key: c.rule_provenance for key, (c, _) in zip(expected_keys, cases, strict=True)}
+    for key, row in zip(keys, selected, strict=True):
+        assert row["rule_provenance"] == sources[key], "raw raise rule provenance"
+        assert row["rule_version"] == "synthetic-fixed-limit-v1", "raw raise profile version"
+    return {key: (r["state"], r["numerator"], r["eligibility_reason"]) for key, r in zip(keys, selected, strict=True)}
 
 
 def _expected_rows():
