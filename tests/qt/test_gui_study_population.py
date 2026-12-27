@@ -102,3 +102,66 @@ def test_delayed_result_from_previous_side_cannot_render(qtbot, tmp_path, monkey
     page._panel_done((object(), None, None, ""), page._serial, previous)
     assert previous not in page._results
     assert page.model.fingerprint() not in page._results
+
+
+@pytest.mark.parametrize("default_comparison", [True, False])
+@pytest.mark.parametrize(
+    "subject,expected",
+    [
+        ("Any player", None),
+        ("Hero", "hero"),
+        ("Field", "field"),
+    ],
+)
+def test_subject_selector_open_button_and_real_factory(
+    qtbot,
+    tmp_path,
+    monkeypatch,
+    default_comparison,
+    subject,
+    expected,
+):
+    import fpdb_3_legacy.Database as database_module
+    import fpdb_3_legacy.research_study_dashboard as dashboard_module
+    from fpdb_3_legacy.GuiDrillDown import SourceHandsPane
+    from fpdb_3_legacy.research_studies import StudyRegistry
+
+    study = replace(builtin_studies().get("srp_pfr_ip_flop"), default_comparison=default_comparison)
+    registry = StudyRegistry((study,))
+    explorer = GuiStudyExplorer(registry=registry, state_path=tmp_path / "history.json")
+    qtbot.addWidget(explorer)
+    monkeypatch.setattr(database_module, "Database", lambda *_args, **_kwargs: object())
+    sides = []
+    calls = []
+    pages = []
+    monkeypatch.setattr(
+        SourceHandsPane, "set_context", lambda _self, _context, *, default_side: sides.append(default_side)
+    )
+
+    def execute(_db, compiled, **_kwargs):
+        calls.append(compiled.query.filters["hero"])
+        return object()
+
+    def run_panel(page, panel_id):
+        pages.append(page)
+        page.model.execute_panel(object(), panel_id)
+
+    monkeypatch.setattr(dashboard_module, "execute_panel", execute)
+    monkeypatch.setattr(GuiStudyDashboard, "_run_panel", run_panel)
+    factory = _load_method("_open_study_dashboard", {})
+    host = SimpleNamespace(config=None, sql=object())
+    host.open_tab = lambda _name, build, **_kwargs: build(SimpleNamespace(GuiStudyDashboard=GuiStudyDashboard))
+    explorer.study_opened.connect(lambda selection: factory(host, selection))
+    explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findText(subject))
+    assert explorer.study_list.count() == 1
+    explorer.study_list.setCurrentRow(0)
+    assert explorer.open_button.isEnabled()
+    with qtbot.waitSignal(explorer.study_opened, timeout=1000):
+        explorer.open_button.click()
+    assert len(pages) == 1
+    page = pages[0]
+    qtbot.addWidget(page)
+    mode = expected or ("hero_vs_field" if default_comparison else "hero")
+    assert page.comparison_combo.currentData() == mode
+    assert calls == ([True, False] if mode == "hero_vs_field" else [mode == "hero"])
+    assert sides[-1] == ("field" if mode == "field" else "hero")
