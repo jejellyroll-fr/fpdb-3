@@ -359,7 +359,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
         return (self.corpus, self.file, self.index or 0)
 
     def record(self) -> dict[str, Any]:
-        record = {
+        record: dict[str, Any] = {
             "case": self.id,
             "status": self.status,
             "category": self.category,

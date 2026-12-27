@@ -177,7 +177,8 @@ def _stars_source_checks(hand: Any, source: str, seats: dict[str, int], mismatch
             # Values contain only seat ordinals, action types and amounts.
             mismatch("river_source_order", expected, observed, street="RIVER", action="sequence")
     expected_awards = _stars_awards(source, seats, mismatch)
-    if not expected_awards and getattr(hand, "totalpot", ZERO):
+    total = _money(getattr(hand, "totalpot", None))
+    if not expected_awards and total is not None and total != ZERO:
         mismatch("missing_source_award", "source collection", "unavailable")
     if expected_awards:
         observed_awards = {seats.get(name, 0): value for name, value in (getattr(hand, "collectees", {}) or {}).items()}
