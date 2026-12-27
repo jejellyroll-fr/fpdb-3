@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import QRect, QSignalBlocker, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QListWidget,
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_study_explorer import StudyListRow
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 _ID = Qt.ItemDataRole.UserRole
 _CONTEXT = int(_ID) + 1
@@ -48,8 +49,9 @@ class _StudyRowDelegate(QStyledItemDelegate):
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
         painter.save()
         selected = bool(opt.state & QStyle.StateFlag.State_Selected)
-        role = opt.palette.ColorRole.HighlightedText if selected else opt.palette.ColorRole.Text
-        painter.setPen(opt.palette.color(role))
+        # QSS paints the theme selection, which can differ from Qt's palette.
+        ink = QColor(get_theme_palette()["highlighted_text"]) if selected else opt.palette.color(opt.palette.ColorRole.Text)
+        painter.setPen(ink)
         metrics = QFontMetrics(opt.font)
         star = self.star_rect(opt.rect, metrics)
         text_rect = opt.rect.adjusted(8, 5, -(star.width() + 3), -5)

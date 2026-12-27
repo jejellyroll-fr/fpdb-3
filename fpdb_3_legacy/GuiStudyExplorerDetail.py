@@ -96,6 +96,12 @@ class GuiStudyExplorerDetail(QWidget):
         self.reason.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.reason, "muted_text")
         body.addWidget(self.reason)
+        self.unavailable_panels = QLabel()
+        self.unavailable_panels.setWordWrap(True)
+        self.unavailable_panels.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByKeyboard)
+        self.unavailable_panels.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        set_theme_ink(self._ink_sites, self.unavailable_panels, "muted_text")
+        body.addWidget(self.unavailable_panels)
         layout.addWidget(content)
 
     def set_selection(self, selection: StudySelection | None, breadcrumbs: tuple[str, ...] = ()) -> None:
@@ -116,6 +122,7 @@ class GuiStudyExplorerDetail(QWidget):
             self.context.clear()
             self.minimum.clear()
             self.reason.clear()
+            self.unavailable_panels.hide()
             self.panel_heading.hide()
             self.panels.hide()
             self.open_button.setEnabled(False)
@@ -135,12 +142,14 @@ class GuiStudyExplorerDetail(QWidget):
 
         effective = replace(effective, base_filters=dict(selection.effective_filters))
         enabled_ids = []
+        unavailable = []
         for panel in effective.panels_compiled():
             spec = next(spec for spec in study.panels if spec.id == panel.panel_id)
             item = QListWidgetItem(spec.title)
             item.setData(Qt.ItemDataRole.UserRole, spec.id)
             reason = panel.unavailable_reason or selection.unavailable_reason
             if reason:
+                unavailable.append(_("{panel} — {reason}").format(panel=spec.title, reason=reason))
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
                 item.setToolTip(reason)
                 item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, reason)
@@ -163,6 +172,10 @@ class GuiStudyExplorerDetail(QWidget):
             (_("No compatible panels. Change the study context to continue.") if not enabled_ids
              else _("The sample is measured when the study opens."))
         )
+        self.unavailable_panels.setText(
+            _("Unavailable panels") + "\n" + "\n".join(unavailable) if unavailable else ""
+        )
+        self.unavailable_panels.setVisible(bool(unavailable))
 
     def selected_panel_id(self) -> str | None:
         item = self.panels.currentItem()

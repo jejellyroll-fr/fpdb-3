@@ -131,8 +131,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.empty_label = QLabel()
         self.empty_label.setWordWrap(True)
         list_layout.addWidget(self.empty_label)
-        self.study_list = GuiStudyExplorerList()
-        list_layout.addWidget(self.study_list, 1)
+        self.study_rows = GuiStudyExplorerList()
+        self.study_list = self.study_rows.list_widget
+        list_layout.addWidget(self.study_rows, 1)
         self.splitter.addWidget(self.list_pane)
         self.detail_pane = QWidget()
         detail_layout = QVBoxLayout(self.detail_pane)
@@ -170,10 +171,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.format_combo.currentIndexChanged.connect(self._scope_changed)
         self.navigation.currentItemChanged.connect(self._navigation_changed)
         self.navigation_combo.currentIndexChanged.connect(self._combo_changed)
-        self.study_list.study_selected.connect(self._select_study)
-        self.study_list.study_activated.connect(self._activate_study)
-        self.study_list.list_widget.itemClicked.connect(lambda _item: self._reveal_detail())
-        self.study_list.favorite_toggled.connect(self._toggle_favorite)
+        self.study_rows.study_selected.connect(self._select_study)
+        self.study_rows.study_activated.connect(self._activate_study)
+        self.study_list.itemClicked.connect(lambda _item: self._reveal_detail())
+        self.study_rows.favorite_toggled.connect(self._toggle_favorite)
         self.detail.open_requested.connect(self._open_selected)
         for widget in (self.table_combo, self.subject_combo):
             widget.currentIndexChanged.connect(self._refresh_selection)
@@ -196,10 +197,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _sync_layout(self) -> None:
         # Scale the available widths with the actual desktop font metrics.
         unit = max(1.0, self.fontMetrics().height() / 16)
-        wide_navigation = self.width() >= int(1180 * unit)
+        compact = self.width() < int(900 * unit) or self.height() < int(540 * unit)
+        wide_navigation = self.width() >= int(1180 * unit) and not compact
         self.navigation.setVisible(wide_navigation)
         self.navigation_combo.setVisible(not wide_navigation)
-        compact = self.width() < int(900 * unit) or self.height() < int(540 * unit)
         self._compact = compact
         self.back_button.setVisible(compact)
         self.pane_switcher.set_switching(compact)
@@ -264,7 +265,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         rows = self.model.browse_rows(
             self.search_edit.text(), self._category_id, self._game(), self._tournament(), self._collection,
         )
-        self.study_list.set_rows(rows, previous)
+        self.study_rows.set_rows(rows, previous)
         self.list_heading.setText(_("Studies · {count}").format(count=len(rows)))
         self.empty_label.setVisible(not rows)
         if not rows:
@@ -272,7 +273,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
                 _("No studies in this view. Change the search or choose All studies.")
                 if self._collection != "all" else _("No matching studies. Change the search or spot.")
             )
-        study_id = self.study_list.selected_id()
+        study_id = self.study_rows.selected_id()
         if study_id != previous or study_id is None:
             self._select_study(study_id)
         else:
@@ -294,7 +295,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _back_to_list(self) -> None:
         if self._compact and self.pane_switcher.active() == 1:
             self.pane_switcher.set_active(0)
-            self.study_list.list_widget.setFocus()
+            self.study_list.setFocus()
 
     def _context_filters(self) -> dict[str, Any]:
         low = self._number_or_none(self.stake_min_edit.text())
@@ -345,7 +346,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def _toggle_favorite(self, study_id: str) -> None:
         favorite = self.model.toggle_favorite(study_id)
-        self.study_list.set_favorite(study_id, favorite)
+        self.study_rows.set_favorite(study_id, favorite)
         self._refresh_navigation()
         if self._collection == "favorites":
             self._refresh_studies()

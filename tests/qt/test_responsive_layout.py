@@ -507,153 +507,88 @@ def test_study_explorer_fits_a_laptop_window(qtbot, tmp_path) -> None:
     assert_fits(explorer)
 
 
-def test_study_explorer_reflows_its_fields_and_stacks_its_panes(qtbot, tmp_path) -> None:
+def test_study_explorer_reflows_navigation_without_hiding_search(qtbot, tmp_path) -> None:
     app = get_qapp()
     from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
-    from fpdb_3_legacy.research_studies import builtin_studies
 
-    explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
+    explorer = GuiStudyExplorer(state_path=tmp_path / "history.json")
     qtbot.addWidget(explorer)
     explorer.show()
-
-    explorer.resize(1280, 720)
+    explorer.resize(1440, 900)
     process(app)
-    assert explorer.context_grid.columns() == 4
-    assert explorer.category_grid.columns() == 3
-    assert explorer.splitter.is_stacked() is False
-
-    explorer.resize(660, 640)
-    process(app)
-    assert explorer.context_grid.columns() == 1
-    assert explorer.category_grid.columns() == 1
-    assert explorer.splitter.is_stacked() is True
+    assert explorer.navigation.isVisibleTo(explorer)
+    assert not explorer.pane_switcher.is_switching()
+    for width, height in ((1366, 768), (1024, 768), (960, 1040), (768, 900), (705, 920), (931, 669), (932, 669), (933, 670)):
+        explorer.resize(width, height)
+        process(app)
+        assert explorer.search_edit.isVisibleTo(explorer)
+        assert explorer.game_combo.isVisibleTo(explorer)
+        assert explorer.format_combo.isVisibleTo(explorer)
+        assert explorer.navigation.isVisibleTo(explorer) != explorer.navigation_combo.isVisibleTo(explorer)
+        assert explorer.study_list.isVisibleTo(explorer)
+        if not explorer.pane_switcher.is_switching():
+            assert explorer.open_button.isVisibleTo(explorer)
 
 
 def test_study_explorer_keeps_its_search_selection_and_filters_when_resized(qtbot, tmp_path) -> None:
-    """Changing the shape of the window must not change the question."""
     app = get_qapp()
     from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
-    from fpdb_3_legacy.research_studies import builtin_studies
 
-    explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
+    explorer = GuiStudyExplorer(state_path=tmp_path / "history.json")
     qtbot.addWidget(explorer)
     explorer.show()
-    explorer.resize(1280, 720)
-    process(app)
+    explorer.resize(1440, 900)
     explorer.search_edit.setText("c-bet")
     explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findData(True))
     explorer.player_edit.setText("Hero")
     process(app)
-    before = [
-        (explorer.study_list.item(row).text(), str(explorer.study_list.item(row).data(256)))
-        for row in range(explorer.study_list.count())
-    ]
-    assert before, "the search must match something for this test to mean anything"
-    selected = explorer.study_list.currentRow()
-
-    explorer.resize(700, 640)
+    before = [explorer.study_list.item(row).data(256) for row in range(explorer.study_list.count())]
+    assert before
+    selected = explorer.study_rows.selected_id()
+    panel = explorer.selected_panel_id()
+    explorer.search_edit.setFocus()
+    explorer.resize(705, 920)
     process(app)
-
-    after = [
-        (explorer.study_list.item(row).text(), str(explorer.study_list.item(row).data(256)))
-        for row in range(explorer.study_list.count())
-    ]
-    assert after == before
-    assert explorer.study_list.currentRow() == selected
+    assert [explorer.study_list.item(row).data(256) for row in range(explorer.study_list.count())] == before
+    assert explorer.study_rows.selected_id() == selected
+    assert explorer.selected_panel_id() == panel
     assert explorer.search_edit.text() == "c-bet"
     assert explorer.subject_combo.currentData() is True
     assert explorer.player_edit.text() == "Hero"
-    assert "Hero" in explorer.advanced_fields.summary(), "the folded section must still say what is set"
+    assert "Hero" in explorer.advanced_fields.summary()
+    assert explorer.search_edit.hasFocus()
 
 
-def test_the_study_explorer_gives_one_zone_the_height_at_a_time(qtbot, tmp_path) -> None:
-    """The page is filters, studies and detail, and the bar hands one of them the lot.
-
-    The context block alone asks for 357 px, so a share each of a laptop window
-    is a form of three rows above a list of three titles. The bar stays hidden
-    while the page fits, and is the way between the zones when it does not.
-    """
+def test_study_explorer_compact_detail_and_back_do_not_take_focus_on_refresh(qtbot, tmp_path) -> None:
     app = get_qapp()
-    from fpdb_3_legacy.GuiStudyExplorer import DEFAULT_ZONE, GuiStudyExplorer
-    from fpdb_3_legacy.research_studies import builtin_studies
-
-    explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
-    qtbot.addWidget(explorer)
-    explorer.show()
-    explorer.resize(1280, 720)
-    process(app)
-
-    switcher = explorer.pane_switcher
-    panes = (explorer.upper_area, explorer.study_list, explorer.study_detail)
-    assert [switcher.bar.tabText(index) for index in range(switcher.bar.count())] == [
-        "Filters",
-        "Studies",
-        "Detail",
-    ], "one bar for the page, not one per region"
-    assert switcher.bar.isVisibleTo(explorer) is False, "side by side, the splitter is the better tool"
-    assert [pane.isVisibleTo(explorer) for pane in panes] == [True, True, True]
-
-    shrink_to(explorer, 700, app, 640)
-    assert switcher.bar.isVisibleTo(explorer) is True
-    assert switcher.active() == DEFAULT_ZONE, "the studies are what the reader came for"
-    assert [pane.isVisibleTo(explorer) for pane in panes] == [False, True, False]
-    assert explorer.study_list.height() > 400, "the list gets the height, not a share of it"
-
-    switcher.set_active(2)
-    process(app)
-    assert [pane.isVisibleTo(explorer) for pane in panes] == [False, False, True]
-    assert explorer.study_detail.height() > 400
-
-    switcher.set_active(0)
-    process(app)
-    assert [pane.isVisibleTo(explorer) for pane in panes] == [True, False, False]
-    assert explorer.upper_area.height() > 400, "the block above is a zone like the others"
-    assert explorer.splitter.isVisibleTo(explorer) is False, "the splitter steps aside for a zone outside it"
-    assert switcher.bar.y() < explorer.upper_area.y(), "and the bar stays above the zone it switches"
-
-    explorer.resize(1280, 720)
-    process(app)
-    assert switcher.bar.isVisibleTo(explorer) is False
-    assert [pane.isVisibleTo(explorer) for pane in panes] == [True, True, True]
-    assert explorer.splitter.isVisibleTo(explorer) is True, "and the splitter comes back with the room"
-
-
-def test_choosing_a_study_shows_its_detail_when_stacked(qtbot, tmp_path) -> None:
-    """A click is what the detail pane answers; a rebuild of the list is not.
-
-    The page selects a row itself every time the list is rebuilt -- on a search,
-    a category, a game change -- and the detail must not take the screen then.
-    """
-    app = get_qapp()
+    from PySide6.QtCore import Qt
     from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
-    from fpdb_3_legacy.research_studies import builtin_studies
 
-    explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
+    explorer = GuiStudyExplorer(state_path=tmp_path / "history.json")
     qtbot.addWidget(explorer)
+    explorer.resize(705, 920)
     explorer.show()
-    explorer.resize(1280, 720)
     process(app)
-    shrink_to(explorer, 700, app, 640)
-    assert explorer.pane_switcher.active() == 1, "the bar opens on the studies"
-
+    assert explorer.pane_switcher.is_switching()
+    assert explorer.pane_switcher.active() == 0
+    explorer._refresh_studies()
+    assert explorer.pane_switcher.active() == 0
     item = explorer.study_list.item(0)
-    assert item is not None, "the list must hold something for this test to mean anything"
     explorer.study_list.itemClicked.emit(item)
     process(app)
-    assert explorer.pane_switcher.active() == 2
-    assert explorer.study_detail.isVisibleTo(explorer) is True
-    assert explorer.study_list.isVisibleTo(explorer) is False
-
-    # A rebuild of the list selects a row by itself; that is not a click.
-    explorer.pane_switcher.set_active(1)
+    assert explorer.pane_switcher.active() == 1
+    assert explorer.open_button.isVisibleTo(explorer)
+    assert not explorer.study_list.isVisibleTo(explorer)
+    selected, panel = explorer.study_rows.selected_id(), explorer.selected_panel_id()
     explorer._refresh_studies()
+    assert explorer.pane_switcher.active() == 1
+    qtbot.keyClick(explorer.detail.panels, Qt.Key.Key_Escape)
+    assert explorer.pane_switcher.active() == 0
+    assert (explorer.study_rows.selected_id(), explorer.selected_panel_id()) == (selected, panel)
+    explorer.resize(1440, 900)
     process(app)
-    assert explorer.pane_switcher.active() == 1, "a programmatic refresh must not take the screen"
-
-    explorer.pane_switcher.set_active(2)
-    explorer._refresh_studies()
-    process(app)
-    assert explorer.pane_switcher.active() == 2, "and it must not take the reader off it either"
+    assert explorer.open_button.isVisibleTo(explorer)
+    assert not explorer.pane_switcher.is_switching()
 
 
 def test_the_folded_advanced_filters_are_still_reachable(qtbot, tmp_path) -> None:

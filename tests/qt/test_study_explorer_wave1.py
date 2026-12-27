@@ -1,0 +1,114 @@
+"""Integrated Explorer, real tab factory and dashboard routing contracts."""
+
+import ast
+from pathlib import Path
+from types import MethodType, SimpleNamespace
+
+import pytest
+from PySide6.QtCore import Qt
+
+from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
+from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
+
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+SOURCE = Path(__file__).resolve().parents[2] / "fpdb_3_legacy" / "fpdb.pyw"
+
+
+def _factory_method(name):
+    tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "fpdb")
+    method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == name)
+    namespace = {}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), str(SOURCE), "exec"), namespace)
+    return namespace[name]
+
+
+def _window(qtbot, tmp_path, monkeypatch):
+    window = SimpleNamespace(config=None, sql=None, tabs=[], requests=[])
+    window._open_study_dashboard = MethodType(_factory_method("_open_study_dashboard"), window)
+    window._open_difference_study = MethodType(_factory_method("_open_difference_study"), window)
+    window._open_study_differences = lambda: None
+    window._open_longitudinal_study = lambda: None
+    def explorer_factory(*args, **kwargs):
+        return GuiStudyExplorer(*args, **kwargs, state_path=tmp_path / "history.json")
+    def dashboard_factory(*args, **kwargs):
+        return GuiStudyDashboard(*args, **kwargs, db=object())
+    module = SimpleNamespace(GuiStudyExplorer=explorer_factory, GuiStudyDashboard=dashboard_factory)
+    def open_tab(_title, build, **_kwargs):
+        tab = build(module)
+        qtbot.addWidget(tab)
+        window.tabs.append(tab)
+    window.open_tab = open_tab
+    monkeypatch.setattr(GuiStudyDashboard, "_load_active_panel",
+                        lambda dashboard: window.requests.append((dashboard, dashboard.model.state.active_panel)))
+    MethodType(_factory_method("tab_study_explorer"), window)(None)
+    return window
+
+
+@pytest.mark.parametrize("study_id,count,default", [
+    ("mtt_preflop_rfi", 7, "stack"),
+    ("plo_river_srp_bb_facing_barrel", 15, None),
+])
+def test_all_panels_in_registry_order_and_default(qtbot, tmp_path, study_id, count, default):
+    widget = GuiStudyExplorer(state_path=tmp_path / "history.json")
+    qtbot.addWidget(widget)
+    assert widget.study_rows.select_id(study_id)
+    study = widget.model.registry.get(study_id)
+    items = [widget.detail.panels.item(i).data(Qt.ItemDataRole.UserRole) for i in range(widget.detail.panels.count())]
+    assert items == [panel.id for panel in study.panels]
+    assert len(items) == count
+    assert widget.selected_panel_id() == (default or study.default_panel or items[0])
+    assert str(study.min_sample) in widget.detail.minimum.text()
+    if study_id == "mtt_preflop_rfi":
+        assert study.min_sample == 150
+
+
+def test_mouse_keyboard_factory_and_independent_tabs(qtbot, tmp_path, monkeypatch):
+    window = _window(qtbot, tmp_path, monkeypatch)
+    explorer = window.tabs[0]
+    explorer.resize(1440, 900)
+    explorer.show()
+    explorer.search_edit.setText("c-bet")
+    assert explorer.study_rows.select_id("srp_pfr_ip_flop")
+    explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findData(False))
+    panel = next(p.id for p in explorer._selected.panels if p.title == "C-bet by board texture")
+    row = next(i for i in range(explorer.detail.panels.count())
+               if explorer.detail.panels.item(i).data(Qt.ItemDataRole.UserRole) == panel)
+    explorer.detail.panels.setCurrentRow(row)
+    qtbot.mouseClick(explorer.open_button, Qt.MouseButton.LeftButton)
+    first = window.tabs[-1]
+    assert window.requests == [(first, panel)]
+    assert first.model.state.comparison == "field"
+    assert first.model.state.active_panel == panel
+    explorer.detail.panels.setCurrentRow(0)
+    qtbot.keyClick(explorer.open_button, Qt.Key.Key_Space)
+    second = window.tabs[-1]
+    assert second is not first
+    assert window.requests[-1] == (second, explorer.selected_panel_id())
+    assert first.model.state.active_panel == panel
+    assert explorer.search_edit.text() == "c-bet"
+    assert explorer.study_rows.selected_id() == "srp_pfr_ip_flop"
+    assert [entry["study_id"] for entry in explorer.model.history.recent] == ["srp_pfr_ip_flop"]
+
+
+def test_variant_change_clears_stale_panel_and_preview_runs_no_queries(qtbot, tmp_path, monkeypatch):
+    window = _window(qtbot, tmp_path, monkeypatch)
+    explorer = window.tabs[0]
+    assert explorer.study_rows.select_id("plo_srp_pfr_ip_flop")
+    explorer.detail.panels.setCurrentRow(1)
+    explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("5_omahahi"))
+    assert explorer.selected_panel_id() == explorer._selected.default_panel
+    assert not window.requests
+    assert not explorer.model.history.recent
+
+
+def test_differences_factory_keeps_focus_and_cross_filters(qtbot, tmp_path, monkeypatch):
+    window = _window(qtbot, tmp_path, monkeypatch)
+    selection = window.tabs[0].model.open_study("srp_pfr_ip_flop", remember=False)
+    detail = SimpleNamespace(selection=selection, panel_id="hands", cross_filters={"position": "btn"},
+                             focus_filters={"response": "bet"}, row=SimpleNamespace(spot="C-bet"))
+    window._open_difference_study(detail)
+    dashboard = window.tabs[-1]
+    assert window.requests == [(dashboard, "hands")]
+    assert dashboard.model.state.focus_filters == {"response": "bet"}
+    assert dashboard.model.panel_query("hands").filters["position"] == "btn"
