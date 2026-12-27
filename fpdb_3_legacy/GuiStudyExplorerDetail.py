@@ -18,10 +18,10 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_study_explorer import StudySelection, game_label
-from fpdb_3_legacy.responsive_layout import refresh_theme_inks, set_theme_ink, wrap_in_scroll
+from fpdb_3_legacy.responsive_layout import refresh_theme_inks, set_theme_ink
 
 
-def _context_text(filters: Mapping[str, Any]) -> str:
+def _context_text(filters: Mapping[str, Any], *, default_comparison: bool) -> str:
     parts = []
     game = filters.get("game")
     if game:
@@ -36,7 +36,9 @@ def _context_text(filters: Mapping[str, Any]) -> str:
         parts.append(_("All table sizes"))
     hero = filters.get("hero")
     if hero is not None:
-        parts.append(_("Hero") if hero else _("Field"))
+        parts.append(_("Hero only") if hero else _("Field only"))
+    else:
+        parts.append(_("Hero vs Field") if default_comparison else _("Hero only"))
     player = filters.get("player")
     if player:
         parts.append(_("Player: {player}").format(player=player))
@@ -48,7 +50,7 @@ class GuiStudyExplorerDetail(QWidget):
 
     open_requested = Signal()
 
-    def __init__(self) -> None:
+    def __init__(self) -> None:  # noqa: PLR0915 - construct the summary and picker
         super().__init__()
         self._selection: StudySelection | None = None
         self._context_key: tuple[Any, ...] | None = None
@@ -104,7 +106,7 @@ class GuiStudyExplorerDetail(QWidget):
         body.addWidget(self.unavailable_panels)
         layout.addWidget(content)
 
-    def set_selection(self, selection: StudySelection | None, breadcrumbs: tuple[str, ...] = ()) -> None:
+    def set_selection(self, selection: StudySelection | None, breadcrumbs: tuple[str, ...] = ()) -> None:  # noqa: PLR0915
         key = None if selection is None else (
             selection.study.id,
             repr(sorted(selection.effective_filters.items())),
@@ -132,7 +134,7 @@ class GuiStudyExplorerDetail(QWidget):
         self.breadcrumb.setText("  ›  ".join(breadcrumbs[:-1]))
         self.title.setText(study.title)
         self.description.setText(study.description)
-        self.context.setText(_context_text(selection.effective_filters))
+        self.context.setText(_context_text(selection.effective_filters, default_comparison=study.default_comparison))
         if study.min_sample is None:
             self.minimum.setText(_("No declared minimum"))
         else:

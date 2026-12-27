@@ -112,3 +112,19 @@ def test_differences_factory_keeps_focus_and_cross_filters(qtbot, tmp_path, monk
     assert window.requests == [(dashboard, "hands")]
     assert dashboard.model.state.focus_filters == {"response": "bet"}
     assert dashboard.model.panel_query("hands").filters["position"] == "btn"
+
+
+def test_every_registered_study_has_a_complete_preview(qtbot, tmp_path):
+    widget = GuiStudyExplorer(state_path=tmp_path / "history.json")
+    qtbot.addWidget(widget)
+    for study in widget.model.registry.studies:
+        selection = widget.model.open_study(study.id, remember=False)
+        widget.detail.set_selection(selection)
+        panels = widget.detail.panels
+        assert [panels.item(i).data(Qt.ItemDataRole.UserRole) for i in range(panels.count())] == [
+            panel.id for panel in study.panels
+        ]
+        if widget.detail.open_button.isEnabled():
+            assert widget.selected_panel_id() in {panel.id for panel in study.panels}
+        assert widget.detail.context.text()
+    assert not widget.model.history.recent

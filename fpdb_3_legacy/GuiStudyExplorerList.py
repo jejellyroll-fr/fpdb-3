@@ -8,6 +8,7 @@ from PySide6.QtCore import QRect, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QListWidget,
     QListWidgetItem,
     QStyle,
@@ -17,8 +18,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.color_contrast import theme_ink
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_study_explorer import StudyListRow
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
@@ -46,7 +47,7 @@ class _StudyRowDelegate(QStyledItemDelegate):
         context = str(index.data(_CONTEXT) or "")
         favorite = bool(index.data(_FAVORITE))
         opt.text = ""
-        style = opt.widget.style() if opt.widget else self.parent().style()
+        style = opt.widget.style() if opt.widget else QApplication.style()
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
         painter.save()
         selected = bool(opt.state & QStyle.StateFlag.State_Selected)

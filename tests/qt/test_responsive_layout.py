@@ -562,6 +562,7 @@ def test_study_explorer_keeps_its_search_selection_and_filters_when_resized(qtbo
 def test_study_explorer_compact_detail_and_back_do_not_take_focus_on_refresh(qtbot, tmp_path) -> None:
     app = get_qapp()
     from PySide6.QtCore import Qt
+
     from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
 
     explorer = GuiStudyExplorer(state_path=tmp_path / "history.json")

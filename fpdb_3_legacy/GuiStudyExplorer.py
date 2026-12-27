@@ -30,7 +30,6 @@ from fpdb_3_legacy.responsive_layout import (
     PaneSwitcher,
     ResponsiveSplitter,
     refresh_theme_inks,
-    set_theme_ink,
 )
 
 
@@ -59,7 +58,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self._refresh_navigation()
         self._refresh_studies()
 
-    def _build_ui(self) -> None:
+    def _build_ui(self) -> None:  # noqa: PLR0915 - assemble the page and connect its controls
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 10, 12, 10)
         title = QLabel(_("Research · Study Explorer"))
