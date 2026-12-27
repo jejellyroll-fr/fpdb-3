@@ -16,3 +16,4 @@ def test_public_fixture_reference_reaches_corpus_and_keeps_78_hands_417_players(
     assert Counter(c["decisions"]["status"] for c in report["cases"]) == {"pass": 78}
     assert sum(c["decisions"]["checked_players"] for c in report["cases"]) == 417
     assert Counter(c["financial"]["status"] for c in report["cases"]) == {"pass": 78}
+    assert Counter(c["financial"]["source_coverage"] for c in report["cases"]) == {"pokerstars_standard_lines": 78}

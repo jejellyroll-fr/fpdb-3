@@ -144,7 +144,7 @@ def financial_checks(  # noqa: C901, PLR0912, PLR0915 - ordered reconciliation o
             if observed != int(value * 100):
                 mismatch("actor_profit", int(value * 100), observed, name)
     source_coverage = "unsupported_source"
-    if source.startswith("PokerStars Hand #") and not game.get("split"):
+    if source.startswith(("PokerStars Hand #", "PokerStars Game #")) and not game.get("split"):
         _stars_source_checks(hand, source, seats, mismatch)
         source_coverage = "pokerstars_standard_lines"
     return {
@@ -161,7 +161,7 @@ def _stars_source_checks(hand: Any, source: str, seats: dict[str, int], mismatch
     if river:
         expected = []
         for line in river[1].splitlines():
-            match = re.match(r"^(.+?): (bets|calls|folds|checks|raises)\b(?: \$([\d.]+))?", line)
+            match = re.match(r"^(.+?): (bets|calls|folds|checks|raises)\b(?: [$€£]([\d.]+))?", line)
             if match:
                 name, kind, amount = match.groups()
                 expected.append((seats.get(name, 0), kind, _money(amount) if kind in {"bets", "calls"} else None))
@@ -176,11 +176,35 @@ def _stars_source_checks(hand: Any, source: str, seats: dict[str, int], mismatch
         if expected != observed:
             # Values contain only seat ordinals, action types and amounts.
             mismatch("river_source_order", expected, observed, street="RIVER", action="sequence")
-    expected_awards: dict[int, Decimal] = defaultdict(Decimal)
-    for match in re.finditer(r"(?m)^(.+?) collected \$([\d.]+) from (?:main |side )?pot", source):
-        expected_awards[seats.get(match[1], 0)] += Decimal(match[2])
+    expected_awards = _stars_awards(source, seats, mismatch)
+    if not expected_awards and getattr(hand, "totalpot", ZERO):
+        mismatch("missing_source_award", "source collection", "unavailable")
     if expected_awards:
         observed_awards = {seats.get(name, 0): value for name, value in (getattr(hand, "collectees", {}) or {}).items()}
         for name, seat in seats.items():
             if expected_awards.get(seat, ZERO) != observed_awards.get(seat, ZERO):
                 mismatch("source_award", expected_awards.get(seat, ZERO), observed_awards.get(seat, ZERO), name)
+
+
+def _stars_awards(source: str, seats: dict[str, int], mismatch: Any) -> dict[int, Decimal]:
+    """Read one award representation, avoiding duplicate summary entries."""
+    expected_awards: dict[int, Decimal] = defaultdict(Decimal)
+    for match in re.finditer(r"(?m)^(.+?) collected ([^\r\n]+)", source):
+        if match[1].startswith("Seat "):
+            continue  # Summary repeats the award.
+        amount = re.match(r"[$€£]([\d.]+) from (?:main |side )?pot", match[2])
+        value = _money(amount[1]) if amount else None
+        if value is None:
+            mismatch("invalid_source_award", "valid currency amount", "unrecognized")
+            continue
+        expected_awards[seats.get(match[1], 0)] += value
+    if not expected_awards:
+        # Some exports only list collections in the seat summary.
+        for match in re.finditer(r"(?m)^Seat \d+: (.+?) collected \(([$€£][\d.]+)\)", source):
+            name = next((name for name in seats if match[1] == name or match[1].startswith(name + " (")), None)
+            value = _money(match[2][1:])
+            if name is None or value is None:
+                mismatch("invalid_source_award", "known seat and valid amount", "unrecognized")
+            else:
+                expected_awards[seats[name]] += value
+    return expected_awards

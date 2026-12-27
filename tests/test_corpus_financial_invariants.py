@@ -100,3 +100,41 @@ def test_unavailable_and_external_money_are_explicit():
 def test_profit_mutation_is_seat_specific():
     result = financial_checks(hand(), SOURCE, {"A": -5, "B": 33, "C": -29})
     assert [(i["seat"], i["reason"]) for i in result["issues"]] == [(2, "actor_profit"), (3, "actor_profit")]
+
+
+@pytest.mark.parametrize("symbol", ["$", "€", "£"])
+def test_game_header_and_currency_use_source_checks(symbol):
+    source = SOURCE.replace("PokerStars Hand #", "PokerStars Game #").replace("$", symbol)
+    result = financial_checks(hand(), source)
+    assert result["source_coverage"] == "pokerstars_standard_lines"
+    assert result["status"] == "pass"
+
+
+def test_invalid_source_award_is_reported_without_crashing():
+    result = financial_checks(hand(), SOURCE.replace("$0.64 from pot", "$0..64 from pot"))
+    assert "invalid_source_award" in reasons(result)
+
+
+def test_game_header_detects_wrong_source_winner():
+    result = financial_checks(
+        hand(), SOURCE.replace("PokerStars Hand #", "PokerStars Game #").replace("B collected", "C collected")
+    )
+    assert "source_award" in reasons(result)
+
+
+def test_summary_award_is_checked_without_double_counting():
+    summary = "Seat 2: B (big blind) collected ($0.64)"
+    only_summary = SOURCE.replace("B collected $0.64 from pot", summary)
+    assert financial_checks(hand(), only_summary)["status"] == "pass"
+    changed = only_summary.replace("B (big blind)", "C")
+    assert "source_award" in reasons(financial_checks(hand(), changed))
+    assert financial_checks(hand(), SOURCE + summary)["status"] == "pass"
+
+
+def test_baseline_detects_new_contradiction_even_without_old_fields():
+    from tools.corpus.run import READ, _difference, _failures
+
+    old = {"status": READ, "reason": ""}
+    new = {**old, "financial": {"status": "fail"}}
+    assert _failures({"cases": [new]}) == ["financial: 1 contradictory hands"]
+    assert _difference("synthetic", {**old, "financial": {"status": "pass"}}, new)[0] == "CHANGED"

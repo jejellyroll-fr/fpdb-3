@@ -2301,7 +2301,8 @@ def _difference(case_id: str, old: Mapping[str, Any] | None, new: Mapping[str, A
         return "REGRESSION", f"{line} ({new['reason']})" if new["reason"] else line
     if STATUS_RANK[new["status"]] < STATUS_RANK[old["status"]]:
         return "IMPROVED", line
-    differing = [name for name in COMPARED_FIELDS if old.get(name) != new.get(name)]
+    fields = (*COMPARED_FIELDS, *(name for name in ("financial", "decisions") if name in old and name in new))
+    differing = [name for name in fields if old.get(name) != new.get(name)]
     return ("CHANGED", f"{line}: {', '.join(differing)} differ") if differing else None
 
 
@@ -2537,6 +2538,17 @@ def main(argv: list[str] | None = None) -> int:
         return _main(args, store)
 
 
+def _baseline_failed(store: CaseStore, baseline: Mapping[str, Any], report: Mapping[str, Any]) -> bool:
+    changed = _compare_stored(store, baseline, report)
+    # Older baselines may predate the financial and decision checks.
+    contradictions = [
+        failure for failure in _failures(report) if failure.startswith(("financial:", "decisions:"))
+    ]
+    for failure in contradictions:
+        print(failure, file=sys.stderr)
+    return bool(changed or contradictions)
+
+
 def _main(args: argparse.Namespace, store: CaseStore) -> int:  # noqa: C901
     try:
         if args.directory is not None and (args.corpus or args.baseline or args.resume):
@@ -2638,7 +2650,7 @@ def _main(args: argparse.Namespace, store: CaseStore) -> int:  # noqa: C901
         for failure in failures:
             print(failure, file=sys.stderr)
         return 1 if failures else 0
-    return 1 if _compare_stored(store, baseline, report) else 0
+    return int(_baseline_failed(store, baseline, report))
 
 
 if __name__ == "__main__":

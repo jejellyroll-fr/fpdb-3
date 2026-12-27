@@ -49,6 +49,14 @@ def reference(source: str) -> dict[str, Any]:  # noqa: C901, PLR0912 - sequentia
             return {"status": "unsupported", "reason": "additional_forced_post"}
     if not posts:
         return {"status": "unknown", "reason": "missing_blinds"}
+    inactive = set(re.findall(r"(?m)^(.+?): (?:is )?sitting out\b", source))
+    for name in inactive:
+        if (
+            name in seats
+            and name not in posts
+            and not any((match := ACTION.match(line)) and match[1] == name for line in after.splitlines())
+        ):
+            del seats[name]
     price = max(posts.values())
     remaining = {name: stack - posts.get(name, Decimal(0)) for name, (_, stack) in seats.items()}
     result = {
@@ -166,7 +174,7 @@ def check_hand(hand: Any, source: str) -> dict[str, Any]:
         hand.playerIds = {player[1]: player[0] for player in hand.players}
         hand.assembleHand()
         return compare(source, game, hand.handsplayers)
-    except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError):
-        return {"status": "unknown", "reason": "projection_unavailable"}
+    except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError) as exc:
+        return {"status": "fail", "reason": "projection_exception", "exception": type(exc).__name__}
     finally:
         hand.playerIds = original_ids
