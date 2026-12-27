@@ -931,7 +931,7 @@ msgstr "Az importálási ciklus a szokásosnál tovább tart..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Import only (no HUD)"
-msgstr ""
+msgstr "Csak importálás (HUD nélkül)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."

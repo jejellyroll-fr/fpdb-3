@@ -931,7 +931,7 @@ msgstr "インポート処理に通常より時間がかかっています..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Import only (no HUD)"
-msgstr ""
+msgstr "インポートのみ（HUD なし）"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
