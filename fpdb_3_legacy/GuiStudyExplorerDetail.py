@@ -1,0 +1,181 @@
+"""Study summary and starting-panel selection for the desktop Explorer."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.research_study_explorer import StudySelection, game_label
+from fpdb_3_legacy.responsive_layout import refresh_theme_inks, set_theme_ink, wrap_in_scroll
+
+
+def _context_text(filters: Mapping[str, Any]) -> str:
+    parts = []
+    game = filters.get("game")
+    if game:
+        parts.append(game_label(game))
+    tournament = filters.get("tournament")
+    if tournament is not None:
+        parts.append(_("Tournament") if tournament else _("Cash"))
+    seats = filters.get("max_seats")
+    if seats:
+        parts.append(_("Table size {size}").format(size=seats[0] if isinstance(seats, (list, tuple)) else seats))
+    else:
+        parts.append(_("All table sizes"))
+    hero = filters.get("hero")
+    if hero is not None:
+        parts.append(_("Hero") if hero else _("Field"))
+    player = filters.get("player")
+    if player:
+        parts.append(_("Player: {player}").format(player=player))
+    return " · ".join(parts)
+
+
+class GuiStudyExplorerDetail(QWidget):
+    """Preview a selection without running queries, and choose a panel by ID."""
+
+    open_requested = Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._selection: StudySelection | None = None
+        self._context_key: tuple[Any, ...] | None = None
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        content = QWidget()
+        body = QVBoxLayout(content)
+        body.setContentsMargins(12, 8, 12, 8)
+        self.breadcrumb = QLabel()
+        self.breadcrumb.setWordWrap(True)
+        set_theme_ink(self._ink_sites, self.breadcrumb, "muted_text")
+        body.addWidget(self.breadcrumb)
+        self.title = QLabel()
+        self.title.setWordWrap(True)
+        self.title.setStyleSheet("font-size: 18px; font-weight: bold;")
+        body.addWidget(self.title)
+        self.description = QLabel()
+        self.description.setWordWrap(True)
+        body.addWidget(self.description)
+        self.context = QLabel()
+        self.context.setWordWrap(True)
+        set_theme_ink(self._ink_sites, self.context, "muted_text")
+        body.addWidget(self.context)
+        action = QHBoxLayout()
+        self.open_button = QPushButton(_("Open study"))
+        self.open_button.setDefault(False)
+        self.open_button.clicked.connect(self.open_requested)
+        action.addWidget(self.open_button)
+        self.minimum = QLabel()
+        self.minimum.setWordWrap(True)
+        set_theme_ink(self._ink_sites, self.minimum, "muted_text")
+        action.addWidget(self.minimum, 1)
+        body.addLayout(action)
+        self.panel_heading = QLabel(_("Inside this study"))
+        self.panel_heading.setStyleSheet("font-weight: bold;")
+        body.addWidget(self.panel_heading)
+        self.panels = QListWidget()
+        self.panels.setAlternatingRowColors(True)
+        self.panels.setAccessibleName(_("Starting panel"))
+        self.panels.currentItemChanged.connect(self._panel_changed)
+        self.panels.itemActivated.connect(self._panel_activated)
+        body.addWidget(self.panels, 1)
+        self.reason = QLabel()
+        self.reason.setWordWrap(True)
+        set_theme_ink(self._ink_sites, self.reason, "muted_text")
+        body.addWidget(self.reason)
+        layout.addWidget(content)
+
+    def set_selection(self, selection: StudySelection | None, breadcrumbs: tuple[str, ...] = ()) -> None:
+        key = None if selection is None else (
+            selection.study.id,
+            repr(sorted(selection.effective_filters.items())),
+            selection.unavailable_reason,
+        )
+        previous = self.selected_panel_id() if key == self._context_key else None
+        self._selection = selection
+        self._context_key = key
+        self.panels.blockSignals(True)
+        self.panels.clear()
+        if selection is None:
+            self.breadcrumb.clear()
+            self.title.setText(_("No matching studies"))
+            self.description.setText(_("Try another search or clear the spot filter."))
+            self.context.clear()
+            self.minimum.clear()
+            self.reason.clear()
+            self.panel_heading.hide()
+            self.panels.hide()
+            self.open_button.setEnabled(False)
+            self.panels.blockSignals(False)
+            return
+        study = selection.study
+        self.breadcrumb.setText("  ›  ".join(breadcrumbs[:-1]))
+        self.title.setText(study.title)
+        self.description.setText(study.description)
+        self.context.setText(_context_text(selection.effective_filters))
+        if study.min_sample is None:
+            self.minimum.setText(_("No declared minimum"))
+        else:
+            self.minimum.setText(_("Minimum decisions: {count}").format(count=study.min_sample))
+        effective = study.bind(selection.variable_values) if selection.variable_values else study
+        from dataclasses import replace
+
+        effective = replace(effective, base_filters=dict(selection.effective_filters))
+        enabled_ids = []
+        for panel in effective.panels_compiled():
+            spec = next(spec for spec in study.panels if spec.id == panel.panel_id)
+            item = QListWidgetItem(spec.title)
+            item.setData(Qt.ItemDataRole.UserRole, spec.id)
+            reason = panel.unavailable_reason or selection.unavailable_reason
+            if reason:
+                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
+                item.setToolTip(reason)
+                item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, reason)
+            else:
+                enabled_ids.append(spec.id)
+            self.panels.addItem(item)
+        chosen = previous if previous in enabled_ids else study.default_panel
+        if chosen not in enabled_ids:
+            chosen = enabled_ids[0] if enabled_ids else None
+        for index in range(self.panels.count()):
+            if self.panels.item(index).data(Qt.ItemDataRole.UserRole) == chosen:
+                self.panels.setCurrentRow(index)
+                break
+        self.panels.blockSignals(False)
+        self.panel_heading.show()
+        self.panels.show()
+        self.open_button.setEnabled(bool(enabled_ids) and selection.available)
+        self.reason.setText(
+            selection.unavailable_reason or
+            (_("No compatible panels. Change the study context to continue.") if not enabled_ids
+             else _("The sample is measured when the study opens."))
+        )
+
+    def selected_panel_id(self) -> str | None:
+        item = self.panels.currentItem()
+        if item is None or not item.flags() & Qt.ItemFlag.ItemIsEnabled:
+            return None
+        return item.data(Qt.ItemDataRole.UserRole)
+
+    def _panel_changed(self, *_args: Any) -> None:
+        self.open_button.setEnabled(bool(self._selection and self._selection.available and self.selected_panel_id()))
+
+    def _panel_activated(self, _item: QListWidgetItem) -> None:
+        if self.open_button.isEnabled():
+            self.open_requested.emit()
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        refresh_theme_inks(self._ink_sites, colors)
