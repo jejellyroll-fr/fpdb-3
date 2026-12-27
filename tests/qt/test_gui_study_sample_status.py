@@ -119,3 +119,26 @@ def test_partial_classification_and_matrix_keep_specific_warnings(qtbot, tmp_pat
         column for column in range(table.columnCount()) if table.horizontalHeaderItem(column).text() == "Decisions"
     )
     assert any(table.item(row, decision_column).text() == "10" for row in range(table.rowCount()))
+
+
+def test_sample_messages_use_runtime_translation(monkeypatch):
+    import builtins
+
+    translations = {
+        "Hero: {hero} · Field: {field}": "Héros {hero} / Champ {field}",
+        "{count} decisions": "{count} décisions",
+        "No matching decisions for this context.": "Aucune décision.",
+        "{side}: {message}": "{side} = {message}",
+        "Field": "Champ",
+        "0 matching actions in {count} decisions.": "Aucune action sur {count}.",
+    }
+    monkeypatch.setattr(builtins, "_", lambda message: translations.get(message, message), raising=False)
+    assert GuiStudyDashboard._sample_text(result(150)) == "150 décisions"
+    notes = GuiStudyDashboard._sample_notes(DashboardComparison(result(150), result(0)), 150)
+    assert "Champ = Aucune décision." in notes
+    assert "0 matching actions" not in notes
+    assert "Aucune action sur 150." in notes
+    assert (
+        GuiStudyDashboard._sample_text(DashboardComparison(result(150), result(0)))
+        == "Héros 150 décisions / Champ 0 décisions"
+    )

@@ -9,9 +9,10 @@ from typing import Any, Final
 
 from .analytics_query import FILTERS, IMPLIED_NUMERATORS, METRICS, Query, run_query
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
+from .i18n import gettext as _
 from .research_drilldown import DrillContext
 from .research_evidence import DEFAULT_RESPONSES, StudyEvidence, evidence_for_query
-from .research_studies import CompiledStudyPanel, StudySpec, execute_panel
+from .research_studies import CompiledStudyPanel, StudySpec, StudyUnavailable, execute_panel
 from .research_study_explorer import StudySelection
 from .stack_depth_buckets import (
     STACK_DEPTH_BUCKETS,
@@ -139,6 +140,14 @@ class StudyDashboardModel:
         )
         if default_panel not in self.panel_ids():
             raise KeyError(f"Unknown dashboard panel {default_panel!r}")
+        if initial_panel_id is not None:
+            self._require_available_panel(default_panel, with_cross_filters=False)
+        elif not self._study.panel(default_panel).available:
+            default_panel = next(
+                (panel.id for panel in self._study.panels if self._study.panel(panel.id).available),
+                default_panel,
+            )
+            self._require_available_panel(default_panel, with_cross_filters=False)
         if side is True:
             default_comparison = COMPARISON_HERO
         elif side is False:
@@ -159,10 +168,10 @@ class StudyDashboardModel:
         """Explain the intersection of a named player and the Field population."""
         player = self._state.base_filters.get("player")
         if player and self._state.comparison != COMPARISON_HERO:
-            return (
-                f"Field includes only non-Hero decisions for {player}. "
+            return _(
+                "Field includes only non-Hero decisions for {player}. "
                 "If this name identifies Hero, the Field population is empty."
-            )
+            ).format(player=player)
         return None
 
     @property
@@ -352,7 +361,14 @@ class StudyDashboardModel:
     def set_active_panel(self, panel_id: str) -> None:
         if panel_id not in self.panel_ids():
             raise KeyError(f"Unknown dashboard panel {panel_id!r}; known: {list(self.panel_ids())}")
+        self._require_available_panel(panel_id)
         self._state = replace(self._state, active_panel=panel_id)
+
+    def _require_available_panel(self, panel_id: str, *, with_cross_filters: bool = True) -> None:
+        """Reject an incompatible panel before changing state or starting a worker."""
+        compiled = self.panel(panel_id) if with_cross_filters else self._study.panel(panel_id)
+        if not compiled.available:
+            raise StudyUnavailable(compiled.unavailable_reason or "Panel unavailable")
 
     def set_comparison(self, comparison: str) -> None:
         if comparison not in COMPARISON_MODES:

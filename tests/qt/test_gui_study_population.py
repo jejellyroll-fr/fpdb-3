@@ -74,7 +74,7 @@ def test_factory_executes_the_selected_population_first(qtbot, tmp_path, monkeyp
     assert not failures, f"{len(failures)} incorrect initial populations: {failures[:5]}"
 
 
-def test_non_comparing_custom_study_defaults_to_hero(qtbot, tmp_path):
+def test_non_comparing_custom_study_defaults_to_hero(tmp_path):
     model = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
     selection = model.open_study(model.registry.studies[0].id, remember=False)
     selection = replace(selection, study=replace(selection.study, default_comparison=False))
@@ -165,3 +165,38 @@ def test_subject_selector_open_button_and_real_factory(
     assert page.comparison_combo.currentData() == mode
     assert calls == ([True, False] if mode == "hero_vs_field" else [mode == "hero"])
     assert sides[-1] == ("field" if mode == "field" else "hero")
+
+
+def test_incompatible_plo_panel_never_starts_a_worker(qtbot, monkeypatch):
+    from fpdb_3_legacy.GuiDrillDown import SourceHandsPane
+    from fpdb_3_legacy.research_studies import StudyPanelSpec, StudySpec, StudyUnavailable
+    from fpdb_3_legacy.research_study_explorer import StudySelection
+
+    study = StudySpec(
+        id="custom_plo",
+        title="PLO study",
+        path=("preflop",),
+        base_filters={"game": ["omahahi", "5_omahahi"]},
+        variables=(),
+        supported_games=("omahahi", "5_omahahi"),
+        table_size=None,
+        panels=(
+            StudyPanelSpec("range", "Hold'em range", "range_grid", holdem_only=True),
+            StudyPanelSpec("overview", "Overview", "frequency", "opportunities"),
+        ),
+        default_panel="range",
+    )
+    selection = StudySelection(study, effective_filters={"game": "5_omahahi"})
+    calls = []
+    monkeypatch.setattr(GuiStudyDashboard, "_run_panel", lambda _self, panel: calls.append(panel))
+    monkeypatch.setattr(SourceHandsPane, "set_context", lambda *_args, **_kwargs: None)
+    with pytest.raises(StudyUnavailable):
+        GuiStudyDashboard(db=object(), selection=selection, initial_panel_id="range")
+    assert calls == []
+    page = GuiStudyDashboard(db=object(), selection=selection)
+    qtbot.addWidget(page)
+    assert calls == ["overview"]
+    range_row = page.panel_stack.indexOf(page._pages["range"][0].parentWidget())
+    page._panel_changed(range_row)
+    assert page.model.state.active_panel == "overview"
+    assert calls == ["overview"]
