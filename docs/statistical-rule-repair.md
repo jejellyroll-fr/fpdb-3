@@ -1,7 +1,9 @@
 # Statistical rule repair
 
 The preview in `statistical_repair` does not run at startup. The public repair
-entry point rejects all writes until production safeguards are certified.
+entry point always raises before accessing the database. This change delivers
+read-only inventory and preview only. It does not enable historical writes,
+automatic version stamping or Research version display.
 Its rule versions are independent of analytics extractor versions. A missing
 marker means the historical rule is unknown. A higher recorded version is
 never downgraded. The initial version defines the intended rule contract,
@@ -93,7 +95,8 @@ Run `python -m tests.helpers.repair_certification` with
 `postgresql`, `mysql84` and `mariadb` to objects containing `host`
 (loopback only), `port`, `database`, `readonly_database`, `user` and
 `password`. Each database must be empty and named `fpdb_w2_repair_...`.
-The SQLite case uses a temporary file. The runner rejects missing, skipped or
+The SQLite case uses a temporary file. Server clean imports use the separate
+`readonly_database` before the read-only transaction tests run. The runner rejects missing, skipped or
 failed required cases and verifies the actual server version before use.
 The regular test suite can skip server cases when no configuration is supplied.
 
@@ -101,3 +104,6 @@ The test oracle reconstructs supported NLHE squeeze decisions from the betting
 timeline and compares a separate clean import only in assertions. It exercises
 the transaction harness, not a production rederiver, backup verifier or server
 maintenance lock. Production writes remain disabled.
+Enabling them requires a separate change with certified family rederivers,
+backup restoration bound to the locked snapshot, native maintenance locks,
+crash recovery and Research version handling.
