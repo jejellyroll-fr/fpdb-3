@@ -1,0 +1,157 @@
+"""Independent SQLite population oracles for the Study dashboard."""
+
+from __future__ import annotations
+
+import sqlite3
+from types import SimpleNamespace
+
+import pytest
+
+from fpdb_3_legacy.analytics_query import run_decision_ids, run_hand_ids
+from fpdb_3_legacy.research_studies import StudyPanelSpec, StudySpec
+from fpdb_3_legacy.research_study_dashboard import (
+    COMPARISON_FIELD,
+    COMPARISON_HERO,
+    COMPARISON_HERO_VS_FIELD,
+    DashboardComparison,
+    StudyDashboardModel,
+)
+from fpdb_3_legacy.research_study_explorer import StudySelection
+
+
+@pytest.fixture
+def population_db():
+    connection = sqlite3.connect(":memory:")
+    connection.executescript("""
+        CREATE TABLE HandsActions (handId INTEGER, actionNo INTEGER, playerId INTEGER, position INTEGER);
+        CREATE TABLE HandsSituations (handId INTEGER, actionNo INTEGER, isHero INTEGER, response TEXT, streetName TEXT);
+        CREATE TABLE Players (id INTEGER, name TEXT);
+        INSERT INTO Players VALUES (1, 'Hero'), (2, 'Alice'), (3, 'Bob');
+        INSERT INTO HandsActions VALUES
+            (11, 1, 1, 0), (12, 1, 1, -2), (13, 1, 1, 0),
+            (21, 1, 2, 0), (22, 1, 3, -2), (23, 1, 2, 0), (24, 1, 3, 0);
+        INSERT INTO HandsSituations VALUES
+            (11, 1, 1, 'bet', 'flop'), (12, 1, 1, 'check', 'flop'), (13, 1, 1, 'bet', 'flop'),
+            (21, 1, 0, 'check', 'flop'), (22, 1, 0, 'bet', 'flop'),
+            (23, 1, 0, 'check', 'flop'), (24, 1, 0, 'bet', 'flop');
+    """)
+    db = SimpleNamespace(backend=4, sql=SimpleNamespace(query={"placeholder": "?"}), get_cursor=connection.cursor)
+    yield db, connection
+    connection.close()
+
+
+def selection(side=None, *, default_comparison=True, player=None):
+    panels = (
+        StudyPanelSpec(
+            "first", "Frequency by position", "frequency", "frequency", ("position",), numerator={"response": "bet"}
+        ),
+        StudyPanelSpec(
+            "second", "Frequency by street", "frequency", "frequency", ("street",), numerator={"response": "bet"}
+        ),
+    )
+    study = StudySpec(
+        id="test_population",
+        title="Test population",
+        path=("preflop",),
+        base_filters={"street": "flop"},
+        variables=(),
+        panels=panels,
+        table_size=None,
+        default_comparison=default_comparison,
+    )
+    filters = {"street": "flop"}
+    if side is not None:
+        filters["hero"] = side
+    if player is not None:
+        filters["player"] = player
+    return StudySelection(study, context_filters=dict(filters), effective_filters=filters)
+
+
+def assert_side(db, connection, model, panel, hero, *, position=None, player=None):
+    result = model.execute_panel(db, panel)
+    if isinstance(result, DashboardComparison):
+        result = result.hero if hero else result.field
+    query = model.side_query(panel, hero)
+    where = ["S.isHero = ?", "S.streetName = ?"]
+    params = [int(hero), "flop"]
+    if position:
+        where.append("A.position = ?")
+        params.append({"btn": 0, "bb": -2}[position])
+    if player:
+        where.append("P.name = ?")
+        params.append(player)
+    sql = (
+        "FROM HandsActions A JOIN HandsSituations S ON S.handId=A.handId AND S.actionNo=A.actionNo JOIN Players P ON P.id=A.playerId WHERE "
+        + " AND ".join(where)
+    )
+    rows = connection.execute(
+        "SELECT A.handId, P.name, A.actionNo, S.response " + sql + " ORDER BY A.handId", params
+    ).fetchall()
+    ids = [row[0] for row in rows]
+    numerator_ids = [row[0] for row in rows if row[3] == "bet"]
+    assert result.total_opportunities == len(ids)
+    assert result.total_actions == len(numerator_ids)
+    assert run_hand_ids(db, query) == ids
+    assert run_hand_ids(db, query, include_numerator=True) == numerator_ids
+    assert run_decision_ids(db, query) == [row[:3] for row in rows]
+    return query
+
+
+@pytest.mark.parametrize("side,mode", [(True, COMPARISON_HERO), (False, COMPARISON_FIELD)])
+def test_exact_population_across_panel_filter_cache_and_comparison(population_db, side, mode, monkeypatch):
+    import fpdb_3_legacy.research_study_dashboard as module
+
+    db, connection = population_db
+    calls = []
+    execute = module.execute_panel
+
+    def recorded(db, compiled, **kwargs):
+        calls.append(dict(compiled.query.filters))
+        return execute(db, compiled, **kwargs)
+
+    monkeypatch.setattr(module, "execute_panel", recorded)
+    model = StudyDashboardModel(selection(side))
+    assert model.state.comparison == mode
+    first = model.execute_cached(db)
+    assert model.execute_cached(db) is first
+    assert [item["hero"] for item in calls] == [side]
+    assert_side(db, connection, model, "first", side)
+    model.add_cross_filter("position", "btn")
+    assert_side(db, connection, model, "first", side, position="btn")
+    model.set_active_panel("second")
+    assert_side(db, connection, model, "second", side, position="btn")
+    model.set_active_panel("first")
+    model.remove_cross_filter("position")
+    assert model.execute_cached(db) is first
+    model.set_comparison(COMPARISON_HERO_VS_FIELD)
+    pair = model.execute_panel(db)
+    assert isinstance(pair, DashboardComparison)
+    hero_query = assert_side(db, connection, model, "first", True)
+    field_query = assert_side(db, connection, model, "first", False)
+    assert {k: v for k, v in hero_query.filters.items() if k != "hero"} == {
+        k: v for k, v in field_query.filters.items() if k != "hero"
+    }
+    model.set_comparison(mode)
+    assert model.execute_cached(db) is first
+
+
+def test_default_and_named_player_keep_their_intersection(population_db):
+    db, connection = population_db
+    assert StudyDashboardModel(selection(default_comparison=False)).state.comparison == COMPARISON_HERO
+    assert StudyDashboardModel(selection()).state.comparison == COMPARISON_HERO_VS_FIELD
+    model = StudyDashboardModel(selection(False, player="Hero"))
+    result = model.execute_panel(db)
+    assert result.total_opportunities == 0
+    assert "empty" in model.population_note()
+    assert_side(db, connection, model, "first", False, player="Hero")
+    model.set_comparison(COMPARISON_HERO)
+    assert model.population_note() is None
+    assert_side(db, connection, model, "first", True, player="Hero")
+    field = StudyDashboardModel(selection(False, player="Alice"))
+    assert_side(db, connection, field, "first", False, player="Alice")
+
+
+def test_initial_panel_validated_before_execution():
+    assert StudyDashboardModel(selection(), initial_panel_id="second").state.active_panel == "second"
+    with pytest.raises(KeyError):
+        StudyDashboardModel(selection(), initial_panel_id="removed")

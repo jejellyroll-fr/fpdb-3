@@ -127,6 +127,7 @@ class GuiStudyDashboard(QWidget):
         *,
         selection: StudySelection | None = None,
         model: StudyDashboardModel | None = None,
+        initial_panel_id: str | None = None,
     ) -> None:
         super().__init__()
         if model is None and selection is None:
@@ -134,7 +135,12 @@ class GuiStudyDashboard(QWidget):
         self.conf = config
         self.sql = querylist
         self.main_window = mainwin
-        self.model = model or StudyDashboardModel(selection)  # type: ignore[arg-type]
+        self.model = model or StudyDashboardModel(  # type: ignore[arg-type]
+            selection,
+            initial_panel_id=initial_panel_id,
+        )
+        if model is not None and initial_panel_id is not None:
+            model.set_active_panel(initial_panel_id)
         if db is None:
             from fpdb_3_legacy.Database import Database
 
@@ -515,7 +521,12 @@ class GuiStudyDashboard(QWidget):
             f"{name}={game_label(value) if name == 'game' else value}" for name, value in sorted(filters.items())
         )
         variables = ", ".join(f"{name}={value}" for name, value in sorted(self.model.state.variable_values.items()))
-        return f"Population: {context or 'all matching hands'}" + (f" · Variables: {variables}" if variables else "")
+        note = self.model.population_note()
+        return (
+            f"Population: {context or 'all matching hands'}"
+            + (f" · Variables: {variables}" if variables else "")
+            + (f" · {note}" if note else "")
+        )
 
     def _sample_threshold_text(self) -> str:
         minimum = self.model.state.min_sample
