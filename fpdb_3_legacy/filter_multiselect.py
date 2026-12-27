@@ -30,6 +30,7 @@ from PySide6.QtCore import (
     QObject,
     QPersistentModelIndex,
     QRegularExpression,
+    QSize,
     QSortFilterProxyModel,
     Qt,
     Signal,
@@ -290,6 +291,11 @@ class MultiSelect(QToolButton):
     def summary_text(self) -> str:
         """The value the button holds, in words: All, None, one label or N selected."""
         return self._summary.text
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """The summary elides as the sidebar narrows; it need not set its minimum width."""
+        hint = super().minimumSizeHint()
+        return QSize(min(hint.width(), self.fontMetrics().horizontalAdvance("…") + ARROW_ROOM), hint.height())
 
     def setAccessibleName(self, name: str) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """The criterion's own name; what it holds is said with it (#1089).

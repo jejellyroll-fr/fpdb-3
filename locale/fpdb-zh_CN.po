@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:27+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -3424,6 +3424,11 @@ msgstr ""
 #, fuzzy
 msgid "Try one of these:"
 msgstr "试试这些:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "更新预览"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -10951,11 +10956,6 @@ msgid "Tournament — ICM"
 msgstr "文件%s无法找到"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "更新预览"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11194,6 +11194,11 @@ msgstr "公共牌结构（全部）"
 #, fuzzy
 msgid "Board texture flags the board must have all of."
 msgstr "公共牌必须全部具备的结构标记。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bomb pot"
+msgstr "底池 %"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
@@ -11658,6 +11663,10 @@ msgid "SPR band"
 msgstr "SPR 区间"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Seats between the actor and the button."
 msgstr "行动者与庄家按钮之间的座位数。"
@@ -11678,6 +11687,10 @@ msgid "Showdown seen"
 msgstr "% 看到摊牌"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Situation"
 msgstr "局面"
@@ -11691,6 +11704,11 @@ msgstr "局面类别"
 #, fuzzy
 msgid "Situation, including the ones it led to"
 msgstr "局面，包括由其引出的局面"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Splash pot"
+msgstr "仅 splash pot"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11752,6 +11770,10 @@ msgstr "桌型"
 #, fuzzy
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "德州扑克的 169 种起手牌类别。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11999,6 +12021,16 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "公共牌是否无对子、有对子或更多。"
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a bomb pot."
+msgstr "行动者是否处于有利位置。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a splash pot."
+msgstr "行动者是否处于有利位置。"
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -12035,6 +12067,10 @@ msgstr "手牌所在的扑克室。"
 #, fuzzy
 msgid "Won at showdown"
 msgstr "% 摊牌时赢钱"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

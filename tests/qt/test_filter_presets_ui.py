@@ -253,6 +253,15 @@ def test_an_update_from_a_report_without_seats_keeps_them(report, bars, store) -
     assert saved["seats"] == {"low": 2, "high": 6}
     assert saved["games"] == {"mode": "subset", "values": ["omahahi"]}
 
+    saved_id = source_bar.selected().id
+    source.reset_filters()
+    source_bar.reload()
+    source_bar.combo.setCurrentIndex(source_bar.combo.findData(saved_id))
+    source_bar._chosen(source_bar.combo.currentIndex())
+    assert source.sbSeats["from"].value() == 2
+    assert source.sbSeats["to"].value() == 6
+    assert checked(source.cbGames) == ["omahahi"]
+
 
 def test_the_notice_tells_a_preview_from_a_saved_update(report, bars) -> None:
     source = report()

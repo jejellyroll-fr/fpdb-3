@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:27+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -3080,6 +3080,10 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+msgid "Unavailable"
+msgstr "Indisponible"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Unknown"
 msgstr "inconnu"
@@ -3176,10 +3180,13 @@ msgid "unknown"
 msgstr "inconnu"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
 msgid ""
 "{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
 "opening-bet unknown"
-msgstr "{count} mains candidates ; {known} occasions de mise initiale connues ; {unknown} inconnues"
+msgstr ""
+"{count} mains candidates ; {known} occasions de mise initiale connues ; "
+"{unknown} inconnues"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -10176,10 +10183,6 @@ msgid "Tournament — ICM"
 msgstr "Tournoi — ICM"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Unavailable"
-msgstr "Indisponible"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr "Non payé ou pot annexe"
 
@@ -10378,6 +10381,10 @@ msgstr "Texture du board (toutes)"
 #: fpdb_3_legacy/research_labels.py
 msgid "Board texture flags the board must have all of."
 msgstr "Indicateurs de texture que le board doit tous avoir."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bomb pot"
+msgstr "Bomb pot"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
@@ -10776,6 +10783,10 @@ msgid "SPR band"
 msgstr "Tranche de SPR"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr "Rôle à la table"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Seats between the actor and the button."
 msgstr "Les sièges entre l'acteur et le bouton."
 
@@ -10792,6 +10803,10 @@ msgid "Showdown seen"
 msgstr "Abattage vu"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr "Tableau unique"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Situation"
 msgstr "Situation"
 
@@ -10802,6 +10817,10 @@ msgstr "Famille de situations"
 #: fpdb_3_legacy/research_labels.py
 msgid "Situation, including the ones it led to"
 msgstr "Situation, y compris celles auxquelles elle a mené"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Splash pot"
+msgstr "Splash pot"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Stack depth"
@@ -10854,6 +10873,12 @@ msgstr "Taille de la table"
 #: fpdb_3_legacy/research_labels.py
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "Les 169 classes de mains de départ du Hold'em."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
+"Rôle du joueur à la table, la petite blind étant assimilée au bouton en tête-"
+"à-tête."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The bet size faced, in the configured sizing buckets."
@@ -11061,6 +11086,14 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Si le board est non apparié, apparié ou plus."
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Whether the hand was a bomb pot."
+msgstr "Indique si la main était un bomb pot."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the hand was a splash pot."
+msgstr "Indique si la main était un splash pot."
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -11095,6 +11128,11 @@ msgstr "La salle de poker où les mains ont été jouées."
 #: fpdb_3_legacy/research_labels.py
 msgid "Won at showdown"
 msgstr "Gagné à l'abattage"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
+"Oui pour les mains jouées sur un seul tableau, non pour plusieurs tableaux."
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
@@ -12859,6 +12897,9 @@ msgstr ""
 
 #~ msgid "BUYIN CURRENCY"
 #~ msgstr "DEVISE D'INSCRIPTION"
+
+#~ msgid "Bet / opportunities"
+#~ msgstr "Mises / occasions"
 
 #, fuzzy
 #~ msgid ""
@@ -15004,6 +15045,12 @@ msgstr ""
 #, python-brace-format
 #~ msgid "{blind} BB band"
 #~ msgstr "bande de {blind} BB"
+
+#, python-brace-format
+#~ msgid ""
+#~ "{count} candidate hands; {known} known opportunities; {unknown} unknown"
+#~ msgstr ""
+#~ "{count} mains candidates ; {known} occasions connues ; {unknown} inconnues"
 
 #, python-brace-format
 #~ msgid "{hands} hands, {decisions} decisions before the cutoff"

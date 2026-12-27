@@ -15,6 +15,8 @@ which measures widgets rather than pixels, so they mean the same thing on every 
 
 from __future__ import annotations
 
+import json
+import os
 from typing import Any
 
 import pytest
@@ -89,6 +91,21 @@ def test_qt_per_pair_spacing_contract_is_not_an_independent_layout_gap(qtbot) ->
     gap = second.mapTo(host, QPoint(0, 0)).y() - first.mapTo(host, QPoint(0, 0)).y() - first.height()
     assert gap == 10
     host.close()
+
+
+def test_viewport_records_page_style_spacing(corpus, monkeypatch) -> None:
+    """Capture both the dynamic metric and the page style's per-pair spacing."""
+    report = screens.assemble("hand viewer", corpus)
+    style = _PerPairSpacingStyle(QStyleFactory.create("Fusion"))
+    try:
+        report.show(*BASE)
+        report.set_sidebar_width(320)
+        monkeypatch.setattr(report.page, "style", lambda: style)
+        observed = screens.viewport_observation(report, BASE, 320)
+        assert observed["qt_vertical_metric"] == -1
+        assert observed["qt_vertical_spacing"] == 10
+    finally:
+        screens.close(report)
 
 
 def test_inherited_report_spacing_tracks_density_but_explicit_overrides_survive(qtbot) -> None:
@@ -486,3 +503,162 @@ def test_the_check_catches_a_squeezed_plot(corpus) -> None:
     finally:
         built.results().setMaximumHeight(16777215)
         screens.close(built)
+
+
+@pytest.mark.parametrize("scale", (1.0, 1.25))
+@pytest.mark.parametrize("density", DENSITIES)
+@pytest.mark.parametrize("theme", ("dark_teal.xml", "light_teal.xml"))
+@pytest.mark.parametrize("name", sorted(screens.SCREENS))
+def test_requested_report_dimensions(corpus, name: str, theme: str, density: str, scale: float) -> None:
+    """Measure all 288 populated configurations at the dimensions actually requested.
+
+    Run this test in a separate process with QT_SCALE_FACTOR=2 and the per-pair
+    proxy to reproduce the high-DPI audit. Optional JSONL contains only synthetic
+    geometry and settings, never report data or profile paths.
+    """
+    manager = ThemeManager()
+    original_density = manager.get_filter_density()
+    app = screens.application()
+    original_scale = text_scale.current()
+    with application_state():
+        try:
+            manager.set_qt_material_theme(theme, save=False)
+            manager.set_filter_density(density, save=False)
+            text_scale.apply(scale, app)
+            fresh = screens.assemble(name, corpus)
+            try:
+                assert fresh.loaded, f"{name}: populated report did not load"
+                for size in screens.SIZES:
+                    fresh.show(*size)
+                    fresh.set_sidebar_width(320)
+                    for _ in range(4):
+                        screens.settle()
+                    observation = screens.viewport_observation(fresh, size, 320)
+                    assert observation["density"] == density
+                    assert observation["theme"] == theme
+                    assert observation["text_scale"] == scale
+                    output = os.environ.get("FPDB_951_MATRIX_OUTPUT")
+                    if output:
+                        with open(output, "a", encoding="utf-8") as stream:
+                            stream.write(json.dumps(observation) + "\n")
+                    problems = screens.viewport_problems(observation)
+                    assert not problems, f"{name} {theme} {density} {scale} {size}: {problems}; {observation}"
+                    _assert_clean(fresh, where=f"{size} at {density}, {scale}, {theme}")
+            finally:
+                screens.close(fresh)
+        finally:
+            text_scale.apply(original_scale, app)
+            manager.set_filter_density(original_density, save=False)
+
+
+def test_requested_dimensions_and_menu_checks_detect_real_widget_changes(corpus) -> None:
+    """Each dimension and accessibility check rejects its own isolated regression."""
+    from PySide6.QtWidgets import QScrollArea, QToolButton
+
+    fresh = screens.assemble("hand viewer", corpus)
+    try:
+        fresh.show(*BASE)
+        fresh.set_sidebar_width(320)
+        for _ in range(4):
+            screens.settle()
+
+        def problems():
+            return screens.viewport_problems(screens.viewport_observation(fresh, BASE, 320))
+
+        assert not problems(), "the injection requires a healthy starting point"
+        fresh.page.resize(BASE[0] + 40, BASE[1])
+        screens.settle()
+        assert "window dimensions differ from request" in problems()
+        fresh.show(*BASE)
+        fresh.set_sidebar_width(320)
+        screens.settle()
+        assert not problems()
+
+        fresh.set_sidebar_width(280)
+        screens.settle()
+        assert "sidebar width differs from request" in problems()
+        fresh.set_sidebar_width(320)
+        screens.settle()
+        assert not problems()
+
+        scroll = fresh.sidebar.findChild(QScrollArea, "filterSidebar")
+        content = scroll.widget()
+        original_minimum = content.minimumWidth()
+        try:
+            content.setMinimumWidth(scroll.viewport().width() + 40)
+            screens.settle()
+            assert "sidebar has horizontal overflow" in problems()
+        finally:
+            content.setMinimumWidth(original_minimum)
+            screens.settle()
+        assert not problems()
+
+        button = fresh.page.filters.findChild(QToolButton, "presetActions")
+        original_position = button.pos()
+        try:
+            button.move(button.parentWidget().width() + 100, original_position.y())
+            assert "presetActions is outside the viewport" in problems()
+        finally:
+            button.move(original_position)
+            screens.settle()
+        assert not problems()
+    finally:
+        screens.close(fresh)
+
+
+def test_viewport_checks_advanced_horizontal_extent_and_footer(corpus) -> None:
+    """Scrolling vertically is valid, but a sideways control or lost footer is not."""
+    from PySide6.QtWidgets import QScrollArea
+
+    fresh = screens.assemble("hand viewer", corpus)
+    try:
+        fresh.show(*BASE)
+        fresh.set_sidebar_width(320)
+        fresh.page.filters._more.set_open(True)
+        for _ in range(4):
+            screens.settle()
+
+        def problems():
+            return screens.viewport_problems(screens.viewport_observation(fresh, BASE, 320))
+
+        assert not problems()
+        scroll = fresh.sidebar.findChild(QScrollArea, "filterSidebar")
+        advanced = screens.viewport_observation(fresh, BASE, 320)["advanced_controls"]
+        assert advanced
+        name = advanced[0]["name"]
+        control = getattr(fresh.page, name)
+        scrollbar = scroll.verticalScrollBar()
+        original_scroll = scrollbar.value()
+        try:
+            scrollbar.setValue(scrollbar.maximum())
+            screens.settle()
+            # The preset selector may scroll out of view with the sidebar.
+            assert all(problem == "presetActions is outside the viewport" for problem in problems())
+        finally:
+            scrollbar.setValue(original_scroll)
+            screens.settle()
+        assert not problems()
+
+        position = control.pos()
+        try:
+            control.move(control.parentWidget().width() + scroll.widget().width(), position.y())
+            assert f"{name} is outside the sidebar horizontally" in problems()
+        finally:
+            control.move(position)
+            screens.settle()
+        assert not problems()
+
+        footer = fresh.page.filters._footer
+        position = footer.pos()
+        try:
+            # The footer is still in the page, but overlaps the results.
+            footer.move(420, position.y())
+            assert "sidebar footer is outside the window" in problems()
+            footer.move(position.x(), position.y() + fresh.page.height() + 10)
+            assert "sidebar footer is outside the window" in problems()
+        finally:
+            footer.move(position)
+            screens.settle()
+        assert not problems()
+    finally:
+        screens.close(fresh)

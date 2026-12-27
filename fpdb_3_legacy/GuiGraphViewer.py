@@ -101,7 +101,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self._auto_load = TabAutoLoad(self, lambda: self.generateGraph(None), "ring-graph")
 
         scroll = self.filters.build_sidebar()  # Apply stays in view (#951)
-        scroll.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+        scroll.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         self.addWidget(scroll)
 
         self.graphFrame = QFrame()

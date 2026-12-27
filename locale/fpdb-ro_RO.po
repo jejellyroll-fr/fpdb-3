@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:27+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -3407,6 +3407,11 @@ msgstr ""
 #, fuzzy
 msgid "Try one of these:"
 msgstr "Încercați una dintre acestea:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "Actualizează previzualizarea"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -11059,11 +11064,6 @@ msgid "Tournament — ICM"
 msgstr "Turnee"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "Actualizează previzualizarea"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11301,6 +11301,11 @@ msgstr "Textura board-ului (toate)"
 #, fuzzy
 msgid "Board texture flags the board must have all of."
 msgstr "Indicatori de textură pe care board-ul trebuie să-i aibă pe toți."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bomb pot"
+msgstr "% din pot"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
@@ -11785,6 +11790,10 @@ msgid "SPR band"
 msgstr "Interval SPR"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Seats between the actor and the button."
 msgstr "Locurile dintre cel care acționează și buton."
@@ -11805,6 +11814,10 @@ msgid "Showdown seen"
 msgstr "% showdown-uri văzute"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Situation"
 msgstr "Situație"
@@ -11818,6 +11831,11 @@ msgstr "Familie de situații"
 #, fuzzy
 msgid "Situation, including the ones it led to"
 msgstr "Situație, inclusiv cele la care a dus"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Splash pot"
+msgstr "Doar splash pot"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11879,6 +11897,10 @@ msgstr "hud_main: Joc schimbat."
 #, fuzzy
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "Cele 169 de clase de mâini de start Hold'em."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12130,6 +12152,16 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "Dacă board-ul este neîmperecheat, împerecheat sau mai mult."
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a bomb pot."
+msgstr "Dacă cel care a acționat era în poziție."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a splash pot."
+msgstr "Dacă cel care a acționat era în poziție."
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -12169,6 +12201,10 @@ msgstr "În ce cameră de poker s-au jucat mâinile."
 #, fuzzy
 msgid "Won at showdown"
 msgstr "% a câștigat bani la showdown"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""
