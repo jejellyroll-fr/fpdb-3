@@ -1,0 +1,74 @@
+from tools.corpus.preflop_reference import compare, reference
+
+SOURCE = """PokerStars Hand #synthetic
+Seat 1: A ($10 in chips)
+Seat 2: B ($10 in chips)
+Seat 3: C ($10 in chips)
+A: posts small blind $0.05
+B: posts big blind $0.10
+*** HOLE CARDS ***
+C: folds
+A: calls $0.05
+B: checks
+*** FLOP *** [2c 3c 4c]
+"""
+GAME = {"type": "ring", "category": "holdem", "limitType": "nl"}
+
+
+def observed():
+    return {
+        "A": {
+            "raiseFirstInChance": 1,
+            "raisedFirstIn": 0,
+            "street0OpenLimpChance": 1,
+            "street0OpenLimp": 1,
+            "cnt_gp_limp": 1,
+            "position": "SB",
+        },
+        "B": {
+            "raiseFirstInChance": 0,
+            "raisedFirstIn": 0,
+            "street0OpenLimpChance": 0,
+            "street0OpenLimp": 0,
+            "cnt_gp_limp": 0,
+            "position": "BB",
+        },
+        "C": {
+            "raiseFirstInChance": 1,
+            "raisedFirstIn": 0,
+            "street0OpenLimpChance": 1,
+            "street0OpenLimp": 0,
+            "cnt_gp_limp": 0,
+            "position": "BTN",
+        },
+    }
+
+
+def test_source_reference_and_compensated_swap():
+    assert reference(SOURCE)["status"] == "available"
+    rows = observed()
+    assert compare(SOURCE, GAME, rows)["status"] == "pass"
+    rows["C"]["raiseFirstInChance"] = 0
+    rows["B"]["raiseFirstInChance"] = 1
+    findings = compare(SOURCE, GAME, rows)["findings"]
+    assert {(f["seat"], f["metric"], f["reason"]) for f in findings} == {
+        (2, "rfi", "counter_mismatch"),
+        (3, "rfi", "counter_mismatch"),
+    }
+
+
+def test_duplicate_seat_is_unknown():
+    source = SOURCE.replace("Seat 3: C", "Seat 2: C")
+    assert reference(source)["reason"] == "duplicate_seat_or_name"
+
+
+def test_extra_forced_post_is_unsupported():
+    source = SOURCE.replace("*** HOLE CARDS ***", "C: posts ante $0.01\n*** HOLE CARDS ***")
+    assert reference(source)["reason"] == "additional_forced_post"
+
+
+def test_missing_actor_is_reported():
+    rows = observed()
+    del rows["A"]
+    findings = compare(SOURCE, GAME, rows)["findings"]
+    assert any(f["reason"] == "player_population_mismatch" for f in findings)
