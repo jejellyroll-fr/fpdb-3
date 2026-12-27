@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:27+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -3381,6 +3381,11 @@ msgstr ""
 #, fuzzy
 msgid "Try one of these:"
 msgstr "次のいずれかを試してください:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "プレビューを更新"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -11019,11 +11024,6 @@ msgid "Tournament — ICM"
 msgstr "トーナメント"
 
 #: fpdb_3_legacy/replayer_panel.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "プレビューを更新"
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Uncalled or side money"
 msgstr ""
 
@@ -11261,6 +11261,11 @@ msgstr "ボードのテクスチャ (すべて)"
 #, fuzzy
 msgid "Board texture flags the board must have all of."
 msgstr "ボードがすべて持つ必要のあるテクスチャフラグ。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bomb pot"
+msgstr "ポットの %"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bubble factor band"
@@ -11735,6 +11740,10 @@ msgid "SPR band"
 msgstr "SPR の帯"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Seats between the actor and the button."
 msgstr "アクションしたプレイヤーとボタンの間の席数。"
@@ -11755,6 +11764,10 @@ msgid "Showdown seen"
 msgstr "% ショーダウンを見た"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Situation"
 msgstr "状況"
@@ -11768,6 +11781,11 @@ msgstr "状況のファミリー"
 #, fuzzy
 msgid "Situation, including the ones it led to"
 msgstr "状況 (そこから派生したものを含む)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Splash pot"
+msgstr "スプラッシュポットのみ"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -11829,6 +11847,10 @@ msgstr "テーブルサイズ"
 #, fuzzy
 msgid "The 169 Hold'em starting-hand classes."
 msgstr "ホールデムのスターティングハンド 169 クラス。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12078,6 +12100,16 @@ msgid "Whether the board is unpaired, paired, or more."
 msgstr "ボードがペアなし、ペアあり、それ以上か。"
 
 #: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a bomb pot."
+msgstr "アクションしたプレイヤーがインポジションだったか。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Whether the hand was a splash pot."
+msgstr "アクションしたプレイヤーがインポジションだったか。"
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Whether the number of cards discarded is known; zero is a known stand-pat "
 "count."
@@ -12117,6 +12149,10 @@ msgstr "ハンドがプレイされたポーカールーム。"
 #, fuzzy
 msgid "Won at showdown"
 msgstr "% ショーダウンで勝った"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid ""

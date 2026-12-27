@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:27+0100\n"
+"POT-Creation-Date: 2026-12-26 22:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2522,6 +2522,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Double-click a row to open its source hand in the replayer."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+msgid "Unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
@@ -9465,10 +9469,6 @@ msgid "Model status"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Unavailable"
-msgstr ""
-
-#: fpdb_3_legacy/replayer_panel.py
 msgid "Payouts needed"
 msgstr ""
 
@@ -9560,6 +9560,22 @@ msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Not added to ICM $EV: this is not a complete PKO model."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Single board"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bomb pot"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Splash pot"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Seat role"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -9932,6 +9948,22 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Bettor's blocker (none of)"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Yes for hands played on one board, No for multiple boards."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the hand was a bomb pot."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Whether the hand was a splash pot."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The actor's seat role, treating the heads-up small blind as the button."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

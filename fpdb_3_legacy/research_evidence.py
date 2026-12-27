@@ -109,6 +109,7 @@ class StudyEvidence:  # pylint: disable=too-many-instance-attributes  # one popu
     facing_states_known: int
     scope_note: str = ""
     notes: tuple[str, ...] = field(default_factory=tuple)
+    assumed_icc: float = DEFAULT_ICC
 
     def tally(self, response: str) -> ResponseTally:
         """One outcome by name, refusing a name the evidence does not hold."""
@@ -150,6 +151,11 @@ class StudyEvidence:  # pylint: disable=too-many-instance-attributes  # one popu
             ],
             "actor_states_known": self.actor_states_known,
             "facing_states_known": self.facing_states_known,
+            "uncertainty": {
+                "assumed_icc": self.assumed_icc,
+                "icc_source": "declared_assumption",
+                "cluster_count_proxy": self.sample.clusters,
+            },
             "scope_note": self.scope_note,
             "notes": list(self.notes),
         }
@@ -296,6 +302,7 @@ def evidence_for_query(
         facing_states_known=facing_known,
         scope_note=scope_note,
         notes=_notes(sample, tallies, facing_known, actor_known, scope_note),
+        assumed_icc=icc,
     )
 
 

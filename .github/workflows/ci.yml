@@ -580,32 +580,6 @@ jobs:
           python -m pytest -q -rs -p no:pytest-qt
           tests/test_wave10_backend_parity.py
 
-      # The repair test refuses nonempty databases. Use dedicated schemas and
-      # require both servers so a skipped case cannot count as certification.
-      - name: Verify statistical repair on disposable SQL databases
-        env:
-          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          import psycopg
-
-          with psycopg.connect(host="127.0.0.1", dbname="fpdb", user="fpdb", password="fpdb", autocommit=True) as db:
-              db.execute("CREATE DATABASE fpdb_w2_repair_ci")
-          config = {
-              backend: {"host": "127.0.0.1", "port": port, "database": "fpdb_w2_repair_ci",
-                        "user": "fpdb", "password": "fpdb"}
-              for backend, port in (("postgresql", 5432), ("mysql84", 3306))
-          }
-          (Path(os.environ["RUNNER_TEMP"]) / "fpdb-repair-sql.json").write_text(json.dumps(config))
-          PY
-          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
-            "CREATE DATABASE fpdb_w2_repair_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_w2_repair_ci.* TO 'fpdb'@'%'"
-          FPDB_W2_SQL_CONFIG="$RUNNER_TEMP/fpdb-repair-sql.json" FPDB_REQUIRE_REPAIR_SQL=1 \
-            python -m pytest -q -rs -p no:pytest-qt tests/test_statistical_repair_clean_import.py
-
       # HH1619 owns these databases. Creation must fail if they already exist.
       - name: Create isolated HH1619 persistence databases
         env:

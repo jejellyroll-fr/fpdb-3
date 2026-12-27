@@ -511,9 +511,6 @@ POSITION_CACHE_KEYS = SESSION_CACHE_KEYS
 _CHECK_RAISE_V2_INDEXES = tuple(CACHE_KEYS.index(column) for column in CHECK_RAISE_V2_COLUMNS)
 
 
-_CHECK_RAISE_V2_INDEXES = tuple(CACHE_KEYS.index(column) for column in CHECK_RAISE_V2_COLUMNS)
-
-
 class DatabaseCachesMixin:
     """Writes the aggregate caches the HUD and the reports read from.
 

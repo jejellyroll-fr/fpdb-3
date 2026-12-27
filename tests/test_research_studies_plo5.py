@@ -191,6 +191,10 @@ def test_source_hands_show_all_cards_for_hero_field_and_legacy_drill(mixed_db, t
 def test_postflop_studies_expose_a_known_card_hand_strength_panel() -> None:
     for study in PLO_STUDIES:
         strength = [panel for panel in study.panels if panel.kind == "hand_strength"]
+        if study.id in ("plo_river_srp_bb_facing_pot_after_checks", "plo_river_srp_btn_facing_pot_after_checks"):
+            # These panels measure public responses without requiring known cards.
+            assert not strength
+            continue
         if study.path[0] == "postflop":
             assert len(strength) == 1, study.id
             assert strength[0].dimension == "made_hand"

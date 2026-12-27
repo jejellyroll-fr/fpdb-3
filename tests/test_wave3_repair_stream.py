@@ -1,7 +1,5 @@
 """Safety checks for bounded historical previews on disposable SQLite."""
 
-import json
-import os
 import sqlite3
 from contextlib import nullcontext
 from pathlib import Path
@@ -75,42 +73,13 @@ def test_preview_rejects_locking_and_mutating_selects(db, statement):
 
 @pytest.mark.parametrize("backend", ["postgresql", "mysql84", "mariadb"])
 def test_server_assessment_transaction_is_read_only(tmp_path, backend):
-    from fpdb_3_legacy.Database import Database
-    from tests.helpers import analytics_golden as golden
+    from tests.helpers.disposable_repair_sql import open_disposable_server
 
-    filename = os.environ.get("FPDB_W2_SQL_CONFIG")
-    if not filename:
-        pytest.skip("dedicated server configuration not supplied")
-    servers = json.loads(Path(filename).read_text(encoding="utf-8"))
-    if backend not in servers:
-        pytest.skip("dedicated server not supplied")
-    server = servers[backend]
-    if not server["database"].startswith("fpdb_w2_") or server["host"] != "127.0.0.1":
-        pytest.fail("refusing a non-campaign database")
     root = Path(__file__).resolve().parents[1]
-    config = golden.build_config(tmp_path, config_file=root / "HUD_config.xml.example")
-    params = config.get_db_parameters()
-    pg = backend == "postgresql"
-    params.update({
-        "db-server": "postgresql" if pg else "mysql",
-        "db-backend": Database.PGSQL if pg else Database.MYSQL_INNODB,
-        "db-host": server["host"], "db-port": server["port"], "db-user": server["user"],
-        "db-password": server["password"], "db-databaseName": server["database"], "db-path": "",
-    })
-    database = Database(config, autoconnect=False)
-    database.connect(backend=params["db-backend"], host=params["db-host"], port=params["db-port"],
-                     database=params["db-databaseName"], user=params["db-user"],
-                     password=params["db-password"], create=False)
-    database.rollback()
+    _, database = open_disposable_server(tmp_path, backend, root, purpose="readonly")
     created = False
     try:
         cursor = database.get_cursor()
-        cursor.execute(
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema()"
-            if pg else "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
-        )
-        if cursor.fetchone()[0]:
-            pytest.fail("refusing a nonempty server database")
         cursor.execute("CREATE TABLE Wave2ReadOnlyProbe (value INTEGER)")
         created = True
         database.commit()

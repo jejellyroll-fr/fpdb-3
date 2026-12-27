@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy.database_connection import DatabaseTransaction
-from fpdb_3_legacy.statistical_repair import SQLiteMaintenanceLock, preview, repair, stale_rules
+from fpdb_3_legacy.statistical_repair import SQLiteMaintenanceLock, preview, stale_rules
+from tests.helpers.statistical_repair_harness import repair
 
 
 class ScratchDatabase:
@@ -327,8 +328,8 @@ def _rebuild_both_caches(db):
 
 @pytest.mark.parametrize("fail_stamp", [False, True])
 def test_coexists_with_both_1442_repairs(importer, fresh_db, monkeypatch, fail_stamp):
-    from fpdb_3_legacy import statistical_repair
     from fpdb_3_legacy.DerivedStats import DerivedStats
+    from tests.helpers import statistical_repair_harness as statistical_repair
     from tests.test_repair_blind_chances import RING, _as_stored_before_1440
     from tests.test_repair_walk_chances import WALK, _as_the_affected_versions_stored_it
 

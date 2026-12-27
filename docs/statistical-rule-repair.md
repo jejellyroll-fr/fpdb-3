@@ -1,6 +1,7 @@
 # Statistical rule repair
 
-The opt-in coordinator in `statistical_repair` does not run at startup.
+The preview in `statistical_repair` does not run at startup. The public repair
+entry point rejects all writes until production safeguards are certified.
 Its rule versions are independent of analytics extractor versions. A missing
 marker means the historical rule is unknown. A higher recorded version is
 never downgraded. The initial version defines the intended rule contract,
@@ -58,11 +59,12 @@ any hand repairable. The default preview deliberately reports
 `replay_required` for otherwise plausible streams. It does not infer a
 negative decision from missing evidence.
 
-The repair entry point requires an exclusive maintenance lock, a verified
+The test-only transaction harness exercises the intended repair contract. A future
+production implementation requires an exclusive maintenance lock, a verified
 backup reference, explicit confirmation and a whole-database preview.
 The caller supplies the family rederiver, player-row verification, cache
 rebuild and cache verification on the same connection. No callback may commit.
-The coordinator repeats the preview under the lock, applies only assessed
+The test harness repeats the preview under the lock, applies only assessed
 changes, rebuilds dependent caches and verifies them before advancing markers.
 Cancellation and write, verification or commit failure roll back the
 transaction. A completed second run performs no writes.
@@ -83,3 +85,19 @@ assessment connection to read committed data. It does not yet provide
 production family rederivers, server maintenance locks, automatic import
 stamping or Research display integration. Those remain release prerequisites for enabling
 historical repair.
+
+## Disposable certification
+
+Run `python -m tests.helpers.repair_certification` with
+`FPDB_W2_SQL_CONFIG` pointing to a private JSON file. The file maps
+`postgresql`, `mysql84` and `mariadb` to objects containing `host`
+(loopback only), `port`, `database`, `readonly_database`, `user` and
+`password`. Each database must be empty and named `fpdb_w2_repair_...`.
+The SQLite case uses a temporary file. The runner rejects missing, skipped or
+failed required cases and verifies the actual server version before use.
+The regular test suite can skip server cases when no configuration is supplied.
+
+The test oracle reconstructs supported NLHE squeeze decisions from the betting
+timeline and compares a separate clean import only in assertions. It exercises
+the transaction harness, not a production rederiver, backup verifier or server
+maintenance lock. Production writes remain disabled.

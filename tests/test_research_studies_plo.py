@@ -110,6 +110,12 @@ def test_plo_studies_emphasise_spr_multiway_board_and_sizing() -> None:
 
     assert postflop
     for study in postflop:
+        if study.id in ("plo_river_srp_bb_facing_pot_after_checks", "plo_river_srp_btn_facing_pot_after_checks"):
+            # These studies describe a fixed heads-up river line and use effective depth.
+            grouped = {dimension for panel in study.panels for dimension in panel.group_by}
+            assert {"max_seats", "big_blind", "currency", "effective_stack_bucket",
+                    "board_suit", "board_pairing", "board_connectivity"} <= grouped
+            continue
         grouped = {dimension for panel in study.panels for dimension in panel.group_by}
         assert "spr_bucket" in grouped, study.id
         assert "multiway" in grouped, study.id
