@@ -51,3 +51,61 @@ def test_exact_right_edge_and_vertical_scrolling_are_allowed():
 def test_inaccessible_preset_actions_must_be_reported(rect):
     problems = viewport_problems(observation(rect))
     assert any("presetActions" in problem for problem in problems), (rect, problems)
+
+
+def test_preset_actions_5184_rectangles():
+    """Compare every boundary case against Qt and separate integer bounds."""
+    import json
+    import os
+    from collections import Counter
+    from itertools import product
+    from pathlib import Path
+
+    from PySide6.QtCore import QRect
+
+    xs = (-1, 0, 1, 267, 268, 269, 299, 300, 301)
+    ys = (-1, 0, 1, 595, 596, 597, 619, 620, 621)
+    widths = (0, 1, 2, 31, 32, 33, 300, 301)
+    heights = (0, 1, 2, 23, 24, 25, 620, 621)
+    canvas = QRect(0, 0, 300, 620)
+    keys = list(product(xs, ys, widths, heights))
+    assert len(keys) == len(set(keys)) == 5184
+    rows = []
+    counts = Counter()
+    failures = []
+    for x, y, w, h in keys:
+        box = [x, y, w, h]
+        rect = QRect(*box)
+        qt_ok = rect.isValid() and canvas.contains(rect)
+        bounds_ok = w > 0 and h > 0 and 0 <= x <= 300 - w and 0 <= y <= 620 - h
+        assert qt_ok == bounds_ok, box
+        sample = observation(box.copy())
+        assert sample["viewport"] == [300, 620]
+        assert sample["controls"] == [{"name": "presetActions", "rect": box}]
+        errors = viewport_problems(sample)
+        assert isinstance(errors, list), (box, errors)
+        accepted = not errors
+        named = any("presetActions" in error for error in errors)
+        kind = "valid" if qt_ok else ("no_area" if not rect.isValid() else "overflow")
+        counts[kind] += 1
+        if accepted and not qt_ok:
+            counts["invalid_accepted"] += 1
+        if not accepted and qt_ok:
+            counts["valid_rejected"] += 1
+        if not accepted and not qt_ok and not named:
+            counts["wrong_diagnostic"] += 1
+        passed = accepted == qt_ok and (accepted or named)
+        row = dict(rect=box, qt=qt_ok, bounds=bounds_ok, accepted=accepted,
+                   kind=kind, errors=errors, passed=passed)
+        rows.append(row)
+        if not passed:
+            failures.append(row)
+    target = os.environ.get("FPDB_1710_GRID_JSONL")
+    if target:
+        with Path(target).open("x", encoding="utf-8") as stream:
+            for row in rows:
+                stream.write(json.dumps(row, sort_keys=True) + "\n")
+    assert len(rows) == 5184
+    assert (counts["valid"], counts["overflow"], counts["no_area"]) == (576, 3393, 1215)
+    print("P2-D", len(rows), dict(counts), "failures", len(failures))
+    assert not failures, (len(failures), failures[:5])
