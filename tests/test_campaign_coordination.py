@@ -178,3 +178,27 @@ def test_deleted_base_with_open_replacement_stays_pending(scenario):
     d["events"]["1"] = [{"event": "base_ref_deleted"}]
     result = classify(Snapshot(d), d["pulls"][0])
     assert result["base_ref_deleted"] and result["status"] == "reprise en attente"
+
+
+def test_verification_cannot_omit_a_documented_open_replacement():
+    d = data([pull(1, body="Replaced by #2 and #3"), pull(2, merged=True), pull(3, "open")])
+    d["comments"]["1"] = [{"user": {"login": "reviewer"}, "body": marker(verification([2]))}]
+    d["contains"][str(2).zfill(40) + ":development"] = True
+    assert classify(Snapshot(d), d["pulls"][0])["status"] == "reprise en attente"
+
+
+def test_renamed_paths_are_checked():
+    api = GitHub("org/project")
+    with patch.object(api, "pages", return_value=[{"filename": "new.py", "previous_filename": "old.py"}]):
+        assert set(api.files(1)) == {"old.py", "new.py"}
+
+
+def test_invalid_api_objects_are_incomplete():
+    api = GitHub("org/project")
+    with patch.object(api, "get", return_value=None):
+        with pytest.raises(CollectionError):
+            api.closed("2026-12-01", "2026-12-31")
+        with pytest.raises(CollectionError):
+            api.contains("a" * 40, "development")
+        with pytest.raises(CollectionError):
+            api.pull(1)

@@ -17,7 +17,8 @@ REFERENCE = re.compile(
     r"(?:replaced by|replacement(?:\s+is)?|superseded by|recovered (?:in|by)|reprise (?:dans|par)"
     r"|earlier external implementation in|this change is also present in)\s*:?\s*"
     r"(#\d+(?:(?:,\s*|\s+and\s+)#\d+)*)"
-    r"|(#\d+)\s+carries the same test", re.I
+    r"|(#\d+)\s+carries the same test",
+    re.I,
 )
 
 
@@ -55,7 +56,10 @@ class GitHub:
 
     def pull(self, n):
         if n not in self.cache:
-            self.cache[n] = self.get(f"repos/{self.repo}/pulls/{n}")
+            data = self.get(f"repos/{self.repo}/pulls/{n}")
+            if not isinstance(data, dict) or data.get("number") != n:
+                raise CollectionError(f"Invalid pull response: {n}")
+            self.cache[n] = data
         return self.cache[n]
 
     def opened(self):
@@ -66,6 +70,8 @@ class GitHub:
         result: list[dict] = []
         for page in range(1, 11):
             data = self.get(f"search/issues?{query}&per_page=100&page={page}")
+            if not isinstance(data, dict):
+                raise CollectionError("Invalid search response")
             if data.get("incomplete_results") or data.get("total_count", 1001) > 1000:
                 raise CollectionError("Incomplete search; use a shorter period")
             batch = data.get("items")
@@ -88,15 +94,22 @@ class GitHub:
         files = self.pages(f"repos/{self.repo}/pulls/{n}/files")
         if len(files) >= 3000:
             raise CollectionError(f"File limit for {n}")
-        return [f["filename"] for f in files]
+        paths = []
+        for entry in files:
+            if not isinstance(entry, dict) or not isinstance(entry.get("filename"), str):
+                raise CollectionError("Invalid file response")
+            paths.append(entry["filename"])
+            if entry.get("previous_filename"):
+                paths.append(entry["previous_filename"])
+        return paths
 
     def contains(self, sha, branch):
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             return False
-        return self.get(f"repos/{self.repo}/compare/{sha}...{quote(branch, safe='')}").get("status") in (
-            "ahead",
-            "identical",
-        )
+        data = self.get(f"repos/{self.repo}/compare/{sha}...{quote(branch, safe='')}")
+        if not isinstance(data, dict) or data.get("status") not in ("ahead", "identical", "behind", "diverged"):
+            raise CollectionError("Invalid comparison response")
+        return data["status"] in ("ahead", "identical")
 
 
 class Snapshot:
@@ -220,8 +233,9 @@ def classify(source, p):  # noqa: C901, PLR0912
         (c.get("body") or "", (c.get("user") or {}).get("login")) for c in comments
     ]
     structured = [(r, author) for body, author in bodies for r in records(body)]
-    replacements = {int(n) for body, _ in bodies for match in REFERENCE.finditer(body)
-                    for n in re.findall(r"#(\d+)", match.group())}
+    replacements = {
+        int(n) for body, _ in bodies for match in REFERENCE.finditer(body) for n in re.findall(r"#(\d+)", match.group())
+    }
     for r, _ in structured:
         if r.get("kind") in ("replacement", "verification"):
             replacements.update(x for x in r.get("replacements", []) if type(x) is int)
@@ -253,7 +267,13 @@ def classify(source, p):  # noqa: C901, PLR0912
             r.get("integrated"),
             r.get("target", "development"),
         )
-        if not required or not rows or not isinstance(shas, dict) or not isinstance(branch, str):
+        if (
+            not required
+            or set(required) != replacements
+            or not rows
+            or not isinstance(shas, dict)
+            or not isinstance(branch, str)
+        ):
             continue
         if not all(
             isinstance(row, dict)
