@@ -241,7 +241,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### Fold to Preflop 3-Bet — `f_3bet`
 
@@ -257,6 +257,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: Fold to PF 3Bet — `(street0_FoldTo3BDone / street0_FoldTo3BChance) * 100` (same formula)
+- **PT4 derivation tests**: `test_wave21_fold4bet_recovery.py`
 - **XML titles**: `PFF3`
 - **Note**: The HUD abbreviation `F3B` is shared with: `three_B_flop`.
 
@@ -273,6 +274,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_wave21_fold4bet_recovery.py`
 - **XML titles**: `PFF4`
 - **Note**: Gives the same value as `fold_vs_4bet` (same counters, same formula). The HUD abbreviation `F4B` is shared with: `four_B_flop`.
 
@@ -316,7 +318,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`
 - **Note**: Historical estimate of the four-bet range: the four-bet rate multiplied by the share of hands that were preflop raises.
 
 ### How often the player folded when facing a preflop 3-bet. — `fold_to_3bet_preflop`
@@ -357,6 +359,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_wave21_fold4bet_recovery.py`
 - **Note**: Gives the same value as `f_4bet` (same counters, same formula).
 
 ### Fold vs Preflop 3-Bet — `fold_vs_preflop_3bet`
@@ -414,7 +417,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 - **XML titles**: `PF4`
 
 ### Preflop 4-bet. — `four_bet`
@@ -441,7 +444,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### 4-Bet from Button — `four_bet_btn`
 
@@ -455,7 +458,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### 4-Bet from Cutoff — `four_bet_co`
 
@@ -469,7 +472,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### 4-Bet from Early Position — `four_bet_ep`
 
@@ -483,7 +486,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### 4-Bet from Middle Position — `four_bet_mp`
 
@@ -497,7 +500,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### 4-Bet Range — `four_bet_range`
 
@@ -511,7 +514,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### 4-Bet from Small Blind — `four_bet_sb`
 
@@ -525,7 +528,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_differential_audit.py`
+- **PT4 derivation tests**: `test_pt4_differential_audit.py`, `test_wave21_fold4bet_recovery.py`
 
 ### Open Raise (small) — `gp_2x`
 
@@ -591,7 +594,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`
 
 ### Open Limp — `open_limp`
 
@@ -726,7 +729,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: PFR — `(street0Aggr / street0AggrChance) * 100` (same formula)
 - **PT4 difference**: PT4 counts a preflop raise opportunity from the player's preflop actions and stack; fpdb's street0AggrChance is any preflop decision with a raise still possible.
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`
 - **XML titles**: `PFR`
 - **Note**: The HUD abbreviation `p` is shared with: `playerprofile`, `profit100`.
 
@@ -1137,7 +1140,7 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`
 - **Note**: A plain ratio of the two percentages (not multiplied by 100); shows infinity when PFR is 0.
 
 ## Steal and blinds
