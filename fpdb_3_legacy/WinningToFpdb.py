@@ -1519,6 +1519,15 @@ class Winning(HandHistoryConverter):
             player = action.group("PNAME")
             if player is None or player.strip() == "":
                 player = " "
+            # ChazDazzle, fpdb-chaz #138. Only interpret "posts" as a
+            # marker when the full name is not an actual seated player.
+            if action.group("ATYPE") == "straddle":
+                seated = {p[1] for p in hand.players}
+                if player not in seated:
+                    candidate = player.removesuffix(" posts")
+                    if candidate == player or candidate not in seated:
+                        raise FpdbHandPartial("Unknown straddle player")
+                    player = candidate
             if player not in (p[1] for p in hand.players):
                 used_seats = [p[0] for p in hand.players]
                 seat = 1
