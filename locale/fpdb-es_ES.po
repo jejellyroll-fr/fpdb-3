@@ -3654,9 +3654,9 @@ msgid "{minutes}m"
 msgstr "{minutes} min"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "0 matching actions in {count} decision."
-msgstr "Cuántas de esas decisiones contó la métrica."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3685,24 +3685,20 @@ msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching decisions for this context."
-msgstr "Cuántas de esas decisiones contó la métrica."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching hands for this context."
-msgstr "iniciando manos en esta mesa"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable"
-msgstr "Actualizar vista previa"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable."
-msgstr "Actualizar vista previa"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3712,30 +3708,29 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decision"
-msgstr "Decisiones"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decisions"
-msgstr "Decisiones"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hand"
-msgstr "Manos coincidentes"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hands"
-msgstr "Manos coincidentes"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
-#| msgid "database used"
+#, python-brace-format
 msgid "{side}: {message}"
-msgstr "base de datos usada"
+msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"

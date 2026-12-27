@@ -418,6 +418,8 @@ class StudyDashboardModel:
 
     def add_cross_filter(self, name: str, value: Any, label: str | None = None) -> CrossFilter:
         """Add a temporary, visible filter; adding the same key replaces it."""
+        if name == "hero":
+            raise ValueError("Choose Hero or Field with the population selector")
         if name not in FILTERS:
             raise ValueError(f"Unknown cross-filter {name!r}")
         # ``None`` means "no filter" to the query API. A chart's Unknown bin

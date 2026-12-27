@@ -242,3 +242,11 @@ def test_population_note_uses_runtime_translation(monkeypatch):
     )
     monkeypatch.setattr(builtins, "_", lambda message: "Champ {player}" if message == msgid else message, raising=False)
     assert StudyDashboardModel(selection(False, player="Alice")).population_note() == "Champ Alice"
+
+
+def test_population_side_cannot_be_a_cross_filter():
+    model = StudyDashboardModel(selection(False))
+    with pytest.raises(ValueError, match="population selector"):
+        model.add_cross_filter("hero", True)
+    assert not model.state.cross_filters
+    assert model.state.comparison == COMPARISON_FIELD
