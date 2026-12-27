@@ -114,18 +114,18 @@ def test_scrolled_advanced_controls_keep_preset_contract(corpus):
             report.page.filters._more.set_open(True)
             screens.settle()
             scroll = report.sidebar.findChild(QScrollArea, "filterSidebar")
-            bar = scroll.verticalScrollBar()
-            original = bar.value()
-            assert bar.maximum() > 0
+            filter_scrollbar = scroll.verticalScrollBar()
+            original = filter_scrollbar.value()
+            assert filter_scrollbar.maximum() > 0
             try:
-                bar.setValue(bar.maximum())
+                filter_scrollbar.setValue(filter_scrollbar.maximum())
                 screens.settle()
                 observed = screens.viewport_observation(report, (1280, 800), 320, preset_in_viewport=False)
                 assert observed["controls"] and not screens.viewport_problems(observed)
                 assert observed["controls"][0]["rect"][1] < 0
                 assert screens.viewport_problems({**observed, "controls": []}) == ["presetActions is missing or hidden"]
             finally:
-                bar.setValue(original)
+                filter_scrollbar.setValue(original)
                 screens.settle()
             assert not problems(report)
         finally:
