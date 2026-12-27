@@ -108,14 +108,23 @@ def build(conn, size):
     db = NS(config=None, get_cursor=conn.cursor, backend=4, sql=NS(query=dict(READS, placeholder="?")))
     order = list(ORDER)
 
-    def factory(hid, config, source):
+    def factory(hid, _config, source):
         cur = source.get_cursor()
-        for key, sql in READS.items():
-            cur.execute(sql, (hid,))
-            payload = cur.fetchall()
-            if key == "handActions":
-                identities = tuple((*row[:-1], bool(row[-1])) for row in payload)
-        cur.execute(f"SELECT heroSeat FROM Hands WHERE id={int(hid)}")
+        cur.execute(READS["get_gameinfo_from_hid"], (hid,))
+        cur.fetchall()
+        cur.execute(READS["singleHand"], (hid,))
+        cur.fetchall()
+        cur.execute(READS["handActions"], (hid,))
+        identities = tuple((*row[:-1], bool(row[-1])) for row in cur.fetchall())
+        cur.execute(READS["playerHand"], (hid,))
+        cur.fetchall()
+        cur.execute(READS["get_hands_showdown"], (hid,))
+        cur.fetchall()
+        cur.execute(READS["get_hands_cashout"], (hid,))
+        cur.fetchall()
+        cur.execute(READS["get_hands_splash"], (hid,))
+        cur.fetchall()
+        cur.execute("SELECT heroSeat FROM Hands WHERE id=1")
         assert cur.fetchone() == (1,)
         rows = {i: template[i].copy() for i in order}
         return NS(
