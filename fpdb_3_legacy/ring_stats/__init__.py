@@ -158,6 +158,9 @@ class GuiRingPlayerStats(QSplitter):
 
         # 2. Zone d'affichage des statistiques modernisée (Droite)
         self.stats_tabs = ModernStatsWidget(self)
+        # Measure the actual tab widget against the explicit report spacing.
+        # Native styles may otherwise inset the layout item by a few pixels.
+        self.stats_tabs.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect)
 
         # Onglet 1 : Tableau de Bord
         self.dashboard_tab = DashboardTab(self.stats_tabs)
