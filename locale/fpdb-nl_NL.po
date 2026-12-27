@@ -3715,9 +3715,9 @@ msgid "{minutes}m"
 msgstr "{minutes} min"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "0 matching actions in {count} decision."
-msgstr "Hoeveel van die beslissingen de maatstaf telde."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3747,24 +3747,20 @@ msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching decisions for this context."
-msgstr "Hoeveel van die beslissingen de maatstaf telde."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching hands for this context."
-msgstr "Hele tabel kopiëren"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable"
-msgstr "Voorbeeld bijwerken"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable."
-msgstr "Voorbeeld bijwerken"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3774,24 +3770,24 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decision"
-msgstr "Beslissingen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decisions"
-msgstr "Beslissingen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hand"
-msgstr "Overeenkomende handen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hands"
-msgstr "Overeenkomende handen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3803,29 +3799,24 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "All studies"
-msgstr "Alle bestanden"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any format"
-msgstr "Formaat"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any game"
-msgstr "Elke kaart"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any player name"
-msgstr "Gebruikersnaam"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any table size"
-msgstr "Tafelgrootte"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Back to studies"
@@ -3857,24 +3848,20 @@ msgid "Longitudinal Study"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max BB"
-msgstr "max. BB"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max stake"
-msgstr "Spel en inzet"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min BB"
-msgstr "min. BB"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min stake"
-msgstr "Min. steekproef"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
@@ -3889,14 +3876,12 @@ msgid "Recent"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Research · Study Explorer"
-msgstr "Study Explorer"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Search studies"
-msgstr "Sites zoeken..."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
@@ -3912,37 +3897,32 @@ msgid "Studies · {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study collection and spot"
-msgstr "Handen na"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study default"
-msgstr "Als standaard instellen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study filters"
-msgstr "Reviewfilters toepassen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Subject"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Table"
-msgstr "Inschakelen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "All table sizes"
-msgstr "Tafelgrootte"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -3950,14 +3930,12 @@ msgid "Cash"
 msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Field only"
-msgstr "Veldtype"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Hero only"
-msgstr "Heroprofielen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Hero vs Field"
@@ -3981,29 +3959,26 @@ msgid "No declared minimum"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "No matching studies"
-msgstr "{} klassen geselecteerd"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Open study"
-msgstr "Bronhanden"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Player: {player}"
-msgstr "Gebruikersnaam"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Starting panel"
-msgstr "Starthand"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Table size {size}"
-msgstr "Tafelgrootte"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "The sample is measured when the study opens."
@@ -4020,9 +3995,8 @@ msgid "Try another search or clear the spot filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Unavailable panels"
-msgstr "Voorbeeld bijwerken"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
@@ -4039,9 +4013,8 @@ msgid "Favorite"
 msgstr "Hand opslaan"
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
-#, fuzzy
 msgid "Not a favorite"
-msgstr "Dit filter verwijderen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
 msgid ""
@@ -12697,9 +12670,8 @@ msgid "6-card PLO"
 msgstr "6-kaarts PLO"
 
 #: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
 msgid "Cash games"
-msgstr "Cash"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"

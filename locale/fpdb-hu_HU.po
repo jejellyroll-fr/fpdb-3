@@ -3656,9 +3656,9 @@ msgid "{minutes}m"
 msgstr "{minutes} p"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "0 matching actions in {count} decision."
-msgstr "Ezek közül hány döntést számolt a mérőszám."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3688,24 +3688,20 @@ msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching decisions for this context."
-msgstr "Ezek közül hány döntést számolt a mérőszám."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching hands for this context."
-msgstr "kezdőkezek ennél az asztalnál"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable"
-msgstr "Előnézet frissítése"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable."
-msgstr "Előnézet frissítése"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3715,60 +3711,53 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decision"
-msgstr "Döntések"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decisions"
-msgstr "Döntések"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hand"
-msgstr "Egyező leosztások"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hands"
-msgstr "Egyező leosztások"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
-#| msgid "database used"
+#, python-brace-format
 msgid "{side}: {message}"
-msgstr "használt adatbázis"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "All studies"
-msgstr "Minden fájl"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-#| msgid "Format"
 msgid "Any format"
-msgstr "Formátum"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any game"
-msgstr "Bármely lap"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any player name"
-msgstr "Játékosok"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any table size"
-msgstr "Játékváltás."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Back to studies"
@@ -3800,24 +3789,20 @@ msgid "Longitudinal Study"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max BB"
-msgstr "max. BB"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max stake"
-msgstr "Játék és tét"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min BB"
-msgstr "min. BB"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min stake"
-msgstr "Min. minta"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
@@ -3832,24 +3817,20 @@ msgid "Recent"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Research · Study Explorer"
-msgstr "Study Explorer"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Search studies"
-msgstr "Termek keresése..."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
-#, fuzzy
-#| msgid "Stud"
 msgid "Studies"
-msgstr "Stud"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, python-brace-format
@@ -3857,37 +3838,32 @@ msgid "Studies · {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study collection and spot"
-msgstr "Leosztások ez után"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study default"
-msgstr "Beállítás alapértelmezettként"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study filters"
-msgstr "Elemzési szűrők alkalmazása"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Subject"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Table"
-msgstr "Engedélyezés"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "All table sizes"
-msgstr "Játékváltás."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -3895,15 +3871,12 @@ msgid "Cash"
 msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
-#| msgid "Field Type"
 msgid "Field only"
-msgstr "Mező típusa"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Hero only"
-msgstr "Hősprofilok"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Hero vs Field"
@@ -3927,30 +3900,26 @@ msgid "No declared minimum"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
-#| msgid "No match in markStreets"
 msgid "No matching studies"
-msgstr "Nincs találat a markStreets-ben"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Open study"
-msgstr "Forrásleosztások"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Player: {player}"
-msgstr "Játékosok"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Starting panel"
-msgstr "Kezdőkéz"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Table size {size}"
-msgstr "Játékváltás."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "The sample is measured when the study opens."
@@ -3967,9 +3936,8 @@ msgid "Try another search or clear the spot filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Unavailable panels"
-msgstr "Előnézet frissítése"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
@@ -3986,9 +3954,8 @@ msgid "Favorite"
 msgstr "Leosztás mentése"
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
-#, fuzzy
 msgid "Not a favorite"
-msgstr "Szűrő eltávolítása"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
 msgid ""
@@ -12738,9 +12705,8 @@ msgid "6-card PLO"
 msgstr "6 lapos PLO"
 
 #: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
 msgid "Cash games"
-msgstr "Cash"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"

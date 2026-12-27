@@ -59,8 +59,8 @@ def test_render_each_population_without_global_false_empty(dashboard, hero, fiel
     text = status.text()
     note = text.split(".", 1)[1].lstrip() if not distribution else text.lstrip()
     assert note.startswith("No matching decisions for this context.") is (hero == field == 0)
-    assert ("Hero: No matching decisions" in text) is (hero == 0)
-    assert ("Field: No matching decisions" in text) is (field == 0)
+    assert ("Hero: No matching decisions" in text) is (hero == 0 and field != 0)
+    assert ("Field: No matching decisions" in text) is (field == 0 and hero != 0)
     assert table.rowCount() == int(hero > 0) + int(field > 0)
 
 
@@ -69,7 +69,7 @@ def test_unknown_count_and_localized_display_do_not_trigger_empty(dashboard, mon
     unknown = SimpleNamespace(rows=[], compiled=SimpleNamespace(metric="frequency"))
     page._render_result(panel, unknown)
     status, _ = page._pages[panel]
-    assert "Sample size unavailable" in status.text()
+    assert "Sample size unavailable" in (status.text() + page.sample_label.text())
     assert "No matching" not in status.text()
     monkeypatch.setattr(GuiStudyDashboard, "_sample_text", staticmethod(lambda _result: "150 décisions"))
     page._render_result(panel, result(150, distribution=distribution))
@@ -149,3 +149,19 @@ def test_single_decision_uses_singular_messages():
     assert "1 decision (" in note
     assert "0 matching actions in 1 decision." in note
     assert "1 decisions" not in note
+
+@pytest.mark.parametrize("hero,field", [(0, 0), (0, 50), (50, 0), (50, 100)])
+def test_hands_use_hand_counts_and_never_decision_threshold(hero, field):
+    comparison = DashboardComparison(SimpleNamespace(total_matches=hero), SimpleNamespace(total_matches=field))
+    note = GuiStudyDashboard._sample_notes(comparison, 150)
+    assert "decisions" not in note
+    assert "Low sample" not in note
+    if hero == field == 0:
+        assert note.count("No matching hands") == 1
+        assert "Hero:" not in note and "Field:" not in note
+    elif hero == 0:
+        assert "Hero: No matching hands" in note
+    elif field == 0:
+        assert "Field: No matching hands" in note
+    else:
+        assert not note

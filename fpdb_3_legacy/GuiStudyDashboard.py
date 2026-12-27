@@ -1329,28 +1329,30 @@ class GuiStudyDashboard(QWidget):
     def _sample_notes(result: Any, minimum: int, *, include_low: bool = True) -> str:
         """Describe each requested side using counts, independent of display text."""
         if isinstance(result, DashboardComparison):
-            sides = [(_("Hero"), sample_status(result.hero, minimum)), (_("Field"), sample_status(result.field, minimum))]
+            sides = [(_("Hero"), result.hero), (_("Field"), result.field)]
         else:
-            sides = [("", sample_status(result, minimum))]
+            sides = [("", result)]
+        samples = [(side, value, sample_status(value, minimum)) for side, value in sides]
+        if all(sample.state == "empty" for _, _, sample in samples):
+            hands = all(hasattr(value, "total_matches") for _, value, _ in samples)
+            message = (_("No matching hands for this context.") if hands
+                       else _("No matching decisions for this context."))
+            return " " + message
         notes = []
-        if all(sample.state == "empty" for _, sample in sides):
-            notes.append(
-                _("No matching hands for this context.")
-                if hasattr(result, "total_matches")
-                else _("No matching decisions for this context.")
-            )
-        for side, sample in sides:
+        for side, value, sample in samples:
             message = ""
-            if sample.state == "unknown":
+            hands = hasattr(value, "total_matches")
+            if sample.state == "unknown" and side:
                 message = _("Sample size unavailable.")
             elif sample.state == "empty" and side:
-                message = _("No matching decisions for this context.")
-            elif sample.state == "low" and include_low:
+                message = (_("No matching hands for this context.") if hands
+                           else _("No matching decisions for this context."))
+            elif sample.state == "low" and include_low and not hands:
                 template = (_("Low sample: {count} decision (recommended minimum {minimum}).")
                             if sample.opportunities == 1
                             else _("Low sample: {count} decisions (recommended minimum {minimum})."))
                 message = template.format(count=sample.opportunities, minimum=minimum)
-            if sample.zero_actions:
+            if sample.zero_actions and not hands:
                 template = (_("0 matching actions in {count} decision.")
                             if sample.opportunities == 1 else _("0 matching actions in {count} decisions."))
                 actions = template.format(count=sample.opportunities)

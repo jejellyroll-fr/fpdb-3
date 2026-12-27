@@ -3716,9 +3716,9 @@ msgid "{minutes}m"
 msgstr "{minutes} min"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "0 matching actions in {count} decision."
-msgstr "Quantes d'aquestes decisions ha comptat la mètrica."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3748,24 +3748,20 @@ msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching decisions for this context."
-msgstr "Quantes d'aquestes decisions ha comptat la mètrica."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching hands for this context."
-msgstr "Copia tota la taula"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable"
-msgstr "Actualitza la previsualització"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable."
-msgstr "Actualitza la previsualització"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3775,24 +3771,24 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decision"
-msgstr "Decisions"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decisions"
-msgstr "Decisions"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hand"
-msgstr "Mans coincidents"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hands"
-msgstr "Mans coincidents"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3804,29 +3800,24 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "All studies"
-msgstr "Tots els fitxers"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any format"
-msgstr "Format"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any game"
-msgstr "Qualsevol carta"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any player name"
-msgstr "Nom del jugador"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any table size"
-msgstr "Mida de la taula"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Back to studies"
@@ -3858,24 +3849,20 @@ msgid "Longitudinal Study"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max BB"
-msgstr "BB màx."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max stake"
-msgstr "Joc i stake"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min BB"
-msgstr "BB mín."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min stake"
-msgstr "Mostra mín."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
@@ -3890,14 +3877,12 @@ msgid "Recent"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Research · Study Explorer"
-msgstr "Study Explorer"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Search studies"
-msgstr "Cerca sales..."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
@@ -3913,37 +3898,32 @@ msgid "Studies · {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study collection and spot"
-msgstr "Mans després de"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study default"
-msgstr "Estableix per defecte"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study filters"
-msgstr "Aplica els filtres de revisió"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Subject"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Table"
-msgstr "Activa"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "All table sizes"
-msgstr "Mida de la taula"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -3951,14 +3931,12 @@ msgid "Cash"
 msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Field only"
-msgstr "Tipus de camp"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Hero only"
-msgstr "Perfils d'heroi"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Hero vs Field"
@@ -3982,29 +3960,26 @@ msgid "No declared minimum"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "No matching studies"
-msgstr "{} classes seleccionades"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Open study"
-msgstr "Mans d'origen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Player: {player}"
-msgstr "Nom del jugador"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Starting panel"
-msgstr "Mà inicial"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Table size {size}"
-msgstr "Mida de la taula"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "The sample is measured when the study opens."
@@ -4021,9 +3996,8 @@ msgid "Try another search or clear the spot filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Unavailable panels"
-msgstr "Actualitza la previsualització"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
@@ -4040,9 +4014,8 @@ msgid "Favorite"
 msgstr "Desa la mà"
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
-#, fuzzy
 msgid "Not a favorite"
-msgstr "Treu aquest filtre"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
 msgid ""
@@ -12709,9 +12682,8 @@ msgid "6-card PLO"
 msgstr "PLO de 6 cartes"
 
 #: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
 msgid "Cash games"
-msgstr "Cash"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"

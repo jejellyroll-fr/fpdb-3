@@ -3642,9 +3642,9 @@ msgid "{minutes}m"
 msgstr "{minutes}分"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "0 matching actions in {count} decision."
-msgstr "それらの判断のうち、指標がカウントした数。"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3674,25 +3674,20 @@ msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No matching decisions for this context."
-msgstr "それらの判断のうち、指標がカウントした数。"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
-#| msgid "Hands seen at this table\n"
 msgid "No matching hands for this context."
-msgstr "ハンドこの卓で取得\n"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable"
-msgstr "プレビューを更新"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample size unavailable."
-msgstr "プレビューを更新"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3702,61 +3697,53 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decision"
-msgstr "判断"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} decisions"
-msgstr "判断"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hand"
-msgstr "一致するハンド"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} matching hands"
-msgstr "一致するハンド"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
-#| msgid "database used"
+#, python-brace-format
 msgid "{side}: {message}"
-msgstr "利用中のデータベースシステム"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "All studies"
-msgstr "すべてのファイル"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-#| msgid "Format"
 msgid "Any format"
-msgstr "書式"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any game"
-msgstr "任意のカード"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-#| msgid "Player name"
 msgid "Any player name"
-msgstr "プレイヤー名"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Any table size"
-msgstr "テーブルサイズ"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Back to studies"
@@ -3788,24 +3775,20 @@ msgid "Longitudinal Study"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max BB"
-msgstr "最大 BB"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Max stake"
-msgstr "ゲームとステーク"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min BB"
-msgstr "最小 BB"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Min stake"
-msgstr "最小サンプル"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
@@ -3820,24 +3803,20 @@ msgid "Recent"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Research · Study Explorer"
-msgstr "スタディエクスプローラー"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Search studies"
-msgstr "サイトを検索..."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
-#, fuzzy
-#| msgid "Stud"
 msgid "Studies"
-msgstr "スタッド"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, python-brace-format
@@ -3845,52 +3824,44 @@ msgid "Studies · {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study collection and spot"
-msgstr "このハンド以降"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study default"
-msgstr "デフォルトに設定"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Study filters"
-msgstr "分析フィルターを適用"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Subject"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Table"
-msgstr "有効化"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "All table sizes"
-msgstr "テーブルサイズ"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
 msgid "Cash"
 msgstr "リングゲーム"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
-#| msgid "Field Type"
 msgid "Field only"
-msgstr "フィールドのデータ型"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Hero only"
-msgstr "ヒーロープロフィール"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Hero vs Field"
@@ -3914,30 +3885,26 @@ msgid "No declared minimum"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "No matching studies"
-msgstr "選択されたクラス: {}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Open study"
-msgstr "元のハンド"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
-#| msgid "Player name"
+#, python-brace-format
 msgid "Player: {player}"
-msgstr "プレイヤー名"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Starting panel"
-msgstr "スターティングハンド"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Table size {size}"
-msgstr "テーブルサイズ"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "The sample is measured when the study opens."
@@ -3953,9 +3920,8 @@ msgid "Try another search or clear the spot filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, fuzzy
 msgid "Unavailable panels"
-msgstr "プレビューを更新"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
@@ -3972,9 +3938,8 @@ msgid "Favorite"
 msgstr "ハンドを保存"
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
-#, fuzzy
 msgid "Not a favorite"
-msgstr "このフィルターを削除"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
 msgid ""
@@ -12689,10 +12654,8 @@ msgid "6-card PLO"
 msgstr "6枚PLO"
 
 #: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
-#| msgid "Cash"
 msgid "Cash games"
-msgstr "リングゲーム"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"
