@@ -209,12 +209,14 @@ def _consume_stack(row: dict[str, Any], before: int, committed: dict[str, int], 
 
 
 def _fold_prefix(
-    rows: list[dict[str, Any]], stop: int, players: dict[str, dict[str, Any]] | None = None
+    rows: list[dict[str, Any]], stop: int, players: dict[str, dict[str, Any]] | None = None,
+    big_blind: int = 0, net_antes: dict[str, int] | None = None,
 ) -> _FoldPrefix:
     """Replay source amounts in cents up to, and excluding, the decision."""
     raises: list[str] = []
     committed: dict[str, int] = {}
     remaining = _source_stacks(players or {})
+    antes = dict(net_antes or {})
     price: int | None = None
     live_blind = False
     small_blind = False
@@ -235,12 +237,19 @@ def _fold_prefix(
         elif street == 0:
             if price is None or not all((live_blind, small_blind)):
                 raise ValueError("small and live big blind required to establish preflop price")
+            price = max(price, big_blind)
             if word in ("raises", "bets", "completes"):
                 raises.append(player)
                 last_raise_action = row["actionNo"]
             price = _fold_preflop_action(row, committed, price, remaining.get(player))
         elif word != "ante":
             raise ValueError("unsupported forced source action")
+        if word == "ante" and player in antes:
+            amount = min(row["amount"], antes[player])
+            if amount < 0:
+                raise ValueError("invalid net ante")
+            antes[player] -= amount
+            row = {**row, "amount": amount}
         _consume_stack(row, before, committed, remaining)
     return _FoldPrefix(tuple(raises), price if live_blind else None, committed, last_raise_action, remaining)
 
@@ -261,9 +270,11 @@ def _validate_opener_active(rows: list[dict[str, Any]], player: str) -> None:
 
 
 def _validate_blind_amounts(
-    situation: PlayerSituation, rows: list[dict[str, Any]], players: dict[str, dict[str, Any]] | None = None
+    situation: PlayerSituation, rows: list[dict[str, Any]], players: dict[str, dict[str, Any]] | None = None,
+    net_antes: dict[str, int] | None = None,
 ) -> None:
     remaining = _source_stacks(players or {})
+    antes = dict(net_antes or {})
     for previous in rows:
         if previous["street"] != -1:
             continue
@@ -281,7 +292,11 @@ def _validate_blind_amounts(
             if expected <= 0 or not _is_source_int(previous.get("amount")) or previous["amount"] != payable:
                 raise ValueError("blind amount differs from nominal source price")
         if player in remaining:
-            remaining[player] -= previous["amount"]
+            amount = previous["amount"]
+            if action_type == "ante" and player in antes:
+                amount = min(amount, antes[player])
+                antes[player] -= amount
+            remaining[player] -= amount
 
 
 def _validate_fold_level(
@@ -290,10 +305,11 @@ def _validate_fold_level(
     prefix: _FoldPrefix,
     rows: list[dict[str, Any]],
     players: dict[str, dict[str, Any]],
+    net_antes: dict[str, int] | None = None,
 ) -> None:
     """Cross-check labels and counters against independent ordered aggression."""
     _validate_opener_active(rows, situation.player)
-    _validate_blind_amounts(situation, rows, players)
+    _validate_blind_amounts(situation, rows, players, net_antes)
     raises = prefix.raises
     if len(raises) != 2 or not {"facing_3bet", "opener_vs_3bet"}.issubset(situation.labels):
         raise ValueError("fold level differs from source raise prefix")
@@ -509,8 +525,10 @@ def fold_to_3bet_after_open_for_hand(
         )
         if key not in by_key:
             raise ValueError("missing decision identity")
-        prefix = _fold_prefix(rows, index, players)
-        _validate_fold_level(situation, rows[index], prefix, rows[:index], players)
+        raw_antes = getattr(getattr(hand, "pot", None), "antes", None)
+        net_antes = {name: int(amount * 100) for name, amount in raw_antes.items()} if isinstance(raw_antes, dict) else None
+        prefix = _fold_prefix(rows, index, players, situation.big_blind, net_antes)
+        _validate_fold_level(situation, rows[index], prefix, rows[:index], players, net_antes)
         legal = legal_decisions.get(key)
         context = by_key[key]
         if legal is not None:

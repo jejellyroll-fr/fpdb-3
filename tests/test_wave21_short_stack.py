@@ -14,7 +14,22 @@ from decimal import Decimal
 import pytest
 
 from fpdb_3_legacy.statistical_decisions import fold_to_3bet_after_open_for_hand as project
+from fpdb_3_legacy.statistical_decisions import _fold_prefix
 from tests.test_wave21_1704_counter_audit import sample, source
+
+
+def test_short_big_blind_keeps_nominal_price_and_net_ante():
+    rows = [
+        {"street": -1, "actionType": "ante", "player": "Btn", "amount": 10},
+        {"street": -1, "actionType": "small blind", "player": "Small", "amount": 5},
+        {"street": -1, "actionType": "big blind", "player": "Big", "amount": 6},
+        {"street": 0, "actionType": "raises", "player": "Btn", "raiseTo": 30, "toCall": 10, "actionNo": 4},
+        {"street": 0, "actionType": "raises", "player": "Co", "raiseTo": 80, "toCall": 30, "actionNo": 5},
+    ]
+    players = {name: {"startCash": 100} for name in ("Btn", "Small", "Big", "Co")}
+    prefix = _fold_prefix(rows, len(rows), players, 10, {"Btn": 4})
+    assert prefix.live_price == 80
+    assert prefix.remaining["Btn"] == 66
 
 
 def _fold(opener=1000, small=1000):
