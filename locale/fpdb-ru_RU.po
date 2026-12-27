@@ -949,9 +949,8 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Цикл импорта занимает больше времени, чем обычно..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
 msgid "Import only (no HUD)"
-msgstr "Импортировать OFC в БД"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
