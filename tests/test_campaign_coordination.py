@@ -154,3 +154,27 @@ def test_incomplete_snapshot_and_malformed_evidence():
     r["requirements"][0]["test"] = ""
     d["comments"]["1"] = [{"user": {"login": "reviewer"}, "body": marker(r)}]
     assert classify(Snapshot(d), d["pulls"][0])["status"] == "à examiner"
+
+
+@pytest.mark.parametrize(
+    "scenario,description,ids",
+    [
+        ("1697 to 1682 semantic", "Earlier external implementation in #2", [2]),
+        ("1711 to 1707 identical patch", "Replaced by #2", [2]),
+        ("1524 to 1492 included test", "#2 carries the same test", [2]),
+        ("1246 to 1229 and 1237 distributed", "This change is also present in #2 and #3", [2, 3]),
+    ],
+)
+def test_documented_candidates_require_evidence(scenario, description, ids):
+    d = data([pull(1, body=description)] + [pull(n, merged=True) for n in ids])
+    result = classify(Snapshot(d), d["pulls"][0])
+    assert [r["number"] for r in result["replacements"]] == ids
+    assert result["status"] == "à examiner"
+
+
+@pytest.mark.parametrize("scenario", ["596 to 597", "607 to 608"])
+def test_deleted_base_with_open_replacement_stays_pending(scenario):
+    d = data([pull(1, body="Replaced by #2"), pull(2, "open")])
+    d["events"]["1"] = [{"event": "base_ref_deleted"}]
+    result = classify(Snapshot(d), d["pulls"][0])
+    assert result["base_ref_deleted"] and result["status"] == "reprise en attente"

@@ -14,8 +14,10 @@ from urllib.parse import quote, urlencode
 
 MARKER = re.compile(r"<!--\s*campaign-coordination:v1\s*(\{.*?\})\s*-->", re.S)
 REFERENCE = re.compile(
-    r"(?:replaced by|replacement(?:\s+is)?|superseded by|recovered (?:in|by)|reprise (?:dans|par))\s*:?\s*#(\d+)",
-    re.I,
+    r"(?:replaced by|replacement(?:\s+is)?|superseded by|recovered (?:in|by)|reprise (?:dans|par)"
+    r"|earlier external implementation in|this change is also present in)\s*:?\s*"
+    r"(#\d+(?:(?:,\s*|\s+and\s+)#\d+)*)"
+    r"|(#\d+)\s+carries the same test", re.I
 )
 
 
@@ -218,7 +220,8 @@ def classify(source, p):  # noqa: C901, PLR0912
         (c.get("body") or "", (c.get("user") or {}).get("login")) for c in comments
     ]
     structured = [(r, author) for body, author in bodies for r in records(body)]
-    replacements = {int(x) for body, _ in bodies for x in REFERENCE.findall(body)}
+    replacements = {int(n) for body, _ in bodies for match in REFERENCE.finditer(body)
+                    for n in re.findall(r"#(\d+)", match.group())}
     for r, _ in structured:
         if r.get("kind") in ("replacement", "verification"):
             replacements.update(x for x in r.get("replacements", []) if type(x) is int)
