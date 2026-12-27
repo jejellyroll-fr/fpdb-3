@@ -126,6 +126,8 @@ class BulkImportThread(QThread):
 class GuiBulkImport(QWidget):
     """Widget for bulk importing hand history files."""
 
+    review_batch: ImportReviewBatch | None
+
     def load_clicked(self) -> None:
         """Handle load button click event by spawning a background thread."""
         # Does the lock acquisition need to be more sophisticated for multiple dirs?
@@ -403,7 +405,7 @@ class GuiBulkImport(QWidget):
         # Keep an explicit handle on the main window: once this widget is added to
         # the tab notebook, Qt reparents it, so self.parent() no longer returns it.
         self.main_window = parent
-        self.review_batch: ImportReviewBatch | None = None
+        self.review_batch = None
         self.settings = settings
         self.config = config
 

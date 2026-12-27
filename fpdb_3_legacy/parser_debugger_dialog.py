@@ -635,7 +635,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         self._review_items = ()
         self._review_directories = ()
 
-    def closeEvent(self, event) -> None:
+    def closeEvent(self, event) -> None:  # pylint: disable=invalid-name
         if self._review_panel is not None:
             self.clear_review_batch()
             self.input.clear()
