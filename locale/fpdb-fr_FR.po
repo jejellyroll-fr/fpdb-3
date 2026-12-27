@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:14+0100\n"
+"POT-Creation-Date: 2026-12-27 18:15+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2782,7 +2782,8 @@ msgstr ""
 msgid "FPDB Replayer"
 msgstr "Rejoueur FPDB"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Field"
 msgstr "Field"
 
@@ -3318,6 +3319,84 @@ msgstr "{hours} h {minutes} min"
 msgid "{minutes}m"
 msgstr "{minutes} min"
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "0 matching actions in {count} decision."
+msgstr "0 action correspondante sur {count} décision."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "0 matching actions in {count} decisions."
+msgstr "0 action correspondante sur {count} décisions."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hero"
+msgstr "Héros"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Hero: {hero} · Field: {field}"
+msgstr "Héros : {hero} · Population : {field}"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decision (recommended minimum {minimum})."
+msgstr "Faible effectif : {count} décision (minimum recommandé {minimum})."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decisions (recommended minimum {minimum})."
+msgstr "Faible effectif : {count} décisions (minimum recommandé {minimum})."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No matching decisions for this context."
+msgstr "Aucune décision correspondante pour ce contexte."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No matching hands for this context."
+msgstr "Aucune main correspondante pour ce contexte."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample size unavailable"
+msgstr "Effectif indisponible"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample size unavailable."
+msgstr "Effectif indisponible."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid ""
+"{classified}/{total} classified decisions ({coverage}% coverage; "
+"{unclassified} without hand state)"
+msgstr "{classified}/{total} décisions classées (couverture {coverage}%, {unclassified} sans état de main)"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decision"
+msgstr "{count} décision"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decisions"
+msgstr "{count} décisions"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} matching hand"
+msgstr "{count} main correspondante"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} matching hands"
+msgstr "{count} mains correspondantes"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: {message}"
+msgstr "{side} : {message}"
+
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"
 msgstr "Graphique des jetons"
@@ -3780,11 +3859,6 @@ msgstr "Depuis un dossier : l'archive du tracker ou un export"
 #: fpdb_3_legacy/GuiTrackerMigration.py
 msgid "From the PokerTracker 4 database"
 msgstr "Depuis la base de données de PokerTracker 4"
-
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-msgid "Hero"
-msgstr "Héros"
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 msgid "Hero in fpdb"
@@ -9333,7 +9407,9 @@ msgstr "Main n°%(number)s : %(stack)s"
 msgid ""
 "Keep the graph above the replayer, to click on it while the replayer is "
 "behind"
-msgstr "Garder le graphique au-dessus du replayer pour cliquer dessus sans masquer celui-ci"
+msgstr ""
+"Garder le graphique au-dessus du replayer pour cliquer dessus sans masquer "
+"celui-ci"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Keep the window at its current size"
@@ -11310,6 +11386,13 @@ msgstr "la première main de l'échantillon"
 #: fpdb_3_legacy/research_labels.py
 msgid "the last hand in the sample"
 msgstr "la dernière main de l'échantillon"
+
+#: fpdb_3_legacy/research_study_dashboard.py
+#, python-brace-format
+msgid ""
+"Field includes only non-Hero decisions for {player}. If this name identifies "
+"Hero, the Field population is empty."
+msgstr "La population ne comprend que les décisions hors Héros pour {player}. Si ce nom désigne le Héros, cette population est vide."
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
@@ -13457,9 +13540,6 @@ msgstr ""
 #~ msgstr ""
 #~ "le fichier à scinder est un fichier d'archive PokerStars ou Full Tilt "
 #~ "Poker"
-
-#~ msgid "File unavailable"
-#~ msgstr "Fichier indisponible"
 
 #~ msgid "Filter: favorite hands and their review status"
 #~ msgstr "Filtre : mains favorites et leur statut de revue"

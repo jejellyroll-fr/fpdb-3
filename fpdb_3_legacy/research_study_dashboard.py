@@ -7,11 +7,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
-from .analytics_query import FILTERS, Query, run_query
+from .analytics_query import FILTERS, IMPLIED_NUMERATORS, METRICS, Query, run_query
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
+from .i18n import gettext as _
 from .research_drilldown import DrillContext
 from .research_evidence import DEFAULT_RESPONSES, StudyEvidence, evidence_for_query
-from .research_studies import CompiledStudyPanel, StudySpec, execute_panel
+from .research_studies import CompiledStudyPanel, StudySpec, StudyUnavailable, execute_panel
 from .research_study_explorer import StudySelection
 from .stack_depth_buckets import (
     STACK_DEPTH_BUCKETS,
@@ -65,18 +66,94 @@ class DashboardComparison:
     field: Any
 
 
+@dataclass(frozen=True)
+class SampleStatus:
+    """Counts for one requested population, before any text is formatted."""
+
+    opportunities: int | None
+    actions: int | None = None
+    classified: int | None = None
+    minimum: int = 0
+
+    @property
+    def state(self) -> str:
+        if self.opportunities is None:
+            return "unknown"
+        if self.opportunities == 0:
+            return "empty"
+        if self.opportunities < self.minimum:
+            return "low"
+        return "available"
+
+    @property
+    def zero_actions(self) -> bool:
+        return self.opportunities is not None and self.opportunities > 0 and self.actions == 0
+
+    @property
+    def partial_coverage(self) -> bool:
+        return (
+            self.opportunities is not None
+            and self.classified is not None
+            and 0 <= self.classified < self.opportunities
+        )
+
+
+def sample_status(result: Any, minimum: int = 0) -> SampleStatus:
+    """Read the population count, keeping classification and action counts separate."""
+    def count(value: Any) -> int | None:
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+    if hasattr(result, "classified") and hasattr(result, "total"):
+        return SampleStatus(count(result.total), classified=count(result.classified), minimum=minimum)
+    if hasattr(result, "total_opportunities"):
+        metric = getattr(getattr(result, "compiled", None), "metric", None)
+        spec = METRICS.get("frequency" if metric in IMPLIED_NUMERATORS else str(metric))
+        actions = count(getattr(result, "total_actions", None)) if spec and spec.frequency else None
+        return SampleStatus(count(result.total_opportunities), actions=actions, minimum=minimum)
+    if hasattr(result, "total") and hasattr(result.total, "opportunities"):
+        return SampleStatus(count(result.total.opportunities), minimum=minimum)
+    if hasattr(result, "total_matches"):
+        return SampleStatus(count(result.total_matches), minimum=minimum)
+    return SampleStatus(None, minimum=minimum)
+
+
 class StudyDashboardModel:
     """Own one canonical population and derive every panel from it."""
 
-    def __init__(self, selection: StudySelection, *, min_sample: int | None = None) -> None:
+    def __init__(
+        self,
+        selection: StudySelection,
+        *,
+        min_sample: int | None = None,
+        initial_panel_id: str | None = None,
+    ) -> None:
         if not selection.available:
             raise ValueError(selection.unavailable_reason or "study is unavailable")
         self.selection = selection
-        self._study = replace(selection.study, base_filters=dict(selection.effective_filters))
-        default_panel = self._study.default_panel or self._study.panels[0].id
-        default_comparison = (
-            COMPARISON_HERO_VS_FIELD if self._study.default_comparison else COMPARISON_HERO
+        filters = dict(selection.effective_filters)
+        side = filters.pop("hero", None)
+        self._study = replace(selection.study, base_filters=filters)
+        default_panel = (
+            initial_panel_id
+            if initial_panel_id is not None
+            else (self._study.default_panel or self._study.panels[0].id)
         )
+        if default_panel not in self.panel_ids():
+            raise KeyError(f"Unknown dashboard panel {default_panel!r}")
+        if initial_panel_id is not None:
+            self._require_available_panel(default_panel, with_cross_filters=False)
+        elif not self._study.panel(default_panel).available:
+            default_panel = next(
+                (panel.id for panel in self._study.panels if self._study.panel(panel.id).available),
+                default_panel,
+            )
+            self._require_available_panel(default_panel, with_cross_filters=False)
+        if side is True:
+            default_comparison = COMPARISON_HERO
+        elif side is False:
+            default_comparison = COMPARISON_FIELD
+        else:
+            default_comparison = COMPARISON_HERO_VS_FIELD if self._study.default_comparison else COMPARISON_HERO
         self._state = DashboardState(
             study_id=self._study.id,
             base_filters=dict(self._study.base_filters),
@@ -86,6 +163,16 @@ class StudyDashboardModel:
             min_sample=self._study.min_sample or 0 if min_sample is None else min_sample,
         )
         self._cache: dict[str, Any] = {}
+
+    def population_note(self) -> str | None:
+        """Explain the intersection of a named player and the Field population."""
+        player = self._state.base_filters.get("player")
+        if player and self._state.comparison != COMPARISON_HERO:
+            return _(
+                "Field includes only non-Hero decisions for {player}. "
+                "If this name identifies Hero, the Field population is empty."
+            ).format(player=player)
+        return None
 
     @property
     def study(self) -> StudySpec:
@@ -147,6 +234,8 @@ class StudyDashboardModel:
         looking at rather than the study's default one.
         """
         filters = dict(self._state.base_filters)
+        if self._state.comparison != COMPARISON_HERO_VS_FIELD:
+            filters["hero"] = self._state.comparison == COMPARISON_HERO
         for cross_filter in self._state.cross_filters:
             filters[cross_filter.name] = cross_filter.value
         return evidence_for_query(
@@ -272,7 +361,14 @@ class StudyDashboardModel:
     def set_active_panel(self, panel_id: str) -> None:
         if panel_id not in self.panel_ids():
             raise KeyError(f"Unknown dashboard panel {panel_id!r}; known: {list(self.panel_ids())}")
+        self._require_available_panel(panel_id)
         self._state = replace(self._state, active_panel=panel_id)
+
+    def _require_available_panel(self, panel_id: str, *, with_cross_filters: bool = True) -> None:
+        """Reject an incompatible panel before changing state or starting a worker."""
+        compiled = self.panel(panel_id) if with_cross_filters else self._study.panel(panel_id)
+        if not compiled.available:
+            raise StudyUnavailable(compiled.unavailable_reason or "Panel unavailable")
 
     def set_comparison(self, comparison: str) -> None:
         if comparison not in COMPARISON_MODES:
@@ -309,9 +405,10 @@ class StudyDashboardModel:
             variables[name] = value
         base_filters = dict(self.selection.study.base_filters)
         for context_name, context_value in self.selection.context_filters.items():
-            if context_value not in (None, "", "any"):
+            if context_name != "hero" and context_value not in (None, "", "any"):
                 base_filters[context_name] = context_value
         base_filters.update(variables)
+        base_filters.pop("hero", None)
         self._study = replace(self._study, base_filters=base_filters)
         self._state = replace(
             self._state,
@@ -321,6 +418,8 @@ class StudyDashboardModel:
 
     def add_cross_filter(self, name: str, value: Any, label: str | None = None) -> CrossFilter:
         """Add a temporary, visible filter; adding the same key replaces it."""
+        if name == "hero":
+            raise ValueError("Choose Hero or Field with the population selector")
         if name not in FILTERS:
             raise ValueError(f"Unknown cross-filter {name!r}")
         # ``None`` means "no filter" to the query API. A chart's Unknown bin
@@ -366,12 +465,13 @@ class StudyDashboardModel:
         """Stable key for the evidence of the population on screen (#1060).
 
         The evidence is about the population, not about one panel, so the panel
-        id and the comparison are deliberately absent: switching from the SPR
-        panel to the texture one does not change what the sample is.
+        id is deliberately absent. A comparison change can change the
+        population, so it is included in the key.
         """
         payload = {
             "study_id": self._state.study_id,
             "base_filters": dict(self._state.base_filters),
+            "comparison": self._state.comparison,
             "variables": dict(self._state.variable_values),
             "cross_filters": [item.__dict__ for item in self._state.cross_filters],
         }
@@ -420,5 +520,7 @@ __all__ = [
     "DashboardComparison",
     "DashboardState",
     "DrillContext",
+    "SampleStatus",
     "StudyDashboardModel",
+    "sample_status",
 ]
