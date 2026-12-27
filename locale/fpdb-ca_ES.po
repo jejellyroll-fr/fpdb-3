@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:14+0100\n"
+"POT-Creation-Date: 2026-12-27 16:54+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -3115,7 +3115,8 @@ msgstr "Cada decisió a què s'aplica la pregunta: la mida de la mostra."
 msgid "FPDB Replayer"
 msgstr "Reproductor FPDB"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Field"
 msgstr "Field"
@@ -3711,6 +3712,79 @@ msgstr "{hours} h {minutes} min"
 msgid "{minutes}m"
 msgstr "{minutes} min"
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "0 matching actions in {count} decisions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hero"
+msgstr "Heroi"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Hero: {hero} · Field: {field}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decisions (recommended minimum {minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No matching decisions for this context."
+msgstr "Quantes d'aquestes decisions ha comptat la mètrica."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No matching hands for this context."
+msgstr "Copia tota la taula"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Sample size unavailable"
+msgstr "Actualitza la previsualització"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Sample size unavailable."
+msgstr "Actualitza la previsualització"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid ""
+"{classified}/{total} classified decisions ({coverage}% coverage; "
+"{unclassified} without hand state)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} decision"
+msgstr "Decisions"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} decisions"
+msgstr "Decisions"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} matching hand"
+msgstr "Mans coincidents"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} matching hands"
+msgstr "Mans coincidents"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: {message}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"
 msgstr ""
@@ -4191,12 +4265,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiTrackerMigration.py
 msgid "From the PokerTracker 4 database"
 msgstr ""
-
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Hero"
-msgstr "Heroi"
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 msgid "Hero in fpdb"
@@ -12380,6 +12448,13 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_study_dashboard.py
+#, python-brace-format
+msgid ""
+"Field includes only non-Hero decisions for {player}. If this name identifies "
+"Hero, the Field population is empty."
+msgstr ""
+
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "PLO de 6 cartes"
@@ -13843,10 +13918,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Favorites only"
 #~ msgstr "Desa la mà"
-
-#, fuzzy
-#~ msgid "File unavailable"
-#~ msgstr "Actualitza la previsualització"
 
 #, fuzzy
 #~ msgid "Finishing previous capture…"
