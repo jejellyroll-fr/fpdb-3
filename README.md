@@ -432,6 +432,8 @@ FPDB_PROFILE=1 python fpdb_3_legacy/fpdb.pyw
 
 ## 🧪 Tests
 
+See [Campaign coordination](docs/campaign-coordination.md) before starting or merging a campaign PR.
+
 From the repository root:
 
 ```bash
