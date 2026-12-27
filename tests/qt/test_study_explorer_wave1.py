@@ -215,9 +215,14 @@ def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_pa
     qtbot.addWidget(page)
     if not initial_filter:
         page.add_cross_filter("response", "call")
+    pending_serial = page._serial
+    pending_fingerprint = page.model.fingerprint("overview")
     sizing = page.model.panel_ids().index("sizing")
     page.panel_list.setCurrentRow(sizing)
     assert page.model.state.active_panel == "overview"
+    assert "Panel unavailable" in page._pages["overview"][0].text()
+    # A worker started before the rejected selection must not erase the conflict.
+    page._panel_done((object(), None, None, None), pending_serial, pending_fingerprint)
     assert "Panel unavailable" in page._pages["overview"][0].text()
     assert page.panel_list.item(sizing).flags() & Qt.ItemFlag.ItemIsEnabled
     page.remove_cross_filter("response")

@@ -588,6 +588,8 @@ class GuiStudyDashboard(QWidget):
             except (ValueError, KeyError) as exc:
                 # A cross-filter can conflict temporarily. Keep the panel selectable
                 # after that filter is removed.
+                # Discard pending results so they cannot overwrite this message.
+                self._serial += 1
                 self.context_label.setText(_("Panel unavailable: {message}").format(message=exc))
                 self._pages[self.model.state.active_panel][0].setText(_("Panel unavailable: {message}").format(message=exc))
                 active_page = self._pages[self.model.state.active_panel][0].parentWidget()
