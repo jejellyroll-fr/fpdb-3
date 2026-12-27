@@ -220,8 +220,11 @@ def _net_ante_row(row: dict[str, Any], antes: dict[str, int]) -> dict[str, Any]:
 
 
 def _fold_prefix(
-    rows: list[dict[str, Any]], stop: int, players: dict[str, dict[str, Any]] | None = None,
-    big_blind: int = 0, net_antes: dict[str, int] | None = None,
+    rows: list[dict[str, Any]],
+    stop: int,
+    players: dict[str, dict[str, Any]] | None = None,
+    big_blind: int = 0,
+    net_antes: dict[str, int] | None = None,
 ) -> _FoldPrefix:
     """Replay source amounts in cents up to, and excluding, the decision."""
     raises: list[str] = []
@@ -275,7 +278,9 @@ def _validate_opener_active(rows: list[dict[str, Any]], player: str) -> None:
 
 
 def _validate_blind_amounts(
-    situation: PlayerSituation, rows: list[dict[str, Any]], players: dict[str, dict[str, Any]] | None = None,
+    situation: PlayerSituation,
+    rows: list[dict[str, Any]],
+    players: dict[str, dict[str, Any]] | None = None,
     net_antes: dict[str, int] | None = None,
 ) -> None:
     remaining = _source_stacks(players or {})
@@ -531,7 +536,9 @@ def fold_to_3bet_after_open_for_hand(
         if key not in by_key:
             raise ValueError("missing decision identity")
         raw_antes = getattr(getattr(hand, "pot", None), "antes", None)
-        net_antes = {name: int(amount * 100) for name, amount in raw_antes.items()} if isinstance(raw_antes, dict) else None
+        net_antes = (
+            {name: int(amount * 100) for name, amount in raw_antes.items()} if isinstance(raw_antes, dict) else None
+        )
         prefix = _fold_prefix(rows, index, players, situation.big_blind, net_antes)
         _validate_fold_level(situation, rows[index], prefix, rows[:index], players, net_antes)
         legal = legal_decisions.get(key)
