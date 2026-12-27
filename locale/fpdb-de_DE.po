@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:45+0100\n"
+"POT-Creation-Date: 2026-12-27 18:08+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -3059,9 +3059,8 @@ msgstr ""
 msgid "FPDB Replayer"
 msgstr "FPDB-Replayer"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Field"
 msgstr "Field"
@@ -3654,6 +3653,81 @@ msgstr "{hours} h {minutes} min"
 msgid "{minutes}m"
 msgstr "{minutes} min"
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "0 matching actions in {count} decisions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hero"
+msgstr "Hero"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Hero: {hero} · Field: {field}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decisions (recommended minimum {minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No matching decisions for this context."
+msgstr "Wie viele dieser Entscheidungen die Kennzahl gezählt hat."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No matching hands for this context."
+msgstr "Starthände an diesem Tisch"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Sample size unavailable"
+msgstr "Vorschau aktualisieren"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Sample size unavailable."
+msgstr "Vorschau aktualisieren"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid ""
+"{classified}/{total} classified decisions ({coverage}% coverage; "
+"{unclassified} without hand state)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} decision"
+msgstr "Entscheidungen"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} decisions"
+msgstr "Entscheidungen"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} matching hand"
+msgstr "Passende Hände"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} matching hands"
+msgstr "Passende Hände"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+#| msgid "database used"
+msgid "{side}: {message}"
+msgstr "Verwendete Datenbank"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "6-max"
 msgstr ""
@@ -3708,13 +3782,6 @@ msgstr "Hand speichern"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Hero"
-msgstr "Hero"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
@@ -3814,6 +3881,21 @@ msgstr "Tisch gewechselt"
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, fuzzy
+#| msgid "Field Type"
+msgid "Field only"
+msgstr "Feldtyp"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, fuzzy
+msgid "Hero only"
+msgstr "Hero-Profile"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero vs Field"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Inside this study"
@@ -12625,6 +12707,13 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_study_dashboard.py
+#, python-brace-format
+msgid ""
+"Field includes only non-Hero decisions for {player}. If this name identifies "
+"Hero, the Field population is empty."
+msgstr ""
+
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "6-Karten-PLO"
@@ -15072,10 +15161,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Datei die zu spalten ist ist eine PokerStars oder Full Tilt Poker "
 #~ "Archivdatei"
-
-#, fuzzy
-#~ msgid "File unavailable"
-#~ msgstr "Vorschau aktualisieren"
 
 #~ msgid "Finished downloading emails."
 #~ msgstr "Emails fertig geladen."

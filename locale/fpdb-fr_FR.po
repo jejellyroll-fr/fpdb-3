@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:45+0100\n"
+"POT-Creation-Date: 2026-12-27 18:08+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2785,9 +2785,8 @@ msgstr ""
 msgid "FPDB Replayer"
 msgstr "Rejoueur FPDB"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Field"
 msgstr "Field"
 
@@ -3323,6 +3322,75 @@ msgstr "{hours} h {minutes} min"
 msgid "{minutes}m"
 msgstr "{minutes} min"
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "0 matching actions in {count} decisions."
+msgstr "0 action correspondante sur {count} décisions."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hero"
+msgstr "Héros"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Hero: {hero} · Field: {field}"
+msgstr "Héros : {hero} · Population : {field}"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decisions (recommended minimum {minimum})."
+msgstr "Faible effectif : {count} décisions (minimum recommandé {minimum})."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No matching decisions for this context."
+msgstr "Aucune décision correspondante pour ce contexte."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No matching hands for this context."
+msgstr "Aucune main correspondante pour ce contexte."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample size unavailable"
+msgstr "Effectif indisponible"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample size unavailable."
+msgstr "Effectif indisponible."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid ""
+"{classified}/{total} classified decisions ({coverage}% coverage; "
+"{unclassified} without hand state)"
+msgstr "{classified}/{total} décisions classées (couverture {coverage}%, {unclassified} sans état de main)"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decision"
+msgstr "{count} décision"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decisions"
+msgstr "{count} décisions"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} matching hand"
+msgstr "{count} main correspondante"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} matching hands"
+msgstr "{count} mains correspondantes"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: {message}"
+msgstr "{side} : {message}"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "6-max"
 msgstr "6 joueurs maximum"
@@ -3371,12 +3439,6 @@ msgstr "Favoris"
 msgid "From YYYY-MM-DD"
 msgstr "Du AAAA-MM-JJ"
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-msgid "Hero"
-msgstr "Héros"
-
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
 msgstr "Étude longitudinale"
@@ -3403,7 +3465,9 @@ msgstr "Aucune étude correspondante. Modifiez la recherche ou la situation."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No studies in this view. Change the search or choose All studies."
-msgstr "Aucune étude dans cette vue. Modifiez la recherche ou choisissez Toutes les études."
+msgstr ""
+"Aucune étude dans cette vue. Modifiez la recherche ou choisissez Toutes les "
+"études."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -3426,6 +3490,7 @@ msgid "Studies"
 msgstr "Études"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
 msgid "Studies · {count}"
 msgstr "Études · {count}"
 
@@ -3462,6 +3527,18 @@ msgid "Cash"
 msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Field only"
+msgstr "Population uniquement"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero only"
+msgstr "Héros uniquement"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero vs Field"
+msgstr "Héros contre population"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Inside this study"
 msgstr "Dans cette étude"
 
@@ -3472,7 +3549,8 @@ msgstr "Minimum de décisions : {count}"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "No compatible panels. Change the study context to continue."
-msgstr "Aucun panneau compatible. Modifiez le contexte de l’étude pour continuer."
+msgstr ""
+"Aucun panneau compatible. Modifiez le contexte de l’étude pour continuer."
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "No declared minimum"
@@ -3487,6 +3565,7 @@ msgid "Open study"
 msgstr "Ouvrir l’étude"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
 msgid "Player: {player}"
 msgstr "Joueur : {player}"
 
@@ -3495,6 +3574,7 @@ msgid "Starting panel"
 msgstr "Panneau initial"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
 msgid "Table size {size}"
 msgstr "Taille de table {size}"
 
@@ -3535,7 +3615,9 @@ msgstr "Pas un favori"
 #: fpdb_3_legacy/GuiStudyExplorerList.py
 msgid ""
 "Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
-msgstr "Parcourez avec les flèches, ajoutez ou retirez un favori avec Espace et ouvrez avec Entrée."
+msgstr ""
+"Parcourez avec les flèches, ajoutez ou retirez un favori avec Espace et "
+"ouvrez avec Entrée."
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"
@@ -11515,6 +11597,13 @@ msgstr "la première main de l'échantillon"
 msgid "the last hand in the sample"
 msgstr "la dernière main de l'échantillon"
 
+#: fpdb_3_legacy/research_study_dashboard.py
+#, python-brace-format
+msgid ""
+"Field includes only non-Hero decisions for {player}. If this name identifies "
+"Hero, the Field population is empty."
+msgstr "La population ne comprend que les décisions hors Héros pour {player}. Si ce nom désigne le Héros, cette population est vide."
+
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "PLO 6 cartes"
@@ -13661,9 +13750,6 @@ msgstr ""
 #~ msgstr ""
 #~ "le fichier à scinder est un fichier d'archive PokerStars ou Full Tilt "
 #~ "Poker"
-
-#~ msgid "File unavailable"
-#~ msgstr "Fichier indisponible"
 
 #~ msgid "Filter: favorite hands and their review status"
 #~ msgstr "Filtre : mains favorites et leur statut de revue"

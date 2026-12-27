@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:45+0100\n"
+"POT-Creation-Date: 2026-12-27 18:08+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -3107,9 +3107,8 @@ msgstr "Visi sprendimai, kuriems taikomas klausimas: imties dydis."
 msgid "FPDB Replayer"
 msgstr "FPDB rankų grotuvas"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Field"
 msgstr "Laukas"
@@ -3699,6 +3698,80 @@ msgstr "{hours} val. {minutes} min."
 msgid "{minutes}m"
 msgstr "{minutes} min."
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "0 matching actions in {count} decisions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hero"
+msgstr "Herojus"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Hero: {hero} · Field: {field}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decisions (recommended minimum {minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No matching decisions for this context."
+msgstr "Kiek tų sprendimų metrika užskaitė."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No matching hands for this context."
+msgstr "Kopijuoti visą lentelę"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Sample size unavailable"
+msgstr "Atnaujinti peržiūrą"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Sample size unavailable."
+msgstr "Atnaujinti peržiūrą"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid ""
+"{classified}/{total} classified decisions ({coverage}% coverage; "
+"{unclassified} without hand state)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} decision"
+msgstr "Sprendimai"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} decisions"
+msgstr "Sprendimai"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} matching hand"
+msgstr "Atitinkančios rankos"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{count} matching hands"
+msgstr "Atitinkančios rankos"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: {message}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "6-max"
 msgstr ""
@@ -3752,13 +3825,6 @@ msgstr "Įrašyti ranką"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Hero"
-msgstr "Herojus"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
@@ -3856,6 +3922,20 @@ msgstr "Stalo dydis"
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, fuzzy
+msgid "Field only"
+msgstr "Lauko tipas"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, fuzzy
+msgid "Hero only"
+msgstr "Herojaus profiliai"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero vs Field"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Inside this study"
@@ -12588,6 +12668,13 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_study_dashboard.py
+#, python-brace-format
+msgid ""
+"Field includes only non-Hero decisions for {player}. If this name identifies "
+"Hero, the Field population is empty."
+msgstr ""
+
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "6 kortų PLO"
@@ -14250,10 +14337,6 @@ msgstr ""
 
 #~ msgid "File not found"
 #~ msgstr "Failas nerastas"
-
-#, fuzzy
-#~ msgid "File unavailable"
-#~ msgstr "Atnaujinti peržiūrą"
 
 #, fuzzy
 #~ msgid "Finished downloading emails."
