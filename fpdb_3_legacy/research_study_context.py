@@ -91,11 +91,11 @@ class ContextDraft:
     date_to: str = ""
 
     def validate(self, *, locked_table_size: int | None = None, known_hero_name: str | None = None) -> AppliedContext:
-        if self.table_size is not None and (type(self.table_size) is not int or self.table_size < 1):
+        if self.table_size is not None and (not isinstance(self.table_size, int) or isinstance(self.table_size, bool) or self.table_size < 1):
             raise ContextError("table_size", "invalid-table")
         if locked_table_size is not None and self.table_size not in (None, locked_table_size):
             raise ContextError("table_size", "locked-table")
-        if self.hero is not None and type(self.hero) is not bool:
+        if self.hero is not None and not isinstance(self.hero, bool):
             raise ContextError("hero", "invalid-side")
         player = self.player.strip() or None
         if player and known_hero_name and self.hero is not None:
