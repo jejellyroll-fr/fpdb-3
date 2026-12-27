@@ -162,7 +162,7 @@ def test_incomplete_snapshot_and_malformed_evidence():
         ("1697 to 1682 semantic", "Earlier external implementation in #2", [2]),
         ("1711 to 1707 identical patch", "Replaced by #2", [2]),
         ("1524 to 1492 included test", "#2 carries the same test", [2]),
-        ("1246 to 1229 and 1237 distributed", "This change is also present in #2 and #3", [2, 3]),
+        ("1246 to 1229 and 1237 distributed", "Superseded by #2 (first module) and #3 (remaining modules)", [2, 3]),
     ],
 )
 def test_documented_candidates_require_evidence(_scenario, description, ids):

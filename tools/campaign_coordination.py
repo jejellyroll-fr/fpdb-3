@@ -7,7 +7,7 @@ import argparse
 import json
 import re
 import shutil
-import subprocess  # nosec B404 - invokes the GitHub CLI
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -17,7 +17,7 @@ MARKER = re.compile(r"<!--\s*campaign-coordination:v1\s*(\{.*?\})\s*-->", re.S)
 REFERENCE = re.compile(
     r"(?:replaced by|replacement(?:\s+is)?|superseded by|recovered (?:in|by)|reprise (?:dans|par)"
     r"|earlier external implementation in|this change is also present in)\s*:?\s*"
-    r"(#\d+(?:(?:,\s*|\s+and\s+)#\d+)*)"
+    r"(#\d+(?:(?:\s*\([^)\n]*\))?(?:,\s*|\s+and\s+)#\d+)*)"
     r"|(#\d+)\s+carries the same test",
     re.I,
 )
@@ -39,7 +39,7 @@ class GitHub:
             executable = shutil.which("gh")
             if executable is None:
                 raise CollectionError("GitHub CLI unavailable")
-            result = subprocess.run(  # nosec B603  # nosemgrep
+            result = subprocess.run(
                 [executable, "api", "--method", "GET", endpoint], capture_output=True, text=True, check=True, timeout=60
             )
             return json.loads(result.stdout)
