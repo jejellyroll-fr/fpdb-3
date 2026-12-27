@@ -18,7 +18,8 @@ def validate_server(server):
         raise ValueError("invalid server entry")
     if server.get("host") != "127.0.0.1" or not re.fullmatch(r"fpdb_w2_repair_[a-z0-9_]+", str(server.get("database", ""))):
         raise ValueError("refusing a non-disposable repair database")
-    if type(server.get("port")) is not int or not 1 <= server["port"] <= 65535:
+    port = server.get("port")
+    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
         raise ValueError("invalid disposable server port")
     if not all(isinstance(server.get(k), str) and server[k] for k in ("user", "password")):
         raise ValueError("missing disposable server credentials")
@@ -44,7 +45,7 @@ def enable_card_caches(config):
     options["cacheSessions"] = True
     config.get_import_parameters = lambda: options
 
-def open_disposable_server(tmp_path, backend, root, purpose="repair"):  # noqa: C901
+def _server_entry(backend, purpose):
     strict = os.environ.get("FPDB_REQUIRE_REPAIR_SQL") == "1"
     filename = os.environ.get("FPDB_W2_SQL_CONFIG")
     if not filename:
@@ -60,15 +61,22 @@ def open_disposable_server(tmp_path, backend, root, purpose="repair"):  # noqa: 
                 pytest.fail(f"required disposable {backend} server not supplied")
             pytest.skip(f"dedicated disposable {backend} server not supplied")
         server = dict(servers[backend])
-        if purpose == "readonly":
+        if purpose in {"readonly", "reference"}:
+            if server.get("readonly_database") == server.get("database"):
+                raise ValueError("reference database must be separate from repair database")
             server["database"] = server.get("readonly_database")
         elif purpose != "repair":
             raise ValueError("unknown certification purpose")
         validate_server(server)
     except (OSError, ValueError, TypeError) as exc:
         pytest.fail(f"invalid disposable SQL configuration: {type(exc).__name__}")
+    return server
+
+
+def open_disposable_server(tmp_path, backend, root, purpose="repair"):
+    server = _server_entry(backend, purpose)
     config = build_config(tmp_path, config_file=root / "HUD_config.xml.example")
-    if purpose == "repair":
+    if purpose in {"repair", "reference"}:
         enable_card_caches(config)
     pg = backend == "postgresql"
     params = config.get_db_parameters()
@@ -89,7 +97,11 @@ def open_disposable_server(tmp_path, backend, root, purpose="repair"):  # noqa: 
         cursor.execute("SELECT current_database()" if pg else "SELECT DATABASE()")
         if cursor.fetchone()[0] != server["database"]:
             raise ValueError("unexpected database identity")
-        cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema()"
+        if pg:
+            cursor.execute("SELECT current_schema()")
+            if cursor.fetchone()[0] != "public":
+                raise ValueError("unexpected PostgreSQL cleanup schema")
+        cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'"
                        if pg else "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
         if cursor.fetchone()[0]:
             raise ValueError("refusing a nonempty repair database")

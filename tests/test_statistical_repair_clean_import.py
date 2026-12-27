@@ -63,7 +63,6 @@ def _database(tmp_path, backend, root):
 
 def _execute(view, statement, params=()):
     cursor = view.get_cursor()
-    # Test queries use fixed statements or identifiers from the local cache list.
     cursor.execute(statement.replace("?", view.sql.query["placeholder"]), params)  # nosemgrep
     return cursor
 
@@ -75,11 +74,15 @@ def _squeeze_rows(view, hand_id):
     ).fetchall())
 
 
-def _replay_squeeze(hand):  # noqa: C901
-    """Test oracle for supported NLHE: derive opportunities from pre-action facts.
+def _can_squeeze(decision):
+    return decision.can_raise is True and decision.remaining_stack > decision.to_call and bool(decision.responders)
 
-    The betting timeline reconstructs commitments, remaining stacks, reopening
-    and responsive opponents. No stored statistical counters enter this calculation.
+
+def _replay_squeeze(hand):
+    """Derive supported NLHE squeeze decisions from pre-action betting facts.
+
+    The timeline reconstructs commitments, remaining stacks, reopening and
+    responsive opponents. No stored statistical counters enter this calculation.
     """
     if hand.gametype["base"] != "hold" or hand.gametype["limitType"] != "nl":
         raise ValueError("Unsupported squeeze source")
@@ -88,7 +91,7 @@ def _replay_squeeze(hand):  # noqa: C901
         raise ValueError("Incomplete squeeze source: " + str(timeline.unsupported_reason))
     street = hand.actionStreets[1]
     result = {player[1]: [False, False] for player in hand.players}
-    opened = called_open = three_bet = False
+    opened = called_open = False
     for index, action in enumerate(hand.actions[street]):
         player, kind = action[:2]
         decision = timeline.decisions.get((street, index))
@@ -98,19 +101,13 @@ def _replay_squeeze(hand):  # noqa: C901
             if not opened:
                 opened = True
                 continue
-            if not three_bet:
-                legal = decision.can_raise is True and decision.remaining_stack > decision.to_call and bool(decision.responders)
-                if called_open:
-                    result[player][0] |= legal
-                    result[player][1] |= legal
-                three_bet = True
-            break
-        if opened and not three_bet:
-            legal = decision.can_raise is True and decision.remaining_stack > decision.to_call and bool(decision.responders)
             if called_open:
-                result[player][0] |= legal
-            if kind == "calls":
-                called_open = True
+                result[player] = [_can_squeeze(decision), _can_squeeze(decision)]
+            break
+        if opened:
+            if called_open:
+                result[player][0] |= _can_squeeze(decision)
+            called_open |= kind == "calls"
     return result
 
 
@@ -158,6 +155,22 @@ def _player_rows(view):
 
 
 
+
+def _same_player_value(field, actual, expected, backend):
+    if actual == expected:
+        return True
+    if field not in {"rakecontributed", "rakedealt", "rakeweighted"} or actual is None or expected is None:
+        return False
+    from decimal import ROUND_HALF_UP, Decimal
+
+    # MySQL/MariaDB NUMERIC without a scale stores integral values; SQLite
+    # stores binary floats. Compare the clean import at the backend's scale.
+    expected = Decimal(str(expected))
+    if backend in {"mysql84", "mariadb"}:
+        expected = expected.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return abs(Decimal(str(actual)) - expected) <= Decimal("0.00000001")
+
+
 def _user_squeeze_reads(view):
     from fpdb_3_legacy.stats_preflop import squeeze
 
@@ -178,23 +191,30 @@ def _user_squeeze_reads(view):
             reads[(table, *key)] = (n, chances, done, rendered)
     return reads
 
-def _clean_reference(tmp_path, root, fixture):
+def _clean_reference(tmp_path, root, fixture, backend):
     path = tmp_path / "clean-reference"
     path.mkdir()
-    config = build_config(path, config_file=root / "HUD_config.xml.example")
-    enable_card_caches(config)
-    db = Database(config)
-    db.recreate_tables()
+    if backend == "sqlite":
+        config, db = _database(path, backend, root)
+    else:
+        config, db = open_disposable_server(path, backend, root, purpose="reference")
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
     try:
+        db.recreate_tables()
         importer.addImportFile(str(fixture), "PokerStars")
         assert importer.runImport()[0] == 78
         # The caller uses these values only for final assertions.
         return _player_rows(db), _cache_rows(db), _user_squeeze_reads(db)
     finally:
-        importer.close()
-        db.disconnect()
+        try:
+            if backend != "sqlite":
+                db.rollback()
+                db.drop_tables()
+                db.commit()
+        finally:
+            importer.close()
+            db.disconnect()
 
 
 @pytest.mark.parametrize("stack,expected", [("0.20", False), ("0.30", False), ("10.00", True)])
@@ -233,6 +253,21 @@ def _verify_rebuilt_caches(view):
     finally:
         _execute(view, "ROLLBACK TO SAVEPOINT repair_cache_check")
         _execute(view, "RELEASE SAVEPOINT repair_cache_check")
+
+
+
+def _assert_clean_reference(db, tmp_path, root, fixture, original_player_rows, backend):
+    reference_players, reference_caches, reference_reads = _clean_reference(tmp_path, root, fixture, backend)
+    actual_players = _player_rows(db)
+    assert actual_players == original_player_rows
+    assert actual_players.keys() == reference_players.keys()
+    differences = {
+        field for key, fields in actual_players.items() for field, value in fields.items()
+        if not _same_player_value(field, value, reference_players[key][field], backend)
+    }
+    assert not differences, f"Different player fields: {sorted(differences)}"
+    assert not _cache_differences(reference_caches, _cache_rows(db))
+    assert _user_squeeze_reads(db) == reference_reads
 
 
 def _assert_bucket_sensitivity(db):
@@ -303,8 +338,19 @@ def _assert_source_sensitivity(db, config):
     pytest.fail("No source mutation changed the reconstructed squeeze decision")
 
 
+
+def _persisted(view):
+    return (tuple(_execute(view, "SELECT * FROM HandsPlayers ORDER BY handId, playerId").fetchall()),
+            tuple(tuple(_execute(view, query).fetchall()) for query in (
+                "SELECT * FROM HudCache ORDER BY id",
+                "SELECT * FROM CardsCache ORDER BY id",
+                "SELECT * FROM PositionsCache ORDER BY id",
+            )),
+            tuple(_execute(view, "SELECT name, value FROM AnalyticsMeta ORDER BY name").fetchall()))
+
+
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql84", "mariadb"])
-def test_squeeze_repair_matches_clean_import_rows_and_caches(tmp_path, backend):  # noqa: PLR0915
+def test_squeeze_repair_matches_clean_import_rows_and_caches(tmp_path, backend):
     root = Path(__file__).resolve().parents[1]
     config, db = _database(tmp_path, backend, root)
     db.recreate_tables()
@@ -320,6 +366,7 @@ def test_squeeze_repair_matches_clean_import_rows_and_caches(tmp_path, backend):
                 "FROM HandsPlayers ORDER BY handId, playerId"
             ).fetchall())
 
+        original_player_rows = _player_rows(db)
         clean_players = players(db)
         clean_caches = _cache_rows(db)
         _assert_source_sensitivity(db, config)
@@ -356,32 +403,14 @@ def test_squeeze_repair_matches_clean_import_rows_and_caches(tmp_path, backend):
         assert players(db) == clean_players
         assert not _cache_differences(clean_caches, _cache_rows(db))
         _assert_bucket_sensitivity(db)
-        reference_players, reference_caches, reference_reads = _clean_reference(tmp_path, root, fixture)
-        actual_players = _player_rows(db)
-        assert actual_players.keys() == reference_players.keys()
-        differences = {
-            field for key in actual_players for field, value in actual_players[key].items()
-            if value != reference_players[key][field]
-        }
-        assert not differences, f"Different player fields: {sorted(differences)}"
-        assert not _cache_differences(reference_caches, _cache_rows(db))
-        assert _user_squeeze_reads(db) == reference_reads
+        _assert_clean_reference(db, tmp_path, root, fixture, original_player_rows, backend)
 
-        def persisted(view):
-            return (tuple(_execute(view, "SELECT * FROM HandsPlayers ORDER BY handId, playerId").fetchall()),
-                    tuple(tuple(_execute(view, query).fetchall()) for query in (
-                        "SELECT * FROM HudCache ORDER BY id",
-                        "SELECT * FROM CardsCache ORDER BY id",
-                        "SELECT * FROM PositionsCache ORDER BY id",
-                    )),
-                    tuple(_execute(view, "SELECT name, value FROM AnalyticsMeta ORDER BY name").fetchall()))
-
-        before_second_run = persisted(db)
+        before_second_run = _persisted(db)
         assert not repair(db, preview(db, ["squeeze"], assess=assess), **options)
         db.rollback()
         fresh = Database(config)
         try:
-            assert persisted(fresh) == before_second_run
+            assert _persisted(fresh) == before_second_run
         finally:
             fresh.disconnect()
     finally:

@@ -42,3 +42,91 @@ def test_production_writer_rejects_even_with_fake_safeguards():
         statistical_repair.repair(None, None, apply=None, rebuild_caches=None, verify=None, verify_caches=None,
                                   maintenance_lock=None, backup_reference="fake", verify_backup=lambda _: True,
                                   confirmed=True)
+
+
+@pytest.mark.parametrize("case", ["missing_config", "missing_entry", "invalid_json"])
+def test_strict_configuration_failures(tmp_path, monkeypatch, case):
+    from tests.helpers.disposable_repair_sql import _server_entry
+
+    monkeypatch.setenv("FPDB_REQUIRE_REPAIR_SQL", "1")
+    if case == "missing_config":
+        monkeypatch.delenv("FPDB_W2_SQL_CONFIG", raising=False)
+    else:
+        path = tmp_path / "config.json"
+        path.write_text("{}" if case == "missing_entry" else "{", encoding="utf-8")
+        monkeypatch.setenv("FPDB_W2_SQL_CONFIG", str(path))
+    with pytest.raises(pytest.fail.Exception):
+        _server_entry("postgresql", "repair")
+
+
+def _fake_database(failure, server, statements):
+    class Cursor:
+        def execute(self, statement):
+            statements.append(statement)
+
+        def fetchone(self):
+            answers = {
+                "SELECT version()": ("wrong" if failure == "wrong_version" else "PostgreSQL 16",),
+                "SELECT current_database()": (server["database"],),
+                "SELECT current_schema()": ("other" if failure == "wrong_schema" else "public",),
+            }
+            return answers.get(statements[-1], (1,))
+
+    class Database:
+        PGSQL = 1
+        MYSQL_INNODB = 2
+
+        def __init__(self, _config, autoconnect):
+            assert autoconnect is False
+
+        def connect(self, **_kwargs):
+            if failure == "unavailable":
+                raise OSError("unavailable")
+
+        def rollback(self):
+            pass
+
+        def get_cursor(self):
+            return Cursor()
+
+        def disconnect(self):
+            pass
+
+    return Database
+
+
+@pytest.mark.parametrize("failure", ["unavailable", "wrong_version", "wrong_schema", "nonempty"])
+def test_server_preflight_refuses_before_writing(tmp_path, monkeypatch, failure):
+    import json
+
+    from tests.helpers import disposable_repair_sql as sql
+
+    config_path = tmp_path / "config.json"
+    server = dict(host="127.0.0.1", database="fpdb_w2_repair_test", port=12345, user="test", password="test")
+    config_path.write_text(json.dumps({"postgresql": server}), encoding="utf-8")
+    monkeypatch.setenv("FPDB_W2_SQL_CONFIG", str(config_path))
+    monkeypatch.setenv("FPDB_REQUIRE_REPAIR_SQL", "1")
+    statements = []
+
+    monkeypatch.setattr(sql, "Database", _fake_database(failure, server, statements))
+    monkeypatch.setattr(sql, "build_config", lambda *a, **k: SimpleNamespace(
+        get_db_parameters=lambda: {}, get_import_parameters=lambda: {}
+    ))
+    with pytest.raises(pytest.fail.Exception):
+        sql.open_disposable_server(tmp_path, "postgresql", tmp_path, purpose="repair")
+    assert all(statement.startswith("SELECT ") for statement in statements)
+
+
+@pytest.mark.parametrize("purpose", ["reference", "readonly"])
+def test_reference_must_not_reuse_repair_database(tmp_path, monkeypatch, purpose):
+    import json
+
+    from tests.helpers.disposable_repair_sql import _server_entry
+
+    server = dict(host="127.0.0.1", database="fpdb_w2_repair_test", port=12345, user="test", password="test")
+    server["readonly_database"] = server["database"]
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"postgresql": server}), encoding="utf-8")
+    monkeypatch.setenv("FPDB_W2_SQL_CONFIG", str(path))
+    with pytest.raises(pytest.fail.Exception):
+        _server_entry("postgresql", purpose)
