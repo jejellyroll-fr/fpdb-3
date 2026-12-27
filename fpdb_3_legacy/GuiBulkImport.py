@@ -403,6 +403,7 @@ class GuiBulkImport(QWidget):
         # Keep an explicit handle on the main window: once this widget is added to
         # the tab notebook, Qt reparents it, so self.parent() no longer returns it.
         self.main_window = parent
+        self.review_batch: ImportReviewBatch | None = None
         self.settings = settings
         self.config = config
 
@@ -473,7 +474,6 @@ class GuiBulkImport(QWidget):
         self.load_button.setIcon(QIcon(str(download_icon_path)) if download_icon_path.exists() else QIcon())
         self.load_button.clicked.connect(self.load_clicked)
         self.main_layout.addWidget(self.load_button)
-        self.review_batch: ImportReviewBatch | None = None
         self.review_button = QPushButton(_("Review errors"))
         self.review_button.setVisible(False)
         self.review_button.clicked.connect(self.review_errors)
