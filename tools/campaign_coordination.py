@@ -61,7 +61,7 @@ class GitHub:
 
     def closed(self, since, until):
         query = urlencode({"q": f"repo:{self.repo} is:pr is:closed is:unmerged closed:{since}..{until}"})
-        result = []
+        result: list[dict] = []
         for page in range(1, 11):
             data = self.get(f"search/issues?{query}&per_page=100&page={page}")
             if data.get("incomplete_results") or data.get("total_count", 1001) > 1000:
@@ -178,7 +178,7 @@ def premerge(source, number):
     opened = source.opened()
     if parent.get("state") != "open":
         raise CollectionError("Pre-merge target is not open")
-    by_base = {}
+    by_base: dict[tuple[str, str], list[dict]] = {}
     for p in opened:
         key = identity(p.get("base") or {})
         if key is None:
@@ -195,7 +195,7 @@ def premerge(source, number):
                 seen.add(child["number"])
                 children.append({**summary(child), "depends_on": current["number"]})
                 queue.append(child)
-    paths = {}
+    paths: dict[str, list[int]] = {}
     for p in opened:
         for path in set(source.files(p["number"])):
             paths.setdefault(path, []).append(p["number"])
