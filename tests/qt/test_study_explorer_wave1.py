@@ -2,6 +2,7 @@
 
 import importlib.machinery
 import importlib.util
+from dataclasses import replace
 from pathlib import Path
 from types import MethodType, SimpleNamespace
 from unittest.mock import patch
@@ -151,3 +152,19 @@ def test_return_opens_selected_panel_once(qtbot, tmp_path, monkeypatch):
     qtbot.keyClick(explorer.detail.panels, Qt.Key.Key_Return)
     assert len(window.requests) == 1
     assert window.requests[0][1] == panel
+
+def test_preview_without_default_and_without_compatible_panels(qtbot, tmp_path):
+    widget = GuiStudyExplorer(state_path=tmp_path / "history.json")
+    qtbot.addWidget(widget)
+    selection = widget.model.open_study("mtt_preflop_rfi", remember=False)
+    widget.detail.set_selection(None)
+    widget.detail.set_selection(replace(selection, study=replace(selection.study, default_panel=None)))
+    assert widget.selected_panel_id() == selection.study.panels[0].id
+    plo = widget.model.open_study("plo_srp_pfr_ip_flop", remember=False)
+    panel = replace(plo.study.panels[0], holdem_only=True)
+    custom = replace(plo.study, panels=(panel,), default_panel=None)
+    widget.detail.set_selection(replace(plo, study=custom))
+    assert widget.selected_panel_id() is None
+    assert not widget.open_button.isEnabled()
+    assert widget.detail.unavailable_panels.text()
+    assert widget.detail.unavailable_panels.focusPolicy() == Qt.FocusPolicy.StrongFocus
