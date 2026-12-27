@@ -1,10 +1,10 @@
 from decimal import Decimal
 
 import pytest
+from test_fpdb3_parser_regressions import EVERLEAF, ProbeConfig
 
 from fpdb_3_legacy.EverleafToFpdb import Everleaf
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
-from test_fpdb3_parser_regressions import EVERLEAF, ProbeConfig
 
 
 def read(text):
@@ -28,7 +28,7 @@ def test_unrecognized_payout_is_partial():
 
 
 def test_high_only_payment():
-    text = EVERLEAF[:EVERLEAF.index("Hero wins low")]
+    text = EVERLEAF[: EVERLEAF.index("Hero wins low")]
     text = text.replace("$ 15.80", "$ 31.60")
     hand = read(text)
     assert dict(hand.collectees) == {"Hero": Decimal("31.60")}

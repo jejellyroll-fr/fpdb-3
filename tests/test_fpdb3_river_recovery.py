@@ -1,8 +1,8 @@
 import pytest
+from test_fpdb3_parser_regressions import STARS, parse
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from test_fpdb3_parser_regressions import STARS, parse
 
 
 @pytest.mark.parametrize(

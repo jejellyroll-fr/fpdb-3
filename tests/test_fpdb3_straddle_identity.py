@@ -1,8 +1,8 @@
 import pytest
+from test_fpdb3_parser_regressions import WINNING, parse
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.WinningToFpdb import Winning
-from test_fpdb3_parser_regressions import WINNING, parse
 
 
 def test_exact_seated_name_wins_over_posts_interpretation():
