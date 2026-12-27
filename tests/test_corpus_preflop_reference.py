@@ -18,6 +18,8 @@ GAME = {"type": "ring", "category": "holdem", "limitType": "nl"}
 def observed():
     return {
         "A": {
+            "street0VPI": True,
+            "street0Aggr": False,
             "raiseFirstInChance": 1,
             "raisedFirstIn": 0,
             "street0OpenLimpChance": 1,
@@ -26,6 +28,8 @@ def observed():
             "position": "SB",
         },
         "B": {
+            "street0VPI": False,
+            "street0Aggr": False,
             "raiseFirstInChance": 0,
             "raisedFirstIn": 0,
             "street0OpenLimpChance": 0,
@@ -34,6 +38,8 @@ def observed():
             "position": "BB",
         },
         "C": {
+            "street0VPI": False,
+            "street0Aggr": False,
             "raiseFirstInChance": 1,
             "raisedFirstIn": 0,
             "street0OpenLimpChance": 1,
@@ -72,3 +78,14 @@ def test_missing_actor_is_reported():
     del rows["A"]
     findings = compare(SOURCE, GAME, rows)["findings"]
     assert any(f["reason"] == "player_population_mismatch" for f in findings)
+
+
+def test_realised_vpip_and_pfr_are_checked_per_player():
+    rows = observed()
+    rows["A"]["street0VPI"] = False
+    rows["C"]["street0Aggr"] = True
+    findings = compare(SOURCE, GAME, rows)["findings"]
+    assert {(f["seat"], f["metric"], f["reason"]) for f in findings} == {
+        (1, "vpip", "realised_action_mismatch"),
+        (3, "pfr", "realised_action_mismatch"),
+    }

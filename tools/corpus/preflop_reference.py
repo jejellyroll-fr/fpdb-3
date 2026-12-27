@@ -15,6 +15,21 @@ POST = re.compile(r"^(.+): posts (small|big) blind [$]([0-9.]+)")
 ACTION = re.compile(r"^(.+?): (folds|checks|calls|raises|bets)\b")
 
 
+def _realised_actions(after: str, rows: dict[str, Any]) -> None:
+    # Read the entire street, including decisions after the pot was entered.
+    for line_no, line in enumerate(after.splitlines(), 1):
+        if line.startswith("*** "):
+            break
+        match = ACTION.match(line)
+        if match and match[1] in rows:
+            name, kind = match.groups()
+            for metric, kinds in (("vpip", {"calls", "raises", "bets"}), ("pfr", {"raises", "bets"})):
+                if kind in kinds:
+                    rows[name][f"{metric}_done"] = True
+                    rows[name][f"{metric}_line"] = line_no
+                    rows[name][f"{metric}_action"] = kind
+
+
 def reference(source: str) -> dict[str, Any]:  # noqa: C901, PLR0912 - sequential source decisions
     if not source.startswith(("PokerStars Hand #", "PokerStars Game #")) or "*** HOLE CARDS ***" not in source:
         return {"status": "unsupported", "reason": "source_format"}
@@ -41,6 +56,12 @@ def reference(source: str) -> dict[str, Any]:  # noqa: C901, PLR0912 - sequentia
             "seat": seat,
             "rfi": (0, 0),
             "open_limp": (0, 0),
+            "vpip_done": False,
+            "pfr_done": False,
+            "vpip_line": 0,
+            "pfr_line": 0,
+            "vpip_action": "none",
+            "pfr_action": "none",
             "line": 0,
             "action": "none",
             "rfi_reason": "no_unopened_decision",
@@ -48,6 +69,7 @@ def reference(source: str) -> dict[str, Any]:  # noqa: C901, PLR0912 - sequentia
         }
         for name, (seat, _) in seats.items()
     }
+    _realised_actions(after, result)
     folded: set[str] = set()
     entered = False
     for line_no, line in enumerate(after.splitlines(), 1):
@@ -108,6 +130,25 @@ def compare(source: str, game: dict[str, Any], observed: dict[str, Any]) -> dict
                         "observed": values,
                         "reason": "counter_mismatch",
                         "eligibility_reason": row["rfi_reason" if metric == "rfi" else "limp_reason"],
+                    }
+                )
+        for metric, column in (("vpip", "street0VPI"), ("pfr", "street0Aggr")):
+            target = row[f"{metric}_done"]
+            value = actual.get(column) if actual is not None else None
+            if value != target:
+                position = str(actual.get("position", "")) if actual else ""
+                findings.append(
+                    {
+                        "seat": row["seat"],
+                        "position": position if re.fullmatch(r"[A-Za-z0-9+_-]{0,8}", position) else "",
+                        "grain": "hand_player",
+                        "street": "PREFLOP",
+                        "source_line": row[f"{metric}_line"],
+                        "action": row[f"{metric}_action"],
+                        "metric": metric,
+                        "expected": target,
+                        "observed": value,
+                        "reason": "realised_action_mismatch",
                     }
                 )
     if set(observed) != set(expected["rows"]):
