@@ -528,7 +528,7 @@ class ModernToggleSwitch(QCheckBox):
         self.setFixedSize(50, 25)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
-    def hitButton(self, pos) -> bool:
+    def hitButton(self, pos) -> bool:  # pylint: disable=invalid-name
         # The painted switch fills the widget, including the moving handle.
         return self.rect().contains(pos)
 
