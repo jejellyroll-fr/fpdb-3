@@ -64,6 +64,7 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy import parser_debug
 from fpdb_3_legacy.failed_hand_debug import failed_hands
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.import_review import ImportReviewBatch, ReviewItem
 from fpdb_3_legacy.parser_debug import Diagnostic, HandResult, ParseDebugReport
 
 # Keep the status colours subtle enough for the dark theme while giving every
@@ -308,6 +309,9 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         self.failed_hands_table: QTableWidget
         self._failed_hand_keys: list[str] = []
         self._failed_hands_signature: tuple[tuple[str, int], ...] | None = None
+        self._review_panel: QWidget | None = None
+        self._review_items: tuple[ReviewItem, ...] = ()
+        self._review_directories: tuple[Path, ...] = ()
         self.setWindowTitle(_("Parser Debugger"))
         self.resize(1160, 780)
         self.setMinimumSize(900, 620)
@@ -621,6 +625,67 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         self.refresh_failed_hands()
         self.tabs.setCurrentWidget(self.failed_hands_panel)
 
+    def clear_review_batch(self) -> None:
+        if self._review_panel is not None:
+            self.tabs.removeTab(self.tabs.indexOf(self._review_panel))
+            self._review_panel.deleteLater()
+        self._review_panel = None
+        self._review_items = ()
+        self._review_directories = ()
+
+    def closeEvent(self, event) -> None:
+        if self._review_panel is not None:
+            self.clear_review_batch()
+            self.input.clear()
+            self.report = None
+        super().closeEvent(event)
+
+    def show_review_batch(self, batch: ImportReviewBatch, directories: tuple[Path, ...] = ()) -> None:
+        """Review only the last bulk import, leaving the general queue available."""
+        self.clear_review_batch()
+        self._review_items = batch.items()
+        self._review_directories = directories
+        panel = QWidget(self.tabs)
+        layout = QVBoxLayout(panel)
+        table = QTableWidget(len(self._review_items), 3, panel)
+        table.setHorizontalHeaderLabels([_("Source file"), _("Hand"), _("Failure")])
+        table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        for row, item in enumerate(self._review_items):
+            for col, value in enumerate((str(item.source), str(item.index or "—"), item.kind)):
+                table.setItem(row, col, QTableWidgetItem(value))
+        layout.addWidget(table)
+        if batch.omitted:
+            layout.addWidget(QLabel(_("Some entries or hand text exceeded the review limits."), panel))
+        load = QPushButton(_("Replay selected hand"), panel)
+        load.clicked.connect(lambda: self._replay_batch_item(table.currentRow()))
+        table.itemDoubleClicked.connect(lambda _item: self._replay_batch_item(table.currentRow()))
+        layout.addWidget(load)
+        general = QPushButton(_("Hands to debug"), panel)
+        general.clicked.connect(self.show_failed_hands)
+        layout.addWidget(general)
+        self._review_panel = panel
+        self.tabs.addTab(panel, _("Review errors"))
+        self.tabs.setCurrentWidget(panel)
+
+    def _replay_batch_item(self, row: int) -> None:
+        if not 0 <= row < len(self._review_items):
+            return
+        item = self._review_items[row]
+        text = item.text
+        if text is None:
+            verified = item.read_verified(self._review_directories)
+            if verified is None:
+                QMessageBox.warning(self, _("Review errors"), _("The source file is missing, changed, or too large."))
+                return
+            data = verified[1]
+            try:
+                text = data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = data.decode("cp1252", errors="replace")
+        self.load_import_failure(text, item.site, str(item.source))
+        self.run()
+
     def refresh_failed_hands(self) -> None:
         entries = failed_hands.entries()
         self.failed_hands_button.setText(_("Hands to debug ({count})").format(count=len(entries)))
@@ -764,7 +829,9 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
             QMessageBox.warning(
                 self,
                 _("Anonymization incomplete"),
-                _("Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."),
+                _(
+                    "Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."
+                ),
             )
             return
         if leftovers:

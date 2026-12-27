@@ -45,6 +45,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import Configuration, Database, Importer, interlocks
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.import_review import ImportReviewBatch
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.RegressionFileComparator import compare_importer_sidecars, write_hand_sidecars
@@ -70,6 +71,7 @@ _cannot_list = Importer.cannot_list_directory
 
 class BulkImportThread(QThread):
     """Worker thread to run bulk import off the main GUI thread."""
+
     # Signal emitted when the import is complete, returning (file_count, results tuple)
     finished = Signal(tuple)
     # Signal emitted when an error occurs
@@ -110,7 +112,7 @@ class BulkImportThread(QThread):
             self.importer.set_progress_callbacks(
                 start_cb=self.progress_started.emit,
                 update_cb=self.progress_updated.emit,
-                end_cb=self.progress_completed.emit
+                end_cb=self.progress_completed.emit,
             )
 
             # Run the actual import
@@ -155,6 +157,16 @@ class GuiBulkImport(QWidget):
                 )
                 return
 
+            self.review_batch = ImportReviewBatch()
+            self.importer.review_batch = self.review_batch
+            self.review_button.setVisible(False)
+            debugger = getattr(self.main_window, "parser_debugger", None)
+            if debugger is not None:
+                try:
+                    debugger.clear_review_batch()
+                except RuntimeError:  # deleted Qt window
+                    pass
+
             self.load_button.setEnabled(False)
             self.load_button.setText(_("Importing..."))
             self.progress_bar.setVisible(True)
@@ -190,7 +202,7 @@ class GuiBulkImport(QWidget):
     def on_progress_started(self, total: int) -> None:
         """Initialize and show progress dialog on the main thread."""
         self.progress_dialog.total = total
-        if hasattr(self.progress_dialog, 'pbar'):
+        if hasattr(self.progress_dialog, "pbar"):
             self.progress_dialog.pbar.setRange(0, total)
         self.progress_dialog.show()
 
@@ -218,6 +230,11 @@ class GuiBulkImport(QWidget):
         log.info(completion_message)
         # PHH files (#381) say more than the totals: what was unsupported, what malformed.
         phh = self.importer.phh_summary()
+        self.importer.review_batch = None
+        batch = getattr(self, "review_batch", None)
+        count = len(batch.items()) if batch else 0
+        self.review_button.setText(_("Review errors ({count} entries)").format(count=count))
+        self.review_button.setVisible(count > 0)
 
         self.importer.clearFileList()
         self.settings["global_lock"].release()
@@ -254,29 +271,37 @@ class GuiBulkImport(QWidget):
                 ),
             )
         else:
-            QMessageBox.information(
-                self,
-                _("Bulk Import"),
-                _(
-                    "Import complete.\n\n"
-                    "Files processed: {files}\n"
-                    "Stored: {stored}\n"
-                    "Duplicates: {dups}\n"
-                    "Partial: {partial}\n"
-                    "Skipped: {skipped}\n"
-                    "Errors: {errs}\n"
-                    "Time: {elapsed}s",
-                ).format(
-                    files=format_number(file_count, 0),
-                    stored=format_number(stored, 0),
-                    dups=format_number(dups, 0),
-                    partial=format_number(partial, 0),
-                    skipped=format_number(skipped, 0),
-                    errs=format_number(errs, 0),
-                    elapsed=format_number(elapsed),
+            message = _(
+                "Import complete.\n\n"
+                "Files processed: {files}\n"
+                "Stored: {stored}\n"
+                "Duplicates: {dups}\n"
+                "Partial: {partial}\n"
+                "Skipped: {skipped}\n"
+                "Errors: {errs}\n"
+                "Time: {elapsed}s",
+            ).format(
+                files=format_number(file_count, 0),
+                stored=format_number(stored, 0),
+                dups=format_number(dups, 0),
+                partial=format_number(partial, 0),
+                skipped=format_number(skipped, 0),
+                errs=format_number(errs, 0),
+                elapsed=format_number(elapsed),
+            ) + (self._phh_lines(phh) if phh is not None else "")
+            if count:
+                box = QMessageBox(QMessageBox.Icon.Information, _("Bulk Import"), message, parent=self)
+                review = box.addButton(_("Review errors"), QMessageBox.ButtonRole.ActionRole)
+                box.addButton(QMessageBox.StandardButton.Ok)
+                box.exec()
+                if box.clickedButton() is review:
+                    self.review_errors()
+            else:
+                QMessageBox.information(
+                    self,
+                    _("Bulk Import"),
+                    message,
                 )
-                + (self._phh_lines(phh) if phh is not None else ""),
-            )
 
         main_window = getattr(self, "main_window", None) or self.parent()
         if main_window is not None and hasattr(main_window, "refresh_after_import"):
@@ -312,6 +337,9 @@ class GuiBulkImport(QWidget):
     def import_error(self, error_msg: str) -> None:
         """Handle error from background import thread."""
         log.error(f"Bulk import background thread failed: {error_msg}")
+        self.importer.review_batch = None
+        self.review_batch = None
+        self.review_button.setVisible(False)
         if hasattr(self, "progress_dialog"):
             self.progress_dialog.reject()
         self.importer.clearFileList()
@@ -325,6 +353,21 @@ class GuiBulkImport(QWidget):
     def get_vbox(self) -> QVBoxLayout:
         """Return the main widget container."""
         return self.main_layout
+
+    def review_errors(self) -> None:
+        batch = getattr(self, "review_batch", None)
+        window = self.main_window
+        if not batch or not window or not hasattr(window, "show_parser_debugger"):
+            return
+        window.show_parser_debugger()
+        dialog = getattr(window, "parser_debugger", None)
+        if dialog is not None:
+            directories = tuple(
+                Path(self.importer.settings[key])
+                for key in ("moveFailedFilesDir", "moveImportedFilesDir")
+                if self.importer.settings.get(key)
+            )
+            dialog.show_review_batch(batch, directories)
 
     def _failed_import_paths(self) -> list[Path]:
         """Return paths for files with incomplete imports, including relocated files."""
@@ -430,6 +473,11 @@ class GuiBulkImport(QWidget):
         self.load_button.setIcon(QIcon(str(download_icon_path)) if download_icon_path.exists() else QIcon())
         self.load_button.clicked.connect(self.load_clicked)
         self.main_layout.addWidget(self.load_button)
+        self.review_batch: ImportReviewBatch | None = None
+        self.review_button = QPushButton(_("Review errors"))
+        self.review_button.setVisible(False)
+        self.review_button.clicked.connect(self.review_errors)
+        self.main_layout.addWidget(self.review_button)
 
         self.progress_bar = QProgressBar()
         self.progress_bar.setTextVisible(False)
@@ -512,9 +560,12 @@ class GuiBulkImport(QWidget):
         close the tab. An overrunning import is left to finish on its own.
         """
         thread = getattr(self, "import_thread", None)
+        self.review_batch = None
         if thread is None or not thread.isRunning():
+            self.importer.review_batch = None
             return
         if thread.wait(STOP_WAIT_MS):
+            self.importer.review_batch = None
             return
         # It outlives the tab, so the cleanup has to as well. import_finished
         # and import_error are the only paths that release the global lock, and
@@ -534,6 +585,7 @@ class GuiBulkImport(QWidget):
 
         def _cleanup() -> None:
             with suppress(Exception):
+                importer.review_batch = None
                 importer.clearFileList()
             importer.close()
             with suppress(Exception):
@@ -604,14 +656,22 @@ def _validate_cli_args(args, parser) -> int | None:
         log.error("Import path does not exist: %s", args.filename)
         return 2
     requirements = (
-        (args.overwrite_regression_sidecars and not args.write_regression_sidecars,
-         "--overwrite-regression-sidecars requires --write-regression-sidecars"),
-        (args.write_regression_sidecars and not args.accept_current_output_as_expected,
-         "--write-regression-sidecars requires --accept-current-output-as-expected"),
-        (args.accept_current_output_as_expected and not args.write_regression_sidecars,
-         "--accept-current-output-as-expected requires --write-regression-sidecars"),
-        (args.write_regression_sidecars and not Path(args.filename).is_file(),
-         "--write-regression-sidecars requires one hand-history file, not a directory"),
+        (
+            args.overwrite_regression_sidecars and not args.write_regression_sidecars,
+            "--overwrite-regression-sidecars requires --write-regression-sidecars",
+        ),
+        (
+            args.write_regression_sidecars and not args.accept_current_output_as_expected,
+            "--write-regression-sidecars requires --accept-current-output-as-expected",
+        ),
+        (
+            args.accept_current_output_as_expected and not args.write_regression_sidecars,
+            "--accept-current-output-as-expected requires --write-regression-sidecars",
+        ),
+        (
+            args.write_regression_sidecars and not Path(args.filename).is_file(),
+            "--write-regression-sidecars requires one hand-history file, not a directory",
+        ),
     )
     for invalid, message in requirements:
         if invalid:
@@ -630,9 +690,7 @@ def _write_sidecars_after_import(args, importer, *, errs: int, partial: int, ski
         print(f"Regression sidecars {args.filename}: could not write: {reason}")
         return 1
     try:
-        paths = _write_regression_sidecars(
-            args.filename, importer, overwrite=args.overwrite_regression_sidecars
-        )
+        paths = _write_regression_sidecars(args.filename, importer, overwrite=args.overwrite_regression_sidecars)
     except (OSError, ValueError, AttributeError) as exc:
         log.warning("Regression sidecars %s: could not write expected values: %s", args.filename, exc)
         print(f"Regression sidecars {args.filename}: could not write: {exc}")
@@ -726,9 +784,7 @@ def main(argv=None) -> int:
     phh = importer.phh_summary()
     comparison_errors = 0
     sidecar_write_errors = 0
-    sidecar_write_errors = _write_sidecars_after_import(
-        args, importer, errs=errs, partial=partial, skipped=skipped
-    )
+    sidecar_write_errors = _write_sidecars_after_import(args, importer, errs=errs, partial=partial, skipped=skipped)
     if args.compare_regression:
         comparison_errors = _compare_regression_sidecars(args.filename, importer, quiet=args.quiet)
 

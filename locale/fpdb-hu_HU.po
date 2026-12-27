@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:15+0100\n"
+"POT-Creation-Date: 2026-12-27 23:07+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -1260,6 +1260,16 @@ msgstr "Útvonal"
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Please choose the path that you want to Auto Import"
 msgstr "Válaszd ki a könyvtárat az Auto Importhoz"
+
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Review errors"
+msgstr "Figyelmeztetések visszaállítása"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Review errors ({count} entries)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
@@ -10023,6 +10033,10 @@ msgid "Site / converter"
 msgstr "Egyszínű kapcsolódó"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Some entries or hand text exceeded the review limits."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Source file"
 msgstr "Forrásleosztások"
@@ -10053,6 +10067,10 @@ msgstr ""
 msgid ""
 "The saved text does not reproduce this hand ({expected}); validation "
 "returned {actual}."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "The source file is missing, changed, or too large."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
