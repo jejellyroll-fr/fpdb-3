@@ -128,3 +128,14 @@ def test_every_registered_study_has_a_complete_preview(qtbot, tmp_path):
             assert widget.selected_panel_id() in {panel.id for panel in study.panels}
         assert widget.detail.context.text()
     assert not widget.model.history.recent
+
+
+def test_return_opens_selected_panel_once(qtbot, tmp_path, monkeypatch):
+    window = _window(qtbot, tmp_path, monkeypatch)
+    explorer = window.tabs[0]
+    assert explorer.study_rows.select_id("srp_pfr_ip_flop")
+    explorer.detail.panels.setCurrentRow(1)
+    panel = explorer.selected_panel_id()
+    qtbot.keyClick(explorer.detail.panels, Qt.Key.Key_Return)
+    assert len(window.requests) == 1
+    assert window.requests[0][1] == panel

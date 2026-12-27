@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -43,6 +44,19 @@ def _context_text(filters: Mapping[str, Any], *, default_comparison: bool) -> st
     if player:
         parts.append(_("Player: {player}").format(player=player))
     return " · ".join(parts)
+
+
+class _PanelPicker(QListWidget):
+    """Activate the selected panel with Return on every desktop platform."""
+
+    panel_requested = Signal()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.panel_requested.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
 
 class GuiStudyExplorerDetail(QWidget):
@@ -88,11 +102,12 @@ class GuiStudyExplorerDetail(QWidget):
         self.panel_heading = QLabel(_("Inside this study"))
         self.panel_heading.setStyleSheet("font-weight: bold;")
         body.addWidget(self.panel_heading)
-        self.panels = QListWidget()
+        self.panels = _PanelPicker()
         self.panels.setAlternatingRowColors(True)
         self.panels.setAccessibleName(_("Starting panel"))
         self.panels.currentItemChanged.connect(self._panel_changed)
         self.panels.itemActivated.connect(self._panel_activated)
+        self.panels.panel_requested.connect(self._open_selected_panel)
         body.addWidget(self.panels, 1)
         self.reason = QLabel()
         self.reason.setWordWrap(True)
@@ -190,6 +205,10 @@ class GuiStudyExplorerDetail(QWidget):
 
     def _panel_activated(self, _item: QListWidgetItem) -> None:
         if self.open_button.isEnabled():
+            self.open_requested.emit()
+
+    def _open_selected_panel(self) -> None:
+        if self.open_button.isEnabled() and self.selected_panel_id() is not None:
             self.open_requested.emit()
 
     def refresh_theme(self, colors=None, _theme_colors=None) -> None:
