@@ -68,8 +68,8 @@ def verification(ids):
     }
 
 
-@pytest.mark.parametrize("scenario,deleted", [("no replacement", False), ("base removed", True)])
-def test_closed_without_proof(scenario, deleted):
+@pytest.mark.parametrize("_scenario,deleted", [("no replacement", False), ("base removed", True)])
+def test_closed_without_proof(_scenario, deleted):
     d = data([pull(1)])
     if deleted:
         d["events"]["1"] = [{"event": "base_ref_deleted"}]
@@ -157,7 +157,7 @@ def test_incomplete_snapshot_and_malformed_evidence():
 
 
 @pytest.mark.parametrize(
-    "scenario,description,ids",
+    "_scenario,description,ids",
     [
         ("1697 to 1682 semantic", "Earlier external implementation in #2", [2]),
         ("1711 to 1707 identical patch", "Replaced by #2", [2]),
@@ -165,15 +165,15 @@ def test_incomplete_snapshot_and_malformed_evidence():
         ("1246 to 1229 and 1237 distributed", "This change is also present in #2 and #3", [2, 3]),
     ],
 )
-def test_documented_candidates_require_evidence(scenario, description, ids):
+def test_documented_candidates_require_evidence(_scenario, description, ids):
     d = data([pull(1, body=description)] + [pull(n, merged=True) for n in ids])
     result = classify(Snapshot(d), d["pulls"][0])
     assert [r["number"] for r in result["replacements"]] == ids
     assert result["status"] == "à examiner"
 
 
-@pytest.mark.parametrize("scenario", ["596 to 597", "607 to 608"])
-def test_deleted_base_with_open_replacement_stays_pending(scenario):
+@pytest.mark.parametrize("_scenario", ["596 to 597", "607 to 608"])
+def test_deleted_base_with_open_replacement_stays_pending(_scenario):
     d = data([pull(1, body="Replaced by #2"), pull(2, "open")])
     d["events"]["1"] = [{"event": "base_ref_deleted"}]
     result = classify(Snapshot(d), d["pulls"][0])

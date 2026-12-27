@@ -6,7 +6,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404 - invokes the GitHub CLI
 import sys
 from datetime import date
 from pathlib import Path
@@ -35,8 +36,11 @@ class GitHub:
 
     def get(self, endpoint):
         try:
-            result = subprocess.run(
-                ["gh", "api", "--method", "GET", endpoint], capture_output=True, text=True, check=True, timeout=60
+            executable = shutil.which("gh")
+            if executable is None:
+                raise CollectionError("GitHub CLI unavailable")
+            result = subprocess.run(  # nosec B603 - fixed executable and argument list
+                [executable, "api", "--method", "GET", endpoint], capture_output=True, text=True, check=True, timeout=60
             )
             return json.loads(result.stdout)
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
@@ -238,7 +242,7 @@ def classify(source, p):  # noqa: C901, PLR0912
     }
     for r, _ in structured:
         if r.get("kind") in ("replacement", "verification"):
-            replacements.update(x for x in r.get("replacements", []) if type(x) is int)
+            replacements.update(x for x in r.get("replacements", []) if isinstance(x, int) and not isinstance(x, bool))
     replacements.discard(n)
     details = []
     for number in sorted(replacements):
