@@ -53,8 +53,8 @@ def test_new_pack_updates_counts_without_widget_changes(tmp_path):
     assert {q.id: q.count for q in registry.guided_questions(game="holdem", tournament=False)} == {
         "cbet": 1, "facing-cbet": 1,
     }
-    assert registry.guided_questions(game="omahahi") == ()
-    assert registry.question_studies("cbet", study_ids=[]) == ()
+    assert not registry.guided_questions(game="omahahi")
+    assert not registry.question_studies("cbet", study_ids=[])
     assert registry.get("legacy").questions == ()
     with pytest.raises(studies.StudyValidationError, match="unknown question"):
         registry.question_studies("missing")
