@@ -119,6 +119,7 @@ def panel_coverage(
         return PanelCoverage("stale")
     if phase != "ready":
         return PanelCoverage(phase, reason=reason)
+    sides: tuple[SideCoverage, ...]
     if isinstance(result, DashboardComparison):
         sides = (
             _side_coverage(result.hero, minimum, COMPARISON_HERO),
