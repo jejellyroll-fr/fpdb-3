@@ -302,24 +302,24 @@ def test_import_only_then_normal_and_back(desktop):
     window.tab_auto_import(None)
     tab = window.threads[0]
     lock = window.settings["global_lock"]
-    assert not tab.importOnlyCheck.isChecked()
+    assert not tab.import_only_check.isChecked()
 
-    tab.importOnlyCheck.setChecked(True)
+    tab.import_only_check.setChecked(True)
     tab.startButton.setChecked(True)
     assert tab.doAutoImportBool
-    assert not tab.importOnlyCheck.isEnabled()
+    assert not tab.import_only_check.isEnabled()
     tab.importer.setCallHud.assert_called_with(False)
     launch.assert_not_called()
     assert tab.importtimer.isActive()
     tab.startButton.setChecked(False)
-    assert tab.importOnlyCheck.isEnabled()
+    assert tab.import_only_check.isEnabled()
 
-    tab.importOnlyCheck.setChecked(False)
+    tab.import_only_check.setChecked(False)
     tab.startButton.setChecked(True)
     tab.importer.setCallHud.assert_called_with(True)
     launch.assert_called_once()
     tab.startButton.setChecked(False)
-    tab.importOnlyCheck.setChecked(True)
+    tab.import_only_check.setChecked(True)
     tab.startButton.setChecked(True)
     tab.importer.setCallHud.assert_called_with(False)
     launch.assert_called_once()
@@ -332,11 +332,11 @@ def test_import_only_busy_lock_can_retry(desktop):
     window.tab_auto_import(None)
     tab = window.threads[0]
     lock = window.settings["global_lock"]
-    tab.importOnlyCheck.setChecked(True)
+    tab.import_only_check.setChecked(True)
     lock.acquire.return_value = False
     tab.startButton.setChecked(True)
     assert not tab.doAutoImportBool
-    assert tab.importOnlyCheck.isEnabled()
+    assert tab.import_only_check.isEnabled()
     lock.release.assert_not_called()
     launch.assert_not_called()
     lock.acquire.return_value = True
