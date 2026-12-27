@@ -15,6 +15,7 @@ def test_public_fixture_reference_reaches_corpus_and_keeps_78_hands_417_players(
     assert len(report["cases"]) == 78
     assert Counter(c["decisions"]["status"] for c in report["cases"]) == {"pass": 78}
     assert sum(c["decisions"]["checked_players"] for c in report["cases"]) == 417
+    assert Counter(c["decisions"]["opportunities"]["status"] for c in report["cases"]) == {"pass": 78}
     assert Counter(c["financial"]["status"] for c in report["cases"]) == {"pass": 78}
     assert Counter(c["financial"]["source_coverage"] for c in report["cases"]) == {"pokerstars_standard_lines": 78}
 
@@ -22,6 +23,7 @@ def test_public_fixture_reference_reaches_corpus_and_keeps_78_hands_417_players(
 def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeypatch):
     from collections import defaultdict
 
+    from tools.corpus.decision_reference import COLUMNS, decisions
     from tools.corpus.preflop_reference import reference
 
     path = "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
@@ -30,11 +32,13 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
     expected = {}
     for part in source.split("PokerStars Game #")[1:]:
         hand_id = part.split(":", 1)[0]
-        rows = reference("PokerStars Game #" + part)["rows"]
+        source_hand = "PokerStars Game #" + part
+        rows = reference(source_hand)["rows"]
+        opportunity = decisions(source_hand)
+        assert opportunity["status"] == "available"
         for name, row in rows.items():
             expected[(hand_id, name)] = (
-                int(row["vpip_done"]),
-                int(row["pfr_done"]),
+                *(int(value) for metric in COLUMNS for value in opportunity["flags"][name][metric]),
                 *row["rfi"],
                 *row["open_limp"],
                 row["open_limp"][1],
@@ -51,7 +55,7 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
             )
             positions = {(str(hand), name): str(position) for hand, name, position in cursor.fetchall()}
             assert positions.keys() == expected.keys()
-            totals = defaultdict(lambda: [0] * 7)
+            totals = defaultdict(lambda: [0] * (len(COLUMNS) * 2 + 5))
             for identity, counters in expected.items():
                 position = positions[identity]
                 bucket = (
@@ -70,10 +74,17 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
                     target[index] += value
 
             def cached():
+                columns = [
+                    *(column for pair in COLUMNS.values() for column in pair),
+                    "raiseFirstInChance",
+                    "raisedFirstIn",
+                    "street0OpenLimpChance",
+                    "street0OpenLimp",
+                    "cnt_gp_limp",
+                ]
+                sums = ", ".join(f"SUM(hc.{column})" for column in columns)
                 cursor.execute(
-                    "SELECT p.name, hc.position, SUM(hc.street0VPI), SUM(hc.street0Aggr), "
-                    "SUM(hc.raiseFirstInChance), SUM(hc.raisedFirstIn), SUM(hc.street0OpenLimpChance), "
-                    "SUM(hc.street0OpenLimp), SUM(hc.cnt_gp_limp) "
+                    f"SELECT p.name, hc.position, {sums} "
                     "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name, hc.position"
                 )
                 return {(name, str(pos)): list(values) for name, pos, *values in cursor.fetchall()}

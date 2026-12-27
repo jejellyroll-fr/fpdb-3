@@ -173,7 +173,14 @@ def check_hand(hand: Any, source: str) -> dict[str, Any]:
     try:
         hand.playerIds = {player[1]: player[0] for player in hand.players}
         hand.assembleHand()
-        return compare(source, game, hand.handsplayers)
+        result = compare(source, game, hand.handsplayers)
+        from tools.corpus.decision_reference import compare_decisions
+
+        opportunities = compare_decisions(source, hand.handsplayers, hand.actions.get(hand.actionStreets[1], []))
+        result["opportunities"] = opportunities
+        if opportunities["status"] == "fail":
+            result["status"] = "fail"
+        return result
     except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError) as exc:
         return {"status": "fail", "reason": "projection_exception", "exception": type(exc).__name__}
     finally:
