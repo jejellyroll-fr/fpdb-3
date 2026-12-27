@@ -115,6 +115,13 @@ def test_server_preflight_refuses_before_writing(tmp_path, monkeypatch, failure)
     with pytest.raises(pytest.fail.Exception):
         sql.open_disposable_server(tmp_path, "postgresql", tmp_path, purpose="repair")
     assert all(statement.startswith("SELECT ") for statement in statements)
+    if failure == "nonempty":
+        catalog_query = statements[-1]
+        assert "pg_catalog.pg_class" in catalog_query
+        assert "pg_catalog.pg_namespace" in catalog_query
+        assert "information_schema" in catalog_query and "'public'" not in catalog_query
+    if failure == "wrong_schema":
+        assert statements[-1] == "SELECT current_schema()"
 
 
 @pytest.mark.parametrize("purpose", ["reference", "readonly"])

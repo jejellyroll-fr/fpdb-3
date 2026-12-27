@@ -101,8 +101,14 @@ def open_disposable_server(tmp_path, backend, root, purpose="repair"):
             cursor.execute("SELECT current_schema()")
             if cursor.fetchone()[0] != "public":
                 raise ValueError("unexpected PostgreSQL cleanup schema")
-        cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'"
-                       if pg else "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
+        # Inspect the catalog directly so objects hidden from information_schema
+        # by role permissions cannot make a populated database appear empty.
+        cursor.execute(
+            "SELECT COUNT(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' "
+            "AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')"
+            if pg else "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
+        )
         if cursor.fetchone()[0]:
             raise ValueError("refusing a nonempty repair database")
         db.rollback()
