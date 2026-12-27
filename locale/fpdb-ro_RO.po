@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:16+0100\n"
+"POT-Creation-Date: 2026-12-27 21:04+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -3714,6 +3714,11 @@ msgid "No matching hands for this context."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Panel unavailable: {message}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample size unavailable"
 msgstr ""
 
@@ -3830,6 +3835,11 @@ msgstr ""
 msgid "No studies in this view. Change the search or choose All studies."
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Player: {player}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
 msgstr ""
@@ -3923,11 +3933,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Open study"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, python-brace-format
-msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:16+0100\n"
+"POT-Creation-Date: 2026-12-27 21:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3119,6 +3119,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
+msgid "Panel unavailable: {message}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
 msgid "Hero: {hero} · Field: {field}"
 msgstr ""
 
@@ -3321,6 +3326,11 @@ msgstr ""
 msgid "No matching studies. Change the search or spot."
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Player: {player}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
 msgid "Cash"
 msgstr ""
@@ -3349,11 +3359,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Hero vs Field"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, python-brace-format
-msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py

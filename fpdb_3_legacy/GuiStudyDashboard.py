@@ -588,7 +588,8 @@ class GuiStudyDashboard(QWidget):
             except (ValueError, KeyError) as exc:
                 # A cross-filter can conflict temporarily. Keep the panel selectable
                 # after that filter is removed.
-                self.context_label.setText(f"Panel unavailable: {exc}")
+                self.context_label.setText(_("Panel unavailable: {message}").format(message=exc))
+                self._pages[self.model.state.active_panel][0].setText(_("Panel unavailable: {message}").format(message=exc))
                 active_page = self._pages[self.model.state.active_panel][0].parentWidget()
                 active_row = self.panel_stack.indexOf(active_page) if active_page is not None else -1
                 self.panel_list.blockSignals(True)
@@ -711,7 +712,7 @@ class GuiStudyDashboard(QWidget):
         if panel_id in self._range_widgets:
             self._range_widgets[panel_id].set_matrix_clear()
         self.stack_note_label.setVisible(False)
-        status.setText(f"Panel unavailable: {message}")
+        status.setText(_("Panel unavailable: {message}").format(message=message))
 
     def refresh(self) -> None:
         self._serial += 1

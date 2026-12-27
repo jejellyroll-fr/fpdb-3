@@ -204,7 +204,7 @@ def test_recent_reorders_after_opening(qtbot, tmp_path):
 def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_path, monkeypatch, initial_filter):
     from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 
-    monkeypatch.setattr(GuiStudyDashboard, "_run_panel", lambda *_args: None)
+    monkeypatch.setattr(GuiStudyDashboard, "_run_panel", lambda page, panel: page._pages[panel][0].setText("Loaded"))
     model = StudyExplorerModel(state_path=tmp_path / "history.json")
     from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
 
@@ -218,11 +218,13 @@ def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_pa
     sizing = page.model.panel_ids().index("sizing")
     page.panel_list.setCurrentRow(sizing)
     assert page.model.state.active_panel == "overview"
+    assert "Panel unavailable" in page._pages["overview"][0].text()
     assert page.panel_list.item(sizing).flags() & Qt.ItemFlag.ItemIsEnabled
     page.remove_cross_filter("response")
     page.panel_list.setCurrentRow(sizing)
     assert page.model.state.active_panel == "sizing"
     assert page.context_label.text() == page._context_text()
+    assert page._pages["sizing"][0].text() == "Loaded"
 
 
 def test_recent_reorder_keeps_selected_row_visible(qtbot, tmp_path):
