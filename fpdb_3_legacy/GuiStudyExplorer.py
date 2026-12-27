@@ -356,6 +356,8 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self._refresh_navigation()
         if self._collection == "recent":
             self._refresh_studies()
+            if self.study_list.currentItem() is not None:
+                self.study_list.scrollToItem(self.study_list.currentItem())
 
     def _toggle_favorite(self, study_id: str) -> None:
         favorite = self.model.toggle_favorite(study_id)

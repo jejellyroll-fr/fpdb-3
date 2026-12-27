@@ -200,15 +200,22 @@ def test_recent_reorders_after_opening(qtbot, tmp_path):
     assert [entry["study_id"] for entry in explorer.model.history.recent][:2] == [first, second]
 
 
-def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_path, monkeypatch):
+@pytest.mark.parametrize("initial_filter", [False, True])
+def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_path, monkeypatch, initial_filter):
     from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
     from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 
-    monkeypatch.setattr(GuiStudyDashboard, "_load_active_panel", lambda _self: None)
+    monkeypatch.setattr(GuiStudyDashboard, "_run_panel", lambda *_args: None)
     model = StudyExplorerModel(state_path=tmp_path / "history.json")
-    page = GuiStudyDashboard(db=object(), selection=model.open_study("preflop_facing_open", remember=False))
+    from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
+
+    dashboard_model = StudyDashboardModel(model.open_study("preflop_facing_open", remember=False))
+    if initial_filter:
+        dashboard_model.add_cross_filter("response", "call")
+    page = GuiStudyDashboard(db=object(), model=dashboard_model)
     qtbot.addWidget(page)
-    page.add_cross_filter("response", "call")
+    if not initial_filter:
+        page.add_cross_filter("response", "call")
     sizing = page.model.panel_ids().index("sizing")
     page.panel_list.setCurrentRow(sizing)
     assert page.model.state.active_panel == "overview"
@@ -216,3 +223,22 @@ def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_pa
     page.remove_cross_filter("response")
     page.panel_list.setCurrentRow(sizing)
     assert page.model.state.active_panel == "sizing"
+    assert page.context_label.text() == page._context_text()
+
+
+def test_recent_reorder_keeps_selected_row_visible(qtbot, tmp_path):
+    explorer = GuiStudyExplorer(state_path=tmp_path / "history.json")
+    qtbot.addWidget(explorer)
+    for study in explorer.model.registry.studies[:8]:
+        explorer.model.history.remember(study.id, {})
+    explorer._choose_navigation(("collection", "recent"))
+    explorer.resize(1440, 450)
+    explorer.show()
+    qtbot.wait(20)
+    last = explorer.study_list.item(explorer.study_list.count() - 1).data(Qt.ItemDataRole.UserRole)
+    assert explorer.study_rows.select_id(last)
+    explorer.study_list.scrollToBottom()
+    explorer._open_selected()
+    item = explorer.study_list.currentItem()
+    assert item.data(Qt.ItemDataRole.UserRole) == last
+    assert explorer.study_list.viewport().rect().intersects(explorer.study_list.visualItemRect(item))

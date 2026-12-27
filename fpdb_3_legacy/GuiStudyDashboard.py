@@ -354,7 +354,7 @@ class GuiStudyDashboard(QWidget):
             self.panel_list.addItem(item)
             self.panel_stack.addWidget(page)
             try:
-                compiled = self.model.panel(panel.id)
+                compiled = self.model.panel(panel.id, with_cross_filters=False)
             except (ValueError, KeyError) as exc:
                 self._mark_panel_unavailable(item, str(exc))
                 status.setText(f"Unavailable: {exc}")
@@ -608,6 +608,7 @@ class GuiStudyDashboard(QWidget):
         refresh_theme_inks(self._ink_sites, colors)
 
     def _load_active_panel(self) -> None:
+        self.context_label.setText(self._context_text())
         panel_id = self.model.state.active_panel
         index = self.panel_stack.indexOf(self._pages[panel_id][0].parentWidget())
         if index >= 0:
