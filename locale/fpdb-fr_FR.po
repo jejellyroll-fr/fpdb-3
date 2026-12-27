@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:54+0100\n"
+"POT-Creation-Date: 2026-12-27 18:15+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -3321,6 +3321,11 @@ msgstr "{minutes} min"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
+msgid "0 matching actions in {count} decision."
+msgstr "0 action correspondante sur {count} décision."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
 msgid "0 matching actions in {count} decisions."
 msgstr "0 action correspondante sur {count} décisions."
 
@@ -3333,6 +3338,11 @@ msgstr "Héros"
 #, python-brace-format
 msgid "Hero: {hero} · Field: {field}"
 msgstr "Héros : {hero} · Population : {field}"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decision (recommended minimum {minimum})."
+msgstr "Faible effectif : {count} décision (minimum recommandé {minimum})."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
