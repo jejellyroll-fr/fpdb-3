@@ -1300,7 +1300,7 @@ msgstr "选择自动导入路径"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Review errors"
-msgstr ""
+msgstr "查看错误"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format

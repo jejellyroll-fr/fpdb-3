@@ -1284,7 +1284,7 @@ msgstr "Пожалуйста, выберите путь, который вы х�
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Review errors"
-msgstr ""
+msgstr "Просмотреть ошибки"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format

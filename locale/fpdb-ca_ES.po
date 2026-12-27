@@ -1297,7 +1297,7 @@ msgstr "Trieu el camí que voleu importar automàticament"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Review errors"
-msgstr ""
+msgstr "Revisa els errors"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format

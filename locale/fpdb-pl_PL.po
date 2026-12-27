@@ -1266,7 +1266,7 @@ msgstr "Wybierz ścieżkę z której chcesz auto-importować"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Review errors"
-msgstr ""
+msgstr "Przejrzyj błędy"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format
