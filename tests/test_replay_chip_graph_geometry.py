@@ -93,8 +93,12 @@ def probe(width, height, language, cycle=False):  # noqa: C901, PLR0915
         check(1100, 640)
         window.resize(520, 320)
         check(520, 320)
+        original_hint = hint.text()
         hint.setText("Une instruction particulièrement longue pour vérifier le retour à la ligne. " * 4)
         check(520, 320)
+        hint.setText(original_hint)
+        window.resize(1100, 640)
+        check(1100, 640)
     window.close()
     return result
 
