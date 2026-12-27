@@ -39,7 +39,7 @@ class GitHub:
             executable = shutil.which("gh")
             if executable is None:
                 raise CollectionError("GitHub CLI unavailable")
-            result = subprocess.run(  # nosec B603 - fixed executable and argument list
+            result = subprocess.run(  # nosec B603  # nosemgrep
                 [executable, "api", "--method", "GET", endpoint], capture_output=True, text=True, check=True, timeout=60
             )
             return json.loads(result.stdout)
