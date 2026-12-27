@@ -68,15 +68,32 @@ class DashboardComparison:
 class StudyDashboardModel:
     """Own one canonical population and derive every panel from it."""
 
-    def __init__(self, selection: StudySelection, *, min_sample: int | None = None) -> None:
+    def __init__(
+        self,
+        selection: StudySelection,
+        *,
+        min_sample: int | None = None,
+        initial_panel_id: str | None = None,
+    ) -> None:
         if not selection.available:
             raise ValueError(selection.unavailable_reason or "study is unavailable")
         self.selection = selection
-        self._study = replace(selection.study, base_filters=dict(selection.effective_filters))
-        default_panel = self._study.default_panel or self._study.panels[0].id
-        default_comparison = (
-            COMPARISON_HERO_VS_FIELD if self._study.default_comparison else COMPARISON_HERO
+        filters = dict(selection.effective_filters)
+        side = filters.pop("hero", None)
+        self._study = replace(selection.study, base_filters=filters)
+        default_panel = (
+            initial_panel_id
+            if initial_panel_id is not None
+            else (self._study.default_panel or self._study.panels[0].id)
         )
+        if default_panel not in self.panel_ids():
+            raise KeyError(f"Unknown dashboard panel {default_panel!r}")
+        if side is True:
+            default_comparison = COMPARISON_HERO
+        elif side is False:
+            default_comparison = COMPARISON_FIELD
+        else:
+            default_comparison = COMPARISON_HERO_VS_FIELD if self._study.default_comparison else COMPARISON_HERO
         self._state = DashboardState(
             study_id=self._study.id,
             base_filters=dict(self._study.base_filters),
@@ -86,6 +103,16 @@ class StudyDashboardModel:
             min_sample=self._study.min_sample or 0 if min_sample is None else min_sample,
         )
         self._cache: dict[str, Any] = {}
+
+    def population_note(self) -> str | None:
+        """Explain the intersection of a named player and the Field population."""
+        player = self._state.base_filters.get("player")
+        if player and self._state.comparison != COMPARISON_HERO:
+            return (
+                f"Field includes only non-Hero decisions for {player}. "
+                "If this name identifies Hero, the Field population is empty."
+            )
+        return None
 
     @property
     def study(self) -> StudySpec:
@@ -147,6 +174,8 @@ class StudyDashboardModel:
         looking at rather than the study's default one.
         """
         filters = dict(self._state.base_filters)
+        if self._state.comparison != COMPARISON_HERO_VS_FIELD:
+            filters["hero"] = self._state.comparison == COMPARISON_HERO
         for cross_filter in self._state.cross_filters:
             filters[cross_filter.name] = cross_filter.value
         return evidence_for_query(
@@ -309,9 +338,10 @@ class StudyDashboardModel:
             variables[name] = value
         base_filters = dict(self.selection.study.base_filters)
         for context_name, context_value in self.selection.context_filters.items():
-            if context_value not in (None, "", "any"):
+            if context_name != "hero" and context_value not in (None, "", "any"):
                 base_filters[context_name] = context_value
         base_filters.update(variables)
+        base_filters.pop("hero", None)
         self._study = replace(self._study, base_filters=base_filters)
         self._state = replace(
             self._state,
@@ -366,12 +396,13 @@ class StudyDashboardModel:
         """Stable key for the evidence of the population on screen (#1060).
 
         The evidence is about the population, not about one panel, so the panel
-        id and the comparison are deliberately absent: switching from the SPR
-        panel to the texture one does not change what the sample is.
+        id is deliberately absent. A comparison change can change the
+        population, so it is included in the key.
         """
         payload = {
             "study_id": self._state.study_id,
             "base_filters": dict(self._state.base_filters),
+            "comparison": self._state.comparison,
             "variables": dict(self._state.variable_values),
             "cross_filters": [item.__dict__ for item in self._state.cross_filters],
         }
