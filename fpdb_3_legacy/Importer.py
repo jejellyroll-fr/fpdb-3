@@ -1798,7 +1798,7 @@ class Importer:
                 return digest if source_stamp(source) == stamp else None
 
             def capture_failed_hand(**record: Any) -> None:
-                if review_batch is not None and (parsing or record["failure_type"] == "partial"):
+                if review_batch is not None and (parsing or record["failure_type"] == "partial") and review_batch.accepts_entry():
                     header = record.get("shared_header", "")
                     raw = record["raw_text"]
                     replay = f"{header.rstrip()}\n\n{raw.lstrip()}" if header.strip() else raw
@@ -1832,7 +1832,7 @@ class Importer:
                 source_error = isinstance(exc, UnicodeError) or (
                     isinstance(exc, OSError) and exc.filename == str(source) and not is_storage_fault(exc)
                 )
-                if review_batch is not None and source_error:
+                if review_batch is not None and source_error and review_batch.accepts_entry():
                     review_batch.add(source, fpdb_site.name, None, "file", None, stamp, review_digest())
                 raise
             finally:

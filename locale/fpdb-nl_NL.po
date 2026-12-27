@@ -1296,9 +1296,8 @@ msgid "Please choose the path that you want to Auto Import"
 msgstr "Kies het pad dat u automatisch wilt importeren"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
 msgid "Review errors"
-msgstr "Waarschuwingen herstellen"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format

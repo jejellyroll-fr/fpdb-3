@@ -1272,9 +1272,8 @@ msgstr ""
 "Automatica"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
 msgid "Review errors"
-msgstr "Ripristina avvisi"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format

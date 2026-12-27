@@ -1290,9 +1290,8 @@ msgstr ""
 "Por favor seleciona a pasta/caminho em que você quer aplicar o Auto Import."
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
 msgid "Review errors"
-msgstr "Redefinir alertas"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format

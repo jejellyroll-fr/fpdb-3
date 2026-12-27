@@ -48,7 +48,10 @@ class ReviewItem:
         return result[0] if result else None
 
     def read_verified(self, directories: tuple[Path, ...] = ()) -> tuple[Path, bytes] | None:
-        candidates = [self.source, *(directory / self.source.name for directory in directories)]
+        candidates = [self.source]
+        for directory in directories:
+            moved = directory / self.source.name
+            candidates.extend((moved, moved / self.source.name))
         for path in candidates:
             stamp = source_stamp(path)
             if stamp is None or self.digest is None:
@@ -77,6 +80,14 @@ class ImportReviewBatch:
         self._items: list[ReviewItem] = []
         self._bytes = 0
         self.omitted = 0
+
+    def accepts_entry(self) -> bool:
+        """Avoid reading and hashing files once the single import writer fills the batch."""
+        with self._lock:
+            if len(self._items) >= MAX_RECORDS:
+                self.omitted += 1
+                return False
+            return True
 
     def add(
         self,

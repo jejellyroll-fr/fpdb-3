@@ -303,6 +303,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         self.report: ParseDebugReport | None = None
         self.loaded_path: Path | None = None
         self.loaded_text = ""
+        self._captured_name = "pasted.txt"
         self.fixture_button: QPushButton
         self.parser_label: QLabel
         self.detection_tree: QTreeWidget
@@ -615,6 +616,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         self.input.setPlainText(text)
         self.loaded_path = None
         self.loaded_text = ""
+        self._captured_name = Path(source).name
         site_index = self.site_combo.findData(site)
         if site_index >= 0:
             self.site_combo.setCurrentIndex(site_index)
@@ -679,12 +681,29 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
                 QMessageBox.warning(self, _("Review errors"), _("The source file is missing, changed, or too large."))
                 return
             data = verified[1]
-            try:
-                text = data.decode("utf-8-sig")
-            except UnicodeDecodeError:
-                text = data.decode("cp1252", errors="replace")
+            if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+                if len(data) % 2:
+                    data = data[:-1]
+                text = data.decode("utf-16", errors="replace")
+            else:
+                from fpdb_3_legacy.IdentifySite import IdentifySite
+
+                text = None
+                for encoding in IdentifySite(self.config).codepage:
+                    try:
+                        text = data.decode(encoding)
+                        break
+                    except UnicodeDecodeError:
+                        continue
+                if text is None:
+                    QMessageBox.warning(self, _("Review errors"), _("The source file is missing, changed, or too large."))
+                    return
         self.load_import_failure(text, item.site, str(item.source))
         self.run()
+        if item.text is None and item.index is not None:
+            index = self.hand_combo.findData(item.index - 1)
+            self.hand_combo.setCurrentIndex(index)
+            self._show_hand()
 
     def refresh_failed_hands(self) -> None:
         entries = failed_hands.entries()
@@ -763,6 +782,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
                     text,
                     self.config,
                     site,
+                    name=self._captured_name,
                     trace_lines=self.trace_check.isChecked(),
                     derived=self.derived_check.isChecked(),
                 )
