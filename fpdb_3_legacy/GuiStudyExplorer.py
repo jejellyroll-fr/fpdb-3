@@ -184,11 +184,11 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             widget.textChanged.connect(self._refresh_advanced_summary)
         self._sync_layout()
 
-    def showEvent(self, event) -> None:  # noqa: ANN001, N802
+    def showEvent(self, event) -> None:  # noqa: ANN001, N802  # pylint: disable=invalid-name
         super().showEvent(event)
         self._sync_layout()
 
-    def resizeEvent(self, event) -> None:  # noqa: ANN001, N802
+    def resizeEvent(self, event) -> None:  # noqa: ANN001, N802  # pylint: disable=invalid-name
         super().resizeEvent(event)
         if hasattr(self, "pane_switcher"):
             self._sync_layout()

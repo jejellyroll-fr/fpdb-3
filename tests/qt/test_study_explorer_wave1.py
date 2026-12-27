@@ -1,8 +1,10 @@
 """Integrated Explorer, real tab factory and dashboard routing contracts."""
 
-import ast
+import importlib.machinery
+import importlib.util
 from pathlib import Path
 from types import MethodType, SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import Qt
@@ -14,19 +16,29 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 SOURCE = Path(__file__).resolve().parents[2] / "fpdb_3_legacy" / "fpdb.pyw"
 
 
-def _factory_method(name):
-    tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
-    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "fpdb")
-    method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == name)
-    namespace = {}
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), str(SOURCE), "exec"), namespace)
-    return namespace[name]
+def _desktop_module(monkeypatch):
+    # Load the real desktop class without initializing a user's configuration.
+    from fpdb_3_legacy import ConfigInitializer, Options
+
+    monkeypatch.syspath_prepend(str(SOURCE.parent))
+    loader = importlib.machinery.SourceFileLoader("study_explorer_desktop", str(SOURCE))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    options = SimpleNamespace(autoimport=False, log_level="EMPTY")
+    with (
+        patch.object(ConfigInitializer, "ensure_config_initialized"),
+        patch.object(Options, "fpdb_options", return_value=(options, [])),
+        patch("loggingFpdb.setup_logging"),
+    ):
+        loader.exec_module(module)
+    return module.fpdb
 
 
 def _window(qtbot, tmp_path, monkeypatch):
+    desktop = _desktop_module(monkeypatch)
     window = SimpleNamespace(config=None, sql=None, tabs=[], requests=[])
-    window._open_study_dashboard = MethodType(_factory_method("_open_study_dashboard"), window)
-    window._open_difference_study = MethodType(_factory_method("_open_difference_study"), window)
+    window._open_study_dashboard = MethodType(desktop._open_study_dashboard, window)
+    window._open_difference_study = MethodType(desktop._open_difference_study, window)
     window._open_study_differences = lambda: None
     window._open_longitudinal_study = lambda: None
     def explorer_factory(*args, **kwargs):
@@ -41,7 +53,7 @@ def _window(qtbot, tmp_path, monkeypatch):
     window.open_tab = open_tab
     monkeypatch.setattr(GuiStudyDashboard, "_load_active_panel",
                         lambda dashboard: window.requests.append((dashboard, dashboard.model.state.active_panel)))
-    MethodType(_factory_method("tab_study_explorer"), window)(None)
+    MethodType(desktop.tab_study_explorer, window)(None)
     return window
 
 

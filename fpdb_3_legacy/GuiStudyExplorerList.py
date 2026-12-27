@@ -1,5 +1,8 @@
 """Compact, keyboard-accessible catalog rows for Study Explorer."""
 
+# Qt requires camelCase virtual methods and the module names follow the desktop UI convention.
+# pylint: disable=invalid-name
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -31,7 +34,7 @@ _FAVORITE = int(_ID) + 2
 class _StudyRowDelegate(QStyledItemDelegate):
     """Use the native item background and palette for both theme modes."""
 
-    def sizeHint(self, option: QStyleOptionViewItem, index) -> QSize:  # noqa: ANN001, N802
+    def sizeHint(self, option: QStyleOptionViewItem, _index) -> QSize:  # noqa: ANN001, N802
         metrics = option.fontMetrics
         return QSize(1, metrics.height() * 2 + 14)
 

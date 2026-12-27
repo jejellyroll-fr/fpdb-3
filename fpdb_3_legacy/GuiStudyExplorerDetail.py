@@ -1,5 +1,8 @@
 """Study summary and starting-panel selection for the desktop Explorer."""
 
+# Qt requires camelCase virtual methods and the module names follow the desktop UI convention.
+# pylint: disable=invalid-name
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -59,7 +62,7 @@ class _PanelPicker(QListWidget):
         super().keyPressEvent(event)
 
 
-class GuiStudyExplorerDetail(QWidget):
+class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attributes
     """Preview a selection without running queries, and choose a panel by ID."""
 
     open_requested = Signal()
