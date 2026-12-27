@@ -111,3 +111,35 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
     assert len(report["cases"]) == 78
     assert "error" not in report["stats"], report["stats"].get("error")
     assert checked == [417]
+
+
+def test_source_reference_separates_standard_and_additional_big_blinds():
+    from collections import Counter
+
+    from tools.corpus.preflop_reference import POST, reference
+
+    path = (
+        Path(__file__).resolve().parents[1] / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+    )
+    totals = Counter()
+    for part in path.read_text(encoding="utf-8").split("PokerStars Game #")[1:]:
+        source = "PokerStars Game #" + part
+        before = source.partition("*** HOLE CARDS ***")[0]
+        big_posts = sum(bool((match := POST.match(line)) and match[2] == "big") for line in before.splitlines())
+        group = "additional" if big_posts > 1 else "standard"
+        totals[(group, "hands")] += 1
+        for row in reference(source)["rows"].values():
+            totals[(group, "limps")] += row["open_limp"][1]
+            totals[(group, "opportunities")] += row["open_limp"][0]
+            totals[("all", "rfi")] += row["rfi"][0]
+    assert (totals[("standard", "hands")], totals[("standard", "limps")], totals[("standard", "opportunities")]) == (
+        72,
+        28,
+        216,
+    )
+    assert (
+        totals[("additional", "hands")],
+        totals[("additional", "limps")],
+        totals[("additional", "opportunities")],
+    ) == (6, 4, 14)
+    assert totals[("all", "rfi")] == 236
