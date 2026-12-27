@@ -1704,14 +1704,16 @@ class PokerStars(HandHistoryConverter):
             raise FpdbHandPartial("Unrecognized river cards")
         boards = re.findall(rf"(?m)^Board \[({prefix} {card})\][ \t]*\r?$", text)
         board_lines = re.findall(r"(?m)^Board \[", text)
+        flops = re.findall(rf"(?m)^\*\*\* FLOP \*\*\* \[({card} {card} {card})\]", text)
         turns = re.findall(rf"(?m)^\*\*\* TURN \*\*\* \[({card} {card} {card})\] \[({card})\]", text)
-        if len(boards) != 1 or len(board_lines) != 1 or len(turns) != 1:
+        if len(boards) != 1 or len(board_lines) != 1 or len(flops) != 1 or len(turns) != 1:
             raise FpdbHandPartial("Missing or ambiguous river summary")
         cards = boards[0].split()
         known_holes = [c for group in dealt for c in group.split()]
         shown = re.findall(rf"(?m)^[^\r\n]+? shows \[({card}(?: {card})+)\]", text)
         known_holes.extend(c for group in shown for c in group.split())
-        if (cards[:4] != previous.split() or cards[:4] != (turns[0][0] + " " + turns[0][1]).split()
+        if (cards[:4] != previous.split() or flops[0] != turns[0][0]
+                or cards[:4] != (turns[0][0] + " " + turns[0][1]).split()
                 or len(set(cards)) != 5 or cards[4] in known_holes):
             raise FpdbHandPartial("Conflicting river summary")
         return text[:line.start(1)] + f"[{previous}] [{cards[4]}]" + text[line.end(1):]

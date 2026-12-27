@@ -24,3 +24,9 @@ def test_conflicting_recovery_is_rejected(board):
 def test_unknown_private_cards_are_not_recovered():
     with pytest.raises((FpdbHandPartial, FpdbParseError)):
         parse(PokerStars, STARS.replace("Ts] [6s]", "Ts] [2c 3c 4d 5h 6d 7s]"))
+
+
+def test_flop_conflict_is_not_recovered():
+    text = STARS.replace("Ts] [6s]", "Ts] []").replace("*** FLOP *** [4c 5d 8h]", "*** FLOP *** [5d 4c 8h]")
+    with pytest.raises((FpdbHandPartial, FpdbParseError)):
+        parse(PokerStars, text)
