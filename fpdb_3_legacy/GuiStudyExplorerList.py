@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.research_study_explorer import StudyListRow
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
@@ -50,7 +51,8 @@ class _StudyRowDelegate(QStyledItemDelegate):
         painter.save()
         selected = bool(opt.state & QStyle.StateFlag.State_Selected)
         # QSS paints the theme selection, which can differ from Qt's palette.
-        ink = QColor(get_theme_palette()["highlighted_text"]) if selected else opt.palette.color(opt.palette.ColorRole.Text)
+        colors = get_theme_palette()
+        ink = QColor(colors["highlighted_text"] if selected else theme_ink(colors, "text"))
         painter.setPen(ink)
         metrics = QFontMetrics(opt.font)
         star = self.star_rect(opt.rect, metrics)
