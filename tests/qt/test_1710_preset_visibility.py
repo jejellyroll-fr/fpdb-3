@@ -50,7 +50,13 @@ def test_exact_right_edge_and_vertical_scrolling_are_allowed():
 )
 def test_inaccessible_preset_actions_must_be_reported(rect):
     problems = viewport_problems(observation(rect))
-    assert any("presetActions" in problem for problem in problems), (rect, problems)
+    if rect is None:
+        expected = "presetActions is missing or hidden"
+    elif rect[2] == 0 or rect[3] == 0:
+        expected = "presetActions has no usable area"
+    else:
+        expected = "presetActions is outside the viewport"
+    assert problems == [expected], (rect, problems)
 
 
 def test_preset_actions_5184_rectangles():
