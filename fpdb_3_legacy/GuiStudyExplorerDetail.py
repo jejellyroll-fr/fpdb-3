@@ -128,8 +128,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
     def set_selection(self, selection: StudySelection | None, breadcrumbs: tuple[str, ...] = ()) -> None:  # noqa: PLR0915
         key = None if selection is None else (
             selection.study.id,
-            repr(sorted(selection.effective_filters.items())),
-            selection.unavailable_reason,
+            selection.effective_filters.get("game"),
         )
         previous = self.selected_panel_id() if key == self._context_key else None
         self._selection = selection

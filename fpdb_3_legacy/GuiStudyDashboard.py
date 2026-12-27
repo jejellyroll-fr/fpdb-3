@@ -586,9 +586,9 @@ class GuiStudyDashboard(QWidget):
             try:
                 self.model.set_active_panel(panel_id)
             except (ValueError, KeyError) as exc:
-                item = self.panel_list.item(row)
-                if item is not None:
-                    self._mark_panel_unavailable(item, str(exc))
+                # A cross-filter can conflict temporarily. Keep the panel selectable
+                # after that filter is removed.
+                self.context_label.setText(f"Panel unavailable: {exc}")
                 active_page = self._pages[self.model.state.active_panel][0].parentWidget()
                 active_row = self.panel_stack.indexOf(active_page) if active_page is not None else -1
                 self.panel_list.blockSignals(True)

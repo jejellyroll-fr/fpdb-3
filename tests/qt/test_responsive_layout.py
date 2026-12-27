@@ -518,7 +518,7 @@ def test_study_explorer_reflows_navigation_without_hiding_search(qtbot, tmp_path
     process(app)
     assert explorer.navigation.isVisibleTo(explorer)
     assert not explorer.pane_switcher.is_switching()
-    for width, height in ((1366, 768), (1024, 768), (960, 1040), (768, 900), (705, 920), (931, 669), (932, 669), (933, 670)):
+    for width, height in ((2048, 1152), (1920, 1080), (1440, 900), (1366, 768), (1024, 768), (960, 1040), (768, 900), (705, 920), (931, 669), (932, 669), (933, 670)):
         explorer.resize(width, height)
         process(app)
         assert explorer.search_edit.isVisibleTo(explorer)

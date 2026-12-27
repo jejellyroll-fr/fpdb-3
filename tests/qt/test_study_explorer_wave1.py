@@ -168,3 +168,51 @@ def test_preview_without_default_and_without_compatible_panels(qtbot, tmp_path):
     assert not widget.open_button.isEnabled()
     assert widget.detail.unavailable_panels.text()
     assert widget.detail.unavailable_panels.focusPolicy() == Qt.FocusPolicy.StrongFocus
+
+def test_filter_changes_keep_the_selected_panel(qtbot, tmp_path):
+    explorer = GuiStudyExplorer(state_path=tmp_path / "history.json")
+    qtbot.addWidget(explorer)
+    assert explorer.study_rows.select_id("srp_pfr_ip_flop")
+    explorer.detail.panels.setCurrentRow(1)
+    panel = explorer.selected_panel_id()
+    explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findData(False))
+    explorer.player_edit.setText("Alice")
+    assert explorer.selected_panel_id() == panel
+    assert "Field" in explorer.advanced_fields.summary()
+    explorer.table_combo.setCurrentIndex(1)
+    assert "6-max" in explorer.advanced_fields.summary()
+    explorer.stake_min_edit.setText("1")
+    explorer.stake_max_edit.setText("5")
+    assert "1.0–5.0 BB" in explorer.advanced_fields.summary()
+
+
+def test_recent_reorders_after_opening(qtbot, tmp_path):
+    explorer = GuiStudyExplorer(state_path=tmp_path / "history.json")
+    qtbot.addWidget(explorer)
+    first, second = "srp_pfr_ip_flop", "mtt_preflop_rfi"
+    explorer.model.history.remember(first, {})
+    explorer.model.history.remember(second, {})
+    explorer._choose_navigation(("collection", "recent"))
+    assert explorer.study_rows.select_id(first)
+    explorer._open_selected()
+    assert explorer.study_rows.selected_id() == first
+    assert explorer.study_list.item(0).data(Qt.ItemDataRole.UserRole) == first
+    assert [entry["study_id"] for entry in explorer.model.history.recent][:2] == [first, second]
+
+
+def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_path, monkeypatch):
+    from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
+    from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
+
+    monkeypatch.setattr(GuiStudyDashboard, "_load_active_panel", lambda _self: None)
+    model = StudyExplorerModel(state_path=tmp_path / "history.json")
+    page = GuiStudyDashboard(db=object(), selection=model.open_study("preflop_facing_open", remember=False))
+    qtbot.addWidget(page)
+    page.add_cross_filter("response", "call")
+    sizing = page.model.panel_ids().index("sizing")
+    page.panel_list.setCurrentRow(sizing)
+    assert page.model.state.active_panel == "overview"
+    assert page.panel_list.item(sizing).flags() & Qt.ItemFlag.ItemIsEnabled
+    page.remove_cross_filter("response")
+    page.panel_list.setCurrentRow(sizing)
+    assert page.model.state.active_panel == "sizing"

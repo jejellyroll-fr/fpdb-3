@@ -177,6 +177,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.detail.open_requested.connect(self._open_selected)
         for widget in (self.table_combo, self.subject_combo):
             widget.currentIndexChanged.connect(self._refresh_selection)
+            widget.currentIndexChanged.connect(self._refresh_advanced_summary)
         for widget in (
             self.player_edit, self.stake_min_edit, self.stake_max_edit, self.date_from_edit, self.date_to_edit,
         ):
@@ -317,7 +318,18 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def _refresh_advanced_summary(self) -> None:
         filters = self._context_filters()
-        values = [str(filters[key]) for key in ("player", "stake_bb", "date_from", "date_to") if filters[key]]
+        values = []
+        if filters["max_seats"] is not None:
+            values.append(self.table_combo.currentText())
+        if filters["hero"] is not None:
+            values.append(self.subject_combo.currentText())
+        if filters["player"]:
+            values.append(_("Player: {player}").format(player=filters["player"]))
+        if filters["stake_bb"] is not None:
+            low, high = filters["stake_bb"]
+            values.append(f"{low if low is not None else '—'}–{high if high is not None else '—'} BB")
+        if filters["date_from"] or filters["date_to"]:
+            values.append(f"{filters['date_from'] or '—'} → {filters['date_to'] or '—'}")
         self.advanced_fields.set_summary(" · ".join(values))
 
     def _preview_selection(self) -> StudySelection | None:
@@ -342,6 +354,8 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.opened_selection = selection
         self.study_opened.emit(selection)
         self._refresh_navigation()
+        if self._collection == "recent":
+            self._refresh_studies()
 
     def _toggle_favorite(self, study_id: str) -> None:
         favorite = self.model.toggle_favorite(study_id)
