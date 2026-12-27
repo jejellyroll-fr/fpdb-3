@@ -1346,11 +1346,14 @@ class GuiStudyDashboard(QWidget):
             elif sample.state == "empty" and side:
                 message = _("No matching decisions for this context.")
             elif sample.state == "low" and include_low:
-                message = _("Low sample: {count} decisions (recommended minimum {minimum}).").format(
-                    count=sample.opportunities, minimum=minimum,
-                )
+                template = (_("Low sample: {count} decision (recommended minimum {minimum}).")
+                            if sample.opportunities == 1
+                            else _("Low sample: {count} decisions (recommended minimum {minimum})."))
+                message = template.format(count=sample.opportunities, minimum=minimum)
             if sample.zero_actions:
-                actions = _("0 matching actions in {count} decisions.").format(count=sample.opportunities)
+                template = (_("0 matching actions in {count} decision.")
+                            if sample.opportunities == 1 else _("0 matching actions in {count} decisions."))
+                actions = template.format(count=sample.opportunities)
                 message = f"{message} {actions}" if message else actions
             if message:
                 notes.append(_("{side}: {message}").format(side=side, message=message) if side else message)

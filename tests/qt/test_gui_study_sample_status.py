@@ -142,3 +142,10 @@ def test_sample_messages_use_runtime_translation(monkeypatch):
         GuiStudyDashboard._sample_text(DashboardComparison(result(150), result(0)))
         == "Héros 150 décisions / Champ 0 décisions"
     )
+
+
+def test_single_decision_uses_singular_messages():
+    note = GuiStudyDashboard._sample_notes(result(1), 150)
+    assert "1 decision (" in note
+    assert "0 matching actions in 1 decision." in note
+    assert "1 decisions" not in note

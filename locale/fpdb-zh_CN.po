@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:08+0100\n"
+"POT-Creation-Date: 2026-12-27 18:16+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -3684,6 +3684,11 @@ msgid "{minutes}m"
 msgstr "{minutes}分"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "0 matching actions in {count} decision."
+msgstr "这些决策中被指标计入的数量。"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "0 matching actions in {count} decisions."
 msgstr ""
@@ -3698,6 +3703,11 @@ msgstr "主角"
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Hero: {hero} · Field: {field}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decision (recommended minimum {minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py

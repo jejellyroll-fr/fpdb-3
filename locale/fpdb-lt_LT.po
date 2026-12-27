@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:08+0100\n"
+"POT-Creation-Date: 2026-12-27 18:16+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -3699,6 +3699,11 @@ msgid "{minutes}m"
 msgstr "{minutes} min."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "0 matching actions in {count} decision."
+msgstr "Kiek tų sprendimų metrika užskaitė."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "0 matching actions in {count} decisions."
 msgstr ""
@@ -3713,6 +3718,11 @@ msgstr "Herojus"
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Hero: {hero} · Field: {field}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Low sample: {count} decision (recommended minimum {minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
