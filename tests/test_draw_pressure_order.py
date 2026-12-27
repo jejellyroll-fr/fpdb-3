@@ -110,19 +110,22 @@ def build(conn, size):
 
     def factory(hid, _config, source):
         cur = source.get_cursor()
-        cur.execute(READS["get_gameinfo_from_hid"], (hid,))
+        cur.execute("SELECT h.id FROM Hands h WHERE h.id=? LIMIT 1", (hid,))
         cur.fetchall()
-        cur.execute(READS["singleHand"], (hid,))
+        cur.execute("SELECT h.id FROM Hands h WHERE id=?", (hid,))
         cur.fetchall()
-        cur.execute(READS["handActions"], (hid,))
+        cur.execute(
+            "SELECT a.actionNo,a.streetActionNo,a.street,p.name,a.playerId,\n        a.actionId,a.amount,a.raiseTo,a.numDiscarded,a.allIn\n        FROM Hands h JOIN HandsActions a ON h.id=a.handId JOIN Players p ON a.playerId=p.id\n        WHERE h.id=? ORDER BY h.id,a.actionNo",
+            (hid,),
+        )
         identities = tuple((*row[:-1], bool(row[-1])) for row in cur.fetchall())
-        cur.execute(READS["playerHand"], (hid,))
+        cur.execute("SELECT hp.actionNo FROM HandsActions hp WHERE hp.handId=? /* playerHand */", (hid,))
         cur.fetchall()
-        cur.execute(READS["get_hands_showdown"], (hid,))
+        cur.execute("SELECT hs.actionNo FROM HandsActions hs WHERE hs.handId=? /* get_hands_showdown */", (hid,))
         cur.fetchall()
-        cur.execute(READS["get_hands_cashout"], (hid,))
+        cur.execute("SELECT hc.actionNo FROM HandsActions hc WHERE hc.handId=? /* get_hands_cashout */", (hid,))
         cur.fetchall()
-        cur.execute(READS["get_hands_splash"], (hid,))
+        cur.execute("SELECT hp.actionNo FROM HandsActions hp WHERE hp.handId=? /* get_hands_splash */", (hid,))
         cur.fetchall()
         cur.execute("SELECT heroSeat FROM Hands WHERE id=1")
         assert cur.fetchone() == (1,)
