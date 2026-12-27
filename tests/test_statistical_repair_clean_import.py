@@ -96,7 +96,8 @@ def _database(tmp_path, backend, root):
 
 def _execute(view, statement, params=()):
     cursor = view.get_cursor()
-    cursor.execute(statement.replace("?", view.sql.query["placeholder"]), params)
+    # Statements are fixed test queries. Only the driver placeholder changes.
+    cursor.execute(statement.replace("?", view.sql.query["placeholder"]), params)  # nosemgrep
     return cursor
 
 
@@ -125,18 +126,21 @@ def _derived_squeeze(db, config, hand_id):
 
 
 def _cache_rows(view):
-    keys = {
-        "HudCache": "gametypeId, playerId, seats, position, tourneyTypeId, styleKey",
-        "CardsCache": "weekId, monthId, gametypeId, tourneyTypeId, playerId, startCards",
-        "PositionsCache": "weekId, monthId, gametypeId, tourneyTypeId, playerId, seats, maxPosition, position",
-    }
-    return tuple(
-        tuple(_execute(view,
-            f"SELECT {columns}, n, street0_SqueezeChance, street0_SqueezeDone FROM {table} "
-            f"ORDER BY {columns}, n, street0_SqueezeChance, street0_SqueezeDone"
-        ).fetchall())
-        for table, columns in keys.items()
+    queries = (
+        "SELECT gametypeId, playerId, seats, position, tourneyTypeId, styleKey, n, "
+        "street0_SqueezeChance, street0_SqueezeDone FROM HudCache "
+        "ORDER BY gametypeId, playerId, seats, position, tourneyTypeId, styleKey, n, "
+        "street0_SqueezeChance, street0_SqueezeDone",
+        "SELECT weekId, monthId, gametypeId, tourneyTypeId, playerId, startCards, n, "
+        "street0_SqueezeChance, street0_SqueezeDone FROM CardsCache "
+        "ORDER BY weekId, monthId, gametypeId, tourneyTypeId, playerId, startCards, n, "
+        "street0_SqueezeChance, street0_SqueezeDone",
+        "SELECT weekId, monthId, gametypeId, tourneyTypeId, playerId, seats, maxPosition, position, n, "
+        "street0_SqueezeChance, street0_SqueezeDone FROM PositionsCache "
+        "ORDER BY weekId, monthId, gametypeId, tourneyTypeId, playerId, seats, maxPosition, position, n, "
+        "street0_SqueezeChance, street0_SqueezeDone",
     )
+    return tuple(tuple(_execute(view, query).fetchall()) for query in queries)
 
 
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql84"])
