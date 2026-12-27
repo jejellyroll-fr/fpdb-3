@@ -136,10 +136,10 @@ class GuiStudyDashboard(QWidget):
         self.conf = config
         self.sql = querylist
         self.main_window = mainwin
-        self.model = model or StudyDashboardModel(  # type: ignore[arg-type]
-            selection,
-            initial_panel_id=initial_panel_id,
-        )
+        if model is None:
+            assert selection is not None
+            model = StudyDashboardModel(selection, initial_panel_id=initial_panel_id)
+        self.model = model
         if model is not None and initial_panel_id is not None:
             model.set_active_panel(initial_panel_id)
         if db is None:
@@ -1304,9 +1304,9 @@ class GuiStudyDashboard(QWidget):
     def _sample_notes(result: Any, minimum: int, *, include_low: bool = True) -> str:
         """Describe each requested side using counts, independent of display text."""
         if isinstance(result, DashboardComparison):
-            sides = (("Hero", sample_status(result.hero, minimum)), ("Field", sample_status(result.field, minimum)))
+            sides = [("Hero", sample_status(result.hero, minimum)), ("Field", sample_status(result.field, minimum))]
         else:
-            sides = (("", sample_status(result, minimum)),)
+            sides = [("", sample_status(result, minimum))]
         notes = []
         if all(sample.state == "empty" for _, sample in sides):
             unit = "hands" if hasattr(result, "total_matches") else "decisions"

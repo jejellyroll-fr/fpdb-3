@@ -106,7 +106,7 @@ def sample_status(result: Any, minimum: int = 0) -> SampleStatus:
         return SampleStatus(count(result.total), classified=count(result.classified), minimum=minimum)
     if hasattr(result, "total_opportunities"):
         metric = getattr(getattr(result, "compiled", None), "metric", None)
-        spec = METRICS.get("frequency" if metric in IMPLIED_NUMERATORS else metric)
+        spec = METRICS.get("frequency" if metric in IMPLIED_NUMERATORS else str(metric))
         actions = count(getattr(result, "total_actions", None)) if spec and spec.frequency else None
         return SampleStatus(count(result.total_opportunities), actions=actions, minimum=minimum)
     if hasattr(result, "total") and hasattr(result.total, "opportunities"):
