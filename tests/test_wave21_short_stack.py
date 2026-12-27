@@ -13,8 +13,8 @@ from decimal import Decimal
 
 import pytest
 
-from fpdb_3_legacy.statistical_decisions import fold_to_3bet_after_open_for_hand as project
 from fpdb_3_legacy.statistical_decisions import _fold_prefix
+from fpdb_3_legacy.statistical_decisions import fold_to_3bet_after_open_for_hand as project
 from tests.test_wave21_1704_counter_audit import sample, source
 
 

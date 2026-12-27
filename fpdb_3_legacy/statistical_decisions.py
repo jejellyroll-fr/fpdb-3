@@ -208,6 +208,17 @@ def _consume_stack(row: dict[str, Any], before: int, committed: dict[str, int], 
         remaining[player] -= spent
 
 
+def _net_ante_row(row: dict[str, Any], antes: dict[str, int]) -> dict[str, Any]:
+    player = row["player"]
+    if row.get("actionType") != "ante" or player not in antes:
+        return row
+    amount = min(row["amount"], antes[player])
+    if amount < 0:
+        raise ValueError("invalid net ante")
+    antes[player] -= amount
+    return {**row, "amount": amount}
+
+
 def _fold_prefix(
     rows: list[dict[str, Any]], stop: int, players: dict[str, dict[str, Any]] | None = None,
     big_blind: int = 0, net_antes: dict[str, int] | None = None,
@@ -244,13 +255,7 @@ def _fold_prefix(
             price = _fold_preflop_action(row, committed, price, remaining.get(player))
         elif word != "ante":
             raise ValueError("unsupported forced source action")
-        if word == "ante" and player in antes:
-            amount = min(row["amount"], antes[player])
-            if amount < 0:
-                raise ValueError("invalid net ante")
-            antes[player] -= amount
-            row = {**row, "amount": amount}
-        _consume_stack(row, before, committed, remaining)
+        _consume_stack(_net_ante_row(row, antes), before, committed, remaining)
     return _FoldPrefix(tuple(raises), price if live_blind else None, committed, last_raise_action, remaining)
 
 
