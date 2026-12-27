@@ -72,20 +72,18 @@ def assert_side(db, connection, model, panel, hero, *, position=None, player=Non
     if isinstance(result, DashboardComparison):
         result = result.hero if hero else result.field
     query = model.side_query(panel, hero)
-    where = ["S.isHero = ?", "S.streetName = ?"]
-    params = [int(hero), "flop"]
-    if position:
-        where.append("A.position = ?")
-        params.append({"btn": 0, "bb": -2}[position])
-    if player:
-        where.append("P.name = ?")
-        params.append(player)
-    sql = (
-        "FROM HandsActions A JOIN HandsSituations S ON S.handId=A.handId AND S.actionNo=A.actionNo JOIN Players P ON P.id=A.playerId WHERE "
-        + " AND ".join(where)
-    )
+    position_code = {"btn": 0, "bb": -2}[position] if position else None
     rows = connection.execute(
-        "SELECT A.handId, P.name, A.actionNo, S.response " + sql + " ORDER BY A.handId", params
+        """
+        SELECT A.handId, P.name, A.actionNo, S.response
+        FROM HandsActions A
+        JOIN HandsSituations S ON S.handId=A.handId AND S.actionNo=A.actionNo
+        JOIN Players P ON P.id=A.playerId
+        WHERE S.isHero = ? AND S.streetName = ?
+          AND (? IS NULL OR A.position = ?) AND (? IS NULL OR P.name = ?)
+        ORDER BY A.handId
+        """,
+        (int(hero), "flop", position_code, position_code, player, player),
     ).fetchall()
     ids = [row[0] for row in rows]
     numerator_ids = [row[0] for row in rows if row[3] == "bet"]
@@ -194,3 +192,53 @@ def test_unknown_and_partial_coverage_do_not_mean_empty():
     no_cards = Composition("made_hand", "Made hand", 200, 0, 200, (), "partition", 150)
     assert sample_status(no_cards, 150).state == "available"
     assert sample_status(no_cards, 150).partial_coverage
+
+
+def test_incompatible_panel_is_rejected_before_changing_state():
+    from fpdb_3_legacy.research_studies import StudyUnavailable
+
+    study = StudySpec(
+        id="custom_plo",
+        title="PLO study",
+        path=("preflop",),
+        base_filters={"game": ["omahahi", "5_omahahi"]},
+        variables=(),
+        supported_games=("omahahi", "5_omahahi"),
+        table_size=None,
+        panels=(
+            StudyPanelSpec("range", "Hold'em range", "range_grid", holdem_only=True),
+            StudyPanelSpec("overview", "Overview", "frequency", "opportunities"),
+        ),
+        default_panel="range",
+    )
+    selected = StudySelection(study, effective_filters={"game": "5_omahahi"})
+    model = StudyDashboardModel(selected)
+    assert model.state.active_panel == "overview"
+    with pytest.raises(StudyUnavailable, match="Hold'em-only"):
+        StudyDashboardModel(selected, initial_panel_id="range")
+    with pytest.raises(StudyUnavailable, match="Hold'em-only"):
+        model.set_active_panel("range")
+    assert model.state.active_panel == "overview"
+
+    only_range = StudySpec(
+        id="range_only",
+        title="Range only",
+        path=("preflop",),
+        base_filters={"game": "5_omahahi"},
+        variables=(),
+        table_size=None,
+        panels=(study.panels[0],),
+    )
+    with pytest.raises(StudyUnavailable, match="Hold'em-only"):
+        StudyDashboardModel(StudySelection(only_range, effective_filters={"game": "5_omahahi"}))
+
+
+def test_population_note_uses_runtime_translation(monkeypatch):
+    import builtins
+
+    msgid = (
+        "Field includes only non-Hero decisions for {player}. "
+        "If this name identifies Hero, the Field population is empty."
+    )
+    monkeypatch.setattr(builtins, "_", lambda message: "Champ {player}" if message == msgid else message, raising=False)
+    assert StudyDashboardModel(selection(False, player="Alice")).population_note() == "Champ Alice"
