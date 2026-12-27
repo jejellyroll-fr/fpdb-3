@@ -30,6 +30,6 @@ if sys.platform == "win32":
             "raise SystemExit(pytest.main(['-o', 'addopts=', '-q', 'tests/qt/test_parser_debugger_dialog.py']))"
         )
         result = subprocess.run(
-            [sys.executable, "-c", script], cwd=root, env=env, capture_output=True, text=True, timeout=600, check=False
+            ["python", "-c", script], cwd=root, env=env, capture_output=True, text=True, timeout=600, check=False
         )
         assert result.returncode == 0, result.stdout + "\n" + result.stderr
