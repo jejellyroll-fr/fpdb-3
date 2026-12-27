@@ -60,6 +60,7 @@ from fpdb_3_legacy.replay_share import (
 _STYLE: Final = """\
 :root { color-scheme: light dark; }
 body { --ink: #17241f; --muted: #52645c; --surface: #f1f5f2; --line: #c8d4cd; --accent: #176b4a; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 1rem auto; max-width: 88rem; padding: 0 1rem; line-height: 1.45; }
+h1 { overflow-wrap: anywhere; }
 @media (prefers-color-scheme: dark) { body { --ink: #edf5f0; --muted: #a9beb1; --surface: #1b2821; --line: #3c5044; --accent: #72d5a5; } }
 nav.streets { display: flex; gap: .5rem; overflow-x: auto; padding: .5rem 0 1rem; }
 nav.streets a { color: var(--accent); font-weight: 700; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .5rem; white-space: nowrap; }

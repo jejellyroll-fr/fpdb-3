@@ -84,6 +84,16 @@ def test_the_document_declares_language_viewport_and_focusable_links() -> None:
     assert "<a href=" in document  # natively focusable and activatable from the keyboard
 
 
+def test_unbroken_custom_title_can_wrap_on_mobile() -> None:
+    title = "SyntheticTitle" * 20
+    document = assemble_html([page("f0", "FLOP", "Flop", "caption")], title=title)
+    assert f"<h1>{title}</h1>" in document
+    style = re.search(r"<style>(.*?)</style>", document, re.DOTALL)
+    assert style is not None
+    heading_rules = re.findall(r"(?:^|})\s*h1\s*\{([^}]*)\}", style.group(1), re.MULTILINE)
+    assert any(re.search(r"(?:^|;)\s*overflow-wrap\s*:\s*anywhere\s*(?:;|$)", rule) for rule in heading_rules)
+
+
 def test_decisions_are_grouped_in_responsive_street_columns() -> None:
     pages = [
         page("f0", "PREFLOP", "Preflop", "Open $1"),
