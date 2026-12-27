@@ -7852,6 +7852,7 @@ msgstr ""
 "texte standard."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_chip_graph.py
 msgid "Opacity:"
 msgstr "Opacité :"
 
@@ -9329,8 +9330,30 @@ msgid "Hand #%(number)s: %(stack)s"
 msgstr "Main n°%(number)s : %(stack)s"
 
 #: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Keep the graph above the replayer, to click on it while the replayer is "
+"behind"
+msgstr "Garder le graphique au-dessus du replayer pour cliquer dessus sans masquer celui-ci"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Keep the window at its current size"
+msgstr "Conserver la taille actuelle de la fenêtre"
+
+#: fpdb_3_legacy/replay_chip_graph.py
 msgid "Largest stack (table)"
 msgstr "Plus gros tapis (table)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Lock size"
+msgstr "Verrouiller la taille"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Opacity of the graph window"
+msgstr "Opacité de la fenêtre du graphique"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Pin on top"
+msgstr "Garder au premier plan"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Reset zoom"
