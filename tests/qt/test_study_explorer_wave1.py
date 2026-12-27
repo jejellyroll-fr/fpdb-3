@@ -202,7 +202,6 @@ def test_recent_reorders_after_opening(qtbot, tmp_path):
 
 @pytest.mark.parametrize("initial_filter", [False, True])
 def test_panel_can_be_selected_after_conflicting_filter_is_removed(qtbot, tmp_path, monkeypatch, initial_filter):
-    from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
     from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 
     monkeypatch.setattr(GuiStudyDashboard, "_run_panel", lambda *_args: None)
