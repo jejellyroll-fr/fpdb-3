@@ -29,17 +29,24 @@ The opener must face the second raise, with matching situation labels and
 counter evidence. A caller or an uninvolved defender is excluded.
 
 An opener who already folded, went all-in or responded after opening cannot
-respond again. The replay requires the ordinary small and live big blinds,
-matching their nominal amounts, and positive raise targets. It checks recorded
-call prices against the reconstructed commitments. Combined or dead blind posts
-and short blind evidence are rejected when the source cannot establish this
-ordinary sequence. A legal fold with a known remaining stack requires chips.
+respond again. The replay requires the ordinary small and live big blinds and
+positive raise targets. A short blind may post its remaining stack when the
+starting stack establishes the amount. Combined or dead blind posts are
+rejected when the source cannot establish this sequence. A legal fold with a
+known remaining stack requires chips.
+
+Recorded `toCall` is payable cents, capped at the player's remaining stack.
+The replay derives that stack from `startCash` and earlier contributions,
+including forced posts and antes. The full outstanding price remains separate
+from the payable amount. If a starting stack is unavailable, the replay
+requires the uncapped price because it cannot establish a cap.
 
 The supplied legal value is checked against the canonical key and any
 identities and pre-action facts it carries. Parser row amounts are integer
-cents. `BettingDecision` amounts are decimal currency units, while
-`DecisionContext.to_call` is in cents. Available live price and commitment
-facts are compared against the replayed prefix. Minimal rights objects without
+cents. `BettingDecision.to_call` is the full price in decimal currency units,
+while `DecisionContext.to_call` is payable cents. Available remaining stack,
+live price and commitment facts are compared against the replayed prefix.
+Minimal rights objects without
 amounts remain supported. Rights must be strict booleans or unknown, and
 provenance must be nonempty text when supplied. Missing provenance leaves
 rights unknown.
