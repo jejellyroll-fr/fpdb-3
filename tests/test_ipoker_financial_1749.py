@@ -1,6 +1,7 @@
 """Source allocations and board identity survive import and reload."""
 
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from test_ipoker_run_it_twice import RIT_FILE
@@ -9,6 +10,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.derived_stats_allin import DerivedStatsAllInMixin
 from fpdb_3_legacy.iPoker.base import iPoker
 from tests.helpers.analytics_golden import build_config
 
@@ -53,7 +55,26 @@ def test_native_run_identity_and_settlement(tmp_path, reverse):
         restored = hand_factory(hid, config, db)
         assert restored.runItTimes == 2
         assert (restored.board["RIVER1"], restored.board["RIVER2"]) == (["2s"], ["Kh"])
-        assert len(db.get_board_cards(hid)) == 2
+        boards = db.get_board_cards(hid)
+        assert len(boards) == 2
+        assert db.get_board_cards_many([str(hid)])[str(hid)] == boards
+        from fpdb_3_legacy.GuiReplayer import GuiReplayer
+        from fpdb_3_legacy.Hud import Hud
+        from fpdb_3_legacy.hud_read_service import HudReadService
+        from fpdb_3_legacy.replay_context import ReplayContexts, replay_handsplayers
+
+        assert Hud.get_board_cards(SimpleNamespace(db_hud_connection=db, poker_game="5_omahahi"), hid) == boards
+        service = SimpleNamespace(database=db)
+        assert HudReadService._boards(service, str(hid), "5_omahahi") == boards
+        assert HudReadService._boards(service, str(hid), "5_omahahi", {"boards": {str(hid): boards}}) == boards
+        replayer = GuiReplayer.__new__(GuiReplayer)
+        replayer._format_hand_info = lambda _hand: ""
+        model = replayer._build_replay_model(restored)
+        assert ReplayContexts(restored, model.states, model.steps, replay_handsplayers(restored), None).all()
+        from fpdb_3_legacy.replay_render import frame_from_state
+
+        frames = [frame_from_state(restored, state) for state in model.states]
+        assert any(frame.board_mode == "run" for frame in frames)
     finally:
         db.close_connection()
 
@@ -64,6 +85,8 @@ def test_native_run_identity_and_settlement(tmp_path, reverse):
         (SECOND, '<cards board="board1" type="River">HK</cards>'),
         (SECOND, '<cards board="board3" type="River">HK</cards>'),
         (SECOND, '<cards board="board2" type="River">S6</cards>'),
+        (SECOND, '<cards board="board2" type="River">S2</cards>'),
+        (SECOND, '<cards board="board2" type="Turn">HK</cards>'),
         ('board2win="€456,87"', 'board2win="€456,86"'),
     ],
 )
@@ -74,3 +97,27 @@ def test_invalid_native_board_evidence_is_rejected(tmp_path, before, after):
     parser = iPoker(build_config(tmp_path, config_file="HUD_config.xml.example"), in_path=str(path), autostart=False)
     with pytest.raises(FpdbParseError):
         parser.processHand(parser.allHandsAsList()[0])
+
+
+@pytest.mark.parametrize("shared_eligibility", [True, False])
+def test_native_board_awards_preserve_odd_cents_and_require_shared_eligibility(shared_eligibility):
+    stats = DerivedStatsAllInMixin.__new__(DerivedStatsAllInMixin)
+    stats.handsplayers = {name: {"sawShowdown": True, "rake": 0} for name in ("A", "B")}
+    stats.handspots = []
+    hand = SimpleNamespace(
+        runItTimes=2,
+        ipokerBoardAwards={"A": [Decimal(".50"), Decimal(0)], "B": [Decimal(0), Decimal(".49")]},
+        totalcollected=Decimal(".99"),
+        pot=SimpleNamespace(pots=[(Decimal("1.01"), {"A", "B"})], common={}, stp=Decimal(0)),
+        playerIds={"A": 1, "B": 2},
+        rake=Decimal(0),
+    )
+    if not shared_eligibility:
+        hand.pot.pots = [(Decimal(".51"), {"A", "B"}), (Decimal(".50"), {"A"})]
+    assert stats._apply_native_board_awards(hand, 100) is shared_eligibility
+    if shared_eligibility:
+        assert [row[2:] for row in stats.handspots] == [[1, "h", 1, 51, 50, 1], [2, "h", 2, 50, 49, 1]]
+        assert hand.rake == Decimal(".02")
+    else:
+        assert not stats.handspots
+        assert hand.rake == 0

@@ -35,6 +35,8 @@ def _read_numbered_boards(hand, street, matches) -> bool:
     for match in matches:
         board = re.search(r'\bboard="([^"]*)"', match.group())
         if board:
+            if match.group("STREET").upper() != street:
+                raise FpdbParseError("Inconsistent iPoker board street")
             run = re.fullmatch(r"board([1-9]\d*)", board[1])
             if not run or int(run[1]) in numbered:
                 raise FpdbParseError("Invalid or duplicate iPoker board")
@@ -48,8 +50,18 @@ def _read_numbered_boards(hand, street, matches) -> bool:
     if hand.runItTimes not in (0, len(numbered)):
         raise FpdbParseError("Inconsistent iPoker run count")
     hand.runItTimes = len(numbered)
+    seen = {
+        card
+        for key, cards in hand.board.items()
+        if re.fullmatch(r"(?:FLOP|TURN|RIVER)\d+", key)
+        for card in cards
+    }
     for run, match in sorted(numbered.items()):
-        hand.setCommunityCards(f"{street}{run}", _numbered_board_cards(hand, street, run, match))
+        cards = _numbered_board_cards(hand, street, run, match)
+        if seen.intersection(cards):
+            raise FpdbParseError("Duplicate iPoker board card across runs")
+        seen.update(cards)
+        hand.setCommunityCards(f"{street}{run}", cards)
     return True
 
 
