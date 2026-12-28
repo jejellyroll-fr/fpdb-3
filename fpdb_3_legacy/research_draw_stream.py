@@ -172,16 +172,16 @@ class DrawResearchSnapshot:
             key = tuple(row[k] for k in fields)
             self._transitions.setdefault(key, Counter()).update({k: v for k, v in row.items() if k not in fields})
         for row in report.transition_breakdown:
-            fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count")
-            key = tuple(row[k] for k in fields)
-            self._breakdown.setdefault(key, Counter()).update({k: v for k, v in row.items() if k not in fields})
+            breakdown_fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count")
+            key = tuple(row[k] for k in breakdown_fields)
+            self._breakdown.setdefault(key, Counter()).update({k: v for k, v in row.items() if k not in breakdown_fields})
 
     def _finish(self) -> None:
-        rates = tuple(DrawResearchRate.from_counts(*key, counts, self.min_sample)
+        rates = tuple(DrawResearchRate.from_counts(key[0], key[1], key[2], key[3], counts, self.min_sample)
                       for key, counts in sorted(self._rates.items(), key=lambda item: (
                           *item[0][:3], DRAW_METRICS.index(item[0][3])
                       )))
-        matrices = []
+        matrices: list[dict[str, Any]] = []
         for key, counts in sorted(self._matrices.items(), key=lambda item: (
             *item[0][:3], item[0][3] is not None, item[0][3] or 0
         )):
@@ -194,7 +194,7 @@ class DrawResearchSnapshot:
         fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count")
         breakdown = tuple(dict(zip(fields, key, strict=True)) | counts for key, counts in
                           sorted(self._breakdown.items(), key=lambda item: tuple(str(v) for v in item[0])))
-        coverage = dict(self._coverage)
+        coverage: dict[str, Any] = dict(self._coverage)
         coverage.pop("coverage_unreconciled", None)
         coverage.pop("transition_errors", None)
         coverage.update({

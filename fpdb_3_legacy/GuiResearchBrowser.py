@@ -1880,8 +1880,9 @@ texture*. The label already existed; nothing called it. Technical names
         )
 
     def _draw_pair_cells(self, matrix_rows, advance):
-        if getattr(self, "_draw_handle", None) is not None:
-            page = self._draw_handle.snapshot.page("pairs", 127, self._draw_pair_cursor if advance else None)
+        handle = getattr(self, "_draw_handle", None)
+        if handle is not None:
+            page = handle.snapshot.page("pairs", 127, self._draw_pair_cursor if advance else None)
             self._draw_pair_cursor = page.next_cursor
             self.draw_pair_first.setEnabled(advance)
             self.draw_pair_next.setEnabled(page.next_cursor is not None)
@@ -2012,8 +2013,8 @@ texture*. The label already existed; nothing called it. Technical names
             return
         rule_version = getattr(rate, "rule_version", "unknown")
         draw_number = getattr(rate, "draw_number", None)
-        if getattr(self, "_draw_handle", None) is not None:
-            handle = self._draw_handle
+        handle = getattr(self, "_draw_handle", None)
+        if handle is not None:
             kind = "decisions" if rate.metric in DRAW_METRICS else "transition_details"
             selection = {"variant": rate.variant, "rule_version": rule_version,
                          "draw_number": draw_number, "metric": rate.metric}
