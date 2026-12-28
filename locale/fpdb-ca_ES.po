@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:04+0100\n"
+"POT-Creation-Date: 2026-12-27 23:07+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -1296,6 +1296,15 @@ msgstr "Camí"
 #, fuzzy
 msgid "Please choose the path that you want to Auto Import"
 msgstr "Trieu el camí que voleu importar automàticament"
+
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Review errors"
+msgstr "Revisa els errors"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Review errors ({count} entries)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
@@ -10245,6 +10254,10 @@ msgid "Site / converter"
 msgstr "Inverteix"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Some entries or hand text exceeded the review limits."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Source file"
 msgstr "Mans d'origen"
@@ -10275,6 +10288,10 @@ msgstr ""
 msgid ""
 "The saved text does not reproduce this hand ({expected}); validation "
 "returned {actual}."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "The source file is missing, changed, or too large."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py

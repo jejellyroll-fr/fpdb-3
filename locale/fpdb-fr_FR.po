@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:04+0100\n"
+"POT-Creation-Date: 2026-12-27 23:07+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1205,6 +1205,15 @@ msgstr "Chemin"
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Please choose the path that you want to Auto Import"
 msgstr "Choisissez le dossier où vous voulez auto-importer"
+
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Review errors"
+msgstr "Examiner les erreurs"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Review errors ({count} entries)"
+msgstr "Examiner les erreurs ({count} entrées)"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
@@ -3379,7 +3388,9 @@ msgstr "Effectif indisponible."
 msgid ""
 "{classified}/{total} classified decisions ({coverage}% coverage; "
 "{unclassified} without hand state)"
-msgstr "{classified}/{total} décisions classées (couverture {coverage}%, {unclassified} sans état de main)"
+msgstr ""
+"{classified}/{total} décisions classées (couverture {coverage}%, "
+"{unclassified} sans état de main)"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -9368,6 +9379,10 @@ msgid "Site / converter"
 msgstr "Site / convertisseur"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Some entries or hand text exceeded the review limits."
+msgstr "Certaines entrées ou certains textes de mains dépassent les limites de révision."
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Source file"
 msgstr "Fichier source"
 
@@ -9399,6 +9414,10 @@ msgid ""
 msgstr ""
 "Le texte enregistré ne reproduit pas cette main ({expected}) ; la validation "
 "a renvoyé {actual}."
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "The source file is missing, changed, or too large."
+msgstr "Le fichier source est absent, modifié ou trop volumineux."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
@@ -11617,7 +11636,9 @@ msgstr "la dernière main de l'échantillon"
 msgid ""
 "Field includes only non-Hero decisions for {player}. If this name identifies "
 "Hero, the Field population is empty."
-msgstr "La population ne comprend que les décisions hors Héros pour {player}. Si ce nom désigne le Héros, cette population est vide."
+msgstr ""
+"La population ne comprend que les décisions hors Héros pour {player}. Si ce "
+"nom désigne le Héros, cette population est vide."
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
