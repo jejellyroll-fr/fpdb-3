@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 16:38+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -18,18 +18,6 @@ msgstr ""
 "Generated-By: pygettext.py 1.5\n"
 "Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?"
 "2:1))\n"
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Back"
-msgstr "Înapoi"
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Forward"
-msgstr "Înainte"
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Home"
-msgstr "Acasă"
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, python-format
@@ -6911,6 +6899,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Înapoi"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -6918,6 +6910,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "Player FPDB"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Înainte"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Acasă"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"

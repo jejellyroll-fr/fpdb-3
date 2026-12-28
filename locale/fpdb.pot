@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 16:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,18 +16,6 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Back"
-msgstr ""
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Forward"
-msgstr ""
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Home"
-msgstr ""
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py
 #, python-format
@@ -5918,6 +5906,18 @@ msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 msgid "FPDB Help"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py

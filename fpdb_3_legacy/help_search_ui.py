@@ -181,7 +181,8 @@ class FindBar(QWidget):
         if text == self.counter.text():
             return
         self.counter.setText(text)
-        description = f"{_('Results')}: {text}" if text else ""
+        label = _("Results")
+        description = f"{label}: {text}" if text else ""
         self.counter.setAccessibleDescription(description)
         if description and self.isVisible():
             QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self.counter, description))

@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 16:38+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -22,18 +22,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: pygettext.py 1.5\n"
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Back"
-msgstr "戻る"
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Forward"
-msgstr "進む"
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Home"
-msgstr "ホーム"
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, fuzzy, python-format
@@ -6892,6 +6880,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "戻る"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -6899,6 +6891,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "FPDB リプレイヤー"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "進む"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "ホーム"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"
