@@ -177,7 +177,7 @@ class NavSidebar(QFrame):
         # Wide enough for its longest entry in any language and at any text size.
         self.setFixedWidth(max(WIDTH, column.sizeHint().width() + scroll.verticalScrollBar().sizeHint().width()))
 
-    def refresh_theme(self) -> None:
+    def refresh_theme(self, _colors=None, _theme_colors=None) -> None:
         """Use the active theme's roles for this sidebar only."""
         from fpdb_3_legacy.ThemeManager import ThemeManager
 

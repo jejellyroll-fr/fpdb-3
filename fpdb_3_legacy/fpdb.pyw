@@ -2851,6 +2851,7 @@ class fpdb(QMainWindow):
         self.config = None
         self.db = None
         self.status_bar: Any = None
+        self._layout_chooser: QWidget | None = None
         self.quitting = False
         self.visible = False
         self.threads: list[Any] = []
@@ -2972,8 +2973,6 @@ class fpdb(QMainWindow):
             self.tab_auto_import(None)
 
         # After the event loop starts, so the window is up before any first-run question.
-        from PySide6.QtCore import QTimer
-
         QTimer.singleShot(0, self._startup_update_check)
         # The menu was built before the configuration was read.
         self._sync_auto_backup_action()
