@@ -2,9 +2,9 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
-from xml.etree import ElementTree as ET
 
 import pytest
+from defusedxml import ElementTree as ET
 from test_fpdb3_parser_regressions import PokerStars, Winning, parse
 from test_ipoker_run_it_twice import RIT_FILE
 from test_phenom_converter import HISTORY, make_legacy_config
