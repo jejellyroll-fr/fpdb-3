@@ -87,18 +87,30 @@ class ProfitGraphWidget(pg.PlotWidget):
 
         # 2. Showdown Profit (Bleu)
         if len(blue) > 0:
-            self.plot(x, blue, pen=pg.mkPen(color=c.get("graph_showdown", "#3182ce"), width=1.5, style=Qt.PenStyle.DashLine), name="Showdown")
+            self.plot(
+                x,
+                blue,
+                pen=pg.mkPen(color=c.get("graph_showdown", "#3182ce"), width=1.5, style=Qt.PenStyle.DashLine),
+                name="Showdown",
+            )
 
         # 3. Non-Showdown Profit (Rouge)
         if len(red) > 0:
-            self.plot(x, red, pen=pg.mkPen(color=color_down, width=1.5, style=Qt.PenStyle.DashLine), name="Non-Showdown")
+            self.plot(
+                x, red, pen=pg.mkPen(color=color_down, width=1.5, style=Qt.PenStyle.DashLine), name="Non-Showdown"
+            )
 
         # 4. All-In EV (Orange)
         if len(ev) > 0 and not np.all(ev == 0):
             self.plot(x, ev, pen=pg.mkPen(color=c.get("graph_ev", "#dd6b20"), width=1.5), name="All-In EV")
 
         if len(nosplash) > 0 and not np.array_equal(nosplash, green):
-            self.plot(x, nosplash, pen=pg.mkPen(color=c.get("graph_no_splash", "#ed8936"), width=1.5, style=Qt.PenStyle.DashLine), name="Net profit excluding splash")
+            self.plot(
+                x,
+                nosplash,
+                pen=pg.mkPen(color=c.get("graph_no_splash", "#ed8936"), width=1.5, style=Qt.PenStyle.DashLine),
+                name="Net profit excluding splash",
+            )
 
 
 class DashboardTab(QWidget):
@@ -130,8 +142,16 @@ class DashboardTab(QWidget):
         self.card_wtsd = KpiCard("WTSD", "—")
         self.card_wsd = KpiCard("W$SD", "—")
         self.cards = (
-            self.card_net, self.card_hands, self.card_bb100, self.card_vpip, self.card_pfr,
-            self.card_3bet, self.card_agg, self.card_cbet, self.card_wtsd, self.card_wsd,
+            self.card_net,
+            self.card_hands,
+            self.card_bb100,
+            self.card_vpip,
+            self.card_pfr,
+            self.card_3bet,
+            self.card_agg,
+            self.card_cbet,
+            self.card_wtsd,
+            self.card_wsd,
         )
         self._columns = 0
         self._arrange_cards(3)
@@ -143,7 +163,9 @@ class DashboardTab(QWidget):
         gap_box.setSpacing(4)
         self.gap_label = QLabel(_("Preflop Profile (VPIP vs PFR)"))
         c = get_theme_palette()
-        self.gap_label.setStyleSheet(f"font-size: 11px; font-weight: bold; text-transform: uppercase; color: {c.get('muted_text', '#a0aec0')};")
+        self.gap_label.setStyleSheet(
+            f"font-size: 11px; font-weight: bold; text-transform: uppercase; color: {c.get('muted_text', '#a0aec0')};"
+        )
         self.gap_meter = GapMeter(0.0, 0.0)
         gap_box.addWidget(self.gap_label)
         gap_box.addWidget(self.gap_meter)
@@ -153,6 +175,10 @@ class DashboardTab(QWidget):
         # 3. Graphique de Profit
         self.canvas = ProfitGraphWidget(self)
         layout.addWidget(self.canvas, 1)  # Prend tout l'espace disponible verticalement
+        self.graph_status = QLabel()
+        self.graph_status.setWordWrap(True)
+        self.graph_status.hide()
+        layout.addWidget(self.graph_status, 1)
 
     def _arrange_cards(self, columns: int) -> None:
         if self._columns == columns:
@@ -203,12 +229,21 @@ class DashboardTab(QWidget):
         self.gap_meter.set_values(summary_stats.get("vpip") or 0.0, summary_stats.get("pfr") or 0.0)
 
         # 3. Mise à jour du graphique de profit
-        self.canvas.plot_profit_data(profits if len(totals) == 1 else [], list(range(len(profits))))
+        show_graph = len(totals) == 1 and bool(profits)
+        self.canvas.setVisible(show_graph)
+        self.graph_status.setVisible(not show_graph)
+        if not show_graph:
+            self.graph_status.setText(
+                _("Select one currency to display the profit graph.")
+                if len(totals) > 1
+                else _("Profit graph unavailable.")
+            )
+        self.canvas.plot_profit_data(profits if show_graph else [], list(range(len(profits))))
 
     def refresh_theme(self, colors=None, theme_colors=None) -> None:
         """Force la mise à jour graphique lors d'un changement de thème."""
         c = get_theme_palette()
-        muted = c.get('muted_text', '#a0aec0')
+        muted = c.get("muted_text", "#a0aec0")
         self.gap_label.setStyleSheet(f"font-size: 11px; font-weight: bold; text-transform: uppercase; color: {muted};")
         self.canvas.update_style()
         self.gap_meter.update()
