@@ -61,3 +61,51 @@ def test_missing_or_unproven_push_is_not_balanced():
         ).reason
         == "invalid_native_xml"
     )
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "cash/Everest/Flop/NLHE-USD-0.50-1.00-201203.txt",
+        "cash/Everest/Flop/PLO-EUR-5-10-Unknown-Sample.txt",
+        "tour/Everest/LHE-play-STT-201111.allin.blind.txt",
+    ],
+)
+def test_push_survives_storage_and_reload(tmp_path, filename):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.Importer import Importer
+
+    path = ROOT / filename
+    evidence = capture_everest_push(path.read_text(encoding="utf-8"))
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    # The example configuration omits Everest from its converter registry.
+    # Register it only in this disposable test configuration.
+    from copy import copy
+
+    config.hhcs["Everest"] = copy(config.hhcs["PokerStars"])
+    config.hhcs["Everest"].converter = "EverestToFpdb"
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    for expected in [(1, 0), (0, 1)]:
+        importer = Importer(None, {"testData": False, "threads": 1}, config)
+        try:
+            importer.addImportFile(str(path), "Everest")
+            assert importer.runImport()[:2] == expected
+        finally:
+            importer.close()
+    db = Database(config)
+    try:
+        [(hid,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
+        restored = hand_factory(hid, config, db)
+        assert restored is not None
+        restored.assembleHand()
+        assert compare_everest_push(restored, evidence).status == "balanced"
+        db.rebuild_cache(None, None, "HudCache")
+        restored = hand_factory(hid, config, db)
+        assert restored is not None
+        restored.assembleHand()
+        assert compare_everest_push(restored, evidence).status == "balanced"
+    finally:
+        db.close_connection()
