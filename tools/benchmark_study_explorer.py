@@ -329,7 +329,7 @@ def validate_corpus(database):
 
 
 def _integer(value):
-    return type(value) is int and value >= 0
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 def observation_errors(result):  # noqa: C901, PLR0912 - validate each independent field

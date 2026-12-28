@@ -1,5 +1,7 @@
 """Checks for benchmark summaries and population validation."""
 
+from hashlib import sha256
+
 import pytest
 
 from tools.benchmark_study_explorer import matches_reference, summarize, valid_observation, validate_corpus
@@ -96,8 +98,6 @@ def test_complete_fixture_import_is_accepted():
     import_river_files(importer, list(range(11)))
     assert importer.addImportFile.call_count == 11
 
-
-from hashlib import sha256
 
 EXPECTED = {
     "cash_cbet_ip": ((36, 20), (165, 112)),

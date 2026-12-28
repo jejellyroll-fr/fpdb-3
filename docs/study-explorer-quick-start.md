@@ -10,7 +10,7 @@ Four steps, and none of them is a query:
 > **Choose a spot → compare with the field → look at the picture → open the
 > hands.**
 
-![The Study Explorer landing page](images/study-explorer-landing.png)
+![The Study Explorer landing page](images/study-wave3-se14-landing.png)
 
 ## A study is not a saved query
 
@@ -141,9 +141,11 @@ column to be read as "no cards".
 
 ## The five-minute tour
 
-This is the whole feature, end to end, on the deterministic demo workspace
-(`python tools/make_demo_workspace.py`). No private hands, and the numbers below
-are the ones the demo corpus is built to produce.
+This tour uses the deterministic demo workspace
+(`python tools/make_demo_workspace.py`). No private hands are needed. The
+Study Explorer and panel screenshots show a native macOS session on synthetic
+data. Labels and layout can vary with language, theme and window size. These
+captures show the standalone version.
 
 **1. Open Research → Study Explorer.**
 
@@ -158,16 +160,17 @@ field does, folds to opens more, and opens the button more. Rows are ranked by
 |gap| × the smaller sample, so a large gap over nine hands does not outrank a
 moderate one over nine hundred.
 
-**4. Open the study, and read Overview.** The headline frequency for the spot,
-your side beside the field's.
+**4. Open the study and read the Overview.** For the SRP PFR IP flop study,
+the default C-bet versus check panel shows the headline frequency for each population.
 
-![A single-raised-pot study overview](images/study-srp-overview.png)
+![A single-raised-pot study overview](images/study-wave3-se14-overview.png)
 
-**5. Switch to Sizing, or Board.** The same population, read through the axis
+**5. Switch to Sizing or Board.** The panels are labelled C-bet sizing and
+C-bet by board texture for this study. The same population, read through the axis
 that might explain the gap.
 
-![Sizing distribution](images/study-sizing.png)
-![Board texture heatmap](images/study-board-heatmap.png)
+![Sizing distribution](images/study-wave3-se14-sizing.png)
+![Board texture heatmap](images/study-wave3-se14-board.png)
 
 **6. Cross-filter the spot.** Click the board texture or the sizing bucket that
 looks unusual. Every panel follows, both sides of the comparison follow, and the
@@ -175,7 +178,7 @@ chip above the panels says what you narrowed to.
 
 **7. Open your source hands.** Your population, then your actions.
 
-![The source hands pane](images/study-source-hands.png)
+![The source hands pane](images/study-wave3-se14-source-hands.png)
 
 **8. Open the field's.** The same filters, the other population. This is the
 step that turns "the field folds less here" into "here is what the field
