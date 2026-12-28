@@ -129,7 +129,7 @@ class _StudyHeaderSizer(QObject):
         self.timer.timeout.connect(self.ensure_widths)
         header.installEventFilter(self)
 
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # pylint: disable=invalid-name
         if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
             self.timer.start(0)
         return super().eventFilter(watched, event)
