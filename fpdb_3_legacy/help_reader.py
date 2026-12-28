@@ -137,7 +137,7 @@ class GuideBrowser(ZoomTextBrowser):
         )
         style_document(self.document(), colors)
 
-    def changeEvent(self, event: QEvent) -> None:  # noqa: N802  # Qt override
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         super().changeEvent(event)
         if hasattr(self, "_style_signature") and event.type() in (
             QEvent.Type.ApplicationPaletteChange,
