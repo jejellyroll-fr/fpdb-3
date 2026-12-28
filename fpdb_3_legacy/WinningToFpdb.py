@@ -1510,6 +1510,36 @@ class Winning(HandHistoryConverter):
         if last[-1] is not True:
             hand.actions[street][-1] = (*last[:-1], True)
 
+    def _disconnected_allin_debit(self, hand, street, player, action):
+        """Resolve an amountless disconnected action only from a consistent seat summary."""
+        name = re.escape(player)
+        prefix = hand.streets[street][: action.start()]
+        if not re.search(rf"(?m)^Player {name} is disconnected and ALL IN\.\s*$", prefix):
+            return None
+        actions = list(re.finditer(rf"(?m)^Player {name} allin[ \t]*$", hand.handText))
+        if len(actions) != 1:
+            raise FpdbHandPartial("Disconnected all-in has ambiguous action evidence")
+        tail = hand.handText[actions[0].end() :]
+        if re.search(rf"(?m)^Player {name} (?:bets|calls|raises|checks|folds|allin|straddle|caps)\b", tail):
+            raise FpdbHandPartial("Disconnected player acts again after all-in")
+        summary = re.findall(
+            rf"(?m)^\*?Player {name} (?:shows|mucks|does not show cards).*?"
+            r"Bets:\s*([\d,.]+)\.\s*Collects:\s*([\d,.]+)\.\s*(Wins|Loses):\s*([\d,.]+)\.?\s*$",
+            hand.handText,
+        )
+        if len(summary) != 1:
+            raise FpdbHandPartial("Disconnected all-in lacks an unambiguous seat summary")
+        bets, collects, result = (Decimal(self.clearMoneyString(summary[0][i])) for i in (0, 1, 3))
+        if collects - bets != (result if summary[0][2] == "Wins" else -result):
+            raise FpdbHandPartial("Disconnected all-in has a conflicting seat summary")
+        committed = hand.pot.committed.get(player, Decimal(0)) + hand.pot.common.get(player, Decimal(0))
+        debit = bets - committed
+        to_call = hand.lastBet[street] - sum(hand.bets[street][player], Decimal(0))
+        if debit < 0 or debit > hand.stacks[player] or (debit and debit not in (to_call, hand.stacks[player])):
+            raise FpdbHandPartial("Disconnected all-in has an unsupported debit")
+        hand.wpnDisconnectedPlayers = getattr(hand, "wpnDisconnectedPlayers", set()) | {player}
+        return debit
+
     def _readAction1(self, hand, street) -> None:
         log.debug(f"Executing _readAction1 for street: {street}")
         m = self.re_Action1.finditer(hand.streets[street])
@@ -1568,7 +1598,10 @@ class Winning(HandHistoryConverter):
                 # Handle all-in action
                 log.debug(f"Processing all-in action: Player={player}")
                 if action.group("BET") is None:
-                    amount = str(hand.stacks[player])
+                    debit = self._disconnected_allin_debit(hand, street, player, action)
+                    if debit == 0:
+                        continue
+                    amount = str(hand.stacks[player] if debit is None else debit)
                     log.debug(f"Disconnected all-in, using player's stack: {amount}")
                 else:
                     amount = self.clearMoneyString(action.group("BET")).replace(
