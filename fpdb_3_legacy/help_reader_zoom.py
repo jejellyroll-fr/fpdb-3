@@ -135,7 +135,11 @@ class DiagramViewer(QDialog):
             if not image.isNull():
                 # Keep the actual source available at 100%; pixel enlargement
                 # makes individual pixels inspectable without inventing detail.
-                mode = Qt.TransformationMode.FastTransformation if self.zoom_percent > 100 else Qt.TransformationMode.SmoothTransformation
+                mode = (
+                    Qt.TransformationMode.FastTransformation
+                    if self.zoom_percent > 100
+                    else Qt.TransformationMode.SmoothTransformation
+                )
                 image = image.scaled(size, Qt.AspectRatioMode.KeepAspectRatio, mode)
         self.image_label.setPixmap(QPixmap.fromImage(image))
         self.image_label.adjustSize()
