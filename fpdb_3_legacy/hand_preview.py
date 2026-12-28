@@ -64,7 +64,7 @@ class ReplayCanvas(QWidget):
         self.hero = None
         self.index = 0
         self.skin = None
-        self.setMinimumSize(260, 210)
+        self.setMinimumSize(320, 260)
 
     def set_model(self, model, hero=None):
         self.model, self.hero, self.index = model, hero, 0
@@ -84,11 +84,17 @@ class ReplayCanvas(QWidget):
         painter = QPainter(self)
         try:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            # The full scene has a minimum useful geometry. Fit that geometry
+            # into the preview so seats and pots cannot be clipped at small sizes.
+            scene_width, scene_height = 900, 620
+            scale = min(self.width() / scene_width, self.height() / scene_height)
+            painter.translate((self.width() - scene_width * scale) / 2, (self.height() - scene_height * scale) / 2)
+            painter.scale(scale, scale)
             frame = frame_from_state(hand, state)
             frame.players = order_players_clockwise(frame.players, self.hero)
             layout = build_replay_layout(
-                self.width(),
-                self.height(),
+                scene_width,
+                scene_height,
                 [p.name for p in frame.players],
                 self.hero,
                 hand.gametype.get("category", ""),
@@ -107,9 +113,9 @@ class ReplayCanvas(QWidget):
                 skin=self.skin,
                 background_color=colors["surface"],
                 text_color=colors["text"],
-                canvas_width=self.width(),
-                canvas_height=self.height(),
-                canvas_rect=QRectF(self.rect()),
+                canvas_width=scene_width,
+                canvas_height=scene_height,
+                canvas_rect=QRectF(0, 0, scene_width, scene_height),
                 felt_rect=layout.table_rect.adjusted(FELT_INSET_X, FELT_INSET_Y, -FELT_INSET_X, -FELT_INSET_Y),
                 frame_index=self.index,
                 frame_count=len(self.model.states),
