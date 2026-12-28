@@ -169,6 +169,7 @@ def test_dialog_reports_save_failure_without_replacing_existing_file(qtbot, png_
     assert list(tmp_path.iterdir()) == [target]
 
 
+@pytest.mark.usefixtures("qapp")
 @pytest.mark.parametrize("width", [480, 800, 1280])
 @pytest.mark.parametrize(
     "title",
@@ -178,7 +179,7 @@ def test_dialog_reports_save_failure_without_replacing_existing_file(qtbot, png_
         "NL Hold'em tournament - 10/20 · Preflop · Hero to act",
     ],
 )
-def test_export_header_fits_the_canvas_without_losing_action_context(qapp, width, title):
+def test_export_header_fits_the_canvas_without_losing_action_context(width, title):
     from fpdb_3_legacy.replay_render import _build_header
 
     lines = _build_header(None, SimpleNamespace(street="FLOP"), 2, 5, width, "#ffffff", None, info_override=title)
