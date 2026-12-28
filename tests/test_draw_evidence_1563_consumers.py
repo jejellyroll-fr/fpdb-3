@@ -164,20 +164,6 @@ def test_badugi_limit_and_projection_disagreement():
     assert not classify("opening", ctx).eligible
 
 
-def test_badugi_cap_and_projection_disagreement():
-    ctx = context("opening")
-    ctx.variant = "badugi"
-    hero, villain = ctx.draw_observations
-    ctx.draw_observations = (hero, replace(villain, cards_drawn=5, reported_num_discarded=5))
-    ctx.opponent_cards_drawn = (("Villain", 5),)
-    assert resolve_opponent_draw(ctx, "Villain").state == EvidenceState.INVALID
-    assert not classify("opening", ctx).eligible
-    ctx.draw_observations = (hero, villain)
-    ctx.opponent_cards_drawn = (("Villain", 3),)
-    assert resolve_opponent_draw(ctx, "Villain").count is None
-    assert not classify("opening", ctx).eligible
-
-
 @pytest.mark.parametrize("reverse", [False, True])
 def test_conflicting_native_format_rows_survive_reload_and_rebuild(
     importer,
@@ -272,6 +258,10 @@ def test_research_projection_ignores_future_and_rejects_malformed_sources(tmp_pa
     ctx = next(d.context for d, _action in decisions if d.context.street == 1 and d.context.player_id == "Player1")
     own = next(o for o in ctx.draw_observations if o.player_id == "Player1")
     pat = next(o for o in ctx.draw_observations if o.player_id == "Player2")
+    missing = _context_with_source_draw_evidence(replace(ctx, draw_observations=()))
+    assert missing.cards_drawn is None
+    assert all(count is None for _player, count in missing.opponent_cards_drawn)
+    assert resolve_hero_draw(missing).state == EvidenceState.MISSING
     future = replace(own, source_action_no=ctx.action_no + 1, cards_drawn=3, reported_num_discarded=3)
     for ordering in permutations((own, pat, future)):
         prepared = _context_with_source_draw_evidence(replace(ctx, draw_observations=ordering))

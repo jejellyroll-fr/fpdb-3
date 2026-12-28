@@ -350,7 +350,15 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
     """
     observations = tuple(getattr(context, "draw_observations", ()) or ())
     draw_number = getattr(context, "draw_number", None)
-    if not observations or draw_number is None:
+    if draw_number is None:
+        return context
+    if not observations:
+        if getattr(context, "draw_observations_authoritative", False) is True:
+            return replace(
+                context,
+                cards_drawn=None,
+                opponent_cards_drawn=tuple((player, None) for player in context.active_opponents),
+            )
         return context
 
     # A repeated copy of the same source action is one observation. Distinct
