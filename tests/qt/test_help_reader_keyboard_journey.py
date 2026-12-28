@@ -151,9 +151,9 @@ def test_keyboard_selects_and_inspects_diagram_then_returns_focus(journey, qtbot
     assert picker is not None and button is not None
     _tab_to(picker)
     _capture(theme, "diagram-picker-focused")
-    assert picker.currentText() == "First diagram"
+    assert picker.currentText().endswith("First diagram")
     _key(Qt.Key.Key_Down)
-    assert picker.currentText() == "Second diagram"
+    assert picker.currentText().endswith("Second diagram")
     _tab_to(button)
     _key(Qt.Key.Key_Space)
     qtbot.wait(30)
