@@ -632,6 +632,9 @@ class GuiAutoImport(QWidget):
             int(self.config.get_import_parameters().get("interval")),
         )
         settingsLayout.addRow(QLabel(_("Time between imports (seconds):")), self.intervalEntry)
+        # Import-only mode follows vroomster's review in fork PR #1.
+        self.import_only_check = QCheckBox(_("Import only (no HUD)"))
+        settingsLayout.addRow(self.import_only_check)
 
         # --- Log Group ---
         logGroup = QGroupBox(_("Log"))
@@ -973,6 +976,8 @@ class GuiAutoImport(QWidget):
                 log.debug(f"pipe_to_hud stdin: {self.pipe_to_hud.stdin}")
         self.pipe_to_hud = None
         self.intervalEntry.setEnabled(True)
+        if (option := getattr(self, "import_only_check", None)) is not None:
+            option.setEnabled(True)
         self.startButton.setEnabled(True)
 
     def _swc_capture_wanted(self) -> bool:
@@ -1098,9 +1103,7 @@ class GuiAutoImport(QWidget):
                             "warning",
                         )
                     else:
-                        self.swc_client_process = launch_client(
-                            DEFAULT_ARCHIVE, include_outbound=True, consent=consent
-                        )
+                        self.swc_client_process = launch_client(DEFAULT_ARCHIVE, include_outbound=True, consent=consent)
                         self.addText(
                             _("\nSwC launched with the capture tap preloaded; waiting for table traffic."),
                             "info",
@@ -1277,6 +1280,7 @@ class GuiAutoImport(QWidget):
             return 1
 
         log.info("Headless auto-import started (interval: %ss). Press Ctrl+C to stop.", interval)
+        self.importer.setCallHud(launch_hud)
         self.doAutoImportBool = True
 
         if launch_hud and self.pipe_to_hud is None:
@@ -1519,6 +1523,7 @@ class GuiAutoImport(QWidget):
         with QSignalBlocker(self.startButton):
             self.startButton.setChecked(False)
         self.intervalEntry.setEnabled(True)
+        self.import_only_check.setEnabled(True)
         self.progressBar.setVisible(False)
         self.statusLabel.setText(_("Ready"))
 
@@ -1534,7 +1539,9 @@ class GuiAutoImport(QWidget):
             # - Ideally we want to release the lock if the auto-import is killed by some
             # kind of exception - is this possible?
             if self.settings["global_lock"].acquire(wait=False, source="AutoImport"):
-                if self.pipe_to_hud is None:
+                launch_hud = not self.import_only_check.isChecked()
+                self.importer.setCallHud(launch_hud)
+                if launch_hud and self.pipe_to_hud is None:
                     log.debug("start hud - pipe_to_hud is none:")
                     try:
                         self._launch_hud()
@@ -1557,6 +1564,7 @@ class GuiAutoImport(QWidget):
                 if callable(reset_fault):
                     reset_fault()
                 self.doAutoImportBool = True
+                self.import_only_check.setEnabled(False)
                 self.intervalEntry.setEnabled(False)
                 self.progressBar.setVisible(True)
                 self.statusLabel.setText(_("Auto Import Running..."))
