@@ -6,7 +6,7 @@ import contextlib
 from collections.abc import Mapping
 from typing import Any, Final
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QComboBox,
@@ -116,6 +116,35 @@ class _DashboardWorker(QThread):
             self.failed.emit(str(exc), self._serial, self._fingerprint)
             return
         self.finished_ok.emit(result, self._serial, self._fingerprint)
+
+
+class _StudyHeaderSizer(QObject):
+    """Keep result labels visible when the application changes its theme or font."""
+
+    def __init__(self, header: QHeaderView) -> None:
+        super().__init__(header)
+        self.header = header
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.ensure_widths)
+        header.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
+            self.timer.start(0)
+        return super().eventFilter(watched, event)
+
+    def ensure_widths(self) -> None:
+        font = self.header.font()
+        font.setBold(True)
+        metrics = QFontMetrics(font)
+        for column in range(self.header.count()):
+            label = self.header.model().headerData(column, Qt.Orientation.Horizontal)
+            if label is None:
+                continue
+            minimum = max(metrics.horizontalAdvance(str(label).upper()) + 40, self.header.sectionSizeHint(column) + 4)
+            if self.header.sectionSize(column) < minimum:
+                self.header.resizeSection(column, minimum)
 
 
 class GuiStudyDashboard(QWidget):
@@ -1250,21 +1279,18 @@ class GuiStudyDashboard(QWidget):
         table.resizeColumnsToContents()
         header_view = table.horizontalHeader()
         header_view.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        # Cocoa's content hint can omit the theme's bold uppercase header
-        # padding. Keep the whole label visible, even above the data width cap.
-        font = header_view.font()
-        font.setBold(True)
-        metrics = QFontMetrics(font)
         for column_index, column in enumerate(columns):
             header = table.horizontalHeaderItem(column_index)
             if header is not None:
-                label = labels.get(column, cls._column_label(column))
-                header.setToolTip(label)
-                minimum = max(
-                    metrics.horizontalAdvance(label.upper()) + 40,
-                    header_view.sectionSizeHint(column_index) + 4,
-                )
-                table.setColumnWidth(column_index, max(minimum, min(table.columnWidth(column_index), 240)))
+                header.setToolTip(labels.get(column, cls._column_label(column)))
+                if table.columnWidth(column_index) > 240:
+                    table.setColumnWidth(column_index, 240)
+        # Keep the sizer alive with the header and reuse it on subsequent results.
+        sizer = getattr(header_view, "_study_header_sizer", None)
+        if sizer is None:
+            sizer = _StudyHeaderSizer(header_view)
+            header_view._study_header_sizer = sizer
+        sizer.ensure_widths()
 
     @staticmethod
     def _column_label(column: str) -> str:

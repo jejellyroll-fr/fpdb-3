@@ -1,6 +1,7 @@
 """Study dashboard headers retain room for the active theme's labels."""
 
 import pytest
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import QApplication, QTableWidget
 
 from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
@@ -22,10 +23,37 @@ def test_study_dashboard_headers_have_room_for_their_labels(qtbot, theme):
         )
         table.show()
         QApplication.processEvents()
+        _assert_header_labels_fit(table)
+
+
+def _assert_header_labels_fit(table):
+    header = table.horizontalHeader()
+    font = header.font()
+    font.setBold(True)
+    metrics = QFontMetrics(font)
+    for column in range(table.columnCount()):
+        label = table.horizontalHeaderItem(column).text()
+        assert header.sectionSize(column) >= metrics.horizontalAdvance(label.upper()) + 40
+        assert header.sectionSize(column) >= header.sectionSizeHint(column)
+
+
+@pytest.mark.parametrize("start,other", [("light_blue.xml", "dark_teal.xml"), ("dark_teal.xml", "light_blue.xml")])
+def test_header_labels_fit_after_live_theme_and_font_change(qtbot, start, other):
+    with application_state():
+        switch_theme_like_the_app(start)
+        table = QTableWidget()
+        qtbot.addWidget(table)
+        GuiStudyDashboard._populate_result_table(
+            table, [{"opportunities": 36, "actions": 20}], display_columns=("opportunities", "actions"),
+        )
+        table.show()
+        QApplication.processEvents()
+        _assert_header_labels_fit(table)
+        switch_theme_like_the_app(other)
         header = table.horizontalHeader()
-        for column in range(table.columnCount()):
-            assert header.sectionSize(column) >= header.sectionSizeHint(column), (
-                table.horizontalHeaderItem(column).text(),
-                header.sectionSize(column),
-                header.sectionSizeHint(column),
-            )
+        font = header.font()
+        font.setPointSize(24)
+        header.setFont(font)
+        QApplication.processEvents()
+        QApplication.processEvents()
+        _assert_header_labels_fit(table)
