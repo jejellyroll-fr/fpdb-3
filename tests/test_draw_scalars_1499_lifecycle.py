@@ -8,7 +8,7 @@ import json
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
-from xml.dom import minidom
+from defusedxml import minidom
 
 import pytest
 from PySide6.QtWidgets import QApplication, QLabel
