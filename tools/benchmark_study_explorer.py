@@ -15,6 +15,7 @@ import json
 import math
 import os
 import platform
+import re
 import shutil
 import sqlite3
 import statistics
@@ -327,29 +328,132 @@ def validate_corpus(database):
         raise ValueError("Incomplete or duplicate PLO river fixture")
 
 
+def _integer(value):
+    return type(value) is int and value >= 0
+
+
+def observation_errors(result):  # noqa: C901, PLR0912 - validate each independent field
+    """Return structural and population errors without assuming any fields exist."""
+    if not isinstance(result, dict):
+        return ["result is not an object"]
+    errors = []
+    identities, samples = result.get("identities"), result.get("samples")
+    sides = {"hero", "field"}
+    if not isinstance(identities, dict) or set(identities) != sides:
+        errors.append("identities must contain exactly hero and field")
+    if not isinstance(samples, dict) or set(samples) != sides:
+        errors.append("samples must contain exactly hero and field")
+    if errors:
+        return errors
+    counts = []
+    for side in sorted(sides):
+        identity, sample = identities[side], samples[side]
+        if not isinstance(identity, dict) or not isinstance(sample, dict):
+            errors.append(f"{side}: identity or sample is not an object")
+            continue
+        count, digest_value = identity.get("count"), identity.get("sha256")
+        opportunities, actions = sample.get("opportunities"), sample.get("actions")
+        if not _integer(count):
+            errors.append(f"{side}: invalid identity count")
+        else:
+            counts.append(count)
+        if not isinstance(digest_value, str) or re.fullmatch(r"[0-9a-f]{64}", digest_value) is None:
+            errors.append(f"{side}: invalid identity sha256")
+        if not _integer(opportunities) or not _integer(actions):
+            errors.append(f"{side}: invalid opportunities or actions")
+        elif count != opportunities or actions > opportunities:
+            errors.append(f"{side}: count or action mismatch")
+    if len(counts) == 2 and not any(counts):
+        errors.append("both populations are empty")
+    for key in ("search_sql_selects", "stale_results"):
+        if not _integer(result.get(key)) or result[key] != 0:
+            errors.append(f"{key}: expected zero")
+    return errors
+
+
+def valid_observation(result):
+    """Validate a complete observation before any comparison."""
+    return not observation_errors(result)
+
+
 def matches_reference(scenario, result):
     """Require the documented golden counts even when both versions agree."""
+    if scenario not in REFERENCE_SAMPLES or not isinstance(result, dict):
+        return False
+    samples = result.get("samples")
     expected = REFERENCE_SAMPLES[scenario]
-    samples = result.get("samples", {})
-    return set(samples) == set(expected) and all(
-        (samples[side].get("opportunities"), samples[side].get("actions")) == counts
+    if not isinstance(samples, dict) or set(samples) != set(expected):
+        return False
+    return all(
+        isinstance(samples[side], dict)
+        and _integer(samples[side].get("opportunities"))
+        and _integer(samples[side].get("actions"))
+        and (samples[side]["opportunities"], samples[side]["actions"]) == counts
         for side, counts in expected.items()
     )
 
 
-def valid_observation(result):
-    """Reject mismatched populations and measurements with stale or per-key SQL."""
-    for side, identity in result["identities"].items():
-        sample = result["samples"].get(side, {})
-        if identity["count"] != sample.get("opportunities"):
-            return False
-        if not 0 <= sample.get("actions", -1) <= identity["count"]:
-            return False
-    return (
-        any(side["count"] > 0 for side in result["identities"].values())
-        and result["search_sql_selects"] == 0
-        and result["stale_results"] == 0
-    )
+def summarize_series(rows, versions, repetitions):  # noqa: C901, PLR0912 - complete series validation
+    """Validate every row and the complete Cartesian product before comparing."""
+    scenarios = [name for name, _, _ in SCENARIOS]
+    expected = {(name, version, rep) for name in scenarios for version in versions for rep in range(repetitions)}
+    seen, errors = {}, []
+    for line, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            errors.append({"line": line, "reason": "row is not an object"})
+            continue
+        name, version, rep = row.get("scenario"), row.get("version"), row.get("repetition")
+        location = {"line": line, "scenario": name, "version": version, "repetition": rep}
+        if not isinstance(name, str) or not isinstance(version, str) or not _integer(rep):
+            errors.append({**location, "reason": "invalid series key"})
+            continue
+        key = (name, version, rep)
+        if key not in expected or key in seen:
+            errors.append({**location, "reason": "unknown or duplicate series key"})
+            continue
+        seen[key] = row
+        if "error" in row:
+            errors.append({**location, "reason": "worker error", "detail": str(row["error"])})
+            continue
+        result = row.get("result")
+        problems = observation_errors(result)
+        if not problems and not matches_reference(name, result):
+            problems.append("reference sample mismatch")
+        if not problems:
+            for metric in ("search_ms", "preview_ms", "panel_ms", "component_init_ms", "sql_selects",
+                           "dashboard_workers", "key_events", "wheel_events", "mouse_presses"):
+                value = result.get(metric)
+                if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                    problems.append(f"invalid metric: {metric}")
+        if problems:
+            errors.append({**location, "reason": "; ".join(problems)})
+    for name, version, rep in sorted(expected - set(seen)):
+        errors.append({"scenario": name, "version": version, "repetition": rep, "reason": "missing row"})
+    summary = {}
+    metrics = ("search_ms", "preview_ms", "panel_ms", "component_init_ms", "sql_selects",
+               "dashboard_workers", "stale_results", "key_events", "wheel_events",
+               "mouse_presses", "search_sql_selects")
+    for name in scenarios:
+        problems = [error for error in errors if error.get("scenario") in (None, name)]
+        subset = [row for (scenario, _, _), row in seen.items() if scenario == name]
+        if not problems:
+            fingerprints = {(digest(row["result"]["identities"]), digest(row["result"]["samples"])) for row in subset}
+            if len(fingerprints) != 1:
+                problem = {"scenario": name, "reason": "decision identities or samples differ"}
+                errors.append(problem)
+                problems.append(problem)
+        entry = {"comparable": not problems, "versions": {}, "errors": problems}
+        if not problems:
+            for version in versions:
+                results = [row["result"] for row in subset if row["version"] == version]
+                try:
+                    entry["versions"][version] = {key: summarize([r[key] for r in results]) for key in metrics}
+                except (KeyError, TypeError, ValueError):
+                    entry["comparable"] = False
+                    entry["errors"].append({"scenario": name, "version": version, "reason": "invalid metric"})
+        summary[name] = entry
+    return {"comparable": not errors and all(x["comparable"] for x in summary.values()),
+            "summary": summary, "errors": errors}
 
 
 def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
@@ -382,6 +486,7 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
     processes, metadata, rows = {}, {}, []
     load_before = os.getloadavg() if hasattr(os, "getloadavg") else None
     resources = contextlib.ExitStack()
+    execution_errors = []
     try:
         for index, (name, root_text) in enumerate(versions.items()):
             root = Path(root_text).resolve()
@@ -423,15 +528,22 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
                 for name, _, _ in SCENARIOS:
                     for version in order:
                         process = processes[version]
-                        process.stdin.write(json.dumps({"scenario": name}) + "\n")
-                        process.stdin.flush()
-                        line = process.stdout.readline()
-                        if not line:
-                            raise RuntimeError(f"{version} stopped; inspect its stderr.log")
-                        record = {"version": version, "repetition": repetition, "scenario": name, **json.loads(line)}
+                        location = {"version": version, "repetition": repetition, "scenario": name}
+                        try:
+                            process.stdin.write(json.dumps({"scenario": name}) + "\n")
+                            process.stdin.flush()
+                            line = process.stdout.readline()
+                            response = json.loads(line)
+                            if not isinstance(response, dict):
+                                raise ValueError("worker response is not an object")
+                            record = {**response, **location}
+                        except (OSError, ValueError) as exc:
+                            record = {**location, "error": f"worker response failed: {exc}"}
                         rows.append(record)
                         raw.write(json.dumps(record) + "\n")
                         raw.flush()
+    except (OSError, ValueError, RuntimeError, KeyError, sqlite3.Error) as exc:
+        execution_errors.append({"reason": "benchmark execution failed", "detail": str(exc)})
     finally:
         for process in processes.values():
             if process.poll() is None:
@@ -439,33 +551,18 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
                     process.stdin.write('{"stop":true}\n')
                     process.stdin.flush()
                     process.wait(timeout=15)
-                except (BrokenPipeError, subprocess.TimeoutExpired):
+                except (OSError, ValueError, subprocess.TimeoutExpired):
                     process.kill()
                     process.wait()
         resources.close()
-    summary = {}
-    for name, _, _ in SCENARIOS:
-        subset = [r for r in rows if r["scenario"] == name]
-        identities = {digest(r["result"]["identities"]) for r in subset if "result" in r}
-        samples = {digest(r["result"]["samples"]) for r in subset if "result" in r}
-        valid = (
-            len(identities) == len(samples) == 1
-            and all("result" in r and valid_observation(r["result"])
-                    and matches_reference(name, r["result"]) for r in subset)
-        )
-        summary[name] = {"comparable": valid, "versions": {}}
-        for version in versions:
-            results = [r["result"] for r in subset if r["version"] == version and "result" in r]
-            summary[name]["versions"][version] = {
-                key: summarize([r[key] for r in results])
-                for key in ("search_ms", "preview_ms", "panel_ms", "component_init_ms", "sql_selects",
-                            "dashboard_workers", "stale_results",
-                            "key_events", "wheel_events", "mouse_presses", "search_sql_selects")
-            } if results else {}
+    evaluation = summarize_series(rows, list(versions), args.repetitions)
+    summary = evaluation["summary"]
     report = {"database_sha256": file_hash(source), "config_sha256": file_hash(config), "versions": metadata,
               "logical_cpus": os.cpu_count(), "load_average_before": load_before,
               "load_average_after": os.getloadavg() if hasattr(os, "getloadavg") else None,
               "repetitions": args.repetitions, "catalogue_size_requested": args.catalogue_size, "summary": summary,
+              "comparable": evaluation["comparable"] and not execution_errors,
+              "errors": execution_errors + evaluation["errors"],
               "limits": ["Qt offscreen, automated, not native or human", "SQL counts cover SELECT/WITH during timed task",
                          "workers count dashboard workers only", "first panel measured from constructor to status paint",
                          "component initialization measures dashboard constructor only, including worker launch",
@@ -478,7 +575,7 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
                          "no application startup, human timing or unnecessary changes measured"]}
     (work / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(f"Results: {work / 'summary.json'}")
-    if not all(item["comparable"] for item in summary.values()):
+    if not report["comparable"]:
         raise SystemExit(1)
 
 

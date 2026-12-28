@@ -7,7 +7,7 @@ from tools.benchmark_study_explorer import matches_reference, summarize, valid_o
 
 def observation():
     return {
-        "identities": {"hero": {"count": 2}, "field": {"count": 3}},
+        "identities": {"hero": {"count": 2, "sha256": "a" * 64}, "field": {"count": 3, "sha256": "b" * 64}},
         "samples": {"hero": {"opportunities": 2, "actions": 0}, "field": {"opportunities": 3, "actions": 2}},
         "search_sql_selects": 0,
         "stale_results": 0,
@@ -95,3 +95,118 @@ def test_complete_fixture_import_is_accepted():
     importer.runImport.return_value = (11, 0, 0, 0, 0, 0.1)
     import_river_files(importer, list(range(11)))
     assert importer.addImportFile.call_count == 11
+
+
+from hashlib import sha256
+
+EXPECTED = {
+    "cash_cbet_ip": ((36, 20), (165, 112)),
+    "mtt_open_depth": ((769, 121), (3450, 513)),
+    "plo4_river": ((2, 0), (2, 0)),
+    "favorite_search": ((1058, 160), (5333, 757)),
+}
+
+
+@pytest.mark.parametrize("scenario", list(EXPECTED))
+@pytest.mark.parametrize("mutation", ["missing_field", "missing_hero_sha256"])
+def test_incomplete_decision_identities_are_rejected(scenario, mutation):
+    samples, identities = {}, {}
+    for side, (n, actions) in zip(("hero", "field"), EXPECTED[scenario], strict=True):
+        samples[side] = {"opportunities": n, "actions": actions}
+        token = f"{scenario}/{side}".encode()
+        identities[side] = {"count": n, "sha256": sha256(token).hexdigest()}
+    result = {
+        "identities": identities,
+        "samples": samples,
+        "search_sql_selects": 0,
+        "stale_results": 0,
+    }
+    assert matches_reference(scenario, result)
+    assert valid_observation(result)
+    if mutation == "missing_field":
+        del identities["field"]
+    else:
+        del identities["hero"]["sha256"]
+    assert not valid_observation(result)
+
+
+def complete_series():
+    from tools.benchmark_study_explorer import REFERENCE_SAMPLES
+
+    rows = []
+    for scenario, sides in REFERENCE_SAMPLES.items():
+        for version in ("A", "B"):
+            for repetition in range(2):
+                result = {
+                    "scenario": scenario,
+                    "identities": {side: {"count": n, "sha256": "a" * 64} for side, (n, _) in sides.items()},
+                    "samples": {side: {"opportunities": n, "actions": a} for side, (n, a) in sides.items()},
+                    "search_sql_selects": 0, "stale_results": 0,
+                    **dict.fromkeys(("search_ms", "preview_ms", "panel_ms", "component_init_ms",
+                                     "sql_selects", "dashboard_workers", "key_events", "wheel_events",
+                                     "mouse_presses"), 0),
+                }
+                rows.append(dict(scenario=scenario, version=version, repetition=repetition, result=result))
+    return rows
+
+
+def test_summary_rejects_matching_but_incomplete_identities():
+    from tools.benchmark_study_explorer import summarize_series
+
+    rows = complete_series()
+    assert summarize_series(rows, ["A", "B"], 2)["comparable"]
+    for row in rows:
+        del row["result"]["identities"]["field"]
+    report = summarize_series(rows, ["A", "B"], 2)
+    assert not report["comparable"]
+    assert report["errors"]
+    assert not report["summary"]["plo4_river"]["comparable"]
+
+
+@pytest.mark.parametrize("defect", ["missing", "duplicate", "worker", "unknown", "different_hash", "bad_metric"])
+def test_summary_requires_complete_consistent_series(defect):
+    from tools.benchmark_study_explorer import summarize_series
+
+    rows = complete_series()
+    if defect == "missing":
+        rows.pop()
+    elif defect == "duplicate":
+        rows.append(rows[0])
+    elif defect == "worker":
+        rows[0] = {**rows[0], "error": "failed"}
+    elif defect == "unknown":
+        rows[0] = {**rows[0], "scenario": "unknown"}
+    elif defect == "different_hash":
+        rows[0]["result"]["identities"]["hero"]["sha256"] = "b" * 64
+    else:
+        del rows[0]["result"]["panel_ms"]
+    report = summarize_series(rows, ["A", "B"], 2)
+    assert not report["comparable"]
+    assert report["errors"] or any(x["errors"] for x in report["summary"].values())
+
+
+@pytest.mark.parametrize("value", [None, True, -1, 1.0, "2", [], {}])
+def test_identity_counts_are_strict(value):
+    result = observation()
+    result["identities"]["hero"]["count"] = value
+    assert not valid_observation(result)
+
+
+@pytest.mark.parametrize("value", [None, True, "", "A" * 64, "g" * 64, "a" * 63, 42])
+def test_identity_hashes_are_strict(value):
+    result = observation()
+    result["identities"]["hero"]["sha256"] = value
+    assert not valid_observation(result)
+
+
+@pytest.mark.parametrize("value", [None, [], {}, {"identities": None}, {"samples": []}])
+def test_malformed_observations_are_rejected(value):
+    assert not valid_observation(value)
+
+
+def test_empty_population_is_rejected():
+    result = observation()
+    for side in ("hero", "field"):
+        result["identities"][side]["count"] = 0
+        result["samples"][side] = {"opportunities": 0, "actions": 0}
+    assert not valid_observation(result)
