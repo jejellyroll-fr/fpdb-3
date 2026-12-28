@@ -16,6 +16,7 @@ from PySide6.QtGui import (
     QTextCursor,
     QTextDocument,
     QTextFormat,
+    QTextFragment,
 )
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget
@@ -90,7 +91,7 @@ def _button(text: str, tip: str, name: str, action) -> QPushButton:
     return button
 
 
-class DiagramViewer(QDialog):
+class DiagramViewer(QDialog):  # pylint: disable=too-many-instance-attributes  # Qt viewer controls
     """Inspect one diagram in a scrollable window without resizing the guide."""
 
     def __init__(self, path: Path, description: str, parent: QWidget | None = None) -> None:
@@ -166,7 +167,7 @@ class ZoomTextBrowser(QTextBrowser):
 
     def _permitted_path(self, url: QUrl) -> Path | None:
         """Resolve an allowed document resource in the concrete reader."""
-        return None
+        raise NotImplementedError(f"No resource resolver for {url.toDisplayString()}")
 
     def _init_reading_zoom(self) -> None:
         self.reading_zoom = DEFAULT_ZOOM
@@ -183,26 +184,34 @@ class ZoomTextBrowser(QTextBrowser):
         while block.isValid():
             iterator = block.begin()
             while not iterator.atEnd():
-                fragment = iterator.fragment()
-                fmt = fragment.charFormat()
-                if fmt.isImageFormat():
-                    image_format = fmt.toImageFormat()
-                    url = document.baseUrl().resolved(QUrl(image_format.name()))
-                    path = self._permitted_path(url)
-                    if path is not None:
-                        original = _source_size(path)
-                        if original.width() > 0 and original.height() > 0:
-                            width, height = image_format.width(), image_format.height()
-                            if width <= 0 and height <= 0:
-                                width, height = original.width(), original.height()
-                            elif width <= 0:
-                                width = height * original.width() / original.height()
-                            elif height <= 0:
-                                height = width * original.height() / original.width()
-                            self._diagrams.append(_Diagram(fragment.position(), path, width, height))
+                diagram = self._diagram_from_fragment(iterator.fragment(), document)
+                if diagram is not None:
+                    self._diagrams.append(diagram)
                 iterator += 1
             block = block.next()
         self._apply_reading_zoom()
+
+    def _diagram_from_fragment(self, fragment: QTextFragment, document: QTextDocument) -> _Diagram | None:
+        """Resolve an image fragment and retain its original display dimensions."""
+        fmt = fragment.charFormat()
+        if not fmt.isImageFormat():
+            return None
+        image_format = fmt.toImageFormat()
+        url = document.baseUrl().resolved(QUrl(image_format.name()))
+        path = self._permitted_path(url)
+        if path is None:
+            return None
+        original = _source_size(path)
+        if original.width() <= 0 or original.height() <= 0:
+            return None
+        width, height = image_format.width(), image_format.height()
+        if width <= 0 and height <= 0:
+            width, height = original.width(), original.height()
+        elif width <= 0:
+            width = height * original.width() / original.height()
+        elif height <= 0:
+            height = width * original.height() / original.width()
+        return _Diagram(fragment.position(), path, width, height)
 
     def set_reading_zoom(self, percent: int) -> None:
         """Set the percentage, preserving the visible text position and selection."""
@@ -264,7 +273,7 @@ class ZoomTextBrowser(QTextBrowser):
         self.diagram_viewer.show()
         return True
 
-    def contextMenuEvent(self, event) -> None:  # noqa: N802
+    def contextMenuEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name
         point = event.pos()
         if self._diagram_at(point) is None:
             super().contextMenuEvent(event)
@@ -276,7 +285,7 @@ class ZoomTextBrowser(QTextBrowser):
         menu.exec(event.globalPos())
         menu.deleteLater()
 
-    def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802
+    def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name
         if self.open_diagram_at(event.position().toPoint()):
             event.accept()
             return

@@ -210,7 +210,7 @@ class GuideBrowser(ZoomTextBrowser):
         return candidate if candidate.is_file() else None
 
 
-class HelpReader(ZoomReaderWidget):
+class HelpReader(ZoomReaderWidget):  # pylint: disable=too-many-instance-attributes  # Qt reader controls
     """One guide, in a window the reader can work beside (#1127).
 
     Not a dialog and not modal: ``QWidget`` with the ``Window`` flag keeps it out
