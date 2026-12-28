@@ -3473,7 +3473,7 @@
   },
   "regression/Winning/Flop/NLHE-9max-play-5.00-10.00-201608.HH00000000 G0.txt": {
     "hand_count": 12,
-    "sha256": "24f9b0a982b3eae837b560e5ebf81e719c97bcd423d8020386d1671ebe265221"
+    "sha256": "6a1b910eda8ab9ba26303505a7e3cbdba9fcff4883b1af074d204506870521d9"
   },
   "regression/Winning/Flop/NLO8-6max-USD-3-6-202104.RIT.txt": {
     "hand_count": 1,
@@ -3549,7 +3549,7 @@
   },
   "regression/Winning/NLHE-9max-play-5.00-10.00-201608.HH00000000 G0.txt": {
     "hand_count": 12,
-    "sha256": "24f9b0a982b3eae837b560e5ebf81e719c97bcd423d8020386d1671ebe265221"
+    "sha256": "6a1b910eda8ab9ba26303505a7e3cbdba9fcff4883b1af074d204506870521d9"
   },
   "regression/Winning/PLO-6max-USD-0.01-0.02-201608.Short.HH00000000 G0.txt": {
     "hand_count": 2,
