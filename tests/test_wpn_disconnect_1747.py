@@ -23,7 +23,7 @@ SOURCE = (
 
 def test_disconnected_amountless_action_uses_the_seat_summary():
     hand = parse(Winning, SOURCE.read_text(encoding="utf-8"))
-    assert hand.wpnDisconnectedPlayers == {"Player0"}
+    assert getattr(hand, "wpnDisconnectedPlayers", set()) == {"Player0"}
     assert hand.pot.committed["Player0"] == Decimal("80")
     assert (hand.totalpot, hand.totalcollected, hand.rake) == (Decimal("480"), Decimal("477"), Decimal("3"))
     assert hand.collectees["Player0"] == Decimal("198.50")
