@@ -587,6 +587,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
                     hero_name=str(safe_hand.hero),
                     hero_cards_visible=self.hero_cards_check.isChecked(),
                     open_streets=(cutoff.street,),
+                    header_info=self._png.header.split(" · ", 1)[0] if self._png is not None else None,
                     final_header_info=self._png.header if self._png is not None else None,
                     big_blind=big_blind(safe_hand)
                     if self.amounts_combo.currentData() == "bb" and supports_bb_amounts(safe_hand)
