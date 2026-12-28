@@ -18,7 +18,7 @@ from PySide6.QtGui import (
     QTextFormat,
 )
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.help_reader_style import diagram_backing
 from fpdb_3_legacy.i18n import gettext as _
@@ -112,14 +112,14 @@ class DiagramViewer(QDialog):
             controls.addWidget(button)
         controls.addStretch(1)
         layout.addLayout(controls)
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(False)
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(False)
         self.image_label = QLabel()
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image_label.setAccessibleName(description or _("Enlarge diagram"))
         self.image_label.setToolTip(description)
-        self.scroll.setWidget(self.image_label)
-        layout.addWidget(self.scroll, 1)
+        self.scroll_area.setWidget(self.image_label)
+        layout.addWidget(self.scroll_area, 1)
         if description:
             caption = QLabel(description, self)
             caption.setWordWrap(True)
@@ -162,8 +162,12 @@ class DiagramViewer(QDialog):
         self.zoom_in_button.setEnabled(self.zoom_percent < MAX_ZOOM)
 
 
-class ReadingZoomMixin:
+class ZoomTextBrowser(QTextBrowser):
     """Zoom a QTextBrowser document while retaining a logical reading anchor."""
+
+    def _permitted_path(self, url: QUrl) -> Path | None:
+        """Resolve an allowed document resource in the concrete reader."""
+        return None
 
     def _init_reading_zoom(self) -> None:
         self.reading_zoom = DEFAULT_ZOOM
@@ -280,8 +284,10 @@ class ReadingZoomMixin:
         super().mouseDoubleClickEvent(event)
 
 
-class ReaderZoomMixin:
+class ZoomReaderWidget(QWidget):
     """Zoom controls shared by the reader's toolbar and keyboard routes."""
+
+    browser: ZoomTextBrowser
 
     def _build_zoom_toolbar(self) -> QWidget:
         toolbar = QWidget(self)

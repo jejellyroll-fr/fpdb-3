@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSplitter,
     QStyle,
-    QTextBrowser,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -42,7 +41,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import help_index, help_manifest, help_search, help_search_ui, help_topics
 from fpdb_3_legacy.help_reader_style import diagram_backing, reading_palette, style_document
-from fpdb_3_legacy.help_reader_zoom import ReaderZoomMixin, ReadingZoomMixin
+from fpdb_3_legacy.help_reader_zoom import ZoomReaderWidget, ZoomTextBrowser
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -83,7 +82,7 @@ class _Location:
     scroll: int = 0
 
 
-class GuideBrowser(ReadingZoomMixin, QTextBrowser):
+class GuideBrowser(ZoomTextBrowser):
     """A read-only Markdown view that reads only the images it is allowed to.
 
     ``requested_resources`` and ``served_resources`` record what the page asked
@@ -200,7 +199,7 @@ class GuideBrowser(ReadingZoomMixin, QTextBrowser):
         return candidate if candidate.is_file() else None
 
 
-class HelpReader(ReaderZoomMixin, QWidget):
+class HelpReader(ZoomReaderWidget):
     """One guide, in a window the reader can work beside (#1127).
 
     Not a dialog and not modal: ``QWidget`` with the ``Window`` flag keeps it out
