@@ -4491,6 +4491,32 @@ it reads get a value there. The corpus: 178 ring draw, 2698 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
+### Distinct fifth-street call player-hands with a recorded showdown divided by all distinct fifth-street call player-hands. This measures source coverage. — `stud5_final_street_call_showdown_coverage_v1`
+
+- **HUD abbreviation**: `Fifth-street call showdown coverage`
+- **Description**: Distinct fifth-street call player-hands with a recorded showdown divided by all distinct fifth-street call player-hands. This measures source coverage.
+- **Formula**: Distinct player-hands with a fifth-street call and recorded showdown / All distinct player-hands with a fifth-street call × 100
+- **Formula (code)**: `distinct player-hands matching the numerator {'showdown_seen': True} / distinct player-hands matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['5_studhi'], 'street_index': [3, 3], 'action_taken': ['calls']}; grouped by site, game, player
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6762 Hold'em / Omaha test hands)
+- **Stud / Razz**: yes, on 5th street: Five Card Stud
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Share of distinct Five Card Stud player-hands with a fifth-street call and a positive showdown share. Only recorded showdowns are included. Monetary efficiency is not measured. — `stud5_final_street_call_win_frequency_v1`
+
+- **HUD abbreviation**: `Five-card Stud final-street call win frequency`
+- **Description**: Share of distinct Five Card Stud player-hands with a fifth-street call and a positive showdown share. Only recorded showdowns are included. Monetary efficiency is not measured.
+- **Formula**: Distinct player-hands with a fifth-street call and positive showdown share / Distinct player-hands with a fifth-street call and a recorded showdown × 100
+- **Formula (code)**: `distinct player-hands matching the numerator {'showdown_win': True} / distinct player-hands matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['5_studhi'], 'street_index': [3, 3], 'action_taken': ['calls'], 'showdown_seen': True}; grouped by site, game, player
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6762 Hold'em / Omaha test hands)
+- **Stud / Razz**: yes, on 5th street: Five Card Stud
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
 ### Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency. — `stud7_final_street_call_showdown_coverage_v1`
 
 - **HUD abbreviation**: `Seventh-street call showdown coverage`
