@@ -1,6 +1,7 @@
 """Compare Everest PUSH controls without changing the import policy."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -41,9 +42,10 @@ def test_native_push_and_parsed_seat_money(tmp_path, filename, gross, push, awar
     config = build_config(tmp_path, config_file="HUD_config.xml.example")
     (hand,) = Everest(config=config, in_path=str(path), autostart=True).getProcessedHands()
     assert compare_everest_push(hand, evidence).status == "balanced"
+    parsed_hand: Any = hand
     push_seat = next(iter(push))
-    player = next(name for seat, name, *_ in hand.players if int(seat) == push_seat)
-    hand.pot.returned[player] += 1
+    player = next(name for seat, name, *_ in parsed_hand.players if int(seat) == push_seat)
+    parsed_hand.pot.returned[player] += 1
     result = compare_everest_push(hand, evidence)
     assert result.status == "conflicting"
     assert {field for _, field, _, _ in result.differences} == {"gross", "push"}
