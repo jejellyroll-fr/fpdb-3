@@ -19,7 +19,7 @@ from fpdb_3_legacy.draw_response_advantage import (
     classify_raise_pat_vs_draw,
 )
 from fpdb_3_legacy.Hand import hand_factory
-from fpdb_3_legacy.player_situations import DrawObservation
+from fpdb_3_legacy.player_situations import DrawObservation, decision_contexts
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.research_draw_advantage import _context_with_source_draw_evidence, _hand_decisions
 from tests.test_hh1619_draw_research import SYNTHETIC_HAND, _profile
@@ -286,3 +286,29 @@ def test_research_projection_ignores_future_and_rejects_malformed_sources(tmp_pa
         prepared = _context_with_source_draw_evidence(replace(ctx, draw_observations=(invalid, pat)))
         assert prepared.cards_drawn is None
         assert resolve_hero_draw(prepared).state != EvidenceState.KNOWN
+
+
+@pytest.mark.parametrize("missing", ["draw", "decision"])
+def test_positional_fallback_cannot_prove_source_or_boundary(tmp_path, legacy_config, missing):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(SYNTHETIC_HAND, encoding="utf-8")
+    hand = PokerStars(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()[0]
+    hand.totalPot()
+    hand.stats.getStats(hand)
+    actions = {key: dict(row) for key, row in hand.stats.getHandsActions().items()}
+    target = next(
+        row
+        for row in actions.values()
+        if row["player"] == "Player2"
+        and row["street"] == 1
+        and row["actionType"] == ("stands pat" if missing == "draw" else "checks")
+    )
+    del target["actionNo"]
+    contexts = decision_contexts(hand, hand.stats.getHandsPlayers(), actions)
+    ctx = next(c for c in contexts if c.player_id == "Player2" and c.street == 1)
+    assert ctx.draw_observations_authoritative
+    assert resolve_hero_draw(ctx).state != EvidenceState.KNOWN
+    if missing == "decision":
+        assert not ctx.draw_observations
+    else:
+        assert any(o.player_id == "Player2" and o.source_action_no is None for o in ctx.draw_observations)
