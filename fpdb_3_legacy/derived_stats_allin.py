@@ -73,6 +73,72 @@ def _fusion_iterations(board: list) -> int | None:
 class DerivedStatsAllInMixin(DerivedStatsBase):
     """Evaluate boards, all-ins and pots."""
 
+    def _native_board_pots(self, hand, winners):
+        """Return pots only when each board winner is eligible for every pot."""
+        pots = []
+        for index, (amount, players) in enumerate(hand.pot.pots):
+            eligible = {name for name in players if self.handsplayers[name]["sawShowdown"]}
+            if not all(name in eligible for name in winners):
+                return []
+            if index == 0:
+                amount += sum(hand.pot.common.values()) + hand.pot.stp
+            pots.append(amount)
+        return pots
+
+    def _apply_native_board_awards(self, hand: Any, factor: int) -> bool:
+        """Project explicit iPoker board awards when all pots share eligibility.
+
+        A seat's aggregate win is insufficient to identify its board. Do not
+        infer a high/low or side-pot allocation from these attributes.
+        """
+        awards = getattr(hand, "ipokerBoardAwards", None)
+        runs = hand.runItTimes
+        if not awards or runs < 2 or any(len(values) != runs for values in awards.values()):
+            return False
+        board_totals = [sum((values[i] for values in awards.values()), Decimal(0)) for i in range(runs)]
+        if sum(board_totals, Decimal(0)) != hand.totalcollected:
+            return False
+        winners = [[name for name, values in awards.items() if values[i] > 0] for i in range(runs)]
+        if any(len(names) != 1 for names in winners):
+            return False
+        pots = self._native_board_pots(hand, [names[0] for names in winners])
+        if not pots:
+            return False
+        unit = Decimal(1) / factor
+        shares = [(pot / runs).quantize(unit, rounding=ROUND_DOWN) for pot in pots]
+        gross = [sum(shares, Decimal(0)) for _ in range(runs)]
+        gross[0] += sum(pots, Decimal(0)) - sum(gross, Decimal(0))
+        if any(total <= 0 or total > amount for total, amount in zip(board_totals, gross, strict=True)):
+            return False
+        for i, (amount, total) in enumerate(zip(gross, board_totals, strict=True)):
+            name = winners[i][0]
+            remaining = amount - total
+            for pot_id, share in enumerate(shares):
+                if i == 0:
+                    share += pots[pot_id] - shares[pot_id] * runs
+                rake = (
+                    remaining
+                    if pot_id == len(pots) - 1
+                    else ((amount - total) * share / amount).quantize(unit, rounding=ROUND_DOWN)
+                )
+                remaining -= rake
+                collected = share - rake
+                self.handspots.append(
+                    [
+                        None,
+                        pot_id,
+                        i + 1,
+                        "h",
+                        hand.playerIds[name],
+                        int(share * 100),
+                        int(collected * 100),
+                        int(rake * 100),
+                    ]
+                )
+                self.handsplayers[name]["rake"] += int(rake * 100)
+                hand.rake += rake
+        return True
+
     def assembleHandsStove(self, hand: Any) -> None:  # noqa: C901, PLR0912, PLR0915
         """Assemble hands stove data for equity calculations."""
         engine = pokereval
@@ -231,6 +297,13 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                 for p in hand.players:
                     self.handsplayers[p[1]]["rake"] = 0
                 hand.rake = 0
+            if (
+                not hand.cashedOut
+                and hilo == "h"
+                and hand.runItTimes >= MIN_RUN_IT_TIMES
+                and self._apply_native_board_awards(hand, factor)
+            ):
+                return
             for pot_id, (pot, players) in enumerate(hand.pot.pots):
                 if pot_id == 0:
                     pot += sum(hand.pot.common.values()) + hand.pot.stp  # noqa: PLW2901

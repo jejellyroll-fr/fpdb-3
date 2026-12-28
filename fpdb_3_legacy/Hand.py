@@ -2735,26 +2735,32 @@ class HoldemOmahaHand(Hand):
             for act in self.actions[initial_street]:
                 fh.write(f"{self.actionString(act)}\n")
 
-        if self.board["FLOP"]:
-            fh.write(f"*** FLOP *** [{' '.join(self.board['FLOP'])}]\n")
-        if self.actions["FLOP"]:
-            for act in self.actions["FLOP"]:
-                fh.write(f"{self.actionString(act)}\n")
-
-        if self.board["TURN"]:
-            fh.write(
-                f"*** TURN *** [{' '.join(self.board['FLOP'])}] [{' '.join(self.board['TURN'])}]\n",
+        # Numbered streets contain only the cards dealt separately on each run.
+        # Shared streets remain unnumbered.
+        for street in ("FLOP", "TURN", "RIVER"):
+            numbered = sorted(
+                (int(key[len(street):]), cards)
+                for key, cards in self.board.items()
+                if key.startswith(street) and key[len(street):].isdigit() and cards
             )
-        if self.actions["TURN"]:
-            for act in self.actions["TURN"]:
-                fh.write(f"{self.actionString(act)}\n")
-
-        if self.board["RIVER"]:
-            fh.write(
-                f"*** RIVER *** [{' '.join(self.board['FLOP'] + self.board['TURN'])}] [{' '.join(self.board['RIVER'])}]\n",
-            )
-        if self.actions["RIVER"]:
-            for act in self.actions["RIVER"]:
+            if numbered:
+                for run, cards in numbered:
+                    previous = []
+                    for prior in ("FLOP", "TURN", "RIVER"):
+                        if prior == street:
+                            break
+                        previous.extend(self.board.get(f"{prior}{run}") or self.board.get(prior, []))
+                    prefix = f" [{' '.join(previous)}]" if previous else ""
+                    fh.write(f"*** {street} {run} ***{prefix} [{' '.join(cards)}]\n")
+            elif self.board.get(street):
+                previous = []
+                for prior in ("FLOP", "TURN", "RIVER"):
+                    if prior == street:
+                        break
+                    previous.extend(self.board.get(prior, []))
+                prefix = f" [{' '.join(previous)}]" if previous else ""
+                fh.write(f"*** {street} ***{prefix} [{' '.join(self.board[street])}]\n")
+            for act in self.actions.get(street, []):
                 fh.write(f"{self.actionString(act)}\n")
 
         self._write_showdown(fh)
@@ -2777,11 +2783,21 @@ class HoldemOmahaHand(Hand):
         fh.write("*** SUMMARY ***\n")
         fh.write(f"{self.pot} | Rake {self.sym}{self.rake:.2f}\n")
 
-        board = []
-        for street in ["FLOP", "TURN", "RIVER"]:
-            board += self.board[street]
-        if board:  # sometimes hand ends preflop without a board
-            fh.write(f"Board [{' '.join(board)}]\n")
+        runs = sorted(
+            {
+                int(key[len(street):])
+                for street in ("FLOP", "TURN", "RIVER")
+                for key in self.board
+                if key.startswith(street) and key[len(street):].isdigit()
+            }
+        )
+        for run in runs or [0]:
+            board = []
+            for street in ("FLOP", "TURN", "RIVER"):
+                board.extend((self.board.get(f"{street}{run}") if run else None) or self.board.get(street, []))
+            if board:
+                label = f"Board {run}" if run else "Board"
+                fh.write(f"{label} [{' '.join(board)}]\n")
 
         for player in [x for x in self.players if x[1] in players_who_act_preflop]:
             seatnum = player[0]
