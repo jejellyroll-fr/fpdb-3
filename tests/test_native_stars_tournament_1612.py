@@ -32,7 +32,7 @@ def test_native_chip_summary_and_awards(filename, gross, returned, paid, lines):
     amounts = result.ledger.amounts
     assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (gross, returned, paid, 0)
     # A shift between seats preserves the grand total but must still fail.
-    name, amount, _ = evidence.awards[0]
+    name, _, _ = evidence.awards[0]
     other = next(n for _, n in evidence.seats if n != name)
     hand.collected = [(name, str(paid - 1)), (other, "1")]
     result = compare_stars_tournament_chips(hand, evidence)
@@ -179,7 +179,7 @@ def test_numbered_layers_legacy_headers_and_bounty_seats():
     text = next(h for h in hands if "Side pot-2 " in h and h.startswith("PokerStars"))
     evidence = capture_stars_tournament_chips(text)
     assert evidence.status == "captured", evidence
-    assert len(evidence.layers) == 3
+    assert {label for _, _, label in evidence.awards} == {"main pot", "side pot-1", "side pot-2"}
     assert capture_stars_tournament_chips(text.replace("PokerStars Game #", "PokerStars Hand #", 1)) == evidence
 
     bounty = (ROOT / "NLHE-9max-MTT-Freeroll-201909.progressive.bounty.txt").read_text(encoding="utf-8-sig")

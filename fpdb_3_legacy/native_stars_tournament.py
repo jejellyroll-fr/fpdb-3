@@ -31,7 +31,6 @@ class ChipEvidence:
     seats: tuple[tuple[int, str], ...] = ()
     awards: tuple[tuple[str, int, str], ...] = ()
     returns: tuple[tuple[str, int], ...] = ()
-    layers: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -63,15 +62,7 @@ def capture_stars_tournament_chips(text: str) -> ChipEvidence:
         return actions
     awards = tuple((name, int(amount), pot) for name, amount, pot in _AWARD.findall(actions))
     returns = tuple((name, int(amount)) for amount, name in _RETURN.findall(actions))
-    names = {name for _, name in seats}
-    if not awards or any(name not in names for name, *_ in (*awards, *returns)):
-        return ChipEvidence("insufficient", "unresolved_payment")
-    if sum(amount for _, amount, _ in awards) + int(rake) != int(total):
-        return ChipEvidence("conflicting", "native_awards_mismatch")
-    layer_error = _check_layer_awards(declared_layers, awards, int(rake))
-    if layer_error is not None:
-        return layer_error
-    return ChipEvidence("captured", "native_chip_lines", int(total), int(rake), seats, awards, returns, declared_layers)
+    return _finish_capture(int(total), int(rake), seats, awards, returns, declared_layers)
 
 
 def _parsed_amount(value: Any) -> int:
@@ -90,14 +81,10 @@ def _amounts(rows: Any) -> Counter[str]:
 
 def compare_stars_tournament_chips(hand: Any, evidence: ChipEvidence) -> ChipCheck:
     """Check native awards and returns by seat and the existing parsed ledger."""
-    if evidence.status != "captured":
-        return ChipCheck(evidence.status, evidence.reason)
-    if hand.gametype.get("type") != "tour":
-        return ChipCheck("unsupported", "not_tournament")
+    error = _comparison_input_error(hand, evidence)
+    if error is not None:
+        return error
     seats = {name: seat for seat, name in evidence.seats}
-    parsed_seats = {name: seat for seat, name, *_ in hand.players}
-    if any(parsed_seats.get(name) != seat for name, seat in seats.items()):
-        return ChipCheck("insufficient", "unresolved_seat")
     try:
         native = _amounts((name, amount) for name, amount, _ in evidence.awards)
         parsed = _amounts(hand.collected)
@@ -124,9 +111,7 @@ def compare_stars_tournament_chips(hand: Any, evidence: ChipEvidence) -> ChipChe
         return ChipCheck("conflicting", "seat_award_mismatch", ledger, differences)
     if native_returns != parsed_returns:
         return ChipCheck("conflicting", "seat_return_mismatch", ledger)
-    if ledger.status not in {"balanced", "totals_balanced"}:
-        return ChipCheck(ledger.status, ledger.reason, ledger)
-    return ChipCheck("totals_balanced", "native_awards_and_returns_match", ledger)
+    return _ledger_check(ledger)
 
 
 def compare_stars_stored_pots(evidence: ChipEvidence, rows: list[tuple[int, int, int]]) -> ChipCheck:
@@ -154,7 +139,12 @@ def compare_stars_stored_pots(evidence: ChipEvidence, rows: list[tuple[int, int,
         expected[pot, seats[name]] += amount
     actual: Counter[tuple[int, int]] = Counter()
     for pot, seat, amount in rows:
-        if any(type(value) is not int for value in (pot, seat, amount)) or pot < 0 or seat <= 0 or amount <= 0:
+        if (
+            any(not isinstance(value, int) or isinstance(value, bool) for value in (pot, seat, amount))
+            or pot < 0
+            or seat <= 0
+            or amount <= 0
+        ):
             return ChipCheck("conflicting", "invalid_stored_pot")
         actual[pot, seat] += amount
     if actual != expected:
@@ -211,6 +201,7 @@ def _source_seats(text: str) -> tuple[tuple[int, str], ...] | ChipEvidence:
         return ChipEvidence("insufficient", "unrecognized_seat_line")
     return seats
 
+
 def _validated_actions(text: str) -> str | ChipEvidence:
     if text.count("*** SUMMARY ***") != 1:
         return ChipEvidence("insufficient", "missing_or_ambiguous_source")
@@ -220,3 +211,40 @@ def _validated_actions(text: str) -> str | ChipEvidence:
     if len(re.findall(r"^Uncalled bet ", actions, re.M)) != len(_RETURN.findall(actions)):
         return ChipEvidence("insufficient", "unrecognized_return_line")
     return actions
+
+
+def _finish_capture(
+    total: int,
+    rake: int,
+    seats: tuple[tuple[int, str], ...],
+    awards: tuple[tuple[str, int, str], ...],
+    returns: tuple[tuple[str, int], ...],
+    declared_layers: tuple[tuple[int, int], ...],
+) -> ChipEvidence:
+    names = {name for _, name in seats}
+    if not awards or any(name not in names for name, *_ in (*awards, *returns)):
+        return ChipEvidence("insufficient", "unresolved_payment")
+    if sum(amount for _, amount, _ in awards) + rake != total:
+        return ChipEvidence("conflicting", "native_awards_mismatch")
+    layer_error = _check_layer_awards(declared_layers, awards, rake)
+    if layer_error is not None:
+        return layer_error
+    return ChipEvidence("captured", "native_chip_lines", total, rake, seats, awards, returns)
+
+
+def _comparison_input_error(hand: Any, evidence: ChipEvidence) -> ChipCheck | None:
+    if evidence.status != "captured":
+        return ChipCheck(evidence.status, evidence.reason)
+    if hand.gametype.get("type") != "tour":
+        return ChipCheck("unsupported", "not_tournament")
+    seats = {name: seat for seat, name in evidence.seats}
+    parsed_seats = {name: seat for seat, name, *_ in hand.players}
+    if any(parsed_seats.get(name) != seat for name, seat in seats.items()):
+        return ChipCheck("insufficient", "unresolved_seat")
+    return None
+
+
+def _ledger_check(ledger: Reconciliation) -> ChipCheck:
+    if ledger.status not in {"balanced", "totals_balanced"}:
+        return ChipCheck(ledger.status, ledger.reason, ledger)
+    return ChipCheck("totals_balanced", "native_awards_and_returns_match", ledger)
