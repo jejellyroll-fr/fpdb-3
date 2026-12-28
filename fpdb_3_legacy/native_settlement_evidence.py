@@ -61,19 +61,23 @@ def _source_contributions(hand: Any, scale: int, source: str) -> dict[int, int] 
     names = set()
     for seat, name, *_ in source_seats:
         if seat in observed:
-            return SeatCheck("insufficient", "duplicate_seat", source)
-        if name in names:
-            return SeatCheck("insufficient", "duplicate_player_name", source)
-        if verified.get(name) != seat:
-            return SeatCheck("insufficient", "unverified_seat", source)
+            reason = "duplicate_seat"
+        elif name in names:
+            reason = "duplicate_player_name"
+        elif verified.get(name) != seat:
+            reason = "unverified_seat"
+        else:
+            reason = None
+        if reason:
+            return SeatCheck("insufficient", reason, source)
         names.add(name)
         try:
             committed = Decimal(str(hand.pot.committed.get(name, 0)))
             common = Decimal(str(hand.pot.common.get(name, 0)))
             units = (committed + common) * scale
+            if not units.is_finite() or units < 0 or units != units.to_integral_value():
+                raise ValueError("invalid amount")
         except (ValueError, ArithmeticError):
-            return SeatCheck("conflicting", "invalid_amount", source)
-        if not units.is_finite() or units < 0 or units != units.to_integral_value():
             return SeatCheck("conflicting", "invalid_amount", source)
         observed[seat] = int(units)
     if any(name not in names and amount for name, amount in (*hand.pot.committed.items(), *hand.pot.common.items())):
@@ -87,7 +91,14 @@ def compare_seat_contributions(
     """Compare independently recorded net contributions at source seat grain."""
     if not isinstance(scale, int) or isinstance(scale, bool) or scale <= 0:
         raise ValueError("invalid scale")
-    if any(type(seat) is not int or type(amount) is not int or amount < 0 for seat, amount in expected.items()):
+    if any(
+        not isinstance(seat, int)
+        or isinstance(seat, bool)
+        or not isinstance(amount, int)
+        or isinstance(amount, bool)
+        or amount < 0
+        for seat, amount in expected.items()
+    ):
         raise ValueError("invalid source seat amount")
     if not source:
         return SeatCheck("insufficient", "missing_source", source)
