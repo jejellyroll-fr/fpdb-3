@@ -20,6 +20,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QBoxLayout,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressDialog,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -45,12 +47,9 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.replay_context import ReplayContexts
 from fpdb_3_legacy.replay_forum import ForumRefused, forum_copy
+from fpdb_3_legacy.replay_labels import street_label
 from fpdb_3_legacy.replay_prefix import PrefixRefused, decision_cutoff, prefix_view
-from fpdb_3_legacy.replay_share import (
-    _STREET_TITLES,  # private import; precedent: replay_png imports it too
-    ExportOptions,
-    ExportRefused,
-)
+from fpdb_3_legacy.replay_share import ExportOptions, ExportRefused
 
 # replay_render and replay_png import GuiReplayer, which imports this module:
 # importing them here would be circular, so they are imported lazily inside the
@@ -155,7 +154,8 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         defaults = ShareOptions()
         self.checks: dict[str, QCheckBox] = {}
         details = QGroupBox(_("Include"))
-        grid = QGridLayout(details)
+        grid = self._details_grid = QGridLayout(details)
+        self._details_single_column = False
         for index, (key, label) in enumerate(_METADATA):
             check = QCheckBox(_(label))
             check.setChecked(bool(getattr(defaults, key)))
@@ -166,26 +166,25 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.preview.setMaximumHeight(140)
         self.preview.setAccessibleName(_("Export preview"))
 
         # -- the decision export (#1118) ------------------------------------------------------
         self._build_decision_ui(model)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(_("Close"))
         copy_button = buttons.addButton(_("Copy"), QDialogButtonBox.ButtonRole.ActionRole)
         save_button = buttons.addButton(_("Save..."), QDialogButtonBox.ButtonRole.ActionRole)
         copy_button.clicked.connect(self.copy)
         save_button.clicked.connect(self.save)
         buttons.rejected.connect(self.reject)
 
-        top = QHBoxLayout()
-        top.addLayout(form)
-        top.addWidget(details)
-        layout = QVBoxLayout(self)
-        layout.addLayout(top)
-        layout.addWidget(self.preview, 1)
-        layout.addWidget(self.decision_group)
-        layout.addWidget(buttons)
+        self._top_layout = QHBoxLayout()
+        self._top_layout.addLayout(form)
+        self._top_layout.addWidget(details)
+        self._build_scrollable_content(buttons)
+        self._update_compact_layout(self.width())
 
         for combo in (self.format_combo, self.anonymize_combo, self.amounts_combo):
             combo.currentIndexChanged.connect(self.refresh)
@@ -193,12 +192,55 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self._populate_steps(frame_index)
         self._refresh_decision()
 
+    def _build_scrollable_content(self, buttons: QDialogButtonBox) -> None:
+        """Keep all controls reachable when the dialog is shorter than its contents."""
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.addLayout(self._top_layout)
+        content_layout.addWidget(self.preview, 1)
+        content_layout.addWidget(self.decision_group)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(content)
+        layout = QVBoxLayout(self)
+        layout.addWidget(scroll, 1)
+        layout.addWidget(buttons)
+
     @staticmethod
     def _combo(choices: tuple[tuple[str, str], ...]) -> QComboBox:
         combo = QComboBox()
+        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        combo.setMinimumContentsLength(12)
         for value, label in choices:
             combo.addItem(_(label), value)
         return combo
+
+    def _update_compact_layout(self, width: int) -> None:
+        """Stack the controls on narrow screens while keeping the preview reachable."""
+        direction = QBoxLayout.Direction.TopToBottom if width < 720 else QBoxLayout.Direction.LeftToRight
+        self._top_layout.setDirection(direction)
+        self._decision_body.setDirection(direction)
+        single_column = width < 400
+        if single_column != self._details_single_column:
+            for index, (key, _label) in enumerate(_METADATA):
+                check = self.checks[key]
+                self._details_grid.removeWidget(check)
+                self._details_grid.addWidget(
+                    check, index if single_column else index // 2, 0 if single_column else index % 2
+                )
+            self._details_single_column = single_column
+        preview_width = min(_PREVIEW_BOX_WIDTH, max(160, width - 80))
+        preview_height = round(preview_width * _PREVIEW_BOX_HEIGHT / _PREVIEW_BOX_WIDTH)
+        if self.image_label.width() != preview_width:
+            self.image_label.setFixedSize(preview_width, preview_height)
+            if self._png is not None:
+                self._set_preview_image(self._png)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().resizeEvent(event)
+        if hasattr(self, "_decision_body") and hasattr(self, "_top_layout"):
+            self._update_compact_layout(event.size().width())
 
     # -- the decision export (#1118) -----------------------------------------------------------
 
@@ -234,13 +276,13 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         decision_buttons.addWidget(self.copy_decision_button)
         decision_buttons.addWidget(self.save_png_button)
         decision_buttons.addWidget(self.save_gif_button)
-        decision_body = QHBoxLayout()
-        decision_body.addWidget(self.image_label)
-        decision_body.addLayout(decision_buttons, 1)
+        self._decision_body = QHBoxLayout()
+        self._decision_body.addWidget(self.image_label)
+        self._decision_body.addLayout(decision_buttons, 1)
         decision_layout = QVBoxLayout(self.decision_group)
         decision_layout.addLayout(step_row)
         decision_layout.addWidget(self.hero_cards_check)
-        decision_layout.addLayout(decision_body)
+        decision_layout.addLayout(self._decision_body)
 
         self.format_combo.currentIndexChanged.connect(self._refresh_decision)
         self.amounts_combo.currentIndexChanged.connect(self._refresh_decision)
@@ -285,9 +327,13 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         total = len(self._model.states) if self._model is not None else 0
         if contexts is not None:
             for context in contexts.all():
-                street = context.street or "START"
-                title = _STREET_TITLES.get(street, street.capitalize())
-                self.step_combo.addItem(f"{title} · step {context.frame_index + 1}/{total}", context.frame_index)
+                # A transition frame can still show the previous street while
+                # the next decision belongs to the newly dealt street.
+                street = (context.next_action.street if context.next_action is not None else context.street) or "START"
+                title = street_label(street)
+                self.step_combo.addItem(
+                    f"{title} · {_('Step').lower()} {context.frame_index + 1}/{total}", context.frame_index
+                )
         self.step_combo.blockSignals(False)
         if self.step_combo.count() == 0:
             return
@@ -362,19 +408,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
 
     def _show_decision(self, png: SpotPng) -> None:
         """Show the rendered decision image and label exactly what is included."""
-        # Scale in the label's own device pixels (capped like the render DPR) so
-        # the preview stays crisp and box-sized on HiDPI screens; QLabel resets a
-        # pixmap's ratio to the label's own, so the two must agree.
-        label_dpr = min(2.0, max(1.0, float(self.image_label.devicePixelRatioF()) or 1.0))
-        pixmap = QPixmap.fromImage(png.image)
-        scaled = pixmap.scaled(
-            int(_PREVIEW_BOX_WIDTH * label_dpr),
-            int(_PREVIEW_BOX_HEIGHT * label_dpr),
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        scaled.setDevicePixelRatio(label_dpr)
-        self.image_label.setPixmap(scaled)
+        self._set_preview_image(png)
         self.decision_status.setText(
             _("Decision export included: anonymous PNG %d×%d, forum copy in %s.")
             % (png.image.width(), png.image.height(), self.format_combo.currentText())
@@ -382,6 +416,22 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self.copy_decision_button.setEnabled(True)
         self.save_png_button.setEnabled(True)
         self.save_gif_button.setEnabled(True)
+
+    def _set_preview_image(self, png: SpotPng) -> None:
+        """Fit the same export pixels to the available preview space."""
+        # Scale in the label's own device pixels (capped like the render DPR) so
+        # the preview stays crisp and box-sized on HiDPI screens; QLabel resets a
+        # pixmap's ratio to the label's own, so the two must agree.
+        label_dpr = min(2.0, max(1.0, float(self.image_label.devicePixelRatioF()) or 1.0))
+        pixmap = QPixmap.fromImage(png.image)
+        scaled = pixmap.scaled(
+            int(self.image_label.width() * label_dpr),
+            int(self.image_label.height() * label_dpr),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        scaled.setDevicePixelRatio(label_dpr)
+        self.image_label.setPixmap(scaled)
 
     def copy_decision(self) -> None:
         """Copy the forum copy of the selected step, in the chosen format."""
