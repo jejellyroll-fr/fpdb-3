@@ -18,6 +18,13 @@ FIRST = '<cards board="board1" type="River">S2</cards>'
 SECOND = '<cards board="board2" type="River">HK</cards>'
 
 
+@pytest.fixture(scope="module")
+def qt_application():
+    from PySide6.QtWidgets import QApplication
+
+    return QApplication.instance() or QApplication([])
+
+
 def assert_board_consumers(db, hid, restored):
     boards = db.get_board_cards(hid)
     assert len(boards) == 2
@@ -44,8 +51,8 @@ def assert_board_consumers(db, hid, restored):
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-def test_native_run_identity_and_settlement(tmp_path, reverse, qapp):
-    assert qapp is not None
+def test_native_run_identity_and_settlement(tmp_path, reverse, qt_application):
+    assert qt_application is not None
     source = RIT_FILE
     if reverse:
         source = source.replace(FIRST, "TEMP").replace(SECOND, FIRST).replace("TEMP", SECOND)
