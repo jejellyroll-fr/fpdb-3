@@ -107,9 +107,8 @@ def test_filename_cannot_escape_the_selected_directory(gif_config, tmp_path):
 
 
 def test_default_replayer_import_does_not_load_the_gif_encoder():
-    script = "import sys; import fpdb_3_legacy.GuiReplayer; assert 'PIL' not in sys.modules"
     result = subprocess.run(  # noqa: S603 - fixed Python executable and source
-        [sys.executable, "-c", script],
+        [sys.executable, "-c", "import sys; import fpdb_3_legacy.GuiReplayer; assert 'PIL' not in sys.modules"],
         capture_output=True,
         text=True,
         timeout=60,
@@ -148,7 +147,7 @@ def test_share_dialog_exports_only_the_selected_exercise_prefix(gif_config, tmp_
         dialog.hero_cards_check.setChecked(False)
         target = tmp_path / ("renamed.gif" if renamed else "original.gif")
         monkeypatch.setattr(
-            "fpdb_3_legacy.hand_share_dialog.QFileDialog.getSaveFileName", lambda *args: (str(target), "")
+            "fpdb_3_legacy.hand_share_dialog.QFileDialog.getSaveFileName", lambda *args, target=target: (str(target), "")
         )
         observed.clear()
         dialog.save_gif()
@@ -189,7 +188,7 @@ def test_dialog_cancellation_and_missing_encoder_leave_no_output(gif_config, tmp
     )
 
     class CancelProgress(QProgressDialog):
-        def setValue(self, value):
+        def setValue(self, value):  # pylint: disable=invalid-name
             super().setValue(value)
             if value >= 2:
                 self.cancel()
