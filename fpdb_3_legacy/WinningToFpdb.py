@@ -1533,7 +1533,16 @@ class Winning(HandHistoryConverter):
         if collects - bets != (result if summary[0][2] == "Wins" else -result):
             raise FpdbHandPartial("Disconnected all-in has a conflicting seat summary")
         committed = hand.pot.committed.get(player, Decimal(0)) + hand.pot.common.get(player, Decimal(0))
-        debit = bets - committed
+        # Summary bets are net of an uncalled return, which readAction
+        # applies after the street's actions.
+        returns = [
+            Decimal(self.clearMoneyString(m.group("BET")))
+            for m in self.re_Uncalled.finditer(hand.streets[street])
+            if m.group("PNAME").strip() == player and m.start() > action.start()
+        ]
+        if len(returns) > 1:
+            raise FpdbHandPartial("Disconnected all-in has ambiguous returns")
+        debit = bets + sum(returns, Decimal(0)) - committed
         to_call = hand.lastBet[street] - sum(hand.bets[street][player], Decimal(0))
         if debit < 0 or debit > hand.stacks[player] or (debit and debit not in (to_call, hand.stacks[player])):
             raise FpdbHandPartial("Disconnected all-in has an unsupported debit")
@@ -1597,9 +1606,12 @@ class Winning(HandHistoryConverter):
             elif action_type == "allin":
                 # Handle all-in action
                 log.debug(f"Processing all-in action: Player={player}")
+                debit = None
                 if action.group("BET") is None:
                     debit = self._disconnected_allin_debit(hand, street, player, action)
                     if debit == 0:
+                        hand.addCall(street, player, "0")
+                        self._flag_last_action_all_in(hand, street)
                         continue
                     amount = str(hand.stacks[player] if debit is None else debit)
                     log.debug(f"Disconnected all-in, using player's stack: {amount}")
@@ -1631,6 +1643,8 @@ class Winning(HandHistoryConverter):
                     log.debug(
                         f"Added all-in as call and raise: Player={player}, Amount={amount}, Street={street}",
                     )
+                if debit is not None:
+                    self._flag_last_action_all_in(hand, street)
             else:
                 log.debug(
                     f"Unimplemented action type: '{action_type}' for Player: '{player}'",

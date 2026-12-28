@@ -28,6 +28,7 @@ def test_disconnected_amountless_action_uses_the_seat_summary():
     assert (hand.totalpot, hand.totalcollected, hand.rake) == (Decimal("480"), Decimal("477"), Decimal("3"))
     assert hand.collectees["Player0"] == Decimal("198.50")
     assert sum(pot for pot, _players in hand.pot.pots) == Decimal("480")
+    assert ("Player0", "calls", Decimal(0), True) in hand.actions["FLOP"]
 
 
 def test_explicit_allin_keeps_its_amount():
@@ -53,6 +54,19 @@ def test_disconnected_allin_can_have_a_proven_call_or_short_stack():
         hand = parse(Winning, variant)
         assert hand.pot.committed["Player0"] == Decimal(80 + debit)
         assert hand.stacks["Player0"] == Decimal(stack - 80 - debit)
+        assert ("Player0", "calls", Decimal(debit), True) in hand.actions["FLOP"]
+
+
+def test_disconnected_short_allin_accounts_for_pending_return():
+    path = SOURCE.parent / "PLO8-6max-USD-3-6-201701.short.HH20170115 G31084891.txt"
+    source = path.read_text(encoding="utf-8").replace(
+        "Player Player2 allin (402.40)",
+        "Player Player2 is disconnected and ALL IN.\nPlayer Player2 allin",
+    )
+    hand = parse(Winning, source)
+    assert hand.pot.committed["Player2"] == Decimal("12")
+    assert hand.stacks["Player2"] == Decimal("393.40")
+    assert ("Player2", "raises", Decimal("393.40"), Decimal("405.40"), Decimal("9"), True) in hand.actions["PREFLOP"]
 
 
 @pytest.mark.parametrize(
