@@ -151,24 +151,32 @@ def _diagram_pair(browser, description: str) -> tuple[str, str, float]:
 @pytest.mark.parametrize("scale", SCALES)
 def test_reader_painted_contrast(themed_reader, theme, scale) -> None:
     browser = themed_reader.browser
-    measures = {token: _painted_pair(browser, token) for token in TEXT_SAMPLES}
-    measures["Vector diagram"] = _diagram_pair(browser, "Dark vector diagram")
-    measures["Raster diagram"] = _diagram_pair(browser, "Light raster diagram")
     output = os.environ.get("FPDB_HELP_QA_CAPTURE_DIR")
-    if output:
-        target = Path(output)
-        target.mkdir(parents=True, exist_ok=True)
-        prefix = f"{theme.removesuffix('.xml')}-{scale:g}"
-        sizes = {}
-        for label, width, height in (("wide", 1100, 760), ("narrow", 620, 520)):
-            themed_reader.resize(width, height)
+    target = Path(output) if output else None
+    prefix = f"{theme.removesuffix('.xml')}-{scale:g}"
+    all_measures = {}
+    sizes = {}
+    for label, width, height in (("wide", 1100, 760), ("narrow", 620, 520)):
+        themed_reader.resize(width, height)
+        QApplication.processEvents()
+        sizes[label] = [themed_reader.width(), themed_reader.height()]
+        measures = {token: _painted_pair(browser, token) for token in TEXT_SAMPLES}
+        measures["Vector diagram"] = _diagram_pair(browser, "Dark vector diagram")
+        measures["Raster diagram"] = _diagram_pair(browser, "Light raster diagram")
+        all_measures[label] = measures
+        if target:
+            target.mkdir(parents=True, exist_ok=True)
             browser.scroll_to_start()
             QApplication.processEvents()
-            sizes[label] = [themed_reader.width(), themed_reader.height()]
             assert themed_reader.grab().save(str(target / f"{prefix}-{label}.png"))
+    if output:
         (target / f"{prefix}.json").write_text(
-            json.dumps({"measurements": measures, "windowSizes": sizes}, indent=2), encoding="utf-8"
+            json.dumps({"measurements": all_measures, "windowSizes": sizes}, indent=2), encoding="utf-8"
         )
-    for token, (ink, ground, ratio) in measures.items():
-        minimum = color_contrast.GRAPHIC_MIN if token.endswith("diagram") else color_contrast.TEXT_MIN
-        assert ratio >= minimum, f"{theme} at {scale:g}×: {token} {ink} on {ground} is {ratio:.2f}:1"
+    failures = []
+    for label, measures in all_measures.items():
+        for token, (ink, ground, ratio) in measures.items():
+            minimum = color_contrast.GRAPHIC_MIN if token.endswith("diagram") else color_contrast.TEXT_MIN
+            if ratio < minimum:
+                failures.append(f"{label}: {token} {ink} on {ground} is {ratio:.2f}:1")
+    assert not failures, f"{theme} at {scale:g}×: {'; '.join(failures)}"
