@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 23:22+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -3114,6 +3114,16 @@ msgstr "Visi sprendimai, kuriems taikomas klausimas: imties dydis."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "Eksportuoti skydelių taisykles"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "Eksportuoti skydelių taisykles"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB rankų grotuvas"
 
@@ -3132,6 +3142,11 @@ msgstr "Lauko imtis"
 #, fuzzy
 msgid "Filters"
 msgstr "Filtrai"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "Pakeistos kortos"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3165,6 +3180,11 @@ msgstr "Kiek tų sprendimų metrika užskaitė."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "Rankos peržiūra (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Matching hands"
 msgstr "Atitinkančios rankos"
 
@@ -3185,6 +3205,11 @@ msgstr "Keli žaidėjai"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "Kitas veiksmas"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "Kitas veiksmas"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py

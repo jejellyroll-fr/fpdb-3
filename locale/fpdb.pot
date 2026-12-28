@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 23:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2465,6 +2465,22 @@ msgid "Pause"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Research browser"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+msgid "Unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Export all rows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "JSON lines (*.jsonl)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Draw Advantage decision detail"
 msgstr ""
 
@@ -2537,8 +2553,12 @@ msgstr ""
 msgid "Double-click a row to open its source hand in the replayer."
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
-msgid "Unavailable"
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "First page"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Next page"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
@@ -2733,6 +2753,10 @@ msgid "Player × opponent matrix"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Export all pairs"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Ask a poker question"
 msgstr ""
 
@@ -2774,10 +2798,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Draw Advantage (rule coverage)"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Research browser"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py

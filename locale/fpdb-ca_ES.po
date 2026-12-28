@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 23:22+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -3125,6 +3125,16 @@ msgstr "Cada decisió a què s'aplica la pregunta: la mida de la mostra."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "Exporta les regles dels taulers"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "Exporta les regles dels taulers"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "Reproductor FPDB"
 
@@ -3143,6 +3153,11 @@ msgstr "Mostra del field"
 #, fuzzy
 msgid "Filters"
 msgstr "Filtres"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "Cartes canviades"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3176,6 +3191,11 @@ msgstr "Quantes d'aquestes decisions ha comptat la mètrica."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "Revisió de mà (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Matching hands"
 msgstr "Mans coincidents"
 
@@ -3196,6 +3216,11 @@ msgstr "Multiway"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "Acció següent"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "Acció següent"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py

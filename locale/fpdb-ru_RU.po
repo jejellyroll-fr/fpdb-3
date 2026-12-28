@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 23:22+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -3103,6 +3103,16 @@ msgstr "Все решения, к которым относится вопрос
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "Экспорт правил панелей"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "Экспорт правил панелей"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "Проигрыватель FPDB"
 
@@ -3120,6 +3130,11 @@ msgstr "Выборка поля"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Filters"
 msgstr "Фильтры"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "Обменянные карты"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3153,6 +3168,11 @@ msgstr "Сколько из этих решений учёл показател�
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "Разбор раздачи (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Matching hands"
 msgstr "Подходящие раздачи"
 
@@ -3173,6 +3193,11 @@ msgstr "Мультивей"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "Следующее действие"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "Следующее действие"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
