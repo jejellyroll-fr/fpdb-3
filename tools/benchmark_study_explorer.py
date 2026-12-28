@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 
 SCENARIOS = (
@@ -141,10 +142,12 @@ def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchm
     class Dashboard(dashboard_module.GuiStudyDashboard):
         painted_status = None
         rendered_result = None
+        rendered_panel = None
 
         def _render_result(self, panel_id, result):
             super()._render_result(panel_id, result)
             self.rendered_result = result
+            self.rendered_panel = panel_id
             self.painted_status = self._pages[panel_id][0]
             self.painted_status.update()
 
@@ -253,6 +256,16 @@ def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchm
                 wait_for(lambda: monitor.painted)
                 panel_ms = (time.perf_counter_ns() - start) / 1e6
                 result = view.rendered_result
+                rendered_panel = view.rendered_panel
+                if rendered_panel != panel:
+                    raise ValueError(f"{name}: rendered panel differs from requested panel")
+                counters["enabled"] = False
+                rendered_ids = {}
+                for side in (True, False):
+                    keys = sorted(run_decision_ids(db, view.model.side_query(rendered_panel, side)))
+                    rendered_ids["hero" if side else "field"] = {"count": len(keys), "sha256": digest(keys)}
+                if rendered_ids != identities:
+                    raise ValueError(f"{name}: rendered panel decision keys differ")
                 def counts(side):
                     return {"opportunities": sum(int(row.opportunities or 0) for row in side.rows),
                             "actions": sum(int(row.actions or 0) for row in side.rows)}
@@ -260,8 +273,11 @@ def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchm
                     samples = {"hero": counts(result.hero), "field": counts(result.field)}
                 else:
                     samples = {"single": counts(result)}
-                return {"scenario": name, "study": study_id, "panel": panel,
-                        "panel_count": len(selection.study.panels), "identities": identities,
+                rendered_study = view.model.state.study_id
+                if rendered_study != study_id:
+                    raise ValueError(f"{name}: rendered study differs from requested study")
+                return {"scenario": name, "study": rendered_study, "panel": rendered_panel,
+                        "panel_count": len(selection.study.panels), "identities": rendered_ids,
                         "samples": samples, "search_ms": search_ms, "preview_ms": preview_ms,
                         "panel_ms": panel_ms, "component_init_ms": component_init_ms,
                         "sql_selects": counters["sql"],
@@ -397,6 +413,58 @@ def matches_reference(scenario, result):
     )
 
 
+@lru_cache(maxsize=1)
+def scenario_contract():
+    """Resolve canonical study and default panel from the shipped catalogue."""
+    from fpdb_3_legacy.research_studies import builtin_studies
+
+    registry = builtin_studies()
+    contracts = {}
+    for name, study_id, _ in SCENARIOS:
+        study = registry.get(study_id)
+        panel = study.default_panel or study.panels[0].id
+        if not study.panel(panel).available:
+            panel = next(p.id for p in study.panels if study.panel(p.id).available)
+        contracts[name] = (study.id, panel)
+    return contracts
+
+
+def metadata_errors(name, result):
+    """Check the worker response against the requested catalogue entry."""
+    if not isinstance(result, dict):
+        return []
+    study, panel = scenario_contract()[name]
+    errors = []
+    for field, expected in (("scenario", name), ("study", study), ("panel", panel),
+                            ("search_term", SEARCH_TERMS[name])):
+        if result.get(field) != expected:
+            errors.append(f"{field}: expected {expected!r}, got {result.get(field)!r}")
+    if not _integer(result.get("panel_count")) or result["panel_count"] == 0:
+        errors.append("panel_count: expected a positive integer")
+    viewport = result.get("viewport_measured")
+    if not (isinstance(viewport, (list, tuple)) and len(viewport) == 2
+            and all(_integer(v) and v > 0 for v in viewport)):
+        errors.append("viewport_measured: expected two positive integers")
+    for field in ("sql_selects", "dashboard_workers", "key_events", "wheel_events", "mouse_presses"):
+        if not _integer(result.get(field)):
+            errors.append(f"{field}: expected a non-negative integer")
+    return errors
+
+
+def comparison_errors(name, subset):
+    """Check comparable geometry and population across versions and repetitions."""
+    errors = []
+    geometry = tuple(subset[0]["result"]["viewport_measured"])
+    for row in subset[1:]:
+        if tuple(row["result"]["viewport_measured"]) != geometry:
+            errors.append({"scenario": name, "version": row["version"], "repetition": row["repetition"],
+                           "reason": "viewport_measured: geometry differs"})
+    fingerprints = {(digest(row["result"]["identities"]), digest(row["result"]["samples"])) for row in subset}
+    if len(fingerprints) != 1:
+        errors.append({"scenario": name, "reason": "identities or samples differ"})
+    return errors
+
+
 def summarize_series(rows, versions, repetitions):  # noqa: C901, PLR0912 - complete series validation
     """Validate every row and the complete Cartesian product before comparing."""
     scenarios = [name for name, _, _ in SCENARIOS]
@@ -420,15 +488,14 @@ def summarize_series(rows, versions, repetitions):  # noqa: C901, PLR0912 - comp
             errors.append({**location, "reason": "worker error", "detail": str(row["error"])})
             continue
         result = row.get("result")
-        problems = observation_errors(result)
+        problems = observation_errors(result) + metadata_errors(name, result)
         if not problems and not matches_reference(name, result):
             problems.append("reference sample mismatch")
         if not problems:
-            for metric in ("search_ms", "preview_ms", "panel_ms", "component_init_ms", "sql_selects",
-                           "dashboard_workers", "key_events", "wheel_events", "mouse_presses"):
+            for metric in ("search_ms", "preview_ms", "panel_ms", "component_init_ms"):
                 value = result.get(metric)
                 if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
-                    problems.append(f"invalid metric: {metric}")
+                    problems.append(f"{metric}: expected a finite non-negative time")
         if problems:
             errors.append({**location, "reason": "; ".join(problems)})
     for name, version, rep in sorted(expected - set(seen)):
@@ -441,11 +508,8 @@ def summarize_series(rows, versions, repetitions):  # noqa: C901, PLR0912 - comp
         problems = [error for error in errors if error.get("scenario") in (None, name)]
         subset = [row for (scenario, _, _), row in seen.items() if scenario == name]
         if not problems:
-            fingerprints = {(digest(row["result"]["identities"]), digest(row["result"]["samples"])) for row in subset}
-            if len(fingerprints) != 1:
-                problem = {"scenario": name, "reason": "decision identities or samples differ"}
-                errors.append(problem)
-                problems.append(problem)
+            problems.extend(comparison_errors(name, subset))
+            errors.extend(problems)
         entry = {"comparable": not problems, "versions": {}, "errors": problems}
         if not problems:
             for version in versions:

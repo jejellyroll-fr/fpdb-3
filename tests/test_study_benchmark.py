@@ -183,13 +183,17 @@ def test_incomplete_decision_identities_are_rejected(scenario, mutation):
 
 
 def complete_series():
-    from tools.benchmark_study_explorer import REFERENCE_SAMPLES
+    from tools.benchmark_study_explorer import REFERENCE_SAMPLES, SCENARIOS, SEARCH_TERMS, scenario_contract
 
     rows = []
+    studies = {name: study for name, study, _ in SCENARIOS}
     for scenario, sides in REFERENCE_SAMPLES.items():
         for version in ("A", "B"):
             for repetition in range(2):
                 result = {
+                    "study": studies[scenario], "panel": scenario_contract()[scenario][1],
+                    "panel_count": 2, "viewport_measured": [1440, 1000],
+                    "search_term": SEARCH_TERMS[scenario],
                     "scenario": scenario,
                     "identities": {side: {"count": n, "sha256": "a" * 64} for side, (n, _) in sides.items()},
                     "samples": {side: {"opportunities": n, "actions": a} for side, (n, a) in sides.items()},
@@ -331,3 +335,4 @@ def test_empty_population_is_rejected():
         result["identities"][side]["count"] = 0
         result["samples"][side] = {"opportunities": 0, "actions": 0}
     assert not valid_observation(result)
+
