@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 20:11+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -3001,6 +3001,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Bring-in rank"
+msgstr "起手牌范围"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "选择用于拆分结果的维度。"
 
@@ -3040,6 +3045,15 @@ msgid "Decisions"
 msgstr "决策"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Door relation"
+msgstr "你的样本群体"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "双击单元格以加载其背后的手牌。"
@@ -3055,6 +3069,12 @@ msgstr ""
 #, fuzzy
 msgid "Double-click a result row to load its hands."
 msgstr "双击结果行以加载其手牌。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3153,6 +3173,10 @@ msgstr "主角档案"
 #, fuzzy
 msgid "How many of those decisions the metric counted."
 msgstr "这些决策中被指标计入的数量。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3280,6 +3304,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Pot"
+msgstr "端口:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "查询已取消。"
 
@@ -3294,6 +3323,25 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz decision detail"
+msgstr "会话时长"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz public decisions"
+msgstr "决策"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -3364,6 +3412,11 @@ msgstr "显示技术查询控件"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "显示引擎自身的筛选名称和自由文本值。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

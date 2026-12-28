@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 20:11+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -3004,6 +3004,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Bring-in rank"
+msgstr "Pradinių rankų intervalas"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Pasirinkite dimensiją, pagal kurią skaidyti rezultatą."
 
@@ -3043,6 +3048,15 @@ msgid "Decisions"
 msgstr "Sprendimai"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Door relation"
+msgstr "Jūsų populiacija"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "Dukart spustelėkite langelį, kad įkeltumėte už jo esančias rankas."
@@ -3058,6 +3072,12 @@ msgstr ""
 #, fuzzy
 msgid "Double-click a result row to load its hands."
 msgstr "Dukart spustelėkite rezultato eilutę, kad įkeltumėte jos rankas."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3162,6 +3182,10 @@ msgstr "Herojaus profiliai"
 #, fuzzy
 msgid "How many of those decisions the metric counted."
 msgstr "Kiek tų sprendimų metrika užskaitė."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3288,6 +3312,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Pot"
+msgstr "Prievadas:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "Užklausa atšaukta."
 
@@ -3302,6 +3331,25 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz decision detail"
+msgstr "Sesijos"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz public decisions"
+msgstr "Sprendimai"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -3372,6 +3420,11 @@ msgstr "Rodyti techninius užklausos valdiklius"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Rodyti variklio filtrų pavadinimus ir laisvo teksto reikšmes."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
