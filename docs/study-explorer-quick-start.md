@@ -130,7 +130,8 @@ The field excludes Hero. A named-player filter can therefore leave the field
 empty when it identifies Hero. Source hands follow the active panel and its
 cross-filters; a focused chart selection can further narrow the hands shown.
 
-Double-click a hand to open it in the replayer.
+Select a hand and press Return or keypad Enter to open it in the replayer.
+You can also double-click the hand.
 
 Hole cards are shown only where the database recorded them. Field coverage is
 much lower than yours — you always know your own cards, and you only know
@@ -184,7 +185,8 @@ chip above the panels says what you narrowed to.
 step that turns "the field folds less here" into "here is what the field
 actually did".
 
-**9. Double-click a hand.** The replayer opens on it.
+**9. Open a hand.** Select its row and press Return or keypad Enter, or
+double-click it. The replayer opens on that hand.
 
 At no point did you open Custom / Advanced Research. If you want to — for a
 question no study asks — it is one button away, and
