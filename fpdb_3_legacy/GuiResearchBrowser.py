@@ -1701,6 +1701,7 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _render(self, result: Any) -> None:
         """Draw a finished task in the presentation its view asks for."""
+        self.sample_label.setToolTip("")
         if isinstance(result, RazzResearchReport):
             self._render_razz_public(result)
             return
@@ -1740,6 +1741,9 @@ texture*. The label already existed; nothing called it. Technical names
                 hands=report.candidate_hands, missing=report.unavailable_hands
             )
         )
+        self.sample_label.setToolTip(
+            ", ".join(f"{reason}: {count}" for reason, count in sorted(report.exclusions.items()))
+        )
         self.elapsed_label.setText("")
         headers = (_("Measure"), _("Pot"), _("Door rank"), _("Door relation"), _("Low doors behind"),
                    _("Bring-in rank"), _("Rate"), _("Events / opportunities"), _("Unknown"))
@@ -1773,7 +1777,8 @@ texture*. The label already existed; nothing called it. Technical names
         key = first.data(Qt.ItemDataRole.UserRole)
         rows = [row for row in report.ledger if razz_rate_key(row) == key]
         lines = [
-            f"{row.hand_id} · {row.player} · #{row.action_no} · {row.action} · "
+            f"{row.site or 'Unknown site'} {row.hand_id} · DB {row.database_hand_id} · "
+            f"{row.player} · #{row.action_no} · {row.action} · "
             f"{row.reason or ('eligible' if row.eligible else 'excluded')}"
             for row in rows[:100]
         ]

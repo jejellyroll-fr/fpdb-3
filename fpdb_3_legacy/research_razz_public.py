@@ -48,6 +48,8 @@ class RazzDecision:
     bring_in_rank: int | None
     rule_version: str
     rule_provenance: str | None
+    database_hand_id: int | None = None
+    site: str | None = None
 
 
 @dataclass(frozen=True)
