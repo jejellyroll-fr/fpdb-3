@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import shiboken6
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QEvent, Qt, QThread, Signal
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
@@ -354,6 +354,7 @@ class SourceHandsPane(QWidget):
         install_cell_colors(self.table)
         self.table.verticalHeader().hide()
         self.table.itemDoubleClicked.connect(self._emit_hand)
+        self.table.installEventFilter(self)
         for index, column in enumerate(SIDE_DRILL_COLUMNS):
             if column.key == "playerCards":
                 self.table.setItemDelegateForColumn(index, _CardImagesDelegate(4, self.table))
@@ -656,6 +657,19 @@ class SourceHandsPane(QWidget):
 
     # -- the replayer --------------------------------------------------------
 
+    def eventFilter(self, watched: Any, event: Any) -> bool:
+        """Open the selected hand once on Return or keypad Enter."""
+        if watched is self.table and event.type() == QEvent.Type.KeyPress:
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and event.modifiers() in (
+                Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.KeypadModifier,
+            ):
+                if not event.isAutoRepeat():
+                    item = self.table.currentItem()
+                    if item is not None and item.isSelected():
+                        self._emit_hand(item)
+                return True
+        return super().eventFilter(watched, event)
+
     def _emit_hand(self, item: QTableWidgetItem) -> None:
         id_item = self.table.item(item.row(), 0)
         if id_item is None:
@@ -663,10 +677,11 @@ class SourceHandsPane(QWidget):
         hand_id = id_item.data(Qt.ItemDataRole.UserRole)
         if hand_id is None:
             text = id_item.text().strip()
-            if not text.isdigit():
+            if not text.isascii() or not text.isdigit():
                 return
             hand_id = int(text)
-        self.hand_activated.emit(int(hand_id))
+        if isinstance(hand_id, int) and not isinstance(hand_id, bool) and hand_id > 0:
+            self.hand_activated.emit(hand_id)
 
     #: How long a closing pane waits for a query already in flight. Long
     #: enough for a slow grouped count on a large database, because the
