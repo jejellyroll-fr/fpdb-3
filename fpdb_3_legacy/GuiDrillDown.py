@@ -579,9 +579,12 @@ class SourceHandsPane(QWidget):
         worker.start()
 
     def _load(self) -> None:
+        # Invalidate the previous page before any activation can use its rows.
+        self._serial += 1
+        self._page = None
+        self.table.setRowCount(0)
         if self._context is None or self._target is None:
             return
-        self._serial += 1
         self.note_label.setText(_("Loading hands…"))
         self._set_paging_enabled(previous=False, next_page=False)
         worker = _SideDrillWorker(

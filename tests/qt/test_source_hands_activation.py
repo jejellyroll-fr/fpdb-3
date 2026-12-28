@@ -1,10 +1,16 @@
 """Source hands activate exactly once through the focused table."""
+from types import SimpleNamespace
+from unittest.mock import Mock
+
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QLineEdit, QTableWidgetItem
 
 from fpdb_3_legacy.GuiDrillDown import SourceHandsPane
+
+
+pytestmark = pytest.mark.qt
 
 
 @pytest.fixture
@@ -98,25 +104,15 @@ def test_repointed_rows_open_current_hand(pane, side, page):
 
 
 def test_real_page_render_and_dashboard_replayer_receive_sorted_hand(pane, monkeypatch):
-    from types import SimpleNamespace
-
     from fpdb_3_legacy import GuiReplayer
     from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
 
     opened = []
 
-    class Replayer:
-        def __init__(self, _conf, _sql, _window, hand_ids, **_kwargs):
-            self.hand_ids = hand_ids
-
-        def play_hand(self, index):
-            opened.append(self.hand_ids[index])
-
-        def raise_(self):
-            pass
-
-        def activateWindow(self):
-            pass
+    def Replayer(_conf, _sql, _window, hand_ids, **_kwargs):
+        player = Mock(spec=["play_hand", "raise_", "activateWindow"])
+        player.play_hand.side_effect = lambda index: opened.append(hand_ids[index])
+        return player
 
     monkeypatch.setattr(GuiReplayer, "GuiReplayer", Replayer)
     host = SimpleNamespace(conf=None, sql=None, main_window=None, db=None,
@@ -131,3 +127,67 @@ def test_real_page_render_and_dashboard_replayer_receive_sorted_hand(pane, monke
         QTest.keyClick(pane.table, Qt.Key.Key_Return)
     assert opened == [101, 205, 101]
     assert len(host._replayers) == 3
+
+
+@pytest.mark.parametrize("event", ["return", "enter", "double-click"])
+@pytest.mark.parametrize("transition", ["page", "side", "context"])
+def test_source_hand_inactive_while_loading(pane, monkeypatch, event, transition):
+    """Hold page delivery to exercise the exact interval with stale selection."""
+    table = pane.table
+    table.setCurrentCell(0, 1)
+    table.setFocus()
+    assert table.currentItem().isSelected()
+    pending = []
+    monkeypatch.setattr(pane, "_start", pending.append)
+    hero = SimpleNamespace(id="hero_population", label="Hero", side="hero", numerator_only=False)
+    field = SimpleNamespace(id="field_population", label="Field", side="field", numerator_only=False)
+    pane._context = SimpleNamespace(label="Original")
+    pane._target = hero
+    spy = QSignalSpy(pane.hand_activated)
+
+    def activate():
+        if event == "double-click":
+            item = table.item(0, 1)
+            pos = table.visualItemRect(item).center() if item is not None else table.viewport().rect().center()
+            QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=pos)
+            QTest.mouseDClick(table.viewport(), Qt.MouseButton.LeftButton, pos=pos)
+        else:
+            QTest.keyClick(table, Qt.Key.Key_Return if event == "return" else Qt.Key.Key_Enter)
+
+    if transition == "page":
+        pane._step(1)
+    elif transition == "side":
+        pane._choose(field)
+    else:
+        monkeypatch.setattr(pane, "_targets_for", lambda *_: (hero,))
+        monkeypatch.setattr(pane, "_render_targets", lambda: None)
+        pane.set_context(SimpleNamespace(label="Updated"), counts=object())
+
+    assert len(pending) == 1
+    activate()
+    assert spy.count() == 0
+    page = SimpleNamespace(
+        rows=[{"handId": 901}], page_note="", card_coverage_note="", has_previous=False, has_more=False,
+    )
+    pending[0].finished_ok.emit(page, pending[0].serial)
+    table.setCurrentCell(0, 1)
+    table.setFocus()
+    activate()
+    assert spy.count() == 1
+    assert spy.at(0) == [901]
+
+
+def test_missing_target_rejects_late_page_and_failure(pane, monkeypatch):
+    pending = []
+    monkeypatch.setattr(pane, "_start", pending.append)
+    pane._context = SimpleNamespace(label="Original")
+    pane._target = SimpleNamespace(side="hero", numerator_only=False)
+    pane._load()
+    worker = pending[0]
+    pane._target = None
+    pane._load()
+    worker.finished_ok.emit(SimpleNamespace(rows=[{"handId": 901}]), worker.serial)
+    worker.failed.emit("obsolete failure", worker.serial)
+    assert pane.page is None
+    assert pane.table.rowCount() == 0
+    assert pane.note_label.text() != "obsolete failure"
