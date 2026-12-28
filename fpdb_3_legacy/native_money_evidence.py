@@ -154,13 +154,9 @@ def _has_unresolved_actors(hand: Any, names: set[str]) -> bool:
 
 def compare_native_money(hand: Any, evidence: NativeMoney) -> MoneyComparison:
     """Compare source bets and awards by seat, preserving missing evidence."""
-    if evidence.status != "captured":
-        return MoneyComparison(evidence.status, evidence.reason)
-    players = {seat: name for seat, name, *_ in hand.players}
-    if len(players) != len(hand.players) or players != {s.seat: s.name for s in evidence.seats}:
-        return MoneyComparison("insufficient", "unresolved_seat")
-    if _has_unresolved_actors(hand, set(players.values())):
-        return MoneyComparison("insufficient", "unresolved_ledger_actor")
+    error = _invalid_comparison(hand, evidence)
+    if error is not None:
+        return error
     differences: list[tuple[int, str, int, int]] = []
     try:
         for seat in evidence.seats:
@@ -177,3 +173,13 @@ def compare_native_money(hand: Any, evidence: NativeMoney) -> MoneyComparison:
     if differences:
         return MoneyComparison("conflicting", "native_ledger_mismatch", tuple(differences))
     return MoneyComparison("balanced" if evidence.charges is not None else "totals_balanced", "native_rows_match")
+
+def _invalid_comparison(hand: Any, evidence: NativeMoney) -> MoneyComparison | None:
+    if evidence.status != "captured":
+        return MoneyComparison(evidence.status, evidence.reason)
+    players = {seat: name for seat, name, *_ in hand.players}
+    if len(players) != len(hand.players) or players != {s.seat: s.name for s in evidence.seats}:
+        return MoneyComparison("insufficient", "unresolved_seat")
+    if _has_unresolved_actors(hand, set(players.values())):
+        return MoneyComparison("insufficient", "unresolved_ledger_actor")
+    return None
