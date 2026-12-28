@@ -215,6 +215,8 @@ class CalendarGrid(QTableWidget):
         height = 2 * metrics.lineSpacing() + 2 * self.style().pixelMetric(
             self.style().PixelMetric.PM_FocusFrameVMargin, None, self
         ) + 5
+        # Styles can add padding beyond the font metrics used above.
+        height = max(height, max((self.sizeHintForRow(row) for row in range(self.rowCount())), default=0) + 2)
         self.verticalHeader().setMinimumSectionSize(height)
         # A long amount must remain readable even when the viewport is narrow.
         width = max((self.sizeHintForColumn(col) for col in range(self.columnCount())), default=0)
@@ -237,6 +239,8 @@ def make_calendar() -> QTableWidget:
     calendar.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
     calendar.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
     calendar.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    calendar.setTextElideMode(Qt.TextElideMode.ElideNone)
+    calendar.setWordWrap(True)
     calendar.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
     return calendar
 
@@ -412,7 +416,7 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         self.graph_frame.setObjectName("graphSurface")
         self.graph_frame.setStyleSheet(f"background-color: {self.colors['background']}")
         vertical.addWidget(self.graph_frame)
-        vertical.setStretchFactor(0, 1)
+        vertical.setStretchFactor(0, 3)
         vertical.setStretchFactor(1, 1)
         layout.addWidget(vertical, 1)
         return pane

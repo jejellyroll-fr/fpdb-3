@@ -217,6 +217,11 @@ WINDOW_TITLE = version_info.window_title(_("Free Poker DB 3"), BUILD)
 
 
 class fpdb(QMainWindow):
+    central_layout: QVBoxLayout
+    central_widget: QWidget
+    navigation_host: Any
+    _layout_chooser: Any
+    visible: bool
     config: Any
     db: Any
     nb: QTabWidget
@@ -2851,7 +2856,7 @@ class fpdb(QMainWindow):
         self.config = None
         self.db = None
         self.status_bar: Any = None
-        self._layout_chooser: QWidget | None = None
+        self._layout_chooser = None
         self.quitting = False
         self.visible = False
         self.threads: list[Any] = []
