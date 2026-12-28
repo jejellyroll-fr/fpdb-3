@@ -22,7 +22,7 @@ from time import time
 from typing import Any
 
 import pyqtgraph as pg
-from PySide6.QtCore import QDate, QModelIndex, QSignalBlocker, QSortFilterProxyModel, Qt, Signal
+from PySide6.QtCore import QDate, QEvent, QModelIndex, QSignalBlocker, QSortFilterProxyModel, Qt, Signal
 from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -204,9 +204,33 @@ def period_tooltip(period: pr.PeriodResult) -> str:
     )
 
 
+class CalendarGrid(QTableWidget):
+    """Keep both lines of a day visible, scrolling when the splitter is too small."""
+
+    def __init__(self) -> None:
+        super().__init__(6, 8)
+        self.update_cell_geometry()
+
+    def update_cell_geometry(self) -> None:
+        metrics = self.fontMetrics()
+        # Include the grid line and room above and below the two text lines.
+        height = 2 * metrics.lineSpacing() + 2 * self.style().pixelMetric(
+            self.style().PixelMetric.PM_FocusFrameVMargin, None, self
+        ) + 5
+        self.verticalHeader().setMinimumSectionSize(height)
+        # A long amount must remain readable even when the viewport is narrow.
+        width = max((self.sizeHintForColumn(col) for col in range(self.columnCount())), default=0)
+        self.horizontalHeader().setMinimumSectionSize(max(width, metrics.horizontalAdvance("0000") + 12))
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self.update_cell_geometry()
+
+
 def make_calendar() -> QTableWidget:
     """A month grid: seven days and the week's result."""
-    calendar = QTableWidget(6, 8)
+    calendar = CalendarGrid()
     install_cell_colors(calendar)
     locale = _locale_copy()
     weekdays = [locale.standaloneDayName(day, locale.FormatType.ShortFormat) for day in range(1, 8)]
@@ -640,6 +664,8 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
             font.setBold(True)
             item.setFont(font)
             self.calendar.setItem(row, 7, item)
+        if isinstance(self.calendar, CalendarGrid):
+            self.calendar.update_cell_geometry()
         blocker.unblock()
 
     def _fill_table(self) -> None:
