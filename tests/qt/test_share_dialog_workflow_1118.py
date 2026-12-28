@@ -166,7 +166,9 @@ def test_narrow_dialog_keyboard_and_translated_labels(qtbot, legacy_config, monk
         focused = QApplication.focusWidget()
         if focused in wanted:
             qtbot.waitUntil(
-                lambda: scroll.viewport().rect().contains(focused.mapTo(scroll.viewport(), focused.rect().center())),
+                lambda focused=focused: scroll.viewport().rect().contains(
+                    focused.mapTo(scroll.viewport(), focused.rect().center())
+                ),
                 timeout=1500,
             )
             visited.add(focused)
