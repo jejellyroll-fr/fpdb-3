@@ -224,6 +224,16 @@ python tools/benchmark_study_explorer.py \
   --version "R1=/absolute/path/to/integrated-checkout" \
   --database "$WORK/augmented.db3" --config "$WORK/demo/HUD_config.xml" \
   --work-dir "$WORK/large" --repetitions 20 --catalogue-size 500
+python tools/benchmark_study_explorer.py \
+  --version "R0=/absolute/path/to/baseline-checkout" \
+  --version "R1=/absolute/path/to/integrated-checkout" \
+  --database "$WORK/augmented.db3" --config "$WORK/demo/HUD_config.xml" \
+  --work-dir "$WORK/cold-standard" --repetitions 20 --mode cold
+python tools/benchmark_study_explorer.py \
+  --version "R0=/absolute/path/to/baseline-checkout" \
+  --version "R1=/absolute/path/to/integrated-checkout" \
+  --database "$WORK/augmented.db3" --config "$WORK/demo/HUD_config.xml" \
+  --work-dir "$WORK/cold-large" --repetitions 20 --mode cold --catalogue-size 500
 ```
 
 The script alternates versions and writes individual observations to
@@ -238,5 +248,7 @@ These are automated Qt offscreen interactions. Search uses key events, preview
 ends at the title paint, and panel timing ends at the status paint. The script
 counts SQL reads, dashboard workers, stale results and observed input events.
 It does not measure human effort, full application startup or native window
-behaviour. OS caches are uncontrolled. The p95 uses the nearest rank for at
-least 20 observations, and smaller series report their maximum.
+behaviour. Warm mode reuses a worker per version. Cold mode starts a fresh
+worker and profile for each observation; OS caches are uncontrolled. The p95
+uses the nearest rank for at least 20 observations, and smaller series report
+their maximum.

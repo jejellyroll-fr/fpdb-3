@@ -21,6 +21,7 @@ import sqlite3
 import statistics
 import subprocess  # nosec B404 - isolated local benchmark processes
 import sys
+import tempfile
 import threading
 import time
 from dataclasses import replace
@@ -459,6 +460,68 @@ def summarize_series(rows, versions, repetitions):  # noqa: C901, PLR0912 - comp
             "summary": summary, "errors": errors}
 
 
+def cold_trial(root, folder, source, config, work, size, scenario):
+    """Run one scenario in a fresh process and disposable profile."""
+    with tempfile.TemporaryDirectory(dir=folder) as temp, (folder / "stderr.log").open("a") as log:
+        home = Path(temp)
+        tmp = home / "tmp"
+        tmp.mkdir()
+        env = {key: os.environ[key] for key in ("PATH", "SystemRoot", "WINDIR", "LANG", "LC_ALL")
+               if key in os.environ}
+        env.update(HOME=str(home), USERPROFILE=str(home), TMPDIR=str(tmp), TEMP=str(tmp), TMP=str(tmp),
+                   APPDATA=str(home / "AppData" / "Roaming"), LOCALAPPDATA=str(home / "AppData" / "Local"),
+                   XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / ".cache"),
+                   QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(root),
+                   FPDB_BENCH_CATALOGUE_SIZE=str(size))
+        cmd = [sys.executable, str(Path(__file__).resolve()), "--version", "worker", "--database", str(source),
+               "--config", str(config), "--work-dir", str(work), "--worker", str(root), str(folder), str(config)]
+        result = subprocess.run(cmd, input=json.dumps({"scenario": scenario}) + '\n{"stop":true}\n',
+                                stdout=subprocess.PIPE, stderr=log, text=True, cwd=root, env=env, timeout=180,
+                                check=True)  # nosec B603  # nosemgrep
+        lines = result.stdout.splitlines()
+        if len(lines) != 2:
+            raise ValueError("cold worker must return readiness and one observation")
+        ready, response = (json.loads(line) for line in lines)
+        if not isinstance(ready, dict) or "ready" not in ready or not isinstance(response, dict):
+            raise ValueError("invalid cold worker response")
+        return ready["ready"], response
+
+
+def cold_series(versions, source, config, work, size, repetitions, metadata, rows):
+    """Alternate versions; start a new worker for every scenario and repetition."""
+    folders = {}
+    for index, (name, root_text) in enumerate(versions.items()):
+        root = Path(root_text).resolve()
+        folder = work / str(index)
+        folder.mkdir(mode=0o700)
+        copy_database(source, folder / "data.sqlite3")
+        folders[name] = (root, folder)
+        metadata[name] = {"database_copy_sha256": file_hash(folder / "data.sqlite3"),
+                          "sha": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}"),
+                          "dirty": bool(git(root, "status", "--porcelain")), "cache": "fresh process; OS cache uncontrolled"}
+    with (work / "raw.jsonl").open("w") as raw:
+        for repetition in range(repetitions):
+            order = list(versions)
+            if repetition % 2:
+                order.reverse()
+            for scenario, _, _ in SCENARIOS:
+                for name in order:
+                    location = {"version": name, "repetition": repetition, "scenario": scenario}
+                    try:
+                        root, folder = folders[name]
+                        ready, response = cold_trial(root, folder, source, config, work, size, scenario)
+                        metadata[name].setdefault("first_worker", ready)
+                        record = {**response, **location}
+                    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                        record = {**location, "error": f"cold worker failed: {exc}"}
+                    rows.append(record)
+                    raw.write(json.dumps(record) + "\n")
+                    raw.flush()
+    for name, (_, folder) in folders.items():
+        if file_hash(folder / "data.sqlite3") != metadata[name]["database_copy_sha256"]:
+            raise ValueError(f"{name}: synthetic database copy changed")
+
+
 def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="append", required=True, help="NAME=absolute checkout path")
@@ -466,6 +529,8 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
     parser.add_argument("--config", type=Path, required=True, help="Synthetic HUD_config.xml only")
     parser.add_argument("--work-dir", type=Path, required=True, help="New private output directory")
     parser.add_argument("--repetitions", type=int, default=20)
+    parser.add_argument("--mode", choices=("warm", "cold"), default="warm",
+                        help="Reuse workers or start a fresh process for each observation")
     parser.add_argument("--catalogue-size", type=int, default=0,
                         help="Total synthetic catalogue size, or 0 for each shipped catalogue")
     parser.add_argument("--worker", nargs=3, metavar=("ROOT", "WORK", "CONFIG"), help=argparse.SUPPRESS)
@@ -491,7 +556,9 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
     resources = contextlib.ExitStack()
     execution_errors = []
     try:
-        for index, (name, root_text) in enumerate(versions.items()):
+        if args.mode == "cold":
+            cold_series(versions, source, config, work, args.catalogue_size, args.repetitions, metadata, rows)
+        for index, (name, root_text) in enumerate(versions.items() if args.mode == "warm" else ()):
             root = Path(root_text).resolve()
             folder = work / str(index)
             folder.mkdir(mode=0o700)
@@ -523,28 +590,29 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
             metadata[name] = {"database_copy_sha256": copy_hash,
                               "sha": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}"),
                               "dirty": bool(git(root, "status", "--porcelain")), **json.loads(line)["ready"]}
-        with (work / "raw.jsonl").open("w") as raw:
-            for repetition in range(args.repetitions):
-                order = list(processes)
-                if repetition % 2:
-                    order.reverse()
-                for name, _, _ in SCENARIOS:
-                    for version in order:
-                        process = processes[version]
-                        location = {"version": version, "repetition": repetition, "scenario": name}
-                        try:
-                            process.stdin.write(json.dumps({"scenario": name}) + "\n")
-                            process.stdin.flush()
-                            line = process.stdout.readline()
-                            response = json.loads(line)
-                            if not isinstance(response, dict):
-                                raise ValueError("worker response is not an object")
-                            record = {**response, **location}
-                        except (OSError, ValueError) as exc:
-                            record = {**location, "error": f"worker response failed: {exc}"}
-                        rows.append(record)
-                        raw.write(json.dumps(record) + "\n")
-                        raw.flush()
+        if args.mode == "warm":
+            with (work / "raw.jsonl").open("w") as raw:
+                for repetition in range(args.repetitions):
+                    order = list(processes)
+                    if repetition % 2:
+                        order.reverse()
+                    for name, _, _ in SCENARIOS:
+                        for version in order:
+                            process = processes[version]
+                            location = {"version": version, "repetition": repetition, "scenario": name}
+                            try:
+                                process.stdin.write(json.dumps({"scenario": name}) + "\n")
+                                process.stdin.flush()
+                                line = process.stdout.readline()
+                                response = json.loads(line)
+                                if not isinstance(response, dict):
+                                    raise ValueError("worker response is not an object")
+                                record = {**response, **location}
+                            except (OSError, ValueError) as exc:
+                                record = {**location, "error": f"worker response failed: {exc}"}
+                            rows.append(record)
+                            raw.write(json.dumps(record) + "\n")
+                            raw.flush()
     except (OSError, ValueError, RuntimeError, KeyError, sqlite3.Error) as exc:
         execution_errors.append({"reason": "benchmark execution failed", "detail": str(exc)})
     finally:
@@ -563,15 +631,15 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
     report = {"database_sha256": file_hash(source), "config_sha256": file_hash(config), "versions": metadata,
               "logical_cpus": os.cpu_count(), "load_average_before": load_before,
               "load_average_after": os.getloadavg() if hasattr(os, "getloadavg") else None,
-              "repetitions": args.repetitions, "catalogue_size_requested": args.catalogue_size, "summary": summary,
+              "repetitions": args.repetitions, "mode": args.mode, "catalogue_size_requested": args.catalogue_size, "summary": summary,
               "comparable": evaluation["comparable"] and not execution_errors,
               "errors": execution_errors + evaluation["errors"],
               "limits": ["Qt offscreen, automated, not native or human", "SQL counts cover SELECT/WITH during timed task",
                          "workers count dashboard workers only", "first panel measured from constructor to status paint",
                          "component initialization measures dashboard constructor only, including worker launch",
-                         "explorer constructor is timed once per version process; full application startup is unmeasured",
+                         "explorer constructor is timed in each worker; full application startup is unmeasured",
                          "preview measured from list selection to title paint", "search uses Qt key events",
-                         "OS caches uncontrolled; no cold-start claim", "identity query uses production query compiler",
+                         "OS caches uncontrolled; cold mode means a fresh worker process", "identity query uses production query compiler",
                          "favorite task searches a locally favorited study",
                          "scrollToItem is scripted; wheel events count actual wheel input only",
                          "scope selection and dashboard construction are scripted outside mouse event counts",

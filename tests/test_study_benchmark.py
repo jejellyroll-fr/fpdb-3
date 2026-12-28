@@ -237,6 +237,63 @@ def test_summary_requires_complete_consistent_series(defect):
     assert report["errors"] or any(x["errors"] for x in report["summary"].values())
 
 
+def test_cold_trial_uses_disposable_profile_and_one_observation(tmp_path, monkeypatch):
+    import subprocess
+    from pathlib import Path
+
+    from tools.benchmark_study_explorer import cold_trial
+
+    monkeypatch.setenv("PRIVATE_TOKEN", "must not reach worker")
+    profiles = []
+
+    def run(cmd, **kwargs):
+        env = kwargs["env"]
+        profiles.append(env["HOME"])
+        assert "PRIVATE_TOKEN" not in env
+        assert env["QT_QPA_PLATFORM"] == "offscreen"
+        assert env["FPDB_BENCH_CATALOGUE_SIZE"] == "500"
+        assert kwargs["input"] == '{"scenario": "plo4_river"}\n{"stop":true}\n'
+        assert kwargs["cwd"] == tmp_path
+        return subprocess.CompletedProcess(cmd, 0, '{"ready": {"qt": "test"}}\n{"result": {}}\n')
+
+    monkeypatch.setattr(subprocess, "run", run)
+    for _ in range(2):
+        assert cold_trial(tmp_path, tmp_path, tmp_path / "db", tmp_path / "config", tmp_path, 500,
+                          "plo4_river") == ({"qt": "test"}, {"result": {}})
+    assert profiles[0] != profiles[1]
+    assert all(not Path(profile).exists() for profile in profiles)
+
+
+def test_cold_series_alternates_and_keeps_failed_rows(tmp_path, monkeypatch):
+    import sqlite3
+
+    from tools import benchmark_study_explorer as bench
+
+    source = tmp_path / "source.db3"
+    with sqlite3.connect(source) as db:
+        db.execute("create table sample (id integer)")
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(bench, "git", lambda root, *args: "" if "status" in args else "sha")
+    calls = []
+
+    def trial(root, folder, source, config, work, size, scenario):
+        calls.append((root.name, scenario))
+        if len(calls) == 1:
+            raise ValueError("bad worker")
+        return {}, {"result": {}}
+
+    monkeypatch.setattr(bench, "cold_trial", trial)
+    metadata, rows = {}, []
+    bench.cold_series({"A": str(tmp_path / "A"), "B": str(tmp_path / "B")}, source,
+                      tmp_path / "config", work, 500, 2, metadata, rows)
+    assert len(rows) == len(bench.SCENARIOS) * 2 * 2
+    assert [r["version"] for r in rows[:2]] == ["A", "B"]
+    assert [r["version"] for r in rows[len(bench.SCENARIOS) * 2:][:2]] == ["B", "A"]
+    assert "bad worker" in rows[0]["error"]
+    assert len((work / "raw.jsonl").read_text().splitlines()) == len(rows)
+
+
 @pytest.mark.parametrize("value", [None, True, -1, 1.0, "2", [], {}])
 def test_identity_counts_are_strict(value):
     result = observation()
