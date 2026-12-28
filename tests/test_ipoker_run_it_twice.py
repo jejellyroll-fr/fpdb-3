@@ -147,3 +147,23 @@ def test_single_board_hand_still_reads_its_river(config: Config, tmp_path) -> No
     hand = _hand(config, tmp_path, single)
 
     assert hand.board["RIVER"] == ["2s"]
+
+
+def test_copy_preserves_numbered_boards(config: Config, tmp_path) -> None:
+    from io import StringIO
+
+    hand = _hand(config, tmp_path, RIT_FILE)
+    output = StringIO()
+    hand.writeHand(output)
+    text = output.getvalue()
+    assert "*** RIVER 1 *** [6s 3h Tc Jh] [2s]" in text
+    assert "*** RIVER 2 *** [6s 3h Tc Jh] [Kh]" in text
+    assert "Board 1 [6s 3h Tc Jh 2s]" in text
+    assert "Board 2 [6s 3h Tc Jh Kh]" in text
+
+    hand.board["FLOP1"], hand.board["FLOP2"] = ["6s", "3h", "Tc"], ["As", "Kd", "Qh"]
+    hand.board["FLOP"] = []
+    output = StringIO()
+    hand.writeHand(output)
+    assert "*** FLOP 2 *** [As Kd Qh]" in output.getvalue()
+    assert "Board 2 [As Kd Qh Jh Kh]" in output.getvalue()
