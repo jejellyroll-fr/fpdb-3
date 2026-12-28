@@ -51,11 +51,39 @@ seat, stake, effective stack, dates. Setting one applies it to *every panel at
 once*, which is the whole point — a study is several readings of one
 population, and a variable that only moved one panel would break that.
 
+## Finding a study
+
+Search the catalogue for a spot or choose its category. Select a study to
+preview its description and availability, then choose **Open study**. Use
+**Favorite** to keep a study in your favorites, and **Recent studies** to
+revisit a study you opened. A favorite identifies a built-in study and does not
+save a named dashboard layout or tag any hands.
+
+The controls available depend on the installed Study Explorer version. If your
+version offers **Browse** and **Guided**, use Browse to search the catalogue or
+Guided to start from a question. Check the selected study and its filters before
+opening it. Return to the Explorer and verify the selection and filters before
+continuing.
+
+## Reading the initial view
+
+The dashboard opens on the study's default panel when it is available. If
+that panel is unavailable, the dashboard selects an available panel. Opening
+an explicitly requested panel requires that panel to be available. The active
+panel can also be supplied by a link from Biggest Differences.
+
+The game and format on the landing page describe the catalogue you can browse.
+The context you set for an opened study, such as position or dates, narrows its
+population. Check the displayed filters and the population evidence before
+comparing rates. A study can require a particular game or format; an
+incompatible context is explained before opening.
+
 ## Hero vs Field
 
-Every study opens in **Hero vs Field**. Each panel answers twice: once over
-your decisions, once over everybody else's in the same database, with the same
-filters. The two sides differ in exactly one thing — whose decisions they are.
+The default comparison is **Hero vs Field**. Each panel answers twice: once
+over your decisions, once over everybody else's in the same database, with the
+same filters. Choose Hero or Field in the landing context to open a single side.
+The two sides differ in whose decisions they are.
 
 The **gap** is your value minus the field's. It is the column that makes the
 rest actionable: a frequency on its own is a measurement, and "am I 3-betting
@@ -67,8 +95,10 @@ the players in *your* database did. It is not a solution.
 
 ## Sample sizes
 
-Every number travels with the sample it came from, and a study declares a
-minimum below which it does not draw a row at all. A gap is only as good as the
+Every number travels with the sample it came from. A study declares a
+minimum for interpreting its results. Check the sample status on each side;
+an empty population, a low sample and an unknown count have different meanings.
+Zero actions out of a known nonzero population is a valid zero rate. A gap is only as good as the
 smaller of the two samples beside it: 60% against 52% is a fact over four
 thousand decisions and a coin-flip over nine.
 
@@ -95,6 +125,10 @@ two sides kept apart —
 *Population* is the denominator — every decision the number was computed over.
 *Actions* is the numerator — the decisions where the thing actually happened.
 Hero hands and field hands are never merged into one ambiguous list.
+
+The field excludes Hero. A named-player filter can therefore leave the field
+empty when it identifies Hero. Source hands follow the active panel and its
+cross-filters; a focused chart selection can further narrow the hands shown.
 
 Double-click a hand to open it in the replayer.
 
@@ -163,3 +197,40 @@ question no study asks — it is one button away, and
   [Research for tournaments](research-tournaments.md) — the game-specific packs.
 * [The Research Browser quick start](research-quick-start.md) — the power-user
   path.
+
+## Reproducing the discovery benchmark
+
+Use a new private directory and two clean checkouts. The commands below create
+synthetic hands and a separate PLO river database. No live HUD or personal
+database is needed.
+
+```bash
+WORK="$(mktemp -d)"
+mkdir -p "$WORK/home" "$WORK/tmp"
+export HOME="$WORK/home" TMPDIR="$WORK/tmp"
+export XDG_CONFIG_HOME="$WORK/home/config" XDG_CACHE_HOME="$WORK/home/cache"
+python tools/make_demo_workspace.py --hands 2000 --seed 42 --out "$WORK/demo"
+python tools/prepare_study_benchmark.py --demo "$WORK/demo" --output "$WORK/augmented.db3"
+python tools/benchmark_study_explorer.py \
+  --version "R0=/absolute/path/to/baseline-checkout" \
+  --version "R1=/absolute/path/to/integrated-checkout" \
+  --database "$WORK/augmented.db3" --config "$WORK/demo/HUD_config.xml" \
+  --work-dir "$WORK/standard" --repetitions 20
+python tools/benchmark_study_explorer.py \
+  --version "R0=/absolute/path/to/baseline-checkout" \
+  --version "R1=/absolute/path/to/integrated-checkout" \
+  --database "$WORK/augmented.db3" --config "$WORK/demo/HUD_config.xml" \
+  --work-dir "$WORK/large" --repetitions 20 --catalogue-size 500
+```
+
+The script alternates versions and writes individual observations to
+`raw.jsonl` and summaries to `summary.json`. Check the recorded revisions,
+database hashes, decision identities and counts before comparing timings.
+The larger catalogue contains deterministic copies of study definitions.
+
+These are automated Qt offscreen interactions. Search uses key events, preview
+ends at the title paint, and panel timing ends at the status paint. The script
+counts SQL reads, dashboard workers, stale results and observed input events.
+It does not measure human effort, full application startup or native window
+behaviour. OS caches are uncontrolled. The p95 uses the nearest rank for at
+least 20 observations, and smaller series report their maximum.

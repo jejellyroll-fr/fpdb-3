@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""Compare real Qt study tasks on isolated copies of a synthetic SQLite database.
+
+Run with the repository's Python environment. Each version runs in its own
+process, with a private HOME and database. Versions alternate per repetition.
+Only hashes and counts of decision identities are written to the report.
+The benchmark measures automated Qt interactions, not human task completion.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import math
+import os
+import platform
+import sqlite3
+import statistics
+import subprocess
+import sys
+import threading
+import time
+from dataclasses import replace
+from pathlib import Path
+
+SCENARIOS = (
+    ("cash_cbet_ip", "srp_pfr_ip_flop", {"game": "holdem", "tournament": False}),
+    ("mtt_open_depth", "mtt_preflop_rfi", {"game": "holdem", "tournament": True}),
+    ("plo4_river", "plo_river_srp_bb_facing_barrel", {"game": "omahahi"}),
+    ("favorite_search", "preflop_rfi", {"game": "holdem", "tournament": False}),
+)
+SEARCH_TERMS = {
+    "cash_cbet_ip": "c-bet",
+    "mtt_open_depth": "mtt",
+    "plo4_river": "plo4",
+    "favorite_search": "preflop",
+}
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def file_hash(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+
+
+def copy_database(source, destination):
+    # SQLite backup includes committed WAL data. The source is opened read-only.
+    with contextlib.closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src:
+        with contextlib.closing(sqlite3.connect(destination)) as dst:
+            src.backup(dst)
+
+
+def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchmark lifecycle
+    """Run a persistent isolated Qt process; stdin/stdout carry JSON messages."""
+    sys.path.insert(0, str(root))
+    # Trace all connections, including those opened by Qt workers.
+    original_connect = sqlite3.connect
+    lock = threading.Lock()
+    counters = {"enabled": False, "sql": 0, "workers": 0, "stale": 0,
+                "keys": 0, "wheel": 0, "clicks": 0}
+
+    def trace(statement):
+        if counters["enabled"] and statement.lstrip().upper().startswith(("SELECT", "WITH")):
+            with lock:
+                counters["sql"] += 1
+
+    def traced_connect(*args, **kwargs):
+        connection = original_connect(*args, **kwargs)
+        connection.set_trace_callback(trace)
+        return connection
+
+    sqlite3.connect = traced_connect
+    import PySide6
+    from PySide6.QtCore import QEvent, QLocale, QObject, Qt, qVersion
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+
+    from fpdb_3_legacy import GuiStudyDashboard as dashboard_module
+    from fpdb_3_legacy.analytics_query import run_decision_ids
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
+    from fpdb_3_legacy.research_studies import StudyRegistry, builtin_studies
+    from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
+
+    config = Config(file=str(config_path))
+    params = config.get_db_parameters()
+    params.update({"db-server": "sqlite", "db-backend": 4, "db-path": "",
+                   "db-databaseName": str(work / "data.sqlite3")})
+    config.get_db_parameters = lambda: params
+    db = Database(config)
+    app = QApplication([])
+    worker_start = dashboard_module._DashboardWorker.start
+
+    def counted_start(self, *args, **kwargs):
+        if counters["enabled"]:
+            with lock:
+                counters["workers"] += 1
+        return worker_start(self, *args, **kwargs)
+
+    dashboard_module._DashboardWorker.start = counted_start
+
+    class Dashboard(dashboard_module.GuiStudyDashboard):
+        painted_status = None
+        rendered_result = None
+
+        def _render_result(self, panel_id, result):
+            super()._render_result(panel_id, result)
+            self.rendered_result = result
+            self.painted_status = self._pages[panel_id][0]
+            self.painted_status.update()
+
+        def _panel_done(self, payload, serial, fingerprint):
+            if counters["enabled"] and (
+                serial != self._serial or fingerprint != self.model.fingerprint(self.model.state.active_panel)
+            ):
+                counters["stale"] += 1
+            return super()._panel_done(payload, serial, fingerprint)
+
+    class PaintMonitor(QObject):
+        target = None
+        painted = False
+
+        def eventFilter(self, watched, event):
+            if counters["enabled"]:
+                event_counter = {QEvent.Type.KeyPress: "keys", QEvent.Type.Wheel: "wheel",
+                                 QEvent.Type.MouseButtonPress: "clicks"}.get(event.type())
+                if event_counter:
+                    counters[event_counter] += 1
+            if watched is self.target and event.type() == QEvent.Type.Paint:
+                self.painted = True
+            return False
+
+    monitor = PaintMonitor()
+    app.installEventFilter(monitor)
+
+    def wait_for(predicate, timeout=60):
+        deadline = time.monotonic() + timeout
+        while not predicate():
+            if time.monotonic() > deadline:
+                raise TimeoutError("Qt rendering did not complete")
+            app.processEvents()
+            time.sleep(0.001)
+        app.processEvents()
+
+    registry = builtin_studies()
+    size = int(os.environ.get("FPDB_BENCH_CATALOGUE_SIZE", "0"))
+    if size:
+        if size < len(registry.studies):
+            raise ValueError("Requested catalogue size is smaller than the shipped catalogue")
+        original = registry.studies
+        extra = tuple(
+            replace(original[i % len(original)], id=f"benchmark_{i:06d}",
+                    title=f"{original[i % len(original)].title} [synthetic {i:06d}]")
+            for i in range(size - len(original))
+        )
+        registry = StudyRegistry((*original, *extra))
+    init_start = time.perf_counter_ns()
+    explorer = GuiStudyExplorer(config=config, db=db, registry=registry, state_path=work / "history.json")
+    explorer_init_ms = (time.perf_counter_ns() - init_start) / 1e6
+    explorer.resize(1440, 1000)
+    explorer.show()
+    app.processEvents()
+    prepared = {}
+    for name, study_id, context in SCENARIOS:
+        selection = explorer.model.open_study(study_id, context_filters=context, remember=False)
+        if not selection.available:
+            raise ValueError(f"{name}: study unavailable")
+        model = StudyDashboardModel(selection)
+        panel = model.state.active_panel
+        identities = {}
+        for side in (True, False):
+            rows = sorted(run_decision_ids(db, model.side_query(panel, side)))
+            identities["hero" if side else "field"] = {"count": len(rows), "sha256": digest(rows)}
+        prepared[name] = (study_id, context, panel, identities)
+        if name == "favorite_search" and not explorer.model.is_favorite(study_id):
+            explorer.model.toggle_favorite(study_id)
+
+    def trial(name):  # noqa: PLR0915 - the timed stages share one cleanup boundary
+        study_id, context, panel, identities = prepared[name]
+        explorer.game_combo.setCurrentIndex(explorer.game_combo.findData(context["game"]))
+        tournament = context.get("tournament")
+        explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(tournament))
+        explorer.search_edit.clear()
+        app.processEvents()
+        for key in ("sql", "workers", "stale", "keys", "wheel", "clicks"):
+            counters[key] = 0
+        counters["enabled"] = True
+        try:
+            start = time.perf_counter_ns()
+            explorer.search_edit.setFocus()
+            QTest.keyClicks(explorer.search_edit, SEARCH_TERMS[name])
+            search_ms = (time.perf_counter_ns() - start) / 1e6
+            search_sql = counters["sql"]
+            start = time.perf_counter_ns()
+            for row in range(explorer.study_list.count()):
+                item = explorer.study_list.item(row)
+                if item.data(256) == study_id:
+                    explorer.study_list.scrollToItem(item)
+                    rect = explorer.study_list.visualItemRect(item)
+                    QTest.mouseClick(explorer.study_list.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+                    break
+            else:
+                raise ValueError(f"{name}: search did not return the study")
+            explorer._render_selected()
+            monitor.target, monitor.painted = explorer.study_title, False
+            monitor.target.update()
+            wait_for(lambda: monitor.painted)
+            preview_ms = (time.perf_counter_ns() - start) / 1e6
+            if explorer._selected is None or explorer._selected.id != study_id:
+                raise ValueError(f"{name}: incorrect preview")
+            selection = explorer._preview_selection()
+            expected = explorer.model.open_study(study_id, context_filters=context, remember=False)
+            if selection is None or not selection.available or selection.effective_filters != expected.effective_filters:
+                raise ValueError(f"{name}: preview population differs from measured population")
+            monitor.target, monitor.painted = None, False
+            start = time.perf_counter_ns()
+            view = Dashboard(config=config, db=db, selection=selection)
+            component_init_ms = (time.perf_counter_ns() - start) / 1e6
+            view.resize(1440, 1000)
+            view.show()
+            try:
+                wait_for(lambda: view.painted_status is not None)
+                monitor.target = view.painted_status
+                monitor.painted = False
+                monitor.target.update()
+                wait_for(lambda: monitor.painted)
+                panel_ms = (time.perf_counter_ns() - start) / 1e6
+                result = view.rendered_result
+                def counts(side):
+                    return {"opportunities": sum(int(row.opportunities or 0) for row in side.rows),
+                            "actions": sum(int(row.actions or 0) for row in side.rows)}
+                if hasattr(result, "hero") and hasattr(result, "field"):
+                    samples = {"hero": counts(result.hero), "field": counts(result.field)}
+                else:
+                    samples = {"single": counts(result)}
+                return {"scenario": name, "study": study_id, "panel": panel,
+                        "panel_count": len(selection.study.panels), "identities": identities,
+                        "samples": samples, "search_ms": search_ms, "preview_ms": preview_ms,
+                        "panel_ms": panel_ms, "component_init_ms": component_init_ms,
+                        "sql_selects": counters["sql"],
+                        "dashboard_workers": counters["workers"], "stale_results": counters["stale"],
+                        "key_events": counters["keys"], "wheel_events": counters["wheel"],
+                        "mouse_presses": counters["clicks"], "search_term": SEARCH_TERMS[name],
+                        "search_sql_selects": search_sql,
+                        "viewport_measured": [view.width(), view.height()]}
+            finally:
+                monitor.target = None
+                view.shutdown_workers()
+                view.close()
+                app.processEvents()
+        finally:
+            counters["enabled"] = False
+
+    metadata = {"os": platform.platform(), "python": platform.python_version(),
+                "qt": qVersion(), "pyside": PySide6.__version__, "backend": app.platformName(),
+                "style": app.style().objectName(), "font": app.font().toString(),
+                "viewport_requested": [1440, 1000], "dpr": explorer.devicePixelRatioF(),
+                "locale": QLocale().name(), "catalogue_size": len(registry.studies),
+                "explorer_component_init_ms_once": explorer_init_ms,
+                "cache": "persistent process; OS cache uncontrolled"}
+    print(json.dumps({"ready": metadata}), file=sys.__stdout__, flush=True)
+    try:
+        for line in sys.stdin:
+            command = json.loads(line)
+            if command.get("stop"):
+                break
+            try:
+                with contextlib.redirect_stdout(sys.stderr):
+                    result = trial(command["scenario"])
+                response = {"result": result}
+            except Exception as exc:
+                response = {"error": f"{type(exc).__name__}: {exc}"}
+            print(json.dumps(response), file=sys.__stdout__, flush=True)
+    finally:
+        explorer.close()
+        db.disconnect()
+
+
+def summarize(values):
+    ordered = sorted(values)
+    return {"n": len(values), "median": statistics.median(values), "max": max(values),
+            "p95_nearest_rank": ordered[math.ceil(0.95 * len(values)) - 1] if len(values) >= 20 else None}
+
+
+def valid_observation(result):
+    """Reject mismatched populations and measurements with stale or per-key SQL."""
+    for side, identity in result["identities"].items():
+        sample = result["samples"].get(side, {})
+        if identity["count"] != sample.get("opportunities"):
+            return False
+        if not 0 <= sample.get("actions", -1) <= identity["count"]:
+            return False
+    return (
+        any(side["count"] > 0 for side in result["identities"].values())
+        and result["search_sql_selects"] == 0
+        and result["stale_results"] == 0
+    )
+
+
+def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="append", required=True, help="NAME=absolute checkout path")
+    parser.add_argument("--database", type=Path, required=True, help="Synthetic SQLite database only")
+    parser.add_argument("--config", type=Path, required=True, help="Synthetic HUD_config.xml only")
+    parser.add_argument("--work-dir", type=Path, required=True, help="New private output directory")
+    parser.add_argument("--repetitions", type=int, default=20)
+    parser.add_argument("--catalogue-size", type=int, default=0,
+                        help="Total synthetic catalogue size, or 0 for each shipped catalogue")
+    parser.add_argument("--worker", nargs=3, metavar=("ROOT", "WORK", "CONFIG"), help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.worker:
+        worker(*(Path(p) for p in args.worker))
+        return
+    if args.repetitions < 1:
+        parser.error("repetitions must be positive")
+    versions = dict(item.split("=", 1) for item in args.version)
+    if len(versions) != len(args.version) or len(versions) < 2:
+        parser.error("provide at least two unique versions")
+    if any(not (Path(root) / "fpdb_3_legacy" / "GuiStudyExplorer.py").is_file() for root in versions.values()):
+        parser.error("each version must be a Study Explorer checkout")
+    work = args.work_dir.resolve()
+    work.mkdir(parents=True, mode=0o700, exist_ok=False)
+    source, config = args.database.resolve(), args.config.resolve()
+    if not source.is_file() or not config.is_file():
+        parser.error("synthetic database and config must exist")
+    processes, metadata, rows = {}, {}, []
+    load_before = os.getloadavg() if hasattr(os, "getloadavg") else None
+    try:
+        for index, (name, root_text) in enumerate(versions.items()):
+            root = Path(root_text).resolve()
+            folder = work / str(index)
+            folder.mkdir(mode=0o700)
+            home, tmp = folder / "home", folder / "tmp"
+            home.mkdir()
+            tmp.mkdir()
+            copy_database(source, folder / "data.sqlite3")
+            copy_hash = file_hash(folder / "data.sqlite3")
+            # Do not pass credentials or the owner's configuration to a checkout.
+            env = {key: os.environ[key] for key in ("PATH", "SystemRoot", "WINDIR", "LANG", "LC_ALL")
+                   if key in os.environ}
+            env.update(HOME=str(home), USERPROFILE=str(home), TMPDIR=str(tmp), TEMP=str(tmp), TMP=str(tmp),
+                       APPDATA=str(home / "AppData" / "Roaming"), LOCALAPPDATA=str(home / "AppData" / "Local"),
+                       XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / ".cache"),
+                       QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(root),
+                       FPDB_BENCH_CATALOGUE_SIZE=str(args.catalogue_size))
+            log = (folder / "stderr.log").open("w")
+            process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--version", "worker",
+                                        "--database", str(source), "--config", str(config), "--work-dir", str(work),
+                                        "--worker", str(root), str(folder), str(config)],
+                                       cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                       stderr=log, text=True, bufsize=1)
+            processes[name] = process
+            line = process.stdout.readline()
+            if not line:
+                raise RuntimeError(f"{name} failed to start; inspect its stderr.log")
+            metadata[name] = {"database_copy_sha256": copy_hash,
+                              "sha": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}"),
+                              "dirty": bool(git(root, "status", "--porcelain")), **json.loads(line)["ready"]}
+        with (work / "raw.jsonl").open("w") as raw:
+            for repetition in range(args.repetitions):
+                order = list(processes)
+                if repetition % 2:
+                    order.reverse()
+                for name, _, _ in SCENARIOS:
+                    for version in order:
+                        process = processes[version]
+                        process.stdin.write(json.dumps({"scenario": name}) + "\n")
+                        process.stdin.flush()
+                        line = process.stdout.readline()
+                        if not line:
+                            raise RuntimeError(f"{version} stopped; inspect its stderr.log")
+                        record = {"version": version, "repetition": repetition, "scenario": name, **json.loads(line)}
+                        rows.append(record)
+                        raw.write(json.dumps(record) + "\n")
+                        raw.flush()
+    finally:
+        for process in processes.values():
+            if process.poll() is None:
+                try:
+                    process.stdin.write('{"stop":true}\n')
+                    process.stdin.flush()
+                    process.wait(timeout=15)
+                except (BrokenPipeError, subprocess.TimeoutExpired):
+                    process.kill()
+                    process.wait()
+    summary = {}
+    for name, _, _ in SCENARIOS:
+        subset = [r for r in rows if r["scenario"] == name]
+        identities = {digest(r["result"]["identities"]) for r in subset if "result" in r}
+        samples = {digest(r["result"]["samples"]) for r in subset if "result" in r}
+        valid = (
+            len(identities) == len(samples) == 1
+            and all("result" in r and valid_observation(r["result"]) for r in subset)
+        )
+        summary[name] = {"comparable": valid, "versions": {}}
+        for version in versions:
+            results = [r["result"] for r in subset if r["version"] == version and "result" in r]
+            summary[name]["versions"][version] = {
+                key: summarize([r[key] for r in results])
+                for key in ("search_ms", "preview_ms", "panel_ms", "component_init_ms", "sql_selects",
+                            "dashboard_workers", "stale_results",
+                            "key_events", "wheel_events", "mouse_presses", "search_sql_selects")
+            } if results else {}
+    report = {"database_sha256": file_hash(source), "config_sha256": file_hash(config), "versions": metadata,
+              "logical_cpus": os.cpu_count(), "load_average_before": load_before,
+              "load_average_after": os.getloadavg() if hasattr(os, "getloadavg") else None,
+              "repetitions": args.repetitions, "catalogue_size_requested": args.catalogue_size, "summary": summary,
+              "limits": ["Qt offscreen, automated, not native or human", "SQL counts cover SELECT/WITH during timed task",
+                         "workers count dashboard workers only", "first panel measured from constructor to status paint",
+                         "component initialization measures dashboard constructor only, including worker launch",
+                         "explorer constructor is timed once per version process; full application startup is unmeasured",
+                         "preview measured from list selection to title paint", "search uses Qt key events",
+                         "OS caches uncontrolled; no cold-start claim", "identity query uses production query compiler",
+                         "favorite task searches a locally favorited study",
+                         "scrollToItem is scripted; wheel events count actual wheel input only",
+                         "scope selection and dashboard construction are scripted outside mouse event counts",
+                         "no application startup, human timing or unnecessary changes measured"]}
+    (work / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(f"Results: {work / 'summary.json'}")
+    if not all(item["comparable"] for item in summary.values()):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
