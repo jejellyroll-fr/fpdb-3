@@ -175,7 +175,8 @@ def test_keyboard_selects_and_inspects_diagram_then_returns_focus(journey, qtbot
     assert _focused() is picker
 
 
-def test_global_search_dialog_can_be_used_without_mouse(journey, qtbot) -> None:
+@pytest.mark.parametrize("activate_key", (Qt.Key.Key_Return, Qt.Key.Key_Enter))
+def test_global_search_dialog_can_be_used_without_mouse(journey, qtbot, activate_key) -> None:
     reader, _, _, theme = journey
     _tab_to(reader.search_button)
     _key(Qt.Key.Key_Space)
@@ -190,13 +191,14 @@ def test_global_search_dialog_can_be_used_without_mouse(journey, qtbot) -> None:
     assert results.count() == 1
     _capture(theme, "search-results-focused")
     _key(Qt.Key.Key_Down)
-    _key(Qt.Key.Key_Return)
+    _key(activate_key)
     qtbot.wait(30)
     assert "Uniquequasar" in reader.browser.toPlainText()
     assert _focused() is reader.browser
 
 
-def test_sidebar_navigation_by_keyboard(journey, qtbot) -> None:
+@pytest.mark.parametrize("activate_key", (Qt.Key.Key_Return, Qt.Key.Key_Enter))
+def test_sidebar_navigation_by_keyboard(journey, qtbot, activate_key) -> None:
     reader, _, _, theme = journey
     _tab_to(reader.sidebar)
     _capture(theme, "sidebar-focused")
@@ -208,7 +210,7 @@ def test_sidebar_navigation_by_keyboard(journey, qtbot) -> None:
         _key(Qt.Key.Key_Down)
     else:
         pytest.fail("Research Browser was unreachable in the sidebar")
-    _key(Qt.Key.Key_Return)
+    _key(activate_key)
     qtbot.wait(30)
     assert "Uniquequasar" in reader.browser.toPlainText()
     _sequence(QKeySequence.StandardKey.Back)
