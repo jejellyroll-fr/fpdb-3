@@ -171,3 +171,35 @@ def test_tournament_side_pot_storage_limit_is_reported(tmp_path):
         assert compare_stars_stored_pots(evidence, [(0, 7, 16041), (1, 7, 22599)]).reason == "stored_pot_award_mismatch"
     finally:
         db.close_connection()
+
+
+def test_numbered_layers_legacy_headers_and_bounty_seats():
+    numbered = (ROOT / "NLHE-USD-MTT-1-KO.201008.txt").read_text(encoding="utf-8-sig")
+    hands = numbered.split("\n\n")
+    text = next(h for h in hands if "Side pot-2 " in h and h.startswith("PokerStars"))
+    evidence = capture_stars_tournament_chips(text)
+    assert evidence.status == "captured", evidence
+    assert len(evidence.layers) == 3
+    assert capture_stars_tournament_chips(text.replace("PokerStars Game #", "PokerStars Hand #", 1)) == evidence
+
+    bounty = (ROOT / "NLHE-9max-MTT-Freeroll-201909.progressive.bounty.txt").read_text(encoding="utf-8-sig")
+    text = bounty.split("\n\n")[0]
+    evidence = capture_stars_tournament_chips(text)
+    assert evidence.status == "captured", evidence
+    assert "is sitting out" in text
+    assert (
+        capture_stars_tournament_chips(text.replace(" in chips, $0.91 bounty)", " in chips, unknown)")).status
+        == "insufficient"
+    )
+
+
+def test_layer_shift_and_invalid_stored_rows_are_rejected():
+    text = (ROOT / "NLHE-9max-SC-MTT-201512.txt").read_text(encoding="utf-8-sig").split("\n\n")[0]
+    evidence = capture_stars_tournament_chips(text)
+    shifted = text.replace("collected 22600 from side pot", "collected 22599 from side pot").replace(
+        "collected 16040 from main pot", "collected 16041 from main pot"
+    )
+    assert capture_stars_tournament_chips(shifted).reason == "native_layer_awards_mismatch"
+    good = [(0, 7, 16040), (1, 7, 22600)]
+    for invalid in [(None, 7, 1), (0, 7, None), (2, 7, 0), (False, 7, 1)]:
+        assert compare_stars_stored_pots(evidence, good + [invalid]).reason == "invalid_stored_pot"
