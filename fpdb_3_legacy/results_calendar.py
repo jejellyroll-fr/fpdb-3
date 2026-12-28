@@ -32,8 +32,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QPushButton,
-    QScrollArea,
-    QSizePolicy,
     QSplitter,
     QTableView,
     QTableWidget,
@@ -356,12 +354,16 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         self.graph_box = QVBoxLayout(self.graph_frame)
         self.plot_widget: Any = None
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-        scroll.setWidget(self.filters)
+        scroll = self.filters.build_sidebar()
+        self.active_filters = self.filters.create_active_bar(apply_button=1)
+        from fpdb_3_legacy.report_layout import ReportLayout
+
+        pane = QWidget()
+        QVBoxLayout(pane)
+        self.report_layout = ReportLayout(pane, self.active_filters)
+        self.report_layout.set_results(self._build_results_pane())
         self.addWidget(scroll)
-        self.addWidget(self._build_results_pane())
+        self.addWidget(pane)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 1)
         self._connect_signals()
@@ -471,6 +473,7 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
 
     def refresh(self, _checked: Any = None) -> None:
         """Load the hands of the filters' selection, off the GUI thread."""
+        self._request = self.filters.mark_applied()
         playerids = [pid for _site, pid in self.filters.get_selected_players()]
         missing = gui_empty_state.missing_filter_reason(
             sites=self.filters.getSites(),
@@ -482,6 +485,7 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         self._invalidate_loader()
         if missing is not None:
             self._show_nothing(missing)
+            self.filters.mark_displayed(self._request)
             self.db.rollback()
             return
 
@@ -504,6 +508,8 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         if generation != self._generation:
             return  # superseded by a newer Refresh
         self._loader = None
+        if getattr(self, "_request", None) is not None:
+            self.filters.mark_displayed(self._request)
         self.player_names = dict(names or {})
         self.status_label.clear()
         if results.hands:
@@ -515,6 +521,8 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         if generation != self._generation:
             return
         self._loader = None
+        if getattr(self, "_request", None) is not None:
+            self.filters.mark_failed(self._request, message)
         self.status_label.clear()
         log.error(f"Results calendar: {message}")
         self._show_nothing()
