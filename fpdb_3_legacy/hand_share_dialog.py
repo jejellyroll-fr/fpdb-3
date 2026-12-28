@@ -37,6 +37,9 @@ from PySide6.QtWidgets import (
     QProgressDialog,
     QPushButton,
     QScrollArea,
+    QStyle,
+    QStyleOptionComboBox,
+    QStylePainter,
     QVBoxLayout,
     QWidget,
 )
@@ -91,6 +94,28 @@ _METADATA = (
 #: the device pixel ratio).
 _PREVIEW_BOX_WIDTH = 320
 _PREVIEW_BOX_HEIGHT = 200
+
+
+class _ElidedComboBox(QComboBox):
+    """Keep long selected labels readable in a narrow dialog."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.currentTextChanged.connect(self.setToolTip)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt override
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        field = self.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, self
+        )
+        option.currentText = self.fontMetrics().elidedText(
+            option.currentText, Qt.TextElideMode.ElideRight, max(0, field.width() - 4)
+        )
+        painter = QStylePainter(self)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
+        painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
+        painter.end()
 
 
 def copy_rendered(hand: Any, parent: QWidget | None = None, **options: Any) -> bool:
@@ -216,7 +241,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
 
     @staticmethod
     def _combo(choices: tuple[tuple[str, str], ...]) -> QComboBox:
-        combo = QComboBox()
+        combo = _ElidedComboBox()
         combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         combo.setMinimumContentsLength(12)
         for value, label in choices:
@@ -263,7 +288,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self._forum: Any = None
         self._png: SpotPng | None = None
         self.decision_group = QGroupBox(_("Decision export"))
-        self.step_combo = QComboBox()
+        self.step_combo = _ElidedComboBox()
         self.hero_cards_check = QCheckBox(_("Show my cards"))
         self.hero_cards_check.setChecked(True)
         self.image_label = QLabel()
