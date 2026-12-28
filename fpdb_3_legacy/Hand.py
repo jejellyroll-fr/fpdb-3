@@ -2783,14 +2783,20 @@ class HoldemOmahaHand(Hand):
         fh.write("*** SUMMARY ***\n")
         fh.write(f"{self.pot} | Rake {self.sym}{self.rake:.2f}\n")
 
-        runs = sorted({int(key[len(street):]) for street in ("FLOP", "TURN", "RIVER")
-                       for key in self.board if key.startswith(street) and key[len(street):].isdigit()})
-        for run in runs or [None]:
+        runs = sorted(
+            {
+                int(key[len(street):])
+                for street in ("FLOP", "TURN", "RIVER")
+                for key in self.board
+                if key.startswith(street) and key[len(street):].isdigit()
+            }
+        )
+        for run in runs or [0]:
             board = []
             for street in ("FLOP", "TURN", "RIVER"):
-                board.extend((self.board.get(f"{street}{run}") if run is not None else None) or self.board.get(street, []))
+                board.extend((self.board.get(f"{street}{run}") if run else None) or self.board.get(street, []))
             if board:
-                label = f"Board {run}" if run is not None else "Board"
+                label = f"Board {run}" if run else "Board"
                 fh.write(f"{label} [{' '.join(board)}]\n")
 
         for player in [x for x in self.players if x[1] in players_who_act_preflop]:
