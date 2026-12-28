@@ -19,7 +19,7 @@ SECOND = '<cards board="board2" type="River">HK</cards>'
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-def test_native_run_identity_and_settlement(tmp_path, reverse):
+def test_native_run_identity_and_settlement(tmp_path, reverse, qapp):
     source = RIT_FILE
     if reverse:
         source = source.replace(FIRST, "TEMP").replace(SECOND, FIRST).replace("TEMP", SECOND)
@@ -71,10 +71,15 @@ def test_native_run_identity_and_settlement(tmp_path, reverse):
         replayer._format_hand_info = lambda _hand: ""
         model = replayer._build_replay_model(restored)
         assert ReplayContexts(restored, model.states, model.steps, replay_handsplayers(restored), None).all()
-        from fpdb_3_legacy.replay_render import frame_from_state
+        from fpdb_3_legacy.replay_render import RenderOptions, frame_from_state, render_frame_image
 
         frames = [frame_from_state(restored, state) for state in model.states]
         assert any(frame.board_mode == "run" for frame in frames)
+        assert any(
+            frame.board.get("RIVER1") == ["2s"] and frame.board.get("RIVER2") == ["Kh"] for frame in frames
+        )
+        rendered = render_frame_image(restored, len(model.states) - 1, RenderOptions(skin_from_env=False))
+        assert not rendered.image.isNull()
     finally:
         db.close_connection()
 
