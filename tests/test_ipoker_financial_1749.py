@@ -7,15 +7,40 @@ import pytest
 from test_ipoker_run_it_twice import RIT_FILE
 
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.derived_stats_allin import DerivedStatsAllInMixin
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
-from fpdb_3_legacy.derived_stats_allin import DerivedStatsAllInMixin
 from fpdb_3_legacy.iPoker.base import iPoker
 from tests.helpers.analytics_golden import build_config
 
 FIRST = '<cards board="board1" type="River">S2</cards>'
 SECOND = '<cards board="board2" type="River">HK</cards>'
+
+
+def assert_board_consumers(db, hid, restored):
+    boards = db.get_board_cards(hid)
+    assert len(boards) == 2
+    assert db.get_board_cards_many([str(hid)])[str(hid)] == boards
+    from fpdb_3_legacy.GuiReplayer import GuiReplayer
+    from fpdb_3_legacy.Hud import Hud
+    from fpdb_3_legacy.hud_read_service import HudReadService
+    from fpdb_3_legacy.replay_context import ReplayContexts, replay_handsplayers
+    from fpdb_3_legacy.replay_render import RenderOptions, frame_from_state, render_frame_image
+
+    assert Hud.get_board_cards(SimpleNamespace(db_hud_connection=db, poker_game="5_omahahi"), hid) == boards
+    service = SimpleNamespace(database=db)
+    assert HudReadService._boards(service, str(hid), "5_omahahi") == boards
+    assert HudReadService._boards(service, str(hid), "5_omahahi", {"boards": {str(hid): boards}}) == boards
+    replayer = GuiReplayer.__new__(GuiReplayer)
+    replayer._format_hand_info = lambda _hand: ""
+    model = replayer._build_replay_model(restored)
+    assert ReplayContexts(restored, model.states, model.steps, replay_handsplayers(restored), None).all()
+    frames = [frame_from_state(restored, state) for state in model.states]
+    assert any(frame.board_mode == "run" for frame in frames)
+    assert any(frame.board.get("RIVER1") == ["2s"] and frame.board.get("RIVER2") == ["Kh"] for frame in frames)
+    rendered = render_frame_image(restored, len(model.states) - 1, RenderOptions(skin_from_env=False))
+    assert not rendered.image.isNull()
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -55,31 +80,7 @@ def test_native_run_identity_and_settlement(tmp_path, reverse, qapp):
         restored = hand_factory(hid, config, db)
         assert restored.runItTimes == 2
         assert (restored.board["RIVER1"], restored.board["RIVER2"]) == (["2s"], ["Kh"])
-        boards = db.get_board_cards(hid)
-        assert len(boards) == 2
-        assert db.get_board_cards_many([str(hid)])[str(hid)] == boards
-        from fpdb_3_legacy.GuiReplayer import GuiReplayer
-        from fpdb_3_legacy.Hud import Hud
-        from fpdb_3_legacy.hud_read_service import HudReadService
-        from fpdb_3_legacy.replay_context import ReplayContexts, replay_handsplayers
-
-        assert Hud.get_board_cards(SimpleNamespace(db_hud_connection=db, poker_game="5_omahahi"), hid) == boards
-        service = SimpleNamespace(database=db)
-        assert HudReadService._boards(service, str(hid), "5_omahahi") == boards
-        assert HudReadService._boards(service, str(hid), "5_omahahi", {"boards": {str(hid): boards}}) == boards
-        replayer = GuiReplayer.__new__(GuiReplayer)
-        replayer._format_hand_info = lambda _hand: ""
-        model = replayer._build_replay_model(restored)
-        assert ReplayContexts(restored, model.states, model.steps, replay_handsplayers(restored), None).all()
-        from fpdb_3_legacy.replay_render import RenderOptions, frame_from_state, render_frame_image
-
-        frames = [frame_from_state(restored, state) for state in model.states]
-        assert any(frame.board_mode == "run" for frame in frames)
-        assert any(
-            frame.board.get("RIVER1") == ["2s"] and frame.board.get("RIVER2") == ["Kh"] for frame in frames
-        )
-        rendered = render_frame_image(restored, len(model.states) - 1, RenderOptions(skin_from_env=False))
-        assert not rendered.image.isNull()
+        assert_board_consumers(db, hid, restored)
     finally:
         db.close_connection()
 

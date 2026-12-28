@@ -29,8 +29,7 @@ def _numbered_board_cards(hand, street, run, match):
     return cards
 
 
-def _read_numbered_boards(hand, street, matches) -> bool:
-    """Read run identifiers independently of XML tag order."""
+def _numbered_matches(street, matches):
     numbered = {}
     for match in matches:
         board = re.search(r'\bboard="([^"]*)"', match.group())
@@ -41,6 +40,12 @@ def _read_numbered_boards(hand, street, matches) -> bool:
             if not run or int(run[1]) in numbered:
                 raise FpdbParseError("Invalid or duplicate iPoker board")
             numbered[int(run[1])] = match
+    return numbered
+
+
+def _read_numbered_boards(hand, street, matches) -> bool:
+    """Read run identifiers independently of XML tag order."""
+    numbered = _numbered_matches(street, matches)
     if len(matches) == 1:
         if numbered and (set(numbered) != {1} or hand.runItTimes >= 2):
             raise FpdbParseError("Incomplete iPoker board identifiers")
