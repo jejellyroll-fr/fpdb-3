@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 20:12+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -3224,6 +3224,10 @@ msgstr "Tik rankos, kuriose metrika suveikė"
 #, fuzzy
 msgid "Open the Research Browser quick start"
 msgstr "Atidaryti tyrimų naršyklės greitąją pradžią"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Opening bets / choices"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 20:12+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2888,6 +2888,10 @@ msgstr "Seulement les mains où la mesure s'est déclenchée"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Open the Research Browser quick start"
 msgstr "Ouvrir le guide de démarrage du Research Browser"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Opening bets / choices"
+msgstr "Mises d’ouverture / décisions"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Opponent"
@@ -9159,7 +9163,9 @@ msgstr "Site / convertisseur"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Some entries or hand text exceeded the review limits."
-msgstr "Certaines entrées ou certains textes de mains dépassent les limites de révision."
+msgstr ""
+"Certaines entrées ou certains textes de mains dépassent les limites de "
+"révision."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Source file"

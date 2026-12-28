@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 20:12+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -3182,6 +3182,10 @@ msgstr "Solo le mani in cui la metrica è scattata"
 #, fuzzy
 msgid "Open the Research Browser quick start"
 msgstr "Apri la guida rapida del Research Browser"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Opening bets / choices"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

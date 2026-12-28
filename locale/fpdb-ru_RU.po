@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 20:12+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -3212,6 +3212,10 @@ msgstr "Только раздачи, где сработал показател�
 #, fuzzy
 msgid "Open the Research Browser quick start"
 msgstr "Открыть краткое руководство по Research Browser"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Opening bets / choices"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

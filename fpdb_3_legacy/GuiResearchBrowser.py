@@ -1871,12 +1871,13 @@ texture*. The label already existed; nothing called it. Technical names
                 opening_counts,
             )
             exclusions = matrix_row.get("multiway_opening_exclusions", {})
+            unknown_label = _("unknown")
             tooltips = {
                 1: rule_version,
                 5: ", ".join(f"{name}: {count}" for name, count in sorted(categories.items())),
                 6: "\n".join(
                     [f"{name}: {rate['numerator']}/{rate['denominator']}, "
-                     f"{_('unknown')}: {rate['unknown']}" for name, rate in sorted(opening_rates.items())]
+                     f"{unknown_label}: {rate['unknown']}" for name, rate in sorted(opening_rates.items())]
                     + [f"{name}: {count}" for name, count in sorted(exclusions.items())]
                 ),
             }
