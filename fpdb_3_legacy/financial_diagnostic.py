@@ -33,7 +33,7 @@ from fpdb_3_legacy.native_stars_tournament import (
     capture_stars_tournament_chips,
     compare_stars_tournament_chips,
 )
-from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, reconcile_hand
+from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, ReconciliationAmounts, reconcile_hand
 
 
 @dataclass(frozen=True)
@@ -136,6 +136,34 @@ def _declaration(evidence: Evidence) -> NativeDeclaration:
     )
 
 
+def _invalid_ledger(*, charges: int | None, convention: str | None = None, source: str | None = None) -> Reconciliation:
+    # No totals can be trusted after a failed conversion.
+    return Reconciliation(
+        "conflicting",
+        "invalid_amount",
+        convention,
+        source,
+        ReconciliationAmounts(0, 0, 0, charges, 0, None),
+    )
+
+
+def _reconcile_safely(
+    hand: Any,
+    *,
+    scale: int,
+    charges: int | None,
+    declared: int | None = None,
+    convention: str | None = None,
+    source: str | None = None,
+) -> Reconciliation:
+    try:
+        return reconcile_hand(
+            hand, scale=scale, charges=charges, declared=declared, convention=convention, source=source
+        )
+    except (ValueError, ArithmeticError):
+        return _invalid_ledger(charges=charges, convention=convention, source=source)
+
+
 def _stage(
     hand: Any, evidence: Evidence, board_awards: Mapping[str, Sequence[Decimal]] | None = None
 ) -> FinancialStage:
@@ -152,7 +180,11 @@ def _stage(
         if units is not None and units.is_finite() and units >= 0 and units == units.to_integral_value()
         else None
     )
-    ledger = reconcile_hand(hand, scale=scale, charges=charges)
+    ledger = (
+        _invalid_ledger(charges=None)
+        if rake is not None and charges is None
+        else _reconcile_safely(hand, scale=scale, charges=charges)
+    )
     if isinstance(evidence, ChipEvidence):
         chip_check = compare_stars_tournament_chips(hand, evidence)
         native = MoneyComparison(
@@ -165,7 +197,7 @@ def _stage(
         push_check = compare_everest_push(hand, evidence)
         native = MoneyComparison(push_check.status, push_check.reason, push_check.differences)
         source_ledger = (
-            reconcile_hand(
+            _reconcile_safely(
                 hand,
                 scale=100,
                 charges=sum(evidence.charges),
@@ -179,18 +211,24 @@ def _stage(
     elif isinstance(evidence, NativeMoney):
         native = compare_native_money(hand, evidence, board_awards=board_awards)
         source_ledger = (
-            reconcile_hand(hand, scale=100, charges=evidence.charges, source=evidence.source)
+            _reconcile_safely(hand, scale=100, charges=evidence.charges, source=evidence.source)
             if evidence.status == "captured"
             else None
         )
     else:
-        check = reconcile_native_summary(hand, evidence)
-        source_ledger = check.ledger
-        native = (
-            MoneyComparison(check.ledger.status, check.ledger.reason)
-            if check.ledger is not None
-            else MoneyComparison(check.summary.status, check.summary.reason)
-        )
+        try:
+            check = reconcile_native_summary(hand, evidence)
+            source_ledger = check.ledger
+            native = (
+                MoneyComparison(check.ledger.status, check.ledger.reason)
+                if check.ledger is not None
+                else MoneyComparison(check.summary.status, check.summary.reason)
+            )
+        except (ValueError, ArithmeticError):
+            source_ledger = _invalid_ledger(
+                charges=evidence.charges, convention=evidence.convention, source=evidence.source
+            )
+            native = MoneyComparison("conflicting", "invalid_parsed_amount")
     return FinancialStage(ledger, native, source_ledger)
 
 
