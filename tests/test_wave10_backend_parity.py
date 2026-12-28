@@ -15,6 +15,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import _matches_draw_number, run_draw_advantage_research
 from fpdb_3_legacy.research_draw_batch import BatchHandLoader
+from fpdb_3_legacy.research_draw_stream import open_draw_research
 from tests.helpers import analytics_golden as golden
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -134,6 +135,8 @@ def _exercise(config, tmp_path):
         ]
         assert observed == [(1, 1)]
         expected = _normalized(initial)
+        with open_draw_research(database, {}, batch_size=1) as snapshot:
+            assert snapshot.materialize() == initial
         for draw_number in (1, 2, 3, 4):
             filtered = run_draw_advantage_research(database, {"draw_number": [draw_number, draw_number]})
             rates, ledger = _normalized(filtered)
@@ -161,6 +164,8 @@ def _exercise(config, tmp_path):
         database._run_feature_migrations()
         rebuilt = run_draw_advantage_research(database, {})
         assert _normalized(rebuilt) == expected
+        with open_draw_research(database, {}, batch_size=2) as snapshot:
+            assert snapshot.materialize() == rebuilt
         # These two A-5 hands normally select the individual path. Force the
         # same data through a single batch on each disposable CI backend.
         ids = sorted({row["database_hand_id"] for row in rebuilt.decision_ledger})
