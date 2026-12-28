@@ -44,6 +44,15 @@ def stored_boards(db, hand_id):
     return result
 
 
+def assert_rebuilt_diagnostic(db, config, hid, room, source, parsed, expected):
+    db.rebuild_cache(None, None, "HudCache")
+    restored = hand_factory(hid, config, db)
+    assert restored is not None
+    restored.assembleHand()
+    boards = stored_boards(db, hid) if room == "iPoker" else None
+    assert diagnose_financial_hand(room, source, parsed, stored=restored, stored_board_awards=boards) == expected
+
+
 def assert_boundary(boundary, room):
     assert boundary.stored is None
     assert boundary.declaration.source is not None
@@ -74,12 +83,13 @@ def test_diagnostic_separates_parsed_and_reopened_evidence(tmp_path, room):
         parser = iPoker(config, in_path=str(path), autostart=False)
     parsed, boundary = parse_with_financial_diagnostic(parser, room, source)
     assert_boundary(boundary, room)
-    importer = Importer(None, {"testData": False, "threads": 1}, config)
-    try:
-        importer.addImportFile(str(path), room)
-        assert importer.runImport()[0] == 1
-    finally:
-        importer.close()
+    for expected in [(1, 0), (0, 1)]:
+        importer = Importer(None, {"testData": False, "threads": 1}, config)
+        try:
+            importer.addImportFile(str(path), room)
+            assert importer.runImport()[:2] == expected
+        finally:
+            importer.close()
     db = Database(config)
     try:
         [(hid,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
@@ -93,6 +103,7 @@ def test_diagnostic_separates_parsed_and_reopened_evidence(tmp_path, room):
         assert result.parsed.native.status == ("balanced" if room == "WinningPoker" else "totals_balanced")
         assert result.stored.ledger.status == "totals_balanced"
         assert result.stored.native.status == result.parsed.native.status
+        assert_rebuilt_diagnostic(db, config, hid, room, source, parsed, result)
         if room == "iPoker":
             without_boards = diagnose_financial_hand(room, source, parsed, stored=stored)
             assert without_boards.stored is not None
