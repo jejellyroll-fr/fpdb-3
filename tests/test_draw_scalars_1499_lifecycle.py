@@ -8,9 +8,9 @@ import json
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
-from defusedxml import minidom
 
 import pytest
+from defusedxml import minidom
 from PySide6.QtWidgets import QApplication, QLabel
 
 from fpdb_3_legacy import analytics_cache, analytics_definitions, hud_analytics_stats, stat_packs
