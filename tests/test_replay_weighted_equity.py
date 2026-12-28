@@ -130,7 +130,8 @@ def test_rapid_edits_seeks_and_close_discard_old_results():
     service = QueuedService()
     analysis = AsyncReplayRange(service)
     received = []
-    notify = lambda generation, result: received.append((generation, result))  # noqa: E731
+    def notify(generation, result):
+        received.append((generation, result))
     analysis.submit(request(), notify)
     analysis.submit(request(), notify)
     old, new = service.jobs
@@ -155,8 +156,10 @@ def test_real_pre_action_context_is_accepted(legacy_config):
         for index in range(len(contexts.steps)):
             context = contexts.at(index)
             decision = context.decision
-            if (context.phase != PHASE_PRE_ACTION or decision is None or decision.to_call <= 0
-                    or decision.game != "holdem" or decision.limit_type != "nl" or decision.is_tournament):
+            if context.phase != PHASE_PRE_ACTION or decision is None:
+                continue
+            if (decision.to_call <= 0 or decision.game != "holdem" or decision.limit_type != "nl"
+                    or decision.is_tournament):
                 continue
             hero = context.seat(context.actor)
             active = [seat for seat in context.seats if seat.status in {"actor", "in_hand", "all_in"}]

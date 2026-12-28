@@ -10,11 +10,12 @@ from PySide6.QtWidgets import QMessageBox, QPushButton
 from fpdb_3_legacy.equity_async import EquitySubmission
 from fpdb_3_legacy.replay_range_dialog import ReplayRangeDialog
 from fpdb_3_legacy.replay_weighted_equity import evaluate_replay_range
-from tests.qt.test_replayer_frame_selection import make_replayer  # noqa: F401 - shared fixture
+from tests.qt import test_replayer_frame_selection
 from tests.test_replay_weighted_equity import FixedShare
 from tests.test_replay_weighted_equity import request as range_request
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+make_replayer = test_replayer_frame_selection.make_replayer
 
 
 class QueuedAnalysis:
@@ -67,8 +68,8 @@ def test_range_editor_results_and_stale_delivery(qtbot):
 def test_real_replayer_opens_range_only_on_valid_frame(qtbot, request, monkeypatch):
     replayer = request.getfixturevalue("make_replayer")("holdem/cash_nl_6max.txt")
     candidates = []
-    for index in range(len(replayer.states)):
-        frame = replayer._frame_from_state(replayer.states[index])
+    for index, state in enumerate(replayer.states):
+        frame = replayer._frame_from_state(state)
         if replayer._weighted_range_request(index, frame) is not None:
             candidates.append(index)
     assert candidates, "the imported cash hand needs a heads-up Hero call"

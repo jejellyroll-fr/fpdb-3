@@ -31,7 +31,7 @@ from fpdb_3_legacy.replayer_decision import HeroDecision
 
 
 @dataclass(frozen=True)
-class ReplayRangeRequest:
+class ReplayRangeRequest:  # pylint: disable=too-many-instance-attributes  # immutable analysis inputs
     """Only frame-visible cards and explicitly supplied assumptions enter the calculation."""
 
     context: ReplayContext
@@ -55,7 +55,7 @@ class ReplayRangeRequest:
 
 
 @dataclass(frozen=True)
-class ReplayRangeResult:
+class ReplayRangeResult:  # pylint: disable=too-many-instance-attributes  # immutable analysis output
     """Amounts are cents unless explicitly expressed in big blinds."""
 
     reason: str | None = None
@@ -142,8 +142,10 @@ def _validate_context(request: ReplayRangeRequest) -> None:
     if len(active) != 2 or request.eligible_pots != 1:
         raise ValueError(N_("One eligible pot and one opponent are required"))
     hero = context.seat(request.hero_name)
-    if (hero is None or hero.status != SEAT_ACTOR or request.call_cents is None
-            or not 0 < request.call_cents <= hero.stack or request.call_cents != min(decision.to_call, hero.stack)):
+    if hero is None or hero.status != SEAT_ACTOR:
+        raise ValueError(N_("The effective call price is unknown or exceeds Hero’s stack"))
+    if (request.call_cents is None or not 0 < request.call_cents <= hero.stack
+            or request.call_cents != min(decision.to_call, hero.stack)):
         raise ValueError(N_("The effective call price is unknown or exceeds Hero’s stack"))
     if (request.eligible_pot_cents is None or not 0 <= request.eligible_pot_cents <= context.pot
             or request.big_blind_cents <= 0):
@@ -193,7 +195,8 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
                                  model=request.model, model_version=request.model_version)
     equity = estimate.players[0].equity
     pot, call, rake = request.eligible_pot_cents, request.call_cents, request.rake_cents
-    assert pot is not None and call is not None
+    if pot is None or call is None:
+        return ReplayRangeResult(reason=N_("The pot or big blind is unknown"))
     net = pot + call - rake if rake is not None else None
     required = Decimal(call) / Decimal(net) if net is not None else None
     hero_seat = request.context.seat(request.hero_name)

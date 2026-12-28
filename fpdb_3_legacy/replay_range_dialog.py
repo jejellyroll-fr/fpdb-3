@@ -58,7 +58,7 @@ def _result_message(reason: str) -> str:
     return messages.get(reason, _(reason))
 
 
-class ReplayRangeDialog(QDialog):
+class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attributes  # dialog controls and worker
     """Keep assumed pockets separate from the recorded showdown in the Replayer."""
 
     result_ready = Signal(int, object)
@@ -148,7 +148,9 @@ class ReplayRangeDialog(QDialog):
         if result.reason:
             self.summary.setText(_result_message(result.reason))
         else:
-            assert result.equity is not None and result.pot_cents is not None and result.call_cents is not None
+            if result.equity is None or result.pot_cents is None or result.call_cents is None:
+                self.summary.setText(_("The pot or big blind is unknown"))
+                return
             def percent(value: Decimal) -> str:
                 return format_number(value * 100, 2) + "%"
 
