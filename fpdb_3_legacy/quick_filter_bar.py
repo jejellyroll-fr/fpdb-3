@@ -6,8 +6,8 @@ controls resolve their targets again after imports rebuild the panel.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSignalBlocker, QTimer
-from PySide6.QtWidgets import QComboBox, QGridLayout, QLabel, QMenu, QPushButton, QWidget
+from PySide6.QtCore import QSignalBlocker, QSize, QTimer
+from PySide6.QtWidgets import QComboBox, QGridLayout, QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
 from fpdb_3_legacy.i18n import gettext as _
 
@@ -17,6 +17,7 @@ class QuickFilterBar(QWidget):
         super().__init__(parent)
         self.filters = filters
         self.collapse = collapse
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._before_collapsed = None
         self._columns = 0
         self.grid = QGridLayout(self)
@@ -157,4 +158,8 @@ class QuickFilterBar(QWidget):
 
     def resizeEvent(self, event):  # noqa: N802
         super().resizeEvent(event)
-        self._arrange(7 if event.size().width() >= 1050 else 3 if event.size().width() >= 540 else 2)
+        width = event.size().width()
+        self._arrange(7 if width >= 1250 else 4 if width >= 850 else 3 if width >= 540 else 2)
+
+    def minimumSizeHint(self):  # noqa: N802
+        return QSize(0, 0)
