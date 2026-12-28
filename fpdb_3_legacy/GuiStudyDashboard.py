@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
@@ -1245,15 +1246,25 @@ class GuiStudyDashboard(QWidget):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                     style_signed_measure(item, column, value, unit=row.get("unit"))
                 table.setItem(row_index, column_index, item)
+        table.setSortingEnabled(True)
         table.resizeColumnsToContents()
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header_view = table.horizontalHeader()
+        header_view.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        # Cocoa's content hint can omit the theme's bold uppercase header
+        # padding. Keep the whole label visible, even above the data width cap.
+        font = header_view.font()
+        font.setBold(True)
+        metrics = QFontMetrics(font)
         for column_index, column in enumerate(columns):
             header = table.horizontalHeaderItem(column_index)
             if header is not None:
-                header.setToolTip(labels.get(column, cls._column_label(column)))
-            if table.columnWidth(column_index) > 240:
-                table.setColumnWidth(column_index, 240)
-        table.setSortingEnabled(True)
+                label = labels.get(column, cls._column_label(column))
+                header.setToolTip(label)
+                minimum = max(
+                    metrics.horizontalAdvance(label.upper()) + 40,
+                    header_view.sectionSizeHint(column_index) + 4,
+                )
+                table.setColumnWidth(column_index, max(minimum, min(table.columnWidth(column_index), 240)))
 
     @staticmethod
     def _column_label(column: str) -> str:
