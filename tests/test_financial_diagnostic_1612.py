@@ -4,12 +4,13 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
-from test_fpdb3_parser_regressions import Winning, parse
+from test_fpdb3_parser_regressions import PokerStars, Winning, parse
 from test_ipoker_run_it_twice import RIT_FILE
 from test_phenom_converter import HISTORY, make_legacy_config
 from test_winamax_blind_accounting_1591 import Config as WinamaxConfig
 
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.EverestToFpdb import Everest
 from fpdb_3_legacy.financial_diagnostic import diagnose_financial_hand, parse_with_financial_diagnostic
 from fpdb_3_legacy.Hand import Hand, hand_factory
 from fpdb_3_legacy.Importer import Importer
@@ -176,3 +177,44 @@ def test_phenom_gross_and_net_control_do_not_subtract_return_twice():
     duplicate = diagnose_financial_hand("Phenom", source, hand).parsed.source_ledger
     assert duplicate is not None
     assert duplicate.reason == "declared_total_mismatch"
+
+
+def test_stars_tournament_diagnostic_uses_chips_and_excludes_entry_cost():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "regression-test-files/tour/Stars/Flop/NLHE-4max-MTT-USD-2-201305.shootout.txt"
+    )
+    source = path.read_text(encoding="utf-8-sig").split("\n\n")[0]
+    hand = parse(PokerStars, source)
+    result = diagnose_financial_hand("PokerStars", source, hand)
+    assert (result.declaration.scale, result.declaration.convention, result.declaration.declared_total) == (
+        1,
+        "net",
+        20,
+    )
+    assert result.parsed.native.status == "totals_balanced"
+    assert result.parsed.source_ledger is not None
+    amounts = result.parsed.source_ledger.amounts
+    assert (amounts.gross, amounts.returned, amounts.paid, amounts.residual) == (30, 10, 20, 0)
+    hand.collected = [("Player1", Decimal(20))]
+    changed = diagnose_financial_hand("PokerStars", source, hand)
+    assert changed.parsed.native.reason == "seat_award_mismatch"
+    assert len(changed.parsed.native.differences) == 2
+
+
+def test_everest_push_diagnostic_preserves_source_units_and_charges(tmp_path):
+    path = (
+        Path(__file__).resolve().parents[1] / "regression-test-files/cash/Everest/Flop/PLO-EUR-5-10-Unknown-Sample.txt"
+    )
+    source = path.read_text(encoding="utf-8")
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    parser = Everest(config=config, in_path=str(path), autostart=False)
+    hand, result = parse_with_financial_diagnostic(parser, "Everest", source)
+    assert (result.declaration.scale, result.declaration.rake, result.declaration.tax) == (100, 150, 100)
+    assert result.parsed.native.status == "balanced"
+    assert result.parsed.source_ledger is not None
+    assert result.parsed.source_ledger.amounts.residual == 0
+    hand.pot.returned[next(iter(hand.pot.returned))] += 1
+    changed = diagnose_financial_hand("Everest", source, hand)
+    assert changed.parsed.native.status == "conflicting"
+    assert {field for _, field, _, _ in changed.parsed.native.differences} == {"gross", "push"}

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from fpdb_3_legacy.native_everest_push import PushEvidence, capture_everest_push, compare_everest_push
 from fpdb_3_legacy.native_money_evidence import (
     MoneyComparison,
     NativeMoney,
@@ -26,6 +27,11 @@ from fpdb_3_legacy.native_settlement_evidence import (
     NativeSummary,
     capture_native_summary,
     reconcile_native_summary,
+)
+from fpdb_3_legacy.native_stars_tournament import (
+    ChipEvidence,
+    capture_stars_tournament_chips,
+    compare_stars_tournament_chips,
 )
 from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, reconcile_hand
 
@@ -48,6 +54,7 @@ class NativeDeclaration:
     charges: int | None
     rake: int | None
     jackpot: int | None
+    tax: int | None = None
 
 
 @dataclass(frozen=True)
@@ -57,7 +64,35 @@ class FinancialDiagnostic:
     stored: FinancialStage | None
 
 
-def _declaration(evidence: NativeMoney | NativeSummary) -> NativeDeclaration:
+Evidence = NativeMoney | NativeSummary | ChipEvidence | PushEvidence
+
+
+def _declaration(evidence: Evidence) -> NativeDeclaration:
+    if isinstance(evidence, ChipEvidence):
+        return NativeDeclaration(
+            "PokerStars tournament chips",
+            "net",
+            1,
+            evidence.total,
+            sum(amount for _, amount, _ in evidence.awards) if evidence.awards else None,
+            None,
+            evidence.rake,
+            evidence.rake,
+            None,
+        )
+    if isinstance(evidence, PushEvidence):
+        return NativeDeclaration(
+            "Everest source units",
+            "gross",
+            100,
+            sum(amount for _, amount in evidence.gross) if evidence.status == "captured" else None,
+            sum(amount for _, amount in evidence.awards) if evidence.awards else None,
+            sum(amount for _, amount in evidence.gross) if evidence.gross else None,
+            sum(evidence.charges) if evidence.status == "captured" else None,
+            evidence.charges[0] if evidence.status == "captured" else None,
+            None,
+            evidence.charges[1] if evidence.status == "captured" else None,
+        )
     if isinstance(evidence, NativeMoney):
         return NativeDeclaration(
             evidence.source,
@@ -84,13 +119,14 @@ def _declaration(evidence: NativeMoney | NativeSummary) -> NativeDeclaration:
 
 
 def _stage(
-    hand: Any, evidence: NativeMoney | NativeSummary, board_awards: Mapping[str, Sequence[Decimal]] | None = None
+    hand: Any, evidence: Evidence, board_awards: Mapping[str, Sequence[Decimal]] | None = None
 ) -> FinancialStage:
     # This is internal consistency only. A calculated rake can balance the
     # ledger but is never evidence of a native charge in the separate check.
+    scale = 1 if isinstance(evidence, ChipEvidence) and hand.gametype.get("type") == "tour" else 100
     rake = getattr(hand, "rake", None)
     try:
-        units = None if rake is None else Decimal(str(rake)) * 100
+        units = None if rake is None else Decimal(str(rake)) * scale
     except (InvalidOperation, ValueError):
         units = None
     charges = (
@@ -98,8 +134,31 @@ def _stage(
         if units is not None and units.is_finite() and units >= 0 and units == units.to_integral_value()
         else None
     )
-    ledger = reconcile_hand(hand, scale=100, charges=charges)
-    if isinstance(evidence, NativeMoney):
+    ledger = reconcile_hand(hand, scale=scale, charges=charges)
+    if isinstance(evidence, ChipEvidence):
+        chip_check = compare_stars_tournament_chips(hand, evidence)
+        native = MoneyComparison(
+            chip_check.status,
+            chip_check.reason,
+            tuple((seat, "award", expected, actual) for seat, expected, actual in chip_check.differences),
+        )
+        source_ledger = chip_check.ledger
+    elif isinstance(evidence, PushEvidence):
+        push_check = compare_everest_push(hand, evidence)
+        native = MoneyComparison(push_check.status, push_check.reason, push_check.differences)
+        source_ledger = (
+            reconcile_hand(
+                hand,
+                scale=100,
+                charges=sum(evidence.charges),
+                declared=sum(amount for _, amount in evidence.gross),
+                convention="gross",
+                source="Everest source units",
+            )
+            if evidence.status == "captured"
+            else None
+        )
+    elif isinstance(evidence, NativeMoney):
         native = compare_native_money(hand, evidence, board_awards=board_awards)
         source_ledger = (
             reconcile_hand(hand, scale=100, charges=evidence.charges, source=evidence.source)
@@ -128,7 +187,7 @@ def diagnose_financial_hand(
     """Compare one hand without changing its ledger or its import decision.
 
     Supported formats are the explicitly recognized WPN, iPoker, Phenom and
-    Winamax cash formats. Other formats remain unsupported. Pass a separately
+    Winamax cash formats, PokerStars tournaments and Everest PUSH controls. Other formats remain unsupported. Pass a separately
     reopened and assembled hand to obtain storage evidence. For iPoker, pass
     board awards read from stored HandsPots rows, grouped by player and board
     in source order. The reopened Hand alone may lack those rows.
@@ -139,7 +198,11 @@ def diagnose_financial_hand(
     return _diagnose(evidence, parsed, stored, stored_board_awards)
 
 
-def _capture(room: str, source_text: str) -> NativeMoney | NativeSummary:
+def _capture(room: str, source_text: str) -> Evidence:
+    if room == "PokerStars":
+        return capture_stars_tournament_chips(source_text)
+    if room == "Everest":
+        return capture_everest_push(source_text)
     if room == "WinningPoker":
         return capture_wpn_money(source_text)
     if room == "iPoker":
@@ -148,7 +211,7 @@ def _capture(room: str, source_text: str) -> NativeMoney | NativeSummary:
 
 
 def _diagnose(
-    evidence: NativeMoney | NativeSummary,
+    evidence: Evidence,
     parsed: Any,
     stored: Any | None,
     stored_board_awards: Mapping[str, Sequence[Decimal]] | None,
