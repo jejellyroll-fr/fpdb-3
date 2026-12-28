@@ -71,6 +71,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import help_index, help_manifest, help_search, help_search_ui, help_topics
+from fpdb_3_legacy.help_reader_zoom import ReaderZoomMixin, ReadingZoomMixin
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -111,7 +112,7 @@ class _Location:
     scroll: int = 0
 
 
-class GuideBrowser(QTextBrowser):
+class GuideBrowser(ReadingZoomMixin, QTextBrowser):
     """A read-only Markdown view that reads only the images it is allowed to.
 
     ``requested_resources`` and ``served_resources`` record what the page asked
@@ -121,6 +122,7 @@ class GuideBrowser(QTextBrowser):
 
     def __init__(self, resource_root: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._init_reading_zoom()
         #: The only directory a guide may load a resource from.
         self._resource_root = Path(resource_root).resolve()
         #: Every resource URL the rendered page asked for, in request order.
@@ -145,6 +147,7 @@ class GuideBrowser(QTextBrowser):
         document = self.document()
         document.setBaseUrl(_directory_url(base_dir))
         document.setMarkdown(markdown, QTextDocument.MarkdownDialectGitHub)
+        self._prepare_reading_zoom()
         self.scroll_to_start()
 
     def scroll_to_start(self) -> None:
@@ -208,7 +211,7 @@ class GuideBrowser(QTextBrowser):
         return candidate if candidate.is_file() else None
 
 
-class HelpReader(QWidget):
+class HelpReader(ReaderZoomMixin, QWidget):
     """One guide, in a window the reader can work beside (#1127).
 
     Not a dialog and not modal: ``QWidget`` with the ``Window`` flag keeps it out
@@ -268,6 +271,7 @@ class HelpReader(QWidget):
         # left, the document on the right, in a splitter so a narrow window can
         # collapse the tree. The footer buttons stay below both.
         layout.addWidget(self._build_body(), 1)
+        layout.insertWidget(0, self._build_zoom_toolbar())
         self.find_bar = help_search_ui.FindBar(self.browser, self)
         layout.insertWidget(0, self.find_bar)
 
