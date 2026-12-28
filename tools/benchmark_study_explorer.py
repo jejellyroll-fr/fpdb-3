@@ -304,6 +304,39 @@ def summarize(values):
             "p95_nearest_rank": ordered[math.ceil(0.95 * len(values)) - 1] if len(values) >= 20 else None}
 
 
+# Golden counts for the documented 2,000-hand, seed-42 demo plus the
+# eleven-hand PLO river fixture. These are independent of either timed version.
+REFERENCE_SAMPLES = {
+    "cash_cbet_ip": {"hero": (36, 20), "field": (165, 112)},
+    "mtt_open_depth": {"hero": (769, 121), "field": (3450, 513)},
+    "plo4_river": {"hero": (2, 0), "field": (2, 0)},
+    "favorite_search": {"hero": (1058, 160), "field": (5333, 757)},
+}
+
+
+def validate_corpus(database):
+    """Check all eleven fixture hands in the source before timing either version."""
+    uri = database.resolve().as_uri() + "?mode=ro"
+    with contextlib.closing(sqlite3.connect(uri, uri=True)) as connection:
+        hands = connection.execute(
+            "SELECT H.siteHandNo FROM Hands H JOIN Gametypes G ON G.id=H.gametypeId "
+            "WHERE G.category='omahahi' AND CAST(H.siteHandNo AS TEXT) BETWEEN ? AND ? "
+            "ORDER BY H.siteHandNo", ("3400000001", "3400000011")
+        ).fetchall()
+    if [str(row[0]) for row in hands] != [str(3400000000 + n) for n in range(1, 12)]:
+        raise ValueError("Incomplete or duplicate PLO river fixture")
+
+
+def matches_reference(scenario, result):
+    """Require the documented golden counts even when both versions agree."""
+    expected = REFERENCE_SAMPLES[scenario]
+    samples = result.get("samples", {})
+    return set(samples) == set(expected) and all(
+        (samples[side].get("opportunities"), samples[side].get("actions")) == counts
+        for side, counts in expected.items()
+    )
+
+
 def valid_observation(result):
     """Reject mismatched populations and measurements with stale or per-key SQL."""
     for side, identity in result["identities"].items():
@@ -345,6 +378,7 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
     source, config = args.database.resolve(), args.config.resolve()
     if not source.is_file() or not config.is_file():
         parser.error("synthetic database and config must exist")
+    validate_corpus(source)
     processes, metadata, rows = {}, {}, []
     load_before = os.getloadavg() if hasattr(os, "getloadavg") else None
     resources = contextlib.ExitStack()
@@ -416,7 +450,8 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
         samples = {digest(r["result"]["samples"]) for r in subset if "result" in r}
         valid = (
             len(identities) == len(samples) == 1
-            and all("result" in r and valid_observation(r["result"]) for r in subset)
+            and all("result" in r and valid_observation(r["result"])
+                    and matches_reference(name, r["result"]) for r in subset)
         )
         summary[name] = {"comparable": valid, "versions": {}}
         for version in versions:

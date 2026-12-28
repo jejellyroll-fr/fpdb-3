@@ -38,6 +38,9 @@ def prepare(demo: Path, output: Path) -> None:  # pylint: disable=import-outside
         importer.runImport()
     finally:
         database.disconnect()
+    from tools.benchmark_study_explorer import validate_corpus
+
+    validate_corpus(output)
 
 
 def main() -> None:

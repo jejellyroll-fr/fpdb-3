@@ -225,7 +225,10 @@ python tools/benchmark_study_explorer.py \
 
 The script alternates versions and writes individual observations to
 `raw.jsonl` and summaries to `summary.json`. Check the recorded revisions,
-database hashes, decision identities and counts before comparing timings.
+database hashes, decision identities and counts before comparing timings. The
+benchmark requires the documented 2,000-hand seed-42 demo and all eleven PLO
+fixture hands. It rejects counts that differ from the reference even when both
+versions agree. A changed fixture requires a reviewed update to the reference.
 The larger catalogue contains deterministic copies of study definitions.
 
 These are automated Qt offscreen interactions. Search uses key events, preview

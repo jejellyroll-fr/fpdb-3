@@ -2,7 +2,7 @@
 
 import pytest
 
-from tools.benchmark_study_explorer import summarize, valid_observation
+from tools.benchmark_study_explorer import matches_reference, summarize, valid_observation, validate_corpus
 
 
 def observation():
@@ -32,3 +32,36 @@ def test_invalid_observations_are_not_comparable(defect):
     else:
         result["stale_results"] = 1
     assert not valid_observation(result)
+
+
+def test_matching_but_incomplete_populations_are_rejected():
+    samples = {"hero": {"opportunities": 2, "actions": 0}, "field": {"opportunities": 2, "actions": 0}}
+    assert matches_reference("plo4_river", {"samples": samples})
+    samples["field"]["opportunities"] = 1
+    assert not matches_reference("plo4_river", {"samples": samples})
+
+
+@pytest.mark.parametrize("hands", [list(range(1, 11)), list(range(1, 12)) + [1], list(range(2, 13))])
+def test_incomplete_or_duplicate_corpus_is_rejected(tmp_path, hands):
+    import sqlite3
+
+    path = tmp_path / "synthetic.db3"
+    with sqlite3.connect(path) as db:
+        db.executescript("CREATE TABLE Gametypes(id INTEGER, category TEXT);"
+                         "CREATE TABLE Hands(siteHandNo TEXT, gametypeId INTEGER);"
+                         "INSERT INTO Gametypes VALUES(1, 'omahahi');")
+        db.executemany("INSERT INTO Hands VALUES(?,1)", [(str(3400000000 + n),) for n in hands])
+    with pytest.raises(ValueError, match="PLO river"):
+        validate_corpus(path)
+
+
+def test_complete_corpus_is_accepted(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "synthetic.db3"
+    with sqlite3.connect(path) as db:
+        db.executescript("CREATE TABLE Gametypes(id INTEGER, category TEXT);"
+                         "CREATE TABLE Hands(siteHandNo TEXT, gametypeId INTEGER);"
+                         "INSERT INTO Gametypes VALUES(1, 'omahahi');")
+        db.executemany("INSERT INTO Hands VALUES(?,1)", [(str(3400000000 + n),) for n in range(1, 12)])
+    validate_corpus(path)
