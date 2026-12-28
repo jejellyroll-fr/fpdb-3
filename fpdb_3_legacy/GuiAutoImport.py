@@ -976,7 +976,8 @@ class GuiAutoImport(QWidget):
                 log.debug(f"pipe_to_hud stdin: {self.pipe_to_hud.stdin}")
         self.pipe_to_hud = None
         self.intervalEntry.setEnabled(True)
-        self.import_only_check.setEnabled(True)
+        if (option := getattr(self, "import_only_check", None)) is not None:
+            option.setEnabled(True)
         self.startButton.setEnabled(True)
 
     def _swc_capture_wanted(self) -> bool:
