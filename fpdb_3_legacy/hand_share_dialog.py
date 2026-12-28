@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QPixmap, QStandardItemModel
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
@@ -168,7 +168,9 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self.anonymize_combo = self._combo(_ANONYMIZE_CHOICES)
         self.amounts_combo = self._combo(_AMOUNT_CHOICES)
         if not supports_bb_amounts(hand):
-            self.amounts_combo.model().item(1).setEnabled(False)
+            combo_model = self.amounts_combo.model()
+            if isinstance(combo_model, QStandardItemModel):
+                combo_model.item(1).setEnabled(False)
             self.amounts_combo.setToolTip(_("This game has no big blind to count in."))
 
         form = QFormLayout()
@@ -228,7 +230,9 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
         self._scroll.setWidget(content)
-        QApplication.instance().focusChanged.connect(self._reveal_focus)
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.focusChanged.connect(self._reveal_focus)
         layout = QVBoxLayout(self)
         layout.addWidget(self._scroll, 1)
         layout.addWidget(buttons)
