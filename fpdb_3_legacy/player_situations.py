@@ -42,6 +42,8 @@ from typing import Any
 
 from fpdb_3_legacy.cbet_responses import continuation_aggressor
 
+from .draw_evidence import _same_source_copy
+
 # Action words as the parsers spell them (Hand.ACTION). Forced money is context,
 # never a decision: a blind is not something a player chose to do.
 FORCED_ACTIONS = frozenset(
@@ -464,6 +466,19 @@ def decision_contexts(
     return tuple(contexts)
 
 
+def _distinct_draw_observations(observations: Iterable[DrawObservation]) -> list[DrawObservation]:
+    """Collapse only identical copies of a proven source action."""
+    distinct: list[DrawObservation] = []
+    for observation in observations:
+        if not any(_same_source_copy(observation, prior) for prior in distinct):
+            distinct.append(observation)
+    return distinct
+
+
+def _valid_pat_report(value: Any) -> bool:
+    return value is None or (isinstance(value, int) and not isinstance(value, bool) and value == 0)
+
+
 def _draw_context_facts(
     prefix: list[dict[str, Any]],
     player: str,
@@ -503,7 +518,9 @@ def _draw_context_facts(
             by_player_round.setdefault((name, round_no), []).append(observation)
 
     def single_count(name: str, round_no: int) -> int | None:
-        matching = by_player_round.get((name, round_no), [])
+        # Match the canonical resolver's treatment of proven identical copies.
+        # Different source actions or differently typed facts remain ambiguous.
+        matching = _distinct_draw_observations(by_player_round.get((name, round_no), []))
         if len(matching) != 1:
             return None
         observation = matching[0]
@@ -512,7 +529,7 @@ def _draw_context_facts(
             return None
         if observation.explicit_pat:
             reported = observation.reported_num_discarded
-            return 0 if reported is None or reported == 0 else None
+            return 0 if _valid_pat_report(reported) else None
         count = observation.cards_drawn
         if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
             return None
