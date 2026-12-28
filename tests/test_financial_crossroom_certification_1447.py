@@ -181,3 +181,86 @@ Seat 2: Beta (big blind) showed [Kd Qd] and lost with high card King
         assert {name: row["totalProfit"] for name, row in restored.handsplayers.items()} == {"Alpha": 10, "Beta": -10}
     finally:
         db.close_connection()
+
+
+def ipoker_source_disagreements(db):
+    from fpdb_3_legacy.Card import encodeCard
+
+    # Independent expectations from the public XML fixture, in cents and source run order.
+    expected_seats = {1: (0, -700), 3: (45687, 325), 5: (45687, 325), 6: (0, -200)}
+    seats = {
+        seat: (award, profit)
+        for seat, award, profit in db.connection.execute(
+            "SELECT seatNo, winnings, totalProfit FROM HandsPlayers"
+        ).fetchall()
+    }
+    findings = set()
+    for seat in expected_seats.keys() | seats.keys():
+        expected = expected_seats.get(seat)
+        actual = seats.get(seat)
+        if expected is None or actual is None:
+            findings.add(("seat_population", seat))
+        else:
+            if actual[0] != expected[0]:
+                findings.add(("seat_award", seat))
+            if actual[1] != expected[1]:
+                findings.add(("seat_profit", seat))
+    expected_boards = {
+        board: tuple(encodeCard(card) for card in ("6s", "3h", "Tc", "Jh", river))
+        for board, river in ((1, "2s"), (2, "Kh"))
+    }
+    boards = {
+        row[0]: tuple(row[1:])
+        for row in db.connection.execute(
+            "SELECT boardId, boardcard1, boardcard2, boardcard3, boardcard4, boardcard5 FROM Boards"
+        ).fetchall()
+    }
+    for board in expected_boards.keys() | boards.keys():
+        if boards.get(board) != expected_boards.get(board):
+            findings.add(("board_identity", board))
+    return findings
+
+
+@pytest.mark.parametrize(
+    ("mutation", "expected"),
+    [
+        ("cent_transfer", {("seat_award", 3), ("seat_profit", 3), ("seat_award", 5), ("seat_profit", 5)}),
+        ("missing_winner", {("seat_award", 3), ("seat_profit", 3)}),
+        ("swapped_rivers", {("board_identity", 1), ("board_identity", 2)}),
+    ],
+)
+def test_stored_ipoker_mutations_identify_source_keys(tmp_path, mutation, expected):
+    from fpdb_3_legacy.Card import encodeCard
+
+    path = tmp_path / "session.xml"
+    path.write_text(RIT_FILE, encoding="utf-8")
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    importer = Importer(None, {"testData": False, "threads": 1}, config)
+    try:
+        importer.addImportFile(str(path), "iPoker")
+        assert importer.runImport()[0] == 1
+    finally:
+        importer.close()
+    db = Database(config)
+    try:
+        assert ipoker_source_disagreements(db) == set()
+        if mutation == "cent_transfer":
+            db.connection.execute(
+                "UPDATE HandsPlayers SET winnings=winnings-1, totalProfit=totalProfit-1 WHERE seatNo=3"
+            )
+            db.connection.execute(
+                "UPDATE HandsPlayers SET winnings=winnings+1, totalProfit=totalProfit+1 WHERE seatNo=5"
+            )
+        elif mutation == "missing_winner":
+            db.connection.execute("UPDATE HandsPlayers SET winnings=0, totalProfit=totalProfit-45687 WHERE seatNo=3")
+        else:
+            db.connection.execute(
+                "UPDATE Boards SET boardcard5=CASE boardId WHEN 1 THEN ? WHEN 2 THEN ? END",
+                (encodeCard("Kh"), encodeCard("2s")),
+            )
+        assert ipoker_source_disagreements(db) == expected
+    finally:
+        db.close_connection()
