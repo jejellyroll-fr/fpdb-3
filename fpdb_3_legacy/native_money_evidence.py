@@ -40,6 +40,7 @@ class NativeMoney:
     seats: tuple[NativeSeat, ...] = ()
     declared_awards: int | None = None
     fees: NativeCharges | None = None
+    bet_convention: str = "gross"
 
     @property
     def charges(self) -> int | None:
@@ -78,7 +79,7 @@ def capture_wpn_money(text: str) -> NativeMoney:
         return NativeMoney(
             "conflicting", "native_total_mismatch", source, entries, awards, NativeCharges(rake, jackpot)
         )
-    return NativeMoney("captured", "native_rows", source, entries, awards, NativeCharges(rake, jackpot))
+    return NativeMoney("captured", "native_rows", source, entries, awards, NativeCharges(rake, jackpot), "net")
 
 
 def capture_ipoker_money(text: str) -> NativeMoney:
@@ -122,9 +123,11 @@ def _units(value: Any) -> int:
     return int(amount)
 
 
-def _seat_differences(hand: Any, seat: NativeSeat) -> list[tuple[int, str, int, int]] | None:
+def _seat_differences(hand: Any, seat: NativeSeat, convention: str) -> list[tuple[int, str, int, int]] | None:
     name = seat.name
-    bet = hand.pot.committed.get(name, 0) + hand.pot.common.get(name, 0) + hand.pot.returned.get(name, 0)
+    bet = hand.pot.committed.get(name, 0) + hand.pot.common.get(name, 0)
+    if convention == "gross":
+        bet += hand.pot.returned.get(name, 0)
     values = [("bet", seat.bet, _units(bet)), ("award", seat.award, _units(hand.collectees.get(name, 0)))]
     if seat.boards:
         board_awards = getattr(hand, "ipokerBoardAwards", None)
@@ -138,6 +141,17 @@ def _seat_differences(hand: Any, seat: NativeSeat) -> list[tuple[int, str, int, 
     return [(seat.seat, field, expected, actual) for field, expected, actual in values if expected != actual]
 
 
+def _has_unresolved_actors(hand: Any, names: set[str]) -> bool:
+    mappings = [hand.pot.committed, hand.pot.common, hand.pot.returned, hand.collectees]
+    mappings.append(getattr(hand, "ipokerBoardAwards", None) or {})
+    for mapping in mappings:
+        for name, value in mapping.items():
+            amounts = value if isinstance(value, (tuple, list)) else (value,)
+            if name not in names and any(amount != 0 for amount in amounts):
+                return True
+    return False
+
+
 def compare_native_money(hand: Any, evidence: NativeMoney) -> MoneyComparison:
     """Compare source bets and awards by seat, preserving missing evidence."""
     if evidence.status != "captured":
@@ -145,10 +159,12 @@ def compare_native_money(hand: Any, evidence: NativeMoney) -> MoneyComparison:
     players = {seat: name for seat, name, *_ in hand.players}
     if len(players) != len(hand.players) or players != {s.seat: s.name for s in evidence.seats}:
         return MoneyComparison("insufficient", "unresolved_seat")
+    if _has_unresolved_actors(hand, set(players.values())):
+        return MoneyComparison("insufficient", "unresolved_ledger_actor")
     differences: list[tuple[int, str, int, int]] = []
     try:
         for seat in evidence.seats:
-            differences_for_seat = _seat_differences(hand, seat)
+            differences_for_seat = _seat_differences(hand, seat, evidence.bet_convention)
             if differences_for_seat is None:
                 return MoneyComparison("insufficient", "missing_board_awards")
             differences.extend(differences_for_seat)
