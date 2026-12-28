@@ -392,13 +392,14 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         contexts = self._contexts_once()
         total = len(self._model.states) if self._model is not None else 0
         if contexts is not None:
+            step_label = _("Step").lower()
             for context in contexts.all():
                 # A transition frame can still show the previous street while
                 # the next decision belongs to the newly dealt street.
                 street = (context.next_action.street if context.next_action is not None else context.street) or "START"
                 title = street_label(street)
                 self.step_combo.addItem(
-                    f"{title} · {_('Step').lower()} {context.frame_index + 1}/{total}", context.frame_index
+                    f"{title} · {step_label} {context.frame_index + 1}/{total}", context.frame_index
                 )
         self.step_combo.blockSignals(False)
         if self.step_combo.count() == 0:
