@@ -1679,6 +1679,53 @@ class PokerStars(HandHistoryConverter):
                 self.clearMoneyString(a.group("BOUNTY")),
             )
 
+    def _normalize_missing_river(self, hand: Hand) -> str:
+        """Recover a malformed single-board river for street matching only.
+
+        Based on ChazDazzle's PokerStars investigation in fpdb-chaz #140.
+        """
+        text = hand.handText
+        lines = list(re.finditer(r"(?m)^\*\*\* RIVER \*\*\* ([^\r\n]*)", text))
+        if not lines:
+            return text
+        card = r"[2-9TJQKA][cdhs]"
+        prefix = rf"{card} {card} {card} {card}"
+        if len(lines) != 1:
+            # Leave ordinary multi-board markers to the existing street parser.
+            # Never recover a malformed marker across multiple rivers.
+            for line in lines:
+                candidate = re.fullmatch(rf"\[({prefix})\] \[([^\]\r\n]*)\][ \t]*", line[1])
+                if candidate and not re.fullmatch(card, candidate[2]):
+                    raise FpdbHandPartial("Multiple river markers")
+            return text
+        line = lines[0]
+        match = re.fullmatch(rf"\[({prefix})\] \[([^\]\r\n]*)\][ \t]*", line[1])
+        if not match:
+            # Older exports can omit the turn or use a shorter board prefix.
+            # Only normalize the specific four-card prefix supported below.
+            return text
+        previous, value = match.groups()
+        if re.fullmatch(card, value):
+            return text
+        dealt = re.findall(r"(?m)^Dealt to [^\r\n]+? \[([^\]\r\n]+)\]", text)
+        if value and not any(value.split() == cards.split() for cards in dealt):
+            raise FpdbHandPartial("Unrecognized river cards")
+        boards = re.findall(rf"(?m)^Board \[({prefix} {card})\][ \t]*\r?$", text)
+        board_lines = re.findall(r"(?m)^Board \[", text)
+        flops = re.findall(rf"(?m)^\*\*\* FLOP \*\*\* \[({card} {card} {card})\]", text)
+        turns = re.findall(rf"(?m)^\*\*\* TURN \*\*\* \[({card} {card} {card})\] \[({card})\]", text)
+        if len(boards) != 1 or len(board_lines) != 1 or len(flops) != 1 or len(turns) != 1:
+            raise FpdbHandPartial("Missing or ambiguous river summary")
+        cards = boards[0].split()
+        known_holes = [c for group in dealt for c in group.split()]
+        shown = re.findall(rf"(?m)^[^\r\n]+? shows \[({card}(?: {card})+)\]", text)
+        known_holes.extend(c for group in shown for c in group.split())
+        if (cards[:4] != previous.split() or flops[0] != turns[0][0]
+                or cards[:4] != (turns[0][0] + " " + turns[0][1]).split()
+                or len(set(cards)) != 5 or cards[4] in known_holes):
+            raise FpdbHandPartial("Conflicting river summary")
+        return text[:line.start(1)] + f"[{previous}] [{cards[4]}]" + text[line.end(1):]
+
     def markStreets(self, hand: Hand) -> None:
         """Reads player stack information from the hand text and updates the hand object.
 
@@ -1745,7 +1792,8 @@ class PokerStars(HandHistoryConverter):
                     + SECOND_TURN_PATTERN
                     + SECOND_RIVER_PATTERN
                 )
-                m = re.search(pattern, hand.handText, re.DOTALL)
+                street_text = self._normalize_missing_river(hand) if hand.gametype["category"] == "6_omahahi" else hand.handText
+                m = re.search(pattern, street_text, re.DOTALL)
         elif hand.gametype["base"] in ("stud"):
             m = re.search(
                 r"(?P<ANTES>.+(?=\*\*\* 3rd STREET \*\*\*)|.+)"
