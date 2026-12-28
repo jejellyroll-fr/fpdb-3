@@ -70,6 +70,19 @@ def _scaled_size(width: float, height: float, percent: int) -> QSize:
 
 def _button(text: str, tip: str, name: str, action) -> QPushButton:
     button = QPushButton(text)
+    # Keep the new controls legible with both application theme palettes.
+    button.setStyleSheet("""
+        QPushButton {
+            color: #ffffff;
+            background-color: #34566b;
+            border: 1px solid #7693a5;
+            border-radius: 4px;
+            padding: 4px 10px;
+        }
+        QPushButton:hover { background-color: #264355; }
+        QPushButton:focus { border: 2px solid #ffd36b; }
+        QPushButton:disabled { color: #c4cbd0; background-color: #38434b; }
+    """)
     button.setObjectName(name)
     button.setToolTip(tip)
     button.setAccessibleName(tip)
