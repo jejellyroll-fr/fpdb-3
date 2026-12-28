@@ -75,7 +75,7 @@ def test_find_counter_announces_current_total_and_clears_stale_feedback(accessib
     qtbot.wait(10)
     assert counter.text() == ""
     cleared = _accessible_text(counter, QAccessible.Text.Description)
-    assert cleared != no_match and cleared != first
+    assert cleared not in (no_match, first)
 
 
 def test_find_counter_accessibility_refreshes_after_page_change(accessible_reader, qtbot, tmp_path: Path) -> None:
