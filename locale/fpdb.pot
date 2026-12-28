@@ -750,6 +750,10 @@ msgstr ""
 msgid "Time between imports (seconds):"
 msgstr ""
 
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import only (no HUD)"
+msgstr ""
+
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Log"
 msgstr ""
