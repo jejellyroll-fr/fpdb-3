@@ -265,7 +265,7 @@ class DrawObservation:
     draw_number: int
     cards_drawn: Any
     explicit_pat: bool
-    source_action_no: int
+    source_action_no: int | None
     reported_num_discarded: Any
 
 
@@ -383,8 +383,11 @@ def decision_contexts(
         folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)
+        # A positional fallback can order legacy rows, but cannot prove a
+        # draw's source or the boundary of this decision.
+        draw_prefix = prefix if rows[decision_position].get("_sourceActionNo", situation.action_no) else []
         mine, previous_count, opp, opp_rounds, draw_observations = _draw_context_facts(
-            prefix,
+            draw_prefix,
             situation.player,
             active,
             draw_number,
@@ -493,7 +496,7 @@ def _draw_context_facts(
                 draw_number=round_no,
                 cards_drawn=0 if explicit_pat else value,
                 explicit_pat=explicit_pat,
-                source_action_no=int(row["actionNo"]),
+                source_action_no=row.get("_sourceActionNo", row["actionNo"]),
                 reported_num_discarded=value,
             )
             observations.append(observation)
@@ -504,6 +507,9 @@ def _draw_context_facts(
         if len(matching) != 1:
             return None
         observation = matching[0]
+        source = observation.source_action_no
+        if not isinstance(source, int) or isinstance(source, bool) or source <= 0:
+            return None
         if observation.explicit_pat:
             reported = observation.reported_num_discarded
             return 0 if reported is None or reported == 0 else None
@@ -1816,7 +1822,9 @@ def _ordered_rows(handsactions: Any) -> list[dict[str, Any]]:
         action_no = row.get("actionNo")
         if not isinstance(action_no, int) or isinstance(action_no, bool):
             action_no = index + 1
-        normalized.append({**row, "actionNo": action_no})
+            normalized.append({**row, "actionNo": action_no, "_sourceActionNo": None})
+        else:
+            normalized.append({**row, "actionNo": action_no, "_sourceActionNo": action_no if action_no > 0 else None})
     return normalized
 
 

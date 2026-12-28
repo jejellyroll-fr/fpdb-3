@@ -52,7 +52,7 @@ from .draw_decision_reference import (
     prepared_draw_stats,
     transition_inputs,
 )
-from .draw_evidence import resolve_hero_draw, resolve_opponent_draw
+from .draw_evidence import EvidenceState, _future_source, _source_fact, resolve_hero_draw, resolve_opponent_draw
 from .draw_response_advantage import (
     DrawBettingAction,
     classify_check_raise_draw_disadvantage,
@@ -328,7 +328,7 @@ def _unique_draw_observations(observations: tuple[Any, ...]) -> tuple[Any, ...]:
             observation == prior
             and all(
                 type(getattr(observation, field, None)) is type(getattr(prior, field, None))
-                for field in ("cards_drawn", "reported_num_discarded", "source_action_no")
+                for field in ("draw_number", "cards_drawn", "explicit_pat", "reported_num_discarded", "source_action_no")
             )
             for prior in unique_observations
         ):
@@ -356,7 +356,7 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
     # A repeated copy of the same source action is one observation. Distinct
     # action numbers remain ambiguous even when their counts agree. Check
     # types as well as equality because bool and int compare equal in Python.
-    observations = _unique_draw_observations(observations)
+    observations = _unique_draw_observations(tuple(row for row in observations if not _future_source(row, context)))
 
     def observation_count(observation: Any) -> Any:
         action_no = getattr(observation, "source_action_no", None)
@@ -367,17 +367,8 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
             or sum(getattr(row, "source_action_no", None) == action_no for row in observations) != 1
         ):
             return None
-        count = getattr(observation, "cards_drawn", None)
-        reported = getattr(observation, "reported_num_discarded", None)
-        if bool(getattr(observation, "explicit_pat", False)):
-            valid_count = count is None or (_is_draw_integer(count) and count == 0)
-            valid_report = reported is None or (_is_draw_integer(reported) and reported == 0)
-            return 0 if valid_count and valid_report else None
-        if not _is_draw_integer(count) or count <= 0:
-            return None
-        if reported is not None and (not _is_draw_integer(reported) or reported != count):
-            return None
-        return count
+        state, _reason, count, _source = _source_fact(observation, context)
+        return count if state == EvidenceState.KNOWN else None
 
     own_rows = [
         observation for observation in observations
