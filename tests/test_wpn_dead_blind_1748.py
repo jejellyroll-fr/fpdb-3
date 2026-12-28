@@ -2,9 +2,10 @@
 
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from test_fpdb3_parser_regressions import Winning, parse
+from test_fpdb3_parser_regressions import ProbeConfig, Winning, parse
 
 from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.Database import Database
@@ -62,7 +63,44 @@ def test_explicit_combined_post_uses_dead_and_live_parts():
     path = ROOT / "regression-test-files/cash/Winning/Flop/NLHE-9max-USD-0.02-0.05-202104.post.dead.txt"
     hand = parse(Winning, path.read_text(encoding="utf-8"))
     assert hand.pot.common["Player8"] == Decimal("0.02")
-    assert hand.pot.committed["Player8"] >= Decimal("0.05")
+    assert hand.pot.committed["Player8"] == Decimal("0.05")
+
+
+@pytest.mark.parametrize("action", ["Player8 folds", "Player8 raises to $0.10", "Player0 raises to $0.10"])
+def test_nominal_combined_post_does_not_depend_on_later_action(action):
+    reader = Winning(ProbeConfig(), in_path="HH20160510 G9000123.txt", autostart=False, sitename="WinningPoker")
+    reader.version = 2
+    posts = []
+    hand = SimpleNamespace(
+        handText="Player8 posts dead $0.07",
+        streets={"PREFLOP": action},
+        sb=Decimal(".02"),
+        bb=Decimal(".05"),
+        stacks={"Player8": Decimal("6.58")},
+        addBlind=lambda *args, **kwargs: posts.append((args, kwargs)),
+    )
+    reader._readBlinds2(hand)
+    assert posts == [(("Player8", "both", "0.07"), {"actual_post": True})]
+
+
+@pytest.mark.parametrize("stack", [Decimal(".05"), Decimal("6.58")])
+def test_short_combined_post_requires_live_evidence_even_when_all_in(stack):
+    reader = Winning(ProbeConfig(), in_path="HH20160510 G9000123.txt", autostart=False, sitename="WinningPoker")
+    reader.version = 2
+    posts = []
+    hand = SimpleNamespace(
+        handText="Player8 posts dead $0.05",
+        streets={"PREFLOP": "Player8 folds"},
+        sb=Decimal(".02"),
+        bb=Decimal(".05"),
+        stacks={"Player8": stack},
+        addBlind=lambda *args, **kwargs: posts.append((args, kwargs)),
+    )
+    with pytest.raises(FpdbHandPartial):
+        reader._readBlinds2(hand)
+    hand.streets["PREFLOP"] = "Player8 calls $0.02"
+    reader._readBlinds2(hand)
+    assert posts == [(("Player8", "both", "0.05"), {"actual_post": True})]
 
 
 def test_dead_post_persists_without_creating_a_live_blind(tmp_path):

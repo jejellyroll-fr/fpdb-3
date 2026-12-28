@@ -1304,7 +1304,8 @@ class Winning(HandHistoryConverter):
                     raise FpdbHandPartial("Ambiguous WPN dead blind amount")
                 if hand.sb is not None and hand.bb is not None:
                     live = posted - Decimal(str(hand.sb))
-                    if hand.stacks[pname] != posted and not self._posted_amount_is_live(hand, pname, live):
+                    nominal = Decimal(str(hand.sb)) + Decimal(str(hand.bb))
+                    if posted != nominal and not self._posted_amount_is_live(hand, pname, live):
                         raise FpdbHandPartial("Ambiguous WPN dead blind attribution")
                 hand.addBlind(pname, "both", both, actual_post=True)
             log.debug(f"Added reported dead post for player: {pname}, Amount: {both}")
