@@ -119,20 +119,22 @@ class DashboardTab(QWidget):
         self.kpi_layout.setSpacing(12)
 
         # KPI Cards individuelles
-        self.card_hands = KpiCard(_("Hands played"), "0")
-        self.card_net = KpiCard(_("Net profit"), "0.00", value_type="normal")
-        self.card_vpip = KpiCard("VPIP", "0.0%")
-        self.card_pfr = KpiCard("PFR", "0.0%")
-        self.card_3bet = KpiCard("3Bet", "0.0%")
-        self.card_agg = KpiCard(_("Aggression (AF)"), "0.00")
-
-        # Placement dans la grille (2 lignes, 3 colonnes)
-        self.kpi_layout.addWidget(self.card_hands, 0, 0)
-        self.kpi_layout.addWidget(self.card_net, 0, 1)
-        self.kpi_layout.addWidget(self.card_vpip, 0, 2)
-        self.kpi_layout.addWidget(self.card_pfr, 1, 0)
-        self.kpi_layout.addWidget(self.card_3bet, 1, 1)
-        self.kpi_layout.addWidget(self.card_agg, 1, 2)
+        self.card_hands = KpiCard(_("Hands played"), "—")
+        self.card_net = KpiCard(_("Net profit"), "—", value_type="normal")
+        self.card_bb100 = KpiCard("BB/100", "—")
+        self.card_vpip = KpiCard("VPIP", "—")
+        self.card_pfr = KpiCard("PFR", "—")
+        self.card_3bet = KpiCard("3Bet", "—")
+        self.card_agg = KpiCard(_("Aggression (AF)"), "—")
+        self.card_cbet = KpiCard("C-bet", "—")
+        self.card_wtsd = KpiCard("WTSD", "—")
+        self.card_wsd = KpiCard("W$SD", "—")
+        self.cards = (
+            self.card_net, self.card_hands, self.card_bb100, self.card_vpip, self.card_pfr,
+            self.card_3bet, self.card_agg, self.card_cbet, self.card_wtsd, self.card_wsd,
+        )
+        self._columns = 0
+        self._arrange_cards(3)
 
         layout.addWidget(kpi_container)
 
@@ -152,36 +154,56 @@ class DashboardTab(QWidget):
         self.canvas = ProfitGraphWidget(self)
         layout.addWidget(self.canvas, 1)  # Prend tout l'espace disponible verticalement
 
+    def _arrange_cards(self, columns: int) -> None:
+        if self._columns == columns:
+            return
+        self._columns = columns
+        for index, card in enumerate(self.cards):
+            self.kpi_layout.removeWidget(card)
+            self.kpi_layout.addWidget(card, index // columns, index % columns)
+        for column in range(4):
+            self.kpi_layout.setColumnStretch(column, int(column < columns))
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        width = event.size().width()
+        self._arrange_cards(4 if width >= 1000 else 3 if width >= 650 else 2)
+
     def update_data(self, summary_stats: dict, profits: list[float]) -> None:
         """Met à jour les KPI cards, la jauge de gap, et redessine le graphique."""
         # 1. Mise à jour des cartes KPI
         hands = summary_stats.get("hands", 0)
-        self.card_hands.set_value(format_number(hands, 0))
+        self.card_hands.set_value(format_number(hands, 0) if "hands" in summary_stats else "—")
 
         # One amount per currency: dollars and euros are never added together.
         totals = net_totals(summary_stats)
-        self.card_net.set_value(format_by_currency(totals), value_type=tone(totals))
+        self.card_net.set_value(format_by_currency(totals) if totals else "—", value_type=tone(totals))
         self.card_net.setToolTip(
             _("Results in several currencies are shown side by side, never added together.") if len(totals) > 1 else "",
         )
 
-        vpip = summary_stats.get("vpip", 0.0)
-        self.card_vpip.set_value(f"{format_number(vpip, 1)}%")
+        def display(key, decimals=1, percent=False):
+            value = summary_stats.get(key)
+            if value is None or value == -999:
+                return "—"
+            return format_number(value, decimals) + ("%" if percent else "")
 
-        pfr = summary_stats.get("pfr", 0.0)
-        self.card_pfr.set_value(f"{format_number(pfr, 1)}%")
-
-        pf3 = summary_stats.get("pf3", 0.0)
-        self.card_3bet.set_value(f"{format_number(pf3, 1)}%")
-
-        agg = summary_stats.get("aggfac", 0.0)
-        self.card_agg.set_value(format_number(agg, 2))
+        self.card_vpip.set_value(display("vpip", percent=True))
+        self.card_pfr.set_value(display("pfr", percent=True))
+        self.card_3bet.set_value(display("pf3", percent=True))
+        self.card_agg.set_value(display("aggfac", 2))
+        self.card_bb100.set_value(display("bbper100"))
+        self.card_cbet.set_value(display("cbet", percent=True))
+        self.card_wtsd.set_value(display("wtsd", percent=True))
+        self.card_wsd.set_value(display("wsd", percent=True))
 
         # 2. Mise à jour du GapMeter
-        self.gap_meter.set_values(vpip, pfr)
+        self.gap_meter.setVisible(summary_stats.get("vpip") is not None and summary_stats.get("pfr") is not None)
+        self.gap_label.setVisible(not self.gap_meter.isHidden())
+        self.gap_meter.set_values(summary_stats.get("vpip") or 0.0, summary_stats.get("pfr") or 0.0)
 
         # 3. Mise à jour du graphique de profit
-        self.canvas.plot_profit_data(profits, list(range(len(profits))))
+        self.canvas.plot_profit_data(profits if len(totals) == 1 else [], list(range(len(profits))))
 
     def refresh_theme(self, colors=None, theme_colors=None) -> None:
         """Force la mise à jour graphique lors d'un changement de thème."""
