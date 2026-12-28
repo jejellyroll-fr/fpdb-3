@@ -69,7 +69,9 @@ def themed_reader(qtbot, guide, theme, scale):
             reader.show()
             assert reader.show_document(guide, title="Synthetic contrast")
             if scale == 2.0:
-                reader.browser.set_reading_zoom(200)
+                for _step in range(4):
+                    reader.zoom_in()
+                assert reader.browser.reading_zoom == 200
             QApplication.processEvents()
             yield reader
         finally:
