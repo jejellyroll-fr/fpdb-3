@@ -3,7 +3,9 @@
 ## Export
 
 The Share dialog exports the selected decision's sanitized prefix. It passes
-the hero visibility, amount units and public header used by the PNG preview.
+the hero visibility and amount units used by the PNG preview, and uses the
+preview's public header on the final frame. Earlier frames retain their own
+street and action context.
 The animation ends immediately before the selected action. Playback in the
 desktop Replayer and its timer are unchanged.
 

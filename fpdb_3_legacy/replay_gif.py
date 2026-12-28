@@ -49,7 +49,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path, PureWindowsPath
 from typing import Any, Final
@@ -131,6 +131,7 @@ class GifOptions:  # pylint: disable=too-many-instance-attributes  # every expor
     max_frames: int = 48  # cap on encoded frames
     max_total_pixels: int = 32_000_000  # work bound: frames * width * height
     sample_to_fit: bool = False  # keep endpoints when a long sequence exceeds the bounds
+    final_header_info: str | None = None  # optional public header for the final decision only
 
 
 @dataclass(frozen=True)
@@ -364,6 +365,7 @@ def export_gif(
             progress,
             cancel,
             options.open_streets,
+            options.final_header_info,
         )
         written = _write_gif(frames, target_dir, filename, cancel)
     width, height = _render_pixel_size(options)
@@ -392,6 +394,7 @@ def _render_sequence(
     progress: Callable[[int, int], None] | None,
     cancel: Callable[[], bool] | None,
     open_streets: tuple[str, ...] = (),
+    final_header_info: str | None = None,
 ) -> Iterator[tuple[Any, int]]:
     """Render each index in playback order, yielding one RGB frame and duration.
 
@@ -403,14 +406,17 @@ def _render_sequence(
     for position, index in enumerate(indices):
         if cancel is not None and bool(cancel()):
             raise GifCancelled(["the export was cancelled before a frame render"])
+        is_last = position == total - 1
+        frame_options = (
+            replace(render_options, header_info=final_header_info) if is_last and final_header_info else render_options
+        )
         try:
-            result = render_frame_image(hand, index, render_options, cancel=cancel, open_streets=open_streets)
+            result = render_frame_image(hand, index, frame_options, cancel=cancel, open_streets=open_streets)
         except RenderCancelled as error:
             raise GifCancelled(["the export was cancelled during a frame render"]) from error
         except RenderError as error:
             raise GifExportError([f"a GIF frame could not be rendered: {error}"]) from error
         frame = _frame_to_rgb(result.image, background, image_module)
-        is_last = position == total - 1
         yield frame, frame_ms + (final_hold_ms if is_last else 0)
         if progress is not None:
             progress(position + 1, total)
