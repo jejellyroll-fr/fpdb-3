@@ -14,8 +14,9 @@ from typing import Any
 
 from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, reconcile_hand
 
-_PHENOM = re.compile(r"^Total pot \$(?P<total>[\d.]+) \| Rake \$(?P<rake>[\d.]+)[ \t]*$", re.MULTILINE)
-_WINAMAX = re.compile(r"^Total pot (?P<total>[\d.]+)€ \| (?:No rake|Rake (?P<rake>[\d.]+)€)[ \t]*$", re.MULTILINE)
+_PHENOM_HEADER = re.compile(r"^Phenom Poker Hand #[0-9a-f]{12}: 2-7 Triple Draw Limit \(\$[\d.]+/\$[\d.]+ USD\) - ")
+_PHENOM = re.compile(r"^Total pot \$(?P<total>[\d.,]+) \| Rake \$(?P<rake>[\d.,]+)[ \t]*\r?$", re.MULTILINE)
+_WINAMAX = re.compile(r"^Total pot (?P<total>[\d.]+)€ \| (?:No rake|Rake (?P<rake>[\d.]+)€)[ \t]*\r?$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -38,38 +39,80 @@ class NativeCheck:
 @dataclass(frozen=True)
 class SeatCheck:
     status: str
+    reason: str
+    source: str | None
+    expected_total: int | None = None
+    observed_total: int | None = None
     differences: tuple[tuple[int, int, int], ...] = ()
 
+    @property
+    def residual(self) -> int | None:
+        if self.expected_total is None or self.observed_total is None:
+            return None
+        return self.expected_total - self.observed_total
 
-def compare_seat_contributions(hand: Any, expected: Mapping[int, int], *, scale: int = 100) -> SeatCheck:
+
+def _source_contributions(hand: Any, scale: int, source: str) -> dict[int, int] | SeatCheck:
+    verified = getattr(hand, "_verified_source_seats", {})
+    source_seats = getattr(hand, "_source_seats", ())
+    if not verified or not source_seats:
+        return SeatCheck("insufficient", "missing_source_seats", source)
+    observed = {}
+    names = set()
+    for seat, name, *_ in source_seats:
+        if seat in observed:
+            return SeatCheck("insufficient", "duplicate_seat", source)
+        if name in names:
+            return SeatCheck("insufficient", "duplicate_player_name", source)
+        if verified.get(name) != seat:
+            return SeatCheck("insufficient", "unverified_seat", source)
+        names.add(name)
+        try:
+            committed = Decimal(str(hand.pot.committed.get(name, 0)))
+            common = Decimal(str(hand.pot.common.get(name, 0)))
+            units = (committed + common) * scale
+        except (ValueError, ArithmeticError):
+            return SeatCheck("conflicting", "invalid_amount", source)
+        if not units.is_finite() or units < 0 or units != units.to_integral_value():
+            return SeatCheck("conflicting", "invalid_amount", source)
+        observed[seat] = int(units)
+    if any(name not in names and amount for name, amount in (*hand.pot.committed.items(), *hand.pot.common.items())):
+        return SeatCheck("insufficient", "unresolved_actor", source)
+    return observed
+
+
+def compare_seat_contributions(
+    hand: Any, expected: Mapping[int, int], *, source: str | None, scale: int = 100
+) -> SeatCheck:
     """Compare independently recorded net contributions at source seat grain."""
     if not isinstance(scale, int) or isinstance(scale, bool) or scale <= 0:
         raise ValueError("invalid scale")
     if any(type(seat) is not int or type(amount) is not int or amount < 0 for seat, amount in expected.items()):
         raise ValueError("invalid source seat amount")
-    observed = {}
-    names = set()
-    for seat, name, *_ in hand.players:
-        if seat in observed or name in names:
-            return SeatCheck("insufficient")
-        names.add(name)
-        amount = hand.pot.committed.get(name, 0) + hand.pot.common.get(name, 0)
-        units = Decimal(str(amount)) * scale
-        if not units.is_finite() or units < 0 or units != units.to_integral_value():
-            return SeatCheck("conflicting")
-        observed[seat] = int(units)
-    if any(name not in names and amount for name, amount in (*hand.pot.committed.items(), *hand.pot.common.items())):
-        return SeatCheck("insufficient")
+    if not source:
+        return SeatCheck("insufficient", "missing_source", source)
+    observed = _source_contributions(hand, scale, source)
+    if isinstance(observed, SeatCheck):
+        return observed
     if set(expected) != set(observed):
-        return SeatCheck("insufficient")
+        return SeatCheck("insufficient", "unmatched_seat_set", source)
     differences = tuple(
         (seat, expected[seat], observed[seat]) for seat in sorted(expected) if expected[seat] != observed[seat]
     )
-    return SeatCheck("conflicting" if differences else "balanced", differences)
+    return SeatCheck(
+        "conflicting" if differences else "balanced",
+        "seat_mismatch" if differences else "seat_contributions_match",
+        source,
+        sum(expected.values()),
+        sum(observed.values()),
+        differences,
+    )
 
 
 def _cents(value: str) -> int:
-    amount = Decimal(value) * 100
+    if not re.fullmatch(r"[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?", value):
+        raise ValueError("invalid native amount")
+    amount = Decimal(value.replace(",", "")) * 100
     if not amount.is_finite() or amount < 0 or amount != amount.to_integral_value():
         raise ValueError("invalid native amount")
     return int(amount)
@@ -84,7 +127,7 @@ def capture_native_summary(room: str, text: str) -> NativeSummary:
     if room not in formats:
         return NativeSummary("unsupported", "unsupported_source")
     source, convention, header, pattern = formats[room]
-    if not text.startswith(header) or (room == "Phenom" and "2-7 Triple Draw Limit" not in text.splitlines()[0]):
+    if not text.startswith(header) or (room == "Phenom" and not _PHENOM_HEADER.match(text)):
         return NativeSummary("unsupported", "unsupported_format", source)
     matches = list(pattern.finditer(text))
     if not matches:
