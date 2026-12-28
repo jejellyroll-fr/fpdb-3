@@ -40,24 +40,23 @@ times exclude the separately timed enumeration.
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).
 The controls and 1k/10k runs used seed 920 on an Apple M5, 16 GiB RAM,
-macOS arm64, Python 3.13.13 and SQLite 3.55.0. They used source revision
-`077dae6a9` with the benchmark files under development. The subsequent
-`3b67665b1` change corrects type annotations and equivalent argument
-unpacking. These early files lack automatic revision metadata.
+macOS arm64, Python 3.13.13 and SQLite 3.55.0. The verified 1k and 10k
+samples use clean revision `ab085ba4c45366b6425d983cfbc6a30aa907da45`.
+The earlier control and stage files were collected during development.
 
 | Hands | Mode | Summary ms | Enumeration ms | Source SELECTs |
 | ---: | --- | ---: | ---: | ---: |
-| 1,000 | Materialized, individual | 3,411 | 4,024 | 8,001 |
-| 1,000 | Materialized, automatic | 3,595 | 4,173 | 65 |
-| 1,000 | Bounded, individual | 4,197 | 5,200 | 7,017 |
-| 1,000 | Bounded, automatic | 4,190 | 5,249 | 81 |
-| 10,000 | Bounded, automatic | 67,945 | 111,111 | 911 |
+| 1,000 | Materialized, individual | 3,745 | 4,349 | 8,001 |
+| 1,000 | Materialized, automatic | 4,342 | 4,977 | 65 |
+| 1,000 | Bounded, individual | 4,701 | 5,779 | 7,017 |
+| 1,000 | Bounded, automatic | 4,761 | 5,831 | 81 |
+| 10,000 | Bounded, automatic | 46,470 | 77,019 | 911 |
 
 Each mode has one measured sample. The four 1k evidence digests agree. The
 10k run used bounded mode only. Its peak buffered hand count was 128, with
 26 selected decisions and 84 detail rows in the largest hand. Process RSS
-reached 1,696,694,272 bytes, including setup and earlier work. The separate
-stage pass measured approximately 41.3 s for aggregation and spooling,
+reached 1,696,694,272 bytes in the earlier staged run, including setup and
+earlier work. The separate stage pass measured approximately 41.3 s for aggregation and spooling,
 19.0 s for decision context, 3.4 s for hand loading including SQL, and
 3.3 s for selection. Enumeration and serialization took 42.9 s.
 
