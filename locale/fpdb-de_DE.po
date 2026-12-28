@@ -928,6 +928,10 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Der Importzyklus dauert länger als üblich..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import only (no HUD)"
+msgstr "Nur importieren (ohne HUD)"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
