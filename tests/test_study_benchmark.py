@@ -247,6 +247,8 @@ def test_cold_trial_uses_disposable_profile_and_one_observation(tmp_path, monkey
 
     from tools.benchmark_study_explorer import cold_trial
 
+    (tmp_path / "fpdb_3_legacy").mkdir()
+    (tmp_path / "fpdb_3_legacy" / "GuiStudyExplorer.py").touch()
     monkeypatch.setenv("PRIVATE_TOKEN", "must not reach worker")
     profiles = []
 
@@ -336,3 +338,63 @@ def test_empty_population_is_rejected():
         result["samples"][side] = {"opportunities": 0, "actions": 0}
     assert not valid_observation(result)
 
+
+def test_worker_timeout_kills_and_reaps():
+    import threading
+    from types import SimpleNamespace
+
+    from tools.benchmark_study_explorer import read_worker_line
+
+    released = threading.Event()
+    calls = []
+
+    class Output:
+        def readline(self):
+            released.wait(2)
+            return ""
+
+    process = SimpleNamespace(stdout=Output(), kill=lambda: (calls.append("kill"), released.set()),
+                              wait=lambda: calls.append("wait"))
+    with pytest.raises(TimeoutError):
+        read_worker_line(process, timeout=0.01)
+    assert calls == ["kill", "wait"]
+
+
+def test_worker_rejects_empty_response():
+    from types import SimpleNamespace
+
+    from tools.benchmark_study_explorer import read_worker_line
+
+    with pytest.raises(ValueError, match="no response"):
+        read_worker_line(SimpleNamespace(stdout=SimpleNamespace(readline=lambda: "")))
+
+
+@pytest.mark.parametrize("output,code", [('{"ready":{}}\n', 0), ('{"ready":{}}\n{', 0), ("", 1)])
+def test_cold_worker_failure_is_reported(tmp_path, monkeypatch, output, code):
+    import subprocess
+
+    from tools.benchmark_study_explorer import cold_trial
+
+    (tmp_path / "fpdb_3_legacy").mkdir()
+    (tmp_path / "fpdb_3_legacy" / "GuiStudyExplorer.py").touch()
+
+    class Process:
+        returncode = code
+
+        def __init__(self, _args, **kwargs):
+            assert kwargs["cwd"] == tmp_path
+            assert isinstance(_args, list)
+            assert not kwargs.get("shell", False)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def communicate(self, *_args, **_kwargs):
+            return output, None
+
+    monkeypatch.setattr(subprocess, "Popen", Process)
+    with pytest.raises((ValueError, subprocess.CalledProcessError)):
+        cold_trial(tmp_path, tmp_path, tmp_path / "db", tmp_path / "config", tmp_path, 0, "plo4_river")

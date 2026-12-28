@@ -15,6 +15,7 @@ import json
 import math
 import os
 import platform
+import queue
 import re
 import shutil
 import sqlite3
@@ -67,6 +68,48 @@ def copy_database(source, destination):
     with contextlib.closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src:
         with contextlib.closing(sqlite3.connect(destination)) as dst:
             src.backup(dst)
+
+
+def start_worker(root, folder, source, config, work, env, log):
+    """Run trusted checkout code with the current Python and a filtered environment.
+
+    Checkouts execute Python code and must be trusted. The executable retains
+    its virtual environment path, including any symlink in that environment.
+    """
+    executable = Path(sys.executable).absolute()
+    script = Path(__file__).resolve()
+    root = root.resolve(strict=True)
+    if not executable.is_file() or not (root / "fpdb_3_legacy" / "GuiStudyExplorer.py").is_file():
+        raise ValueError("Invalid Python executable or checkout")
+    args = [str(executable), str(script), "--version", "worker", "--database", str(source.resolve()),
+            "--config", str(config.resolve()), "--work-dir", str(work.resolve()),
+            "--worker", str(root), str(folder.resolve()), str(config.resolve())]
+    return subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=log, text=True, cwd=root, env=env)
+
+
+def read_worker_line(process, timeout=180):
+    """Bound reads from a persistent worker on every supported platform."""
+    messages = queue.Queue(maxsize=1)
+
+    def read():
+        try:
+            messages.put(process.stdout.readline())
+        except (OSError, ValueError) as exc:
+            messages.put(exc)
+
+    threading.Thread(target=read, daemon=True).start()
+    try:
+        message = messages.get(timeout=timeout)
+    except queue.Empty:
+        process.kill()
+        process.wait()
+        raise TimeoutError("worker response timed out") from None
+    if isinstance(message, Exception):
+        raise message
+    if not message:
+        raise ValueError("worker returned no response")
+    return message
 
 
 def select_preview(explorer, study_id, monitor, wait_for):
@@ -537,11 +580,7 @@ def cold_trial(root, folder, source, config, work, size, scenario):
                    XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / ".cache"),
                    QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(root),
                    FPDB_BENCH_CATALOGUE_SIZE=str(size))
-        cmd = [sys.executable, str(Path(__file__).resolve()), "--version", "worker", "--database", str(source),
-               "--config", str(config), "--work-dir", str(work), "--worker", str(root), str(folder), str(config)]
-        # Execute a trusted local checkout with an argument list and an isolated environment.
-        with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
-                              text=True, cwd=root, env=env) as process:
+        with start_worker(root, folder, source, config, work, env, log) as process:
             try:
                 output, _ = process.communicate(json.dumps({"scenario": scenario}) + '\n{"stop":true}\n', timeout=180)
             except subprocess.TimeoutExpired:
@@ -549,7 +588,7 @@ def cold_trial(root, folder, source, config, work, size, scenario):
                 process.communicate()
                 raise
             if process.returncode:
-                raise subprocess.CalledProcessError(process.returncode, cmd)
+                raise subprocess.CalledProcessError(process.returncode, "benchmark worker")
         lines = output.splitlines()
         if len(lines) != 2:
             raise ValueError("cold worker must return readiness and one observation")
@@ -648,15 +687,9 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
                        QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(root),
                        FPDB_BENCH_CATALOGUE_SIZE=str(args.catalogue_size))
             log = resources.enter_context((folder / "stderr.log").open("w"))
-            # Checkouts must be trusted local code. Arguments are passed without a shell.
-            process = resources.enter_context(subprocess.Popen([sys.executable,  # nosec B603  # nosemgrep
-                                       str(Path(__file__).resolve()), "--version", "worker",
-                                        "--database", str(source), "--config", str(config), "--work-dir", str(work),
-                                        "--worker", str(root), str(folder), str(config)],
-                                       cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                       stderr=log, text=True, bufsize=1))
+            process = resources.enter_context(start_worker(root, folder, source, config, work, env, log))
             processes[name] = process
-            line = process.stdout.readline()
+            line = read_worker_line(process)
             if not line:
                 raise RuntimeError(f"{name} failed to start; inspect its stderr.log")
             metadata[name] = {"database_copy_sha256": copy_hash,
@@ -675,7 +708,7 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
                             try:
                                 process.stdin.write(json.dumps({"scenario": name}) + "\n")
                                 process.stdin.flush()
-                                line = process.stdout.readline()
+                                line = read_worker_line(process)
                                 response = json.loads(line)
                                 if not isinstance(response, dict):
                                     raise ValueError("worker response is not an object")
