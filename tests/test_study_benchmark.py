@@ -45,7 +45,7 @@ def test_preview_renders_once_from_selection(qtbot, compact):
         target = None
         painted = False
 
-        def eventFilter(self, watched, event):
+        def eventFilter(self, watched, event):  # pylint: disable=invalid-name
             if watched is self.target and event.type() == QEvent.Type.Paint:
                 self.painted = True
             return False
@@ -246,17 +246,29 @@ def test_cold_trial_uses_disposable_profile_and_one_observation(tmp_path, monkey
     monkeypatch.setenv("PRIVATE_TOKEN", "must not reach worker")
     profiles = []
 
-    def run(cmd, **kwargs):
-        env = kwargs["env"]
-        profiles.append(env["HOME"])
-        assert "PRIVATE_TOKEN" not in env
-        assert env["QT_QPA_PLATFORM"] == "offscreen"
-        assert env["FPDB_BENCH_CATALOGUE_SIZE"] == "500"
-        assert kwargs["input"] == '{"scenario": "plo4_river"}\n{"stop":true}\n'
-        assert kwargs["cwd"] == tmp_path
-        return subprocess.CompletedProcess(cmd, 0, '{"ready": {"qt": "test"}}\n{"result": {}}\n')
+    class Process:
+        returncode = 0
 
-    monkeypatch.setattr(subprocess, "run", run)
+        def __init__(self, _cmd, **kwargs):
+            env = kwargs["env"]
+            profiles.append(env["HOME"])
+            assert "PRIVATE_TOKEN" not in env
+            assert env["QT_QPA_PLATFORM"] == "offscreen"
+            assert env["FPDB_BENCH_CATALOGUE_SIZE"] == "500"
+            assert kwargs["cwd"] == tmp_path
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def communicate(self, data, timeout):
+            assert data == '{"scenario": "plo4_river"}\n{"stop":true}\n'
+            assert timeout == 180
+            return '{"ready": {"qt": "test"}}\n{"result": {}}\n', None
+
+    monkeypatch.setattr(subprocess, "Popen", Process)
     for _ in range(2):
         assert cold_trial(tmp_path, tmp_path, tmp_path / "db", tmp_path / "config", tmp_path, 500,
                           "plo4_river") == ({"qt": "test"}, {"result": {}})
@@ -277,7 +289,7 @@ def test_cold_series_alternates_and_keeps_failed_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(bench, "git", lambda root, *args: "" if "status" in args else "sha")
     calls = []
 
-    def trial(root, folder, source, config, work, size, scenario):
+    def trial(root, _folder, _source, _config, _work, _size, scenario):
         calls.append((root.name, scenario))
         if len(calls) == 1:
             raise ValueError("bad worker")

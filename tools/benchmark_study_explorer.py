@@ -475,10 +475,18 @@ def cold_trial(root, folder, source, config, work, size, scenario):
                    FPDB_BENCH_CATALOGUE_SIZE=str(size))
         cmd = [sys.executable, str(Path(__file__).resolve()), "--version", "worker", "--database", str(source),
                "--config", str(config), "--work-dir", str(work), "--worker", str(root), str(folder), str(config)]
-        result = subprocess.run(cmd, input=json.dumps({"scenario": scenario}) + '\n{"stop":true}\n',
-                                stdout=subprocess.PIPE, stderr=log, text=True, cwd=root, env=env, timeout=180,
-                                check=True)  # nosec B603  # nosemgrep
-        lines = result.stdout.splitlines()
+        # Execute a trusted local checkout with an argument list and an isolated environment.
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
+                              text=True, cwd=root, env=env) as process:
+            try:
+                output, _ = process.communicate(json.dumps({"scenario": scenario}) + '\n{"stop":true}\n', timeout=180)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+                raise
+            if process.returncode:
+                raise subprocess.CalledProcessError(process.returncode, cmd)
+        lines = output.splitlines()
         if len(lines) != 2:
             raise ValueError("cold worker must return readiness and one observation")
         ready, response = (json.loads(line) for line in lines)
