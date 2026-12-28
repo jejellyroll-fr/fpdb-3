@@ -199,7 +199,8 @@ class DashboardTab(QWidget):
         """Met à jour les KPI cards, la jauge de gap, et redessine le graphique."""
         # 1. Mise à jour des cartes KPI
         hands = summary_stats.get("hands", 0)
-        self.card_hands.set_value(format_number(hands, 0) if "hands" in summary_stats else "—")
+        # The initial card is unavailable until a load or an explicit clear.
+        self.card_hands.set_value(format_number(hands, 0))
 
         # One amount per currency: dollars and euros are never added together.
         totals = net_totals(summary_stats)
