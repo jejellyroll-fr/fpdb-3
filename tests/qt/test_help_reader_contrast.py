@@ -180,3 +180,26 @@ def test_reader_painted_contrast(themed_reader, theme, scale) -> None:
             if ratio < minimum:
                 failures.append(f"{label}: {token} {ink} on {ground} is {ratio:.2f}:1")
     assert not failures, f"{theme} at {scale:g}×: {'; '.join(failures)}"
+
+
+@pytest.mark.parametrize("theme", ["light_blue.xml"])
+@pytest.mark.parametrize("scale", [1.0])
+def test_open_reader_repaints_when_theme_changes(themed_reader, qtbot) -> None:
+    browser = themed_reader.browser
+    browser.set_reading_zoom(150)
+    original_text = browser.toPlainText()
+    before = _painted_pair(browser, "LinkToken")
+    switch_theme_like_the_app("dark_teal.xml")
+    qtbot.wait(60)
+    dark = _painted_pair(browser, "LinkToken")
+    assert dark[:2] != before[:2]
+    assert dark[2] >= color_contrast.TEXT_MIN
+    assert _diagram_pair(browser, "Dark vector diagram")[2] >= color_contrast.GRAPHIC_MIN
+    assert browser.reading_zoom == 150
+    assert browser.toPlainText() == original_text
+
+    switch_theme_like_the_app("light_blue.xml")
+    qtbot.wait(60)
+    restored = _painted_pair(browser, "LinkToken")
+    assert restored[:2] == before[:2]
+    assert restored[2] >= color_contrast.TEXT_MIN
