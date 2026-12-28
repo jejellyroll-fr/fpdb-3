@@ -1,5 +1,7 @@
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from test_fpdb3_parser_regressions import Winning, parse
@@ -9,10 +11,11 @@ from test_winamax_blind_accounting_1591 import Config as WinamaxConfig
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.financial_diagnostic import diagnose_financial_hand, parse_with_financial_diagnostic
-from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.Hand import Hand, hand_factory
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.iPoker.base import iPoker
 from fpdb_3_legacy.PhenomToFpdb import Phenom
+from fpdb_3_legacy.pot_settlement_evidence import reconcile_hand
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
 from tests.helpers.analytics_golden import build_config
 
@@ -137,3 +140,39 @@ def test_phenom_and_winamax_summary_conventions(tmp_path):
     result = diagnose_financial_hand("Winamax", source, hand)
     assert (result.declaration.convention, result.declaration.declared_total) == ("gross_after_charges", 5600)
     assert result.parsed.native.status == "totals_balanced"
+
+
+def test_phenom_gross_and_net_control_do_not_subtract_return_twice():
+    # Synthetic ledger using the independently verified #1558 amounts.
+    source = (
+        "Phenom Poker Hand #000000000001: 2-7 Triple Draw Limit ($50/$100 USD) - synthetic\n"
+        "Total pot $800.00 | Rake $2.25\n"
+    )
+    pot = SimpleNamespace(
+        committed={"A": Decimal(300), "B": Decimal(300)},
+        common={},
+        returned={"A": Decimal(200)},
+        stp=0,
+    )
+    hand = SimpleNamespace(
+        players=[(1, "A"), (2, "B")], pot=pot, collected=[("A", Decimal("597.75"))], rake=Decimal("2.25")
+    )
+    gross = diagnose_financial_hand("Phenom", source, hand).parsed.source_ledger
+    assert gross is not None
+    assert (gross.amounts.gross, gross.amounts.returned, gross.amounts.paid, gross.amounts.charges) == (
+        80000,
+        20000,
+        59775,
+        225,
+    )
+    assert gross.amounts.residual == 0
+    net = reconcile_hand(cast(Hand, hand), scale=100, charges=225, declared=60000, convention="net", source="synthetic")
+    assert net.status == "totals_balanced"
+    wrong = reconcile_hand(
+        cast(Hand, hand), scale=100, charges=225, declared=60000, convention="gross", source="synthetic"
+    )
+    assert wrong.reason == "declared_total_mismatch"
+    pot.returned["A"] += Decimal(200)
+    duplicate = diagnose_financial_hand("Phenom", source, hand).parsed.source_ledger
+    assert duplicate is not None
+    assert duplicate.reason == "declared_total_mismatch"
