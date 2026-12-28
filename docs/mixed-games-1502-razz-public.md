@@ -31,5 +31,9 @@ The included PokerStars fixture exercises the research consumer with a
 synthetic fixed-limit policy. It yields one low-door completion out of one
 eligible opportunity, one fourth-street brick call, zero brick folds or
 raises, and one reverse bet. The native S08 raise control remains outstanding.
-A production policy must be supplied for each supported room. No GUI or
-persisted statistics are enabled by this module.
+In Research, select **Razz public decisions** and apply the usual Analytics
+filters. Double-click a result to inspect up to 100 matching decision IDs.
+The adapter reconstructs complete hands while counting only selected actions.
+The application currently supplies no room policy, so legal rates remain
+unknown. An explicit verified policy provider is needed for rates. No
+persisted statistics are enabled.
