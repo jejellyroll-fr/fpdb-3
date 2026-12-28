@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QLineEdit, QTableWidgetItem
 
 from fpdb_3_legacy.GuiDrillDown import SourceHandsPane
 
-
 pytestmark = pytest.mark.qt
 
 
