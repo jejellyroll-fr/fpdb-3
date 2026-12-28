@@ -33,41 +33,28 @@ from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility, hand_dec
 log = get_logger("derived_stats")
 
 
-def _draw_fixed_limit_decisions(hand: Any) -> dict[tuple[str, int], FixedLimitDecision]:
-    """Map proven draw profile decisions back to the original action indices.
-
-    Draw events remain in the source numbering. An unverified profile or an
-    incomplete trace leaves rights unknown, including for recorded raises.
-    """
-    game = getattr(hand, "gametype", None)
-    if not isinstance(game, dict) or game.get("base") != "draw" or game.get("limitType") != "fl":
-        return {}
-    profile = resolve_fixed_limit_profile(hand)
-    if profile is None:
-        return {}
-    streets = getattr(hand, "actionStreets", None)
-    actions = getattr(hand, "actions", None)
-    source_seats = getattr(hand, "_source_seats", None)
-    seats = source_seats or getattr(hand, "players", None)
-    if not isinstance(streets, (list, tuple)) or not isinstance(actions, dict) or not seats:
-        return {}
+def _draw_source_stacks(hand: Any, source_seats: Any, seats: Any) -> dict[str, Decimal] | None:
     inactive = set(getattr(hand, "_source_inactive_players", ()) or ())
     inactive.update(getattr(hand, "sitout", ()) or ())
     try:
         stacks: dict[str, Decimal] = {}
         for seat in seats:
             if not isinstance(seat, (list, tuple)) or len(seat) < (4 if source_seats else 3):
-                return {}
+                return None
             if (source_seats and seat[3]) or seat[1] in inactive:
                 continue
             player = str(seat[1])
             if not player or player in stacks:
-                return {}
+                return None
             stacks[player] = Decimal(str(seat[2]).replace(",", ""))
     except (ArithmeticError, TypeError, ValueError):
-        return {}
+        return None
     if not stacks or any(not stack.is_finite() or stack <= 0 for stack in stacks.values()):
-        return {}
+        return None
+    return stacks
+
+
+def _valid_draw_source_actions(streets: Any, actions: Any, stacks: dict[str, Decimal]) -> bool:
     # A missing or unrecognized action can change the price or a player's
     # stack. Do not certify any rights from a partial replay.
     known = {
@@ -107,7 +94,7 @@ def _draw_fixed_limit_decisions(hand: Any) -> dict[tuple[str, int], FixedLimitDe
     for street in streets:
         street_actions = actions.get(street)
         if not isinstance(street_actions, (list, tuple)):
-            return {}
+            return False
         for action in street_actions:
             if (
                 not isinstance(action, (list, tuple))
@@ -115,7 +102,7 @@ def _draw_fixed_limit_decisions(hand: Any) -> dict[tuple[str, int], FixedLimitDe
                 or str(action[0]) not in stacks
                 or str(action[1]).strip().lower() not in known
             ):
-                return {}
+                return False
             kind = str(action[1]).strip().lower()
             if kind in {
                 "ante",
@@ -142,9 +129,33 @@ def _draw_fixed_limit_decisions(hand: Any) -> dict[tuple[str, int], FixedLimitDe
                 try:
                     amount = Decimal(str(action[2]))
                 except (ArithmeticError, IndexError, TypeError, ValueError):
-                    return {}
+                    return False
                 if not amount.is_finite() or amount < 0:
-                    return {}
+                    return False
+    return True
+
+
+def _draw_fixed_limit_decisions(hand: Any) -> dict[tuple[str, int], FixedLimitDecision]:
+    """Map proven draw profile decisions back to the original action indices.
+
+    Draw events remain in the source numbering. An unverified profile or an
+    incomplete trace leaves rights unknown, including for recorded raises.
+    """
+    game = getattr(hand, "gametype", None)
+    if not isinstance(game, dict) or game.get("base") != "draw" or game.get("limitType") != "fl":
+        return {}
+    profile = resolve_fixed_limit_profile(hand)
+    if profile is None:
+        return {}
+    streets = getattr(hand, "actionStreets", None)
+    actions = getattr(hand, "actions", None)
+    source_seats = getattr(hand, "_source_seats", None)
+    seats = source_seats or getattr(hand, "players", None)
+    if not isinstance(streets, (list, tuple)) or not isinstance(actions, dict) or not seats:
+        return {}
+    stacks = _draw_source_stacks(hand, source_seats, seats)
+    if stacks is None or not _valid_draw_source_actions(streets, actions, stacks):
+        return {}
     sizes = dict(profile.bet_sizes_by_street)
     rules = {index: rule for index in sizes if (rule := profile.rules_for_street(index)) is not None}
     timeline = fixed_limit_timeline(actions, streets, stacks, sizes, profile.max_full_bets, rules_by_street=rules)
