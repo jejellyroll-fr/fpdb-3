@@ -15,9 +15,10 @@ import json
 import math
 import os
 import platform
+import shutil
 import sqlite3
 import statistics
-import subprocess
+import subprocess  # nosec B404 - isolated local benchmark processes
 import sys
 import threading
 import time
@@ -51,7 +52,11 @@ def file_hash(path):
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+    executable = shutil.which("git")
+    if executable is None:
+        raise RuntimeError("Git is required")
+    # Fixed Git executable and arguments supplied only by the benchmark.
+    return subprocess.check_output([executable, "-C", str(root), *args], text=True).strip()  # nosec B603  # nosemgrep
 
 
 def copy_database(source, destination):
@@ -132,7 +137,7 @@ def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchm
         target = None
         painted = False
 
-        def eventFilter(self, watched, event):
+        def eventFilter(self, watched, event):  # pylint: disable=invalid-name
             if counters["enabled"]:
                 event_counter = {QEvent.Type.KeyPress: "keys", QEvent.Type.Wheel: "wheel",
                                  QEvent.Type.MouseButtonPress: "clicks"}.get(event.type())
@@ -337,6 +342,7 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
         parser.error("synthetic database and config must exist")
     processes, metadata, rows = {}, {}, []
     load_before = os.getloadavg() if hasattr(os, "getloadavg") else None
+    resources = contextlib.ExitStack()
     try:
         for index, (name, root_text) in enumerate(versions.items()):
             root = Path(root_text).resolve()
@@ -355,12 +361,14 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
                        XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / ".cache"),
                        QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(root),
                        FPDB_BENCH_CATALOGUE_SIZE=str(args.catalogue_size))
-            log = (folder / "stderr.log").open("w")
-            process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--version", "worker",
+            log = resources.enter_context((folder / "stderr.log").open("w"))
+            # Checkouts must be trusted local code. Arguments are passed without a shell.
+            process = resources.enter_context(subprocess.Popen([sys.executable,  # nosec B603  # nosemgrep
+                                       str(Path(__file__).resolve()), "--version", "worker",
                                         "--database", str(source), "--config", str(config), "--work-dir", str(work),
                                         "--worker", str(root), str(folder), str(config)],
                                        cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                       stderr=log, text=True, bufsize=1)
+                                       stderr=log, text=True, bufsize=1))
             processes[name] = process
             line = process.stdout.readline()
             if not line:
@@ -395,6 +403,7 @@ def main():  # noqa: C901, PLR0912, PLR0915 - CLI and subprocess lifecycle
                 except (BrokenPipeError, subprocess.TimeoutExpired):
                     process.kill()
                     process.wait()
+        resources.close()
     summary = {}
     for name, _, _ in SCENARIOS:
         subset = [r for r in rows if r["scenario"] == name]

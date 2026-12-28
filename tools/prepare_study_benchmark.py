@@ -8,17 +8,14 @@ import shutil
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO))
 
-from fpdb_3_legacy.Configuration import Config  # noqa: E402
-from fpdb_3_legacy.Database import Database  # noqa: E402
-from fpdb_3_legacy.Importer import Importer  # noqa: E402
-from tests.helpers.plo_river_golden import river_files  # noqa: E402
-
-
-def prepare(demo: Path, output: Path) -> None:
+def prepare(demo: Path, output: Path) -> None:  # pylint: disable=import-outside-toplevel
     """Create a new database without changing the source workspace."""
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+    from tests.helpers.plo_river_golden import river_files
+
     source = demo / "demo.db3"
     config_file = demo / "HUD_config.xml"
     if not source.is_file() or not config_file.is_file():
@@ -44,6 +41,7 @@ def prepare(demo: Path, output: Path) -> None:
 
 
 def main() -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
