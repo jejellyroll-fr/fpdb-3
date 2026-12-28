@@ -32,6 +32,16 @@ definition. Hand-level winnings and commitments cannot establish returns
 attributable to a particular call, especially with side pots and uncalled
 returns. Monetary call efficiency remains unsupported.
 
+The opt-in test `tests/test_stud_final_call_backends_1497.py` checks all four
+definitions on PostgreSQL and MySQL-compatible engines with connection-local
+temporary tables. Set `FPDB_TEST_STUD_POSTGRES_DSN` and/or
+`FPDB_TEST_STUD_MYSQL_SOCKET` plus `FPDB_TEST_STUD_MYSQL_DATABASE` to a
+test database. MySQL user and password can be supplied through
+`FPDB_TEST_STUD_MYSQL_USER` and `FPDB_TEST_STUD_MYSQL_PASSWORD`. Run with
+`python -m pytest -o addopts= tests/test_stud_final_call_backends_1497.py`.
+Unset backends are skipped. This checks SQL semantics on synthetic rows,
+including duplicate calls, unknown outcomes and unrelated variants.
+
 ## Français
 
 Les définitions `stud5_final_street_call_win_frequency_v1` et
@@ -60,3 +70,9 @@ pour compatibilité. La migration des configurations vers une définition
 versionnée reste explicite. Les montants globaux de la main ne permettent pas
 d’attribuer un retour à un call précis, notamment avec des pots secondaires
 ou des mises rendues. L’efficacité monétaire reste indisponible.
+
+Le test optionnel `tests/test_stud_final_call_backends_1497.py` vérifie les
+requêtes sur PostgreSQL et MySQL avec des tables temporaires propres à la
+connexion. Les variables de connexion et la commande figurent ci-dessus.
+Un moteur non configuré est ignoré. Les lignes sont synthétiques et couvrent
+les appels répétés, les résultats inconnus et les autres variantes.
