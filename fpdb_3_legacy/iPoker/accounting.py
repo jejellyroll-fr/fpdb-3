@@ -82,17 +82,30 @@ def apply_player_awards(hand, entries, parse_money) -> None:
     """
     entries = list(entries)
     reported_rake = []
+    board_awards = {}
+    complete_boards = True
     knockouts: list[tuple[str, str, Decimal | None, Decimal | None]] = []
     names = {unescape(attrs["name"]) for attrs, _ in entries}
     for attrs, children in entries:
         name = attrs["name"]
         seat = int(attrs["seat"])
         _apply_award(hand, attrs, parse_money)
+        if getattr(hand, "runItTimes", 0) >= 2:
+            keys = [f"board{run}win" for run in range(1, hand.runItTimes + 1)]
+            if attrs.get("cashout") == "1" or not all(key in attrs for key in keys) or "win" not in attrs:
+                complete_boards = False
+            else:
+                amounts = [_amount(attrs[key], key, seat, parse_money) for key in keys]
+                if sum(amounts, Decimal(0)) != _amount(attrs["win"], "win", seat, parse_money):
+                    raise FpdbParseError(f"iPoker conflicting board awards at seat {seat}")
+                board_awards[name] = amounts
         if "rakeamount" in attrs:
             reported_rake.append(_amount(attrs["rakeamount"], "rakeamount", seat, parse_money))
         knockouts.extend(_read_knockout(name, child, seat, names, parse_money) for child in children)
     if reported_rake:
         hand.ipokerReportedRake = sum(reported_rake, Decimal(0))
+    if complete_boards and board_awards:
+        hand.ipokerBoardAwards = board_awards
     _apply_knockouts(hand, knockouts)
 
 
