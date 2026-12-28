@@ -1275,6 +1275,15 @@ msgstr ""
 "Si prega di scegliere il percorso che si desidera per l'Importazione "
 "Automatica"
 
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Review errors"
+msgstr "Esamina gli errori"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Review errors ({count} entries)"
+msgstr ""
+
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
@@ -10032,6 +10041,10 @@ msgid "Site / converter"
 msgstr "Suited Connectors"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Some entries or hand text exceeded the review limits."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Source file"
 msgstr "Mani di origine"
@@ -10062,6 +10075,10 @@ msgstr ""
 msgid ""
 "The saved text does not reproduce this hand ({expected}); validation "
 "returned {actual}."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "The source file is missing, changed, or too large."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
