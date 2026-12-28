@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 16:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5941,6 +5941,24 @@ msgid ""
 "The file %(filename)s is part of this installation but could not be opened."
 msgstr ""
 
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+msgid "Zoom out (-25%)"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py fpdb_3_legacy/replay_chip_graph.py
+msgid "Reset zoom"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+msgid "Zoom in (+25%)"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "This level"
 msgstr ""
@@ -7916,14 +7934,6 @@ msgid "🔍 Popup Preview — {name} (Real Size)"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-msgid "Zoom out (-25%)"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-msgid "Zoom in (+25%)"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "100% Reset"
 msgstr ""
 
@@ -8865,10 +8875,6 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Average stack (table)"
-msgstr ""
-
-#: fpdb_3_legacy/replay_chip_graph.py
-msgid "Reset zoom"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
@@ -11908,8 +11914,4 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
-msgstr ""
-
-#: fpdb_3_legacy/help_reader_zoom.py
-msgid "Enlarge diagram"
 msgstr ""
