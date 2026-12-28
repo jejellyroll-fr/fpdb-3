@@ -10,9 +10,10 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QPainter
+from PySide6.QtCore import QEvent, QItemSelectionModel, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QKeyEvent, QPainter
 from PySide6.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -305,11 +306,31 @@ class HandListPane(QWidget):
         self.preview.replayRequested.connect(self._open)
         self.preview.reviewRequested.connect(self._review)
         viewer.view.selectionModel().selectionChanged.connect(self._selection)
+        viewer.view.installEventFilter(self)
         viewer.filterModel.modelAboutToBeReset.connect(self.preview.clear)
         viewer.filterModel.rowsAboutToBeRemoved.connect(lambda *_: self.preview.clear())
         get_layout = getattr(viewer.config, "get_navigation_layout", lambda: "classic")
         self.toggle.setChecked(get_layout() == "sidebar")
         self.preview.setVisible(self.toggle.isChecked())
+
+    def eventFilter(self, watched, event):  # noqa: N802
+        """Move the current row with physical Control without changing the selection."""
+        if watched is self.viewer.view and isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+            modifier = (Qt.KeyboardModifier.MetaModifier if QApplication.platformName() == "cocoa"
+                        else Qt.KeyboardModifier.ControlModifier)
+            if event.modifiers() == modifier and event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down):
+                view = self.viewer.view
+                selection = view.selectionModel()
+                current = selection.currentIndex()
+                if current.isValid():
+                    delta = -1 if event.key() == Qt.Key.Key_Up else 1
+                    row = max(0, min(current.row() + delta, view.model().rowCount() - 1))
+                    target = current.sibling(row, current.column())
+                    selection.setCurrentIndex(target, QItemSelectionModel.SelectionFlag.NoUpdate)
+                    view.scrollTo(target)
+                    event.accept()
+                    return True
+        return super().eventFilter(watched, event)
 
     def _selected(self):
         """Return selected IDs and their rows, independently of the current index."""

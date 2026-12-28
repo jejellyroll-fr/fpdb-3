@@ -126,6 +126,32 @@ def test_preview_actions_follow_selection_not_current_index(qtbot, monkeypatch):
     assert viewer.row_activated.call_count == 1
 
 
+def test_control_down_moves_current_row_without_changing_preview(qtbot, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+
+    model = QStandardItemModel()
+    for hand_id in (101, 102):
+        model.appendRow([QStandardItem(str(hand_id))])
+    view = QTableView()
+    view.setModel(model)
+    view.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
+    viewer = SimpleNamespace(view=view, filterModel=model, colnum={"HandId": 0}, hands={101: object(), 102: object()},
+                             config=SimpleNamespace(get_navigation_layout=lambda: "classic"), cardImages=[])
+    pane = HandListPane(viewer)
+    qtbot.addWidget(pane)
+    monkeypatch.setattr(pane.preview, "show_hand", lambda hand_id, _: setattr(pane.preview, "hand_id", hand_id))
+    pane.show()
+    pane.toggle.setChecked(True)
+    view.selectRow(0)
+    modifier = (Qt.KeyboardModifier.MetaModifier if QApplication.platformName() == "cocoa"
+                else Qt.KeyboardModifier.ControlModifier)
+    qtbot.keyClick(view, Qt.Key.Key_Down, modifier=modifier)
+    assert view.selectionModel().currentIndex().row() == 1
+    assert [index.row() for index in view.selectionModel().selectedRows()] == [0]
+    assert pane.preview.hand_id == 101
+
+
 def test_preview_net_includes_common_ante_without_adding_returned_bets():
     hand = SimpleNamespace(
         net_collected={"Hero": -100}, pot=SimpleNamespace(common={"Hero": 10}, stp=0), splashWinnings={}
