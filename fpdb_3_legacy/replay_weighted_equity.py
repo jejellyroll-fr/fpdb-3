@@ -17,7 +17,9 @@ from fpdb_3_legacy.equity import (
     _validate_cards,
 )
 from fpdb_3_legacy.equity_async import AsyncEquityService, EquityAnalysisJob, EquitySubmission
+from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.replay_context import (
+    DIAG_MULTI_BOARD,
     KIND_DECISION,
     PHASE_PRE_ACTION,
     SEAT_ACTOR,
@@ -25,6 +27,7 @@ from fpdb_3_legacy.replay_context import (
     SEAT_IN_HAND,
     ReplayContext,
 )
+from fpdb_3_legacy.replayer_decision import HeroDecision
 
 
 @dataclass(frozen=True)
@@ -59,6 +62,7 @@ class ReplayRangeResult:
     legal: tuple[WeightedPocket, ...] = ()
     normalized_weights: tuple[Decimal, ...] = ()
     blocked_combinations: int = 0
+    blocked: tuple[WeightedPocket, ...] = ()
     equity: Decimal | None = None
     samples: int = 0
     exhaustive: bool | None = None
@@ -71,56 +75,95 @@ class ReplayRangeResult:
     ev_unavailable: str | None = None
 
 
+def _cents(amount: Decimal) -> int:
+    value = amount * 100
+    if not value.is_finite() or value != value.to_integral_value():
+        raise ValueError(N_("The amount cannot be expressed in cents"))
+    return int(value)
+
+
+def replay_range_request(
+    context: ReplayContext | None, hero_name: str, hero_cards: Sequence[str], decision: HeroDecision | None,
+    gametype: dict, big_blind: Decimal,
+) -> ReplayRangeRequest | None:
+    """Adapt the displayed frame and its capped call figures without reading future actions."""
+    if context is None or decision is None or decision.mode != "call":
+        return None
+    try:
+        _board(context)
+        cards = _normalize_cards(hero_cards)
+        if len(cards) != 2 or "__" in cards:
+            return None
+        _validate_cards([list(cards)], list(_board(context)), [])
+        call = _cents(decision.call_amount)
+        pot = _cents(decision.final_pot) - call
+        if _cents(decision.pot_before_call) != context.pot:
+            return None
+        request = ReplayRangeRequest(
+            context=context, hero_name=hero_name, hero_cards=cards, opponent_range=(),
+            game=gametype.get("category", ""), cash=gametype.get("type") == "ring",
+            no_limit=gametype.get("limitType") == "nl", eligible_pots=1, eligible_pot_cents=pot,
+            call_cents=call, rake_cents=None, closing=True, big_blind_cents=_cents(big_blind),
+        )
+        _validate_context(request)
+        return request
+    except (ValueError, DecimalException):
+        return None
+
+
 def _board(context: ReplayContext) -> tuple[str, ...]:
+    if DIAG_MULTI_BOARD in context.diagnostics:
+        raise ValueError(N_("Only one community board is supported"))
     streets = dict(context.board)
     if len(streets) != len(context.board) or set(streets) - {"FLOP", "TURN", "RIVER"}:
-        raise ValueError("Only one community board is supported")
+        raise ValueError(N_("Only one community board is supported"))
     if (len(streets.get("FLOP", ())) not in (0, 3) or len(streets.get("TURN", ())) not in (0, 1)
             or len(streets.get("RIVER", ())) not in (0, 1)
             or (streets.get("TURN") and not streets.get("FLOP"))
             or (streets.get("RIVER") and not streets.get("TURN"))):
-        raise ValueError("The visible board is incomplete")
+        raise ValueError(N_("The visible board is incomplete"))
     board = tuple(card for street in ("FLOP", "TURN", "RIVER") for card in streets.get(street, ()))
     if len(board) not in (0, 3, 4, 5):
-        raise ValueError("The visible board is incomplete")
+        raise ValueError(N_("The visible board is incomplete"))
     return board
 
 
 def _validate_context(request: ReplayRangeRequest) -> None:
     context = request.context
     if request.game != "holdem" or not request.cash or not request.no_limit:
-        raise ValueError("Only heads-up No Limit Hold’em cash is supported")
+        raise ValueError(N_("Only heads-up No Limit Hold’em cash is supported"))
     if (context.phase != PHASE_PRE_ACTION or context.actor != request.hero_name
             or context.next_action is None or context.next_action.kind != KIND_DECISION):
-        raise ValueError("Select a pre-action frame for Hero")
+        raise ValueError(N_("Select a pre-action frame for Hero"))
     decision = context.decision
     if decision is None or decision.game != "holdem" or decision.limit_type != "nl" or decision.is_tournament:
-        raise ValueError("The cash No Limit Hold’em decision could not be verified")
+        raise ValueError(N_("The cash No Limit Hold’em decision could not be verified"))
     active = [seat for seat in context.seats if seat.status in {SEAT_ACTOR, SEAT_IN_HAND, SEAT_ALL_IN}]
     if len(active) != 2 or request.eligible_pots != 1:
-        raise ValueError("One eligible pot and one opponent are required")
+        raise ValueError(N_("One eligible pot and one opponent are required"))
     hero = context.seat(request.hero_name)
     if (hero is None or hero.status != SEAT_ACTOR or request.call_cents is None
             or not 0 < request.call_cents <= hero.stack or request.call_cents != min(decision.to_call, hero.stack)):
-        raise ValueError("The effective call price is unknown or exceeds Hero’s stack")
+        raise ValueError(N_("The effective call price is unknown or exceeds Hero’s stack"))
     if (request.eligible_pot_cents is None or not 0 <= request.eligible_pot_cents <= context.pot
             or request.big_blind_cents <= 0):
-        raise ValueError("The pot or big blind is unknown")
+        raise ValueError(N_("The pot or big blind is unknown"))
     if request.rake_cents is not None and not 0 <= request.rake_cents < request.eligible_pot_cents + request.call_cents:
-        raise ValueError("The rake is invalid for this pot")
+        raise ValueError(N_("The rake is invalid for this pot"))
 
 
 def _describe_range(
     entries: Sequence[WeightedPocket], hero: tuple[str, ...], board: tuple[str, ...], dead: tuple[str, ...]
-) -> tuple[tuple[WeightedPocket, ...], tuple[Decimal, ...], int]:
+) -> tuple[tuple[WeightedPocket, ...], tuple[Decimal, ...], tuple[WeightedPocket, ...]]:
     known = frozenset((*hero, *board, *dead))
     _validate_cards([list(hero)], list(board), list(dead))
     if len(hero) != 2 or "__" in known:
-        raise ValueError("Hero and public cards must be fully known")
-    legal = _prepare_range("holdem", entries, known)
-    unique = {tuple(sorted(_normalize_cards(entry.cards))) for entry in entries}
+        raise ValueError(N_("Hero and public cards must be fully known"))
+    entries = _prepare_range("holdem", entries, frozenset())
+    legal = tuple(entry for entry in entries if known.isdisjoint(entry.cards))
+    blocked = tuple(entry for entry in entries if not known.isdisjoint(entry.cards))
     total = sum((entry.weight for entry in legal), Decimal(0))
-    return legal, tuple(entry.weight / total for entry in legal), len(unique) - len(legal)
+    return legal, tuple(entry.weight / total for entry in legal), blocked
 
 
 def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> ReplayRangeResult:
@@ -128,13 +171,17 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
     try:
         _validate_context(request)
         if not request.model or request.model_version < 1 or request.iterations < 1:
-            raise ValueError("A model revision and positive sample count are required")
+            raise ValueError(N_("A model revision and positive sample count are required"))
         hero = _normalize_cards(request.hero_cards)
         board = _normalize_cards(_board(request.context))
         dead = _normalize_cards(request.public_dead)
         legal, weights, blocked = _describe_range(request.opponent_range, hero, board, dead)
     except (ValueError, DecimalException) as exc:
         return ReplayRangeResult(reason=str(exc), model=request.model, model_version=request.model_version)
+    if not legal:
+        return ReplayRangeResult(reason=N_("No legal range pocket remains after removing known cards"),
+                                 blocked=blocked, blocked_combinations=len(blocked),
+                                 model=request.model, model_version=request.model_version)
     try:
         estimate = engine.evaluate_weighted_range(
             "holdem", hero, (legal,), board, dead=dead, iterations=request.iterations,
@@ -142,7 +189,8 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
         )
     except (ValueError, DecimalException, EquityUnavailableError) as exc:
         return ReplayRangeResult(reason=str(exc), legal=legal, normalized_weights=weights,
-                                 blocked_combinations=blocked, model=request.model, model_version=request.model_version)
+                                 blocked=blocked, blocked_combinations=len(blocked),
+                                 model=request.model, model_version=request.model_version)
     equity = estimate.players[0].equity
     pot, call, rake = request.eligible_pot_cents, request.call_cents, request.rake_cents
     assert pot is not None and call is not None
@@ -156,9 +204,9 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
     ev = (equity * Decimal(net) - Decimal(call)) / Decimal(request.big_blind_cents) if (
         closing and net is not None
     ) else None
-    limitation = None if ev is not None else ("Rake is unknown" if rake is None else "Betting remains open")
+    limitation = None if ev is not None else (N_("Rake is unknown") if rake is None else N_("Betting remains open"))
     return ReplayRangeResult(
-        legal=legal, normalized_weights=weights, blocked_combinations=blocked, equity=equity,
+        legal=legal, normalized_weights=weights, blocked=blocked, blocked_combinations=len(blocked), equity=equity,
         samples=estimate.samples, exhaustive=estimate.exhaustive, model=request.model,
         model_version=request.model_version, pot_cents=pot, call_cents=call,
         required_equity=required, call_ev_bb=ev, ev_unavailable=limitation,

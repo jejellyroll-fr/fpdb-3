@@ -23,5 +23,13 @@ on a seek or range edit and close it with the dialog. A UI must check the
 generation again on the main thread after dispatching a result. The worker's
 persistence callback performs no writes.
 
-The Replayer controls and frame-to-request adapter remain to be integrated
-under #1689. The existing showdown view stays unchanged.
+In the Replayer, select a frame where Hero faces a call and choose **Explore
+weighted range…** in the Action inspector. Enter one concrete pocket and its
+relative weight per line, such as `As Kd 1` or `Qh Qc 0.5`. Cards use ranks
+`23456789TJQKA` and suits `cdhs`. The input is an assumption and is never
+prefilled from the opponent's recorded cards. Enter rake in cents when known.
+Calculate to see legal and blocked combinations, equity, the required equity,
+and the call EV when betting is closed and rake is known.
+
+The dialog closes on a frame or hand change. Unsupported calls explain the
+scope when the control is selected. The existing showdown view stays unchanged.
