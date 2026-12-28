@@ -1,6 +1,8 @@
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 from tools.corpus import fetch, run
 
 
@@ -73,7 +75,7 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
                 for index, value in enumerate(counters):
                     target[index] += value
 
-            def cached():
+            def cached(duplicate=False):
                 cursor.execute(
                     "SELECT p.name, hc.position, "
                     "SUM(hc.street0VPIChance), SUM(hc.street0VPI), "
@@ -84,7 +86,9 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
                     "SUM(hc.street0_SqueezeChance), SUM(hc.street0_SqueezeDone), "
                     "SUM(hc.raiseFirstInChance), SUM(hc.raisedFirstIn), "
                     "SUM(hc.street0OpenLimpChance), SUM(hc.street0OpenLimp), SUM(hc.cnt_gp_limp) "
-                    "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name, hc.position"
+                    "FROM HudCache hc JOIN Players p ON p.id=hc.playerId "
+                    + ("CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 AS n) copies " if duplicate else "")
+                    + "GROUP BY p.name, hc.position"
                 )
                 return {(name, str(pos)): list(values) for name, pos, *values in cursor.fetchall()}
 
@@ -97,6 +101,12 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
                 len(actual.keys() - totals.keys()),
                 len(totals.keys() - actual.keys()),
             )
+            # A duplicate join must fail the same player/position comparison.
+            doubled = cached(duplicate=True)
+            assert doubled.keys() == actual.keys()
+            assert doubled == {key: [2 * value for value in values] for key, values in actual.items()}
+            with pytest.raises(AssertionError, match="cache_player_position_mismatch"):
+                assert doubled == dict(totals), "cache_player_position_mismatch"
             db.rebuild_cache(None, None, "HudCache")
             assert cached() == dict(totals)
             checked.append(len(positions))

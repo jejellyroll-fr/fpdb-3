@@ -108,3 +108,22 @@ def test_numerator_only_and_impossible_opportunity_are_separate_failures():
         (1, "steal", "decision_counter_mismatch"),
         (4, "four_bet", "decision_counter_mismatch"),
     }
+
+
+def test_missing_source_event_is_reported_at_its_global_action_number():
+    source = history(
+        [("First", "10"), ("Second", "10"), ("Small", "10"), ("Big", "10")],
+        "First: raises $0.20 to $0.30\nSecond: calls $0.30\nSmall: folds\nBig: folds",
+    )
+    expected = decisions(source)
+    observed = {
+        name: {column: values[i] for metric, values in flags.items() for i, column in enumerate(COLUMNS[metric])}
+        for name, flags in expected["flags"].items()
+    }
+    actions = [("First", "raises"), ("Second", "calls"), ("Small", "folds"), ("Big", "folds")]
+    assert compare_decisions(source, observed, actions)["status"] == "pass"
+    findings = compare_decisions(source, observed, actions[:-1])["findings"]
+    assert len(findings) == 1
+    assert findings[0]["action"] == 4
+    assert findings[0]["reason"] == "source_action_attribution_mismatch"
+    assert findings[0]["observed"] is None
