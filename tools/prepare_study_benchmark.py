@@ -9,6 +9,18 @@ import sys
 from pathlib import Path
 
 
+def import_river_files(importer, paths):
+    """Fail if any of the eleven fixture hands cannot be imported cleanly."""
+    if len(paths) != 11:
+        raise ValueError("Expected eleven PLO river fixtures")
+    for path in paths:
+        if not importer.addImportFile(str(path), "PokerStars"):
+            raise ValueError("PLO river fixture was rejected")
+    stored, duplicates, partial, skipped, errors, _duration = importer.runImport()
+    if (stored, duplicates, partial, skipped, errors) != (11, 0, 0, 0, 0):
+        raise ValueError("PLO river fixture import was incomplete")
+
+
 def prepare(demo: Path, output: Path) -> None:  # pylint: disable=import-outside-toplevel
     """Create a new database without changing the source workspace."""
     from fpdb_3_legacy.Configuration import Config
@@ -33,9 +45,7 @@ def prepare(demo: Path, output: Path) -> None:  # pylint: disable=import-outside
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
     try:
-        for path in river_files():
-            importer.addImportFile(str(path), "PokerStars")
-        importer.runImport()
+        import_river_files(importer, river_files())
     finally:
         database.disconnect()
     from tools.benchmark_study_explorer import validate_corpus

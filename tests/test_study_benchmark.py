@@ -65,3 +65,33 @@ def test_complete_corpus_is_accepted(tmp_path):
                          "INSERT INTO Gametypes VALUES(1, 'omahahi');")
         db.executemany("INSERT INTO Hands VALUES(?,1)", [(str(3400000000 + n),) for n in range(1, 12)])
     validate_corpus(path)
+
+
+@pytest.mark.parametrize("failure", ["empty", "rejected", "errors", "duplicate"])
+def test_fixture_import_failures_are_reported(failure):
+    from unittest.mock import Mock
+
+    from tools.prepare_study_benchmark import import_river_files
+
+    importer = Mock()
+    importer.addImportFile.return_value = failure != "rejected"
+    importer.runImport.return_value = (
+        10 if failure == "errors" else 11,
+        1 if failure == "duplicate" else 0,
+        0, 0, 1 if failure == "errors" else 0, 0.1,
+    )
+    paths = [] if failure == "empty" else list(range(11))
+    with pytest.raises(ValueError):
+        import_river_files(importer, paths)
+
+
+def test_complete_fixture_import_is_accepted():
+    from unittest.mock import Mock
+
+    from tools.prepare_study_benchmark import import_river_files
+
+    importer = Mock()
+    importer.addImportFile.return_value = True
+    importer.runImport.return_value = (11, 0, 0, 0, 0, 0.1)
+    import_river_files(importer, list(range(11)))
+    assert importer.addImportFile.call_count == 11
