@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QAccessible
+from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent
 from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton
 
 from fpdb_3_legacy.help_reader import HelpReader
@@ -93,3 +93,37 @@ def test_find_counter_accessibility_refreshes_after_page_change(accessible_reade
     updated = _accessible_text(counter, QAccessible.Text.Description)
     assert counter.text() == "1 / 1"
     assert updated != first and "1" in updated
+
+
+def test_find_announces_changes_politely_without_announcing_clear(accessible_reader, qtbot, monkeypatch) -> None:
+    announcements = []
+
+    def record(event):
+        if isinstance(event, QAccessibleAnnouncementEvent):
+            announcements.append((event.message(), event.politeness()))
+
+    # Offscreen has no screen reader. Simulate an active accessibility bridge
+    # and inspect the announcements sent to it by the reader.
+    monkeypatch.setattr(QAccessible, "isActive", lambda: True)
+    monkeypatch.setattr(QAccessible, "updateAccessibility", record)
+    reader = accessible_reader
+    reader.find_bar.open_bar()
+    field = _widget(reader, QLineEdit, "helpFindField")
+    field.setText("needle")
+    qtbot.wait(10)
+    assert announcements
+    assert announcements[-1][1] == QAccessible.AnnouncementPoliteness.Polite
+    first = announcements[-1][0]
+    assert "1" in first and "2" in first
+
+    reader.find_bar.next_match()
+    qtbot.wait(10)
+    assert announcements[-1][0] != first
+    assert "2" in announcements[-1][0]
+    field.setText("absent")
+    qtbot.wait(10)
+    assert "0" in announcements[-1][0]
+    count = len(announcements)
+    field.clear()
+    qtbot.wait(10)
+    assert len(announcements) == count
