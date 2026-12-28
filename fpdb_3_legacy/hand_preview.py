@@ -150,7 +150,7 @@ class HandPreview(QWidget):
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.canvas = ReplayCanvas(config, cards, self)
         self.actions = QListWidget()
-        self.actions.setMinimumHeight(36)
+        self.actions.setMinimumHeight(100)
         self.actions.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.actions.currentRowChanged.connect(self._select_step)
         self.previous = QPushButton(_("Previous"))
@@ -174,9 +174,16 @@ class HandPreview(QWidget):
             controls.addWidget(button)
         layout.addLayout(controls)
         layout.addWidget(self.actions, 1)
-        layout.addWidget(self.review)
-        layout.addWidget(self.open)
+        self.action_buttons = QHBoxLayout()
+        self.action_buttons.addWidget(self.review)
+        self.action_buttons.addWidget(self.open)
+        layout.addLayout(self.action_buttons)
         self.clear()
+
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        direction = QHBoxLayout.Direction.LeftToRight if event.size().width() >= 400 else QHBoxLayout.Direction.TopToBottom
+        self.action_buttons.setDirection(direction)
 
     def clear(self):
         self._stop()
