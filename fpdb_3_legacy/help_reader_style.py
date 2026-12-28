@@ -121,28 +121,36 @@ def style_document(document: QTextDocument, colors: dict[str, str]) -> None:
 def diagram_backing(image: QImage) -> QImage:
     """Give transparent artwork a contrasting ground while retaining source pixels.
 
-    Dark diagrams use white and light diagrams use a dark neutral. Opaque
-    images are unchanged. The same choice is used inline and in the viewer.
+    A neutral ground maximizes the minimum contrast of significant inks.
+    Opaque images are unchanged. The same choice is used inline and in the viewer.
     """
     if image.isNull() or not image.hasAlphaChannel():
         return image
-    red = green = blue = weight = 0.0
     sample = image.scaled(QSize(48, 48), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    colors: dict[tuple[int, int, int], list[float]] = {}
     for y in range(sample.height()):
         for x in range(sample.width()):
             color = sample.pixelColor(x, y)
             alpha = color.alphaF()
             if alpha < 0.02:
                 continue
-            red += color.red() * alpha
-            green += color.green() * alpha
-            blue += color.blue() * alpha
-            weight += alpha
-    if not weight:
+            rgb = (color.red(), color.green(), color.blue())
+            key = (rgb[0] // 32, rgb[1] // 32, rgb[2] // 32)
+            bucket = colors.setdefault(key, [0.0, 0.0, 0.0, 0.0])
+            for index, channel in enumerate(rgb):
+                bucket[index] += channel * alpha
+            bucket[3] += alpha
+    if not colors:
         return image
-    ink = f"#{round(red / weight):02x}{round(green / weight):02x}{round(blue / weight):02x}"
-    light, dark = "#ffffff", "#101820"
-    ground = max((light, dark), key=lambda color: color_contrast.contrast_ratio(ink, color))
+    # Ignore tiny antialiasing shades and retain the significant source inks.
+    peak = max(bucket[3] for bucket in colors.values())
+    inks = [
+        f"#{round(red / weight):02x}{round(green / weight):02x}{round(blue / weight):02x}"
+        for red, green, blue, weight in colors.values()
+        if weight >= peak * 0.08
+    ]
+    grounds = ("#ffffff", "#101820", *(f"#{v:02x}{v:02x}{v:02x}" for v in range(32, 240, 8)))
+    ground = max(grounds, key=lambda color: min(color_contrast.contrast_ratio(ink, color) for ink in inks))
     result = QImage(image.size(), QImage.Format.Format_ARGB32_Premultiplied)
     result.fill(QColor(ground))
     painter = QPainter(result)
