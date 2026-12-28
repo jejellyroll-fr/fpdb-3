@@ -52,7 +52,7 @@ from typing import Any
 
 import interlocks
 from loggingFpdb import get_logger, setup_logging
-from PySide6.QtCore import QCoreApplication, QDate, QPoint, Qt
+from PySide6.QtCore import QCoreApplication, QDate, QPoint, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -66,6 +66,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMenuBar,
     QMessageBox,
     QPushButton,
@@ -2231,12 +2232,72 @@ class fpdb(QMainWindow):
 
     def _tab_activated(self, index: int) -> None:
         """Load a tab that becomes visible stale: never loaded yet (#943), or after an import."""
+        self._sync_navigation(index)
         if index < 0:
             return
         tab = self.nb.widget(index)
         refresh = getattr(tab, "refresh_if_stale", None)
         if callable(refresh):
             refresh()
+
+    def _sync_navigation(self, index: int) -> None:
+        host = getattr(self, "navigation_host", None)
+        if host is None:
+            return
+        from fpdb_3_legacy.nav_sidebar import entry_for_tab
+
+        name = self.nb.tabText(index) if index >= 0 else ""
+        host.sidebar.set_current(entry_for_tab(name))
+
+    def _open_navigation_entry(self, entry) -> None:
+        """Reuse an open screen so its filters and selection remain intact."""
+        from fpdb_3_legacy.i18n import gettext
+
+        for index in range(self.nb.count()):
+            if self.nb.tabText(index) in (entry.tab, gettext(entry.tab)):
+                self.nb.setCurrentIndex(index)
+                return
+        handler = getattr(self, entry.handler, None)
+        if callable(handler):
+            handler(None, None)
+
+    def _navigation_menus(self) -> None:
+        """Expose the same native menus from the sidebar."""
+        menu = QMenu(self)
+        for action in self.menuBar().actions():
+            menu.addAction(action)
+        button = self.navigation_host.sidebar.menu_button
+        menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
+        menu.deleteLater()
+
+    def choose_navigation_layout(self, _checked=False) -> None:
+        """Offer a non-modal layout choice without rebuilding any open report."""
+        from fpdb_3_legacy.nav_sidebar import LayoutChooser
+
+        if getattr(self, "_layout_chooser", None) is not None:
+            self._layout_chooser.raise_()
+            return
+        dialog = LayoutChooser(self.config.get_navigation_layout(), self)
+        self._layout_chooser = dialog
+
+        def accepted():
+            choice = dialog.layout_choice()
+            if choice != self.config.get_navigation_layout():
+                self.config.set_navigation_layout(choice)
+                self.navigation_host.set_modern(choice == "sidebar")
+                from fpdb_3_legacy.quick_filter_bar import QuickFilterBar
+
+                for bar in self.nb.findChildren(QuickFilterBar):
+                    bar.set_modern(choice == "sidebar")
+                self._sync_navigation(self.nb.currentIndex())
+
+        def finished(_result):
+            self._layout_chooser = None
+            dialog.deleteLater()
+
+        dialog.accepted.connect(accepted)
+        dialog.finished.connect(finished)
+        dialog.show()
 
     def tab_auto_import(self, widget, data=None) -> None:
         """Opens the auto import tab."""
@@ -2751,6 +2812,9 @@ class fpdb(QMainWindow):
 
     def update_title_bar_theme(self) -> None:
         # Apply the stylesheet to the custom title bar, which Windows does without (#1378)
+        host = getattr(self, "navigation_host", None)
+        if host is not None:
+            host.sidebar.refresh_theme()
         if self.custom_title_bar is not None:
             self.custom_title_bar.update_theme()
 
@@ -2841,7 +2905,12 @@ class fpdb(QMainWindow):
         self.nb.setTabsClosable(True)
         self.nb.tabCloseRequested.connect(self.close_tab)
         self.nb.currentChanged.connect(self._tab_activated)
-        self.central_layout.addWidget(self.nb)
+        from fpdb_3_legacy.nav_sidebar import NavigationHost
+
+        self.navigation_host = NavigationHost(self.nb, self.central_widget)
+        self.navigation_host.sidebar.entryRequested.connect(self._open_navigation_entry)
+        self.navigation_host.sidebar.menuRequested.connect(self._navigation_menus)
+        self.central_layout.addWidget(self.navigation_host)
         self.setCentralWidget(self.central_widget)
 
         self.createMenuBar()
@@ -2861,6 +2930,8 @@ class fpdb(QMainWindow):
 
         self._suppress_db_warning = True
         self.load_profile(create_db=True)
+        self.navigation_host.set_modern(self.config.get_navigation_layout() == "sidebar")
+        self._sync_navigation(self.nb.currentIndex())
         self._ensure_database_or_prompt()
         self._suppress_db_warning = False
 
@@ -2879,6 +2950,9 @@ class fpdb(QMainWindow):
         if options.initialRun and self.display_site_preferences:
             self.dia_site_preferences(None, None)
             self.display_site_preferences = False
+
+        if options.initialRun and not options.hidden:
+            QTimer.singleShot(0, self.choose_navigation_layout)
 
         if not options.errorsToConsole:
             fileName = os.path.join(self.config.dir_log, "fpdb-errors.txt")
