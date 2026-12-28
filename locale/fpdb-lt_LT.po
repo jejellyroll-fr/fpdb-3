@@ -19,6 +19,18 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "(n%100<10 || n%100>=20) ? 1 : 2)\n"
 
+#: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Atgal"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Pirmyn"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Pradžia"
+
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, fuzzy, python-format
 msgid "%s cannot read all stud/razz hands yet."

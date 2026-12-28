@@ -21,6 +21,18 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1)\n"
 "Generated-By: pygettext.py 1.5\n"
 
+#: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Retour"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Avancer"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Accueil"
+
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, python-format
 msgid "%s cannot read all stud/razz hands yet."

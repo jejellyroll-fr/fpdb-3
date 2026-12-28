@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Final
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QTextCursor
+from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QColor, QTextCursor
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -85,6 +85,7 @@ class FindBar(QWidget):
         self.field.setAccessibleName(_("Search"))
         self.counter = QLabel("", self)
         self.counter.setObjectName("helpFindCounter")
+        self.counter.setAccessibleName(_("Results"))
         previous_button = QPushButton(_("◀ Previous"), self)
         previous_button.setObjectName("helpFindPrevious")
         previous_button.setAccessibleName(_("◀ Previous"))
@@ -122,6 +123,7 @@ class FindBar(QWidget):
         self._spans = []
         self._current = -1
         self._browser.setExtraSelections([])
+        self._set_counter("")
         self.hide()
         self._browser.setFocus(Qt.FocusReason.OtherFocusReason)
 
@@ -168,11 +170,21 @@ class FindBar(QWidget):
             self._browser.ensureCursorVisible()
         query = self.field.text().strip()
         if not query:
-            self.counter.setText("")
+            self._set_counter("")
         elif self._spans:
-            self.counter.setText(f"{self._current + 1} / {len(self._spans)}")
+            self._set_counter(f"{self._current + 1} / {len(self._spans)}")
         else:
-            self.counter.setText("0 / 0")
+            self._set_counter("0 / 0")
+
+    def _set_counter(self, text: str) -> None:
+        """Keep the accessible value in sync and politely announce changed results."""
+        if text == self.counter.text():
+            return
+        self.counter.setText(text)
+        description = f"{_('Results')}: {text}" if text else ""
+        self.counter.setAccessibleDescription(description)
+        if description and self.isVisible():
+            QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self.counter, description))
 
 
 class SearchDialog(QDialog):

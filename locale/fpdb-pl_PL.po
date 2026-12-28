@@ -23,6 +23,18 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 "
 "|| n%100>=20) ? 1 : 2)\n"
 
+#: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Wstecz"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Dalej"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Strona główna"
+
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, python-format
 msgid "%s cannot read all stud/razz hands yet."
