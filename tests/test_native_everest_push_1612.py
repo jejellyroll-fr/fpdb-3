@@ -102,7 +102,19 @@ def test_push_survives_storage_and_reload(tmp_path, filename):
         assert restored is not None
         restored.assembleHand()
         assert compare_everest_push(restored, evidence).status == "balanced"
+        query = (
+            "SELECT p.name, SUM(hc.n), SUM(hc.totalProfit) FROM HudCache hc "
+            "JOIN Players p ON p.id=hc.playerId GROUP BY p.name ORDER BY p.name"
+        )
+        expected = db.connection.execute(
+            "SELECT p.name, COUNT(*), SUM(hp.totalProfit) FROM HandsPlayers hp "
+            "JOIN Players p ON p.id=hp.playerId GROUP BY p.name ORDER BY p.name"
+        ).fetchall()
+        before = db.connection.execute(query).fetchall()
+        assert before == expected
         db.rebuild_cache(None, None, "HudCache")
+        after = db.connection.execute(query).fetchall()
+        assert after == expected
         restored = hand_factory(hid, config, db)
         assert restored is not None
         restored.assembleHand()
