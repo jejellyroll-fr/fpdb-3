@@ -59,11 +59,11 @@ preview its description and availability, then choose **Open study**. Use
 revisit a study you opened. A favorite identifies a built-in study and does not
 save a named dashboard layout or tag any hands.
 
-The controls available depend on the installed Study Explorer version. If your
-version offers **Browse** and **Guided**, use Browse to search the catalogue or
-Guided to start from a question. Check the selected study and its filters before
+The standalone Explorer shown here opens directly to the catalogue and has no
+**Browse** or **Guided** tabs. Check the selected study and its filters before
 opening it. Return to the Explorer and verify the selection and filters before
-continuing.
+continuing. The guided question flow and compact navigation need a final guide
+pass when their integrated controls are available.
 
 ## Reading the initial view
 
