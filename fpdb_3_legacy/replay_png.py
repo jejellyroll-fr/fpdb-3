@@ -181,12 +181,12 @@ class SpotPng:  # pylint: disable=too-many-instance-attributes  # the image plus
             if cancel is not None and bool(cancel()):
                 raise RenderCancelled("cancelled before the atomic rename")
             os.replace(tmp, target)
-        except RenderCancelled:
-            tmp.unlink(missing_ok=True)
-            raise
         except OSError as error:
-            tmp.unlink(missing_ok=True)
             raise PngRefused([f"the image could not be written: {error}"]) from error
+        finally:
+            # A callback or file operation may raise an unexpected exception too.
+            # Never leave the temporary image behind on any exit path.
+            tmp.unlink(missing_ok=True)
         return target
 
 
