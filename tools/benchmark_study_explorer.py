@@ -218,8 +218,13 @@ def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchm
                     break
             else:
                 raise ValueError(f"{name}: search did not return the study")
-            explorer._render_selected()
-            monitor.target, monitor.painted = explorer.study_title, False
+            # The compact Explorer renders its detail from the selection signal.
+            if hasattr(explorer, "detail"):
+                title = explorer.detail.title
+            else:
+                explorer._render_selected()
+                title = explorer.study_title
+            monitor.target, monitor.painted = title, False
             monitor.target.update()
             wait_for(lambda: monitor.painted)
             preview_ms = (time.perf_counter_ns() - start) / 1e6
