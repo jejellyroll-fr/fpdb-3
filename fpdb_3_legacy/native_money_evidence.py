@@ -7,6 +7,7 @@ are never promoted to independently documented amounts.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -123,14 +124,17 @@ def _units(value: Any) -> int:
     return int(amount)
 
 
-def _seat_differences(hand: Any, seat: NativeSeat, convention: str) -> list[tuple[int, str, int, int]] | None:
+def _seat_differences(
+    hand: Any, seat: NativeSeat, convention: str, board_awards: Mapping[str, Sequence[Decimal]] | None
+) -> list[tuple[int, str, int, int]] | None:
     name = seat.name
     bet = hand.pot.committed.get(name, 0) + hand.pot.common.get(name, 0)
     if convention == "gross":
         bet += hand.pot.returned.get(name, 0)
     values = [("bet", seat.bet, _units(bet)), ("award", seat.award, _units(hand.collectees.get(name, 0)))]
     if seat.boards:
-        board_awards = getattr(hand, "ipokerBoardAwards", None)
+        if board_awards is None:
+            board_awards = getattr(hand, "ipokerBoardAwards", None)
         boards = None if board_awards is None else board_awards.get(name, (0, 0))
         if boards is None or len(boards) != len(seat.boards):
             return None
@@ -141,9 +145,9 @@ def _seat_differences(hand: Any, seat: NativeSeat, convention: str) -> list[tupl
     return [(seat.seat, field, expected, actual) for field, expected, actual in values if expected != actual]
 
 
-def _has_unresolved_actors(hand: Any, names: set[str]) -> bool:
+def _has_unresolved_actors(hand: Any, names: set[str], board_awards: Mapping[str, Sequence[Decimal]] | None) -> bool:
     mappings = [hand.pot.committed, hand.pot.common, hand.pot.returned, hand.collectees]
-    mappings.append(getattr(hand, "ipokerBoardAwards", None) or {})
+    mappings.append(board_awards if board_awards is not None else getattr(hand, "ipokerBoardAwards", None) or {})
     for mapping in mappings:
         for name, value in mapping.items():
             amounts = value if isinstance(value, (tuple, list)) else (value,)
@@ -152,15 +156,17 @@ def _has_unresolved_actors(hand: Any, names: set[str]) -> bool:
     return False
 
 
-def compare_native_money(hand: Any, evidence: NativeMoney) -> MoneyComparison:
+def compare_native_money(
+    hand: Any, evidence: NativeMoney, *, board_awards: Mapping[str, Sequence[Decimal]] | None = None
+) -> MoneyComparison:
     """Compare source bets and awards by seat, preserving missing evidence."""
-    error = _invalid_comparison(hand, evidence)
+    error = _invalid_comparison(hand, evidence, board_awards)
     if error is not None:
         return error
     differences: list[tuple[int, str, int, int]] = []
     try:
         for seat in evidence.seats:
-            differences_for_seat = _seat_differences(hand, seat, evidence.bet_convention)
+            differences_for_seat = _seat_differences(hand, seat, evidence.bet_convention, board_awards)
             if differences_for_seat is None:
                 return MoneyComparison("insufficient", "missing_board_awards")
             differences.extend(differences_for_seat)
@@ -174,12 +180,15 @@ def compare_native_money(hand: Any, evidence: NativeMoney) -> MoneyComparison:
         return MoneyComparison("conflicting", "native_ledger_mismatch", tuple(differences))
     return MoneyComparison("balanced" if evidence.charges is not None else "totals_balanced", "native_rows_match")
 
-def _invalid_comparison(hand: Any, evidence: NativeMoney) -> MoneyComparison | None:
+
+def _invalid_comparison(
+    hand: Any, evidence: NativeMoney, board_awards: Mapping[str, Sequence[Decimal]] | None
+) -> MoneyComparison | None:
     if evidence.status != "captured":
         return MoneyComparison(evidence.status, evidence.reason)
     players = {seat: name for seat, name, *_ in hand.players}
     if len(players) != len(hand.players) or players != {s.seat: s.name for s in evidence.seats}:
         return MoneyComparison("insufficient", "unresolved_seat")
-    if _has_unresolved_actors(hand, set(players.values())):
+    if _has_unresolved_actors(hand, set(players.values()), board_awards):
         return MoneyComparison("insufficient", "unresolved_ledger_actor")
     return None
