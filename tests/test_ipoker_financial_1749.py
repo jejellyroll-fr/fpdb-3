@@ -45,6 +45,7 @@ def assert_board_consumers(db, hid, restored):
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_native_run_identity_and_settlement(tmp_path, reverse, qapp):
+    assert qapp is not None
     source = RIT_FILE
     if reverse:
         source = source.replace(FIRST, "TEMP").replace(SECOND, FIRST).replace("TEMP", SECOND)

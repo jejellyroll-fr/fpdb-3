@@ -73,13 +73,7 @@ from fpdb_3_legacy.TourneySummary import TourneySummary
 log = get_logger("ipoker_parser")
 
 
-class iPoker(
-    IPokerStreetsActionsMixin,
-    IPokerHandInfoMixin,
-    IPokerTournamentResultsMixin,
-    IPokerXMLFormatMixin,
-    HandHistoryConverter,
-):  # noqa: N801
+class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentResultsMixin, IPokerXMLFormatMixin, HandHistoryConverter):  # noqa: N801
     """A class for converting iPoker hand history files to the PokerTH format."""
 
     tinfo: dict[str, Any]
@@ -1383,10 +1377,10 @@ class iPoker(
         # Clean common iPoker prefixes (like "100BB", "50BB", "20-50BB", etc.)
         # that are present in the XML hand history but missing from the window title
         clean_table_name = re.sub(
-            r"^(?:\d+(?:-\d+)?\s*BB|Deep|Speed|Turbo|Ante|Shallow|Cap|DoublePay|No DP)\s+",
-            "",
+            r'^(?:\d+(?:-\d+)?\s*BB|Deep|Speed|Turbo|Ante|Shallow|Cap|DoublePay|No DP)\s+',
+            '',
             normalized_table_name,
-            flags=re.IGNORECASE,
+            flags=re.IGNORECASE
         )
 
         if game_type == "tour":
