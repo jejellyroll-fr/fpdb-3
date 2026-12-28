@@ -112,9 +112,7 @@ def _painted_pair(browser, token: str) -> tuple[str, str, float]:
     return ink, ground, color_contrast.contrast_ratio(ink, ground)
 
 
-def _diagram_pair(browser, description: str) -> tuple[str, str, float]:
-    """Measure synthetic marks against their actual painted ground."""
-    cursor = QTextCursor(browser.document())
+def _diagram_position(browser, description: str) -> int:
     block = browser.document().begin()
     position = None
     while block.isValid():
@@ -127,6 +125,13 @@ def _diagram_pair(browser, description: str) -> tuple[str, str, float]:
             iterator += 1
         block = block.next()
     assert position is not None, description
+    return position
+
+
+def _diagram_pair(browser, description: str) -> tuple[str, str, float]:
+    """Measure synthetic marks against their actual painted ground."""
+    cursor = QTextCursor(browser.document())
+    position = _diagram_position(browser, description)
     cursor.setPosition(position)
     browser.setTextCursor(cursor)
     browser.ensureCursorVisible()
@@ -203,3 +208,48 @@ def test_open_reader_repaints_when_theme_changes(themed_reader, qtbot) -> None:
     restored = _painted_pair(browser, "LinkToken")
     assert restored[:2] == before[:2]
     assert restored[2] >= color_contrast.TEXT_MIN
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("scale", [1.0])
+def test_mixed_ink_diagram_remains_readable_inline_and_in_viewer(themed_reader, guide) -> None:
+    from PySide6.QtCore import QPoint
+
+    mixed = guide.parent / "mixed.svg"
+    mixed.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="70">'
+        '<rect x="20" y="20" width="80" height="12" fill="#202020"/>'
+        '<rect x="140" y="20" width="80" height="12" fill="#f5f5f5"/></svg>',
+        encoding="utf-8",
+    )
+    guide.write_text("# Mixed diagram\n\n![Mixed ink](mixed.svg)\n", encoding="utf-8")
+    assert themed_reader.show_document(guide, title="Mixed diagram")
+    browser = themed_reader.browser
+    cursor = QTextCursor(browser.document())
+    cursor.setPosition(_diagram_position(browser, "Mixed ink"))
+    browser.setTextCursor(cursor)
+    browser.ensureCursorVisible()
+    QApplication.processEvents()
+    rect = browser.cursorRect(cursor)
+    viewport = browser.viewport().grab().toImage()
+
+    def assert_readable(image, x, y):
+        ground = _hex(image.pixelColor(x + 5, y + 5))
+        for offset in (60, 180):
+            ink = _hex(image.pixelColor(x + offset, y + 26))
+            assert color_contrast.contrast_ratio(ink, ground) >= color_contrast.GRAPHIC_MIN, (
+                f"Mixed diagram: {ink} on {ground}"
+            )
+
+    assert_readable(viewport, rect.x(), rect.y())
+    assert browser.open_diagram_at(QPoint(rect.x() + 60, rect.y() + 26))
+    viewer = browser.diagram_viewer
+    assert viewer is not None
+    assert_readable(viewer.image_label.pixmap().toImage(), 0, 0)
+    viewer.zoom_in()
+    assert viewer.zoom_percent == 125
+    image = viewer.image_label.pixmap().toImage()
+    ground = _hex(image.pixelColor(5, 5))
+    for x in (75, 225):
+        ink = _hex(image.pixelColor(x, 32))
+        assert color_contrast.contrast_ratio(ink, ground) >= color_contrast.GRAPHIC_MIN
