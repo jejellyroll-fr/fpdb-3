@@ -43,3 +43,10 @@ def test_missing_or_changed_native_lines_do_not_become_balanced():
     tournament = text.replace("Winamax Poker - CashGame", "Winamax Poker - Tournament", 1)
     assert capture_winamax_stud_awards(tournament).status == "unsupported"
     assert capture_winamax_stud_awards(text.replace("\n", "\r\n")).lines == capture_winamax_stud_awards(text).lines
+
+
+def test_paired_missing_award_is_detected():
+    text = SOURCE.read_text(encoding="utf-8")
+    text = text.replace("Player0 collected 114€ from pot(LO)", "").replace("Seat 2: Player0 won 114€", "", 1)
+    assert capture_winamax_stud_awards(text).reason == "native_total_mismatch"
+    assert capture_winamax_stud_awards(text.replace("Total pot 228€ | Rake 2€", "")).status == "insufficient"

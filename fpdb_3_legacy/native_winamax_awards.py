@@ -55,6 +55,16 @@ def capture_winamax_stud_awards(text: str) -> WinamaxAwards:
         declared = Counter((int(seat), name, _cents(amount)) for seat, name, amount in summary)
     except (KeyError, ValueError, ArithmeticError):
         return WinamaxAwards("insufficient", "invalid_award_lines")
+    totals = re.findall(r"^Total pot ([\d.]+)€ \| Rake ([\d.]+)€\r?$", text, re.M)
+    if len(totals) != 1:
+        return WinamaxAwards("insufficient", "missing_or_ambiguous_total")
+    try:
+        total = _cents(totals[0][0])
+        _cents(totals[0][1])
+    except (ValueError, ArithmeticError):
+        return WinamaxAwards("insufficient", "invalid_native_total")
+    if sum(line.amount for line in lines) != total:
+        return WinamaxAwards("conflicting", "native_total_mismatch", lines, seats)
     observed = Counter((line.seat, name, line.amount) for line, (name, _, _) in zip(lines, raw, strict=True))
     if declared != observed:
         return WinamaxAwards("conflicting", "native_summary_mismatch", lines, seats)
