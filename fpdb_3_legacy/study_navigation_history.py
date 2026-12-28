@@ -8,17 +8,16 @@ state, and validates filters against the current registry before restoration.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from types import MappingProxyType
 from typing import Any
 from uuid import UUID, uuid4
 
-from fpdb_3_legacy.study_navigation import NavigationUnavailable, Side
+from fpdb_3_legacy.decision_identity import SourceDecisionId
+from fpdb_3_legacy.study_navigation import LocalContext, NavigationUnavailable, Side
 
 
 @dataclass(frozen=True)
-class StudyViewState:
+class StudyViewState:  # pylint: disable=too-many-instance-attributes
     """The local state needed to return to the same visible study."""
 
     profile: str
@@ -37,9 +36,11 @@ class StudyViewState:
     side: Side
     comparison: str
     filters: Mapping[str, Any] = field(default_factory=dict)
+    decision: SourceDecisionId | None = None
+    cutoff: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "filters", MappingProxyType(deepcopy(dict(self.filters))))
+        object.__setattr__(self, "filters", LocalContext(self.filters))
 
 
 @dataclass(frozen=True)

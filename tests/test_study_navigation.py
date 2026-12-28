@@ -122,6 +122,7 @@ def test_cutoff_must_match_and_context_is_copied():
     context = {"street": ["flop"]}
     request = route(destination=Destination.HISTORICAL, context=context, cutoff="2026-01-01T10:00:00Z")
     context["street"].append("turn")
+    request.context["street"].append("river")
     assert request.context["street"] == ["flop"]
     with pytest.raises(NavigationUnavailable, match="cutoff"):
         resolve(request, (target(cutoff="2026-01-02T10:00:00Z"),))

@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import pytest
 
+from fpdb_3_legacy.decision_identity import SourceDecisionId
 from fpdb_3_legacy.study_navigation import NavigationUnavailable, Side
 from fpdb_3_legacy.study_navigation_history import StudyReturnHistory, StudyViewState
 
@@ -121,3 +122,14 @@ def test_nested_navigation_returns_in_reverse_order():
     assert finish(history, history.begin(state(panel_id="range")))
     assert back(history).panel_id == "range"
     assert back(history).panel_id == "board"
+
+
+def test_return_preserves_exact_decision_and_cutoff():
+    history = StudyReturnHistory("fixture")
+    decision = SourceDecisionId("site-a", "42", "NLHE", 2, "flop", 0)
+    original = state(decision=decision, cutoff="2026-01-01T10:00:00Z")
+    assert finish(history, history.begin(original))
+    restored = back(history)
+    assert restored.decision == decision
+    assert restored.decision.source_action == 0
+    assert restored.cutoff == original.cutoff

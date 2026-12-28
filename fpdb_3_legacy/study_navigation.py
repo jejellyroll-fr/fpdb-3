@@ -6,11 +6,10 @@ context and must never be serialized as portable study definitions.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from enum import Enum
-from types import MappingProxyType
 from typing import Any
 
 from fpdb_3_legacy.decision_identity import SourceDecisionId
@@ -35,8 +34,24 @@ class NavigationUnavailable(ValueError):
     """The caller can keep the current study and explain how to recover."""
 
 
+class LocalContext(Mapping[str, Any]):
+    """Snapshot local values and return copies of nested mutable objects."""
+
+    def __init__(self, values: Mapping[str, Any]) -> None:
+        self._values = deepcopy(dict(values))
+
+    def __getitem__(self, key: str) -> Any:
+        return deepcopy(self._values[key])
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+
 @dataclass(frozen=True)
-class StudyRoute:
+class StudyRoute:  # pylint: disable=too-many-instance-attributes
     """A local request. Generation belongs to the originating window."""
 
     destination: Destination
@@ -53,7 +68,7 @@ class StudyRoute:
 
     def __post_init__(self) -> None:
         # A later edit to a filter widget must not mutate a pending route.
-        object.__setattr__(self, "context", MappingProxyType(deepcopy(dict(self.context))))
+        object.__setattr__(self, "context", LocalContext(self.context))
 
     @property
     def cohort_warning(self) -> str | None:
@@ -66,7 +81,7 @@ class StudyRoute:
 
 
 @dataclass(frozen=True)
-class RouteTarget:
+class RouteTarget:  # pylint: disable=too-many-instance-attributes
     """A provider's current, resolved capability, including accepted filters."""
 
     id: str

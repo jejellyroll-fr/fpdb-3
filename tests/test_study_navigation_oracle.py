@@ -33,6 +33,7 @@ ROWS = [
     (107, "B", "46", "omahahi", 5, 0, 0, 1, 0, "bet"),
     (108, "B", "47", "holdem", 5, 0, 0, 1, 1, "bet"),
     (109, "B", "48", "omahahi", 5, 0, 0, 1, 1, "bet"),
+    (110, "B", "49", "holdem", 5, 0, None, 1, 1, "bet"),
 ]
 
 
@@ -97,10 +98,12 @@ def test_study_navigation_preserves_exact_decisions_and_counts(decision_fixture,
         JOIN Gametypes G ON G.id=H.gametypeId JOIN Sites S ON S.id=G.siteId
         JOIN HandsSituations SI ON SI.handId=A.handId AND SI.actionNo=A.actionNo
         WHERE G.category=? AND SI.streetName='flop' AND A.inPosition=1
-          AND SI.isPreflopAggressor=1 AND SI.isHero=? AND H.tourneyId IS NULL
+          AND SI.isPreflopAggressor=1
+          AND ((?=1 AND SI.isHero=1) OR (?=0 AND (SI.isHero=0 OR SI.isHero IS NULL)))
+          AND H.tourneyId IS NULL
           AND G.maxSeats=6 AND SI.potType='single_raised' AND SI.labels LIKE '%"cbet_spot"%'
     """,
-        (game, int(hero)),
+        (game, int(hero), int(hero)),
     ).fetchall()
     expected = Counter(
         SourceDecisionId(room, ext, "NLHE" if cat == "holdem" else "PLO4", seat, street, action)
@@ -143,7 +146,7 @@ def test_route_rejects_different_decisions_with_equal_hand_numbers(decision_fixt
     first = identities[101, "seat2", 0]
     other_action = identities[101, "seat2", 1]
     other_site = identities[102, "seat2", 0]
-    assert first != other_action and first != other_site
+    assert first not in (other_action, other_site)
     route = StudyRoute(
         Destination.EXPLANATION,
         "study",
