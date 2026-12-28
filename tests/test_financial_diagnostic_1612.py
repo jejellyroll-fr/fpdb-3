@@ -4,17 +4,25 @@ from pathlib import Path
 import pytest
 from test_fpdb3_parser_regressions import Winning, parse
 from test_ipoker_run_it_twice import RIT_FILE
+from test_phenom_converter import HISTORY, make_legacy_config
+from test_winamax_blind_accounting_1591 import Config as WinamaxConfig
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.financial_diagnostic import diagnose_financial_hand
+from fpdb_3_legacy.financial_diagnostic import diagnose_financial_hand, parse_with_financial_diagnostic
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.iPoker.base import iPoker
+from fpdb_3_legacy.PhenomToFpdb import Phenom
+from fpdb_3_legacy.WinamaxToFpdb import Winamax
 from tests.helpers.analytics_golden import build_config
 
 WPN = (
     Path(__file__).resolve().parents[1]
     / "regression-test-files/cash/Winning/Flop/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt"
+)
+WINAMAX = (
+    Path(__file__).resolve().parents[1]
+    / "regression-test-files/cash/Winamax/Flop/PLO-5max-EUR-2.00-4.00-201412.sb.oop.txt"
 )
 
 
@@ -32,6 +40,19 @@ def stored_boards(db, hand_id):
     return result
 
 
+def assert_boundary(boundary, room):
+    assert boundary.stored is None
+    assert boundary.declaration.source is not None
+    assert boundary.parsed.source_ledger is not None
+    if room == "WinningPoker":
+        assert (boundary.declaration.contributions, boundary.declaration.declared_awards) == (48000, 47700)
+        assert (boundary.declaration.rake, boundary.declaration.jackpot) == (276, 24)
+        assert boundary.parsed.source_ledger.amounts.residual == 0
+    else:
+        assert boundary.declaration.charges is None
+        assert boundary.parsed.source_ledger.amounts.residual is None
+
+
 @pytest.mark.parametrize("room", ["WinningPoker", "iPoker"])
 def test_diagnostic_separates_parsed_and_reopened_evidence(tmp_path, room):
     source = WPN.read_text(encoding="utf-8") if room == "WinningPoker" else RIT_FILE
@@ -42,10 +63,13 @@ def test_diagnostic_separates_parsed_and_reopened_evidence(tmp_path, room):
     db.recreate_tables()
     db.close_connection()
     if room == "WinningPoker":
-        parsed = parse(Winning, source)
+        parser = Winning(config=config, in_path=str(path), autostart=False, sitename=room)
+        parser.setFileType("", "utf8")
+        parser.whole_file = source
     else:
         parser = iPoker(config, in_path=str(path), autostart=False)
-        parsed = parser.processHand(parser.allHandsAsList()[0])
+    parsed, boundary = parse_with_financial_diagnostic(parser, room, source)
+    assert_boundary(boundary, room)
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     try:
         importer.addImportFile(str(path), room)
@@ -94,3 +118,22 @@ def test_native_disagreement_does_not_change_internal_ledger():
     assert result.parsed.native.status == "conflicting"
     assert result.parsed.ledger.status == "totals_balanced"
     assert diagnose_financial_hand("Other", source, parsed).parsed.native.status == "unsupported"
+
+
+def test_phenom_and_winamax_summary_conventions(tmp_path):
+    parser = Phenom(config=make_legacy_config(tmp_path), in_path=str(tmp_path / "unused.txt"), autostart=False)
+    parsed, result = parse_with_financial_diagnostic(parser, "Phenom", HISTORY)
+    assert (result.declaration.convention, result.declaration.declared_total) == ("gross", 1200)
+    assert result.parsed.native.status == "totals_balanced"
+    assert result.parsed.source_ledger is not None
+    assert result.parsed.source_ledger.amounts.residual == 0
+    wrong = diagnose_financial_hand("Phenom", HISTORY.replace("Total pot $12.00", "Total pot $12.01"), parsed)
+    assert wrong.parsed.native.reason == "declared_total_mismatch"
+
+    source = WINAMAX.read_text(encoding="utf-8").split("\n\n")[0] + "\n"
+    path = tmp_path / "winamax.txt"
+    path.write_text(source, encoding="utf-8")
+    (hand,) = Winamax(config=WinamaxConfig(), in_path=str(path), autostart=True).getProcessedHands()
+    result = diagnose_financial_hand("Winamax", source, hand)
+    assert (result.declaration.convention, result.declaration.declared_total) == ("gross_after_charges", 5600)
+    assert result.parsed.native.status == "totals_balanced"

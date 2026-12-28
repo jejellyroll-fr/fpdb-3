@@ -34,12 +34,53 @@ from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, reconcile_hand
 class FinancialStage:
     ledger: Reconciliation
     native: MoneyComparison
+    source_ledger: Reconciliation | None
+
+
+@dataclass(frozen=True)
+class NativeDeclaration:
+    source: str | None
+    convention: str | None
+    scale: int
+    declared_total: int | None
+    declared_awards: int | None
+    contributions: int | None
+    charges: int | None
+    rake: int | None
+    jackpot: int | None
 
 
 @dataclass(frozen=True)
 class FinancialDiagnostic:
+    declaration: NativeDeclaration
     parsed: FinancialStage
     stored: FinancialStage | None
+
+
+def _declaration(evidence: NativeMoney | NativeSummary) -> NativeDeclaration:
+    if isinstance(evidence, NativeMoney):
+        return NativeDeclaration(
+            evidence.source,
+            evidence.bet_convention,
+            100,
+            None,
+            evidence.declared_awards,
+            sum(seat.bet for seat in evidence.seats) if evidence.seats else None,
+            evidence.charges,
+            evidence.fees.rake if evidence.fees else None,
+            evidence.fees.jackpot if evidence.fees else None,
+        )
+    return NativeDeclaration(
+        evidence.source,
+        evidence.convention,
+        evidence.scale,
+        evidence.declared,
+        None,
+        None,
+        evidence.charges,
+        evidence.charges,
+        None,
+    )
 
 
 def _stage(
@@ -60,14 +101,20 @@ def _stage(
     ledger = reconcile_hand(hand, scale=100, charges=charges)
     if isinstance(evidence, NativeMoney):
         native = compare_native_money(hand, evidence, board_awards=board_awards)
+        source_ledger = (
+            reconcile_hand(hand, scale=100, charges=evidence.charges, source=evidence.source)
+            if evidence.status == "captured"
+            else None
+        )
     else:
         check = reconcile_native_summary(hand, evidence)
+        source_ledger = check.ledger
         native = (
             MoneyComparison(check.ledger.status, check.ledger.reason)
             if check.ledger is not None
             else MoneyComparison(check.summary.status, check.summary.reason)
         )
-    return FinancialStage(ledger, native)
+    return FinancialStage(ledger, native, source_ledger)
 
 
 def diagnose_financial_hand(
@@ -88,13 +135,37 @@ def diagnose_financial_hand(
     """
     if stored_board_awards is not None and (stored is None or room != "iPoker"):
         raise ValueError("stored board awards require an iPoker stored hand")
-    evidence: NativeMoney | NativeSummary
+    evidence = _capture(room, source_text)
+    return _diagnose(evidence, parsed, stored, stored_board_awards)
+
+
+def _capture(room: str, source_text: str) -> NativeMoney | NativeSummary:
     if room == "WinningPoker":
-        evidence = capture_wpn_money(source_text)
-    elif room == "iPoker":
-        evidence = capture_ipoker_money(source_text)
-    else:
-        evidence = capture_native_summary(room, source_text)
+        return capture_wpn_money(source_text)
+    if room == "iPoker":
+        return capture_ipoker_money(source_text)
+    return capture_native_summary(room, source_text)
+
+
+def _diagnose(
+    evidence: NativeMoney | NativeSummary,
+    parsed: Any,
+    stored: Any | None,
+    stored_board_awards: Mapping[str, Sequence[Decimal]] | None,
+) -> FinancialDiagnostic:
     return FinancialDiagnostic(
-        _stage(parsed, evidence), None if stored is None else _stage(stored, evidence, stored_board_awards)
+        _declaration(evidence),
+        _stage(parsed, evidence),
+        None if stored is None else _stage(stored, evidence, stored_board_awards),
     )
+
+
+def parse_with_financial_diagnostic(converter: Any, room: str, source_text: str) -> tuple[Any, FinancialDiagnostic]:
+    """Capture a single native hand before passing it to the existing converter.
+
+    The converter must be initialized for the source room. Parse errors propagate
+    unchanged. This opt-in boundary does not change the normal import policy.
+    """
+    evidence = _capture(room, source_text)
+    hand = converter.processHand(source_text)
+    return hand, _diagnose(evidence, hand, None, None)
