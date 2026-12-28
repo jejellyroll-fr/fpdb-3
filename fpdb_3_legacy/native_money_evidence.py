@@ -7,10 +7,12 @@ are never promoted to independently documented amounts.
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
+
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
 
 from fpdb_3_legacy.native_settlement_evidence import _cents
 
@@ -25,15 +27,23 @@ class NativeSeat:
 
 
 @dataclass(frozen=True)
+class NativeCharges:
+    rake: int
+    jackpot: int
+
+
+@dataclass(frozen=True)
 class NativeMoney:
     status: str
     reason: str
     source: str
     seats: tuple[NativeSeat, ...] = ()
     declared_awards: int | None = None
-    charges: int | None = None
-    rake: int | None = None
-    jackpot: int | None = None
+    fees: NativeCharges | None = None
+
+    @property
+    def charges(self) -> int | None:
+        return None if self.fees is None else self.fees.rake + self.fees.jackpot
 
 
 @dataclass(frozen=True)
@@ -65,8 +75,10 @@ def capture_wpn_money(text: str) -> NativeMoney:
     except (KeyError, ValueError, ArithmeticError):
         return NativeMoney("insufficient", "invalid_native_rows", source)
     if sum(s.award for s in entries) != awards or sum(s.bet for s in entries) != awards + rake + jackpot:
-        return NativeMoney("conflicting", "native_total_mismatch", source, entries, awards, rake + jackpot)
-    return NativeMoney("captured", "native_rows", source, entries, awards, rake + jackpot, rake, jackpot)
+        return NativeMoney(
+            "conflicting", "native_total_mismatch", source, entries, awards, NativeCharges(rake, jackpot)
+        )
+    return NativeMoney("captured", "native_rows", source, entries, awards, NativeCharges(rake, jackpot))
 
 
 def capture_ipoker_money(text: str) -> NativeMoney:
@@ -94,7 +106,7 @@ def capture_ipoker_money(text: str) -> NativeMoney:
             )
             for p in players
         )
-    except (ET.ParseError, KeyError, ValueError, ArithmeticError):
+    except (ET.ParseError, DefusedXmlException, KeyError, ValueError, ArithmeticError):
         return NativeMoney("insufficient", "invalid_native_rows", source)
     if not entries or len({s.seat for s in entries}) != len(entries) or len({s.name for s in entries}) != len(entries):
         return NativeMoney("insufficient", "ambiguous_seats", source)

@@ -34,7 +34,8 @@ def test_wpn_native_rows_and_offsetting_mutation():
         47700,
         300,
     )
-    assert (evidence.rake, evidence.jackpot) == (276, 24)
+    assert evidence.fees is not None
+    assert (evidence.fees.rake, evidence.fees.jackpot) == (276, 24)
     hand = ledger(
         [
             (1, "Hero", 0, 0),
@@ -83,5 +84,8 @@ def test_ipoker_native_board_rows_and_missing_charge():
 def test_missing_or_conflicting_native_evidence_is_not_balanced():
     assert capture_wpn_money("").status == "unsupported"
     assert capture_ipoker_money("<session>").status == "insufficient"
+    assert (
+        capture_ipoker_money('<!DOCTYPE session [<!ENTITY x "value">]><session>&x;</session>').status == "insufficient"
+    )
     wrong = RIT_FILE.replace('board1win="€456,87"', 'board1win="€456,86"', 1)
     assert capture_ipoker_money(wrong).reason == "native_board_award_mismatch"
