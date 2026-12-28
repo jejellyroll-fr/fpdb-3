@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:15+0100\n"
+"POT-Creation-Date: 2026-12-27 23:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1038,6 +1038,11 @@ msgstr ""
 msgid "Importing..."
 msgstr ""
 
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Review errors ({count} entries)"
+msgstr ""
+
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/ModernSitePreferences.py
 msgid "Folder access needed"
 msgstr ""
@@ -1062,6 +1067,10 @@ msgid ""
 "Skipped: {skipped}\n"
 "Errors: {errs}\n"
 "Time: {elapsed}s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Review errors"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -8505,6 +8514,14 @@ msgstr ""
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
 msgid "Captured from {source} · {site}"
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Some entries or hand text exceeded the review limits."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "The source file is missing, changed, or too large."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
