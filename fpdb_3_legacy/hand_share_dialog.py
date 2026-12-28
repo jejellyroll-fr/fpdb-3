@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.hand_share import ShareOptions, render_hand, supports_bb_amounts
+from fpdb_3_legacy.hand_share import ShareOptions, big_blind, render_hand, supports_bb_amounts
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -587,6 +587,11 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
                     hero_name=str(safe_hand.hero),
                     hero_cards_visible=self.hero_cards_check.isChecked(),
                     open_streets=(cutoff.street,),
+                    header_info=self._png.header if self._png is not None else None,
+                    big_blind=big_blind(safe_hand)
+                    if self.amounts_combo.currentData() == "bb" and supports_bb_amounts(safe_hand)
+                    else None,
+                    sample_to_fit=True,
                 ),
                 directory=target.parent,
                 filename=target.name,
@@ -601,7 +606,13 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
             return
         finally:
             progress.close()
-        self.decision_status.setText(_("Saved the decision animation to %s") % result.path)
+        if result.frame_count < result.source_frame_count:
+            self.decision_status.setText(
+                _("Saved %d of %d animation frames to %s")
+                % (result.frame_count, result.source_frame_count, result.path)
+            )
+        else:
+            self.decision_status.setText(_("Saved the decision animation to %s") % result.path)
 
     # -- the whole-hand share (#400), unchanged ------------------------------------------------
 

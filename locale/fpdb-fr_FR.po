@@ -6216,6 +6216,11 @@ msgstr "Enregistrer..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
+msgid "Saved %d of %d animation frames to %s"
+msgstr "%d images sur %d enregistrées dans %s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
 msgid "Saved the decision animation to %s"
 msgstr "Animation de la décision enregistrée dans %s"
 

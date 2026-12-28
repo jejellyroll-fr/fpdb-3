@@ -41,6 +41,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+replay-gif = ["pillow>=13.0.0"]
 build = [
     "pyinstaller>=6.9.0",
     "wheel>=0.42.0",
