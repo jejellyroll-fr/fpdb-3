@@ -2541,9 +2541,7 @@ def main(argv: list[str] | None = None) -> int:
 def _baseline_failed(store: CaseStore, baseline: Mapping[str, Any], report: Mapping[str, Any]) -> bool:
     changed = _compare_stored(store, baseline, report)
     # Older baselines may predate the financial and decision checks.
-    contradictions = [
-        failure for failure in _failures(report) if failure.startswith(("financial:", "decisions:"))
-    ]
+    contradictions = [failure for failure in _failures(report) if failure.startswith(("financial:", "decisions:"))]
     for failure in contradictions:
         print(failure, file=sys.stderr)
     return bool(changed or contradictions)
