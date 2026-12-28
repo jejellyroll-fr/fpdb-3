@@ -68,7 +68,7 @@ def stud_cfi_decisions(
     variant: str,
     action_nos: Sequence[int] | None = None,
     street_index: int | None = None,
-    small_bet: int | None = None,
+    small_bet: Decimal | None = None,
     full_completion_legal: Mapping[tuple[int, int], bool | None] | None = None,
 ) -> tuple[StudCFIDecision, ...] | None:
     """Return first-in completion choices from one ordered THIRD-street list.
