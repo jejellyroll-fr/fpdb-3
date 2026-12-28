@@ -44,6 +44,17 @@ class FinancialStage:
 
 
 @dataclass(frozen=True)
+class DeclaredFees:
+    rake: int
+    jackpot: int | None = None
+    tax: int | None = None
+
+    @property
+    def total(self) -> int:
+        return self.rake + (self.jackpot or 0) + (self.tax or 0)
+
+
+@dataclass(frozen=True)
 class NativeDeclaration:
     source: str | None
     convention: str | None
@@ -51,10 +62,23 @@ class NativeDeclaration:
     declared_total: int | None
     declared_awards: int | None
     contributions: int | None
-    charges: int | None
-    rake: int | None
-    jackpot: int | None
-    tax: int | None = None
+    fees: DeclaredFees | None
+
+    @property
+    def charges(self) -> int | None:
+        return self.fees.total if self.fees else None
+
+    @property
+    def rake(self) -> int | None:
+        return self.fees.rake if self.fees else None
+
+    @property
+    def jackpot(self) -> int | None:
+        return self.fees.jackpot if self.fees else None
+
+    @property
+    def tax(self) -> int | None:
+        return self.fees.tax if self.fees else None
 
 
 @dataclass(frozen=True)
@@ -76,24 +100,22 @@ def _declaration(evidence: Evidence) -> NativeDeclaration:
             evidence.total,
             sum(amount for _, amount, _ in evidence.awards) if evidence.awards else None,
             None,
-            evidence.rake,
-            evidence.rake,
-            None,
+            DeclaredFees(evidence.rake) if evidence.rake is not None else None,
         )
     if isinstance(evidence, PushEvidence):
+        captured = evidence.status == "captured"
+        gross = sum(amount for _, amount in evidence.gross) if captured else None
         return NativeDeclaration(
             "Everest source units",
             "gross",
             100,
-            sum(amount for _, amount in evidence.gross) if evidence.status == "captured" else None,
-            sum(amount for _, amount in evidence.awards) if evidence.awards else None,
-            sum(amount for _, amount in evidence.gross) if evidence.gross else None,
-            sum(evidence.charges) if evidence.status == "captured" else None,
-            evidence.charges[0] if evidence.status == "captured" else None,
-            None,
-            evidence.charges[1] if evidence.status == "captured" else None,
+            gross,
+            sum(amount for _, amount in evidence.awards) if captured else None,
+            gross,
+            DeclaredFees(evidence.charges[0], tax=evidence.charges[1]) if captured else None,
         )
     if isinstance(evidence, NativeMoney):
+        fees = DeclaredFees(evidence.fees.rake, jackpot=evidence.fees.jackpot) if evidence.fees else None
         return NativeDeclaration(
             evidence.source,
             evidence.bet_convention,
@@ -101,9 +123,7 @@ def _declaration(evidence: Evidence) -> NativeDeclaration:
             None,
             evidence.declared_awards,
             sum(seat.bet for seat in evidence.seats) if evidence.seats else None,
-            evidence.charges,
-            evidence.fees.rake if evidence.fees else None,
-            evidence.fees.jackpot if evidence.fees else None,
+            fees,
         )
     return NativeDeclaration(
         evidence.source,
@@ -112,9 +132,7 @@ def _declaration(evidence: Evidence) -> NativeDeclaration:
         evidence.declared,
         None,
         None,
-        evidence.charges,
-        evidence.charges,
-        None,
+        DeclaredFees(evidence.charges) if evidence.charges is not None else None,
     )
 
 
@@ -187,7 +205,8 @@ def diagnose_financial_hand(
     """Compare one hand without changing its ledger or its import decision.
 
     Supported formats are the explicitly recognized WPN, iPoker, Phenom and
-    Winamax cash formats, PokerStars tournaments and Everest PUSH controls. Other formats remain unsupported. Pass a separately
+    Winamax cash formats, PokerStars tournaments and Everest PUSH controls.
+    Other formats remain unsupported. Pass a separately
     reopened and assembled hand to obtain storage evidence. For iPoker, pass
     board awards read from stored HandsPots rows, grouped by player and board
     in source order. The reopened Hand alone may lack those rows.
