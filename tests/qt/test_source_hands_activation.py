@@ -108,12 +108,12 @@ def test_real_page_render_and_dashboard_replayer_receive_sorted_hand(pane, monke
 
     opened = []
 
-    def Replayer(_conf, _sql, _window, hand_ids, **_kwargs):
+    def make_replayer(_conf, _sql, _window, hand_ids, **_kwargs):
         player = Mock(spec=["play_hand", "raise_", "activateWindow"])
         player.play_hand.side_effect = lambda index: opened.append(hand_ids[index])
         return player
 
-    monkeypatch.setattr(GuiReplayer, "GuiReplayer", Replayer)
+    monkeypatch.setattr(GuiReplayer, "GuiReplayer", make_replayer)
     host = SimpleNamespace(conf=None, sql=None, main_window=None, db=None,
                            _replayers=[], source_hands=pane)
     pane.hand_activated.connect(lambda hand: GuiStudyDashboard._open_in_replayer(host, hand))
