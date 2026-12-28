@@ -23,6 +23,11 @@ five-card draw, triple draw and Badugi. Hand 4234567890 contains a discard,
 check and call; 52591619991 repeats a stand-pat, check and call across three
 draws. In 35839001292 the checker folds after an intervening raise. These
 observations establish legacy action counts, not unverified raise rights.
+The tracked PokerStars regression hand 153148513639 checks the native
+discard/check/bet/raise/re-raise/call sequence. Its first response is a raise;
+the later call does not replace it. The five-card room cap is unverified.
+Winamax 9250793-388-1478989461 checks stand-pat/check/call in two rounds
+and stand-pat/check/fold in the third. Its raise rights remain unknown.
 Synthetic profiles are used to exercise known cap and call-only cases without
 asserting those rules for a real room.
 
@@ -60,6 +65,11 @@ relance intermédiaire. Ces observations établissent les actions historiques,
 sans établir les droits de relance non vérifiés. Des profils synthétiques
 permettent de tester les caps et les calls seuls sans attribuer ces règles à
 une salle réelle.
+La main de régression PokerStars 153148513639 vérifie aussi la séquence native
+défausse/check/mise/relance/surrelance/call. La première réponse reste la
+relance. Le cap de cette variante en salle reste à vérifier.
+Winamax 9250793-388-1478989461 vérifie deux tours pat/check/call, puis
+pat/check/fold. Le droit de relancer reste inconnu.
 
 Les nouvelles importations calculent et enregistrent les compteurs. Reconstruire
 HudCache agrège les valeurs de HandsPlayers sans recalculer les mains. Une

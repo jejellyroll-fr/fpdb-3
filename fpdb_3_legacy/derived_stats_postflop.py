@@ -54,11 +54,16 @@ def _draw_fixed_limit_decisions(hand: Any) -> dict[tuple[str, int], FixedLimitDe
     inactive = set(getattr(hand, "_source_inactive_players", ()) or ())
     inactive.update(getattr(hand, "sitout", ()) or ())
     try:
-        stacks = {
-            str(seat[1]): Decimal(str(seat[2]).replace(",", ""))
-            for seat in seats
-            if len(seat) >= (4 if source_seats else 3) and (not source_seats or not seat[3]) and seat[1] not in inactive
-        }
+        stacks: dict[str, Decimal] = {}
+        for seat in seats:
+            if not isinstance(seat, (list, tuple)) or len(seat) < (4 if source_seats else 3):
+                return {}
+            if (source_seats and seat[3]) or seat[1] in inactive:
+                continue
+            player = str(seat[1])
+            if not player or player in stacks:
+                return {}
+            stacks[player] = Decimal(str(seat[2]).replace(",", ""))
     except (ArithmeticError, TypeError, ValueError):
         return {}
     if not stacks or any(not stack.is_finite() or stack <= 0 for stack in stacks.values()):
@@ -113,9 +118,26 @@ def _draw_fixed_limit_decisions(hand: Any) -> dict[tuple[str, int], FixedLimitDe
                 return {}
             kind = str(action[1]).strip().lower()
             if kind in {
-                "ante", "antes", "small blind", "secondsb", "big blind", "both", "bring-in", "bring in", "bringin",
-                "straddle", "button blind", "dead blind", "calls", "call", "bets", "bet", "raises", "raise",
-                "completes", "complete",
+                "ante",
+                "antes",
+                "small blind",
+                "secondsb",
+                "big blind",
+                "both",
+                "bring-in",
+                "bring in",
+                "bringin",
+                "straddle",
+                "button blind",
+                "dead blind",
+                "calls",
+                "call",
+                "bets",
+                "bet",
+                "raises",
+                "raise",
+                "completes",
+                "complete",
             }:
                 try:
                     amount = Decimal(str(action[2]))

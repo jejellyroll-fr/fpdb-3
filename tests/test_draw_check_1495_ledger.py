@@ -15,9 +15,18 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.fixed_limit_profiles import FixedLimitProfile, FixedLimitProfileRules
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from fpdb_3_legacy.WinamaxToFpdb import Winamax
 
 DRAW = Path(__file__).parent / "fixtures/hands/pokerstars/draw"
 SYNTHETIC = DRAW / "check_raise_after_pat_synthetic.txt"
+NATIVE_CHECK_RAISE = (
+    Path(__file__).resolve().parents[1]
+    / "regression-test-files/cash/Stars/Draw/5-Carddraw-FL-USD-30-60-201605.check.raise.fix.txt"
+)
+NATIVE_TRIPLE_DRAW = (
+    Path(__file__).resolve().parents[1]
+    / "regression-test-files/cash/Winamax/Draw/Triple Draw 2-7-FL-6max-EUR-25-50-201611._8games_.txt"
+)
 
 
 def parse(path):
@@ -144,6 +153,15 @@ def test_incomplete_trace_never_certifies_rights(monkeypatch):
     assert (row["street1CheckRaiseChanceV2"], row["street1CheckRaiseDoneV2"]) == (None, None)
 
 
+@pytest.mark.parametrize("bad_seat", [(3, "Missing"), (3, "Checker", "100", False)])
+def test_incomplete_or_duplicate_seats_never_certify_rights(monkeypatch, bad_seat):
+    hand = parse(SYNTHETIC)
+    install_profile(monkeypatch)
+    hand._source_seats = (*hand._source_seats, bad_seat)
+    row = stats(hand)["Checker"]
+    assert (row["street1CheckRaiseChanceV2"], row["street1CheckRaiseDoneV2"]) == (None, None)
+
+
 @pytest.mark.parametrize("profile_known", [False, True])
 def test_synthetic_draw_persisted_and_hud_rebuilt(importer, fresh_db, monkeypatch, profile_known):
     # This fixture is synthetic. No production profile is claimed for its room.
@@ -194,6 +212,53 @@ def test_native_draw_action_recounts(filename, player, expected):
         for street in range(1, len(expected) + 1):
             # Neither five-card draw nor Badugi has a verified room profile.
             assert (row[f"street{street}CheckRaiseChanceV2"], row[f"street{street}CheckRaiseDoneV2"]) == (None, None)
+
+
+def test_native_five_card_check_raise_keeps_first_response():
+    hand = parse(NATIVE_CHECK_RAISE)
+    assert str(hand.handid) == "153148513639"
+    row = stats(hand)["Player0"]
+    # Discard, check, opening bet, raise, re-raise, call. The later call
+    # must not replace the first response. The room's cap remains unverified.
+    assert tuple(
+        row.get("street1" + key, False) for key in ("CheckCallRaiseChance", "CheckCallDone", "CheckRaiseDone")
+    ) == (True, False, True)
+    assert (row["street1CheckRaiseChanceV2"], row["street1CheckRaiseDoneV2"]) == (None, None)
+
+
+def test_native_five_card_check_raise_persists_and_rebuilds(importer, fresh_db):
+    importer.addImportFile(str(NATIVE_CHECK_RAISE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    cursor = fresh_db.get_cursor()
+
+    def response(table):
+        cursor.execute(
+            "SELECT T.street1CheckCallRaiseChance, T.street1CheckCallDone, T.street1CheckRaiseDone, "
+            "T.street1CheckRaiseChanceV2, T.street1CheckRaiseDoneV2 "
+            f"FROM {table} T JOIN Players P ON P.id = T.playerId WHERE P.name = ?",
+            ("Player0",),
+        )
+        return cursor.fetchone()
+
+    expected = (1, 0, 1, None, None)
+    assert response("HandsPlayers") == expected
+    assert response("HudCache") == expected
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    assert response("HudCache") == expected
+
+
+def test_native_triple_draw_pat_responses_by_round():
+    hands = Winamax(config=Config(), in_path=str(NATIVE_TRIPLE_DRAW), autostart=True).getProcessedHands()
+    assert len(hands) == 1
+    row = stats(hands[0])["Hero"]
+    # PAT/check/call in the first two rounds, PAT/check/fold in the third.
+    for street, called in ((1, True), (2, True), (3, False)):
+        assert row[f"street{street}CheckCallRaiseChance"] is True
+        assert row[f"street{street}CheckCallDone"] is called
+        assert row[f"street{street}CheckRaiseDone"] is False
+        assert row[f"street{street}CheckRaiseChanceV2"] is None
+        assert row[f"street{street}CheckRaiseDoneV2"] is None
 
 
 @pytest.mark.parametrize(
