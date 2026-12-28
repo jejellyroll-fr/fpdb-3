@@ -111,6 +111,7 @@ class PngOptions:
     theme: str = "dark_teal.xml"
     locale: str = "en"
     max_pixels: int = 16_777_216  # bound the target image (4096x4096)
+    amounts: str = "bb"
 
 
 @dataclass(frozen=True)
@@ -463,6 +464,8 @@ def render_spot_png(
     and the hero-card visibility follow it.
     """
     options = options or PngOptions()
+    if options.amounts not in ("native", "bb"):
+        raise PngRefused(["amounts must be 'native' or 'bb'"])
     effective_export = export_options or ExportOptions()
     spot, view, alias_of_name = _spot_parts(hand, cutoff, effective_export, hero=hero)
     header = _header_line(view, cutoff, alias_of_name)
@@ -480,7 +483,7 @@ def render_spot_png(
         skin_from_env=False,  # the built-in theme: no ambient skin reaches a shared image
         hero_name=hero_alias,
         hero_cards_visible=effective_export.hero_cards,  # hero_cards=False hides them behind backs
-        big_blind=big_blind(spot) if supports_bb_amounts(spot) else None,
+        big_blind=big_blind(spot) if options.amounts == "bb" and supports_bb_amounts(spot) else None,
     )
     with _RENDER_LOCK:
         model = build_replay_model(spot, info=header, open_streets=(cutoff.street,))
