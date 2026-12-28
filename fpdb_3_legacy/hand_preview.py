@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QSizePolicy,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -64,7 +65,7 @@ class ReplayCanvas(QWidget):
         self.hero = None
         self.index = 0
         self.skin = None
-        self.setMinimumSize(320, 260)
+        self.setMinimumSize(320, 180)
 
     def set_model(self, model, hero=None):
         self.model, self.hero, self.index = model, hero, 0
@@ -149,6 +150,8 @@ class HandPreview(QWidget):
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.canvas = ReplayCanvas(config, cards, self)
         self.actions = QListWidget()
+        self.actions.setMinimumHeight(36)
+        self.actions.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.actions.currentRowChanged.connect(self._select_step)
         self.previous = QPushButton(_("Previous"))
         self.play = QPushButton(_("Play"))
@@ -279,7 +282,9 @@ class HandListPane(QWidget):
         self.toggle = QPushButton(_("Show hand preview"))
         self.toggle.setCheckable(True)
         self.preview = HandPreview(viewer.config, viewer.cardImages)
+        self.preview.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.split = QSplitter(Qt.Orientation.Horizontal)
+        self.split.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.split.addWidget(viewer.view)
         self.split.addWidget(self.preview)
         self.split.setCollapsible(0, False)
