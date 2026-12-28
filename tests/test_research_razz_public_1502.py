@@ -67,6 +67,19 @@ def test_fifth_public_rank_and_double_brick():
     assert not _fifth_choices(opening, "bets", (4, 5, 6), (("V", (6, 5, 4)),))
 
 
+def test_only_decision_actions_enter_opening_or_response_denominators():
+    opening = context(facing_action=None, facing_player=None, to_call=0)
+    fourth = ((4, 2), (("V", (6, 13)),))
+    fifth = ((2, 4, 6), (("V", (7, 9, 12)),))
+    assert _fourth_choices(opening, "checks", *fourth)[0][2] is False
+    assert _fifth_choices(opening, "checks", *fifth)[0][2] is False
+    for action in ("folds", "calls", "raises", "unknown"):
+        assert not _fourth_choices(opening, action, *fourth)
+        assert not _fifth_choices(opening, action, *fifth)
+    assert not _fourth_choices(context(), "checks", (4, 13), (("V", (6, 2)),))
+    assert not _fifth_choices(context(), "checks", (2, 9, 12), (("V", (6, 2, 5)),))
+
+
 def test_native_fixture_reconciles_ledger_and_keeps_private_and_later_cards_out(legacy_config):
     hand = PokerStars(config=legacy_config, in_path=str(FIXTURE), autostart=True).getProcessedHands()[0]
     rules = {

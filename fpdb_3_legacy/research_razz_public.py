@@ -22,6 +22,8 @@ from .stud_cfi import stud_third_street_wagers
 _FOLDS = {"folds", "fold"}
 _CALLS = {"calls", "call"}
 _RAISES = {"raises", "raise"}
+_BETS = {"bets", "bet"}
+_CHECKS = {"checks", "check"}
 _STREETS = ("THIRD", "FOURTH", "FIFTH")
 
 
@@ -153,7 +155,7 @@ def _fourth_choices(ctx: Any, action: str, own: Any, opposing: Any) -> list[_Cho
     own_catch, other_catch = _catch(own), _catch(other)
     facing = ctx.to_call is not None and ctx.to_call > 0 and ctx.facing_action == "bets"
     opening = ctx.to_call == 0 and ctx.facing_action is None
-    if facing and ctx.facing_player == other_name:
+    if facing and ctx.facing_player == other_name and action in _FOLDS | _CALLS | _RAISES:
         if own_catch == "HIGH_BRICK" and other_catch == "LOW":
             return [
                 ("razz_fold_brick_4th", _legal(ctx, "can_fold"), action in _FOLDS, None),
@@ -162,8 +164,8 @@ def _fourth_choices(ctx: Any, action: str, own: Any, opposing: Any) -> list[_Cho
             ]
         if own_catch == "PAIRED":
             return [("razz_continue_pair", _legal(ctx, "can_call"), action in _CALLS | _RAISES, None)]
-    if opening and own_catch == "LOW" and other_catch == "HIGH_BRICK":
-        return [("razz_bet_vs_brick_4th", _legal(ctx, "can_bet", "can_check"), action == "bets", None)]
+    if opening and action in _BETS | _CHECKS and own_catch == "LOW" and other_catch == "HIGH_BRICK":
+        return [("razz_bet_vs_brick_4th", _legal(ctx, "can_bet", "can_check"), action in _BETS, None)]
     return []
 
 
@@ -173,11 +175,11 @@ def _fifth_choices(ctx: Any, action: str, own: Any, opposing: Any) -> list[_Choi
     other_name, other = opposing[0]
     facing = ctx.to_call is not None and ctx.to_call > 0 and ctx.facing_action == "bets"
     opening = ctx.to_call == 0 and ctx.facing_action is None
-    if facing and ctx.facing_player == other_name:
+    if facing and ctx.facing_player == other_name and action in _FOLDS | _CALLS | _RAISES:
         if own[0] != own[1] and own[1] > 8 and own[2] > 8 and len(set(own)) == 3:
             return [("razz_double_brick_fold", _legal(ctx, "can_fold"), action in _FOLDS, None)]
-    if opening and len(other) == 3 and _rank_key(own) < _rank_key(other):
-        return [("razz_board_adv_bet_5th", _legal(ctx, "can_bet", "can_check"), action == "bets", None)]
+    if opening and action in _BETS | _CHECKS and len(other) == 3 and _rank_key(own) < _rank_key(other):
+        return [("razz_board_adv_bet_5th", _legal(ctx, "can_bet", "can_check"), action in _BETS, None)]
     return []
 
 
