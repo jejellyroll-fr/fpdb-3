@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-28 18:15+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -84,7 +84,8 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
-#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr "Fermer"
@@ -9164,7 +9165,9 @@ msgstr "Site / convertisseur"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Some entries or hand text exceeded the review limits."
-msgstr "Certaines entrées ou certains textes de mains dépassent les limites de révision."
+msgstr ""
+"Certaines entrées ou certains textes de mains dépassent les limites de "
+"révision."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Source file"
