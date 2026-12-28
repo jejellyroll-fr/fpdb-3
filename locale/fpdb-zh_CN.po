@@ -14073,3 +14073,7 @@ msgstr ""
 #, fuzzy
 #~ msgid "↓ Down"
 #~ msgstr "↓ 下移"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr "放大图表"

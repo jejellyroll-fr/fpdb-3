@@ -16675,3 +16675,7 @@ msgstr ""
 #, fuzzy
 #~ msgid "↓ Down"
 #~ msgstr "↓ Nach unten"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr "Diagramm vergrößern"

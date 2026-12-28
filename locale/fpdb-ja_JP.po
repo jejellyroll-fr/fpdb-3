@@ -15688,3 +15688,7 @@ msgstr ""
 #, fuzzy
 #~ msgid "↓ Down"
 #~ msgstr "↓ 下へ"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr "図を拡大"

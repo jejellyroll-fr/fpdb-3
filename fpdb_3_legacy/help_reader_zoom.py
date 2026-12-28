@@ -7,12 +7,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QPoint, QSize, Qt, QUrl
 from PySide6.QtGui import (
-    QShortcut,
     QFontInfo,
     QImage,
     QImageReader,
     QKeySequence,
     QPixmap,
+    QShortcut,
     QTextCursor,
     QTextDocument,
     QTextFormat,
