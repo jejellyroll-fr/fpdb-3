@@ -17,7 +17,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from PySide6.QtWidgets import QMainWindow, QTabWidget
+from PySide6.QtCore import QLocale
+from PySide6.QtGui import QFontInfo
+from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget
 
 from fpdb_3_legacy import Hand, L10n
 from fpdb_3_legacy.i18n_compile import compile_locale
@@ -69,6 +71,11 @@ def capture_report(corpus, manager, out, language, theme, screen, size, modern=T
         "screen": screen,
         "requested_size": list(size),
         "size": [window.width(), window.height()],
+        "content_size": [page.width(), page.height()],
+        "device_pixel_ratio": window.devicePixelRatioF(),
+        "backend": QApplication.platformName(),
+        "locale": QLocale().name(),
+        "font": [QFontInfo(page.font()).family(), QFontInfo(page.font()).pointSizeF()],
         "platform": window.windowHandle().screen().name(),
         "layout": layout,
         "source": "repository fixture corpus",
@@ -133,7 +140,9 @@ def main():
                 for screen in ("statistics", "hands", "calendar"):
                     size = (1580, 980) if screen == "calendar" else (1366, 768)
                     records.append(capture_report(corpus, manager, args.out, language, theme, screen, size))
-        for size in ((960, 768), (1920, 1080)):
+        if not manager.set_qt_material_theme("graphite.xml", save=False):
+            raise RuntimeError("Unable to apply graphite.xml")
+        for size in ((960, 768), (1264, 768), (1920, 1080)):
             records.append(capture_report(corpus, manager, args.out, "fr_FR", "graphite.xml", "hands", size))
         records.append(
             capture_report(corpus, manager, args.out, "fr_FR", "graphite.xml", "statistics", (1366, 768), modern=False)
