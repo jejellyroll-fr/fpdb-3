@@ -89,3 +89,24 @@ def test_missing_or_conflicting_native_evidence_is_not_balanced():
     )
     wrong = RIT_FILE.replace('board1win="€456,87"', 'board1win="€456,86"', 1)
     assert capture_ipoker_money(wrong).reason == "native_board_award_mismatch"
+
+
+def test_wpn_net_refund_and_unresolved_ledger_actor():
+    evidence = capture_wpn_money(WPN.read_text(encoding="utf-8"))
+    hand = ledger([(s.seat, s.name, s.bet, s.award) for s in evidence.seats], rake=300)
+    hand.pot.returned["Player0"] = Decimal("20")
+    assert compare_native_money(hand, evidence).status == "balanced"
+    hand.pot.committed["unknown"] = Decimal("10")
+    hand.collectees["unknown"] = Decimal("10")
+    assert compare_native_money(hand, evidence).reason == "unresolved_ledger_actor"
+
+
+def test_ipoker_uses_gross_bets_with_returns():
+    evidence = capture_ipoker_money(RIT_FILE)
+    hand = ledger(
+        [(s.seat, s.name, s.bet, s.award) for s in evidence.seats],
+        boards={s.name: [Decimal(v) / 100 for v in s.boards] for s in evidence.seats},
+    )
+    hand.pot.committed["opp_seat5"] -= Decimal("20")
+    hand.pot.returned["opp_seat5"] = Decimal("20")
+    assert compare_native_money(hand, evidence).status == "totals_balanced"
