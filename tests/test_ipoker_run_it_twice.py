@@ -12,9 +12,8 @@ the whole tag fail to match, so re_player_info found zero players and the hand
 was rejected as partial ("Less than 2 players"); with that fixed, re_board then
 failed on the river and readCommunityCards rejected it instead.
 
-Both boards are dealt from the same pot and each player's ``win`` attribute is
-already their total across boards, so reading board 1 and ignoring the rest
-imports a correct hand -- the second board is simply not modelled yet.
+Both boards share the action history. The aggregate win is the sum of the
+board awards and must not be added to them again.
 
 Structure below mirrors a real €1/€2 5-card PLO hand run twice from the river
 (bwin, 2024-12-09), with the screen names replaced.
@@ -130,12 +129,13 @@ def test_run_it_twice_players_keep_their_stacks(config: Config, tmp_path) -> Non
     }
 
 
-def test_run_it_twice_reads_the_first_board(config: Config, tmp_path) -> None:
+def test_run_it_twice_reads_both_boards(config: Config, tmp_path) -> None:
     hand = _hand(config, tmp_path, RIT_FILE)
 
     assert hand.board["FLOP"] == ["6s", "3h", "Tc"]
     assert hand.board["TURN"] == ["Jh"]
-    assert hand.board["RIVER"] == ["2s"]  # board 1; board 2's Kh is not modelled
+    assert hand.runItTimes == 2
+    assert (hand.board["RIVER1"], hand.board["RIVER2"]) == (["2s"], ["Kh"])
 
 
 def test_single_board_hand_still_reads_its_river(config: Config, tmp_path) -> None:

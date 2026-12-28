@@ -4,11 +4,53 @@ import re
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.iPoker.accounting import apply_player_awards
 from fpdb_3_legacy.iPoker.players import iter_player_entries, player_money
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("ipoker_parser")
+
+
+def _numbered_board_cards(hand, street, run, match):
+    raw = match.group("CARDS").strip().split()
+    expected = 3 if street == "FLOP" else 1
+    if len(raw) != expected or any(not re.fullmatch(r"[SHDC](?:[2-9]|10|[TJQKA])", c) for c in raw):
+        raise FpdbParseError("Invalid iPoker board cards")
+    previous = [
+        card
+        for prior in ("FLOP", "TURN", "RIVER")
+        if prior != street
+        for card in (hand.board.get(f"{prior}{run}") or hand.board.get(prior) or [])
+    ]
+    cards = [c[1:].replace("10", "T") + c[0].lower() for c in raw]
+    if len(set(previous + cards)) != len(previous + cards):
+        raise FpdbParseError("Duplicate iPoker board card")
+    return cards
+
+
+def _read_numbered_boards(hand, street, matches) -> bool:
+    """Read run identifiers independently of XML tag order."""
+    numbered = {}
+    for match in matches:
+        board = re.search(r'\bboard="([^"]*)"', match.group())
+        if board:
+            run = re.fullmatch(r"board([1-9]\d*)", board[1])
+            if not run or int(run[1]) in numbered:
+                raise FpdbParseError("Invalid or duplicate iPoker board")
+            numbered[int(run[1])] = match
+    if len(matches) == 1:
+        if numbered and (set(numbered) != {1} or hand.runItTimes >= 2):
+            raise FpdbParseError("Incomplete iPoker board identifiers")
+        return False
+    if len(numbered) != len(matches) or set(numbered) != set(range(1, len(matches) + 1)):
+        raise FpdbParseError("Incomplete iPoker board identifiers")
+    if hand.runItTimes not in (0, len(numbered)):
+        raise FpdbParseError("Inconsistent iPoker run count")
+    hand.runItTimes = len(numbered)
+    for run, match in sorted(numbered.items()):
+        hand.setCommunityCards(f"{street}{run}", _numbered_board_cards(hand, street, run, match))
+    return True
 
 
 class IPokerStreetsActionsMixin:
@@ -98,7 +140,11 @@ class IPokerStreetsActionsMixin:
 
         try:
             # Search for the board cards in the hand's streets
-            if m := self.re_board.search(hand.streets[street]):
+            matches = list(self.re_board.finditer(hand.streets[street]))
+            if matches:
+                if _read_numbered_boards(hand, street, matches):
+                    return
+                m = matches[0]
                 log.debug("Regex matched for community cards on street: %s. Match groups: %s", street, m.groupdict())
                 # Split the card string into a list of cards
                 cards = m.group("CARDS").strip().split(" ")
