@@ -94,6 +94,7 @@ def test_native_run_identity_and_settlement(tmp_path, reverse, qapp):
         (SECOND, '<cards board="board2" type="River">S6</cards>'),
         (SECOND, '<cards board="board2" type="River">S2</cards>'),
         (SECOND, '<cards board="board2" type="Turn">HK</cards>'),
+        (SECOND, '<cards board="board2">HK</cards>'),
         ('board2win="€456,87"', 'board2win="€456,86"'),
     ],
 )

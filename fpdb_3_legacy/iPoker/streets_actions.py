@@ -34,7 +34,7 @@ def _numbered_matches(street, matches):
     for match in matches:
         board = re.search(r'\bboard="([^"]*)"', match.group())
         if board:
-            if match.group("STREET").upper() != street:
+            if not match.group("STREET") or match.group("STREET").upper() != street:
                 raise FpdbParseError("Inconsistent iPoker board street")
             run = re.fullmatch(r"board([1-9]\d*)", board[1])
             if not run or int(run[1]) in numbered:
