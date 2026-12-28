@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from test_winamax_blind_accounting_1591 import Config
 
@@ -20,16 +21,17 @@ def test_native_equal_awards_remain_separate_and_expose_parser_difference():
     assert evidence.status == "captured"
     assert [(line.seat, line.amount, line.side) for line in evidence.lines] == [(2, 11400, "HI"), (2, 11400, "LO")]
     (hand,) = Winamax(config=Config(), in_path=str(SOURCE), autostart=True).getProcessedHands()
-    result = compare_winamax_stud_awards(hand, evidence)
+    parsed_hand: Any = hand
+    result = compare_winamax_stud_awards(parsed_hand, evidence)
     # The existing parser treats 50 EUR as an uncalled return. Its second
     # collected line is reduced, while the history explicitly reports 114 twice.
     assert (result.status, result.reason) == ("conflicting", "native_award_mismatch")
     assert result.differences == ((2, 22800, 17800, 2, 2),)
-    assert hand.pot.returned["Player0"] == Decimal("50.00")
-    hand.collected = [("Player0", "114"), ("Player0", "114")]
+    assert parsed_hand.pot.returned["Player0"] == Decimal("50.00")
+    parsed_hand.collected = [("Player0", "114"), ("Player0", "114")]
     assert compare_winamax_stud_awards(hand, evidence).status == "balanced"
     # Collapsing equal payments loses line identity even with the same total.
-    hand.collected = [("Player0", "228")]
+    parsed_hand.collected = [("Player0", "228")]
     assert compare_winamax_stud_awards(hand, evidence).differences == ((2, 22800, 22800, 2, 1),)
 
 
