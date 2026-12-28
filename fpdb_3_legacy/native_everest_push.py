@@ -82,24 +82,7 @@ def capture_everest_push(text: str) -> PushEvidence:
         gross, push, awards, sweeps = collected
     except (ET.ParseError, DefusedXmlException, KeyError, ValueError):
         return PushEvidence("insufficient", "invalid_native_xml")
-    if not push or not awards or not sweeps:
-        return PushEvidence("insufficient", "missing_push_or_award")
-    if any(amount > gross[seat] for seat, amount in push.items()):
-        return PushEvidence("conflicting", "push_exceeds_contribution")
-    total, rake, tax = sweeps[-1]
-    if min(total, rake, tax) < 0 or any((r, t) != (rake, tax) for _, r, t in sweeps):
-        return PushEvidence("insufficient", "ambiguous_charges")
-    if sum(gross.values()) - sum(push.values()) != sum(awards.values()) + rake + tax or total != sum(awards.values()):
-        return PushEvidence("conflicting", "native_total_mismatch")
-    return PushEvidence(
-        "captured",
-        "native_push_control",
-        seats,
-        tuple(gross.items()),
-        tuple(push.items()),
-        tuple(awards.items()),
-        (rake, tax),
-    )
+    return _finish_push(seats, gross, push, awards, sweeps)
 
 
 def _legacy_units(value: Any) -> int:
@@ -148,3 +131,30 @@ def compare_everest_push(hand: Any, evidence: PushEvidence) -> PushCheck:
     if differences:
         return PushCheck("conflicting", "native_seat_mismatch", tuple(differences))
     return PushCheck("balanced", "push_control_matches")
+
+
+def _finish_push(
+    seats: tuple[tuple[int, str], ...],
+    gross: Counter[int],
+    push: Counter[int],
+    awards: Counter[int],
+    sweeps: list[tuple[int, int, int]],
+) -> PushEvidence:
+    if not push or not awards or not sweeps:
+        return PushEvidence("insufficient", "missing_push_or_award")
+    if any(amount > gross[seat] for seat, amount in push.items()):
+        return PushEvidence("conflicting", "push_exceeds_contribution")
+    total, rake, tax = sweeps[-1]
+    if min(total, rake, tax) < 0 or any((r, t) != (rake, tax) for _, r, t in sweeps):
+        return PushEvidence("insufficient", "ambiguous_charges")
+    if sum(gross.values()) - sum(push.values()) != sum(awards.values()) + rake + tax or total != sum(awards.values()):
+        return PushEvidence("conflicting", "native_total_mismatch")
+    return PushEvidence(
+        "captured",
+        "native_push_control",
+        seats,
+        tuple(gross.items()),
+        tuple(push.items()),
+        tuple(awards.items()),
+        (rake, tax),
+    )
