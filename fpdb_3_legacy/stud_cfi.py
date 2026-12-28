@@ -104,6 +104,10 @@ def stud_cfi_decisions(
             continue
         if action in {"ante", "antes", "post", "posts"} or not first_in_open:
             continue
+        # Any voluntary wager closes the window, including an unexpected
+        # bet encoding that cannot establish a full completion.
+        if action in {"call", "calls", "complete", "completes", "raise", "raises", "bet", "bets"}:
+            first_in_open = False
         if action in {"fold", "folds", "call", "calls", "complete", "completes", "raise", "raises"}:
             completion = _observed_completion(raw, action, small_bet, bring_in_player)
             key = (street_index, action_no) if street_index is not None else None
@@ -121,8 +125,6 @@ def stud_cfi_decisions(
                         reason="first_in_completion_choice",
                     )
                 )
-            if action in {"call", "calls", "complete", "completes", "raise", "raises"}:
-                first_in_open = False
     return tuple(result)
 
 
@@ -216,6 +218,21 @@ class StudBringInResponse:
         return self.action in {"raise", "raises"}
 
 
+def _full_completion_target(raw, action, small_bet) -> bool | None:
+    target = _wager_target(raw)
+    if action in {"complete", "completes"} and (small_bet is None or target is None):
+        return True
+    if small_bet is None or target is None:
+        return None
+    return target == small_bet
+
+
+def _supported_stud_actions(variant, actions, action_nos) -> bool:
+    return variant.lower() in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"} and (
+        action_nos is None or len(action_nos) == len(actions)
+    )
+
+
 def stud_bring_in_responses(
     actions: Sequence[Sequence[Any]],
     *,
@@ -231,10 +248,12 @@ def stud_bring_in_responses(
     A poster facing a subsequent raise is outside this response population.
     The pre-action decision supplies the price and independent reraise right.
     """
-    if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"} or (
-        action_nos is not None and len(action_nos) != len(actions)
-    ):
+    if not _supported_stud_actions(variant, actions, action_nos):
         return None
+    return _find_bring_in_response(actions, small_bet, action_nos, street_index, decisions)
+
+
+def _find_bring_in_response(actions, small_bet, action_nos, street_index, decisions):
     poster = None
     for index, raw in enumerate(actions):
         if len(raw) < 2:
@@ -245,14 +264,16 @@ def stud_bring_in_responses(
             continue
         if poster is None:
             continue
+        if action in {"bet", "bets"}:
+            return ()
         if action not in {"complete", "completes", "raise", "raises"}:
             continue
         if player == poster:
             return ()
-        target = _wager_target(raw)
-        if small_bet is None or (target is None and action in {"raise", "raises"}):
+        completion = _full_completion_target(raw, action, small_bet)
+        if completion is None:
             return None
-        if target == small_bet or (target is None and action in {"complete", "completes"}):
+        if completion:
             return _poster_response(actions, index + 1, poster, player, action_nos, street_index, decisions)
     return ()
 
