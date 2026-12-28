@@ -133,3 +133,20 @@ ne deviennent pas des décisions PAT. Le contrôle `27_1draw` ne produit aucun
 résultat pour les deuxième et troisième tirages; le contrôle Badugi conserve
 les échanges de quatre cartes et classe un échange de cinq cartes comme
 inconnu.
+
+### Mixed-variant denominators
+
+The four main buckets share the same known-decision denominator. Exact D5
+applies to five-card variants only. In a mixed selection, its denominator
+excludes Badugi decisions, so it can differ from the main buckets. A
+Badugi-only selection has no D5 sample. Reconcile exact buckets within a
+single eligible variant or a selection of five-card variants.
+
+### Dénominateurs entre variantes
+
+Les quatre classes principales partagent le même dénominateur de décisions
+connues. D5 concerne uniquement les variantes à cinq cartes. Une sélection
+mixte exclut donc les décisions Badugi du dénominateur D5, qui peut différer
+de celui des classes principales. En Badugi seul, D5 est N/A. Pour rapprocher
+les classes exactes, utiliser une variante admissible ou une sélection de
+variantes à cinq cartes.
