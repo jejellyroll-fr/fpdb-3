@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QEvent, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import help_index, help_manifest, help_search, help_search_ui, help_topics
+from fpdb_3_legacy.help_reader_style import diagram_backing, reading_palette, style_document
 from fpdb_3_legacy.help_reader_zoom import ReaderZoomMixin, ReadingZoomMixin
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -93,6 +94,7 @@ class GuideBrowser(ReadingZoomMixin, QTextBrowser):
     def __init__(self, resource_root: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._init_reading_zoom()
+        self._style_signature: tuple[tuple[str, str], ...] | None = None
         #: The only directory a guide may load a resource from.
         self._resource_root = Path(resource_root).resolve()
         #: Every resource URL the rendered page asked for, in request order.
@@ -118,18 +120,35 @@ class GuideBrowser(ReadingZoomMixin, QTextBrowser):
         document.setBaseUrl(_directory_url(base_dir))
         document.setMarkdown(markdown, QTextDocument.MarkdownDialectGitHub)
         self._prepare_reading_zoom()
+        self._refresh_reading_style(force=True)
         self.scroll_to_start()
 
-    def scroll_to_start(self) -> None:
-        """Start a new guide on its first line, whatever the window size.
+    def _refresh_reading_style(self, *, force: bool = False) -> None:
+        """Apply the current theme to the document and its viewport."""
+        colors = reading_palette()
+        signature = tuple(sorted(colors.items()))
+        if not force and signature == self._style_signature:
+            return
+        self._style_signature = signature
+        self.setStyleSheet(
+            "QTextBrowser#helpGuideBrowser {"
+            f"background-color: {colors['base']}; color: {colors['text']};"
+            f"selection-background-color: {colors['selection']}; selection-color: {colors['selected_text']};"
+            "}"
+        )
+        style_document(self.document(), colors)
 
-        ``setMarkdown`` leaves the document's cursor at the end, and a text
-        browser keeps its cursor visible: the page opened on its last paragraph
-        and jumped back there after every resize, so a reader arriving from Help
-        saw the end of the guide. Moving the cursor to the first character is
-        what makes the top stick -- setting the scrollbar alone loses the race
-        against the layout that has not happened yet.
-        """
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802  # Qt override
+        super().changeEvent(event)
+        if hasattr(self, "_style_signature") and event.type() in (
+            QEvent.Type.ApplicationPaletteChange,
+            QEvent.Type.PaletteChange,
+            QEvent.Type.StyleChange,
+        ):
+            QTimer.singleShot(0, self._refresh_reading_style)
+
+    def scroll_to_start(self) -> None:
+        """Move the cursor to the start as well as scrolling, so resize stays there."""
         cursor = self.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.Start)
         self.setTextCursor(cursor)
@@ -152,7 +171,7 @@ class GuideBrowser(ReadingZoomMixin, QTextBrowser):
             log.warning("The guide image %s could not be read", path)
             return None
         self.served_resources.append(url)
-        return image
+        return diagram_backing(image)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Escape follows the window's dismissal order: the find bar first, then the close."""
@@ -282,15 +301,7 @@ class HelpReader(ReaderZoomMixin, QWidget):
     def _resolve_sources(
         docs_dir: Path | None, resolver: help_manifest.BundleResolver | None
     ) -> tuple[help_manifest.BundleResolver | None, Path]:
-        """The resolver and the directory the reader reads guides from (#1224).
-
-        ``docs_dir`` and ``resolver`` are mutually exclusive: a plain directory
-        keeps the file-existence behaviour, a resolver wires the bundle. With
-        neither, the production default discovers the bundle -- a source
-        checkout's ``docs/`` or a packaged build's staged tree, found from the
-        application's own locations, never from the working directory -- and
-        falls back to ``help_topics.DOCS_DIR`` when nothing was found.
-        """
+        """Resolve the installed bundle or an explicitly supplied docs directory."""
         if docs_dir is not None and resolver is not None:
             raise ValueError("pass either docs_dir or resolver, not both")
         if docs_dir is not None:

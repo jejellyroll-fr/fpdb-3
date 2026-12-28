@@ -20,6 +20,7 @@ from PySide6.QtGui import (
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.help_reader_style import diagram_backing
 from fpdb_3_legacy.i18n import gettext as _
 
 MIN_ZOOM = 75
@@ -61,7 +62,7 @@ def _svg_image(path: Path, size: QSize) -> QImage:
     painter = QPainter(image)
     renderer.render(painter)
     painter.end()
-    return image
+    return diagram_backing(image)
 
 
 def _scaled_size(width: float, height: float, percent: int) -> QSize:
@@ -154,7 +155,7 @@ class DiagramViewer(QDialog):
                     else Qt.TransformationMode.SmoothTransformation
                 )
                 image = image.scaled(size, Qt.AspectRatioMode.KeepAspectRatio, mode)
-        self.image_label.setPixmap(QPixmap.fromImage(image))
+        self.image_label.setPixmap(QPixmap.fromImage(diagram_backing(image)))
         self.image_label.adjustSize()
         self.zoom_reset_button.setText(f"{self.zoom_percent}%")
         self.zoom_out_button.setEnabled(self.zoom_percent > MIN_ZOOM)
