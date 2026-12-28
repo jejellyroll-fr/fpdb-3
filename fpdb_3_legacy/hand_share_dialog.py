@@ -200,12 +200,19 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         content_layout.addLayout(self._top_layout)
         content_layout.addWidget(self.preview, 1)
         content_layout.addWidget(self.decision_group)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(content)
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setWidget(content)
+        QApplication.instance().focusChanged.connect(self._reveal_focus)
         layout = QVBoxLayout(self)
-        layout.addWidget(scroll, 1)
+        layout.addWidget(self._scroll, 1)
         layout.addWidget(buttons)
+
+    def _reveal_focus(self, _previous: QWidget | None, current: QWidget | None) -> None:
+        """Scroll focused controls into view during keyboard navigation."""
+        content = self._scroll.widget()
+        if current is not None and content is not None and content.isAncestorOf(current):
+            self._scroll.ensureWidgetVisible(current, 12, 12)
 
     @staticmethod
     def _combo(choices: tuple[tuple[str, str], ...]) -> QComboBox:
