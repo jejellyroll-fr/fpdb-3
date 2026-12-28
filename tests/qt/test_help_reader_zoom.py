@@ -68,7 +68,7 @@ def _image_point(browser, position: int, image_format) -> QPoint:
     browser.setTextCursor(cursor)
     browser.ensureCursorVisible()
     rect = browser.cursorRect(cursor)
-    return QPoint(rect.x() + max(1, int(image_format.width() / 2)), rect.y() - max(1, int(image_format.height() / 2)))
+    return QPoint(rect.x() + max(1, int(image_format.width() / 2)), rect.y() + max(1, int(image_format.height() / 2)))
 
 
 def test_zoom_buttons_bounds_reset_and_real_layout(zoom_reader, qtbot) -> None:
@@ -123,10 +123,19 @@ def test_svg_and_png_have_descriptions_and_open_without_resizing_window(zoom_rea
     for position, fmt in images:
         point = _image_point(browser, position, fmt)
         qtbot.wait(20)
-        assert browser.open_diagram_at(point)
+        QTest.mouseDClick(browser.viewport(), Qt.MouseButton.LeftButton, pos=point)
         qtbot.wait(20)
         viewer = browser.diagram_viewer
         assert viewer is not None and viewer.isVisible()
         assert reader.size() == original_size
+        assert viewer.description == fmt.property(QTextFormat.Property.ImageAltText)
+        assert viewer.image_label.pixmap().size().width() == 640
+        viewer.zoom_in_button.click()
+        assert viewer.zoom_percent == 125
+        assert viewer.image_label.pixmap().size().width() == 800
+        assert viewer.image_label.pixmap().size().height() == 400
+        viewer.zoom_reset_button.click()
+        assert viewer.zoom_percent == 100
+        assert viewer.image_label.pixmap().size().width() == 640
         viewer.close()
         qtbot.wait(20)
