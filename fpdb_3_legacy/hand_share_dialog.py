@@ -103,7 +103,7 @@ class _ElidedComboBox(QComboBox):
         super().__init__()
         self.currentTextChanged.connect(self.setToolTip)
 
-    def paintEvent(self, event) -> None:  # noqa: N802 - Qt override
+    def paintEvent(self, _event) -> None:  # noqa: N802  # pylint: disable=invalid-name
         option = QStyleOptionComboBox()
         self.initStyleOption(option)
         field = self.style().subControlRect(
@@ -259,17 +259,17 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         if current is not None and content is not None and content.isAncestorOf(current):
             self._scroll.ensureWidgetVisible(current, 12, 12)
 
-    def focusNextPrevChild(self, next: bool) -> bool:  # noqa: N802 - Qt override
+    def focusNextPrevChild(self, forward: bool) -> bool:  # noqa: N802  # pylint: disable=invalid-name
         """Include dialog controls even when macOS limits the default Tab chain."""
         if not hasattr(self, "_tab_widgets"):
-            return super().focusNextPrevChild(next)
+            return super().focusNextPrevChild(forward)
         widgets = [widget for widget in self._tab_widgets if widget.isEnabled() and widget.isVisibleTo(self)]
         if not widgets:
-            return super().focusNextPrevChild(next)
+            return super().focusNextPrevChild(forward)
         current = self.focusWidget()
-        index = widgets.index(current) if current in widgets else (-1 if next else 0)
-        target = widgets[(index + (1 if next else -1)) % len(widgets)]
-        reason = Qt.FocusReason.TabFocusReason if next else Qt.FocusReason.BacktabFocusReason
+        index = widgets.index(current) if current in widgets else (-1 if forward else 0)
+        target = widgets[(index + (1 if forward else -1)) % len(widgets)]
+        reason = Qt.FocusReason.TabFocusReason if forward else Qt.FocusReason.BacktabFocusReason
         target.setFocus(reason)
         return True
 
@@ -303,7 +303,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
             if self._png is not None:
                 self._set_preview_image(self._png)
 
-    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+    def resizeEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name
         super().resizeEvent(event)
         if hasattr(self, "_decision_body") and hasattr(self, "_top_layout"):
             self._update_compact_layout(event.size().width())
