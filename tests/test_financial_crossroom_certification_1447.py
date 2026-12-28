@@ -264,3 +264,106 @@ def test_stored_ipoker_mutations_identify_source_keys(tmp_path, mutation, expect
         assert ipoker_source_disagreements(db) == expected
     finally:
         db.close_connection()
+
+
+def _ipoker_card_images(dpr):
+    from PySide6.QtGui import QColor, QPixmap
+
+    colors = {}
+    images = {0: QPixmap(round(30 * dpr), round(42 * dpr))}
+    images[0].setDevicePixelRatio(dpr)
+    images[0].fill(QColor("black"))
+    for suit_index, suit in enumerate("shdc"):
+        images[suit] = {}
+        for rank in range(2, 15):
+            color = QColor(16 + rank * 10, 24 + suit_index * 52, 180)
+            image = QPixmap(round(30 * dpr), round(42 * dpr))
+            image.setDevicePixelRatio(dpr)
+            image.fill(color)
+            images[suit][rank] = image
+            colors[suit, rank] = color
+    return images, colors
+
+
+def _import_ipoker_runs(tmp_path):
+    path = tmp_path / "session.xml"
+    path.write_text(RIT_FILE, encoding="utf-8")
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    for expected in [(1, 0), (0, 1)]:
+        importer = Importer(None, {"testData": False, "threads": 1}, config)
+        try:
+            importer.addImportFile(str(path), "iPoker")
+            assert importer.runImport()[:2] == expected
+        finally:
+            importer.close()
+
+    db = Database(config)
+    return db
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize("dpr", [1.0, 2.0])
+def test_ipoker_stored_runs_paint_in_source_order(tmp_path, qapp, dpr):
+    from types import SimpleNamespace
+
+    from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout
+
+    from fpdb_3_legacy import Card, Mucked
+    from fpdb_3_legacy.hud_read_service import HudReadService
+
+    db = _import_ipoker_runs(tmp_path)
+    window = QFrame()
+    anchor = QLabel()
+    try:
+        [(hid,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
+        service = SimpleNamespace(database=db)
+        [(category,)] = db.connection.execute(
+            "SELECT g.category FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId WHERE h.id=?", (hid,)
+        ).fetchall()
+        boards = HudReadService._boards(service, str(hid), category)
+        expected_cards = [
+            tuple(Card.encodeCard(card) for card in ("6s", "3h", "Tc", "Jh", river)) for river in ("2s", "Kh")
+        ]
+        assert [tuple(board[1:]) for board in boards] == expected_cards
+        assert db.get_board_cards_many([str(hid)])[str(hid)] == boards
+        layout = QVBoxLayout(window)
+        label = QLabel(window)
+        layout.addWidget(label)
+        window.seen_cards = label
+        images, colors = _ipoker_card_images(dpr)
+        anchor.resize(240, 100)
+        anchor.show()
+        fake = SimpleNamespace(
+            hud=SimpleNamespace(cards={"common": expected_cards[0]}, common_boards=boards),
+            card_images=images,
+            card_scale=1.0,
+            card_width=30,
+            card_height=42,
+            displayed=False,
+            _hud_anchor_window=lambda _seat: anchor,
+        )
+        fake._move_next_to_hud = lambda container, seat, width=None, height=None: Mucked.Flop_Mucked._move_next_to_hud(
+            fake, container, seat, width, height
+        )
+        Mucked.Flop_Mucked.update_contents(fake, window, "common")
+        qapp.processEvents()
+        assert window.isVisible() and fake.displayed
+        pixmap = label.pixmap()
+        assert pixmap is not None
+        effective_dpr = pixmap.devicePixelRatio()
+        assert (pixmap.width() / effective_dpr, pixmap.height() / effective_dpr) == (150, 88)
+        image = pixmap.toImage()
+        for row, cards in enumerate(expected_cards):
+            for slot, card in enumerate(cards):
+                rank, suit = Card.valueSuitFromCard(card)
+                assert (
+                    image.pixelColor(round((slot * 30 + 15) * effective_dpr), round((row * 46 + 20) * effective_dpr))
+                    == colors[suit, Card.card_map[rank]]
+                )
+    finally:
+        window.close()
+        anchor.close()
+        db.close_connection()
