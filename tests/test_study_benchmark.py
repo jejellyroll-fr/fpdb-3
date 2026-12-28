@@ -4,7 +4,59 @@ from hashlib import sha256
 
 import pytest
 
-from tools.benchmark_study_explorer import matches_reference, summarize, valid_observation, validate_corpus
+from tools.benchmark_study_explorer import (
+    matches_reference,
+    select_preview,
+    summarize,
+    valid_observation,
+    validate_corpus,
+)
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize("compact", [False, True])
+def test_preview_renders_once_from_selection(qtbot, compact):
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import QEvent, QObject, Qt
+    from PySide6.QtWidgets import QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+
+    widget = QWidget()
+    qtbot.addWidget(widget)
+    layout = QVBoxLayout(widget)
+    study_list = QListWidget(widget)
+    title = QLabel("", widget)
+    layout.addWidget(study_list)
+    layout.addWidget(title)
+    item = QListWidgetItem("Study", study_list)
+    item.setData(Qt.ItemDataRole.UserRole, "study")
+    renders = []
+
+    def render(*_):
+        renders.append("render")
+        title.setText("Study")
+
+    study_list.currentItemChanged.connect(render)
+    explorer = SimpleNamespace(study_list=study_list, study_title=title, _render_selected=render)
+    if compact:
+        explorer.detail = SimpleNamespace(title=title)
+
+    class Monitor(QObject):
+        target = None
+        painted = False
+
+        def eventFilter(self, watched, event):
+            if watched is self.target and event.type() == QEvent.Type.Paint:
+                self.painted = True
+            return False
+
+    monitor = Monitor(widget)
+    title.installEventFilter(monitor)
+    with qtbot.waitExposed(widget):
+        widget.show()
+    select_preview(explorer, "study", monitor, lambda predicate: qtbot.waitUntil(predicate, timeout=3000))
+    assert title.text() == "Study"
+    assert renders == ["render"]
 
 
 def observation():

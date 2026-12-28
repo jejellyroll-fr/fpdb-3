@@ -67,6 +67,26 @@ def copy_database(source, destination):
             src.backup(dst)
 
 
+def select_preview(explorer, study_id, monitor, wait_for):
+    """Select through Qt and wait for the title painted by the selection handler."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    for row in range(explorer.study_list.count()):
+        item = explorer.study_list.item(row)
+        if item.data(Qt.ItemDataRole.UserRole) == study_id:
+            explorer.study_list.scrollToItem(item)
+            rect = explorer.study_list.visualItemRect(item)
+            QTest.mouseClick(explorer.study_list.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+            break
+    else:
+        raise ValueError(f"{study_id}: search did not return the study")
+    title = explorer.detail.title if hasattr(explorer, "detail") else explorer.study_title
+    monitor.target, monitor.painted = title, False
+    title.update()
+    wait_for(lambda: monitor.painted)
+
+
 def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchmark lifecycle
     """Run a persistent isolated Qt process; stdin/stdout carry JSON messages."""
     sys.path.insert(0, str(root))
@@ -88,7 +108,7 @@ def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchm
 
     sqlite3.connect = traced_connect
     import PySide6
-    from PySide6.QtCore import QEvent, QLocale, QObject, Qt, qVersion
+    from PySide6.QtCore import QEvent, QLocale, QObject, qVersion
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 
@@ -210,24 +230,7 @@ def worker(root, work, config_path):  # noqa: C901, PLR0915 - isolated Qt benchm
             search_ms = (time.perf_counter_ns() - start) / 1e6
             search_sql = counters["sql"]
             start = time.perf_counter_ns()
-            for row in range(explorer.study_list.count()):
-                item = explorer.study_list.item(row)
-                if item.data(256) == study_id:
-                    explorer.study_list.scrollToItem(item)
-                    rect = explorer.study_list.visualItemRect(item)
-                    QTest.mouseClick(explorer.study_list.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
-                    break
-            else:
-                raise ValueError(f"{name}: search did not return the study")
-            # The compact Explorer renders its detail from the selection signal.
-            if hasattr(explorer, "detail"):
-                title = explorer.detail.title
-            else:
-                explorer._render_selected()
-                title = explorer.study_title
-            monitor.target, monitor.painted = title, False
-            monitor.target.update()
-            wait_for(lambda: monitor.painted)
+            select_preview(explorer, study_id, monitor, wait_for)
             preview_ms = (time.perf_counter_ns() - start) / 1e6
             if explorer._selected is None or explorer._selected.id != study_id:
                 raise ValueError(f"{name}: incorrect preview")
