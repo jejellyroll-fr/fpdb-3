@@ -162,4 +162,4 @@ class QuickFilterBar(QWidget):
         self._arrange(7 if width >= 1250 else 4 if width >= 850 else 3 if width >= 540 else 2)
 
     def minimumSizeHint(self):  # noqa: N802
-        return QSize(0, 0)
+        return QSize(0, super().minimumSizeHint().height())
