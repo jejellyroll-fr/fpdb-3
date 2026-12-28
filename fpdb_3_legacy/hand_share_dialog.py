@@ -206,6 +206,21 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         copy_button.clicked.connect(self.copy)
         save_button.clicked.connect(self.save)
         buttons.rejected.connect(self.reject)
+        self._tab_widgets = [
+            self.format_combo,
+            self.anonymize_combo,
+            self.amounts_combo,
+            *self.checks.values(),
+            self.preview,
+            self.step_combo,
+            self.hero_cards_check,
+            self.copy_decision_button,
+            self.save_png_button,
+            self.save_gif_button,
+            copy_button,
+            save_button,
+            buttons.button(QDialogButtonBox.StandardButton.Close),
+        ]
 
         self._top_layout = QHBoxLayout()
         self._top_layout.addLayout(form)
@@ -221,6 +236,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
 
     def _build_scrollable_content(self, buttons: QDialogButtonBox) -> None:
         """Keep all controls reachable when the dialog is shorter than its contents."""
+        self.preview.setTabChangesFocus(True)
         content = QWidget()
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(0, 0, 0, 0)
@@ -242,6 +258,20 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         content = self._scroll.widget()
         if current is not None and content is not None and content.isAncestorOf(current):
             self._scroll.ensureWidgetVisible(current, 12, 12)
+
+    def focusNextPrevChild(self, next: bool) -> bool:  # noqa: N802 - Qt override
+        """Include dialog controls even when macOS limits the default Tab chain."""
+        if not hasattr(self, "_tab_widgets"):
+            return super().focusNextPrevChild(next)
+        widgets = [widget for widget in self._tab_widgets if widget.isEnabled() and widget.isVisibleTo(self)]
+        if not widgets:
+            return super().focusNextPrevChild(next)
+        current = self.focusWidget()
+        index = widgets.index(current) if current in widgets else (-1 if next else 0)
+        target = widgets[(index + (1 if next else -1)) % len(widgets)]
+        reason = Qt.FocusReason.TabFocusReason if next else Qt.FocusReason.BacktabFocusReason
+        target.setFocus(reason)
+        return True
 
     @staticmethod
     def _combo(choices: tuple[tuple[str, str], ...]) -> QComboBox:
