@@ -84,7 +84,7 @@ def test_malformed_and_empty_archives(tmp_path):
         plan_archive(archive)
     with zipfile.ZipFile(archive, "w"):
         pass
-    assert plan_archive(archive).roots == ()
+    assert not plan_archive(archive).roots
 
 
 def test_tar_extension_is_bounded_before_parsing(tmp_path):
