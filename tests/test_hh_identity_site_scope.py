@@ -19,7 +19,7 @@ def hand(site, hero="Bob"):
     return ConvertedHand(seats=SEATS, hero=hero, dealt=(hero,) if hero else (), site=site)
 
 
-@pytest.mark.parametrize("sites", [("PokerStars", "PokerStars on Betfair"), ("PokerStars", None)])
+@pytest.mark.parametrize("sites", [("PokerStars", "PokerStars on Betfair"), ("PokerStars", None), (None, None)])
 def test_mixed_or_unknown_site_blocks_even_with_the_same_hero(sites):
     plan = identity.resolve_identities([FACTS, FACTS], [[hand(site)] for site in sites])
     assert not plan.aliases

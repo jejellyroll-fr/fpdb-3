@@ -95,7 +95,7 @@ def resolve_identities(
     ordinals = list(range(1, len(facts) + 1)) if file_ordinals is None else file_ordinals
     names, heroes, findings = _evidence(facts, converted, ordinals)
     sites = {hand.site for hands in converted for hand in hands if hand.site}
-    if sites and any(not hand.site for hands in converted for hand in hands):
+    if any(not hand.site for hands in converted for hand in hands):
         findings.append(_block("mapping_site_unknown"))
     if len(sites) > 1:
         findings.append(_block("conflicting_site"))
