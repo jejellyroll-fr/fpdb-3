@@ -27,23 +27,28 @@ sys.path.insert(0, str(ROOT))
 from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
 
 
-def import_population(folder: Path, count: int, seed: int):
+def import_population(folder: Path, count: int, seed: int, *, start: int = 0, server_params=None):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
 
     folder.mkdir()
-    manifest = generate_population(ROOT, folder / "history.txt", count, seed)
+    manifest = generate_population(ROOT, folder / "history.txt", count, seed, start=start)
     config_path = folder / "HUD_config.xml"
     shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
     config = Config(file=str(config_path))
     db_file = str(folder / "benchmark.sqlite3")
     params = config.get_db_parameters()
-    params.update({
-        "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
-        "db-name": db_file, "db-user": "draw-benchmark", "db-password": "unused",
-        "db-backend": 4, "db-databaseName": db_file, "db-path": "",
-    })
+    if server_params is None:
+        params.update({
+            "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
+            "db-name": db_file, "db-user": "draw-benchmark", "db-password": "unused",
+            "db-backend": 4, "db-databaseName": db_file, "db-path": "",
+        })
+    else:
+        # The server runner creates a fresh, uniquely named database before this
+        # destructive schema initialization. Never pass an existing database.
+        params.update(server_params)
     setattr(config, "get_db_parameters", lambda: params)
     db = Database(config)
     try:
@@ -78,13 +83,31 @@ def remove_draw_evidence(db):
         cursor.close()
 
 
-def _hash_item(digest, value):
+def _portable_evidence(value):
+    """Replace only the database-local player ID in a persisted source identity."""
+    if isinstance(value, dict):
+        return {
+            key: (
+                [*item[:4], None, *item[5:]]
+                if key == "source_identity" and isinstance(item, (list, tuple)) and len(item) == 10
+                else _portable_evidence(item)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_portable_evidence(item) for item in value]
+    return value
+
+
+def _hash_item(digest, value, *, portable=False):
+    if portable:
+        value = _portable_evidence(value)
     data = json.dumps(value, sort_keys=True, default=str, separators=(",", ":")).encode()
     digest.update(len(data).to_bytes(8, "big"))
     digest.update(data)
 
 
-def report_digest(summary, details):
+def report_digest(summary, details, *, portable=False):
     """Hash ordered evidence separately from aggregates without collecting the bounded rows."""
     digest = hashlib.sha256()
     coverage = dict(summary.coverage)
@@ -96,12 +119,12 @@ def report_digest(summary, details):
         for row in summary.draw_matrix
     ]
     _hash_item(digest, ([r.as_dict() for r in summary.rates], coverage, matrices,
-                        summary.transition_rates, summary.transition_breakdown))
+                        summary.transition_rates, summary.transition_breakdown), portable=portable)
     for kind in ("decisions", "pairs", "multiway_opening", "transitions", "transition_details",
                  "coverage_unreconciled", "transition_errors"):
         _hash_item(digest, kind)
         for row in details(kind):
-            _hash_item(digest, row)
+            _hash_item(digest, row, portable=portable)
     return digest.hexdigest()
 
 
