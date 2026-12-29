@@ -16,7 +16,7 @@ MUTANTS = {
         '        "À certifier",',
     ),
     "stale_candidate": (
-        'if facts.get("active") and (values.get("Clôture candidate") or values.get("Certification") == "validée"):',
+        'if (facts.get("active") or facts.get("partial")) and (values.get("Clôture candidate") or values.get("Certification") == "validée"):',
         'if False and facts.get("active") and values.get("Clôture candidate"):',
     ),
     "partial_delivery": (
