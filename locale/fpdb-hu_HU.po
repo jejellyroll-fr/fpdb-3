@@ -3943,6 +3943,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Keresés"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
 msgstr ""
@@ -4035,8 +4040,18 @@ msgstr ""
 msgid "Open study"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Show details"
+msgstr "megjelenítés így"
+
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -6054,11 +6069,6 @@ msgstr ""
 #, python-brace-format
 msgid "Saved '{name}'."
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Show details"
-msgstr "megjelenítés így"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Show what the preset would change"
@@ -10568,11 +10578,6 @@ msgstr "Készpénzes statisztikák"
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-msgid "Research"
-msgstr "Keresés"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 #| msgid "Session"
 msgid "Sessions"
 msgstr "Session"
@@ -11178,10 +11183,6 @@ msgstr "Lépés 0 / 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Steps"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11806,7 +11807,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 15:53+0100\n"
+"POT-Creation-Date: 2026-12-29 18:32+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"

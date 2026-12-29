@@ -13,13 +13,20 @@ Run from the repository root with the application dependencies installed.
 python tools/benchmark_draw_stream.py --hands 0 1 39 40 127 128 129 1000 --runs 3 --warmups 1
 python tools/benchmark_draw_stream.py --hands 40 --runs 1 --warmups 0 --memory --stages --missing-evidence --player Draw0 --draw-number 1
 python tools/benchmark_draw_stream.py --hands 10000 --max-hands 10000 --runs 1 --warmups 0 --bounded-only --stages
+python tools/benchmark_draw_stream.py --hands 100000 --max-hands 100000 --check-capacity --estimated-disk-budget-mib 30000
 ```
 
 The default ceiling is 1,000 hands. Before raising it, check free disk space
 and memory. The bounded detail spool is temporary and measured separately from
 the imported database. At 10k it occupied approximately 1.19 GB. A 100k run
 requires substantially more space. The extrapolation is for capacity planning
-only. The benchmark has no hard disk quota.
+only. `--check-capacity` prints a JSON estimate and exits without importing.
+With `--estimated-disk-budget-mib`, a run is rejected before import if the
+estimate exceeds the budget or available temporary space. The estimate uses
+256 KiB per requested hand plus a 64 MiB reserve, based on the observed 10k
+spool and additional headroom for the database and input. This is a planning
+estimate, with no runtime disk quota or guarantee against concurrent disk use.
+The temporary directory follows Python's normal `TMPDIR`/`TEMP` selection.
 
 By default, the four combinations pair individual or automatic loading with
 materialized or bounded reporting. Their order is shuffled with the seed.
@@ -68,12 +75,9 @@ every possible betting line.
 
 ## Remaining coverage
 
-The 100k run remains unmeasured because the available disk could not hold the
-estimated spool. Client/server timings, controlled latency, separate SQL
-transfer timing, 20-sample p95 and full-scale traced allocations remain
-unmeasured. PostgreSQL, MySQL and MariaDB performance are untested here.
-The benchmark currently supports SQLite only. No required CI or PT4
-configuration is changed.
+Partitioned SQLite and local server results are described below. The 100k
+unpartitioned run, remote network performance, MySQL and full-scale traced
+allocations remain unmeasured. No required CI or PT4 configuration is changed.
 
 ## Controlled SELECT delay
 
@@ -264,3 +268,46 @@ Raw samples and SHA-256 values
 Run `python tools/benchmark_draw_server.py --backend postgresql --host SOCKET_DIRECTORY --port PORT --user USER --hands 128 --runs 20 --latency-ms 0`. Use `--backend mariadb --host 127.0.0.1` for MariaDB. Set `FPDB_BENCH_PASSWORD` if needed. The account must create and drop databases. Repeat with `--latency-ms 1` for the injected delay.
 
 MySQL itself and larger server populations remain unmeasured. These local timings do not establish remote network performance.
+
+## PostgreSQL
+
+The separate PostgreSQL benchmark initializes a fresh cluster in a temporary
+directory, listens on loopback with a random password, and stops the server
+on exit. It requires `initdb`, `pg_ctl` and the Python `psycopg` driver.
+It never uses an existing database. The default ceiling is 1,000 hands.
+
+```sh
+python tools/benchmark_draw_postgres.py --hands 40 --runs 20 --warmups 1
+python tools/benchmark_draw_postgres.py --hands 40 --runs 3 --warmups 1 --select-latency-ms 1
+python tools/benchmark_draw_postgres.py --hands 10000 --max-hands 10000 --runs 1 --warmups 0 --bounded-only
+```
+
+The [raw results](benchmarks/draw-1608/) include manifests, ordered evidence
+digests, SQL counts and timings. PostgreSQL 16.16 ran locally on macOS arm64.
+The 40-hand baseline uses 20 measured samples per mode. The controlled delay
+adds one millisecond before each source SELECT, on top of real local server
+execution. It does not represent a remote network. The delay run has three
+samples and is exploratory. The 1k and 10k bounded runs each have one sample.
+
+| Hands | Mode | Median summary ms | SELECTs |
+| ---: | --- | ---: | ---: |
+| 40 | Materialized, individual | 186.854 | 281 |
+| 40 | Materialized, automatic | 165.004 | 9 |
+| 40 | Bounded, individual | 226.645 | 203 |
+| 40 | Bounded, automatic | 203.201 | 11 |
+| 1,000 | Bounded, automatic | 4,934.510 | 81 |
+| 10,000 | Bounded, automatic | 51,774.540 | 863 |
+
+The 40-hand modes agree on the evidence digest. The 10k enumeration took
+85,673 ms including hashing and serialization. RSS is a process-lifetime
+high-water mark, including import and earlier samples. A separate 40-hand
+traced-allocation run is recorded in `postgres-40-memory.json`.
+
+The 100k bounded run at revision `026973e9b36081f2d2afa5cdba74ba0fa6fb4f84`
+was interrupted after about 51 minutes during detail enumeration. The
+supervisor sampled a peak Python RSS of 4,937,039,872 bytes, with a 6 GiB
+ceiling and a 20 GiB minimum free-disk threshold. The private spool reached
+about 12 GB. A process sample showed SQLite repeatedly scanning the OFFSET
+query. The temporary cluster and spool were removed. No completed 100k
+timing or digest is claimed. Indexed keyset pagination addresses that scan;
+repeat the full-scale profile after it is integrated.
