@@ -8,6 +8,11 @@ on:
       - "tools/windows_candidate_acceptance.ps1"
       - "tools/windows_candidate_smoke.py"
       - "tools/windows_candidate_recovery.py"
+      - "tools/windows_candidate_endurance.py"
+      - "tools/windows_candidate_tournaments.py"
+      - "tests/fixtures/hands/pokerstars/holdem/tournament_ko.txt"
+      - "tests/fixtures/hands/pokerstars/holdem/tournament_pko.txt"
+      - "tools/sqlite_endurance.py"
       - "regression-test-files/cash/Winning/Flop/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt"
       - "tools/frozen_smoke.py"
   workflow_dispatch:
