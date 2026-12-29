@@ -1,0 +1,11 @@
+name: Project review signal
+on:
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+permissions:
+  contents: read
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Review state changed"
