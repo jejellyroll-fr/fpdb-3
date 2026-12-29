@@ -3555,7 +3555,7 @@ msgstr "Nežinoma svetainė"
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Nežinoma (-os) grupavimo dimensija (-os): {names}. Žinomos: {known}."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -7152,7 +7152,7 @@ msgstr "Betkoks skaičius"
 msgid "Hide every name (Hero, Villain 1 ...)"
 msgstr "Slėpti visus vardus (Hero, Villain 1 ...)"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Include"
 msgstr "Įtraukti"
@@ -7368,11 +7368,24 @@ msgid "Zoom out (-25%)"
 msgstr "Tolinti (-25%)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid " weeks earlier"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Accept all"
+msgstr "Pažymėti visus"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all proposed names or review each file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7384,6 +7397,10 @@ msgstr "Visą laiką"
 #, fuzzy
 msgid "Add folder…"
 msgstr "Pasirinkti rankas…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "All files skipped. Choose inputs to build a new preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7419,6 +7436,10 @@ msgid "Choose a new private ZIP"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose an output parent folder"
 msgstr "Pasirinkti rankas…"
@@ -7436,6 +7457,11 @@ msgstr "Kelias iki rankų istorijų failų"
 #, fuzzy
 msgid "Choose parent folder…"
 msgstr "Pasirinkti rankas…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Configurable"
+msgstr "Konfigūruoti"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -7465,7 +7491,16 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Explain privacy fields…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7478,7 +7513,16 @@ msgid "Hand IDs"
 msgstr "Rankos"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Include file %s as %s?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7514,6 +7558,10 @@ msgid "Output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output names accepted. Review the content before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Page %d"
 msgstr ""
@@ -7534,6 +7582,11 @@ msgstr ""
 #, fuzzy
 msgid "Previous page"
 msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy fields"
+msgstr "Kopijuoti ataskaitą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7574,6 +7627,11 @@ msgstr "HUD profilis"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Rebuild preview"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Rejected"
 msgstr "Pasirinkta klasių: {}"
 
@@ -7583,7 +7641,21 @@ msgid "Remove selected"
 msgstr "Atnaujinti pasirinktą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Removed lines"
+msgstr "Pašalinti saitą"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Required"
+msgstr "Reikia paleisti iš naujo"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7594,6 +7666,26 @@ msgstr "Iš naujo įkelti konfigūraciją"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review each"
+msgstr "Peržiūra:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output name"
+msgstr "Pranešti apie problemą"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names"
+msgstr "Pranešti apie problemą"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names…"
+msgstr "Pranešti apie problemą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7620,7 +7712,17 @@ msgid "Selected files and folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skip"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7641,6 +7743,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -11601,7 +11707,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:04+0100\n"
+"POT-Creation-Date: 2026-12-29 15:32+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
