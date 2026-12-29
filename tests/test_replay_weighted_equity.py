@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from fpdb_3_legacy import equity as equity_module
 from fpdb_3_legacy.equity import EquityEngine, EquityResult, PlayerEquity, WeightedPocket
 from fpdb_3_legacy.equity_async import EquitySubmission
 from fpdb_3_legacy.replay_context import (
@@ -88,6 +89,18 @@ def test_weighted_river_tie_blockers_and_rescaling():
     assert len(evaluate_replay_range(replace(req, opponent_range=duplicate), engine).legal) == 3
 
 
+@pytest.mark.skipif(equity_module.load_poker_eval() is None, reason="optional poker evaluator is unavailable")
+def test_native_river_matches_independent_weighted_outcomes():
+    # On Ah Kd 7c 4s 2d, Ac Qc beats Ad Jc, ties As Qd, and loses
+    # to the set of sevens. Ac Ks is impossible because Hero holds Ac.
+    req = request()
+    result = evaluate_replay_range(req, EquityEngine())
+    assert result.equity == (Decimal(2) + Decimal("0.5")) / Decimal(4)
+    assert result.blocked_combinations == 1
+    assert result.required_equity == Decimal("0.30")
+    assert result.call_ev_bb == Decimal("16.25")
+
+
 def test_restrictions_and_unknown_economics():
     req = request()
     engine = FixedShare("0.45")
@@ -116,10 +129,30 @@ def test_earlier_street_with_betting_left_has_no_call_ev():
     assert result.equity == Decimal("0.45") and result.call_ev_bb is None
 
 
-@pytest.mark.parametrize("weight", [Decimal(0), Decimal(-1), Decimal("NaN"), Decimal("Infinity"), "bad"])
+@pytest.mark.parametrize("weight", [Decimal(-1), Decimal("NaN"), Decimal("Infinity"), "bad"])
 def test_invalid_weights_are_reported(weight):
     req = replace(request(), opponent_range=(WeightedPocket(("Ad", "Jc"), weight),))
     assert evaluate_replay_range(req, FixedShare("0.5")).reason
+
+
+def test_zero_weights_are_excluded_and_duplicates_do_not_change_mass():
+    req = request()
+    extra = (WeightedPocket(("Kh", "Ks"), Decimal(0)), WeightedPocket(("Jc", "Ad"), Decimal(0)))
+    engine = EquityEngine(backend=KnownShares())
+    baseline = evaluate_replay_range(req, engine)
+    result = evaluate_replay_range(replace(req, opponent_range=(*req.opponent_range, *extra)), engine)
+    assert result.equity == baseline.equity
+    assert result.normalized_weights == baseline.normalized_weights
+    assert result.zero_weight == (WeightedPocket(("Kh", "Ks"), Decimal(0)),)
+    assert result.samples == baseline.samples
+    empty = replace(req, opponent_range=extra)
+    assert "positive total weight" in evaluate_replay_range(empty, engine).reason
+
+
+def test_zero_weight_does_not_hide_invalid_cards():
+    req = request()
+    changed = (*req.opponent_range, WeightedPocket(("Kh", "Kh"), Decimal(0)))
+    assert evaluate_replay_range(replace(req, opponent_range=changed), FixedShare("0.5")).reason
 
 
 class QueuedService:

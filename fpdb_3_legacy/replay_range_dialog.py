@@ -27,7 +27,7 @@ from fpdb_3_legacy.replay_weighted_equity import AsyncReplayRange, ReplayRangeRe
 
 
 def parse_range(text: str) -> tuple[WeightedPocket, ...]:
-    """Read one concrete pocket and its positive relative weight per line."""
+    """Read one concrete pocket and its relative weight per line."""
     entries = []
     for line in text.splitlines():
         if not line.strip():
@@ -127,7 +127,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             if rake is not None and rake < 0:
                 raise ValueError
         except ValueError:
-            self.summary.setText(_("Enter two cards and a positive weight per line. Rake must be a nonnegative integer."))
+            self.summary.setText(_("Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer."))
             return
         request = replace(self.request, opponent_range=pockets, rake_cents=rake)
         self.summary.setText(_("Calculating…"))
@@ -164,8 +164,8 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
                                                      if result.required_equity is not None else _("Unknown")},
                 _("Call EV vs fold: %(value)s") % {"value": format_number(result.call_ev_bb, 2) + " BB"}
                 if result.call_ev_bb is not None else _(result.ev_unavailable or ""),
-                _("Legal: %(legal)s · Blocked: %(blocked)s") % {
-                    "legal": len(result.legal), "blocked": result.blocked_combinations,
+                _("Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s") % {
+                    "legal": len(result.legal), "blocked": result.blocked_combinations, "zero": len(result.zero_weight),
                 },
                 _("Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s") % {
                     "model": result.model, "version": result.model_version, "samples": result.samples,
@@ -175,6 +175,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             self.summary.setText("\n".join(lines))
         rows = [(p, _("Legal (normalized)"), w) for p, w in zip(result.legal, result.normalized_weights, strict=True)]
         rows.extend((p, _("Blocked (input weight)"), p.weight) for p in result.blocked)
+        rows.extend((p, _("Zero weight (excluded)"), p.weight) for p in result.zero_weight)
         self.combinations.setRowCount(len(rows))
         from PySide6.QtWidgets import QTableWidgetItem
 
