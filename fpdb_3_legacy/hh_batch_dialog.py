@@ -171,6 +171,7 @@ class HandHistoryBatchDialog(QDialog):
         self.browse.clicked.connect(self._choose_destination)
         self.review.clicked.connect(self._start_preview)
         self.cancel.clicked.connect(self._cancel)
+        self.files.currentIndexChanged.connect(self._configure_hand)
         self.files.currentIndexChanged.connect(self._file_changed)
         self.hand.valueChanged.connect(self._hand_changed)
         self.reveal.toggled.connect(self._show_file)
@@ -435,41 +436,12 @@ class HandHistoryBatchDialog(QDialog):
             if file.state is FileState.VALIDATED:
                 self.files.addItem(file.output_name, file.ordinal)
         self.files.blockSignals(False)
+        self._configure_hand()
         self._file_changed()
         self.status.setText(_("Preview ready for review.") if report.ready else _("Preview has blocking checks."))
 
-    def _entry(self, ordinal: int, number: int):
-        """Look up a private staged range without scanning the batch on the GUI thread."""
-        if self._preview is None or number < 1:
-            return None
-        entries = self._preview.hands
-        index = bisect_left(entries, (ordinal, number), key=lambda hand: (hand.file_ordinal, hand.hand_ordinal))
-        if index < len(entries):
-            entry = entries[index]
-            if ((entry.file_ordinal, entry.hand_ordinal) == (ordinal, number)
-                    and entry.start is not None and entry.end is not None and 0 <= entry.start < entry.end):
-                return entry
-        return None
-
     def _file_changed(self, *_args) -> None:
-        ordinal = self.files.currentData()
-        file = self._file_index.get(ordinal)
-        indexed = file is not None and file.hands > 0 and self._entry(ordinal, file.hands) is not None
-        self.hand.blockSignals(True)
-        self.hand.setRange(0, file.hands if indexed else 0)
-        self.hand.setValue(0)
-        self.hand.blockSignals(False)
-        self.hand.setEnabled(indexed and self._active is None)
-        self.hand_hint.setText(
-            _("Select a hand from the validated snapshot. Changes to inputs or settings require a new preview.")
-            if indexed else _("Individual hand preview is unavailable for this format. Review the full file.")
-            if file is not None else ""
-        )
-        self._hand_changed()
-
-    def _hand_changed(self, *_args) -> None:
-        entry = self._entry(self.files.currentData(), self.hand.value())
-        self._page_offsets = [entry.start if entry is not None else 0]
+        self._page_offsets = [0]
         self._next_offset = None
         self.reveal.setChecked(False)
         self._show_file()
@@ -514,6 +486,42 @@ class HandHistoryBatchDialog(QDialog):
             self.status.setText(_("The local preview could not be read. Build a new preview."))
             self.approve.setChecked(False)
             self.approve.setEnabled(False)
+
+    def _entry(self, ordinal: int, number: int):
+        """Look up a private staged range without scanning the batch on the GUI thread."""
+        if self._preview is None or number < 1:
+            return None
+        entries = self._preview.hands
+        index = bisect_left(entries, (ordinal, number), key=lambda hand: (hand.file_ordinal, hand.hand_ordinal))
+        if index < len(entries):
+            entry = entries[index]
+            if ((entry.file_ordinal, entry.hand_ordinal) == (ordinal, number)
+                    and entry.start is not None and entry.end is not None and 0 <= entry.start < entry.end):
+                return entry
+        return None
+
+    def _configure_hand(self, *_args) -> None:
+        ordinal = self.files.currentData()
+        file = self._file_index.get(ordinal)
+        indexed = file is not None and file.hands > 0 and self._entry(ordinal, file.hands) is not None
+        self.hand.blockSignals(True)
+        self.hand.setRange(0, file.hands if indexed else 0)
+        self.hand.setValue(0)
+        self.hand.blockSignals(False)
+        self.hand.setEnabled(indexed and self._active is None)
+        self.hand_hint.setText(
+            _("Select a hand from the validated snapshot. Changes to inputs or settings require a new preview.")
+            if indexed else _("Individual hand preview is unavailable for this format. Review the full file.")
+            if file is not None else ""
+        )
+
+    def _hand_changed(self, *_args) -> None:
+        entry = self._entry(self.files.currentData(), self.hand.value())
+        self._file_changed()
+        self._page_offsets = [entry.start if entry is not None else 0]
+        self._next_offset = None
+        self.reveal.setChecked(False)
+        self._show_file()
 
     @staticmethod
     def _read_page(path: Path, offset: int, *, stop: int | None = None) -> tuple[str, int | None]:
