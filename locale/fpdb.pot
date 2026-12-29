@@ -951,12 +951,11 @@ msgid "Idle"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 msgid "Player"
 msgstr ""
 
@@ -1520,10 +1519,9 @@ msgid "Net profit excluding splash"
 msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr ""
@@ -2479,9 +2477,8 @@ msgstr ""
 msgid "Research browser"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unavailable"
 msgstr ""
 
@@ -2507,7 +2504,7 @@ msgid "Decision ID"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Hand ID"
 msgstr ""
 
@@ -2520,8 +2517,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 msgid "Action"
 msgstr ""
 
@@ -2541,14 +2537,13 @@ msgstr ""
 msgid "Numerator"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "State"
 msgstr ""
 
@@ -2576,15 +2571,13 @@ msgstr ""
 msgid "First page"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Next page"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Decisions"
 msgstr ""
 
@@ -2761,7 +2754,7 @@ msgid "Multiway outcomes"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Rule version"
 msgstr ""
 
@@ -2876,7 +2869,7 @@ msgid "Events / opportunities"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Excluded"
 msgstr ""
 
@@ -2888,15 +2881,13 @@ msgstr ""
 msgid "Rate"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unknown"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3122,7 +3113,7 @@ msgid "The measurement itself, over the sample above."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "This study is stale. Run the query again."
 msgstr ""
 
@@ -3172,116 +3163,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
 msgid "Saved as \"{saved}\". The built-in preset \"{original}\" is unchanged."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Eligible"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "No responsive opponent"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Raise unavailable"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Fold unavailable"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Raise rights unknown"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Fold rights unknown"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Unverified source action"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Observed action conflicts with the rules"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Legal 4-bet opportunity"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Legal fold response"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Unsupported betting structure"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Research decision explanations"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Previous page"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hand_preview.py
-msgid "Open in replayer"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Select a decision to inspect its pre-action facts."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Seat"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Source action"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Facing action"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Facing seat"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Live price"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "To call"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Remaining stack"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Can fold"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Responders"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Can raise"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Decision identity is unavailable."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Decision identity is unavailable or changed. Run the query again."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchViews.py
@@ -6053,6 +5934,10 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
+#: fpdb_3_legacy/hand_preview.py fpdb_3_legacy/research_decision_dialog.py
+msgid "Open in replayer"
+msgstr ""
+
 #: fpdb_3_legacy/hand_preview.py
 msgid "Mark to review"
 msgstr ""
@@ -6569,11 +6454,23 @@ msgid "Processed file"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand number"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Entire file"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Masked output"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Original source"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+msgid "Previous page"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6618,6 +6515,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6683,6 +6584,11 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Saving"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6781,11 +6687,35 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
+msgid "Page %d · provisional"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The provisional preview is unavailable. Wait for full validation."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid "Page %d"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The local preview could not be read. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Provisional preview. Full batch validation is required before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Select a hand from the validated snapshot. Changes to inputs or settings "
+"require a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Individual hand preview is unavailable for this format. Review the full file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10387,7 +10317,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:02+0100\n"
+"POT-Creation-Date: 2026-12-29 16:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -10991,6 +10921,106 @@ msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Not added to ICM $EV: this is not a complete PKO model."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Raise unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Fold unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Raise rights unknown"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Fold rights unknown"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unverified source action"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal fold response"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unsupported betting structure"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Research decision explanations"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Seat"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Source action"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Facing action"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Facing seat"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Live price"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Can fold"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Responders"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Can raise"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable or changed. Run the query again."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

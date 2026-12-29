@@ -13,6 +13,11 @@ Research reports. It repeats after incremental and duplicate import, situations
 and HUD-cache rebuild, and reconnect. Missing observations and evidence from
 another hand cannot contribute a voluntary choice.
 
+The fixture also pins relative draw comparisons and the observed Fold vs Pat
+rate at 0/3. Its single draw produces terminal PAT transitions with no next
+round. Multi-draw break sequences are covered by the separate transition
+controls. The voluntary denominator is explicitly `voluntary-pat-v1`.
+
 The evidence overlay is synthetic and is not stored. No voluntary HUD
 binding, migration or native room cause detection is enabled. Existing
 comparison and betting metrics continue to use observed exchanges. Native

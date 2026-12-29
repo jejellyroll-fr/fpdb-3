@@ -21,7 +21,7 @@ MAX_STATUS_LINE = 1 << 16
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 # Status crosses a privacy boundary. A syntactically valid identifier can still
 # be a player name, so accept only values emitted by the batch implementation.
-_PHASES = frozenset({"scan", "identity", "transform", "validate", "save", "package", "working"})
+_PHASES = frozenset({"scan", "identity", "transform", "preview", "validate", "save", "package", "working"})
 _CODES = frozenset(
     {
         "worker.internal",

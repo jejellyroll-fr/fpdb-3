@@ -1018,12 +1018,11 @@ msgid "Notes: 0"
 msgstr "Notes : 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 msgid "Player"
 msgstr "Joueur"
 
@@ -1613,10 +1612,9 @@ msgid "Graph export"
 msgstr "Export du graphique"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mains"
@@ -2647,8 +2645,7 @@ msgstr ""
 "Un écart ne vaut que le plus petit des deux échantillons à côté de lui."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 msgid "Action"
 msgstr "Action"
 
@@ -2736,9 +2733,8 @@ msgstr "ID de décision"
 msgid "Decision summary"
 msgstr "Synthèse des décisions"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Decisions"
 msgstr "Décisions"
 
@@ -2833,7 +2829,7 @@ msgstr ""
 "l'échantillon."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Excluded"
 msgstr "Exclu"
 
@@ -2887,7 +2883,7 @@ msgid "Gap"
 msgstr "Écart"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Hand ID"
 msgstr "ID de main"
 
@@ -2935,9 +2931,8 @@ msgstr "Fold de l’ouvreur face au 3-bet en NLHE (détails)"
 msgid "Next draw"
 msgstr "Échange suivant"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Next page"
 msgstr "Page suivante"
 
@@ -3078,9 +3073,8 @@ msgstr ""
 msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr "Razz : {hands} mains candidates, {missing} indisponibles"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
 msgstr "Raison"
 
@@ -3106,7 +3100,7 @@ msgid "Round"
 msgstr "Tirage"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Rule version"
 msgstr "Version des règles"
 
@@ -3153,7 +3147,7 @@ msgid "Size faced"
 msgstr "Taille affrontée"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "State"
 msgstr "État"
 
@@ -3217,7 +3211,7 @@ msgstr ""
 "données, puis lancez une question."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "This study is stale. Run the query again."
 msgstr "Cette étude est périmée. Relancez la requête."
 
@@ -3225,15 +3219,13 @@ msgstr "Cette étude est périmée. Relancez la requête."
 msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unknown"
 msgstr "inconnu"
 
@@ -3242,9 +3234,8 @@ msgstr "inconnu"
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Dimension(s) de regroupement inconnue(s) : {names}. Connues : {known}."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr "Non pris en charge"
 
@@ -3375,117 +3366,6 @@ msgstr "▶ Lancer"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "＋ Add breakdown"
 msgstr "＋ Ajouter une ventilation"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Can fold"
-msgstr "Peut se coucher"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Can raise"
-msgstr "Peut relancer"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Decision identity is unavailable or changed. Run the query again."
-msgstr ""
-"L’identité de la décision est indisponible ou a changé. Relancez la requête."
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Decision identity is unavailable."
-msgstr "L’identité de la décision est indisponible."
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Eligible"
-msgstr "Éligible"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Facing action"
-msgstr "Action affrontée"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Facing seat"
-msgstr "Siège adverse"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Fold rights unknown"
-msgstr "Droits de fold inconnus"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Fold unavailable"
-msgstr "Fold impossible"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Legal 4-bet opportunity"
-msgstr "Possibilité légale de 4-bet"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Legal fold response"
-msgstr "Fold autorisé"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Live price"
-msgstr "Mise en cours"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "No responsive opponent"
-msgstr "Aucun adversaire ne peut répondre"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Observed action conflicts with the rules"
-msgstr "Action observée incompatible avec les règles"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hand_preview.py
-msgid "Open in replayer"
-msgstr "Ouvrir dans le replayer"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Previous page"
-msgstr "Page précédente"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Raise rights unknown"
-msgstr "Droits de relance inconnus"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Raise unavailable"
-msgstr "Relance impossible"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Remaining stack"
-msgstr "Tapis restant"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Research decision explanations"
-msgstr "Explication des décisions Research"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Responders"
-msgstr "Adversaires pouvant répondre"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Seat"
-msgstr "Siège"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Select a decision to inspect its pre-action facts."
-msgstr "Sélectionnez une décision pour examiner la situation avant l’action."
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Source action"
-msgstr "Action source"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "To call"
-msgstr "À suivre"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Unsupported betting structure"
-msgstr "Structure de mises non prise en charge"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Unverified source action"
-msgstr "Action source non vérifiée"
 
 #: fpdb_3_legacy/GuiResearchViews.py
 msgid ""
@@ -6423,6 +6303,10 @@ msgstr "Marquer à revoir"
 msgid "Net: {amount} {currency}"
 msgstr "Net : {amount} {currency}"
 
+#: fpdb_3_legacy/hand_preview.py fpdb_3_legacy/research_decision_dialog.py
+msgid "Open in replayer"
+msgstr "Ouvrir dans le replayer"
+
 # --- Vague 2: hand/log viewers & auto notes ---
 #: fpdb_3_legacy/hand_preview.py
 msgid "Previous"
@@ -6885,7 +6769,7 @@ msgstr "Zoom arrière (-25 %)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid " weeks earlier"
-msgstr ""
+msgstr " semaines plus tôt"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
@@ -6902,7 +6786,7 @@ msgstr "Tout accepter"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
-msgstr ""
+msgstr "Acceptez tous les noms proposés ou vérifiez chaque fichier."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Add files…"
@@ -6915,6 +6799,8 @@ msgstr "Ajouter un dossier…"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "All files skipped. Choose inputs to build a new preview."
 msgstr ""
+"Tous les fichiers ont été ignorés. Choisissez des fichiers pour créer un "
+"nouvel aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Anonymize Hand Histories"
@@ -6998,6 +6884,8 @@ msgstr "Données de test développeur — identifiants conservés"
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
+"Les données de test développeur conservent les identifiants et horodatages "
+"d’origine. Gardez-les privés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
@@ -7006,8 +6894,17 @@ msgstr ""
 "d’identifier une main."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Entire file"
+msgstr "Fichier entier"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Explain privacy fields…"
-msgstr ""
+msgstr "Expliquer les champs de confidentialité…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "File %d · provisional"
+msgstr "Fichier %d · provisoire"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
@@ -7028,7 +6925,14 @@ msgstr "J’ai vérifié cette copie et les informations conservées"
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Include file %s as %s?"
+msgstr "Inclure le fichier %s sous le nom %s ?"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Individual hand preview is unavailable for this format. Review the full file."
 msgstr ""
+"L’aperçu d’une seule main est indisponible pour ce format. Vérifiez le "
+"fichier entier."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Masked fields"
@@ -7064,7 +6968,7 @@ msgstr "Dossier de sortie"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output names accepted. Review the content before saving."
-msgstr ""
+msgstr "Noms de sortie acceptés. Vérifiez le contenu avant d’enregistrer."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
@@ -7072,8 +6976,21 @@ msgid "Page %d"
 msgstr "Page %d"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Page %d · provisional"
+msgstr "Page %d · provisoire"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Permission denied. Choose another output folder."
 msgstr "Permission refusée. Choisissez un autre dossier de sortie."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand"
+msgstr "Aperçu de la main"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand number"
+msgstr "Numéro de la main à prévisualiser"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview has blocking checks."
@@ -7082,6 +6999,10 @@ msgstr "Des vérifications bloquent l’aperçu."
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr "Aperçu prêt à vérifier."
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+msgid "Previous page"
+msgstr "Page précédente"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Privacy fields"
@@ -7121,6 +7042,12 @@ msgid "Profile"
 msgstr "Profil"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Provisional preview. Full batch validation is required before saving."
+msgstr ""
+"Aperçu provisoire. Une validation complète du lot est requise avant "
+"l’enregistrement."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Rebuild preview"
 msgstr "Reconstruire l’aperçu"
 
@@ -7146,7 +7073,7 @@ msgstr "Résolution des identités"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Retained"
-msgstr ""
+msgstr "Conservé"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Retained information"
@@ -7190,6 +7117,14 @@ msgid "Scanning"
 msgstr "Analyse"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Select a hand from the validated snapshot. Changes to inputs or settings "
+"require a new preview."
+msgstr ""
+"Sélectionnez une main de l’aperçu validé. Toute modification des fichiers ou "
+"des paramètres nécessite un nouvel aperçu."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Selected files and folders"
 msgstr "Fichiers et dossiers sélectionnés"
 
@@ -7206,6 +7141,8 @@ msgid ""
 "Skipping files changes the batch. Replace the input selection with the "
 "included files and build a new preview?"
 msgstr ""
+"Ignorer des fichiers modifie le lot. Remplacer la sélection par les fichiers "
+"inclus et créer un nouvel aperçu ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Table IDs"
@@ -7226,8 +7163,12 @@ msgid "The output folder already exists. Choose a new folder."
 msgstr "Le dossier de sortie existe déjà. Choisissez un nouveau dossier."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The provisional preview is unavailable. Wait for full validation."
+msgstr "L’aperçu provisoire est indisponible. Attendez la validation complète."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Time shift"
-msgstr ""
+msgstr "Décalage temporel"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Tournament IDs"
@@ -10925,7 +10866,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:02+0100\n"
+"POT-Creation-Date: 2026-12-29 16:31+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -11691,6 +11632,107 @@ msgstr "Si la main a pu être évaluée, et sous quelles hypothèses."
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Winning does not bust the opponent: there is no bounty to win."
 msgstr "Gagner n'élimine pas l'adversaire : il n'y a pas de prime à gagner."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Can fold"
+msgstr "Peut se coucher"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Can raise"
+msgstr "Peut relancer"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+"L’identité de la décision est indisponible ou a changé. Relancez la requête."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable."
+msgstr "L’identité de la décision est indisponible."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Eligible"
+msgstr "Éligible"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Facing action"
+msgstr "Action affrontée"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Facing seat"
+msgstr "Siège adverse"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Fold rights unknown"
+msgstr "Droits de fold inconnus"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Fold unavailable"
+msgstr "Fold impossible"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal 4-bet opportunity"
+msgstr "Possibilité légale de 4-bet"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal fold response"
+msgstr "Fold autorisé"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Live price"
+msgstr "Mise en cours"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "No responsive opponent"
+msgstr "Aucun adversaire ne peut répondre"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Observed action conflicts with the rules"
+msgstr "Action observée incompatible avec les règles"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Raise rights unknown"
+msgstr "Droits de relance inconnus"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Raise unavailable"
+msgstr "Relance impossible"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Remaining stack"
+msgstr "Tapis restant"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Research decision explanations"
+msgstr "Explication des décisions Research"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Responders"
+msgstr "Adversaires pouvant répondre"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Seat"
+msgstr "Siège"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr "Sélectionnez une décision pour examiner la situation avant l’action."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Source action"
+msgstr "Action source"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "To call"
+msgstr "À suivre"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unsupported betting structure"
+msgstr "Structure de mises non prise en charge"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unverified source action"
+msgstr "Action source non vérifiée"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "% of pot"
@@ -14834,6 +14876,9 @@ msgstr ""
 #~ msgid "Enter the tourney number you want to display:"
 #~ msgstr "Entrer le numéro de tournoi que vous voulez afficher:"
 
+#~ msgid "Entire file"
+#~ msgstr "Fichier entier"
+
 #~ msgid "Error converting summary file '%s' (took %.3f seconds)"
 #~ msgstr ""
 #~ "Erreur de conversion du fichier de synthèse '%s' (durée %.3f secondes)"
@@ -14954,6 +14999,9 @@ msgstr ""
 
 #~ msgid "Fetch Type"
 #~ msgstr "Type d'acquisition"
+
+#~ msgid "File %d · provisional"
+#~ msgstr "Fichier %d · provisoire"
 
 #~ msgid "File name: %s"
 #~ msgstr "Nom de fichier: '%s'"
@@ -15256,6 +15304,13 @@ msgstr ""
 #~ msgstr ""
 #~ "Indique que le programme a été redémarré avec un différent chemin "
 #~ "(autorisé une seule fois)"
+
+#~ msgid ""
+#~ "Individual hand preview is unavailable for this format. Review the full "
+#~ "file."
+#~ msgstr ""
+#~ "L’aperçu d’une seule main est indisponible pour ce format. Vérifiez le "
+#~ "fichier entier."
 
 #~ msgid "Input directory"
 #~ msgstr "répertoire d'entrée"
@@ -15583,6 +15638,9 @@ msgstr ""
 #~ msgid "PacificPokerToFpdb.readHandInfo: Failed to detect currency."
 #~ msgstr "Impossible de déterminer la devise."
 
+#~ msgid "Page %d · provisional"
+#~ msgstr "Page %d · provisoire"
+
 #~ msgid "Parsed finish position incoherent : %s / %s"
 #~ msgstr "Rang de fin parsé incohérent : %s / %s"
 
@@ -15722,6 +15780,12 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Appuyez sur ENTRÉE pour continuer."
 
+#~ msgid "Preview hand"
+#~ msgstr "Aperçu de la main"
+
+#~ msgid "Preview hand number"
+#~ msgstr "Numéro de la main à prévisualiser"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Afficher Infos de Départ/Arrêt"
 
@@ -15733,6 +15797,12 @@ msgstr ""
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "Graphique des Gains en cash game "
+
+#~ msgid ""
+#~ "Provisional preview. Full batch validation is required before saving."
+#~ msgstr ""
+#~ "Aperçu provisoire. Une validation complète du lot est requise avant "
+#~ "l’enregistrement."
 
 #~ msgid "Quitting normally"
 #~ msgstr "Quitte normalement"
@@ -15880,6 +15950,13 @@ msgstr ""
 
 #~ msgid "See error log file."
 #~ msgstr "Voir le fichier d'erreurs."
+
+#~ msgid ""
+#~ "Select a hand from the validated snapshot. Changes to inputs or settings "
+#~ "require a new preview."
+#~ msgstr ""
+#~ "Sélectionnez une main de l’aperçu validé. Toute modification des fichiers "
+#~ "ou des paramètres nécessite un nouvel aperçu."
 
 #~ msgid "Session candlestick graph"
 #~ msgstr "Graphique de session en chandelle"
@@ -16041,6 +16118,10 @@ msgstr ""
 #~ msgid "The next action is not a decision this hand can describe."
 #~ msgstr ""
 #~ "L'action suivante n'est pas une décision que cette main peut décrire."
+
+#~ msgid "The provisional preview is unavailable. Wait for full validation."
+#~ msgstr ""
+#~ "L’aperçu provisoire est indisponible. Attendez la validation complète."
 
 #~ msgid ""
 #~ "This error is not necessarily fatal but it is strongly recommended that "

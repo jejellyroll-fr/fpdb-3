@@ -37,7 +37,7 @@ def reason_label(reason):
     return labels.get(reason, reason.replace("_", " "))
 
 
-class ResearchExplanationDialog(QDialog):
+class ResearchExplanationDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     def __init__(self, browser, handle):
         super().__init__(browser)
         self.browser = browser
