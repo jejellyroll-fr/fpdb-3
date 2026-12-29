@@ -9,6 +9,8 @@ import re
 from collections import Counter
 from datetime import datetime
 
+import pytz
+
 from .contracts import Finding, Severity, SourceFacts, TransformContext, TransformOutput
 
 _HEADER = re.compile(
@@ -157,7 +159,12 @@ class PokerStarsPolicy:
                 try:
                     parsed = datetime.strptime(date, "%Y/%m/%d %H:%M:%S")  # noqa: DTZ007
                     if context is not None:
-                        parsed += context.time_shift
+                        eastern = pytz.timezone("US/Eastern")
+                        try:
+                            parsed = (eastern.localize(parsed, is_dst=None).astimezone(pytz.UTC)
+                                      + context.time_shift).astimezone(eastern)
+                        except (pytz.AmbiguousTimeError, pytz.NonExistentTimeError):
+                            reject()
                         date = parsed.strftime("%Y/%m/%d %H:%M:%S")
                         counts["time"] += 1
                 except (ValueError, OverflowError):
