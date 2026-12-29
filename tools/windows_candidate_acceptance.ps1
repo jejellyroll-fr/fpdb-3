@@ -16,6 +16,7 @@ $evidence = [ordered]@{
     hud_file_version = $null
     smoke = "unverified"
     recovery_and_replay = "unverified"
+    recovery_checks = $null
     display_scaling = "unverified"
 }
 function Assert-CandidateHash([string]$Path, [string]$Expected) {
@@ -43,6 +44,13 @@ try {
     Copy-Item (Join-Path $PSScriptRoot "windows_candidate_smoke.py") (Join-Path $bundle "_internal/windows_candidate_smoke.py")
     $env:QT_QPA_PLATFORM = "offscreen"
     $env:FPDB_DATA_DIR = Join-Path $WorkDirectory "data"
+    foreach ($name in @("home", "appdata", "localappdata", "tmp", "data")) {
+        New-Item -ItemType Directory -Path (Join-Path $WorkDirectory $name) | Out-Null
+    }
+    $env:HOME = $env:USERPROFILE = Join-Path $WorkDirectory "home"
+    $env:APPDATA = Join-Path $WorkDirectory "appdata"
+    $env:LOCALAPPDATA = Join-Path $WorkDirectory "localappdata"
+    $env:TEMP = $env:TMP = Join-Path $WorkDirectory "tmp"
     $resultPath = Join-Path $WorkDirectory "smoke-result.json"
     $env:FPDB_CANDIDATE_SMOKE_RESULT = $resultPath
     $process = Start-Process -FilePath $exe -ArgumentList "--run-module", "windows_candidate_smoke" -WorkingDirectory $WorkDirectory -RedirectStandardOutput (Join-Path $WorkDirectory "stdout.log") -RedirectStandardError (Join-Path $WorkDirectory "stderr.log") -Wait -PassThru
@@ -51,8 +59,24 @@ try {
     $result = Get-Content -LiteralPath $resultPath | ConvertFrom-Json
     if ($result.status -ne "passed") { throw "Frozen smoke did not pass" }
     $evidence.smoke = "passed"
+    $fixture = Join-Path $PSScriptRoot "../regression-test-files/cash/Winning/Flop/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt"
+    $null = Assert-CandidateHash $fixture $candidate.recovery_fixture_sha256
+    $recoveryModule = Join-Path $bundle "_internal/windows_candidate_recovery.py"
+    if (Test-Path $recoveryModule) { throw "Unexpected recovery module in candidate" }
+    Copy-Item (Join-Path $PSScriptRoot "windows_candidate_recovery.py") $recoveryModule
+    $env:FPDB_CANDIDATE_RECOVERY_ROOT = Join-Path $WorkDirectory "recovery"
+    $env:FPDB_CANDIDATE_RECOVERY_FIXTURE = $fixture
+    $env:FPDB_CANDIDATE_RECOVERY_RESULT = Join-Path $WorkDirectory "recovery-result.json"
+    $process = Start-Process -FilePath $exe -ArgumentList "--run-module", "windows_candidate_recovery" -WorkingDirectory $WorkDirectory -RedirectStandardOutput (Join-Path $WorkDirectory "recovery-stdout.log") -RedirectStandardError (Join-Path $WorkDirectory "recovery-stderr.log") -Wait -PassThru
+    if (Test-Path -LiteralPath $env:FPDB_CANDIDATE_RECOVERY_RESULT) {
+        $evidence.recovery_checks = Get-Content -LiteralPath $env:FPDB_CANDIDATE_RECOVERY_RESULT | ConvertFrom-Json
+        Write-Output ($evidence.recovery_checks | ConvertTo-Json -Compress)
+    }
+    if ($process.ExitCode -ne 0 -or $evidence.recovery_checks.status -ne "passed") { throw "Frozen recovery failed" }
+    $evidence.recovery_and_replay = "passed"
 } catch {
-    $evidence.smoke = "failed"
+    if ($evidence.smoke -ne "passed") { $evidence.smoke = "failed" }
+    elseif ($evidence.recovery_and_replay -ne "passed") { $evidence.recovery_and_replay = "failed" }
     throw
 } finally {
     $evidence | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath $EvidencePath
