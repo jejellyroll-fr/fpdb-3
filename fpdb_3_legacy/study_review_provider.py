@@ -19,12 +19,22 @@ class ReviewTagChoice:
     version: str
 
 
+def database_scope(db: object) -> str:
+    """Identify the live database connection within this process."""
+    return f"database:{id(db)}"
+
+
 class ManualTagProvider:
     """Resolve existing tags through the bookmark repository on every request."""
 
     def __init__(self, repository: HandBookmarkRepository, profile: str) -> None:
         self.repository = repository
         self.profile = profile
+
+    @classmethod
+    def from_database(cls, db) -> ManualTagProvider:
+        """Bind the provider's scope to the database it actually reads."""
+        return cls(HandBookmarkRepository(db), database_scope(db))
 
     def choices(self) -> tuple[ReviewTagChoice, ...]:
         return tuple(

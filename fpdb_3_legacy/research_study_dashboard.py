@@ -280,6 +280,10 @@ class StudyDashboardModel:
         return DrillContext(
             query=query,
             label=f"{self._study.title} · {title}" + (f" · {crosses}" if crosses else ""),
+            allowed_sides=("hero",) if self._review_population_locked and any(
+                item.name in {"hand_tag_any", "hand_tag_all", "favorite", "review_status"}
+                for item in self._state.cross_filters
+            ) else ("hero", "field"),
         )
 
     def set_focus_filters(self, filters: Mapping[str, Any] | None) -> None:

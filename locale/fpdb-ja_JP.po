@@ -3801,9 +3801,8 @@ msgid "Meets the declared minimum ({minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No manual review tags are available."
-msgstr "データベース名が必要です。"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching decisions for this context."
@@ -3823,9 +3822,8 @@ msgid "No opportunities."
 msgstr "上位 N 人の対戦相手:"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Open review tag…"
-msgstr "HUD プレビュー"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Open selected manual review tag"
@@ -3841,14 +3839,12 @@ msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tag"
-msgstr "ハンドを保存"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tags"
-msgstr "ハンドを保存"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy

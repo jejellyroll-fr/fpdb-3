@@ -3861,9 +3861,8 @@ msgid "Meets the declared minimum ({minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No manual review tags are available."
-msgstr "É necessário um nome de banco de dados."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching decisions for this context."
@@ -3883,9 +3882,8 @@ msgid "No opportunities."
 msgstr "Top N adversários:"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Open review tag…"
-msgstr "Prévia do HUD"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Open selected manual review tag"
@@ -3901,14 +3899,12 @@ msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tag"
-msgstr "Salvar mão"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tags"
-msgstr "Salvar mão"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy

@@ -7,6 +7,7 @@ import pytest
 
 from fpdb_3_legacy.analytics_query import Query, run_decision_ids, run_hand_ids
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.research_drilldown import SIDE_FIELD, SIDE_HERO, drill_counts
 from fpdb_3_legacy.research_study_dashboard import COMPARISON_FIELD, COMPARISON_HERO, StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.study_navigation import Destination, NavigationUnavailable, Side, StudyRoute, resolve_route
@@ -46,11 +47,36 @@ def test_fork_preserves_exact_context_and_never_switches_to_field(study):
     assert original.state.comparison == COMPARISON_HERO and not original.state.cross_filters
     assert fork.panel(route.panel_id).query.filters == {**dict(route.context), "hand_tag_any": [1]}
     assert fork.state.comparison == COMPARISON_HERO
+    context = fork.drill_context()
+    assert context.allowed_sides == (SIDE_HERO,)
+    from fpdb_3_legacy.GuiDrillDown import SourceHandsPane
+
+    assert all(target.side == SIDE_HERO for target in SourceHandsPane._targets_for(context, None))
+    with pytest.raises(ValueError, match="unavailable"):
+        context.side_query(SIDE_FIELD)
     with pytest.raises(ValueError, match="Clear the manual"):
         fork.set_comparison(COMPARISON_FIELD)
     fork.remove_cross_filter("hand_tag_any")
     fork.set_comparison(COMPARISON_FIELD)
     assert not original.state.cross_filters
+
+
+def test_locked_cohort_never_counts_field(monkeypatch):
+    import fpdb_3_legacy.research_drilldown as drill
+
+    original, _, provider, route = setup_route()
+    fork = review_dashboard(original, route, resolve(route, provider), "Study")
+    seen = []
+
+    def count(_db, context, side, *, numerator_only=False):
+        seen.append((side, numerator_only))
+        context.side_query(side, numerator_only=numerator_only)
+        return 3
+
+    monkeypatch.setattr(drill, "count_side", count)
+    counts = drill_counts(object(), fork.drill_context())
+    assert seen == [(SIDE_HERO, False), (SIDE_HERO, True)]
+    assert counts.field_population == counts.field_numerator == 0
 
 
 def test_removed_renamed_wrong_profile_or_changed_context_are_refused():

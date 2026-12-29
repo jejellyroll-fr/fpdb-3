@@ -90,6 +90,7 @@ class DrillContext:
     group: Mapping[str, Any] = field(default_factory=dict)
     cross_filters: Mapping[str, Any] = field(default_factory=dict)
     label: str = ""
+    allowed_sides: tuple[str, ...] = SIDES
 
     def row_filters(self) -> dict[str, Any]:
         """The narrowing both sides share, with the population identity removed.
@@ -105,6 +106,8 @@ class DrillContext:
     def side_query(self, side: str, *, numerator_only: bool = False) -> Query:
         """The exact query one side's hands come from."""
         _check_side(side)
+        if side not in self.allowed_sides:
+            raise ValueError(f"Drill side {side!r} is unavailable for this context")
         return Query(
             metric=self.query.metric,
             filters={**self.row_filters(), "hero": side == SIDE_HERO},
@@ -121,6 +124,8 @@ class DrillContext:
         The invariant the comparison rests on, available to the UI and to the
         tests rather than only asserted in a docstring.
         """
+        if not all(side in self.allowed_sides for side in SIDES):
+            return False
         hero = self.side_query(SIDE_HERO, numerator_only=numerator_only)
         field_side = self.side_query(SIDE_FIELD, numerator_only=numerator_only)
         if hero.metric != field_side.metric or hero.numerator != field_side.numerator:
@@ -339,8 +344,8 @@ def drill_counts(db: Any, context: DrillContext, *, unit: str = "decisions") -> 
     return DrillCounts(
         hero_population=count_side(db, context, SIDE_HERO),
         hero_numerator=count_side(db, context, SIDE_HERO, numerator_only=True),
-        field_population=count_side(db, context, SIDE_FIELD),
-        field_numerator=count_side(db, context, SIDE_FIELD, numerator_only=True),
+        field_population=count_side(db, context, SIDE_FIELD) if SIDE_FIELD in context.allowed_sides else 0,
+        field_numerator=count_side(db, context, SIDE_FIELD, numerator_only=True) if SIDE_FIELD in context.allowed_sides else 0,
         unit=unit,
     )
 
