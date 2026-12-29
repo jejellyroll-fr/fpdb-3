@@ -10,13 +10,17 @@ import argparse
 import json
 import platform
 import sqlite3
+import sys
 import tempfile
 import time
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.benchmark_study_explorer import summarize
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.benchmark_study_explorer import summarize  # noqa: E402
 
 SCENARIOS = (
     ("cash_cbet_ip", "srp_pfr_ip_flop", "holdem", False, "cbet"),
@@ -94,7 +98,6 @@ def run_discovery(repetitions=20, catalogue_size=0, width=1200):  # noqa: C901, 
                         def preview():
                             if not widget.study_rows.select_id(study):
                                 raise ValueError(f"{name}: study not found")
-                            widget._select_study(study)
                             widget._reveal_detail()
                             widget.detail.title.repaint()
                             app.processEvents()
