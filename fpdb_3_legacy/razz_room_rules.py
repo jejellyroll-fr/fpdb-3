@@ -15,6 +15,14 @@ _PROVENANCE = (
 )
 
 
+def _supported_cash_game(hand: Any, game: Any) -> bool:
+    if not isinstance(game, dict):
+        return False
+    scope = (game.get("type"), game.get("base"), game.get("category"), game.get("limitType"))
+    return (getattr(hand, "sitename", None) == "PokerStars.COM" and scope == ("ring", "stud", "razz", "fl")
+            and not game.get("homeGame") and game.get("mix") == "none")
+
+
 def razz_cash_rules(hand: Any) -> dict[int, FixedLimitRules] | None:
     """Resolve only the parsed PokerStars cash format with a known bring-in.
 
@@ -23,11 +31,7 @@ def razz_cash_rules(hand: Any) -> dict[int, FixedLimitRules] | None:
     No cap or short-all-in reopening rule is inferred from that sizing.
     """
     game = getattr(hand, "gametype", None)
-    if getattr(hand, "sitename", None) != "PokerStars.COM" or not isinstance(game, dict):
-        return None
-    if (game.get("type"), game.get("base"), game.get("category"), game.get("limitType")) != ("ring", "stud", "razz", "fl"):
-        return None
-    if game.get("homeGame") or game.get("mix") != "none":
+    if not _supported_cash_game(hand, game):
         return None
     try:
         small = Decimal(str(game.get("bb")))
