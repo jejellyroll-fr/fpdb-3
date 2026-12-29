@@ -158,7 +158,7 @@ def test_relink_running_target_and_missing_tools_are_refused(plan, tmp_path):
     (plan.root / "uv.lock").write_text("changed")
     with pytest.raises(setup.SetupError, match="changed"):
         setup.execute_setup(plan, confirmed=True, running=lambda _: False, run=runner)
-    assert runner.calls == []
+    assert not runner.calls
 
 
 def test_interrupted_repair_requires_consent_and_restores_backup(plan, monkeypatch):

@@ -134,7 +134,7 @@ def test_registration_saves_only_chosen_copy_and_rolls_back_on_error(qtbot, tmp_
     with pytest.raises(OSError):
         made._register_archive(path, installs.SOURCE)
     assert not chosen.installations
-    monkeypatch.setattr(window.store, "save", lambda draft: saved.append(draft))
+    monkeypatch.setattr(window.store, "save", saved.append)
     def skip_run(*_args):
         return None
 
