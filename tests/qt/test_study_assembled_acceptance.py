@@ -20,11 +20,11 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QLocale, Qt, qVersion
-from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton, QTabWidget
+from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
-from fpdb_3_legacy.GuiStudyExplorer import STACK_BELOW_WINDOW_WIDTH, SWITCH_BELOW_HEIGHT, GuiStudyExplorer
+from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.ui_instrumentation import TabOpenProfiler, perf_level
 from tests.helpers import analytics_golden as golden
@@ -114,24 +114,32 @@ def _open_host(qtbot, tmp_path, monkeypatch, config, width, height):
     return host
 
 
-@pytest.mark.parametrize(("width", "height"), SIZES)
-def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_config, width, height):
-    host = _open_host(qtbot, tmp_path, monkeypatch, study_config, width, height)
+def _require_client_size(host, width, height):
     if QApplication.platformName() != "offscreen" and (host.width(), host.height()) != (width, height):
         pytest.skip(f"Window manager allocated {host.width()}x{host.height()} for {width}x{height}")
     assert (host.width(), host.height()) == (width, height)
+
+
+@pytest.mark.parametrize(("width", "height"), SIZES)
+def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_config, width, height):
+    host = _open_host(qtbot, tmp_path, monkeypatch, study_config, width, height)
+    _require_client_size(host, width, height)
     explorer = host.nb.currentWidget()
     assert isinstance(explorer, GuiStudyExplorer)
     explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("holdem"))
     explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(False))
     explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findData(False))
-    preflop = next(
-        button
-        for button in explorer.category_box.findChildren(QPushButton)
-        if button.text().split("\n")[0] == "Preflop"
+    index = next(
+        (
+            i
+            for i in range(explorer.navigation_combo.count())
+            if explorer.navigation_combo.itemData(i) == ("category", "preflop")
+        ),
+        -1,
     )
-    preflop.click()
-    assert explorer._category_id is not None
+    assert index >= 0
+    explorer.navigation_combo.setCurrentIndex(index)
+    assert explorer._category_id == "preflop"
     explorer.search_edit.setText("no such study 73492")
     assert explorer.study_list.count() == 0
     assert not explorer.open_button.isEnabled()
@@ -142,12 +150,11 @@ def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_con
     )
     explorer.study_list.setCurrentRow(row)
     selected_id = explorer.study_list.currentItem().data(256)
-    explorer.pane_switcher.set_active(2)
+    explorer.pane_switcher.set_active(1)
     qtbot.wait(20)
-    for action in (explorer.favorite_button, explorer.open_button):
-        assert action.isVisibleTo(host) and not action.visibleRegion().isEmpty(), action.text()
-        assert action.accessibleName() or action.text()
-    explorer.favorite_button.click()
+    assert explorer.open_button.isVisibleTo(host) and not explorer.open_button.visibleRegion().isEmpty()
+    assert explorer.open_button.accessibleName() or explorer.open_button.text()
+    qtbot.keyClick(explorer.study_list, Qt.Key.Key_Space)
     assert explorer.model.is_favorite(selected_id)
     explorer.open_button.setFocus()
     qtbot.keyClick(explorer.open_button, Qt.Key.Key_Space)
@@ -181,7 +188,9 @@ def test_study_layout_breakpoints_preserve_selection(qtbot, tmp_path, monkeypatc
     explorer.search_edit.setText("First in")
     qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
     selected_id = explorer.study_list.currentItem().data(256)
-    for axis, boundary in (("width", STACK_BELOW_WINDOW_WIDTH), ("height", SWITCH_BELOW_HEIGHT)):
+    unit = max(1.0, explorer.fontMetrics().height() / 16)
+    width_boundary, height_boundary = int(900 * unit), int(540 * unit)
+    for axis, boundary in (("width", width_boundary), ("height", height_boundary)):
         for offset in (-1, 0, 1, -1):
             target = boundary + offset
             width = host.width() + target - explorer.width() if axis == "width" else 1600
@@ -190,7 +199,7 @@ def test_study_layout_breakpoints_preserve_selection(qtbot, tmp_path, monkeypatc
             qtbot.wait(30)
             assert (explorer.width() if axis == "width" else explorer.height()) == target
             assert explorer.pane_switcher.is_switching() == (
-                explorer.width() < STACK_BELOW_WINDOW_WIDTH or explorer.height() < SWITCH_BELOW_HEIGHT
+                explorer.width() < width_boundary or explorer.height() < height_boundary
             )
             assert explorer.study_list.currentItem().data(256) == selected_id
             assert explorer.search_edit.text() == "First in"
@@ -213,7 +222,7 @@ def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_confi
     rows = [row for row in range(explorer.study_list.count()) if explorer.study_list.item(row).data(256) == study_id]
     assert len(rows) == 1
     explorer.study_list.setCurrentRow(rows[0])
-    explorer.pane_switcher.set_active(2)
+    explorer.pane_switcher.set_active(1)
     explorer.open_button.click()
     dashboard = host.nb.currentWidget()
     assert isinstance(dashboard, GuiStudyDashboard)
@@ -250,10 +259,8 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
         explorer = host.nb.currentWidget()
         explorer.search_edit.setText("First in")
         qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
-        explorer.pane_switcher.set_active(2)
+        explorer.pane_switcher.set_active(1)
         qtbot.wait(50)
-        assert explorer.open_button.isVisibleTo(host)
-        assert not explorer.open_button.visibleRegion().isEmpty()
         if output := os.environ.get("FPDB_STUDY_QA_CAPTURE"):
             directory = Path(output)
             directory.mkdir(parents=True, exist_ok=True)
@@ -275,6 +282,9 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
             }
             assert host.grab().save(str(directory / f"{name}.png"))
             (directory / f"{name}.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        _require_client_size(host, 1024, 768)
+        assert explorer.open_button.isVisibleTo(host)
+        assert not explorer.open_button.visibleRegion().isEmpty()
     finally:
         app.setStyleSheet(old_style)
         app.setPalette(old_palette)
