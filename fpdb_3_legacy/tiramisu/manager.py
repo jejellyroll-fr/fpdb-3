@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.tiramisu import installs
+from fpdb_3_legacy.tiramisu.inventory import InventoryDialog
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, RegisteredInstallation
 
 _IDENTIFIER_ROLE = Qt.ItemDataRole.UserRole
@@ -56,6 +57,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     add_root_requested = Signal()
     install_archive_requested = Signal()
     setup_requested = Signal(str)
+    inventory_preferences_changed = Signal(object)
     rescan_requested = Signal()
     cancel_requested = Signal()
     assign_requested = Signal(str, str)
@@ -64,7 +66,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     activated = Signal(str)
     visibility_changed = Signal(bool)
 
-    def __init__(self, visible: bool = False, parent: QWidget | None = None) -> None:
+    def __init__(self, visible: bool = False, parent: QWidget | None = None, *, preferences: dict | None = None) -> None:
         super().__init__(parent)
         self._records: dict[str, RegisteredInstallation] = {}
         self._inspections: dict[str, installs.Installation] = {}
@@ -72,6 +74,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self._items: dict[str, QListWidgetItem] = {}
         self._active_list: QListWidget | None = None
         self._scanning = False
+        self._inventory_preferences = preferences or {}
+        self._inventory: InventoryDialog | None = None
 
         self.toggle = QToolButton()
         self.toggle.setText("System Build Manager")
@@ -99,6 +103,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
 
         self.add_root_button = QPushButton("Add folder…")
         self.install_archive_button = QPushButton("Install archive…")
+        self.inventory_button = QPushButton("Inventory table…")
         self.rescan_button = QPushButton("Rescan nearby and added folders")
         self.cancel_button = QPushButton("Cancel scan")
         self.cancel_button.setVisible(False)
@@ -119,7 +124,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         columns.addWidget(self._section("Packaged releases", self.packaged_list, self.packaged_empty), 1)
         search = QHBoxLayout()
         search.addWidget(self.filter, 1)
-        for button in (self.add_root_button, self.install_archive_button, self.rescan_button, self.cancel_button):
+        for button in (self.add_root_button, self.install_archive_button, self.inventory_button,
+                       self.rescan_button, self.cancel_button):
             search.addWidget(button)
         actions = QHBoxLayout()
         for button in (self.use_a_button, self.use_b_button, self.open_button, self.relink_button, self.setup_button):
@@ -153,6 +159,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.packaged_list.enter_pressed.connect(self._item_activated)
         self.add_root_button.clicked.connect(self.add_root_requested)
         self.install_archive_button.clicked.connect(self.install_archive_requested)
+        self.inventory_button.clicked.connect(self._show_inventory)
         self.setup_button.clicked.connect(self._setup_selected)
         self.rescan_button.clicked.connect(self.rescan_requested)
         self.cancel_button.clicked.connect(self.cancel_requested)
@@ -234,6 +241,38 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             self._items[previous].listWidget().setCurrentItem(self._items[previous])
         self._apply_filter(self.filter.text())
         self._selection_changed()
+        self._refresh_inventory()
+
+    def _refresh_inventory(self) -> None:
+        if self._inventory is not None:
+            statuses = {identifier: self._status(record) for identifier, record in self._records.items()}
+            self._inventory.set_records(self._records, statuses, self._assignments)
+
+    def _show_inventory(self) -> None:
+        if self._inventory is None:
+            self._inventory = InventoryDialog(self._inventory_preferences, self)
+            self._inventory.preferences_changed.connect(self._inventory_changed)
+            self._inventory.action_requested.connect(self._inventory_action)
+        self._refresh_inventory()
+        self._inventory.show()
+        self._inventory.raise_()
+        self._inventory.activateWindow()
+
+    def _inventory_changed(self, preferences: dict) -> None:
+        self._inventory_preferences = preferences
+        self.inventory_preferences_changed.emit(preferences)
+
+    def _inventory_action(self, action: str, identifier: str) -> None:
+        if identifier not in self._records:
+            return
+        if action in (RELEASE, DEVELOPMENT):
+            self.assign_requested.emit(action, identifier)
+        elif action == "open":
+            self.open_requested.emit(identifier)
+        elif action == "relink":
+            self.relink_requested.emit(identifier)
+        elif action == "setup" and not self._scanning:
+            self.setup_requested.emit(identifier)
 
     @staticmethod
     def _name(record: RegisteredInstallation) -> str:

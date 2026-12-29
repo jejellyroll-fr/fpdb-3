@@ -317,7 +317,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._comparison_generation = 0
         self.quit_button = QPushButton("Close")
         self.message = CopyPanel._text()
-        self.manager = BuildManager(self.settings.manager_visible)
+        self.manager = BuildManager(self.settings.manager_visible, preferences=self.settings.inventory_preferences)
         self.manager.set_records(self.settings.installations, self._manager_inspections, self.settings.selections)
         self._lay_out()
         # Before the signals: the first panel restored would save the choices without the second.
@@ -407,6 +407,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.manager.visibility_changed.connect(self._manager_visibility_changed)
         self.manager.add_root_requested.connect(self._add_manager_root)
         self.manager.install_archive_requested.connect(self._install_manager_archive)
+        self.manager.inventory_preferences_changed.connect(lambda preferences: self._remember(inventory_preferences=preferences))
         self.manager.setup_requested.connect(self._setup_manager_installation)
         self.manager.rescan_requested.connect(self._rescan_manager)
         self.manager.cancel_requested.connect(self._cancel_manager_scan)
