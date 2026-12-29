@@ -43,7 +43,8 @@ def test_repeated_row_measurement_reuses_wrapping(qtbot, monkeypatch):
     assert len(calls) > measured
 
 
-def test_row_measurement_cache_separates_font_and_width(qapp, monkeypatch):
+@pytest.mark.usefixtures("qapp")
+def test_row_measurement_cache_separates_font_and_width(monkeypatch):
     normal = QFont()
     bold = QFont(normal)
     bold.setBold(True)
