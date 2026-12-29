@@ -92,8 +92,8 @@ def run_razz_research(
 ) -> RazzResearchReport:
     """Select actions with Analytics filters, then reconstruct their full hands.
 
-    No room policy is assumed. The optional provider must establish rules for
-    each hand. Other games and unsupported limits do not enter the ledger.
+    The default provider resolves documented cash PokerStars sizing only.
+    Other formats retain unknown rights unless a caller supplies a policy.
     """
     effective = dict(filters)
     games = effective.get("game")
@@ -105,6 +105,10 @@ def run_razz_research(
         selected.setdefault(hand_id, set()).add((player, action_no))
     ids = tuple(sorted(selected))
     hands = _LoadedHands(ids, load_hand or _default_hand_loader(db, ids))
+    if rules_for_hand is None:
+        from .razz_room_rules import razz_cash_rules
+
+        rules_for_hand = razz_cash_rules
     ledger, unavailable, exclusions = _selected_razz_ledger(hands, selected, rules_for_hand)
     counts: dict[tuple[str, str, int | None, str | None, int | None, int | None], list[int]] = {}
     for row in ledger:

@@ -307,7 +307,13 @@ class FixedLimitRound:
         if block is not None:
             allowed, reason = block
             return allowed, target, required, reason, allowed
-        cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
+        # A completion is the first full bet. An unknown raise cap cannot
+        # prohibit that opening, provided no cap accounting is unresolved.
+        if (self.full_bets_used == 0 and not self.cap_accounting_unknown
+                and not self.unbounded_cap_uncertainty and rules.max_full_bets is None):
+            cap_allowed, cap_reason = True, None
+        else:
+            cap_allowed, cap_reason = self._cap_allows_raise(responders, rules)
         if cap_allowed is not True:
             return cap_allowed, target, required, cap_reason or "fixed_limit_rule_unknown", cap_allowed
         if self.stacks[player] < required:
