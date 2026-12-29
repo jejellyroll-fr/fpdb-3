@@ -71,9 +71,10 @@ def render(cards, tokens, width, height, dpr):
 
 
 @pytest.mark.parametrize("deck_name", ["simple_4color", "orbit_4c", "prism_4c", "pop_4c"])
+@pytest.mark.usefixtures("qapp")
 @pytest.mark.parametrize(("width", "height"), [(30, 42), (41, 52), (70, 90)])
 @pytest.mark.parametrize("dpr", [1.0, 1.5, 2.0, 3.0])
-def test_plo6_exposed_strip_matches_single_face(qapp, deck_name, width, height, dpr):
+def test_plo6_exposed_strip_matches_single_face(deck_name, width, height, dpr):
     cards = assets(deck_name, width, height, dpr)
     combined = render(cards, FACES, width, height, dpr)
     spacing = width * 0.52
@@ -98,7 +99,8 @@ def test_plo6_exposed_strip_matches_single_face(qapp, deck_name, width, height, 
         assert combined.copy(strip) == prefix.copy(strip), (deck_name, face, dpr)
 
 
-def test_hidden_cards_and_wrong_face_control(qapp):
+@pytest.mark.usefixtures("qapp")
+def test_hidden_cards_and_wrong_face_control():
     cards = assets("orbit_4c", 41, 52, 1.0)
     hidden = render(cards, ["As", "0x"], 41, 52, 1.0)
     changed = list(cards)
@@ -119,7 +121,8 @@ def test_hidden_cards_and_wrong_face_control(qapp):
     assert render(cards, ["0x"], 41, 52, 1.0) == expected
 
 
-def test_two_boards_keep_their_own_faces_and_backs(qapp):
+@pytest.mark.usefixtures("qapp")
+def test_two_boards_keep_their_own_faces_and_backs():
     cards = assets("pop_4c", 41, 52, 1.0)
     scene = ReplayScenePainter(SceneOptions(card_images=cards, render_card_width=41,
                                             render_card_height=52, render_card_spacing=41 * 0.52))
