@@ -25,6 +25,7 @@ class _SetupTask(QRunnable):
         self.signals = _Signals()
 
     def run(self) -> None:
+        result: bool | Exception
         try:
             result = env_setup.execute_setup(self.plan, confirmed=True, cancelled=self.cancel.is_set,
                                              progress=self.signals.progress.emit)
