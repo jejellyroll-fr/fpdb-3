@@ -7514,7 +7514,17 @@ msgid "Distinctive play and retained details can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Entire file"
+msgstr "Mans d'origen"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Explain privacy fields…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7537,6 +7547,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Include file %s as %s?"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Individual hand preview is unavailable for this format. Review the full file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7581,8 +7596,23 @@ msgid "Page %d"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Page %d · provisional"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Permission denied. Choose another output folder."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Preview hand"
+msgstr "Desa la mà"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Preview hand number"
+msgstr "Número de mà"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview has blocking checks."
@@ -7638,6 +7668,10 @@ msgstr ""
 #, fuzzy
 msgid "Profile"
 msgstr "Perfil de HUD"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Provisional preview. Full batch validation is required before saving."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7721,6 +7755,12 @@ msgid "Scanning"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Select a hand from the validated snapshot. Changes to inputs or settings "
+"require a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Selected files and folders"
 msgstr ""
 
@@ -7756,6 +7796,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The provisional preview is unavailable. Wait for full validation."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py

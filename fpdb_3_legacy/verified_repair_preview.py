@@ -28,20 +28,20 @@ RuleReconstructor = Callable[[Any, Rule], Mapping[str, Mapping[str, bool | str |
 def _stored_fields(db: Any, hand_id: int, rule: Rule) -> dict[str, tuple]:
     if RULES.get(rule.name) != rule:
         raise ValueError("Unknown statistical rule")
-    fields = ", ".join("hp." + field for field in rule.fields)
     placeholder = db.sql.query["placeholder"]
-    if placeholder not in {"?", "%s"}:
+    if placeholder == "?":
+        query = "SELECT p.name, hp.* FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId WHERE hp.handId = ?"
+    elif placeholder == "%s":
+        query = "SELECT p.name, hp.* FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId WHERE hp.handId = %s"
+    else:
         raise ValueError("Unsupported database placeholder")
-    query = (
-        "SELECT p.name, " + fields + " FROM HandsPlayers hp "
-        "JOIN Players p ON p.id = hp.playerId WHERE hp.handId = " + placeholder
-    )
     with closing(db.get_cursor()) as cursor:
-        cursor.execute(query, (hand_id,))  # nosec B608  # nosemgrep
+        cursor.execute(query, (hand_id,))
+        columns = {column[0].casefold(): index for index, column in enumerate(cursor.description)}
         rows = cursor.fetchall()
     if len({row[0] for row in rows}) != len(rows):
         raise ValueError("Duplicate saved player")
-    return {row[0]: tuple(row[1:]) for row in rows}
+    return {row[0]: tuple(row[columns[field.casefold()]] for field in rule.fields) for row in rows}
 
 
 def _matches(expected: tuple, actual: tuple) -> bool:
