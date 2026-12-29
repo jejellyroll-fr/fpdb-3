@@ -56,6 +56,7 @@ class RoomScope:
     variant: str
     structure: str
     limit_type: str
+    currency: str | None = None
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,7 @@ class RoomProvenance:
     hand_jurisdiction: str | None
     version: str
     effective_date: str | None
+    effective_until: str | None = None  # Exclusive end date when established.
 
 
 @dataclass(frozen=True)
@@ -199,21 +201,64 @@ PHENOM_A5_3DRAW_RING_FL = DrawRoomEvidence(
     ),
 )
 
-_CANDIDATES = (PHENOM_A5_3DRAW_RING_FL,)
+def _phenom_27_evidence(name: str, level: EvidenceLevel, detail: str) -> PropertyEvidence:
+    return PropertyEvidence(name, level, _PHENOM_RULES if level == "official" else None, "2026-12-28", detail)
+
+
+PHENOM_27_3DRAW_RING_FL = DrawRoomEvidence(
+    scope=RoomScope("Phenom", "27_3draw", "ring", "fl", "USD"),
+    provenance=RoomProvenance(
+        operator="Phenom Poker S.A.",
+        license_jurisdiction="Anjouan, Union of Comoros",
+        operator_source_url="https://phenompoker.com/terms-of-service",
+        hand_jurisdiction=None,
+        version="phenom-27-3draw-fl-ring-evidence-v1",
+        effective_date=None,
+    ),
+    policy=DrawRulePolicy(
+        sizing_multipliers=(1, 1, 2, 2),
+        cap=DrawCapPolicy(4, False, True, None),
+        heads_up=DrawHeadsUpPolicy(True, "round_start", "tournament_field", "unknown"),
+        reopening=DrawReopeningPolicy(None, None),
+    ),
+    evidence=(
+        _phenom_27_evidence("variant", "official", "2-7 triple draw uses five cards and three draws."),
+        _phenom_27_evidence("sizing", "official", "Small bet in rounds one and two, big bet in three and four."),
+        _phenom_27_evidence("cap", "official", "Four bets or raises per round in fixed limit."),
+        _phenom_27_evidence("blind_accounting", "official", "The big blind does not count toward the cap."),
+        _phenom_27_evidence("heads_up_cash", "official", "Cash exception applies when the round starts with two."),
+        _phenom_27_evidence("heads_up_tournament", "official", "Tournament exception uses the remaining field."),
+        _phenom_27_evidence("all_in_population", "unknown", "Treatment of an all-in player in the count is unspecified."),
+        _phenom_27_evidence("reopening", "unknown", "No applicable short all-in threshold established."),
+        _phenom_27_evidence("accumulation", "unknown", "No applicable cumulative short-all-in rule established."),
+        _phenom_27_evidence("partial_cap", "unknown", "No applicable partial raise cap accounting established."),
+    ),
+    verification=ProfileVerification(
+        parser_capability=ParserCapability(
+            "Phenom", "27_3draw", "ring", "fl", "verified",
+            "#1569 native USD cash parser; tests/test_phenom_converter.py and test_phenom_research_navigation.py.",
+        ),
+    ),
+)
+
+_CANDIDATES = (PHENOM_A5_3DRAW_RING_FL, PHENOM_27_3DRAW_RING_FL)
+
+
+def matching_draw_room_evidence(hand: Any) -> tuple[DrawRoomEvidence, ...]:
+    """Find exact-scope candidates without choosing a rule version."""
+    game = getattr(hand, "gametype", None)
+    if not isinstance(game, dict) or game.get("base") != "draw":
+        return ()
+    scope = (getattr(hand, "sitename", None), game.get("category"), game.get("type"), game.get("limitType"))
+    return tuple(
+        candidate
+        for candidate in _CANDIDATES
+        if (candidate.scope.site, candidate.scope.variant, candidate.scope.structure, candidate.scope.limit_type) == scope
+        and (candidate.scope.currency is None or candidate.scope.currency == game.get("currency"))
+    )
 
 
 def resolve_draw_room_evidence(hand: Any) -> DrawRoomEvidence | None:
-    """Find an exact evidence candidate without activating a production rule."""
-    game = getattr(hand, "gametype", None)
-    if not isinstance(game, dict) or game.get("base") != "draw":
-        return None
-    scope = (getattr(hand, "sitename", None), game.get("category"), game.get("type"), game.get("limitType"))
-    return next(
-        (
-            candidate
-            for candidate in _CANDIDATES
-            if (candidate.scope.site, candidate.scope.variant, candidate.scope.structure, candidate.scope.limit_type)
-            == scope
-        ),
-        None,
-    )
+    """Return a candidate only when the scope identifies a single snapshot."""
+    matches = matching_draw_room_evidence(hand)
+    return matches[0] if len(matches) == 1 else None

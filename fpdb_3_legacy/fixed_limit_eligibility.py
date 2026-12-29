@@ -90,9 +90,11 @@ class FixedLimitDecision:
     partial_raises: int = 0
     rules: FixedLimitRules | None = None
     round_start_with_chips: int = 0
-    live_big_blind: Decimal = Decimal(0)
+    live_big_blind: Decimal | None = Decimal(0)
+    nominal_big_blind: Decimal | None = None
     short_big_blind: bool | None = None
-    dead_blind: Decimal = Decimal(0)
+    dead_blind: Decimal | None = Decimal(0)
+    forced_post_amount_unknown: bool = False
     action_reopened: bool | None = None
     cap_accounting_unknown: bool = False
     cap_accounting_reason: str | None = None
@@ -115,9 +117,11 @@ class FixedLimitDecision:
             "remaining_stack": _decimal_fact(self.remaining_stack),
             "forced_live": _decimal_fact(self.forced_live),
             "forced_dead": _decimal_fact(self.forced_dead),
-            "live_big_blind": _decimal_fact(self.live_big_blind),
+            "live_big_blind": _decimal_fact(self.live_big_blind) if self.live_big_blind is not None else None,
+            "nominal_big_blind": _decimal_fact(self.nominal_big_blind) if self.nominal_big_blind is not None else None,
             "short_big_blind": self.short_big_blind,
-            "dead_blind": _decimal_fact(self.dead_blind),
+            "dead_blind": _decimal_fact(self.dead_blind) if self.dead_blind is not None else None,
+            "forced_post_amount_unknown": self.forced_post_amount_unknown,
             "full_bets_used": self.full_bets_used,
             "full_raises": self.full_raises,
             "partial_raises": self.partial_raises,
@@ -126,6 +130,7 @@ class FixedLimitDecision:
             "cap_accounting_unknown": self.cap_accounting_unknown,
             "cap_accounting_reason": self.cap_accounting_reason,
             "uncertain_cap_units": self.uncertain_cap_units,
+            "unbounded_cap_uncertainty": self.unbounded_cap_uncertainty,
             "heads_up_timing": rules.heads_up_timing if rules else None,
             "heads_up_population": rules.heads_up_population if rules else None,
             "heads_up_uncapped": rules.heads_up_uncapped if rules else None,
@@ -179,9 +184,11 @@ class FixedLimitRound:
     full_raises: int = 0
     partial_raises: int = 0
     short_raise_events: list[tuple[Decimal, Decimal]] = field(default_factory=list)
-    live_big_blind: Decimal = Decimal(0)
+    live_big_blind: Decimal | None = Decimal(0)
+    nominal_big_blind: Decimal | None = None
     short_big_blind: bool | None = None
-    dead_blind: Decimal = Decimal(0)
+    dead_blind: Decimal | None = Decimal(0)
+    forced_post_amount_unknown: bool = False
 
     def __post_init__(self) -> None:
         self.stacks = {p: Decimal(v) for p, v in self.stacks.items()}
@@ -260,12 +267,15 @@ class FixedLimitRound:
             rules=rules,
             round_start_with_chips=self.round_start_with_chips or 0,
             live_big_blind=self.live_big_blind,
+            nominal_big_blind=self.nominal_big_blind,
             short_big_blind=self.short_big_blind,
             dead_blind=self.dead_blind,
+            forced_post_amount_unknown=self.forced_post_amount_unknown,
             action_reopened=reopened,
             cap_accounting_unknown=self.cap_accounting_unknown,
             cap_accounting_reason=self.cap_accounting_reason,
             uncertain_cap_units=self.uncertain_cap_units,
+            unbounded_cap_uncertainty=self.unbounded_cap_uncertainty,
         )
 
     def _completion_window(self, rules: FixedLimitRules) -> tuple | None:
@@ -402,21 +412,18 @@ class FixedLimitRound:
 
     def _heads_up_population_matches(self, timing: HeadsUpTiming, population: HeadsUpPopulation) -> bool | None:
         """Evaluate a timed population only when its counting policy is known."""
-        if population == "unknown":
-            return None
         if timing == "round_start":
-            count = self.round_start_count if population == "nonfolded" else self.round_start_with_chips
+            nonfolded, with_chips = self.round_start_count, self.round_start_with_chips
         elif timing == "decision":
-            count = (
-                len(self.stacks.keys() - self.folded)
-                if population == "nonfolded"
-                else sum(
-                    chips > 0 and p not in self.folded and p not in self.all_in for p, chips in self.stacks.items()
-                )
+            nonfolded = len(self.stacks.keys() - self.folded)
+            with_chips = sum(
+                chips > 0 and p not in self.folded and p not in self.all_in for p, chips in self.stacks.items()
             )
         else:
             return None
-        return count == 2
+        if population == "unknown":
+            return (nonfolded == 2) if (nonfolded == 2) == (with_chips == 2) else None
+        return (nonfolded if population == "nonfolded" else with_chips) == 2
 
     def _heads_up_timing(self, rules: FixedLimitRules) -> HeadsUpTiming:
         if rules.heads_up_timing is not None:
@@ -810,7 +817,8 @@ def _is_forced_post(kind: str) -> bool:
 def _apply_forced_post(
     state: FixedLimitRound, action: Sequence[object], player: str, kind: str, rules: FixedLimitRules
 ) -> None:
-    amount = Decimal(str(action[2])) if len(action) > 2 and _is_number(action[2]) else Decimal(0)
+    amount_known = len(action) > 2 and _is_number(action[2])
+    amount = Decimal(str(action[2])) if amount_known else Decimal(0)
     live_amount = Decimal(0) if kind in {"ante", "antes", "dead blind", "secondsb"} else amount
     if kind == "both":
         if rules.bet_size > 0:
@@ -822,6 +830,9 @@ def _apply_forced_post(
         state.bring_in_posted = True
     previous_price = state.live_price
     previous_stack = state.stacks[player]
+    if not amount_known:
+        _apply_unknown_post(state, player, kind, rules, _action_all_in(action))
+        return
     state.apply(
         player,
         "post",
@@ -831,6 +842,13 @@ def _apply_forced_post(
         live_amount=live_amount,
         rules=rules,
     )
+    _record_known_post(state, player, kind, rules, previous_price, previous_stack - state.stacks[player], live_amount)
+
+
+def _record_known_post(
+    state: FixedLimitRound, player: str, kind: str, rules: FixedLimitRules,
+    previous_price: Decimal, paid: Decimal, live_amount: Decimal,
+) -> None:
     if kind in {"bring-in", "bring in", "bringin"} and player in state.all_in:
         # A short forced post does not lower the price for players behind when
         # the nominal bring-in is established by the room profile.
@@ -840,16 +858,41 @@ def _apply_forced_post(
         # An all-in for less still sets the nominal price for the players behind,
         # while the poster stays committed only for the chips posted.
         state.live_price = max(state.live_price, rules.bet_size)
-    paid = previous_stack - state.stacks[player]
     actual_live = min(paid, live_amount)
     if kind in {"big blind", "both"}:
-        state.live_big_blind += actual_live
-        state.short_big_blind = actual_live < rules.bet_size if rules.bet_size > 0 else None
+        state.nominal_big_blind = rules.bet_size if rules.bet_size > 0 else None
+        if state.live_big_blind is not None:
+            state.live_big_blind += actual_live
+            state.short_big_blind = actual_live < rules.bet_size if rules.bet_size > 0 else None
     if kind in {"dead blind", "secondsb", "both"}:
-        state.dead_blind += paid - actual_live
+        if state.dead_blind is not None:
+            state.dead_blind += paid - actual_live
     # The opening level is one full bet however many players post it.
     if kind in {"big blind", "both"} and 0 < rules.bet_size and previous_price < rules.bet_size <= state.live_price:
         state._count_cap_unit(rules.blind_counts_toward_cap)
+
+
+def _apply_unknown_post(
+    state: FixedLimitRound, player: str, kind: str, rules: FixedLimitRules, all_in: bool
+) -> None:
+    state.forced_post_amount_unknown = True
+    if all_in:
+        state.all_in.add(player)
+        state.stacks[player] = Decimal(0)
+    if kind in {"dead blind", "secondsb", "both"}:
+        state.dead_blind = None
+    if kind not in {"big blind", "both"}:
+        return
+    state.nominal_big_blind = rules.bet_size if rules.bet_size > 0 else None
+    state.live_big_blind = None
+    state.short_big_blind = None
+    if rules.bet_size <= 0:
+        state.cap_accounting_unknown = True
+        state.unbounded_cap_uncertainty = True
+        state.cap_accounting_reason = "blind_price_unknown"
+    elif state.live_price < rules.bet_size:
+        state.live_price = rules.bet_size
+        state._count_cap_unit(rules.blind_counts_toward_cap, reason="blind_post_amount_unknown")
 
 
 def _apply_timeline_action(
@@ -868,10 +911,10 @@ def _apply_timeline_action(
 
 def _is_number(value: object) -> bool:
     try:
-        Decimal(str(value))
+        number = Decimal(str(value))
     except (ArithmeticError, TypeError, ValueError):
         return False
-    return not isinstance(value, bool)
+    return not isinstance(value, bool) and number.is_finite()
 
 
 def _action_all_in(action: Sequence[object]) -> bool:

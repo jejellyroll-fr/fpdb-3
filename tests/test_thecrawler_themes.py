@@ -23,6 +23,7 @@ from fpdb_3_legacy.ThemeManager import BUNDLED_THEMES_DIR, THEME_COLOR_ROLES, Th
 pytestmark = pytest.mark.usefixtures("collected_widgets")
 
 THECRAWLER = ("thecrawler_dark.xml", "thecrawler_light.xml")
+EXPLICIT_ROLES = THECRAWLER + ("graphite.xml", "graphite_felt.xml", "graphite_ledger.xml")
 
 #: The issue's dark palette, from the fork's COLOR_SYSTEM.md.
 DARK_ROLES = {
@@ -185,7 +186,7 @@ def _stock_and_shipped() -> list[str]:
 
     spec = importlib.util.find_spec("qt_material")
     stock = sorted(path.name for path in (Path(spec.origin).parent / "themes").glob("*.xml")) if spec else []
-    shipped = sorted(path.name for path in BUNDLED_THEMES_DIR.glob("*.xml") if path.name not in THECRAWLER)
+    shipped = sorted(path.name for path in BUNDLED_THEMES_DIR.glob("*.xml") if path.name not in EXPLICIT_ROLES)
     return stock + shipped
 
 
@@ -203,12 +204,14 @@ def test_the_graphs_take_the_themes_colours() -> None:
 
 
 @pytest.mark.qt
-@pytest.mark.parametrize("theme", THECRAWLER)
+@pytest.mark.parametrize("theme", EXPLICIT_ROLES)
 def test_the_theme_sets_what_fpdb_would_derive(theme) -> None:
     palette = _apply(theme)
     roles = ThemeManager.theme_role_colors(BUNDLED_THEMES_DIR / theme)
 
-    assert {name: palette[name] for name in roles} == roles
+    # The theme's quiet selection is used for soft rows; the strong selection
+    # remains the material accent for controls.
+    assert {name: palette["selection_soft" if name == "selection" else name] for name in roles} == roles
 
 
 @pytest.mark.qt

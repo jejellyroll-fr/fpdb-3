@@ -77,7 +77,7 @@ def _unknown_fact(state: EvidenceState, reason: str) -> _Fact:
 
 
 def _source_precedes_decision(source: object, decision: object) -> bool:
-    return _integer(source) and _integer(decision) and 0 <= source < decision
+    return _integer(source) and _integer(decision) and 0 < source < decision
 
 
 def _future_source(event: Any, context: Any) -> bool:
