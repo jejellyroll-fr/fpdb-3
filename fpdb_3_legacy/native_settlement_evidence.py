@@ -44,6 +44,7 @@ class SeatCheck:
     expected_total: int | None = None
     observed_total: int | None = None
     differences: tuple[tuple[int, int, int], ...] = ()
+    component_differences: tuple[tuple[int, int, int, int, int], ...] = ()
 
     @property
     def residual(self) -> int | None:
@@ -52,7 +53,7 @@ class SeatCheck:
         return self.expected_total - self.observed_total
 
 
-def _source_contributions(hand: Any, scale: int, source: str) -> dict[int, int] | SeatCheck:
+def _source_components(hand: Any, scale: int, source: str) -> dict[int, tuple[int, int]] | SeatCheck:
     verified = getattr(hand, "_verified_source_seats", {})
     source_seats = getattr(hand, "_source_seats", ())
     if not verified or not source_seats:
@@ -74,15 +75,60 @@ def _source_contributions(hand: Any, scale: int, source: str) -> dict[int, int] 
         try:
             committed = Decimal(str(hand.pot.committed.get(name, 0)))
             common = Decimal(str(hand.pot.common.get(name, 0)))
-            units = (committed + common) * scale
-            if not units.is_finite() or units < 0 or units != units.to_integral_value():
+            units = (committed * scale, common * scale)
+            if any(not value.is_finite() or value < 0 or value != value.to_integral_value() for value in units):
                 raise ValueError("invalid amount")
         except (ValueError, ArithmeticError):
             return SeatCheck("conflicting", "invalid_amount", source)
-        observed[seat] = int(units)
+        observed[seat] = (int(units[0]), int(units[1]))
     if any(name not in names and amount for name, amount in (*hand.pot.committed.items(), *hand.pot.common.items())):
         return SeatCheck("insufficient", "unresolved_actor", source)
     return observed
+
+
+def _source_contributions(hand: Any, scale: int, source: str) -> dict[int, int] | SeatCheck:
+    components = _source_components(hand, scale, source)
+    if isinstance(components, SeatCheck):
+        return components
+    return {seat: live + common for seat, (live, common) in components.items()}
+
+
+def compare_forced_seat_contributions(
+    hand: Any, expected: Mapping[int, tuple[int, int]], *, source: str | None, scale: int = 100
+) -> SeatCheck:
+    """Compare live and common money at the end of forced posts, before voluntary actions.
+
+    The caller must capture that boundary and supply independently evidenced
+    (live, common) amounts by source seat. Final commitments cannot prove it.
+    """
+    if not isinstance(scale, int) or isinstance(scale, bool) or scale <= 0:
+        raise ValueError("invalid scale")
+    if any(
+        not isinstance(seat, int) or isinstance(seat, bool)
+        or not isinstance(values, tuple) or len(values) != 2
+        or any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in values)
+        for seat, values in expected.items()
+    ):
+        raise ValueError("invalid source seat amount")
+    if not source:
+        return SeatCheck("insufficient", "missing_source", source)
+    observed = _source_components(hand, scale, source)
+    if isinstance(observed, SeatCheck):
+        return observed
+    if set(expected) != set(observed):
+        return SeatCheck("insufficient", "unmatched_seat_set", source)
+    differences = tuple(
+        (seat, expected[seat][0], observed[seat][0], expected[seat][1], observed[seat][1])
+        for seat in sorted(expected) if expected[seat] != observed[seat]
+    )
+    return SeatCheck(
+        "conflicting" if differences else "balanced",
+        "forced_seat_mismatch" if differences else "forced_seats_match",
+        source,
+        sum(sum(values) for values in expected.values()),
+        sum(sum(values) for values in observed.values()),
+        component_differences=differences,
+    )
 
 
 def compare_seat_contributions(
