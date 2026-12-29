@@ -3963,27 +3963,20 @@ msgid "Discovery"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Discovery preferences"
-msgstr "Editar suas preferências"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Discovery preferences are invalid and were left unchanged."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Discovery preferences could not be read."
 msgstr ""
-"Não foi possível exibir esta mão:\n"
-"%s"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Discovery preferences could not be saved."
 msgstr ""
-"Não foi possível exibir esta mão:\n"
-"%s"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Discovery preferences use a newer version and were left unchanged."
@@ -4075,9 +4068,8 @@ msgid "Research · Study Explorer"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Reset discovery preferences"
-msgstr "Editar suas preferências"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
@@ -4139,14 +4131,12 @@ msgid "The player and subject selection are incompatible."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "The saved format is unavailable for this game."
-msgstr "É necessário um nome de banco de dados."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "The saved game is no longer available."
-msgstr "É necessário um nome de banco de dados."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "This game and format combination cannot be saved."
