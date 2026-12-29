@@ -1,0 +1,80 @@
+# FPDB-3 · Cartes et table
+
+**Décision proposée le 29 décembre 2026** · Desktop PySide6 · [development à 3ea642655](https://github.com/jejellyroll-fr/fpdb-3/tree/3ea6426552a76c9181da2c8a79dbf14843693461)
+
+## Ce que je changerais
+
+Déplacer les réglages permanents vers **Configurer → Cartes et table**. L’entrée principale ouvre le jeu commun. Un raccourci unique dans le replayer ouvre directement sa rubrique. Les deux utilisent la même fenêtre. Un changement de jeu pendant la revue reste accessible en un clic, sans réserver une rangée à la personnalisation.
+
+Sur la capture, la dernière rangée défile horizontalement et la commande Solver est coupée. Le groupe à retirer comporte six éléments, du libellé Deck au bouton Table skin. Ce retrait réduit la largeur requise. Il ne garantit pas à lui seul que toutes les commandes tiennent dans la fenêtre.
+
+| Pendant la revue | Emplacement proposé |
+|---|---|
+| Main précédente ou suivante, début, action, lecture, fin, vitesse et streets | Barre sous la chronologie. Sur demi-écran, mettre les streets sur une ligne distincte. |
+| Masquer les cartes, blindes, HUD | Accès direct sur le bord inférieur de la scène. Garder les règles de confidentialité intactes. |
+| Historique, analyse, partage | Inspecteur repliable. Conserver les raccourcis et l’accès à l’historique complet. |
+| Choix du profil HUD, cotes, analyse détaillée, solver et ICM | Menu Options selon le type de main. Garder les accès contextuels utiles. |
+| Faces, dos, héritage, aperçu et thème | Même fenêtre Cartes et table, accessible au clavier. Garder le sélecteur de dossier local du thème dans la version Qt. |
+
+**Scénario à essayer dans la maquette.** À l’action 9, ouvrir Cartes et table. Sélectionner Classique, choisir un autre dos, puis Annuler. Vérifier la même mise, le même pot et la même action. Rouvrir, choisir Jeu commun et modifier les faces. Les deux listes en héritent, le replayer garde Rodeo et le HUD garde Jumbo. Dans Replayer, choisir Reprendre le jeu commun, puis Appliquer. Réduire la largeur pour tester l’inspecteur. Les choix sont conservés dans la session de démonstration.
+
+## Diagnostic du code
+
+Les liens pointent sur la révision examinée. Les statuts GitHub sont ceux consultés le 29 décembre.
+
+| Surface | Chemin actuel | Conséquence |
+|---|---|---|
+| Replayer | [Contrôles](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiReplayer.py#L1454-L1498), [mode compact](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiReplayer.py#L2642-L2729), [seuil](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiReplayer.py#L152) | Sous 1 000 px, une partie des options passe dans le menu. Le libellé et la liste du deck demeurent. Supprimer aussi les actions liées aux anciens widgets dans le menu compact. |
+| Jeu commun | [Résolution](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/deck_preferences.py#L44-L171), [écriture du replayer](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiReplayer.py#L1818-L1887) | Pour chaque face ou dos, la préférence explicite de l’écran gagne, puis le partage demandé, puis le comportement historique. La case globale touche le nœud commun et le replayer. Elle n’inscrit pas les deux listes dans le partage. |
+| Cash et tournoi | [GuiHandViewer](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiHandViewer.py#L278-L281), [GuiTourHandViewer](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiTourHandViewer.py#L165-L168), [HandPreview](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/hand_preview.py#L64-L74) et [construction](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/hand_preview.py#L292) | Jeux de 30 × 42 px et tableaux de 53 images créés à l’ouverture. L’aperçu prend les cartes de la liste et le thème du replayer. Conserver ce lien, rafraîchir également les aperçus ouverts. |
+| HUD et muck | [HUD_main](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/HUD_main.pyw#L625-L633), [Stud](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/Mucked.py#L244-L251), [Flop](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/Mucked.py#L355-L374), [rechargement](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/hud_main_huds.py#L83-L124) | Stud et Flop utilisent le jeu du processus HUD. Une modification du XML peut recharger les paramètres sans reconstruire ce jeu ni les images déjà mémorisées. L’option de taille Flop tient compte de l’ancien attribut scale. |
+| Statistiques et notes | [GuiDrillDown](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiDrillDown.py#L111-L138), [atelier AutoNotes](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiAutoNotesWorkbench.py#L763-L785), [éditeur AutoNotes](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiCustomAutoNotesEditor.py#L760-L785) | Trois chemins chargent directement simple_flat_4color. Les caches omettent l’identité du jeu. Raccorder ces vues au chargeur commun et conserver leur solution de secours textuelle lorsqu’elle existe. |
+| Tapis et apparence de l’application | [Priorité du thème](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/replay_skin_preferences.py#L1-L22), [application](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiReplayer.py#L2799-L2823) | Traiter le tapis indépendamment des faces, du dos et de la palette de l’application. Préserver le thème intégré, les packs, les dossiers locaux et la priorité temporaire de FPDB_REPLAY_SKIN. |
+| Images partagées | [PNG](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/replay_png.py#L475-L488), [GIF](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/replay_gif.py#L336-L350), [rendu](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/replay_render.py#L416-L449) | Les exports ont leurs propres options et ignorent le thème ambiant. Conserver leur rendu reproductible, l’anonymisation et le masquage. Évaluer une option d’export dédiée séparément. |
+
+### Vérification du partage
+
+Le test emploie le véritable résolveur Python avec les valeurs du nœud hud_ui de la configuration d’exemple et des attributs simulés. Il reproduit les entrées lues après un choix, sans exécuter le dialogue Qt.
+
+| Entrées de configuration | HUD | Replayer | Cash | Tournoi |
+|---|---|---|---|---|
+| Exemple, sans partage explicite | Colour / 04 | Colour / 04 | Simple / 04 | Simple / 04 |
+| Commun Rodeo / Carbon avec replayer.back | Rodeo / Carbon | Rodeo / Carbon | Simple / 04 | Simple / 04 |
+| Même commun, deux listes en partage complet, faces HUD Jumbo | Jumbo / Carbon | Rodeo / Carbon | Rodeo / Carbon | Rodeo / Carbon |
+
+La différence est importante pour la migration. Deux écrans qui affichent aujourd’hui le même dos peuvent avoir des règles différentes au prochain changement. Afficher la provenance de chaque champ, sans la déduire d’une simple comparaison de valeurs.
+
+## Comportement à implémenter
+
+1. **Ne rien écrire à l’ouverture.** Pour un profil existant, conserver les choix et leur provenance. Exposer, le cas échéant, « Comportement actuel » en plus de « Jeu commun » et du choix personnalisé. Pour un nouvel utilisateur, proposer de relier les écrans au choix commun, en indiquant ceux qui changeront. Ne pas imposer les exemples Pro, Jumbo ou Rodeo de la maquette.
+2. **Modifier les faces et le dos séparément.** Reprendre le jeu commun retire les exceptions concernées et active le partage correspondant. Une simple suppression des exceptions ne suffit pas pour les listes. Préserver les choix explicites du HUD. Si le jeu commun change alors que le HUD lit historiquement ce même nœud, montrer cet impact ou figer son ancien choix sur demande.
+3. **Utiliser un brouillon unique.** Réinitialiser ne touche que la rubrique courante dans le brouillon. Annuler, Échap et la fermeture l’abandonnent. Aujourd’hui, [Reset](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/GuiReplayer.py#L1932-L1947) appelle déjà le setter et les [setters existants](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/config_gui.py#L377-L437) sauvegardent séparément. Extraire une écriture groupée qui préserve les champs non concernés. En cas d’échec, garder le brouillon et signaler que le changement n’est pas enregistré.
+4. **Rafraîchir les écrans concernés une fois.** Réutiliser [DeckPickerWidget](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/deck_picker.py#L147-L215), le catalogue validé de [Deck](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/Deck.py#L412-L455) et la prévisualisation du [sélecteur de tapis](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/replay_skin_picker.py#L44-L120). Après sauvegarde, notifier les consommateurs ouverts. Conserver la main, l’action, les filtres, la sélection, la page, le tri, la street et le focus. Ne pas recalculer la main pour une modification graphique.
+5. **Étendre le muck progressivement.** Au premier lot, indiquer « Suit le HUD ». Pour l’indépendance, ajouter une cible muck qui hérite du HUD effectif pour chaque aspect non personnalisé. Tester les deux chemins Stud et Flop. Partager le calcul de taille avec les préférences HUD, signaler un ancien scale prioritaire. À défaut de rafraîchissement sûr, annoncer l’effet au prochain démarrage du HUD. Aucun redémarrage forcé.
+6. **Couvrir les autres vues graphiques.** Raccorder d’abord les trois vues secondaires à une seule rubrique Analyses et notes, avec compatibilité du jeu historique et clés de cache incluant jeu, carte, taille et densité. Les symboles de cartes dans du texte, les traces et les exports ne deviennent pas des images par défaut.
+
+## Backlog proposé
+
+| Ordre | Rattachement | Travail et condition de fin |
+|---|---|---|
+| 1 · P1 proposé | Nouveau lot UX sous [#1013](https://github.com/jejellyroll-fr/fpdb-3/issues/1013), lié à [#1182](https://github.com/jejellyroll-fr/fpdb-3/issues/1182), [#1187](https://github.com/jejellyroll-fr/fpdb-3/issues/1187) et [#1114](https://github.com/jejellyroll-fr/fpdb-3/issues/1114) | Ajouter le menu dans [menu_layout.py](https://github.com/jejellyroll-fr/fpdb-3/blob/3ea6426552a76c9181da2c8a79dbf14843693461/fpdb_3_legacy/menu_layout.py#L124-L136), un raccourci et une fenêtre commune. Retirer les six éléments et leurs connexions. Prouver l’absence de défilement horizontal nécessaire à la lecture. |
+| 2 · P1 proposé | [#1187](https://github.com/jejellyroll-fr/fpdb-3/issues/1187), [#1380](https://github.com/jejellyroll-fr/fpdb-3/issues/1380) et [#1757](https://github.com/jejellyroll-fr/fpdb-3/issues/1757) | Brouillon, migration sans changement initial, exceptions par champ, mise à jour des deux listes et de leurs aperçus. Tester la continuité liste → aperçu → replayer et les deux fenêtres côte à côte. |
+| 3 · P2 proposé | [#1519](https://github.com/jejellyroll-fr/fpdb-3/issues/1519) et une sous-tâche distincte de [#1182](https://github.com/jejellyroll-fr/fpdb-3/issues/1182) | Garder [#1519](https://github.com/jejellyroll-fr/fpdb-3/issues/1519) centré sur la taille et la prévisualisation. Isoler la nouvelle préférence de jeu du muck. Vérifier les réglages hérités, les deux tableaux, Stud et les cartes masquées. |
+| 4 · P2 proposé | Nouvelle sous-tâche de [#1182](https://github.com/jejellyroll-fr/fpdb-3/issues/1182) | Remplacer les chemins directs de DrillDown et des deux éditeurs AutoNotes. Vérifier un changement de jeu sur des cellules déjà affichées et la conservation des notes en cours. |
+| En parallèle | [#1114](https://github.com/jejellyroll-fr/fpdb-3/issues/1114), [#1355](https://github.com/jejellyroll-fr/fpdb-3/issues/1355), [#1190](https://github.com/jejellyroll-fr/fpdb-3/issues/1190), [#1116](https://github.com/jejellyroll-fr/fpdb-3/issues/1116) et [#1380](https://github.com/jejellyroll-fr/fpdb-3/issues/1380) | Conserver les exigences d’installation, de redémarrage, d’accessibilité et de rendu natif. Préserver le travail Obsidian de [#1350](https://github.com/jejellyroll-fr/fpdb-3/issues/1350) et la géométrie de [#1110](https://github.com/jejellyroll-fr/fpdb-3/issues/1110). |
+
+Les tickets [#1187](https://github.com/jejellyroll-fr/fpdb-3/issues/1187) et [#1114](https://github.com/jejellyroll-fr/fpdb-3/issues/1114) sont ouverts et comportent déjà une partie de l’implémentation. Leurs critères restants couvrent notamment les builds installés. Je garderais ces critères indépendants de la nouvelle ergonomie. Éviter de rouvrir les collections graphiques déjà livrées ou de faire dépendre la simplification du replayer des accessoires de [#1196](https://github.com/jejellyroll-fr/fpdb-3/issues/1196).
+
+### Contrôles de livraison
+
+- Adapter les tests liés à deckTypeCombo et skinButton. Conserver les garanties de test_replayer_deck_selector, test_replayer_deck_preview, test_replayer_skin_selector, test_deck_preferences_viewers, test_hud_deck_wiring et test_replayer_control_rows_fit. Ajouter un contrôle de débordement des commandes essentielles, en plus de la largeur minimale des libellés.
+- Comparer les tailles logiques 640, 768, 960 et 1 366 px en FR et EN, au clavier et aux différents facteurs d’échelle. Tester le mode côte à côte Windows à 100, 125 et 150 %. Vérifier sur macOS et Linux la conservation de la position de lecture après fermeture des préférences.
+- Exercer A♠ K♥ Q♦ J♣, le dix, le dos, PLO6 superposé, Stud, cartes inconnues et deux tableaux. Tester un jeu incomplet, un dos manquant et une couche SVG invalide. Vérifier la relance depuis un autre répertoire dans une application installée.
+- Prouver qu’un changement de tapis n’affecte aucune préférence de cartes et inversement. Vérifier qu’aucune table HUD ne redémarre pour un simple aperçu et que le contenu caché reste caché à l’export.
+
+## Niveau de preuve
+
+- Code et tickets consultés en lecture seule. La branche est passée de 99d4cf04a à 3ea642655 durant l’étude. Les modules graphiques comparés sont restés identiques. La configuration est passée en version 108. Les contrôles Python ont été répétés à la seconde révision.
+- 64 combinaisons conformes dans le résolveur, soit quatre cibles, quatre variantes de partage, présence ou absence d’une exception pour chacun des deux champs. L’ajout de la préférence Obsidian n’a modifié aucun résultat. Les 780 empreintes de faces des 15 packs générés correspondent aux manifestes et leurs 15 fichiers de dos sont présents.
+- Maquette HTML autonome avec des mains fictives, neuf jeux, six dos, les SVG Obsidian de Beezus Fuffoon et un tapis classique simulé. Huit vues contrôlées dans Chromium à neuf tailles de fenêtre entre 390 et 1 920 px. Contrôles d’annulation, de réinitialisation suivie d’annulation, d’héritage, de taille à 200 % et de conservation de l’action. Les outils métier annexes sont illustratifs.
+- Ces vérifications n’incluent ni un lancement de FPDB en Qt natif, ni un essai du HUD en partie, ni une certification de paquet installé. Aucun ticket, aucune branche distante et aucun fichier du projet n’ont été modifiés.
