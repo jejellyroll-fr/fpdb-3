@@ -149,3 +149,29 @@ def test_synthetic_profile_research_ledger_survives_reload(importer, fresh_db, t
     assert ledger(profile) == explicit
     fresh_db.rebuild_cache(None, None, "HudCache")
     assert ledger(profile) == explicit
+
+
+def test_published_capabilities_match_disabled_candidate():
+    import csv
+    from pathlib import Path
+
+    candidate = evidence.PHENOM_27_3DRAW_RING_FL
+    path = Path(__file__).resolve().parents[1] / "docs" / "wave10-room-capabilities.csv"
+    with path.open(encoding="utf-8", newline="") as stream:
+        rows = [row for row in csv.DictReader(stream) if row["version"] == candidate.provenance.version]
+    assert len(rows) == len(candidate.evidence)
+    assert {row["property"] for row in rows} == {item.property_name for item in candidate.evidence}
+    by_property = {item.property_name: item for item in candidate.evidence}
+    for row in rows:
+        item = by_property[row["property"]]
+        assert row["evidence_level"] == item.level
+        assert row["source"] == (item.source_url or "")
+        assert row["accessed_on"] == item.accessed_on
+        assert row["effective_date"] == "unknown"
+        assert row["production_enabled"] == "False"
+        assert row["blockers"].split("; ") == list(candidate.activation_blockers)
+    values = {row["property"]: row["value"] for row in rows}
+    assert values["variant"] == candidate.scope.variant
+    assert values["cap"] == str(candidate.policy.cap.max_full_bets)
+    assert values["heads_up_cash"] == candidate.policy.heads_up.cash_heads_up_timing
+    assert values["all_in_population"] == "unknown"

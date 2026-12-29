@@ -28,6 +28,10 @@ The observed raise cannot establish a reopening threshold or cap policy.
 The source index and prior isolated import are evidence for the observed
 format only. Raw third-party histories are not redistributed here.
 
+The [capability matrix](wave10-room-capabilities.csv) lists each property,
+its source and observation date, and the remaining activation blockers.
+The tournament timing row records evidence only and does not enable tournaments.
+
 ## Verification and activation
 
 The tests exercise the four-bet boundary, round-start population, an all-in
