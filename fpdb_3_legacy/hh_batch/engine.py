@@ -312,6 +312,8 @@ def _read_hands(run: _Run, policy: Any, config: Any, file: _File) -> None:
         return
     file.converted = [_converted(hand) for hand in hands]
     file.games = tuple(sorted({_game(hand) for hand in hands}))
+    if any(game not in inventory.CONTRIBUTOR_GAMES for game in file.games):
+        file.reject("privacy.game_not_supported")
 
 
 def _numbered(findings: Iterable[Finding]) -> list[Finding]:

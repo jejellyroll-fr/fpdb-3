@@ -175,6 +175,11 @@ def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, ob
     text = hand.handText
     if not hand.sitename.startswith("PokerStars") or "*** SUMMARY ***" not in text or hand.gametype.get("split"):
         return None
+    if hand.gametype.get("category") in {"omahahilo", "studhilo"} and re.search(
+        r"\*\*\* SHOW ?DOWN \*\*\*|: shows \[", text, re.IGNORECASE
+    ):
+        # The converter does not reliably distinguish high and low awards.
+        return None
     if re.search(r"\*\*\* (?:FIRST|SECOND|THIRD|BOARD [0-9]|RUN [0-9])", text):
         return None
     body, summary = text.split("*** SUMMARY ***", 1)
