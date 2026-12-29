@@ -93,6 +93,9 @@ class _ReadOnlyCursor:
     def fetchmany(self, size: int) -> Any:
         return self._cursor.fetchmany(size)
 
+    def close(self) -> None:
+        self._cursor.close()
+
 
 class _ReadOnlyDatabase:
     def __init__(self, get_cursor: Callable, placeholder: str):

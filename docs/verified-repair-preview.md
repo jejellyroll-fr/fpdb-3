@@ -8,8 +8,10 @@ each source once for all requested rules in a page.
 The caller supplies a resolver that authenticates the original history and
 attests its completeness. The adapter checks the parsed NLHE hand against
 saved site, game, player, stack and action facts before comparing reconstructed
-fields. A missing or unverified source remains `replay_required`. A mismatch
-requires reimport. Unknown reconstructed values cannot produce a repairable
+fields. A missing or unverified source remains `replay_required`. Unsupported
+betting structures are `unsupported`, and missing source seats or actions
+produce `insufficient_evidence`. A saved-row mismatch requires reimport.
+Unknown reconstructed values cannot produce a repairable
 finding. The reconstructor must return exactly the selected rule's fields for
 each player without reading stored statistical flags.
 
