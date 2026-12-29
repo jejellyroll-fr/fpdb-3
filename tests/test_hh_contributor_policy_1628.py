@@ -2,7 +2,7 @@
 
 import pytest
 
-from fpdb_3_legacy.hh_contributor_policy import (
+from fpdb_3_legacy.hh_batch.policies import (
     Category,
     ContributorPolicy,
     PolicyError,

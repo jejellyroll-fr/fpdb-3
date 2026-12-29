@@ -189,3 +189,27 @@ class PreviewWriter:
         text = raw.replace("\r\n", "\n").replace("\r", "\n")
         spans = tuple(PreviewSpan(category, positions[start], positions[end]) for category, start, end in self._spans)
         return LocalPreview(text, spans, tuple(sorted(self._counts.items())), tuple(sorted(self._removed.items())))
+
+
+def decode_source(raw: bytes) -> str:
+    """Accept UTF-8 histories, including an optional BOM."""
+    from .contracts import BatchError
+
+    try:
+        return raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    except UnicodeDecodeError:
+        raise BatchError("privacy.unsupported_encoding") from None
+
+
+def encode_output(text: str) -> bytes:
+    return text.encode("utf-8")
+
+
+def policy_for(room: str):
+    """Create one stateful policy per batch."""
+    from .contracts import BatchError
+    from .policy_pokerstars import PokerStarsPolicy
+
+    if room != "PokerStars":
+        raise BatchError("privacy.room_not_supported")
+    return PokerStarsPolicy()
