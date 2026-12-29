@@ -45,6 +45,7 @@ def test_review_install_and_explicit_registration(qtbot, tmp_path, monkeypatch):
     assert not dialog.discovery.isChecked()
     assert not dialog.scan.isEnabled()
     assert not dialog.install.isEnabled()
+    assert dialog.trash_button.isHidden()
     dialog._review(archive)
     qtbot.waitUntil(lambda: dialog.plan is not None)
     assert dialog.root.currentIndex() == -1
@@ -68,6 +69,30 @@ def test_review_install_and_explicit_registration(qtbot, tmp_path, monkeypatch):
     dialog._register()
     assert calls == [(destination, installs.SOURCE)] * 2
     assert not dialog.register_button.isEnabled()
+    assert not dialog.trash_button.isHidden()
+
+    moved = []
+
+    class Trash:
+        @staticmethod
+        def moveToTrash(path):
+            moved.append(path)
+            return True, "trash"
+
+    monkeypatch.setattr(archive_dialog, "QFile", Trash)
+    dialog._trash()
+    qtbot.waitUntil(lambda: dialog._trashed)
+    assert moved == [str(archive)]
+
+
+def test_changed_archive_is_kept_after_registration(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    archive.write_bytes(b"replacement")
+    monkeypatch.setattr(archive_dialog, "QFile", None)
+    with pytest.raises(ValueError, match="changed"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, lambda: False)
+    assert archive.read_bytes() == b"replacement"
 
 
 def test_cancel_review_waits_for_worker(qtbot, tmp_path, monkeypatch):

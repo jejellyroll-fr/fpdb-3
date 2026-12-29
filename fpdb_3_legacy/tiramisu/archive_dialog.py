@@ -9,7 +9,7 @@ from pathlib import Path
 from threading import Event
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
+from PySide6.QtCore import QFile, QObject, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -25,9 +25,27 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.tiramisu import archive_install, installs
-from fpdb_3_legacy.tiramisu.archive_plan import ArchivePlan, plan_archive
+from fpdb_3_legacy.tiramisu.archive_plan import ArchivePlan, archive_digest, plan_archive
 
 ArchiveKey = tuple[str, int, int]
+
+
+def _trash_reviewed_archive(path: Path, checksum: str, cancelled: Callable[[], bool]) -> None:
+    """Move only the unchanged reviewed archive to the system trash."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("The original archive is no longer a regular file.")
+    before = path.stat()
+    with path.open("rb") as stream:
+        if archive_digest(stream) != checksum:
+            raise ValueError("The archive changed since review. It was kept.")
+    after = path.stat()
+    if not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns or before.st_size != after.st_size:
+        raise ValueError("The archive changed since review. It was kept.")
+    if cancelled():
+        raise ValueError("Cleanup cancelled. The archive was kept.")
+    moved, _location = QFile.moveToTrash(str(path))
+    if not moved:
+        raise OSError("The system trash is unavailable. The archive was kept.")
 
 
 def folder_tree(entries: tuple[str, ...], root: str, limit: int = 200) -> str:
@@ -104,6 +122,8 @@ class ArchiveDialog(QDialog):
         self.archive: Path | None = None
         self.plan: ArchivePlan | None = None
         self.installed: Path | None = None
+        self._registered = False
+        self._trashed = False
         self._task: _Task | None = None
         self._operation = ""
         self._cancel = Event()
@@ -147,6 +167,8 @@ class ArchiveDialog(QDialog):
         self._update()
 
     def _build_layout(self) -> None:
+        self.trash_button = QPushButton("Move archive to trash…")
+        self.trash_button.clicked.connect(self._trash)
         layout = QVBoxLayout(self)
         layout.addWidget(self.choose)
         layout.addWidget(self.discovery)
@@ -165,7 +187,7 @@ class ArchiveDialog(QDialog):
         layout.addLayout(destination)
         layout.addWidget(self.status)
         actions = QHBoxLayout()
-        for widget in (self.install, self.register_button, self.close_button):
+        for widget in (self.install, self.register_button, self.trash_button, self.close_button):
             actions.addWidget(widget)
         layout.addLayout(actions)
 
@@ -179,7 +201,9 @@ class ArchiveDialog(QDialog):
         for widget in (self.use, self.dismiss):
             widget.setEnabled(editable and self.candidates.currentIndex() >= 0)
         self.install.setEnabled(editable and self.plan is not None and self.root.currentIndex() >= 0)
-        self.register_button.setEnabled(not busy and self.installed is not None)
+        self.register_button.setEnabled(not busy and self.installed is not None and not self._registered)
+        self.trash_button.setVisible(self._registered and not self._trashed)
+        self.trash_button.setEnabled(not busy)
         self.close_button.setText("Cancel operation" if busy else "Close")
 
     def _start(self, operation: str, work: Callable[[], Any]) -> None:
@@ -202,6 +226,9 @@ class ArchiveDialog(QDialog):
         elif operation == "Install":
             self.installed = result
             self.status.setText(f"Installed and verified at {result}. Register it to add it to the manager.")
+        elif operation == "Trash":
+            self._trashed = True
+            self.status.setText("Archive moved to the system trash. The installation remains registered.")
         elif not self._closing:
             if operation == "Discover":
                 self._candidates = result
@@ -323,7 +350,19 @@ class ArchiveDialog(QDialog):
             if kind == installs.SOURCE else " The packaged copy is available in the manager."
         )
         self.status.setText(f"Registered {self.installed}. No copy was selected or launched.{next_step}")
-        self.register_button.setEnabled(False)
+        self._registered = True
+        self._update()
+
+    def _trash(self) -> None:
+        if not self._registered or self._trashed or not self.archive or not self.plan:
+            return
+        answer = QMessageBox.question(
+            self, "Move original archive to trash", "Move the reviewed original archive to the system trash?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            archive, checksum = self.archive, self.plan.sha256
+            self._start("Trash", lambda: _trash_reviewed_archive(archive, checksum, self._cancel.is_set))
 
     def reject(self) -> None:
         if self._task is not None:
