@@ -84,6 +84,7 @@ def apply_player_awards(hand, entries, parse_money) -> None:
     reported_rake = []
     board_awards = {}
     complete_boards = True
+    has_board_awards = False
     knockouts: list[tuple[str, str, Decimal | None, Decimal | None]] = []
     names = {unescape(attrs["name"]) for attrs, _ in entries}
     for attrs, children in entries:
@@ -92,6 +93,10 @@ def apply_player_awards(hand, entries, parse_money) -> None:
         _apply_award(hand, attrs, parse_money)
         if getattr(hand, "runItTimes", 0) >= 2:
             keys = [f"board{run}win" for run in range(1, hand.runItTimes + 1)]
+            has_board_awards |= any(key in attrs for key in keys)
+            if "win" in attrs and _amount(attrs["win"], "win", seat, parse_money) == 0:
+                # Nonnegative board awards must all be zero for this seat.
+                attrs = {**{key: "0" for key in keys}, **attrs}
             if attrs.get("cashout") == "1" or not all(key in attrs for key in keys) or "win" not in attrs:
                 complete_boards = False
             else:
@@ -104,7 +109,9 @@ def apply_player_awards(hand, entries, parse_money) -> None:
         knockouts.extend(_read_knockout(name, child, seat, names, parse_money) for child in children)
     if reported_rake:
         hand.ipokerReportedRake = sum(reported_rake, Decimal(0))
-    if complete_boards and board_awards:
+    if has_board_awards and not complete_boards and not hand.cashedOut:
+        raise FpdbParseError("iPoker incomplete board awards")
+    if has_board_awards and complete_boards and board_awards:
         hand.ipokerBoardAwards = board_awards
     _apply_knockouts(hand, knockouts)
 
@@ -131,6 +138,64 @@ def validate_cashout_accounting(hand) -> None:
         )
     hand.rake = rake
     hand.ipokerRakeByPlayer = _cashout_rake_shares(hand, rake, all_cashed_out)
+
+
+def validate_reported_settlement(hand) -> None:
+    """Reject missing awards and reconcile an explicitly reported rake."""
+    if hand.cashedOut:
+        return
+    pot = sum(hand.pot.committed.values(), Decimal(0)) + sum(hand.pot.common.values(), Decimal(0)) + hand.pot.stp
+    reported = getattr(hand, "ipokerReportedRake", None)
+    if pot > 0 and hand.totalcollected <= 0:
+        # Some partial exports contain only forced blinds and no result.
+        # Preserve these incomplete records without inventing a settlement.
+        blinds_only = not any(actions for street, actions in hand.actions.items() if street != "BLINDSANTES")
+        no_board = not any(hand.board.get(street) for street in hand.communityStreets)
+        if blinds_only and no_board and reported is None:
+            return
+        raise FpdbParseError(f"iPoker missing pot awards in hand {hand.handid}")
+    if reported is not None and pot - hand.totalcollected != reported:
+        raise FpdbParseError(f"iPoker rake mismatch in hand {hand.handid}")
+    if hand.runItTimes >= 2:
+        _validate_shown_winners(hand)
+
+
+def _validate_shown_winners(hand) -> None:
+    """A known winning hand cannot disappear into the inferred rake."""
+    from fpdb_3_legacy import Card
+    from fpdb_3_legacy.equity import load_poker_eval
+
+    base, game, hilo, _streets, _last, ranges = Card.games[hand.gametype["category"]]
+    engine = load_poker_eval()
+    if base != "hold" or hilo != "h" or not engine:
+        return
+    runs = max(1, hand.runItTimes)
+    count = ranges[-1][1]
+    for run in range(1, runs + 1):
+        board = [
+            card
+            for street in hand.communityStreets
+            for card in (hand.board.get(f"{street}{run}") or hand.board.get(street) or [])
+        ]
+        if len(board) != 5:
+            continue
+        for _amount, players in hand.pot.pots:
+            names = sorted(name for name in players if name not in hand.folded)
+            pockets = [hand.join_holecards(name, asList=True)[-count:] for name in names]
+            if len(names) < 2 or any(
+                len(pocket) != count or any(card in ("0x", "0", "") for card in pocket) for pocket in pockets
+            ):
+                continue
+            try:
+                winners = engine.winners(game=game, pockets=pockets, board=board).get("hi", [])
+            except (RuntimeError, ValueError):
+                continue
+            for index in winners:
+                name = names[index]
+                awards = getattr(hand, "ipokerBoardAwards", None)
+                paid = awards[name][run - 1] if awards and name in awards else hand.collectees.get(name, Decimal(0))
+                if not paid:
+                    raise FpdbParseError(f"iPoker missing award for a shown winner in hand {hand.handid}")
 
 
 def _cashout_rake_shares(hand, rake, all_cashed_out):

@@ -1,0 +1,26 @@
+PokerStars Hand #999999999996:  5 Card Draw Limit ($1/$2 USD) - 2023/10/27 15:00:00 ET
+Table 'Synthetic draw' 6-max Seat #1 is the button
+Seat 1: Hero ($100.00 in chips)
+Seat 2: Checker ($100.00 in chips)
+Hero: posts small blind $0.50
+Checker: posts big blind $1.00
+*** DEALING HANDS ***
+Dealt to Hero [Ah Kh Qh Jh 3c]
+Hero: raises $1.00 to $2.00
+Checker: calls $1.00
+*** DRAW ***
+Checker: stands pat
+Hero: discards 1 card
+Dealt to Hero [Ah Kh Qh Jh 3c] [Th]
+Checker: checks
+Hero: bets $2.00
+Checker: raises $2.00 to $4.00
+Hero: calls $2.00
+*** SHOW DOWN ***
+Hero: shows [Ah Kh Qh Jh Th] (a Royal Flush)
+Checker: mucks hand
+Hero collected $11.40 from pot
+*** SUMMARY ***
+Total pot $12.00 | Rake $0.60
+Seat 1: Hero (button) (small blind) showed [Ah Kh Qh Jh Th] and won ($11.40) with a Royal Flush
+Seat 2: Checker (big blind) mucked

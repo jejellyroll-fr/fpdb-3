@@ -87,6 +87,10 @@
     "hand_count": 1,
     "sha256": "27f55c9f37fb0e2c6a1c074ea1cbef728f3135cf3a7737ceb82a5694c1ad7080"
   },
+  "pokerstars/draw/check_raise_after_pat_synthetic.txt": {
+    "hand_count": 1,
+    "sha256": "dfddc610cc145e858d4d644b257968e35f7fc0a7ba0d92d8a9976b6df98bb9de"
+  },
   "pokerstars/draw/triple_draw.txt": {
     "hand_count": 1,
     "sha256": "87bbfa0f2bac946104cd47ca0286c8250ba099e9c5339e9e5166e20c29100ad3"

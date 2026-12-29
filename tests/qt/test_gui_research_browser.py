@@ -431,6 +431,21 @@ def test_browser_exposes_tab_cleanup_hooks(browser) -> None:
     assert callable(browser.close_owned_database)
 
 
+def test_razz_public_research_selector_and_unknown_display(browser, qtbot) -> None:
+    from fpdb_3_legacy.research_razz_public import RazzRate
+    from fpdb_3_legacy.research_razz_report import RazzResearchReport
+
+    browser.set_metric("razz_public")
+    assert browser.metric_combo.currentData() == "razz_public"
+    _run_and_wait(qtbot, browser)
+    assert isinstance(browser._last_result, RazzResearchReport)
+    key = ("razz_low_door_complete", "unopened", 1, "best_low", 0, 13)
+    browser._render(RazzResearchReport({}, 1, 0, 1, (), {key: RazzRate(0, 0, 1)}))
+    assert browser.result_table.item(0, 6).text() == "—"
+    assert browser.result_table.item(0, 8).text() == "1"
+    assert browser.result_table.item(0, 0).data(Qt.ItemDataRole.UserRole) == key
+
+
 def test_presets_round_trip_through_the_browser(browser, qtbot, tmp_path: Path) -> None:
     from fpdb_3_legacy import research_browser as rb
 
