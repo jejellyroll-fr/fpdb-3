@@ -530,6 +530,22 @@ def _record_invalid_actions(invalid: set[int], output: set[int] | None) -> None:
         raise _DecisionIdentityError("action_sequence_mismatch")
 
 
+def _missing_draw_contexts(hand: Any, actions: Mapping[Any, Any], contexts: Any) -> set[int]:
+    """Find recorded draw betting decisions omitted by context reconstruction."""
+    from .player_situations import DECISION_ACTIONS
+
+    draw_streets = {
+        index - 1 for index, street in enumerate(hand.actionStreets)
+        if street.upper() in {"DRAWONE", "DRAWTWO", "DRAWTHREE"}
+    }
+    rebuilt = {(context.player_id, context.action_no) for context in contexts if context.draw_number is not None}
+    return {
+        int(row["actionNo"]) for row in actions.values()
+        if row.get("street") in draw_streets and str(row.get("actionType") or "").casefold() in DECISION_ACTIONS
+        and (row.get("player"), row["actionNo"]) not in rebuilt
+    }
+
+
 def _exclude_invalid_actions(
     hand_id: int, decisions: list[tuple[Any, str]], invalid: set[int],
     excluded: Counter[str], coverage: Counter[str], unreconciled: list[dict[str, Any]],
@@ -594,6 +610,8 @@ def _hand_decisions(
         )
 
     contexts = decision_contexts(hand, players, actions, legal)
+    if require_persisted_identity:
+        _record_invalid_actions(_missing_draw_contexts(hand, actions, contexts), invalid_actions_out)
     identities = persisted_identities(hand)
     action_by_no = {int(row["actionNo"]): str(row.get("actionType") or "") for row in actions.values()}
     action_prefixes = _draw_action_prefixes(actions)

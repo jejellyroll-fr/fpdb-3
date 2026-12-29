@@ -1,8 +1,11 @@
 """Decision rights across independently parsed synthetic mixed-game rotations."""
 
+from dataclasses import replace
 from decimal import Decimal
 
+from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules, fixed_limit_timeline
+from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.player_situations import decision_contexts
 from tests.test_mixed_intake_synthetic import _parse, _rotation
 
@@ -80,3 +83,47 @@ def test_mixed_switches_match_standalone_decisions_and_strict_prefixes(tmp_path,
                 truncated = fixed_limit_timeline(prefix, hand.actionStreets, stacks, sizes, 4, rules_by_street=rules)
                 assert truncated[key] == timeline[key]
         assert checked and checked == set(timeline)
+
+
+def test_persisted_rotation_preserves_decision_facts_after_duplicate_and_rebuild(
+    importer, fresh_db, legacy_config, tmp_path
+):
+    histories = _rotation()
+    histories.append(histories[0].replace("Hand #990001", "Hand #990099"))
+    source = tmp_path / "rotation.txt"
+    source.write_text("\n".join(histories), encoding="utf-8")
+    parsed = _parse(source, legacy_config)
+    assert len(parsed) == len(histories)
+    expected = {}
+    for hand in parsed:
+        timeline, contexts = _decisions(hand)
+        expected[str(hand.handid)] = (timeline, tuple(replace(c, hand_id=0) for c in contexts))
+    assert len(expected) == len(histories)
+
+    importer.addImportFile(str(source), "PokerStars")
+    assert importer.runImport()[0] == len(histories)
+    duplicate = tmp_path / "duplicate.txt"
+    duplicate.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    importer.addImportFile(str(duplicate), "PokerStars")
+    assert importer.runImport()[:2] == (0, len(histories))
+
+    def check(db):
+        cursor = db.get_cursor()
+        try:
+            cursor.execute("SELECT id, siteHandNo FROM Hands")
+            ids = {str(site_id): local_id for local_id, site_id in cursor.fetchall()}
+        finally:
+            cursor.close()
+        assert ids.keys() == expected.keys()
+        for site_id, local_id in ids.items():
+            hand = hand_factory(local_id, legacy_config, db)
+            timeline, contexts = _decisions(hand)
+            assert (timeline, tuple(replace(c, hand_id=0) for c in contexts)) == expected[site_id]
+
+    check(fresh_db)
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    reopened = Database(legacy_config)
+    try:
+        check(reopened)
+    finally:
+        reopened.close_connection()
