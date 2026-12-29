@@ -77,14 +77,14 @@ def test_service_rejects_unapplied_or_invalid_shift(tmp_path, options):
 
 @pytest.mark.qt
 def test_desktop_highlights_utf16_and_shift_controls(qtbot):
-    from fpdb_3_legacy.hh_batch.contracts import PreviewResult
+    from fpdb_3_legacy.hh_batch.contracts import BatchReport, PreviewResult
     from fpdb_3_legacy.hh_batch.policies import PreviewSpan
     from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
 
     dialog = HandHistoryBatchDialog()
     qtbot.addWidget(dialog)
     dialog._preview = PreviewResult(
-        report=None, spans={3: (PreviewSpan(Category.NAMES, 3, 7),)},
+        report=BatchReport(Profile.CONTRIBUTOR), spans={3: (PreviewSpan(Category.NAMES, 3, 7),)},
     )
     dialog.masked.setPlainText("🙂\nHero")
     dialog._highlight_page(3, "🙂\nHero")
