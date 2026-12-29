@@ -1345,9 +1345,17 @@ class PokerStars(HandHistoryConverter):
             # Explicit abbreviations describe the offset printed in the hand.
             # Honor that offset even if it disagrees with the regional calendar.
             # Generic ET/PT and the historical fallback still use regional rules.
-            offsets = {"EST": -5, "EDT": -4, "PST": -8, "PDT": -7, "CET": 1, "CEST": 2}
+            offsets = {
+                "UTC": 0, "GMT": 0, "GT": 0, "EST": -300, "EDT": -240, "PST": -480, "PDT": -420,
+                "CET": 60, "CEST": 120, "MEZ": 60, "MESZ": 120, "HAEC": 120, "BST": 60, "WET": 0,
+                "HST": -600, "HDT": -540, "MST": -420, "MDT": -360, "CST": -360, "CDT": -300,
+                "ART": -180, "BRT": -180, "BRST": -120, "VET": -240, "COT": -300, "EET": 120, "EEST": 180,
+                "MSK": 180, "MSKS": 180, "MSD": 240, "GST": 240, "YEKT": 300, "YEKST": 360,
+                "KRAT": 420, "KRAST": 480, "IST": 330, "ICT": 420, "CCT": 480, "JST": 540,
+                "AWST": 480, "AWT": 540, "ACST": 570, "ACT": 570, "AEST": 600, "NZST": 720, "NZDT": 780,
+            }
             if zone in offsets:
-                fixed = datetime.timezone(datetime.timedelta(hours=offsets[zone]))
+                fixed = datetime.timezone(datetime.timedelta(minutes=offsets[zone]))
                 hand.startTime = hand.startTime.replace(tzinfo=fixed).astimezone(datetime.UTC)
             else:
                 hand.startTime = HandHistoryConverter.changeTimezone(hand.startTime, zone, "UTC")
