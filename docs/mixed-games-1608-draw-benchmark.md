@@ -55,6 +55,30 @@ summary work. Enumeration and serialization are timed separately.
 Instrumentation adds overhead, so use paired samples for latency budgets.
 SQL timing covers source cursor operations and excludes the private spool.
 
+### Exclusive stage profile at the 129-hand boundary
+
+The [raw 20-sample run](benchmarks/draw-1608/sqlite-129-cold-20-exclusive.json)
+used clean revision `94b14f7bbb5abb897e98b4f6f49df8d27ca7ba0f`, seed 920,
+Apple M5 arm64, 16 GiB RAM, Python 3.13.13 and SQLite 3.55.0.
+The SHA-256 of the raw file is
+`908f6a690934f507aed588159b0f7507b450f28931a51f1255c9fa91f80b8046`.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 129 --runs 20 --warmups 1 --bounded-only --stages --memory --isolated-rss --cache cold
+```
+
+The bounded automatic summary median was 724.547 ms and nearest-rank p95
+1,012.046 ms. The full enumeration median was 906.529 ms and p95
+1,283.975 ms. The separate stage pass measured 428.544 ms for aggregation
+and spooling, 220.945 ms for decision context, 23.925 ms for hand
+construction, 10.099 ms for SQL and transfer, 0.372 ms for selection and
+148.897 ms for enumeration and serialization. Peak traced allocations were
+4,954,058 bytes and isolated peak RSS was 140,640,256 bytes.
+
+Cold refers to the application cache. These measurements cover a synthetic
+129-hand population and one loader and report mode. The p95 is based on 20
+samples and should not be extrapolated to 10k or 100k hands.
+
 ## Isolated RSS measurements
 
 Use `--isolated-rss` to measure each loader and report mode in a fresh
