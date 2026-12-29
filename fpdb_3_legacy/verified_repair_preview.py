@@ -1,0 +1,108 @@
+"""Connect independently verified source histories to read-only repair previews."""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from fpdb_3_legacy.historical_source_verification import compare_saved_nlhe_source
+from fpdb_3_legacy.statistical_repair import RULES, Assessment, Assessor, Rule
+
+
+@dataclass(frozen=True)
+class HistoricalSource:
+    """A parsed original and the caller's independent completeness verification."""
+
+    hand: Any
+    complete: bool = False
+
+
+class UnsupportedHistoricalRule(ValueError):
+    """The rule cannot be reconstructed from the available source."""
+
+
+SourceResolver = Callable[[int], HistoricalSource | None]
+RuleReconstructor = Callable[[Any, Rule], Mapping[str, Mapping[str, bool | str | None]]]
+
+
+def _stored_fields(db: Any, hand_id: int, rule: Rule) -> dict[str, tuple]:
+    if RULES.get(rule.name) != rule:
+        raise ValueError("Unknown statistical rule")
+    fields = ", ".join("hp." + field for field in rule.fields)
+    cursor = db.get_cursor()
+    placeholder = db.sql.query["placeholder"]
+    if placeholder not in {"?", "%s"}:
+        raise ValueError("Unsupported database placeholder")
+    query = (
+        "SELECT p.name, " + fields + " FROM HandsPlayers hp "
+        "JOIN Players p ON p.id = hp.playerId WHERE hp.handId = " + placeholder
+    )
+    cursor.execute(query, (hand_id,))  # nosec B608  # nosemgrep
+    rows = cursor.fetchall()
+    if len({row[0] for row in rows}) != len(rows):
+        raise ValueError("Duplicate saved player")
+    return {row[0]: tuple(row[1:]) for row in rows}
+
+
+def _matches(expected: tuple, actual: tuple) -> bool:
+    matches = True
+    for wanted, saved in zip(expected, actual, strict=True):
+        if type(wanted) is bool:
+            matches &= saved in (False, True) and saved == wanted
+        elif type(wanted) is str and wanted in {"N", "F", "C", "R"}:
+            matches &= saved == wanted
+        else:
+            raise UnsupportedHistoricalRule("Unknown reconstructed value")
+    return matches
+
+
+def _assess_rule(db: Any, hand_id: int, hand: Any, rule: Rule, reconstruct: RuleReconstructor) -> Assessment:
+    try:
+        expected = reconstruct(hand, rule)
+        stored = _stored_fields(db, hand_id, rule)
+        if set(expected) != set(stored):
+            return "insufficient_evidence"
+        matches = []
+        for player in stored:
+            values = expected[player]
+            if set(values) != set(rule.fields):
+                return "insufficient_evidence"
+            matches.append(_matches(tuple(values[field] for field in rule.fields), stored[player]))
+    except UnsupportedHistoricalRule:
+        return "unsupported"
+    return "unchanged" if all(matches) else "repairable"
+
+
+def _verified_hand(db: Any, hand_id: int, resolve: SourceResolver) -> tuple[Any, Assessment | None]:
+    source = resolve(hand_id)
+    if source is None or source.complete is not True:
+        return None, "replay_required"
+    if not compare_saved_nlhe_source(db, hand_id, source.hand).matched:
+        return None, "reimport_required"
+    return source.hand, None
+
+
+def verified_source_assessor(resolve: SourceResolver, reconstruct: RuleReconstructor) -> Assessor:
+    """Build an assessor for statistical_repair.preview's read-only connection.
+
+    The resolver must authenticate the original history and explicitly attest
+    completeness. The reconstructor must return every player and rule field
+    from that source, without consulting the saved statistical flags.
+    """
+    def assess(db: Any, hand_id: int, rule: Rule) -> Assessment:
+        hand, problem = _verified_hand(db, hand_id, resolve)
+        return problem or _assess_rule(db, hand_id, hand, rule, reconstruct)
+
+    return assess
+
+
+def verified_source_batch_assessor(resolve: SourceResolver, reconstruct: RuleReconstructor):
+    """Build a bounded preview assessor, verifying each source once per page."""
+    def assess(db: Any, hand_ids: tuple[int, ...], rules: tuple[Rule, ...]):
+        findings = {}
+        for hand_id in hand_ids:
+            hand, problem = _verified_hand(db, hand_id, resolve)
+            for rule in rules:
+                findings[rule.name, hand_id] = problem or _assess_rule(db, hand_id, hand, rule, reconstruct)
+        return findings
+
+    return assess
