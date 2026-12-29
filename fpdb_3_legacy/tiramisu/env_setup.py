@@ -76,7 +76,7 @@ def _fingerprint(root: Path) -> str:
             raise SetupError(f"Missing or linked project file: {relative}")
         digest.update(relative.encode())
         with path.open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            while chunk := stream.read(1024 * 1024):
                 digest.update(chunk)
     return digest.hexdigest()
 
@@ -191,19 +191,20 @@ def run_command(command: tuple[str, ...], env: Mapping[str, str], root: Path,
     with tempfile.TemporaryFile(dir=env["TMPDIR"]) as output:
         if cancelled():
             raise SetupCancelled("Setup cancelled.")
-        process = subprocess.Popen(command, cwd=root, env=dict(env), stdin=subprocess.DEVNULL,
+        # Commands are constructed from the confirmed setup plan as argument lists.
+        with subprocess.Popen(command, cwd=root, env=dict(env), stdin=subprocess.DEVNULL,  # nosec B603  # nosemgrep
                                    stdout=output, stderr=subprocess.STDOUT,
-                                   start_new_session=os.name == "posix")  # nosec B603
-        try:
-            _track_child(root, process.pid)
-            while process.poll() is None:
-                if cancelled():
-                    raise SetupCancelled("Setup cancelled.")
-                time.sleep(0.1)
-        finally:
-            if os.name == "posix" or process.poll() is None:
-                _stop(process)
-            _track_child(root, None)
+                                   start_new_session=os.name == "posix") as process:
+            try:
+                _track_child(root, process.pid)
+                while process.poll() is None:
+                    if cancelled():
+                        raise SetupCancelled("Setup cancelled.")
+                    time.sleep(0.1)
+            finally:
+                if os.name == "posix" or process.poll() is None:
+                    _stop(process)
+                _track_child(root, None)
         output.seek(0)
         return process.returncode, output.read(16 * 1024).decode("utf-8", errors="replace")
 
@@ -271,11 +272,11 @@ def _lock(root: Path) -> None:
 
 def _lock_data(lock: Path) -> dict:
     value = json.loads(lock.read_text(encoding="ascii"))
-    if type(value) is int:  # Older locks contained only the launcher PID.
+    if isinstance(value, int) and not isinstance(value, bool):  # Older locks contained only the launcher PID.
         return {"owner": value, "child": None}
-    if not isinstance(value, dict) or type(value.get("owner")) is not int:
+    if not isinstance(value, dict) or not isinstance(value.get("owner"), int) or isinstance(value.get("owner"), bool):
         raise SetupError("The setup lock cannot be verified. Preserve it for manual recovery.")
-    if value.get("child") is not None and type(value["child"]) is not int:
+    if value.get("child") is not None and (not isinstance(value["child"], int) or isinstance(value["child"], bool)):
         raise SetupError("The setup child cannot be verified. Preserve the lock.")
     return value
 
@@ -379,7 +380,7 @@ def recover_setup(root: str | Path, *, confirmed: bool, running: Callable[[Path]
         if not journal.exists():
             return
         data = json.loads(journal.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or type(data.get("had_environment")) is not bool:
+        if not isinstance(data, dict) or not isinstance(data.get("had_environment"), bool):
             raise SetupError("Invalid recovery journal.")
         backup = _backup_path(root, data)
         if data.get("phase") == "committed":

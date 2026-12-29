@@ -74,7 +74,7 @@ def test_preview_is_read_only_and_requires_consent(plan):
     assert "--locked" in plan.command and "--no-python-downloads" in plan.command
     with pytest.raises(setup.SetupError, match="confirmation"):
         setup.execute_setup(plan, confirmed=False, run=runner)
-    assert runner.calls == []
+    assert not runner.calls
     assert not (plan.root / ".venv").exists()
     assert not setup.needs_recovery(plan.root)
 
@@ -141,12 +141,12 @@ def test_command_cancellation_stops_process(tmp_path):
 
 def test_running_source_is_detected(tmp_path):
     root = source(tmp_path / "source with spaces")
-    process = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(30)"], cwd=root)
-    try:
-        assert setup.target_running(root)
-    finally:
-        process.terminate()
-        process.wait(timeout=5)
+    with subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(30)"], cwd=root) as process:  # nosec B603  # nosemgrep
+        try:
+            assert setup.target_running(root)
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
 
 
 def test_relink_running_target_and_missing_tools_are_refused(plan, tmp_path):
@@ -211,7 +211,7 @@ def test_real_uv_locked_sync_in_path_with_spaces(tmp_path):
     uv = shutil.which("uv")
     if not uv:
         pytest.skip("uv is not installed")
-    version = subprocess.check_output([uv, "--version"], text=True).split()[1]
+    version = subprocess.check_output([uv, "--version"], text=True).split()[1]  # nosec B603  # nosemgrep
     root = source(tmp_path / "real source with spaces", version)
     (root / "fpdb_3_legacy/fpdb.pyw").write_text(
         "from pathlib import Path\nimport sys\nPath(sys.argv[1]).write_text(sys.prefix)\n"
@@ -219,7 +219,7 @@ def test_real_uv_locked_sync_in_path_with_spaces(tmp_path):
     (root / "PySide6.py").write_text("# synthetic dependency for the isolated check\n")
     (root / "uv.lock").unlink()
     env = setup._environment(root, tmp_path)
-    subprocess.run([uv, "lock", "--offline", "--no-config", "--no-managed-python", "--python", sys.executable],
+    subprocess.run([uv, "lock", "--offline", "--no-config", "--no-managed-python", "--python", sys.executable],  # nosec B603  # nosemgrep
                    cwd=root, env=env, check=True, capture_output=True)
     lock = (root / "uv.lock").read_bytes()
     plan = setup.plan_setup(root, sys.executable, uv)
@@ -232,7 +232,7 @@ def test_real_uv_locked_sync_in_path_with_spaces(tmp_path):
     assert installation is not None
     command, cwd = launch.command_for(installation)
     marker = tmp_path / "launch-ok"
-    subprocess.run([*command, str(marker)], cwd=cwd, check=True)
+    subprocess.run([*command, str(marker)], cwd=cwd, check=True)  # nosec B603  # nosemgrep
     assert Path(marker.read_text()).resolve() == (root / ".venv").resolve()
     metadata = root / "pyproject.toml"
     metadata.write_text(metadata.read_text().replace('version = "1.0"', 'version = "2.0"'))

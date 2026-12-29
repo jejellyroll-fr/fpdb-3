@@ -212,8 +212,6 @@ def install_archive(
                     if installs.layout_kind(staged) is None:
                         raise ArchiveInstallError("Extracted files do not form an FPDB installation")
                     _publish(staged, destination, cancelled)
-    except ArchiveInstallError:
-        raise
     except (OSError, EOFError, RuntimeError, tarfile.TarError, zipfile.BadZipFile, ArchivePlanError) as exc:
         raise ArchiveInstallError(f"Unable to install archive: {exc}") from exc
     return destination

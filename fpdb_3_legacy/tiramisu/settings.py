@@ -363,7 +363,8 @@ def _from_v2(saved: dict[str, Any]) -> Settings | None:
     dismissed = saved.get("dismissed_archives", [])
     if not isinstance(dismissed, list) or len(dismissed) > 2000 or any(
         not isinstance(item, list) or len(item) != 3 or not isinstance(item[0], str)
-        or type(item[1]) is not int or type(item[2]) is not int for item in dismissed
+        or not isinstance(item[1], int) or isinstance(item[1], bool)
+        or not isinstance(item[2], int) or isinstance(item[2], bool) for item in dismissed
     ):
         return None
     inventory = saved.get("inventory_preferences", {})
