@@ -17,6 +17,8 @@ class TooltipWidget(Protocol):
 
 def stat_override(decimals: int, stat_vals: StatTuple) -> StatTuple:
     """Return a stat tuple whose display value uses ``decimals`` places."""
+    if stat_vals[1] in ("-", "NA"):
+        return stat_vals
     display = format_number(100.0 * stat_vals[0], decimals, grouping=False)
     return stat_vals[0], display, stat_vals[2], stat_vals[3], stat_vals[4], stat_vals[5]
 

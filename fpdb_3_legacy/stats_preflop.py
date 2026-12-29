@@ -183,17 +183,9 @@ def squeeze_range(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> St
 
 def rfi_total(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTuple:
     """Return raise-first-in: raises into an unopened pot over the unopened pots faced (#796)."""
-    try:
-        opportunities = float(stat_dict[player].get("rfi_opp_0", 0))
-        done = float(stat_dict[player].get("rfi_0", 0))
-        if opportunities == 0:
-            return format_no_data_stat("rfi", "% raise first in")
-        stat = done / opportunities
-        percent = 100.0 * stat
-        display = f"rfi={percent:3.1f}%"
-        return stat, f"{percent:3.1f}", display, display, f"({int(done)}/{int(opportunities)})", "% raise first in"
-    except (KeyError, TypeError, ValueError):
+    if stat_dict is None or player not in stat_dict:
         return format_no_data_stat("rfi", "% raise first in")
+    return _labeled_preflop_frequency(stat_dict, player, "rfi_opp_0", "rfi_0", "rfi", "rfi", "rfi", "% raise first in")
 
 
 def rfi_position(
@@ -283,17 +275,11 @@ def limp(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTuple:
 
 def open_limp(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTuple:
     """Return the frequency of being first into the pot with a limp."""
-    try:
-        opportunities = float(stat_dict[player].get("open_limp_opp", 0))
-        done = float(stat_dict[player].get("open_limp", 0))
-        if opportunities == 0:
-            return format_no_data_stat("open_limp", "% open limp preflop")
-        stat = done / opportunities
-        percent = 100.0 * stat
-        display = f"openlimp={percent:3.1f}%"
-        return stat, f"{percent:3.1f}", display, display, f"({int(done)}/{int(opportunities)})", "% open limp preflop"
-    except (KeyError, TypeError, ValueError):
+    if stat_dict is None or player not in stat_dict:
         return format_no_data_stat("open_limp", "% open limp preflop")
+    return _labeled_preflop_frequency(
+        stat_dict, player, "open_limp_opp", "open_limp", "open_limp", "openlimp", "openlimp", "% open limp preflop"
+    )
 
 
 def vpip_pfr_ratio(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTuple:
@@ -412,10 +398,15 @@ def _preflop_opportunity_frequency(
     """Format a preflop frequency whose zero-opportunity state means no data."""
     stat = 0.0
     try:
-        opportunities = float(stat_dict[player].get(opportunity_key, 0))
-        action = float(stat_dict[player].get(action_key, 0))
-        if opportunities == 0:
+        counters = stat_dict[player]
+        if opportunity_key not in counters and action_key not in counters:
             return format_no_data_stat(abbreviation, description)
+        opportunities = float(counters[opportunity_key])
+        if opportunities == 0:
+            if action_key in counters and counters[action_key] is not None and float(counters[action_key]) != 0:
+                raise ValueError("action without opportunity")
+            return format_no_data_stat(abbreviation, description)
+        action = float(counters[action_key])
         stat = action / opportunities
         percent = 100.0 * stat
         return (
@@ -560,10 +551,15 @@ def _labeled_preflop_frequency(
     """Format a frequency while preserving its historical no-data label."""
     stat = 0.0
     try:
-        opportunities = float(stat_dict[player].get(opportunity_key, 0))
-        action = float(stat_dict[player].get(action_key, 0))
-        if opportunities == 0:
+        counters = stat_dict[player]
+        if opportunity_key not in counters and action_key not in counters:
             return format_no_data_stat(no_data_label, description)
+        opportunities = float(counters[opportunity_key])
+        if opportunities == 0:
+            if action_key in counters and counters[action_key] is not None and float(counters[action_key]) != 0:
+                raise ValueError("action without opportunity")
+            return format_no_data_stat(no_data_label, description)
+        action = float(counters[action_key])
         stat = action / opportunities
         percent = 100.0 * stat
         return (
