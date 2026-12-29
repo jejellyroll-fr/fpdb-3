@@ -1082,6 +1082,7 @@ msgid "Notes: 0"
 msgstr "Notas: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
@@ -1768,10 +1769,11 @@ msgid "Graph export"
 msgstr "Gráficos"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mãos"
 
@@ -2942,7 +2944,9 @@ msgid "A gap is only as good as the smaller of the two samples beside it."
 msgstr ""
 "Uma diferença só é tão boa quanto a menor das duas amostras ao lado dela."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "Ação"
@@ -3046,7 +3050,9 @@ msgstr "Decisões"
 msgid "Decision summary"
 msgstr "Decisões"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Decisions"
 msgstr "Decisões"
@@ -3106,6 +3112,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Double-click the rate to inspect its decisions."
+msgstr "Clique duas vezes na linha para carregar suas mãos."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Double-click the row to load its hands."
 msgstr "Clique duas vezes na linha para carregar suas mãos."
 
@@ -3133,6 +3144,17 @@ msgstr ""
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "Cada decisão à qual a pergunta se aplica: o tamanho da amostra."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Excluded"
+msgstr "Incluir"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Explained opener rates do not support group-by, numerator or comparison."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3186,6 +3208,7 @@ msgid "Gap"
 msgstr "Diferença"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "Mãos"
@@ -3229,11 +3252,21 @@ msgid "Multiway outcomes"
 msgstr "Multiway"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener 4-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener fold to 3-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
 msgstr "Próxima ação"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Próxima ação"
@@ -3385,7 +3418,9 @@ msgstr ""
 msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3415,6 +3450,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 msgid "Rule version"
 msgstr "Versão do FPDB"
@@ -3467,6 +3503,7 @@ msgid "Size faced"
 msgstr "Tamanho da aposta enfrentada"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 msgid "State"
 msgstr "Estatística"
@@ -3535,16 +3572,25 @@ msgstr ""
 "depois execute uma pergunta."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "This study is stale. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Try one of these:"
 msgstr "Experimente uma destas:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/replayer_panel.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Atualizar prévia"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "Sala desconhecida"
@@ -3556,6 +3602,8 @@ msgstr ""
 "Dimensão(ões) de agrupamento desconhecida(s): {names}. Conhecidas: {known}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3698,6 +3746,134 @@ msgstr "▶ Executar"
 #, fuzzy
 msgid "＋ Add breakdown"
 msgstr "＋ Adicionar divisão"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Can fold"
+msgstr "Pasta"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Can raise"
+msgstr "Aumentou"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "É necessário um nome de banco de dados."
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Facing action"
+msgstr "Ações do field"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Facing seat"
+msgstr "Stack efetivo"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Fold rights unknown"
+msgstr "Sala desconhecida"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "Área de transferência indisponível"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr "Resposta de estatística antiga"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Live price"
+msgstr "Captura ao vivo do CoinPoker"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "Abrir replayer do BD"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Ação anterior"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Raise rights unknown"
+msgstr "Sala desconhecida"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "Atualizar prévia"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "Duração da sessão"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Responders"
+msgstr "Resposta"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Seat"
+msgstr "Assentos"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Source action"
+msgstr "Suas ações"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Unsupported betting structure"
+msgstr "Estrutura de naipes do board"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Unverified source action"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -6845,11 +7021,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_preview.py
 #, fuzzy
-msgid "Open in replayer"
-msgstr "Abrir replayer do BD"
-
-#: fpdb_3_legacy/hand_preview.py
-#, fuzzy
 msgid "Previous"
 msgstr "◀ Anterior"
 
@@ -7152,7 +7323,7 @@ msgstr "  Qualquer número"
 msgid "Hide every name (Hero, Villain 1 ...)"
 msgstr "Ocultar todos os nomes (Hero, Villain 1 ...)"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Include"
 msgstr "Incluir"
@@ -7368,11 +7539,24 @@ msgid "Zoom out (-25%)"
 msgstr "Diminuir zoom (-25%)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid " weeks earlier"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Accept all"
+msgstr "Selecionar tudo"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all proposed names or review each file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7384,6 +7568,10 @@ msgstr "  De Sempre"
 #, fuzzy
 msgid "Add folder…"
 msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "All files skipped. Choose inputs to build a new preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7419,6 +7607,10 @@ msgid "Choose a new private ZIP"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose an output parent folder"
 msgstr "Escolher mãos…"
@@ -7436,6 +7628,11 @@ msgstr "Caminho dos históricos de mãos"
 #, fuzzy
 msgid "Choose parent folder…"
 msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Configurable"
+msgstr "Arquivo de configuração"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -7465,7 +7662,16 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Explain privacy fields…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7478,7 +7684,16 @@ msgid "Hand IDs"
 msgstr "Mãos"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Include file %s as %s?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7516,6 +7731,10 @@ msgid "Output folder"
 msgstr "Arquivo de input"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output names accepted. Review the content before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Page %d"
 msgstr ""
@@ -7534,8 +7753,8 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Previous page"
-msgstr "Ação anterior"
+msgid "Privacy fields"
+msgstr "Copiar relatório"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7576,6 +7795,11 @@ msgstr "Perfil de HUD"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Rebuild preview"
+msgstr "Salvar revisão de mão"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Rejected"
 msgstr "{} classes selecionadas"
 
@@ -7585,7 +7809,21 @@ msgid "Remove selected"
 msgstr "Atualizar selecionada"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Removed lines"
+msgstr "Remover vínculo"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Required"
+msgstr "Reinício necessário"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7596,6 +7834,26 @@ msgstr "Recarregar configuração"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review each"
+msgstr "Revisão:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output name"
+msgstr "Relatar um problema"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names"
+msgstr "Relatar um problema"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names…"
+msgstr "Relatar um problema"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7622,7 +7880,17 @@ msgid "Selected files and folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skip"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7643,6 +7911,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -11604,7 +11876,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:04+0100\n"
+"POT-Creation-Date: 2026-12-29 16:02+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"

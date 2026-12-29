@@ -1055,6 +1055,7 @@ msgid "Notes: 0"
 msgstr "ノート: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
@@ -1739,10 +1740,11 @@ msgid "Graph export"
 msgstr "グラフ"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "ハンド数"
 
@@ -2893,7 +2895,9 @@ msgstr ""
 msgid "A gap is only as good as the smaller of the two samples beside it."
 msgstr "差の信頼性は、両側の 2 つのサンプルのうち小さい方で決まります。"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "アクション"
@@ -2997,7 +3001,9 @@ msgstr "判断"
 msgid "Decision summary"
 msgstr "判断"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Decisions"
 msgstr "判断"
@@ -3057,6 +3063,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Double-click the rate to inspect its decisions."
+msgstr "行をダブルクリックすると、そのハンドを読み込みます。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Double-click the row to load its hands."
 msgstr "行をダブルクリックすると、そのハンドを読み込みます。"
 
@@ -3084,6 +3095,17 @@ msgstr ""
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "質問の対象となるすべての判断: サンプルサイズ。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Excluded"
+msgstr "含める"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Explained opener rates do not support group-by, numerator or comparison."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3136,6 +3158,7 @@ msgid "Gap"
 msgstr "差"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 msgid "Hand ID"
 msgstr "ハンドID"
 
@@ -3178,11 +3201,21 @@ msgid "Multiway outcomes"
 msgstr "マルチウェイ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener 4-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener fold to 3-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
 msgstr "次のアクション"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "次のアクション"
@@ -3332,7 +3365,9 @@ msgstr ""
 msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3361,6 +3396,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB バージョン"
@@ -3413,6 +3449,7 @@ msgid "Size faced"
 msgstr "直面したベットサイズ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 #| msgid "Stat"
 msgid "State"
@@ -3478,16 +3515,25 @@ msgstr ""
 "タベースメニューから再構築してから、質問を実行してください。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "This study is stale. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Try one of these:"
 msgstr "次のいずれかを試してください:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/replayer_panel.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "プレビューを更新"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3499,6 +3545,8 @@ msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "不明なグループ化ディメンション: {names}。既知のもの: {known}。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3642,6 +3690,137 @@ msgstr "▶ 実行"
 #, fuzzy
 msgid "＋ Add breakdown"
 msgstr "＋ 分割を追加"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Can fold"
+msgstr "フォルダー"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Can raise"
+msgstr "レイズ"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "データベース名が必要です。"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Facing action"
+msgstr "フィールドのアクション"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Facing seat"
+msgstr "エフェクティブスタック"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Fold rights unknown"
+msgstr "ポーカーサイトの別名 '%s' は不明です"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "クリップボードを利用できません"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr "従来の統計の対応"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Live price"
+msgstr "CoinPoker ライブキャプチャ"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "DB リプレイヤーを開く"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "前のアクション"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Raise rights unknown"
+msgstr "ポーカーサイトの別名 '%s' は不明です"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "プレビューを更新"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "セッション時間"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Responders"
+msgstr "対応"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Seat"
+msgstr "席数"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Source action"
+msgstr "あなたのアクション"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+#| msgid "Unsupported target timezone: "
+msgid "Unsupported betting structure"
+msgstr "未サポートの対象タイムゾーン: "
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Unverified source action"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -6813,11 +6992,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_preview.py
 #, fuzzy
-msgid "Open in replayer"
-msgstr "DB リプレイヤーを開く"
-
-#: fpdb_3_legacy/hand_preview.py
-#, fuzzy
 msgid "Previous"
 msgstr "◀ 前へ"
 
@@ -7128,7 +7302,7 @@ msgstr "ハンド番号"
 msgid "Hide every name (Hero, Villain 1 ...)"
 msgstr "すべての名前を隠す (Hero, Villain 1 ...)"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Include"
 msgstr "含める"
@@ -7344,11 +7518,24 @@ msgid "Zoom out (-25%)"
 msgstr "縮小 (-25%)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid " weeks earlier"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Accept all"
+msgstr "すべて選択"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all proposed names or review each file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7360,6 +7547,10 @@ msgstr "すべてのファイル"
 #, fuzzy
 msgid "Add folder…"
 msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "All files skipped. Choose inputs to build a new preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7397,6 +7588,10 @@ msgid "Choose a new private ZIP"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose an output parent folder"
 msgstr "ハンドを選択…"
@@ -7414,6 +7609,12 @@ msgstr "ハンド履歴ファイルのパス"
 #, fuzzy
 msgid "Choose parent folder…"
 msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Configure"
+msgid "Configurable"
+msgstr "設定"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -7447,7 +7648,16 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Explain privacy fields…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7461,7 +7671,16 @@ msgid "Hand IDs"
 msgstr "ハンドID"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Include file %s as %s?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7499,6 +7718,10 @@ msgid "Output folder"
 msgstr "入力ファイル"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output names accepted. Review the content before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Page %d"
 msgstr ""
@@ -7517,8 +7740,8 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Previous page"
-msgstr "前のアクション"
+msgid "Privacy fields"
+msgstr "レポートをコピー"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7559,6 +7782,11 @@ msgstr "HUD プロフィール"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Rebuild preview"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Rejected"
 msgstr "選択されたクラス: {}"
 
@@ -7568,7 +7796,21 @@ msgid "Remove selected"
 msgstr "選択を更新"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Removed lines"
+msgstr "リンクを削除"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Required"
+msgstr "再起動が必要です"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7579,6 +7821,26 @@ msgstr "設定を再読み込み"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review each"
+msgstr "レビュー:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output name"
+msgstr "問題を報告"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names"
+msgstr "問題を報告"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names…"
+msgstr "問題を報告"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7607,7 +7869,17 @@ msgid "Selected files and folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skip"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7628,6 +7900,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -11601,7 +11877,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:04+0100\n"
+"POT-Creation-Date: 2026-12-29 16:02+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -16628,9 +16904,6 @@ msgstr ""
 #~ "Unless you are interested in developing this feature, please ignore this "
 #~ "page."
 #~ msgstr "この機能の開発に興味がない場合は、このページを無視してください。"
-
-#~ msgid "Unsupported target timezone: "
-#~ msgstr "未サポートの対象タイムゾーン: "
 
 #~ msgid "Updated preferences have not been loaded because windows are open."
 #~ msgstr ""
