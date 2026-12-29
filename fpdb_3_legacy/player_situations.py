@@ -563,14 +563,30 @@ def _draw_context_facts(
     return mine, previous, opponent_counts, opponent_rounds, tuple(observations)
 
 
+def _last_stud_deal_card(deal: str) -> str | None:
+    """Read the final card from bracketed, cumulative or comma-separated deals."""
+    card = r"[2-9TJQKA][cdhs]"
+    match = re.fullmatch(rf"\[\s*([^\[\]]+?)\s*\](?:\s+(?:\[\s*([^\[\]]+?)\s*\]|({card})))?\.?", deal.strip())
+    if not match:
+        return None
+    tokens = re.split(r"[,\s]+", " ".join(part for part in match.groups() if part).strip())
+    valid = all(re.fullmatch(card, token) or token in {"X", "Xx", "0x", "Null", "null"} for token in tokens)
+    return tokens[-1] if tokens and valid and re.fullmatch(card, tokens[-1]) else None
+
+
 def _verified_public_cards(hand: Any, variant: str, street: str, player: str, cards: tuple[str, ...]) -> tuple[str, ...]:
     """Require a deal line on this street, excluding showdown reconstruction."""
-    if variant != "27_razz" or not cards:
+    if not cards:
         return cards
-    source = (getattr(hand, "streets", {}) or {}).get(street, "")
-    pattern = rf"(?m)^Dealt to {re.escape(str(player))}: \[([^\]]+)\]"
-    dealt_line = re.search(pattern, source or "")
-    return cards if dealt_line and dealt_line.group(1).split()[-1:] == list(cards) else ()
+    streets = getattr(hand, "streets", {}) or {}
+    # Reconstructed hands have no native street text. Preserve their stored
+    # street-specific cards; Razz already requires native evidence.
+    if not any(streets.values()) and variant != "27_razz":
+        return cards
+    source = streets.get(street, "")
+    pattern = rf"(?m)^Dealt to {re.escape(str(player))}:? ([^\r\n]*)\r?$"
+    deals = re.findall(pattern, source or "")
+    return cards if len(deals) == 1 and cards == (_last_stud_deal_card(deals[0]),) else ()
 
 
 def _exposed_upcards_at_prefix(
