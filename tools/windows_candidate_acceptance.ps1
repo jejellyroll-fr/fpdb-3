@@ -72,7 +72,7 @@ try {
     $process = Start-Process -FilePath $exe -ArgumentList "--run-module", "windows_candidate_recovery" -WorkingDirectory $WorkDirectory -RedirectStandardOutput (Join-Path $WorkDirectory "recovery-stdout.log") -RedirectStandardError (Join-Path $WorkDirectory "recovery-stderr.log") -Wait -PassThru
     if (Test-Path -LiteralPath $env:FPDB_CANDIDATE_RECOVERY_RESULT) {
         $evidence.recovery_checks = Get-Content -LiteralPath $env:FPDB_CANDIDATE_RECOVERY_RESULT | ConvertFrom-Json
-        Write-Output ($evidence.recovery_checks | ConvertTo-Json -Compress)
+        Write-Output ($evidence.recovery_checks | ConvertTo-Json -Depth 10 -Compress)
     }
     if ($process.ExitCode -ne 0 -or $evidence.recovery_checks.status -ne "passed") { throw "Frozen recovery failed" }
     $evidence.recovery_and_replay = "passed"
@@ -85,7 +85,7 @@ try {
     $process = Start-Process -FilePath $exe -ArgumentList "--run-module", "windows_candidate_endurance" -WorkingDirectory $WorkDirectory -RedirectStandardOutput (Join-Path $WorkDirectory "endurance-stdout.log") -RedirectStandardError (Join-Path $WorkDirectory "endurance-stderr.log") -Wait -PassThru
     if (Test-Path -LiteralPath $env:FPDB_CANDIDATE_ENDURANCE_RESULT) {
         $evidence.endurance_checks = Get-Content -LiteralPath $env:FPDB_CANDIDATE_ENDURANCE_RESULT | ConvertFrom-Json
-        Write-Output ($evidence.endurance_checks | ConvertTo-Json -Compress)
+        Write-Output ($evidence.endurance_checks | ConvertTo-Json -Depth 10 -Compress)
     }
     if ($process.ExitCode -ne 0 -or $evidence.endurance_checks.status -ne "passed") { throw "Frozen endurance failed" }
     $evidence.multi_table_endurance = "passed"
@@ -95,5 +95,5 @@ try {
     elseif ($evidence.multi_table_endurance -ne "passed") { $evidence.multi_table_endurance = "failed" }
     throw
 } finally {
-    $evidence | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath $EvidencePath
+    $evidence | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 -LiteralPath $EvidencePath
 }
