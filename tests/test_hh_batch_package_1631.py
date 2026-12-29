@@ -168,3 +168,40 @@ def test_worker_rejects_archive_changed_after_verification(reviewed, tmp_path):
             job.result(30)
     assert not target.exists()
     assert not list(tmp_path.glob(".fpdb-anon-*"))
+
+
+@pytest.mark.parametrize("side", ["before", "after"])
+def test_archive_rejects_bytes_outside_the_zip_index(tmp_path, side):
+    from fpdb_3_legacy.hh_batch import package
+
+    path = tmp_path / "archive.zip"
+    entries = [("history-0001.txt", b"reviewed")]
+    with zipfile.ZipFile(path, "w") as archive:
+        package._write_entry(archive, *entries[0])
+    assert package._verify_archive(path, entries, None)
+    original = path.read_bytes()
+    marker = b"PRIVATE_MARKER"
+    path.write_bytes(marker + original if side == "before" else original + marker)
+    with pytest.raises(BatchError, match="package.archive_invalid"):
+        package._verify_archive(path, entries, None)
+
+
+def test_publication_uses_the_verified_snapshot(reviewed, tmp_path, monkeypatch):
+    from fpdb_3_legacy.hh_batch import staging
+    from fpdb_3_legacy.hh_batch.client import BatchJob
+
+    _, preview = reviewed
+    target = tmp_path / "private.zip"
+    publish = staging.publish_file
+    with BatchJob.start_package(preview, [Selection(1, (1, 2), "M02")], target) as job:
+        job._process.wait(timeout=30)
+        partial = job._session._partial_archive
+        original = partial.read_bytes()
+
+        def replace_worker_path(source, destination):
+            partial.write_bytes(b"PRIVATE_MARKER")
+            publish(source, destination)
+
+        monkeypatch.setattr(staging, "publish_file", replace_worker_path)
+        job.result(30)
+    assert target.read_bytes() == original

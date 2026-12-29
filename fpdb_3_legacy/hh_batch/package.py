@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -159,9 +160,11 @@ def _write_entry(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
 
 
 def _verify_archive(path: Path, entries: Sequence[tuple[str, bytes]], should_cancel: Callable[[], bool] | None) -> str:
-    """Reopen the completed ZIP and compare every member with the reviewed bytes."""
+    """Verify one immutable snapshot, including every physical ZIP byte."""
     try:
-        with path.open("rb") as file:
+        _cancel(should_cancel)
+        data = path.read_bytes()
+        with io.BytesIO(data) as file:
             with zipfile.ZipFile(file, "r") as archive:
                 members = archive.infolist()
                 if archive.comment or [member.filename for member in members] != [name for name, _ in entries]:
@@ -180,8 +183,16 @@ def _verify_archive(path: Path, entries: Sequence[tuple[str, bytes]], should_can
                             offset += len(chunk)
                         if offset != len(expected):
                             raise BatchError("package.archive_invalid")
-            file.seek(0)
-            return hashlib.file_digest(file, "sha256").hexdigest()
+        # A ZIP may contain bytes outside its central-directory entries.
+        # Reconstruct the deterministic archive to reject unaccounted bytes.
+        with io.BytesIO() as canonical:
+            with zipfile.ZipFile(canonical, "w") as archive:
+                for name, content in entries:
+                    _cancel(should_cancel)
+                    _write_entry(archive, name, content)
+            if canonical.getvalue() != data:
+                raise BatchError("package.archive_invalid")
+        return hashlib.sha256(data).hexdigest()
     except (OSError, EOFError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error):
         raise BatchError("package.archive_invalid") from None
 
