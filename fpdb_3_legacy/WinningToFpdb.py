@@ -1241,14 +1241,36 @@ class Winning(HandHistoryConverter):
         for a in self.re_Posts1.finditer(hand.handText):
             pname = a.group("PNAME")
             sbbb = self.clearMoneyString(a.group("SBBB"))
-            if Decimal(sbbb) == Decimal(hand.bb):
+            if hand.bb is not None and Decimal(sbbb) == Decimal(str(hand.bb)):
                 hand.addBlind(pname, "big blind", sbbb)
                 log.debug(f"Added big blind for player: {pname}, Amount: {sbbb}")
+            elif self._posted_amount_is_live(hand, pname, Decimal(sbbb)):
+                hand.addBlind(pname, "big blind", sbbb, actual_post=True)
             else:
-                hand.addBlind(pname, "secondsb", sbbb)
+                hand.addBlind(pname, "secondsb", sbbb, actual_post=True)
                 log.debug(
                     f"Added second small blind for player: {pname}, Amount: {sbbb}",
                 )
+
+    def _posted_amount_is_live(self, hand, player, amount):
+        """A call completing the blind before any raise proves a live return."""
+        if hand.bb is None or not 0 < amount <= Decimal(str(hand.bb)):
+            return False
+        pattern = self.re_Action1 if self.version == 1 else self.re_Action2
+        for action in pattern.finditer(hand.streets.get("PREFLOP", "")):
+            kind = action.group("ATYPE").strip()
+            if kind in ("bets", "raises", "straddle", "caps", "cap"):
+                return False
+            if action.group("PNAME") == player:
+                bet = action.group("BET")
+                if kind == "checks":
+                    return amount == Decimal(str(hand.bb))
+                return (
+                    kind == "calls"
+                    and bet is not None
+                    and amount + Decimal(self.clearMoneyString(bet)) == Decimal(str(hand.bb))
+                )
+        return False
 
     def _readBlinds2(self, hand) -> None:
         log.debug("Executing _readBlinds2")
@@ -1270,16 +1292,33 @@ class Winning(HandHistoryConverter):
         for a in self.re_PostBoth2.finditer(hand.handText):
             pname = a.group("PNAME")
             both = self.clearMoneyString(a.group("SBBB"))
-            hand.addBlind(pname, "both", both)
-            log.debug(f"Added both blinds for player: {pname}, Amount: {both}")
+            posted = Decimal(both)
+            if hand.sb is not None and posted <= Decimal(str(hand.sb)):
+                hand.addBlind(pname, "secondsb", both, actual_post=True)
+            else:
+                if (
+                    hand.sb is not None
+                    and hand.bb is not None
+                    and posted > Decimal(str(hand.sb)) + Decimal(str(hand.bb))
+                ):
+                    raise FpdbHandPartial("Ambiguous WPN dead blind amount")
+                if hand.sb is not None and hand.bb is not None:
+                    live = posted - Decimal(str(hand.sb))
+                    nominal = Decimal(str(hand.sb)) + Decimal(str(hand.bb))
+                    if posted != nominal and not self._posted_amount_is_live(hand, pname, live):
+                        raise FpdbHandPartial("Ambiguous WPN dead blind attribution")
+                hand.addBlind(pname, "both", both, actual_post=True)
+            log.debug(f"Added reported dead post for player: {pname}, Amount: {both}")
         for a in self.re_Posts2.finditer(hand.handText):
             pname = a.group("PNAME")
             sbbb = self.clearMoneyString(a.group("SBBB"))
-            if Decimal(sbbb) == Decimal(hand.bb):
+            if hand.bb is not None and Decimal(sbbb) == Decimal(str(hand.bb)):
                 hand.addBlind(pname, "big blind", sbbb)
                 log.debug(f"Added big blind for player: {pname}, Amount: {sbbb}")
+            elif self._posted_amount_is_live(hand, pname, Decimal(sbbb)):
+                hand.addBlind(pname, "big blind", sbbb, actual_post=True)
             else:
-                hand.addBlind(pname, "secondsb", sbbb)
+                hand.addBlind(pname, "secondsb", sbbb, actual_post=True)
                 log.debug(
                     f"Added second small blind for player: {pname}, Amount: {sbbb}",
                 )
@@ -1510,6 +1549,45 @@ class Winning(HandHistoryConverter):
         if last[-1] is not True:
             hand.actions[street][-1] = (*last[:-1], True)
 
+    def _disconnected_allin_debit(self, hand, street, player, action):
+        """Resolve an amountless disconnected action only from a consistent seat summary."""
+        name = re.escape(player)
+        prefix = hand.streets[street][: action.start()]
+        if not re.search(rf"(?m)^Player {name} is disconnected and ALL IN\.\s*$", prefix):
+            return None
+        actions = list(re.finditer(rf"(?m)^Player {name} allin[ \t]*$", hand.handText))
+        if len(actions) != 1:
+            raise FpdbHandPartial("Disconnected all-in has ambiguous action evidence")
+        tail = hand.handText[actions[0].end() :]
+        if re.search(rf"(?m)^Player {name} (?:bets|calls|raises|checks|folds|allin|straddle|caps)\b", tail):
+            raise FpdbHandPartial("Disconnected player acts again after all-in")
+        summary = re.findall(
+            rf"(?m)^\*?Player {name} (?:shows|mucks|does not show cards).*?"
+            r"Bets:\s*([\d,.]+)\.\s*Collects:\s*([\d,.]+)\.\s*(Wins|Loses):\s*([\d,.]+)\.?\s*$",
+            hand.handText,
+        )
+        if len(summary) != 1:
+            raise FpdbHandPartial("Disconnected all-in lacks an unambiguous seat summary")
+        bets, collects, result = (Decimal(self.clearMoneyString(summary[0][i])) for i in (0, 1, 3))
+        if collects - bets != (result if summary[0][2] == "Wins" else -result):
+            raise FpdbHandPartial("Disconnected all-in has a conflicting seat summary")
+        committed = hand.pot.committed.get(player, Decimal(0)) + hand.pot.common.get(player, Decimal(0))
+        # Summary bets are net of an uncalled return, which readAction
+        # applies after the street's actions.
+        returns = [
+            Decimal(self.clearMoneyString(m.group("BET")))
+            for m in self.re_Uncalled.finditer(hand.streets[street])
+            if m.group("PNAME").strip() == player and m.start() > action.start()
+        ]
+        if len(returns) > 1:
+            raise FpdbHandPartial("Disconnected all-in has ambiguous returns")
+        debit = bets + sum(returns, Decimal(0)) - committed
+        to_call = hand.lastBet[street] - sum(hand.bets[street][player], Decimal(0))
+        if debit < 0 or debit > hand.stacks[player] or (debit and debit not in (to_call, hand.stacks[player])):
+            raise FpdbHandPartial("Disconnected all-in has an unsupported debit")
+        hand.wpnDisconnectedPlayers = getattr(hand, "wpnDisconnectedPlayers", set()) | {player}
+        return debit
+
     def _readAction1(self, hand, street) -> None:
         log.debug(f"Executing _readAction1 for street: {street}")
         m = self.re_Action1.finditer(hand.streets[street])
@@ -1567,8 +1645,14 @@ class Winning(HandHistoryConverter):
             elif action_type == "allin":
                 # Handle all-in action
                 log.debug(f"Processing all-in action: Player={player}")
+                debit = None
                 if action.group("BET") is None:
-                    amount = str(hand.stacks[player])
+                    debit = self._disconnected_allin_debit(hand, street, player, action)
+                    if debit == 0:
+                        hand.addCall(street, player, "0")
+                        self._flag_last_action_all_in(hand, street)
+                        continue
+                    amount = str(hand.stacks[player] if debit is None else debit)
                     log.debug(f"Disconnected all-in, using player's stack: {amount}")
                 else:
                     amount = self.clearMoneyString(action.group("BET")).replace(
@@ -1598,6 +1682,8 @@ class Winning(HandHistoryConverter):
                     log.debug(
                         f"Added all-in as call and raise: Player={player}, Amount={amount}, Street={street}",
                     )
+                if debit is not None:
+                    self._flag_last_action_all_in(hand, street)
             else:
                 log.debug(
                     f"Unimplemented action type: '{action_type}' for Player: '{player}'",

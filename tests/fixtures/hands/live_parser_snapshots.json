@@ -87,6 +87,10 @@
     "hand_count": 1,
     "sha256": "27f55c9f37fb0e2c6a1c074ea1cbef728f3135cf3a7737ceb82a5694c1ad7080"
   },
+  "pokerstars/draw/check_raise_after_pat_synthetic.txt": {
+    "hand_count": 1,
+    "sha256": "dfddc610cc145e858d4d644b257968e35f7fc0a7ba0d92d8a9976b6df98bb9de"
+  },
   "pokerstars/draw/triple_draw.txt": {
     "hand_count": 1,
     "sha256": "87bbfa0f2bac946104cd47ca0286c8250ba099e9c5339e9e5166e20c29100ad3"
@@ -3473,7 +3477,7 @@
   },
   "regression/Winning/Flop/NLHE-9max-play-5.00-10.00-201608.HH00000000 G0.txt": {
     "hand_count": 12,
-    "sha256": "24f9b0a982b3eae837b560e5ebf81e719c97bcd423d8020386d1671ebe265221"
+    "sha256": "6a1b910eda8ab9ba26303505a7e3cbdba9fcff4883b1af074d204506870521d9"
   },
   "regression/Winning/Flop/NLO8-6max-USD-3-6-202104.RIT.txt": {
     "hand_count": 1,
@@ -3509,7 +3513,7 @@
   },
   "regression/Winning/Flop/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt": {
     "hand_count": 1,
-    "sha256": "7b632d2d17199598fa6ae94d3ff458b8ff822a21521175d8ea8ce91f1857b0cd"
+    "sha256": "9a6606b035bd02883e2ee6bbed60739abb559c473b382300f6a2d7716c100631"
   },
   "regression/Winning/LHE-2max-USD-2.00-4.00-201608.HH00000000 G0.txt": {
     "hand_count": 1,
@@ -3549,7 +3553,7 @@
   },
   "regression/Winning/NLHE-9max-play-5.00-10.00-201608.HH00000000 G0.txt": {
     "hand_count": 12,
-    "sha256": "24f9b0a982b3eae837b560e5ebf81e719c97bcd423d8020386d1671ebe265221"
+    "sha256": "6a1b910eda8ab9ba26303505a7e3cbdba9fcff4883b1af074d204506870521d9"
   },
   "regression/Winning/PLO-6max-USD-0.01-0.02-201608.Short.HH00000000 G0.txt": {
     "hand_count": 2,
@@ -3577,7 +3581,7 @@
   },
   "regression/Winning/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt": {
     "hand_count": 1,
-    "sha256": "7b632d2d17199598fa6ae94d3ff458b8ff822a21521175d8ea8ce91f1857b0cd"
+    "sha256": "9a6606b035bd02883e2ee6bbed60739abb559c473b382300f6a2d7716c100631"
   },
   "regression/Winning/Stud/7-Stud-8max-USD-1.00-2.00-201608.HH00000000 G0.txt": {
     "hand_count": 4,

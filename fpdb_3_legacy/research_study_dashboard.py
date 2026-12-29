@@ -193,9 +193,11 @@ class StudyDashboardModel:
     def panel_titles(self) -> dict[str, str]:
         return {panel.id: panel.title for panel in self._study.panels}
 
-    def panel(self, panel_id: str) -> CompiledStudyPanel:
+    def panel(self, panel_id: str, *, with_cross_filters: bool = True) -> CompiledStudyPanel:
         """Compile a panel after applying the current explicit cross-filters."""
         compiled = self._study.panel(panel_id)
+        if not with_cross_filters:
+            return compiled
         filters = dict(compiled.query.filters)
         for cross_filter in self._state.cross_filters:
             if cross_filter.name in filters and filters[cross_filter.name] != cross_filter.value:
@@ -366,7 +368,7 @@ class StudyDashboardModel:
 
     def _require_available_panel(self, panel_id: str, *, with_cross_filters: bool = True) -> None:
         """Reject an incompatible panel before changing state or starting a worker."""
-        compiled = self.panel(panel_id) if with_cross_filters else self._study.panel(panel_id)
+        compiled = self.panel(panel_id, with_cross_filters=with_cross_filters)
         if not compiled.available:
             raise StudyUnavailable(compiled.unavailable_reason or "Panel unavailable")
 

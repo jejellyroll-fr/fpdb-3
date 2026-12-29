@@ -1307,10 +1307,7 @@ class PokerStars(HandHistoryConverter):
         Returns:
             None
         """
-        # 2008/11/12 10:00:48 CET [2008/11/12 4:00:48 ET]
-        # (both dates are parsed so ET date overrides the other)
-        # 2008/08/17 - 01:14:43 (ET)
-        # 2008/09/07 06:23:14 ET
+        # A second timestamp in brackets takes precedence over the first.
         datetimestr = "2000/01/01 00:00:00"  # default used if time not found
 
         if self.siteId == SITE_MERGE:
@@ -1322,18 +1319,25 @@ class PokerStars(HandHistoryConverter):
                 "%Y/%m/%d %H:%M:%S",
             )  # timezone handled by changeTimezone below
         else:
+            zone = "ET"  # Historical exports without a zone use Eastern time.
             m1 = self.re_date_time1.finditer(datetime_str)
             for a in m1:
                 datetimestr = (
                     f"{a.group('Y')}/{a.group('M')}/{a.group('D')} {a.group('H')}:{a.group('MIN')}:{a.group('S')}"
                 )
+                suffix = re.match(r"\s*\(?\s*([A-Za-z]{2,5})\b", datetime_str[a.end():])
+                stated_zone = suffix.group(1).upper() if suffix else None
+                known_zones = {"UTC", "GMT", "ET", "EST", "EDT", "CET", "CEST", "PT", "PST", "PDT"}
+                zone = stated_zone if stated_zone in known_zones else "ET"
+                if stated_zone and stated_zone not in known_zones:
+                    log.warning("Unknown PokerStars timestamp zone %s, using historical ET fallback", stated_zone)
             hand.startTime = datetime.datetime.strptime(  # noqa: DTZ007
                 datetimestr,
                 "%Y/%m/%d %H:%M:%S",
             )  # timezone handled by changeTimezone below
             hand.startTime = HandHistoryConverter.changeTimezone(
                 hand.startTime,
-                "ET",
+                zone,
                 "UTC",
             )
 
