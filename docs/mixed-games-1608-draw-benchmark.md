@@ -48,9 +48,36 @@ counts source database statements and excludes the private spool.
 It does not flush operating-system or database caches. `--memory` runs separate
 traced-allocation samples. RSS is the process lifetime high-water mark and
 includes import and earlier samples. It cannot establish a per-mode memory
-peak. `--stages` runs a separate bounded pass. Hand loading includes SQL and
-transfer, and aggregation includes spooling and uninstrumented work. Stage
-times exclude the separately timed enumeration.
+peak. `--stages` runs a separate bounded pass. Selection, SQL execution and
+row transfer, hand construction and decision context are timed exclusively
+when nested. Aggregation and spooling include the remaining unattributed
+summary work. Enumeration and serialization are timed separately.
+Instrumentation adds overhead, so use paired samples for latency budgets.
+SQL timing covers source cursor operations and excludes the private spool.
+
+### Exclusive stage profile at the 129-hand boundary
+
+The [raw 20-sample run](benchmarks/draw-1608/sqlite-129-cold-20-exclusive.json)
+used clean revision `7fe8956ccc573457746d69203c214e92c8af8800`, seed 920,
+Apple M5 arm64, 16 GiB RAM, Python 3.11.15 and SQLite 3.50.4.
+The SHA-256 of the raw file is
+`6b1e615850055552badfa75b496e5ae75d7630faf234df958abe619f60d89603`.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 129 --runs 20 --warmups 1 --bounded-only --stages --memory --isolated-rss --cache cold
+```
+
+The bounded automatic summary median was 744.116 ms and nearest-rank p95
+861.748 ms. The full enumeration median was 890.8405 ms and p95
+1,099.957 ms. The separate stage pass measured 566.208 ms for aggregation
+and spooling, 237.892 ms for decision context, 33.719 ms for hand
+construction, 8.744 ms for SQL and transfer, 0.496 ms for selection and
+170.527 ms for enumeration and serialization. Peak traced allocations were
+6,226,903 bytes and isolated peak RSS was 120,799,232 bytes.
+
+Cold refers to the application cache. These measurements cover a synthetic
+129-hand population and one loader and report mode. The p95 is based on 20
+samples and should not be extrapolated to 10k or 100k hands.
 
 ## Isolated RSS measurements
 
