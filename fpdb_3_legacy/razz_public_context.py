@@ -68,11 +68,20 @@ class RazzPublicBoard:
 class _RazzDecisionContext(Protocol):
     """The minimum public projection consumed from a real decision context."""
 
-    player_id: str
-    variant: str
-    street: int
-    opponents_able_to_respond: tuple[str, ...] | None
-    exposed_upcards: tuple[tuple[str, str, tuple[str, ...]], ...] | None
+    @property
+    def player_id(self) -> str: ...
+
+    @property
+    def variant(self) -> str: ...
+
+    @property
+    def street(self) -> int: ...
+
+    @property
+    def opponents_able_to_respond(self) -> tuple[str, ...] | None: ...
+
+    @property
+    def exposed_upcards(self) -> tuple[tuple[str, str, tuple[str, ...]], ...] | None: ...
 
 
 def razz_public_board_at_decision(
