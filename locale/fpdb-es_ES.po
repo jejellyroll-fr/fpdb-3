@@ -3834,9 +3834,8 @@ msgid "No minimum declared."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No opportunities."
-msgstr "Top N rivales:"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Open review tag…"
@@ -3881,18 +3880,16 @@ msgid "Sample size unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample unavailable."
-msgstr "Actualizar vista previa"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Selected population"
-msgstr "Población del field"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -3930,24 +3927,24 @@ msgid "{count} decisions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hand"
-msgstr "Tamaño de apuesta enfrentada"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hands"
-msgstr "Tamaño de apuesta enfrentada"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hand"
-msgstr "{count} límite(s) alcanzado(s)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hands"
-msgstr "{count} límite(s) alcanzado(s)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3960,14 +3957,14 @@ msgid "{count} matching hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: sample size unavailable."
-msgstr "Se necesita un nombre de base de datos."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: {details}"
-msgstr "Detalle de la pareja"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3979,10 +3976,9 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 #| msgid "Description"
 msgid "All questions"
-msgstr "Descripción"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
@@ -4023,9 +4019,8 @@ msgid "Browse by spot"
 msgstr "Examinar"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Browse studies"
-msgstr "Examinar"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
@@ -4044,9 +4039,8 @@ msgid "Check the selected filter."
 msgstr "Ninguna mano coincide con los filtros seleccionados."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Clear question"
-msgstr "Borrar todo"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4168,10 +4162,9 @@ msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
-#, fuzzy
 #| msgid "Description"
 msgid "Question"
-msgstr "Descripción"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"

@@ -15,7 +15,7 @@ pytestmark = pytest.mark.qt
 def test_review_requires_hero_and_rechecks_after_confirmation(qtbot, monkeypatch):
     import fpdb_3_legacy.study_review_provider as provider
 
-    tags = [SimpleNamespace(id=1, name="Study")]
+    tags = [SimpleNamespace(id=1, name="Study"), SimpleNamespace(id=2, name="Study")]
 
     class Repository:
         def __init__(self, _db):
@@ -32,12 +32,13 @@ def test_review_requires_hero_and_rechecks_after_confirmation(qtbot, monkeypatch
     qtbot.addWidget(widget)
     opened, errors = [], []
     monkeypatch.setattr(widget, "_show_review_dashboard", lambda model, name, warning: opened.append((model, name)))
-    monkeypatch.setattr(dashboard_module.QInputDialog, "getItem", lambda *args: (args[3][0], True))
+    monkeypatch.setattr(dashboard_module.QInputDialog, "getItem", lambda *args: (args[3][1], True))
     monkeypatch.setattr(dashboard_module.QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
     monkeypatch.setattr(dashboard_module.QMessageBox, "warning", lambda *args: errors.append(args))
     widget._open_review_tag()
     assert len(opened) == 1 and not widget.model.state.cross_filters
     assert opened[0][0].state.cross_filters[0].name == "hand_tag_any"
+    assert opened[0][0].state.cross_filters[0].value == [2]
 
     def remove_tag(*_args):
         tags.clear()
