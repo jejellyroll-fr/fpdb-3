@@ -28,7 +28,7 @@ def _assert_batch_preview(db, sources, reconstruct, changes):
     assert len(calls) == len(sources) == len(set(calls))
     assert {f.status for page in pages for f in page.findings if f.rule == "squeeze"} == {"unchanged"}
     assert {f.status for page in pages for f in page.findings if f.rule == "opener_four_bet"} == {"unchanged"}
-    assert {f.status for page in pages for f in page.findings if f.rule == "direct_cbet"} == {"unsupported"}
+    assert {f.status for page in pages for f in page.findings if f.rule == "direct_cbet"} == {"unchanged"}
     assert db.connection.total_changes == changes
 
 
@@ -56,7 +56,9 @@ def _assert_rejected_sources(db, cursor, sources, reconstruct):
 
     incomplete = verified_source_assessor(lambda _id: HistoricalSource(sources[hand_id].hand), reconstruct)
     assert preview(db, ["squeeze"], [hand_id], assess=incomplete).findings[0].status == "replay_required"
-    assert preview(db, ["direct_cbet"], [hand_id], assess=assessor).findings[0].status == "unsupported"
+    cursor.execute("UPDATE HandsPlayers SET enum_f_cbet_action = 'F' WHERE handId = ?", (hand_id,))
+    assert preview(db, ["direct_cbet"], [hand_id], assess=assessor).findings[0].status == "repairable"
+    db.rollback()
 
     cursor.execute("UPDATE HandsActions SET amount = amount + 1 WHERE handId = ? AND actionNo = 2", (hand_id,))
     assert preview(db, ["squeeze"], [hand_id], assess=assessor).findings[0].status == "reimport_required"
