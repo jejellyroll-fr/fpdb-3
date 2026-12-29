@@ -68,6 +68,9 @@ UNRESTRICTED: Final = HudCapabilities(static_hud=True, positional_hud=True, dyna
 #: with the hand: the static HUD only.
 CONSERVATIVE: Final = HudCapabilities(static_hud=True, positional_hud=False, dynamic_hud=False, live_context=False)
 
+#: Rooms where fpdb offers no HUD at the tables.
+NO_HUD: Final = HudCapabilities(static_hud=False, positional_hud=False, dynamic_hud=False, live_context=False)
+
 
 @dataclass(frozen=True)
 class RoomPolicy:
@@ -84,6 +87,8 @@ class RoomPolicy:
 
 #: The networks whose rules were read. Keyed by network, casefolded.
 ROOM_POLICIES: dict[str, RoomPolicy] = {
+    "ggpoker": RoomPolicy("GGPoker", NO_HUD, "GGPoker restricts third-party tools and hand-history import (§§2, 7.2)"),
+    "coinpoker": RoomPolicy("CoinPoker", NO_HUD, "CoinPoker prohibits third-party HUDs and tracking during gameplay"),
     "pokerstars": RoomPolicy(
         "PokerStars",
         CONSERVATIVE,

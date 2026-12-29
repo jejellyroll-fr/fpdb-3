@@ -70,6 +70,7 @@ _cannot_list = Importer.cannot_list_directory
 
 class BulkImportThread(QThread):
     """Worker thread to run bulk import off the main GUI thread."""
+
     # Signal emitted when the import is complete, returning (file_count, results tuple)
     finished = Signal(tuple)
     # Signal emitted when an error occurs
@@ -110,7 +111,7 @@ class BulkImportThread(QThread):
             self.importer.set_progress_callbacks(
                 start_cb=self.progress_started.emit,
                 update_cb=self.progress_updated.emit,
-                end_cb=self.progress_completed.emit
+                end_cb=self.progress_completed.emit,
             )
 
             # Run the actual import
@@ -190,7 +191,7 @@ class GuiBulkImport(QWidget):
     def on_progress_started(self, total: int) -> None:
         """Initialize and show progress dialog on the main thread."""
         self.progress_dialog.total = total
-        if hasattr(self.progress_dialog, 'pbar'):
+        if hasattr(self.progress_dialog, "pbar"):
             self.progress_dialog.pbar.setRange(0, total)
         self.progress_dialog.show()
 
@@ -396,6 +397,15 @@ class GuiBulkImport(QWidget):
 
         self.main_layout.addWidget(QLabel(_("Configured Import Directories:")))
         self.main_layout.addWidget(self.import_tree)
+        self.room_policy_notice = QLabel(
+            _(
+                "GGPoker prohibits third-party import or conversion from tables or PokerCraft. "
+                "Closing the client does not grant permission. CoinPoker supports personal study "
+                "subject to its rules. Neither room supports the fpdb HUD or Auto Import."
+            )
+        )
+        self.room_policy_notice.setWordWrap(True)
+        self.main_layout.addWidget(self.room_policy_notice)
 
         # Custom import directory
         custom_dir_layout = QHBoxLayout()
@@ -604,14 +614,22 @@ def _validate_cli_args(args, parser) -> int | None:
         log.error("Import path does not exist: %s", args.filename)
         return 2
     requirements = (
-        (args.overwrite_regression_sidecars and not args.write_regression_sidecars,
-         "--overwrite-regression-sidecars requires --write-regression-sidecars"),
-        (args.write_regression_sidecars and not args.accept_current_output_as_expected,
-         "--write-regression-sidecars requires --accept-current-output-as-expected"),
-        (args.accept_current_output_as_expected and not args.write_regression_sidecars,
-         "--accept-current-output-as-expected requires --write-regression-sidecars"),
-        (args.write_regression_sidecars and not Path(args.filename).is_file(),
-         "--write-regression-sidecars requires one hand-history file, not a directory"),
+        (
+            args.overwrite_regression_sidecars and not args.write_regression_sidecars,
+            "--overwrite-regression-sidecars requires --write-regression-sidecars",
+        ),
+        (
+            args.write_regression_sidecars and not args.accept_current_output_as_expected,
+            "--write-regression-sidecars requires --accept-current-output-as-expected",
+        ),
+        (
+            args.accept_current_output_as_expected and not args.write_regression_sidecars,
+            "--accept-current-output-as-expected requires --write-regression-sidecars",
+        ),
+        (
+            args.write_regression_sidecars and not Path(args.filename).is_file(),
+            "--write-regression-sidecars requires one hand-history file, not a directory",
+        ),
     )
     for invalid, message in requirements:
         if invalid:
@@ -630,9 +648,7 @@ def _write_sidecars_after_import(args, importer, *, errs: int, partial: int, ski
         print(f"Regression sidecars {args.filename}: could not write: {reason}")
         return 1
     try:
-        paths = _write_regression_sidecars(
-            args.filename, importer, overwrite=args.overwrite_regression_sidecars
-        )
+        paths = _write_regression_sidecars(args.filename, importer, overwrite=args.overwrite_regression_sidecars)
     except (OSError, ValueError, AttributeError) as exc:
         log.warning("Regression sidecars %s: could not write expected values: %s", args.filename, exc)
         print(f"Regression sidecars {args.filename}: could not write: {exc}")
@@ -726,9 +742,7 @@ def main(argv=None) -> int:
     phh = importer.phh_summary()
     comparison_errors = 0
     sidecar_write_errors = 0
-    sidecar_write_errors = _write_sidecars_after_import(
-        args, importer, errs=errs, partial=partial, skipped=skipped
-    )
+    sidecar_write_errors = _write_sidecars_after_import(args, importer, errs=errs, partial=partial, skipped=skipped)
     if args.compare_regression:
         comparison_errors = _compare_regression_sidecars(args.filename, importer, quiet=args.quiet)
 

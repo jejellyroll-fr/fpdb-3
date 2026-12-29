@@ -76,11 +76,18 @@ def test_reviewed_restrictive_rooms_keep_the_static_hud_only(site) -> None:
     assert not capabilities.live_context
 
 
-@pytest.mark.parametrize("site", ["Unibet", "GGPoker", "CoinPoker", "Americas Cardroom", "Some New Room", "", None])
+@pytest.mark.parametrize("site", ["Unibet", "Americas Cardroom", "Some New Room", "", None])
 def test_a_room_nobody_reviewed_gets_the_conservative_policy(site) -> None:
     assert policy.capabilities_at(site) == CONSERVATIVE
     assert policy.why_not("dynamic_hud", site) is not None
     assert policy.why_not("static_hud", site) is None
+
+
+@pytest.mark.parametrize("site", ["GGPoker", "CoinPoker"])
+def test_reviewed_rooms_without_a_live_hud_refuse_all_capabilities(site) -> None:
+    assert policy.capabilities_at(site) == policy.NO_HUD
+    for capability in ("static_hud", "positional_hud", "dynamic_hud", "live_context"):
+        assert policy.why_not(capability, site)
 
 
 def test_the_reason_names_the_room() -> None:

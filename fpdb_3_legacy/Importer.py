@@ -32,6 +32,7 @@ from PySide6.QtCore import QCoreApplication, QTimer
 from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QVBoxLayout
 
 from fpdb_3_legacy import Configuration, Database, IdentifySite, db_profile, import_prefetch, latency_profile
+from fpdb_3_legacy.disabled_sites import allows_live_use
 from fpdb_3_legacy.equity import load_poker_eval
 from fpdb_3_legacy.Exceptions import (
     FpdbHandDuplicate,
@@ -800,7 +801,7 @@ class Importer:
                 )
 
     # Add an individual file to filelist
-    def addImportFile(self, filename, site="auto") -> bool:
+    def addImportFile(self, filename, site="auto", *, live=False) -> bool:
         """Add a single file to the import list and associate it with a site.
 
         Processes the file, determines its site, adds it to the file list, and updates site IDs as needed.
@@ -849,6 +850,9 @@ class Importer:
             self.failed_files.remember(filename)
             return False
 
+        if live and fpdbfile.site is not None and not allows_live_use(fpdbfile.site.name):
+            log.info("Not importing %s from a live folder: %s has no live features", filename, fpdbfile.site.name)
+            return False
         self.addFileToList(fpdbfile)
         self.filelist[filename] = fpdbfile
         return fpdbfile.site is not None
@@ -901,6 +905,8 @@ class Importer:
         monitor=False,
         site=("default", "hh"),
         filter="passthrough",
+        *,
+        live=False,
     ) -> None:
         """Add all files from a directory to the import list, optionally enabling monitoring.
 
@@ -915,6 +921,11 @@ class Importer:
         # gets called by GuiAutoImport.
         # This should really be using os.walk
         # http://docs.python.org/library/os.html
+        # A monitored folder feeds live import even when requested outside the
+        # Auto Import dialog. Manual directory imports remain available.
+        if monitor and isinstance(site, tuple) and site and not allows_live_use(site[0]):
+            log.info("Not monitoring %s: this room has no live features", site[0])
+            return
         if os.path.isdir(dir):
             if monitor is True:
                 self.monitor = True
@@ -945,7 +956,7 @@ class Importer:
                     if (time() - modified_at) <= 43200:  # look all files modded in the last 12 hours
                         # need long time because FTP in Win does not
                         # update the timestamp on the HH during session
-                        self.addImportFile(filename, "auto")
+                        self.addImportFile(filename, "auto", live=monitor or live)
             self._report_refused_listing(dir, refusals)
         else:
             log.warning(
@@ -1595,6 +1606,7 @@ class Importer:
                 False,
                 (site, type),
                 self.dirlist[(site, type)][1],
+                live=True,
             )
 
         for f in list(self.filelist):
