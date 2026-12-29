@@ -1,9 +1,17 @@
 """Repeated Study row measurements reuse wrapping without hiding text changes."""
 
+import pytest
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QStyleOptionViewItem
 
 from fpdb_3_legacy import GuiStudyExplorerList as rows
+
+
+@pytest.fixture(autouse=True)
+def clear_row_measurement_cache():
+    rows._wrapped_line_count.cache_clear()
+    yield
+    rows._wrapped_line_count.cache_clear()
 
 
 def test_repeated_row_measurement_reuses_wrapping(qtbot, monkeypatch):
@@ -47,13 +55,9 @@ def test_row_measurement_cache_separates_font_and_width(qapp, monkeypatch):
         return original(*args)
 
     monkeypatch.setattr(rows, "_wrapped_lines", counted)
-    rows._wrapped_line_count.cache_clear()
-    try:
-        text = "A title that wraps differently as the available width changes"
-        for font, width in ((normal, 40), (normal, 80), (bold, 80)):
-            assert rows._wrapped_line_count(text, font, width, 16) == len(original(text, font, width))
-        assert len(calls) == 3
-        rows._wrapped_line_count(text, QFont(bold), 80, 16)
-        assert len(calls) == 3
-    finally:
-        rows._wrapped_line_count.cache_clear()
+    text = "A title that wraps differently as the available width changes"
+    for font, width in ((normal, 40), (normal, 80), (bold, 80)):
+        assert rows._wrapped_line_count(text, font, width, 16) == len(original(text, font, width))
+    assert len(calls) == 3
+    rows._wrapped_line_count(text, QFont(bold), 80, 16)
+    assert len(calls) == 3
