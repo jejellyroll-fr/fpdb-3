@@ -10,13 +10,16 @@ from PySide6.QtCore import QEvent, QObject, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialog,
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QSplitter,
     QStackedWidget,
@@ -65,6 +68,8 @@ from fpdb_3_legacy.responsive_layout import (
     wrap_in_scroll,
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
+from fpdb_3_legacy.study_navigation import Destination, Side, StudyRoute, resolve_route
+from fpdb_3_legacy.study_review_provider import ManualTagProvider, database_scope, review_dashboard
 from fpdb_3_legacy.table_export import install_table_export
 
 #: Bounds on the panel rail's width. The rail is as wide as its longest panel
@@ -182,6 +187,7 @@ class GuiStudyDashboard(QWidget):
             self.db = db
             self._owns_db = False
         self._serial = 0
+        self._navigation_profile = database_scope(self.db)
         self._workers: list[_DashboardWorker] = []
         self._results: dict[str, Any] = {}
         self._evidence_key: str | None = None
@@ -260,11 +266,19 @@ class GuiStudyDashboard(QWidget):
         self.comparison_combo.addItem("Field only", COMPARISON_FIELD)
         self.comparison_combo.addItem("Hero vs Field", COMPARISON_HERO_VS_FIELD)
         self.comparison_combo.setCurrentIndex(self.comparison_combo.findData(self.model.state.comparison))
+        self._sync_review_population()
         self.comparison_combo.currentIndexChanged.connect(self._comparison_changed)
         controls.addWidget(self.comparison_combo)
         self.sample_label = QLabel(self._sample_threshold_text())
         self.sample_label.setStyleSheet("font-weight: bold;")
         controls.addWidget(self.sample_label)
+        self.review_tag_button = QPushButton(_("Open review tag…"))
+        self.review_tag_button.setAccessibleName(_("Open selected manual review tag"))
+        self.review_tag_button.setToolTip(_("Choose Hero only to open a manually selected review cohort."))
+        self.review_tag_button.setVisible(hasattr(self.db, "sql") and hasattr(self.db, "get_cursor"))
+        self.review_tag_button.setEnabled(self.model.state.comparison == COMPARISON_HERO)
+        self.review_tag_button.clicked.connect(self._open_review_tag)
+        controls.addWidget(self.review_tag_button)
         controls.addStretch(1)
         self.refresh_button = QPushButton("Refresh")
         self.refresh_button.clicked.connect(self.refresh)
@@ -575,7 +589,59 @@ class GuiStudyDashboard(QWidget):
     def _comparison_changed(self) -> None:
         comparison = str(self.comparison_combo.currentData())
         self.model.set_comparison(comparison)
+        self.review_tag_button.setEnabled(comparison == COMPARISON_HERO)
         self.refresh()
+
+    def _open_review_tag(self) -> None:
+        """Open a read-only, explicitly selected manual cohort in a child dialog."""
+        if self.model.state.comparison != COMPARISON_HERO:
+            return
+        try:
+            provider = ManualTagProvider.from_database(self.db)
+            choices = provider.choices()
+            if not choices:
+                QMessageBox.information(self, _("Review tags"), _("No manual review tags are available."))
+                return
+            names = [f"{choice.name} · #{choice.id}" for choice in choices]
+            name, accepted = QInputDialog.getItem(self, _("Review tags"), _("Choose a manual tag"), names, 0, False)
+            if not accepted:
+                return
+            choice = choices[names.index(name)]
+            panel = self.model.state.active_panel
+            route = StudyRoute(
+                Destination.MANUAL_COHORT, self.model.state.study_id, panel, Side.HERO,
+                self.model.panel(panel).query.filters, self._navigation_profile, self._serial, choice.id, choice.version,
+            )
+            resolve_route(route, {Destination.MANUAL_COHORT: provider},
+                          profile=self._navigation_profile, generation=self._serial)
+            warning = _("This manually selected cohort may be biased by how it was chosen.")
+            if QMessageBox.question(self, _("Review tags"), warning + "\n" + _("Open this cohort?")) != QMessageBox.StandardButton.Yes:
+                return
+            target = resolve_route(route, {Destination.MANUAL_COHORT: provider},
+                                   profile=self._navigation_profile, generation=self._serial)
+            model = review_dashboard(self.model, route, target, choice.name)
+            self._show_review_dashboard(model, choice.name, warning)
+        except Exception as exc:  # noqa: BLE001 - provider errors must leave the study open.
+            QMessageBox.warning(self, _("Review tags"), _("Unable to open the review cohort.") + " " + str(exc))
+
+    def _show_review_dashboard(self, model: StudyDashboardModel, name: str, warning: str) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle(_("Review tag") + " · " + name)
+        dialog.resize(1100, 800)
+        layout = QVBoxLayout(dialog)
+        label = QLabel(warning)
+        label.setWordWrap(True)
+        layout.addWidget(label)
+        dashboard = GuiStudyDashboard(self.conf, self.sql, self.main_window, self.db, model=model)
+        layout.addWidget(dashboard, 1)
+        back = QPushButton(_("Back to original study"))
+        back.clicked.connect(dialog.reject)
+        layout.addWidget(back)
+        try:
+            dialog.exec()
+        finally:
+            dashboard.shutdown_workers()
+            dialog.deleteLater()
 
     def _apply_variables(self) -> None:
         try:
@@ -782,6 +848,7 @@ class GuiStudyDashboard(QWidget):
         self._load_active_panel()
 
     def _render_cross_filters(self) -> None:
+        self._sync_review_population()
         # Keep the label at index 0 and the stretch spacer at the end. Only
         # buttons created by this method occupy the slots between them.
         while self.filter_row.count() > 2:
@@ -793,6 +860,14 @@ class GuiStudyDashboard(QWidget):
             button = QPushButton(f"{cross_filter.label} ×")
             button.clicked.connect(lambda _checked=False, name=cross_filter.name: self.remove_cross_filter(name))
             self.filter_row.insertWidget(self.filter_row.count() - 1, button)
+
+    def _sync_review_population(self) -> None:
+        locked = self.model._review_population_locked and any(  # noqa: SLF001
+            item.name == "hand_tag_any" for item in self.model.state.cross_filters
+        )
+        self.comparison_combo.setEnabled(not locked)
+        if hasattr(self, "review_tag_button"):
+            self.review_tag_button.setEnabled(not locked and self.model.state.comparison == COMPARISON_HERO)
 
     def _render_result(self, panel_id: str, result: Any) -> None:
         status, table = self._pages[panel_id]

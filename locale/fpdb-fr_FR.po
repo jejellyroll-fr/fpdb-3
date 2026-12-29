@@ -3455,9 +3455,22 @@ msgid "0 matching actions in {count} decisions."
 msgstr "0 action correspondante sur {count} décisions."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Back to original study"
+msgstr "Retour à l’étude d’origine"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Below the declared minimum ({minimum})."
 msgstr "Sous le minimum déclaré ({minimum})."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Choose Hero only to open a manually selected review cohort."
+msgstr ""
+"Sélectionnez Hero seul pour ouvrir une cohorte de revue choisie manuellement."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Choose a manual tag"
+msgstr "Choisir un tag manuel"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
@@ -3494,6 +3507,10 @@ msgid "Meets the declared minimum ({minimum})."
 msgstr "Minimum déclaré atteint ({minimum})."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No manual review tags are available."
+msgstr "Aucun tag de revue manuel n’est disponible."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching decisions for this context."
 msgstr "Aucune décision correspondante pour ce contexte."
 
@@ -3510,9 +3527,29 @@ msgid "No opportunities."
 msgstr "Aucune occasion."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Open review tag…"
+msgstr "Ouvrir un tag de revue…"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Open selected manual review tag"
+msgstr "Ouvrir le tag de revue manuel sélectionné"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Open this cohort?"
+msgstr "Ouvrir cette cohorte ?"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Panel unavailable: {message}"
 msgstr "Panneau indisponible : {message}"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Review tag"
+msgstr "Tag de revue"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Review tags"
+msgstr "Tags de revue"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample and coverage"
@@ -3541,6 +3578,16 @@ msgstr "Échantillon indisponible. Actualisez pour réessayer."
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Selected population"
 msgstr "Population sélectionnée"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "This manually selected cohort may be biased by how it was chosen."
+msgstr ""
+"Cette cohorte sélectionnée manuellement peut présenter un biais lié à sa "
+"sélection."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Unable to open the review cohort."
+msgstr "Impossible d’ouvrir la cohorte de revue."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
