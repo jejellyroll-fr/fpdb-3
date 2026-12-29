@@ -3,6 +3,7 @@
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -146,6 +147,13 @@ def test_missing_or_ambiguous_evidence_is_not_verified():
 
 def test_native_evidence_from_real_stars_parser(tmp_path):
     parsed = _parse(get_parser_class("PokerStars"), _temp_config(tmp_path), golden.golden_files()[0])
+    assert len(parsed.hands) == 1
+    assert compare_pokerstars_copies(parsed.hands, parsed.hands).matches
+
+
+def test_native_side_pot_summary_with_trailing_period(tmp_path):
+    fixture = Path(__file__).parent / "fixtures/hands/pokerstars/holdem/side_pot_returned.txt"
+    parsed = _parse(get_parser_class("PokerStars"), _temp_config(tmp_path), fixture)
     assert len(parsed.hands) == 1
     assert compare_pokerstars_copies(parsed.hands, parsed.hands).matches
 

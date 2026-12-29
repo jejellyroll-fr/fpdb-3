@@ -128,7 +128,7 @@ _AWARD = re.compile(
 _RETURN = re.compile(rf"^Uncalled bet \((?P<amount>{_AMOUNT})\) returned to (?P<name>.+?)\s*$")
 _TOTAL = re.compile(
     rf"Total pot (?P<total>{_AMOUNT})(?: Main pot {_AMOUNT})?"
-    rf"(?:\.? Side pot(?:-\d+)? {_AMOUNT})* \| Rake (?P<rake>{_AMOUNT})"
+    rf"(?:\.? Side pot(?:-\d+)? {_AMOUNT})*\.? \| Rake (?P<rake>{_AMOUNT})"
 )
 
 
