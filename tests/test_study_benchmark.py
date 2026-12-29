@@ -21,8 +21,10 @@ def test_standalone_benchmark_can_resolve_catalogue(tmp_path):
 
     script = Path(__file__).resolve().parents[1] / "tools" / "benchmark_study_explorer.py"
     env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
-    code = "import runpy,sys; runpy.run_path(sys.argv[1])['scenario_contract']()"
-    subprocess.run([sys.executable, "-c", code, str(script)], cwd=tmp_path, env=env, check=True)  # nosec B603
+    subprocess.run(  # nosec B603 - fixed code and local script path
+        [sys.executable, "-c", "import runpy,sys; runpy.run_path(sys.argv[1])['scenario_contract']()", str(script)],
+        cwd=tmp_path, env=env, check=True,
+    )
 
 
 @pytest.mark.qt

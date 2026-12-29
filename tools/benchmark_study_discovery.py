@@ -110,7 +110,7 @@ def run_discovery(repetitions=20, catalogue_size=0, width=1200):  # noqa: C901, 
                         widget.format_combo.setCurrentIndex(widget.format_combo.findData(tournament))
                         scrolls = []
                         widget.study_list.verticalScrollBar().valueChanged.connect(scrolls.append)
-                        def search_route():
+                        def search_route(mode=mode, journey=journey, widget=widget, question=question, study=study, name=name):
                             if mode == "guided":
                                 journey.step(lambda: widget._set_mode("guided"), lambda: widget._mode == "guided")
                                 combo = widget.question_combo
@@ -131,7 +131,7 @@ def run_discovery(repetitions=20, catalogue_size=0, width=1200):  # noqa: C901, 
 
                         _, search = timed(search_route)
 
-                        def preview():
+                        def preview(journey=journey, widget=widget, study=study):
                             journey.step(lambda: widget.study_rows.select_id(study),
                                          lambda: widget.study_rows.selected_id() == study)
                             journey.check_selection(widget, study)
@@ -147,7 +147,7 @@ def run_discovery(repetitions=20, catalogue_size=0, width=1200):  # noqa: C901, 
                         contracts.append((panel, model.panel(panel), model.state.comparison))
                         back = None
                         if widget._compact:
-                            def return_to_list():
+                            def return_to_list(journey=journey, widget=widget):
                                 journey.step(widget._back_to_list, lambda: widget.pane_switcher.active() == 0)
                                 app.processEvents()
                             _, back = timed(return_to_list)

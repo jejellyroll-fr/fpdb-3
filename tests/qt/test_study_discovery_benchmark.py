@@ -7,7 +7,8 @@ from tools.benchmark_study_discovery import Journey, run_discovery
 pytestmark = pytest.mark.qt
 
 
-def test_compact_discovery_routes_share_definitions(qapp):
+@pytest.mark.usefixtures("qapp")
+def test_compact_discovery_routes_share_definitions():
     result = run_discovery(repetitions=1, width=705)
     assert result["metadata"]["catalogue_size"] == 43
     assert result["metadata"]["width"] == 705
