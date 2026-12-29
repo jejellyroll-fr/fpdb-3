@@ -163,6 +163,9 @@ def _has_open_bet_prefix(context) -> bool | DrawResponseResult:
     prefix = _strict_action_prefix(context)
     if isinstance(prefix, DrawResponseResult):
         return prefix
+    # Draw declarations share the street with betting events. They do not
+    # change the wager sequence.
+    prefix = tuple(action for action in prefix if action.action_type not in {"stands pat", "discards"})
     bets = [index for index, action in enumerate(prefix) if action.action_type == "bets"]
     if len(bets) != 1 or prefix[bets[0]].player_id != context.facing_player:
         return False

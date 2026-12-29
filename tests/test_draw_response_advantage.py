@@ -279,3 +279,16 @@ def test_summary_keeps_rule_versions_separate_and_counts_one_decision() -> None:
         "unknown": 0,
         "unsupported": 0,
     }
+
+
+def test_multiway_opening_bet_ignores_draw_declarations():
+    prior = (
+        DrawBettingAction(1, "Villain", "stands pat"),
+        DrawBettingAction(2, "ThirdPlayer", "discards"),
+        DrawBettingAction(3, "Villain", "bets"),
+        DrawBettingAction(4, "ThirdPlayer", "calls"),
+    )
+    context = decision(hero_draw=0, bettor_draw=2, action_no=5,
+                       active=("Villain", "ThirdPlayer"), prior=prior)
+    result = classify_raise_pat_vs_draw(context, "raises")
+    assert result.eligible and result.numerator
