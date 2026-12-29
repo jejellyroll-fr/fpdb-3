@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QSize, Qt, QUrl
+from PySide6.QtCore import QPoint, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QFontInfo,
     QImage,
@@ -19,7 +19,18 @@ from PySide6.QtGui import (
     QTextFragment,
 )
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QTextBrowser,
+    QVBoxLayout,
+    QWidget,
+)
 
 from fpdb_3_legacy.help_reader_style import diagram_backing
 from fpdb_3_legacy.i18n import gettext as _
@@ -115,6 +126,8 @@ class DiagramViewer(QDialog):  # pylint: disable=too-many-instance-attributes  #
         layout.addLayout(controls)
         self.scroll_area = QScrollArea(self)
         self.scroll_area.setWidgetResizable(False)
+        self.scroll_area.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.scroll_area.setAccessibleName(description or _("Enlarge diagram"))
         self.image_label = QLabel()
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image_label.setAccessibleName(description or _("Enlarge diagram"))
@@ -126,6 +139,15 @@ class DiagramViewer(QDialog):  # pylint: disable=too-many-instance-attributes  #
             caption.setWordWrap(True)
             caption.setTextFormat(Qt.TextFormat.PlainText)
             layout.addWidget(caption)
+        for key, action in (
+            (QKeySequence.StandardKey.ZoomIn, self.zoom_in),
+            (QKeySequence.StandardKey.ZoomOut, self.zoom_out),
+            (QKeySequence("Ctrl+0"), self.reset_zoom),
+            (QKeySequence("+"), self.zoom_in),
+            (QKeySequence("-"), self.zoom_out),
+        ):
+            shortcut = QShortcut(QKeySequence(key), self)
+            shortcut.activated.connect(action)
         self._render_image()
 
     def zoom_in(self) -> None:
@@ -166,6 +188,8 @@ class DiagramViewer(QDialog):  # pylint: disable=too-many-instance-attributes  #
 class ZoomTextBrowser(QTextBrowser):
     """Zoom a QTextBrowser document while retaining a logical reading anchor."""
 
+    diagrams_changed = Signal()
+
     def _permitted_path(self, url: QUrl) -> Path | None:
         """Resolve an allowed document resource in the concrete reader."""
         raise NotImplementedError(f"No resource resolver for {url.toDisplayString()}")
@@ -191,6 +215,7 @@ class ZoomTextBrowser(QTextBrowser):
                 iterator += 1
             block = block.next()
         self._apply_reading_zoom()
+        self.diagrams_changed.emit()
 
     def _diagram_from_fragment(self, fragment: QTextFragment, document: QTextDocument) -> _Diagram | None:
         """Resolve an image fragment and retain its original display dimensions."""
@@ -257,22 +282,41 @@ class ZoomTextBrowser(QTextBrowser):
                 return diagram
         return None
 
-    def open_diagram_at(self, point: QPoint) -> bool:
-        """Open an allowed source image at the given viewport position."""
-        diagram = self._diagram_at(point)
-        if diagram is None:
+    def _diagram_description(self, diagram: _Diagram) -> str:
+        cursor = QTextCursor(self.document())
+        cursor.setPosition(diagram.position)
+        cursor.movePosition(QTextCursor.MoveOperation.NextCharacter, QTextCursor.MoveMode.KeepAnchor)
+        return str(cursor.charFormat().property(QTextFormat.Property.ImageAltText) or "")
+
+    def diagram_labels(self) -> list[str]:
+        """Names for the keyboard-accessible diagram picker, in reading order."""
+        return [
+            f"{index + 1}. {self._diagram_description(diagram) or diagram.path.name}"
+            for index, diagram in enumerate(self._diagrams)
+        ]
+
+    def open_diagram(self, index: int) -> bool:
+        """Open a diagram by its document-order index."""
+        if not 0 <= index < len(self._diagrams):
             return False
-        image_cursor = QTextCursor(self.document())
-        image_cursor.setPosition(diagram.position)
-        image_cursor.movePosition(QTextCursor.MoveOperation.NextCharacter, QTextCursor.MoveMode.KeepAnchor)
-        fmt = image_cursor.charFormat()
-        description = str(fmt.property(QTextFormat.Property.ImageAltText) or "")
+        diagram = self._diagrams[index]
+        description = self._diagram_description(diagram)
+        previous_focus = QApplication.focusWidget()
         if self.diagram_viewer is not None:
             self.diagram_viewer.close()
             self.diagram_viewer.deleteLater()
         self.diagram_viewer = DiagramViewer(diagram.path, description, self)
+        if previous_focus is not None:
+            self.diagram_viewer.finished.connect(lambda: _restore_focus(previous_focus))
         self.diagram_viewer.show()
+        self.diagram_viewer.activateWindow()
+        self.diagram_viewer.zoom_in_button.setFocus(Qt.FocusReason.OtherFocusReason)
         return True
+
+    def open_diagram_at(self, point: QPoint) -> bool:
+        """Open an allowed source image at the given viewport position."""
+        diagram = self._diagram_at(point)
+        return self.open_diagram(self._diagrams.index(diagram)) if diagram is not None else False
 
     def contextMenuEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name
         point = event.pos()
@@ -293,6 +337,53 @@ class ZoomTextBrowser(QTextBrowser):
         super().mouseDoubleClickEvent(event)
 
 
+def _restore_focus(widget: QWidget) -> None:
+    """Return focus to the control that opened a diagram, if it still exists."""
+    try:
+        if widget.isVisible():
+            widget.window().activateWindow()
+            widget.setFocus(Qt.FocusReason.OtherFocusReason)
+    except RuntimeError:
+        pass  # The reader closed while the viewer was open.
+
+
+class DiagramNavigator(QWidget):
+    """Select and inspect any diagram using the keyboard."""
+
+    def __init__(self, browser: ZoomTextBrowser, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.browser = browser
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        label = QLabel(_("Diagrams"), self)
+        self.picker = QComboBox(self)
+        self.picker.setObjectName("helpReaderDiagramPicker")
+        self.picker.setAccessibleName(_("Diagrams"))
+        self.picker.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.picker.setMinimumContentsLength(12)
+        self.picker.setMaximumWidth(260)
+        label.setBuddy(self.picker)
+        self.open_button = _button(
+            _("Enlarge diagram"), _("Enlarge diagram"), "helpReaderOpenDiagram", self.open_selected
+        )
+        layout.addWidget(label)
+        layout.addWidget(self.picker)
+        layout.addWidget(self.open_button)
+        layout.addStretch(1)
+        browser.diagrams_changed.connect(self.refresh)
+        self.refresh()
+
+    def refresh(self) -> None:
+        """Replace the choices when the document changes."""
+        labels = self.browser.diagram_labels()
+        self.picker.clear()
+        self.picker.addItems(labels)
+        self.setVisible(bool(labels))
+
+    def open_selected(self) -> None:
+        self.browser.open_diagram(self.picker.currentIndex())
+
+
 class ZoomReaderWidget(QWidget):
     """Zoom controls shared by the reader's toolbar and keyboard routes."""
 
@@ -300,14 +391,19 @@ class ZoomReaderWidget(QWidget):
 
     def _build_zoom_toolbar(self) -> QWidget:
         toolbar = QWidget(self)
-        layout = QHBoxLayout(toolbar)
+        layout = QVBoxLayout(toolbar)
         layout.setContentsMargins(8, 2, 8, 2)
-        layout.addStretch(1)
+        layout.setSpacing(2)
+        zoom_row = QHBoxLayout()
+        zoom_row.addStretch(1)
         self.zoom_out_button = _button("−", _("Zoom out (-25%)"), "helpReaderZoomOut", self.zoom_out)
         self.zoom_reset_button = _button("100%", _("Reset zoom"), "helpReaderZoomReset", self.reset_zoom)
         self.zoom_in_button = _button("+", _("Zoom in (+25%)"), "helpReaderZoomIn", self.zoom_in)
         for button in (self.zoom_out_button, self.zoom_reset_button, self.zoom_in_button):
-            layout.addWidget(button)
+            zoom_row.addWidget(button)
+        layout.addLayout(zoom_row)
+        self.diagram_navigator = DiagramNavigator(self.browser, toolbar)
+        layout.addWidget(self.diagram_navigator)
         self._sync_zoom_buttons()
         for key, action in (
             (QKeySequence.StandardKey.ZoomIn, self.zoom_in),

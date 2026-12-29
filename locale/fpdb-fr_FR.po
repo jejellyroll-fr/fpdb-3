@@ -21,6 +21,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1)\n"
 "Generated-By: pygettext.py 1.5\n"
 
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Diagrams"
+msgstr "Diagrammes"
+
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, python-format
 msgid "%s cannot read all stud/razz hands yet."

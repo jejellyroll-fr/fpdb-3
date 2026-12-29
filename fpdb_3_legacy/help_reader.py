@@ -501,9 +501,9 @@ class HelpReader(ZoomReaderWidget):  # pylint: disable=too-many-instance-attribu
                 0, Qt.ItemDataRole.UserRole, {"path": guide.path, "anchor": section.anchor, "topic_id": topic_id}
             )
 
-    def _on_tree_clicked(self, item: QTreeWidgetItem) -> None:
+    def _on_tree_clicked(self, item: QTreeWidgetItem | None) -> None:
         """Navigate to the guide or section a tree item names."""
-        if self._tree_syncing:
+        if self._tree_syncing or item is None:
             return
         data = item.data(0, Qt.ItemDataRole.UserRole)
         if not data:
@@ -580,6 +580,10 @@ class HelpReader(ZoomReaderWidget):  # pylint: disable=too-many-instance-attribu
         ):
             shortcut = QShortcut(QKeySequence(key), self)
             shortcut.activated.connect(slot)
+        for enter_key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            activate = QShortcut(QKeySequence(enter_key), self.sidebar)
+            activate.setContext(Qt.ShortcutContext.WidgetShortcut)
+            activate.activated.connect(lambda: self._on_tree_clicked(self.sidebar.currentItem()))
         home = QShortcut(QKeySequence("Alt+Home"), self)
         home.activated.connect(self.go_home)
         find = QShortcut(QKeySequence.StandardKey.Find, self)
@@ -690,6 +694,8 @@ class HelpReader(ZoomReaderWidget):  # pylint: disable=too-many-instance-attribu
             return
         topic = next((t for t in help_topics.help_topics() if t.filename == doc_id), None)
         self._open_tree_target(path, anchor, topic.id if topic is not None else None)
+        self.activateWindow()
+        self.browser.setFocus(Qt.FocusReason.OtherFocusReason)
 
     @property
     def search_index(self) -> help_search.SearchIndex:
@@ -853,20 +859,14 @@ class HelpReader(ZoomReaderWidget):  # pylint: disable=too-many-instance-attribu
         event.accept()
         if self._search_dialog is not None:
             self._search_dialog.hide()
+        if self.browser.diagram_viewer is not None:
+            self.browser.diagram_viewer.close()
         self.find_bar.close_bar()
         self.hide()
         self.restore_focus()
 
     def restore_focus(self) -> None:
-        """Give the keyboard back to the widget that had it before the guide opened.
-
-        The widget's own window is activated first: focus only reaches a widget
-        whose window is active, and a reader who closed the guide to type in a
-        filter should not have to click the screen behind it to be heard. A
-        widget destroyed or hidden in the meantime is left alone -- the window it
-        belonged to is gone, and focusing it would be a crash dressed up as a
-        feature.
-        """
+        """Restore focus to the caller if its widget still exists and is visible."""
         target, self._return_focus = self._return_focus, None
         if target is None:
             return

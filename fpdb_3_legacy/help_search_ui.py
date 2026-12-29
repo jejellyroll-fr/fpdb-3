@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Final
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QColor, QTextCursor
+from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QColor, QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -222,16 +222,21 @@ class SearchDialog(QDialog):
         self.field.textChanged.connect(self._search)
         self.field.returnPressed.connect(self._activate_current)
         self.results.itemActivated.connect(self._activate)
+        # Some native styles only emit itemActivated on a double click.
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            shortcut = QShortcut(QKeySequence(key), self.results)
+            shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
+            shortcut.activated.connect(self._activate_current)
         self.resize(560, 420)
 
     def popup(self) -> None:
         """Show the dialog with the keyboard in the field and results refreshed."""
-        self.field.setFocus(Qt.FocusReason.OtherFocusReason)
-        self.field.selectAll()
         self._search()
         self.show()
         self.raise_()
         self.activateWindow()
+        self.field.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.field.selectAll()
 
     def _search(self) -> None:
         query = self.field.text()
