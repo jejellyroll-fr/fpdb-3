@@ -326,6 +326,7 @@ class Filters(QWidget):
 
     _sidebar_fit_pending = False  # a _fit_sidebar_now is queued (#946)
 
+    controlsRebuilt = Signal()  # noqa: N815
     appliedChanged = Signal()  # noqa: N815 - the population shown above the results is new (#951)
     apply_button: int | None = None  # 1 or 2: the button that loads the report; None until a report says
     _applied_chips: tuple[Chip, ...] | None = None  # chips of the population on screen, None when it is not ours
@@ -790,6 +791,7 @@ class Filters(QWidget):
         if self.missing_values:
             self.appliedChanged.emit()  # the bar says what the database no longer offers
         self._connect_pending()
+        self.controlsRebuilt.emit()
         if self._pending_refresh is not None:
             self._pending_refresh.start()  # the controls are back: look at them again
 
@@ -1460,6 +1462,10 @@ class Filters(QWidget):
             chips_bar.enable_sidebar_toggle(collapse.collapsed)
             chips_bar.sidebarToggleRequested.connect(collapse.toggle)
             collapse.collapsedChanged.connect(chips_bar.set_sidebar_collapsed)
+        if self.display.get("UseType") in {"ring", "tour"} and collapse is not None:
+            from fpdb_3_legacy.quick_filter_bar import QuickFilterBar
+
+            chips_bar.quick_filters = QuickFilterBar(self, collapse, chips_bar)
         return chips_bar
 
     # -- presets: the filters as a FilterState (#951) -----------------------

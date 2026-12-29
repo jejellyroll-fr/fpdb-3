@@ -72,6 +72,14 @@ THEME_COLOR_ROLES = (
     "graph_showdown",
     "graph_nonshowdown",
     "graph_hands",
+    "sidebar",
+    "sidebar_panel",
+    "app_header",
+    "surface",
+    "surface_panel",
+    "border",
+    "grid",
+    "selection",
 )
 
 
@@ -286,10 +294,10 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         highlight = material_colors.get("accent", highlight)
 
         dark = self._is_dark(window)
-        sidebar = self._tone(window, 84 if dark else 106)
-        sidebar_panel = self._tone(window, 96 if dark else 102)
-        app_header = self._tone(window, 88 if dark else 108)
-        surface_panel = self._tone(window, 80 if dark else 108)
+        sidebar = roles.get("sidebar", self._tone(window, 84 if dark else 106))
+        sidebar_panel = roles.get("sidebar_panel", self._tone(window, 96 if dark else 102))
+        app_header = roles.get("app_header", self._tone(window, 88 if dark else 108))
+        surface_panel = roles.get("surface_panel", self._tone(window, 80 if dark else 108))
         panel = roles.get("panel", self._tone(window, 112 if dark else 96))
         field = self._tone(base, 106 if dark else 102)
         # Derived colours made to read on what they are drawn over (#945): the
@@ -317,7 +325,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             # Graph, stats and hands surfaces. They were a fixed #222b32, which
             # only matched dark_teal: grey on every other dark theme, and dark
             # under a light theme whose text and grid are dark too (#712).
-            "surface": self._tone(window, 84 if dark else 104),
+            "surface": roles.get("surface", self._tone(window, 84 if dark else 104)),
             "surface_panel": surface_panel,
             "panel": panel,
             "panel_alt": self._tone(window, 126 if dark else 92),
@@ -335,12 +343,12 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             "table_header": table_header,
             "table_header_hover": table_header_hover,
             "table_header_text": table_header_text,
-            "border": self._tone(window, 150 if dark else 82),
-            "grid": self._tone(window, 136 if dark else 88),
+            "border": roles.get("border", self._tone(window, 150 if dark else 82)),
+            "grid": roles.get("grid", self._tone(window, 136 if dark else 88)),
             "input": field,
             "input_hover": self._tone(base, 125 if dark else 96),
             "selection": highlight,
-            "selection_soft": self._tone(highlight, 78 if dark else 188),
+            "selection_soft": roles.get("selection", self._tone(highlight, 78 if dark else 188)),
             "tooltip": self._tone(window, 145 if dark else 92),
             "tooltip_border": self._tone(highlight, 118 if dark else 88),
             **self._graph_colors(roles, dark, surface_panel),
