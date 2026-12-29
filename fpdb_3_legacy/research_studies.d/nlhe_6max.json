@@ -6,6 +6,7 @@
   "studies": [
     {
       "id": "preflop_rfi",
+      "questions": ["first-in"],
       "title": "Preflop \u00b7 First in",
       "description": "How each seat enters an unopened pot, with the opening range and result behind the headline.",
       "path": [
@@ -129,6 +130,7 @@
     },
     {
       "id": "preflop_facing_open",
+      "questions": ["facing-raise"],
       "title": "Preflop \u00b7 Facing an open",
       "description": "The fold, call and 3-bet responses to a single open, with position, sizing, range and results.",
       "path": [
@@ -257,6 +259,7 @@
     },
     {
       "id": "preflop_facing_3bet",
+      "questions": ["facing-raise"],
       "title": "Preflop \u00b7 Opener facing a 3-bet",
       "description": "What the original raiser does after a 3-bet: fold, call or 4-bet, with stack and range context.",
       "path": [
@@ -386,6 +389,7 @@
     },
     {
       "id": "preflop_squeeze",
+      "questions": ["facing-raise"],
       "title": "Preflop \u00b7 Squeeze",
       "description": "Squeeze opportunities after an open and a call, with the response range and profitability behind the decision.",
       "path": [
@@ -509,6 +513,7 @@
     },
     {
       "id": "preflop_blind_vs_blind",
+      "questions": ["facing-raise", "blind-defense"],
       "title": "Preflop \u00b7 Blind versus blind",
       "description": "The big blind's response to a small blind open, where position and ranges differ from a normal steal defence.",
       "path": [
@@ -619,6 +624,7 @@
     },
     {
       "id": "srp_pfr_ip_flop",
+      "questions": ["cbet"],
       "title": "SRP \u00b7 PFR IP \u00b7 Flop",
       "description": "The preflop raiser's flop decisions in position in a single-raised pot: c-bet, sizing, texture, range and hand strength.",
       "path": [
@@ -753,6 +759,7 @@
     },
     {
       "id": "srp_pfr_oop_flop",
+      "questions": ["cbet"],
       "title": "SRP \u00b7 PFR OOP \u00b7 Flop",
       "description": "The preflop raiser's flop decisions out of position in a single-raised pot.",
       "path": [
@@ -886,6 +893,7 @@
     },
     {
       "id": "srp_defender_oop_flop",
+      "questions": ["facing-cbet"],
       "title": "SRP \u00b7 Defender OOP \u00b7 Facing flop c-bet",
       "description": "The caller's out-of-position response to a flop continuation bet in a single-raised pot.",
       "path": [
@@ -1024,6 +1032,7 @@
     },
     {
       "id": "three_bet_pot_aggressor_flop",
+      "questions": ["cbet"],
       "title": "3-bet pot \u00b7 Aggressor \u00b7 Flop",
       "description": "The 3-bettor's flop aggression split by position, sizing, board texture and range.",
       "path": [
@@ -1160,6 +1169,7 @@
     },
     {
       "id": "three_bet_pot_defender_flop",
+      "questions": ["facing-cbet"],
       "title": "3-bet pot \u00b7 Defender \u00b7 Facing flop c-bet",
       "description": "The caller's response to a flop c-bet in a 3-bet pot, without pretending the sample supports every texture split.",
       "path": [
@@ -1280,6 +1290,7 @@
     },
     {
       "id": "four_bet_pot_flop",
+      "questions": ["cbet"],
       "title": "4-bet pot \u00b7 Flop",
       "description": "A deliberately compact 4-bet-pot study: flop aggression, IP/OOP split, range, result and source hands.",
       "path": [

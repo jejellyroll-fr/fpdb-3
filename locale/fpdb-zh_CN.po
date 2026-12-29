@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:03+0100\n"
+"POT-Creation-Date: 2026-12-29 03:38+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -82,7 +82,8 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
-#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -437,7 +438,7 @@ msgid "Between:"
 msgstr "介于:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Buy-in"
 msgstr ""
 
@@ -492,7 +493,8 @@ msgid "Euro"
 msgstr "欧元"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -716,7 +718,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1073,7 +1076,7 @@ msgstr "文件名：%s"
 msgid "Folder"
 msgstr "文件夹"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "从"
@@ -1111,9 +1114,11 @@ msgid "Notes: 0"
 msgstr "笔记: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "文件名：%s"
@@ -1163,7 +1168,7 @@ msgstr "搜索"
 msgid "Site"
 msgstr "站点"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "To"
 msgstr "到"
@@ -1785,7 +1790,8 @@ msgstr "图表"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
 msgstr "手牌"
@@ -2065,7 +2071,8 @@ msgstr ""
 msgid "Folded"
 msgstr "弃牌"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -2449,7 +2456,8 @@ msgid "Log Viewer"
 msgstr "日志查看器"
 
 #: fpdb_3_legacy/GuiLogView.py fpdb_3_legacy/GuiOpponentsReport.py
-#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/results_calendar.py
 #, fuzzy
 msgid "Refresh"
 msgstr "刷新"
@@ -2510,7 +2518,7 @@ msgid "Hand History Converters"
 msgstr "手牌历史转换器"
 
 #: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Import"
 msgstr "导入"
@@ -2728,7 +2736,7 @@ msgstr ""
 msgid "More options…"
 msgstr "搜索站点..."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Next"
 msgstr "下一个"
@@ -2754,7 +2762,7 @@ msgstr "此游戏没有可用于计算的大盲注。"
 msgid "Odds for all players"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr ""
 
@@ -2762,7 +2770,7 @@ msgstr ""
 msgid "Payouts..."
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Play"
 msgstr "播放"
@@ -3113,7 +3121,7 @@ msgid "FPDB Replayer"
 msgstr "FPDB 回放器"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Field"
 msgstr "对手池"
@@ -3320,6 +3328,7 @@ msgid "Research browser"
 msgstr "研究浏览器"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Results"
 msgstr "结果"
@@ -3462,7 +3471,7 @@ msgstr "未知的分组维度: {names}。已知: {known}。"
 msgid "Unsupported"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Variant"
 msgstr ""
 
@@ -3707,7 +3716,8 @@ msgstr ""
 msgid "0 matching actions in {count} decisions."
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
@@ -3734,6 +3744,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching hands for this context."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3774,6 +3789,234 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{side}: {message}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "6-max"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any format"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any game"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any table size"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Back to studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Biggest Differences vs Field"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Custom / Advanced Research"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Detail"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
+#, fuzzy
+msgid "Favorites"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "From YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Longitudinal Study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Max BB"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Max stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Min BB"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Min stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No matching studies. Change the search or spot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No studies in this view. Change the search or choose All studies."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Player: {player}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Recent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Research · Study Explorer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Search studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "Studies · {count}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study collection and spot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study default"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study filters"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Subject"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "All table sizes"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Cash"
+msgstr "现金局"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Field only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero vs Field"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Inside this study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Minimum decisions: {count}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No compatible panels. Change the study context to continue."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No declared minimum"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No matching studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Open study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Table size {size}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "The sample is measured when the study opens."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+msgid "Tournament"
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Try another search or clear the spot filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Unavailable panels"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "{panel} — {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Click the star or press Space to toggle favorite."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py fpdb_3_legacy/annotation_cell.py
+#, fuzzy
+msgid "Favorite"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Not a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid ""
+"Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
@@ -4139,7 +4382,8 @@ msgstr "文件%s无法找到"
 msgid "Tournament results"
 msgstr "文件%s无法找到"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Tournaments"
 msgstr "文件%s无法找到"
@@ -4327,7 +4571,7 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -4900,7 +5144,7 @@ msgstr ""
 "统计包状态未更改:\n"
 "%s"
 
-#: fpdb_3_legacy/active_filter_bar.py
+#: fpdb_3_legacy/active_filter_bar.py fpdb_3_legacy/quick_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "应用分析筛选"
@@ -4927,11 +5171,6 @@ msgstr ""
 #: fpdb_3_legacy/active_filter_bar.py
 msgid "The filters changed since the results were loaded."
 msgstr ""
-
-#: fpdb_3_legacy/annotation_cell.py
-#, fuzzy
-msgid "Favorite"
-msgstr "保存手牌"
 
 #: fpdb_3_legacy/annotation_cell.py
 msgid "No note"
@@ -5474,7 +5713,7 @@ msgid "Number of players"
 msgstr "人数:"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/results_calendar.py
 msgid "Period"
 msgstr ""
 
@@ -6453,7 +6692,8 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Study"
 msgstr ""
 
@@ -6461,6 +6701,55 @@ msgstr ""
 #, fuzzy
 msgid "Well played"
 msgstr "所有玩家"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Collected: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Hide hand preview"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Mark to review"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Net: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "打开数据库回放器"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Previous"
+msgstr "◀ 上一个"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Select a hand to preview it."
+msgstr "处理输入历史记录"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Show hand preview"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Table preview unavailable"
+msgstr "需要数据库名称。"
+
+#: fpdb_3_legacy/hand_preview.py
+msgid "Table preview unavailable. Hand history follows."
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -6992,7 +7281,7 @@ msgstr ""
 msgid "Last n days"
 msgstr ""
 
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Opponents"
 msgstr "对手报告"
@@ -7167,11 +7456,6 @@ msgid "Bring your hands over from PokerTracker 4 or Holdem Manager 3"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
-#, fuzzy
-msgid "Cash"
-msgstr "现金局"
-
-#: fpdb_3_legacy/menu_layout.py
 msgid "Cash results per day, week and month, with their profit curves"
 msgstr ""
 
@@ -7255,7 +7539,7 @@ msgstr ""
 msgid "Get packs"
 msgstr "统计包"
 
-#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Graphs"
 msgstr "图表"
@@ -7346,6 +7630,10 @@ msgstr "日志开发工具"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Navigation layout…"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -7490,12 +7778,6 @@ msgstr "主题"
 #, fuzzy
 msgid "Tools"
 msgstr "工具"
-
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-msgid "Tournament"
-msgstr "文件%s无法找到"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -9422,6 +9704,86 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Auto import and HUD"
+msgstr "自动导入已就绪。\n"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Bulk import"
+msgstr "批量导入"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Calendar"
+msgstr "结果"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Cash   ·   Study   ·   Tournaments   ·   Import"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Choose how to navigate between screens."
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Classic tabs"
+msgstr "类:"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Every menu: preferences, database, tools, look and help"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Menus  ·  Statistics  |  Hands  |  Calendar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Navigation layout"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Player stats"
+msgstr "现金局玩家统计"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "搜索"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Sessions"
+msgstr "会话"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Settings and more"
+msgstr "起手牌范围"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show navigation"
+msgstr "行动数"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show or hide navigation"
+msgstr "在位置统计中显示"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Sidebar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Study explorer"
+msgstr "学习浏览器"
+
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
 msgid "%d listed pack(s) are not shown because their entry is invalid."
@@ -10207,6 +10569,11 @@ msgid ""
 "This package was converted from PokerTracker 4: %d of its stats have no fpdb "
 "equivalent and are not in it:"
 msgstr ""
+
+#: fpdb_3_legacy/quick_filter_bar.py
+#, fuzzy
+msgid "More filters"
+msgstr "导入筛选"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
@@ -12387,6 +12754,34 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I defend my blinds?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play MTT all-ins?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play the Omaha river?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a raise?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I open?"
+msgstr ""
+
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
 msgid ""
@@ -12397,6 +12792,10 @@ msgstr ""
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "6张 PLO"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Cash games"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"
@@ -12573,11 +12972,6 @@ msgstr ""
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have not reviewed yet"
 msgstr ""
-
-#: fpdb_3_legacy/review_filter_bar.py
-#, fuzzy
-msgid "Favorites"
-msgstr "保存手牌"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Only the hands you marked as favorites"
@@ -12962,12 +13356,21 @@ msgstr "翻牌前风格 (VPIP 对 PFR)"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 #, fuzzy
+msgid "Profit graph unavailable."
+msgstr "剪贴板不可用"
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+#, fuzzy
 msgid "Profit over time"
 msgstr "每手利润"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid ""
 "Results in several currencies are shown side by side, never added together."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+msgid "Select one currency to display the profit graph."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
