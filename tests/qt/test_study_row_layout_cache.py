@@ -6,6 +6,8 @@ from PySide6.QtWidgets import QListWidget, QListWidgetItem, QStyleOptionViewItem
 
 from fpdb_3_legacy import GuiStudyExplorerList as rows
 
+pytestmark = pytest.mark.qt
+
 
 @pytest.fixture(autouse=True)
 def clear_row_measurement_cache():
