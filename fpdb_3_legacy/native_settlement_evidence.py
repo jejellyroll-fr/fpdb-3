@@ -265,11 +265,11 @@ def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | Non
         for seat, name in players.items():
             award = Decimal(str(hand.collectees.get(name, 0)))
             returned = Decimal(str(hand.pot.returned.get(name, 0))) if seat in expected else Decimal(0)
-            amount = (award + returned) * summary.scale
-            if not amount.is_finite() or amount < 0 or amount != amount.to_integral_value():
+            parsed_amount = (award + returned) * summary.scale
+            if not parsed_amount.is_finite() or parsed_amount < 0 or parsed_amount != parsed_amount.to_integral_value():
                 raise ValueError("invalid amount")
-            if expected.get(seat, 0) != int(amount):
-                differences.append((seat, expected.get(seat, 0), int(amount)))
+            if expected.get(seat, 0) != int(parsed_amount):
+                differences.append((seat, expected.get(seat, 0), int(parsed_amount)))
     except (ValueError, ArithmeticError):
         return SeatCheck("conflicting", "invalid_parsed_amount", summary.source)
     return SeatCheck("conflicting" if differences else "balanced", "seat_award_mismatch" if differences else "seat_awards_match",
