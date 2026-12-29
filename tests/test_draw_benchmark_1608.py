@@ -3,6 +3,8 @@
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from tools.benchmark_draw_stream import (
     import_population,
     measure,
@@ -74,3 +76,27 @@ def test_missing_evidence_and_selective_filters(tmp_path):
         assert full["digest"] == bounded["digest"]
     finally:
         db.disconnect()
+
+
+def test_select_latency_is_counted_without_changing_evidence(tmp_path, monkeypatch):
+    from tools import benchmark_draw_stream as benchmark
+
+    db, _ = import_population(tmp_path / "db", 4, 920)
+    delays = []
+    monkeypatch.setattr(benchmark.time, "sleep", delays.append)
+    try:
+        baseline = measure(db, "bounded", "automatic")
+        assert not delays
+        delayed = measure(db, "bounded", "automatic", select_latency_ms=0.5)
+        assert delayed["digest"] == baseline["digest"]
+        assert len(delays) == delayed["statements"]["SELECT"]
+        assert all(delay == 0.0005 for delay in delays)
+        assert delayed["injected_delay_ms"] == len(delays) * 0.5
+    finally:
+        db.disconnect()
+
+
+@pytest.mark.parametrize("latency", [-1, float("nan"), float("inf"), 101, 1e300])
+def test_invalid_select_latency_is_rejected_before_measurement(latency):
+    with pytest.raises(ValueError, match="SELECT latency"):
+        measure(None, "bounded", "automatic", select_latency_ms=latency)
