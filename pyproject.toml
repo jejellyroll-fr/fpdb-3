@@ -492,3 +492,8 @@ requires = [
 requires = [
     "xcffib==1.5.0"
 ]
+
+[[tool.mypy.overrides]]
+module = ["fpdb_3_legacy.research_stud_first_in"]
+disallow_untyped_defs = true
+warn_return_any = true
