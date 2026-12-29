@@ -34,7 +34,7 @@ def _evidence(
                 findings.append(_block("duplicate_identity", ordinal, index))
                 continue
             names.update(occupied.values())
-            if any(occupied.get(seat) != name for seat, name in hand.seats):
+            if len(hand.seats) != len(seats) or set(hand.seats) != set(seats):
                 findings.append(_block("seat_mismatch", ordinal, index))
             dealt = set(hand.dealt)
             if len(dealt) > 1 or (
