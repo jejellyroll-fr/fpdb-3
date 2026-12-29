@@ -7,6 +7,7 @@ The Tiramisu launcher and System Build Manager concept credits Beezus Fuffoon.
 
 from __future__ import annotations
 
+import hashlib
 import stat
 import struct
 import tarfile as tar_module
@@ -15,6 +16,7 @@ import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import BinaryIO
 
 MAX_ENTRIES = 100_000
 MAX_EXPANDED_BYTES = 4 * 1024**3
@@ -34,6 +36,8 @@ class ArchivePlan:
     roots: tuple[str, ...]
     entry_count: int
     expanded_bytes: int
+    sha256: str = ""
+    entries: tuple[str, ...] = ()
 
 
 def _parts(name: str) -> tuple[str, ...]:
@@ -46,7 +50,7 @@ def _parts(name: str) -> tuple[str, ...]:
     while parts and parts[0] == ".":
         parts.pop(0)
     if not parts or len(parts) > 64 or any(
-        not part or part in {".", ".."} or part.endswith((".", " "))
+        not part or part in {".", ".."} or part.casefold() == ".git" or part.endswith((".", " "))
         or part.split(".")[0].casefold() in _RESERVED
         or any(ord(char) < 32 or char in '<>"|?*' for char in part)
         for part in parts
@@ -57,6 +61,7 @@ def _parts(name: str) -> tuple[str, ...]:
 
 def _plan(entries: Iterable[tuple[str, bool, int]], max_entries: int, max_bytes: int) -> ArchivePlan:
     tree = _Node("")
+    preview = []
     count = size = metadata = nodes = 0
     for name, directory, length in entries:
         count += 1
@@ -72,10 +77,11 @@ def _plan(entries: Iterable[tuple[str, bool, int]], max_entries: int, max_bytes:
         if directory and name in {".", "./"}:
             continue
         parts = _parts(name)
+        preview.append("/".join(parts) + ("/" if directory else ""))
         nodes += _insert(tree, parts, directory)
         if nodes > MAX_PATH_NODES:
             raise ArchivePlanError("Archive path metadata limit exceeded")
-    return ArchivePlan(_candidate_roots(tree), count, size)
+    return ArchivePlan(_candidate_roots(tree), count, size, entries=tuple(sorted(preview)))
 
 
 @dataclass
@@ -155,7 +161,11 @@ def _zip_entries(archive: zipfile.ZipFile):
             raise ArchivePlanError("Unsafe archive path")
         mode = item.external_attr >> 16
         kind = stat.S_IFMT(mode)
-        if kind not in (0, stat.S_IFDIR, stat.S_IFREG) or (kind == stat.S_IFDIR and not item.is_dir()):
+        invalid_kind = kind not in (0, stat.S_IFDIR, stat.S_IFREG)
+        invalid_directory = (kind == stat.S_IFDIR and not item.is_dir()) or (
+            item.is_dir() and (kind == stat.S_IFREG or item.file_size != 0)
+        )
+        if invalid_kind or invalid_directory:
             raise ArchivePlanError("Links and special files are not supported")
         yield item.filename, item.is_dir(), item.file_size
 
@@ -246,6 +256,16 @@ def _tar_entries(archive: tar_module.TarFile):
         yield item.name, item.isdir(), item.size
 
 
+def archive_digest(stream: BinaryIO) -> str:
+    """Hash the open archive and rewind it."""
+    stream.seek(0)
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
+    stream.seek(0)
+    return digest.hexdigest()
+
+
 def plan_archive(path: str | Path, *, max_entries: int = MAX_ENTRIES,
                  max_bytes: int = MAX_EXPANDED_BYTES) -> ArchivePlan:
     """Inspect a ZIP or gzip-compressed tar without extracting or running it."""
@@ -253,14 +273,17 @@ def plan_archive(path: str | Path, *, max_entries: int = MAX_ENTRIES,
         raise ValueError("Invalid archive limits")
     path = Path(path)
     try:
-        if path.name.lower().endswith(".zip"):
-            with path.open("rb") as stream:
+        with path.open("rb") as stream:
+            checksum = archive_digest(stream)
+            if path.name.lower().endswith(".zip"):
                 _check_zip_directory(stream, max_entries)
                 with zipfile.ZipFile(stream) as archive:
-                    return _plan(_zip_entries(archive), max_entries, max_bytes)
-        if path.name.lower().endswith((".tar.gz", ".tgz")):
-            with tar_module.open(path, "r:gz", tarinfo=_bounded_tarinfo(max_entries)) as archive:
-                return _plan(_tar_entries(archive), max_entries, max_bytes)
+                    result = _plan(_zip_entries(archive), max_entries, max_bytes)
+            elif path.name.lower().endswith((".tar.gz", ".tgz")):
+                with tar_module.open(fileobj=stream, mode="r:gz", tarinfo=_bounded_tarinfo(max_entries)) as archive:
+                    result = _plan(_tar_entries(archive), max_entries, max_bytes)
+            else:
+                raise ArchivePlanError("Expected a ZIP or tar.gz archive")
+            return ArchivePlan(result.roots, result.entry_count, result.expanded_bytes, checksum, result.entries)
     except (OSError, EOFError, tar_module.TarError, zipfile.BadZipFile, UnicodeError, NotImplementedError) as exc:
         raise ArchivePlanError("Unreadable or malformed archive") from exc
-    raise ArchivePlanError("Expected a ZIP or tar.gz archive")
