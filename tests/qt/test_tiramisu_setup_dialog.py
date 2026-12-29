@@ -1,10 +1,11 @@
 """Setup is never started by selection or by opening the consent dialog."""
 
 from threading import Event
+from types import SimpleNamespace
 
 import pytest
 
-from fpdb_3_legacy.tiramisu import env_setup, installs, manager, settings, setup_dialog
+from fpdb_3_legacy.tiramisu import env_setup, installs, manager, settings, setup_dialog, window
 
 pytestmark = pytest.mark.qt
 
@@ -68,3 +69,21 @@ def test_manager_offers_setup_only_for_explicitly_selected_source(qtbot, tmp_pat
     widget.source_list.setCurrentRow(0)
     widget.set_scanning(True, "Scanning")
     assert not widget.setup_button.isEnabled()
+
+
+def test_setup_refresh_updates_only_assigned_panels(tmp_path, monkeypatch):
+    root = tmp_path / "source"
+    record = settings.RegisteredInstallation("source", str(root), kind=installs.SOURCE)
+    result = installs.missing(root)
+    shown, refreshed = [], []
+    panel = SimpleNamespace(show_installation=shown.append)
+    other = SimpleNamespace(show_installation=lambda _: pytest.fail("Unrelated panel refreshed"))
+    launcher = SimpleNamespace(
+        settings=SimpleNamespace(installations={"source": record}, selections={"release": "source"}),
+        panels={"release": panel, "development": other}, _selection_generation={"release": 0},
+        _manager_inspections={}, _refresh_manager=lambda: None, refresh_states=lambda: refreshed.append(True),
+        _run=lambda _work, done: done(result),
+    )
+    window.LauncherWindow._refresh_setup_installation(launcher, "source", root)
+    assert shown == [result] and refreshed == [True]
+    assert launcher._selection_generation["release"] == 1

@@ -195,13 +195,15 @@ def run_command(command: tuple[str, ...], env: Mapping[str, str], root: Path,
                                    stdout=output, stderr=subprocess.STDOUT,
                                    start_new_session=os.name == "posix")  # nosec B603
         try:
+            _track_child(root, process.pid)
             while process.poll() is None:
                 if cancelled():
                     raise SetupCancelled("Setup cancelled.")
                 time.sleep(0.1)
         finally:
-            if process.poll() is None:
+            if os.name == "posix" or process.poll() is None:
                 _stop(process)
+            _track_child(root, None)
         output.seek(0)
         return process.returncode, output.read(16 * 1024).decode("utf-8", errors="replace")
 
@@ -215,6 +217,12 @@ def target_running(root: Path) -> bool:
         args = info.get("cmdline") or []
         if any(str(arg).startswith(str(env) + os.sep) for arg in [exe or "", *args]):
             return True
+        if exe and Path(exe).name.casefold() in {"uv", "uv.exe"}:
+            if cwd and Path(cwd).absolute() == root:
+                return True
+            if any(arg == "--project" and index + 1 < len(args) and Path(args[index + 1]).absolute() == root
+                   for index, arg in enumerate(args)):
+                return True
         if exe and "python" in Path(exe).name.lower():
             if cwd and Path(cwd).absolute().is_relative_to(root):
                 return True
@@ -256,9 +264,55 @@ def _lock(root: Path) -> None:
     except FileExistsError as exc:
         raise SetupError("Another setup or interrupted repair holds the lock. Review recovery first.") from exc
     with os.fdopen(descriptor, "w", encoding="ascii") as stream:
-        stream.write(str(os.getpid()))
+        json.dump({"owner": os.getpid(), "child": None}, stream)
         stream.flush()
         os.fsync(stream.fileno())
+
+
+def _lock_data(lock: Path) -> dict:
+    value = json.loads(lock.read_text(encoding="ascii"))
+    if type(value) is int:  # Older locks contained only the launcher PID.
+        return {"owner": value, "child": None}
+    if not isinstance(value, dict) or type(value.get("owner")) is not int:
+        raise SetupError("The setup lock cannot be verified. Preserve it for manual recovery.")
+    if value.get("child") is not None and type(value["child"]) is not int:
+        raise SetupError("The setup child cannot be verified. Preserve the lock.")
+    return value
+
+
+def _track_child(root: Path, child: int | None) -> None:
+    lock = root / _LOCK
+    if not lock.exists():
+        return  # run_command can also be used independently of a setup transaction.
+    data = _lock_data(lock)
+    if data["owner"] != os.getpid():
+        raise SetupError("The setup lock changed unexpectedly.")
+    data["child"] = child
+    temporary = root / f"{_LOCK}.{uuid.uuid4().hex}"
+    try:
+        with temporary.open("x", encoding="ascii") as stream:
+            json.dump(data, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, lock)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _child_running(pid: int) -> bool:
+    if pid <= 0:
+        return True
+    if psutil.pid_exists(pid):
+        return True
+    if os.name == "posix":
+        try:
+            os.killpg(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+    return False
 
 
 def _backup_path(root: Path, data: dict) -> Path:
@@ -298,10 +352,13 @@ def _clear_stale_lock(root: Path) -> None:
         raise SetupError("The setup lock is linked. Inspect it manually.")
     if lock.exists():
         try:
-            pid = int(lock.read_text(encoding="ascii"))
+            data = _lock_data(lock)
+            pid = data["owner"]
         except (OSError, ValueError) as exc:
             raise SetupError("The setup lock cannot be verified. Preserve it for manual recovery.") from exc
-        if pid <= 0 or psutil.pid_exists(pid):
+        if pid <= 0 or psutil.pid_exists(pid) or (
+            data.get("child") is not None and _child_running(data["child"])
+        ):
             raise SetupError("A setup process may still be running.")
         lock.unlink()
 
