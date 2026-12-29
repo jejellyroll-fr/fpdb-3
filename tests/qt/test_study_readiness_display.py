@@ -64,6 +64,12 @@ def test_preview_is_pending_without_queries(qtbot, tmp_path, monkeypatch):
     assert explorer.study_rows.select_id("plo_srp_pfr_ip_flop")
     assert explorer.detail.unavailable_panels.text()
     assert "sample" in explorer.detail.reason.text()
+    minimum = explorer.detail._selection.study.min_sample
+    if minimum:
+        assert str(minimum) in explorer.detail.minimum.text()
+    explorer.detail.set_pending_filters(True)
+    assert explorer.detail.reason.text() == "Apply filters"
+    assert not explorer.detail.open_button.isEnabled()
     assert not explorer.model.history.recent
 
 

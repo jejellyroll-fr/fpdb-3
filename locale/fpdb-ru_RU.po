@@ -3849,9 +3849,8 @@ msgid "Meets the declared minimum ({minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No manual review tags are available."
-msgstr "Требуется имя базы данных."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching decisions for this context."
@@ -3866,14 +3865,12 @@ msgid "No minimum declared."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No opportunities."
-msgstr "Топ N соперников:"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Open review tag…"
-msgstr "Предпросмотр HUD"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Open selected manual review tag"
@@ -3889,14 +3886,12 @@ msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tag"
-msgstr "Сохранить раздачу"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tags"
-msgstr "Сохранить раздачу"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy
@@ -3916,18 +3911,16 @@ msgid "Sample size unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample unavailable."
-msgstr "Обновить предпросмотр"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Selected population"
-msgstr "Выборка поля"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -3965,24 +3958,24 @@ msgid "{count} decisions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hand"
-msgstr "Размер ставки соперника"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hands"
-msgstr "Размер ставки соперника"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hand"
-msgstr "Достигнуто лимитов: {count}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hands"
-msgstr "Достигнуто лимитов: {count}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3995,14 +3988,14 @@ msgid "{count} matching hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: sample size unavailable."
-msgstr "Требуется имя базы данных."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: {details}"
-msgstr "Детали пары"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -4014,10 +4007,8 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-#| msgid "Description"
 msgid "All questions"
-msgstr "Описание"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
@@ -4039,7 +4030,7 @@ msgstr ""
 msgid "Any table size"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
 msgid "Apply filters"
 msgstr "Применить фильтры разбора"
@@ -4058,9 +4049,8 @@ msgid "Browse by spot"
 msgstr "Обзор"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Browse studies"
-msgstr "Обзор"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
@@ -4079,9 +4069,8 @@ msgid "Check the selected filter."
 msgstr "Ни одна раздача не подходит под выбранные фильтры."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Clear question"
-msgstr "Очистить всё"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4203,10 +4192,8 @@ msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-#| msgid "Description"
 msgid "Question"
-msgstr "Описание"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -12037,7 +12024,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:26+0100\n"
+"POT-Creation-Date: 2026-12-29 17:41+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"

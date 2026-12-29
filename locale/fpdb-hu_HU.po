@@ -3821,9 +3821,8 @@ msgid "Meets the declared minimum ({minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No manual review tags are available."
-msgstr "Adatbázisnév megadása kötelező."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching decisions for this context."
@@ -3838,14 +3837,12 @@ msgid "No minimum declared."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No opportunities."
-msgstr "Top N ellenfél:"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Open review tag…"
-msgstr "HUD előnézet"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Open selected manual review tag"
@@ -3861,14 +3858,12 @@ msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tag"
-msgstr "Leosztás mentése"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Review tags"
-msgstr "Leosztás mentése"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy
@@ -3888,18 +3883,16 @@ msgid "Sample size unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample unavailable."
-msgstr "Előnézet frissítése"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Selected population"
-msgstr "A field populációja"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -3937,24 +3930,24 @@ msgid "{count} decisions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hand"
-msgstr "Vele szembeni tétméret"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hands"
-msgstr "Vele szembeni tétméret"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hand"
-msgstr "{count} limit elérve"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hands"
-msgstr "{count} limit elérve"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3967,14 +3960,14 @@ msgid "{count} matching hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: sample size unavailable."
-msgstr "Adatbázisnév megadása kötelező."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: {details}"
-msgstr "Pár részletei"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3986,10 +3979,8 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-#| msgid "Description"
 msgid "All questions"
-msgstr "Leírás"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
@@ -4011,7 +4002,7 @@ msgstr ""
 msgid "Any table size"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
 msgid "Apply filters"
 msgstr "Elemzési szűrők alkalmazása"
@@ -4030,9 +4021,8 @@ msgid "Browse by spot"
 msgstr "Tallózás"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Browse studies"
-msgstr "Tallózás"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
@@ -4051,9 +4041,8 @@ msgid "Check the selected filter."
 msgstr "Egyetlen leosztás sem felel meg a kiválasztott szűrőknek."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
 msgid "Clear question"
-msgstr "Összes törlése"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4175,10 +4164,8 @@ msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-#| msgid "Description"
 msgid "Question"
-msgstr "Leírás"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -12103,7 +12090,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:26+0100\n"
+"POT-Creation-Date: 2026-12-29 17:41+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"

@@ -272,7 +272,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             self.research_menu.addAction(button.text(), button.click)
         footer.addStretch(1)
         layout.addWidget(self.footer_widget)
-        self._back_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
+        self._back_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self.detail_pane)
         self._back_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._back_shortcut.activated.connect(self._back_to_list)
         self.search_edit.textChanged.connect(self._search_changed)
@@ -323,6 +323,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             if focus is None or not self.detail_pane.isAncestorOf(focus):
                 self.pane_switcher.set_active(0)
         self._compact = compact
+        self._back_shortcut.setEnabled(compact)
         self.back_button.setVisible(compact and not short)
         self.pane_switcher.set_switching(compact)
         if not compact:
@@ -508,10 +509,12 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.list_heading.setText(_("Studies · {count}").format(count=len(rows)))
         self.empty_label.setVisible(not rows)
         if not rows:
-            self.empty_label.setText(
-                _("No studies in this view. Change the search or choose All studies.")
-                if self._collection != "all" else _("No matching studies. Change the search or spot.")
-            )
+            if self._mode == "guided":
+                self.empty_label.setText(_("No matching studies. Change the search or spot.") + " " + _("Clear question"))
+            elif self._collection != "all":
+                self.empty_label.setText(_("No studies in this view. Change the search or choose All studies."))
+            else:
+                self.empty_label.setText(_("No matching studies. Change the search or spot."))
         study_id = self.study_rows.selected_id()
         if study_id != previous or study_id is None:
             self._select_study(study_id)
@@ -535,8 +538,6 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         if self._compact and self.pane_switcher.active() == 1:
             self.pane_switcher.set_active(0)
             self.study_list.setFocus()
-        elif self._mode == "guided" and self._question_id is not None:
-            self._clear_question()
 
     def _context_filters(self) -> dict[str, Any]:
         return {"game": self._game(), "tournament": self._tournament(), **self.context_editor.applied.filters()}

@@ -476,7 +476,8 @@ class SourceHandsPane(QWidget):
         known = counts or DrillCounts(
             hero_population=0, hero_numerator=0, field_population=0, field_numerator=0,
         )
-        targets = known.targets(with_numerator=with_numerator)
+        targets = tuple(target for target in known.targets(with_numerator=with_numerator)
+                        if target.side in context.allowed_sides)
         if counts is not None:
             return targets
         # No sizes yet: offer the sets without pretending to know how big

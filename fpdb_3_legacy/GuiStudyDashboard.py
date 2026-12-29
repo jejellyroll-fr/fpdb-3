@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 from collections.abc import Mapping
 from typing import Any, Final
-from uuid import uuid4
 
 from PySide6.QtCore import QEvent, QObject, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QFontMetrics
@@ -70,7 +69,7 @@ from fpdb_3_legacy.responsive_layout import (
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from fpdb_3_legacy.study_navigation import Destination, Side, StudyRoute, resolve_route
-from fpdb_3_legacy.study_review_provider import ManualTagProvider, review_dashboard
+from fpdb_3_legacy.study_review_provider import ManualTagProvider, database_scope, review_dashboard
 from fpdb_3_legacy.table_export import install_table_export
 
 #: Bounds on the panel rail's width. The rail is as wide as its longest panel
@@ -188,7 +187,7 @@ class GuiStudyDashboard(QWidget):
             self.db = db
             self._owns_db = False
         self._serial = 0
-        self._navigation_profile = str(uuid4())  # Local to this database-bound window.
+        self._navigation_profile = database_scope(self.db)
         self._workers: list[_DashboardWorker] = []
         self._results: dict[str, Any] = {}
         self._evidence_key: str | None = None
@@ -595,17 +594,15 @@ class GuiStudyDashboard(QWidget):
 
     def _open_review_tag(self) -> None:
         """Open a read-only, explicitly selected manual cohort in a child dialog."""
-        from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
-
         if self.model.state.comparison != COMPARISON_HERO:
             return
         try:
-            provider = ManualTagProvider(HandBookmarkRepository(self.db), self._navigation_profile)
+            provider = ManualTagProvider.from_database(self.db)
             choices = provider.choices()
             if not choices:
                 QMessageBox.information(self, _("Review tags"), _("No manual review tags are available."))
                 return
-            names = [choice.name for choice in choices]
+            names = [f"{choice.name} · #{choice.id}" for choice in choices]
             name, accepted = QInputDialog.getItem(self, _("Review tags"), _("Choose a manual tag"), names, 0, False)
             if not accepted:
                 return
