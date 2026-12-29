@@ -522,9 +522,9 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         if draw_decision is not None:
                             # The observed response must actually face a wager.
                             decision = draw_decision if draw_decision.to_call > 0 else None
-                        # A response to an intervening raise is excluded only
-                        # when the pre-action rights are established.
-                        if intervening_raise and decision is not None and decision.can_raise is not None:
+                        # A response to an intervening raise is outside the
+                        # opening-bet opportunity regardless of raise rights.
+                        if intervening_raise:
                             break
                         if decision is None or decision.can_raise is None:
                             # Eligibility is unknown for this response. Keep it
@@ -543,7 +543,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             self.handsplayers[player][done_key] = None
                         break
                     if action_type in ("bets", "raises", "completes"):
-                        intervening_raise = wager_seen
+                        intervening_raise = wager_seen and action_type == "raises"
                         wager_seen = True
 
     def calc3BetPostflop(self, hand: Any) -> None:
