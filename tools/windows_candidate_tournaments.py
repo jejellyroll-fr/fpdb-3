@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import sqlite3
+from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
@@ -19,19 +20,27 @@ EXPECTED_TOURNEYS = {"12345678", "3333333333"}
 EXPECTED_PLAYERS = {("12345678", "Player1"), ("12345678", "Player2"), ("12345678", "Player3"),
                     ("3333333333", "Hero"), ("3333333333", "Villain")}
 EXPECTED_HANDS = {("2234567890", "12345678"), ("222222222222", "3333333333")}
+EXPECTED_HAND_PLAYERS = {("2234567890", name) for name in ("Player1", "Player2", "Player3")} | {
+    ("222222222222", name) for name in ("Hero", "Villain")
+}
 
 
 def _check_links(source: Path) -> int:
     with closing(sqlite3.connect(source)) as connection:
-        ids = {str(row[0]) for row in connection.execute("SELECT siteTourneyNo FROM Tourneys")}
-        players = {(str(t), name) for t, name in connection.execute(
+        ids = Counter(str(row[0]) for row in connection.execute("SELECT siteTourneyNo FROM Tourneys"))
+        players = Counter((str(t), name) for t, name in connection.execute(
             "SELECT t.siteTourneyNo, p.name FROM TourneysPlayers tp JOIN Tourneys t ON t.id=tp.tourneyId "
             "JOIN Players p ON p.id=tp.playerId"
-        )}
-        hands = {(str(h), str(t)) for h, t in connection.execute(
+        ))
+        hands = Counter((str(h), str(t)) for h, t in connection.execute(
             "SELECT h.siteHandNo, t.siteTourneyNo FROM Hands h JOIN Tourneys t ON t.id=h.tourneyId"
-        )}
-    if ids != EXPECTED_TOURNEYS or players != EXPECTED_PLAYERS or hands != EXPECTED_HANDS:
+        ))
+        hand_players = Counter((str(h), name) for h, name in connection.execute(
+            "SELECT h.siteHandNo, p.name FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId "
+            "JOIN Players p ON p.id=hp.playerId"
+        ))
+    if (ids != Counter(EXPECTED_TOURNEYS) or players != Counter(EXPECTED_PLAYERS)
+            or hands != Counter(EXPECTED_HANDS) or hand_players != Counter(EXPECTED_HAND_PLAYERS)):
         raise AssertionError("tournament links differ")
     return len(players)
 
