@@ -214,6 +214,56 @@ def _postflop_can_raise(
     ).can_raise
 
 
+def _source_situation_index(situations):
+    """Do not resolve duplicate action numbers to an arbitrary decision."""
+    indexed = {}
+    duplicates = set()
+    for situation in situations:
+        if situation.action_no in indexed:
+            duplicates.add(situation.action_no)
+        indexed[situation.action_no] = situation
+    return {number: value for number, value in indexed.items() if number not in duplicates}
+
+
+def _postflop_situations(owner, hand):
+    from fpdb_3_legacy.Hand import Hand
+
+    situations = getattr(owner, "situations", None)
+    if not situations and not isinstance(hand, Hand):
+        return None  # Older hand-like callers have no source action rows.
+    return _source_situation_index(situations or ())
+
+
+def _bound_postflop_raise(hand, decision, prior_actions, player, players, minimum_raise, situations):
+    """Require the legal decision and the situation to name the same live wager."""
+    if decision is not None and situations is not None:
+        source = decision.source_id
+        situation = situations.get(source.source_action) if source is not None else None
+        wager = situation.facing_wager if situation is not None else None
+        seats = {row[1]: row[0] for row in getattr(hand, "_source_seats", ())}
+        if (source is None or situation is None or situation.player != player or decision.player != player
+                or source.seat != seats.get(player) or source.room != getattr(hand, "sitename", None)
+                or source.hand != str(getattr(hand, "handid", "")) or source.street != situation.street_name.lower()
+                or wager is None or wager.player != situation.facing_player
+                or decision.facing_seat != seats.get(wager.player)
+                or wager.action_no != decision.facing_source_action or wager.street != situation.street):
+            return None
+    return _postflop_can_raise(hand, decision, prior_actions, player, players, minimum_raise)
+
+
+def _record_postflop_fold(stats, chance, done, action, situation, wager_number, bettor, legacy=False):
+    """A fold responds to the specific 3-bet/4-bet, even without raise rights."""
+    wager = situation.facing_wager if situation is not None else None
+    known = legacy or (wager is not None and wager.action_no == wager_number and wager.player == bettor)
+    stats[chance] = _stat_or(stats.get(chance, False), True if known else None)
+    stats[done] = _stat_or(stats.get(done, False), action == "folds" if known else None)
+
+
+def _street_action_offset(hand, street):
+    index = hand.actionStreets.index(street)
+    return sum(len(hand.actions.get(name, ())) for name in hand.actionStreets[:index])
+
+
 def _stat_or(previous: bool | None, value: bool | None) -> bool | None:
     """Combine decisions at player/hand grain without treating unknown as false."""
     if previous is True or value is True:
@@ -504,9 +554,13 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         # actionStreets: [BLINDSANTES, PREFLOP, FLOP, TURN, RIVER] for hold'em.
         decision_timeline = hand_decision_timeline(hand)
         minimum_raise = _postflop_minimum_raise(hand)
+        source_situations = _postflop_situations(self, hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             raiser = None  # player who pushed bet_level to 2 (the "raise")
+            live_wager_no = None
+            live_wager_player = None
+            offset = _street_action_offset(hand, street)
             street_actions = hand.actions.get(street, [])
             street_players = tuple({str(action[0]) for action in street_actions if len(action) >= 2})
             for action_index, action in enumerate(street_actions):
@@ -519,8 +573,9 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 2 and pname != raiser:
                     decisions = decision_timeline.decisions
                     decision = decisions.get((street, action_index)) if decisions else None
-                    can_raise = _postflop_can_raise(
-                        hand, decision, street_actions[:action_index], pname, street_players, minimum_raise
+                    can_raise = _bound_postflop_raise(
+                        hand, decision, street_actions[:action_index], pname, street_players, minimum_raise,
+                        source_situations,
                     )
                     if decision is not None:
                         log.debug("Postflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
@@ -533,11 +588,14 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 # Attribute only the response to the live 3-bet. A later fold
                 # can face a 4-bet or higher after this player already called.
                 if bet_level == 3 and pname == raiser:
-                    ps[f"street{idx}_FoldTo3BChance"] = True
-                    if act == "folds":
-                        ps[f"street{idx}_FoldTo3BDone"] = True
+                    _record_postflop_fold(ps, f"street{idx}_FoldTo3BChance", f"street{idx}_FoldTo3BDone", act,
+                                          source_situations.get(offset + action_index + 1)
+                                          if source_situations is not None else None, live_wager_no, live_wager_player,
+                                          legacy=source_situations is None)
                 if aggr:
                     bet_level += 1
+                    live_wager_no = offset + action_index + 1
+                    live_wager_player = pname
                     if bet_level == 2:
                         raiser = pname
 
@@ -554,9 +612,13 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
 
         decision_timeline = hand_decision_timeline(hand)
         minimum_raise = _postflop_minimum_raise(hand)
+        source_situations = _postflop_situations(self, hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             three_bettor = None
+            live_wager_no = None
+            live_wager_player = None
+            offset = _street_action_offset(hand, street)
             street_actions = hand.actions.get(street, [])
             street_players = tuple({str(action[0]) for action in street_actions if len(action) >= 2})
             for action_index, action in enumerate(street_actions):
@@ -569,8 +631,9 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 3 and pname != three_bettor:
                     decisions = decision_timeline.decisions
                     decision = decisions.get((street, action_index)) if decisions else None
-                    can_raise = _postflop_can_raise(
-                        hand, decision, street_actions[:action_index], pname, street_players, minimum_raise
+                    can_raise = _bound_postflop_raise(
+                        hand, decision, street_actions[:action_index], pname, street_players, minimum_raise,
+                        source_situations,
                     )
                     if decision is not None:
                         log.debug("Postflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
@@ -583,11 +646,14 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 # A subsequent fold after responding to the 4-bet faces a
                 # different wager and must not be counted as a fold to 4-bet.
                 if bet_level == 4 and pname == three_bettor:
-                    ps[f"street{idx}_FoldTo4BChance"] = True
-                    if act == "folds":
-                        ps[f"street{idx}_FoldTo4BDone"] = True
+                    _record_postflop_fold(ps, f"street{idx}_FoldTo4BChance", f"street{idx}_FoldTo4BDone", act,
+                                          source_situations.get(offset + action_index + 1)
+                                          if source_situations is not None else None, live_wager_no, live_wager_player,
+                                          legacy=source_situations is None)
                 if aggr:
                     bet_level += 1
+                    live_wager_no = offset + action_index + 1
+                    live_wager_player = pname
                     if bet_level == 3:
                         three_bettor = pname
 
