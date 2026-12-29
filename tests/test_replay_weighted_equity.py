@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from decimal import Decimal
+from itertools import combinations
 from types import SimpleNamespace
 
 import pytest
@@ -17,7 +18,12 @@ from fpdb_3_legacy.replay_context import (
     ReplayContext,
     SeatContext,
 )
-from fpdb_3_legacy.replay_weighted_equity import AsyncReplayRange, ReplayRangeRequest, evaluate_replay_range
+from fpdb_3_legacy.replay_weighted_equity import (
+    MAX_REPLAY_HOLDING_EVALUATIONS,
+    AsyncReplayRange,
+    ReplayRangeRequest,
+    evaluate_replay_range,
+)
 
 
 def request():
@@ -150,6 +156,50 @@ def test_rapid_edits_seeks_and_close_discard_old_results():
     assert service.closed
 
 
+@pytest.mark.parametrize("street", ["RIVER", "FLOP"])
+@pytest.mark.parametrize("stop", ["invalidate", "close"])
+@pytest.mark.parametrize("single_pocket", [False, True])
+def test_in_flight_analysis_stops_between_holdings(street, stop, single_pocket):
+    service = QueuedService()
+    analysis = AsyncReplayRange(service)
+    req = request()
+    if street == "FLOP":
+        req = replace(req, context=replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),)))
+    if single_pocket:
+        req = replace(req, opponent_range=req.opponent_range[:1])
+    received = []
+    analysis.submit(req, lambda *args: received.append(args))
+
+    class CancellingEngine(FixedShare):
+        calls = 0
+
+        def cancel(self):
+            self.calls += 1
+            getattr(analysis, stop)()
+
+        def evaluate_exact(self, *args, **kwargs):
+            self.cancel()
+            return super().evaluate_exact(*args, **kwargs)
+
+        def evaluate_weighted_range(self, *args, **kwargs):
+            self.cancel()
+            return super().evaluate_weighted_range(*args, **kwargs)
+
+    engine = CancellingEngine("0.5")
+    job = service.jobs[0]
+    result = job.evaluate(engine)
+    assert result is None and engine.calls == 1
+    job.notify(result)
+    assert not received
+    if stop == "invalidate":
+        analysis.submit(req, lambda *args: received.append(args))
+        current = service.jobs[-1]
+        result = current.evaluate(FixedShare("0.5"))
+        current.notify(result)
+        assert len(received) == 1
+        analysis.close()
+
+
 def test_real_pre_action_context_is_accepted(legacy_config):
     from tests.test_replay_context import ALLIN_PREFLOP, _parse, contexts_of
 
@@ -190,3 +240,62 @@ def test_river_uses_all_weights_even_with_one_requested_sample():
     assert result.exhaustive is True
     assert result.samples == 3
     assert result.call_ev_bb == (result.equity * 5000 - 1500) / 100
+
+
+class StratifiedShares:
+    def __init__(self):
+        self.calls = []
+
+    def evaluate_weighted_range(self, _game, _hero, ranges, _board, **kwargs):
+        (pocket,) = ranges[0]
+        cards = frozenset(pocket.cards)
+        self.calls.append((cards, kwargs["iterations"]))
+        share = {frozenset(("Ad", "Jc")): Decimal(1), frozenset(("As", "Qd")): Decimal("0.5"),
+                 frozenset(("7d", "7s")): Decimal(0)}[cards]
+        return EquityResult((PlayerEquity(share, 0, 0, 0),), kwargs["iterations"], False)
+
+
+def test_flop_preserves_weights_when_integer_sample_allocation_is_uneven():
+    req = request()
+    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    engine = StratifiedShares()
+    result = evaluate_replay_range(replace(req, context=flop, iterations=3), engine)
+    assert result.equity == (Decimal(2) + Decimal("0.5")) / 4
+    assert result.samples == 3 and result.exhaustive is False
+    assert [count for _, count in engine.calls] == [1, 1, 1]
+    assert result.call_ev_bb is None
+    scaled = tuple(replace(p, weight=p.weight * 10) for p in req.opponent_range)
+    assert evaluate_replay_range(replace(req, context=flop, opponent_range=scaled, iterations=3),
+                                 StratifiedShares()).equity == result.equity
+
+
+def test_small_flop_budget_samples_holdings_reproducibly():
+    req = request()
+    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    first, second = StratifiedShares(), StratifiedShares()
+    a = evaluate_replay_range(replace(req, context=flop, iterations=2, seed=9), first)
+    b = evaluate_replay_range(replace(req, context=flop, iterations=2, seed=9), second)
+    assert a == b and first.calls == second.calls
+    assert a.samples == 2 and a.exhaustive is False
+    assert sum(count for _, count in first.calls) == 2
+
+
+def test_large_skewed_range_bounds_backend_calls():
+    deck = [rank + suit for rank in "23456789TJQKA" for suit in "cdhs" if rank + suit not in {"Ac", "Qc", "Ah", "Kd", "7c"}]
+    pockets = tuple(WeightedPocket(cards, Decimal(1_000_000 if index == 0 else 1))
+                    for index, cards in enumerate(combinations(deck, 2)))
+    req = request()
+    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+
+    class CountingEngine:
+        def __init__(self):
+            self.calls = 0
+
+        def evaluate_weighted_range(self, _game, _hero, _ranges, _board, **kwargs):
+            self.calls += 1
+            return EquityResult((PlayerEquity(Decimal(1), 0, 0, 0),), kwargs["iterations"], False)
+
+    engine = CountingEngine()
+    result = evaluate_replay_range(replace(req, context=flop, opponent_range=pockets, iterations=20_000), engine)
+    assert 0 < engine.calls <= MAX_REPLAY_HOLDING_EVALUATIONS
+    assert result.samples == 20_000 and result.exhaustive is False

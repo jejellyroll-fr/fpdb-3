@@ -72,6 +72,7 @@ def test_open_preserves_context_and_recent_history(explorer, qtbot, tmp_path):
     explorer.player_edit.setText("Hero")
     explorer.stake_min_edit.setText("10")
     explorer.date_from_edit.setText("2026-01-01")
+    explorer.apply_filters_button.click()
     with qtbot.waitSignal(explorer.study_opened, timeout=1000) as signal:
         explorer.open_button.click()
     selection = signal.args[0]
