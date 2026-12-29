@@ -441,7 +441,7 @@ class HandHistoryBatchDialog(QDialog):
         rows.extend(finding.code for finding in report.findings)
         if report.masked:
             rows.append(_("Masked fields") + " — " + ", ".join(f"{k}: {v}" for k, v in report.masked.items()))
-        removed = {}
+        removed: dict[str, int] = {}
         for rows_removed in preview.removed_lines.values():
             for category, count in rows_removed:
                 removed[category.value] = removed.get(category.value, 0) + count

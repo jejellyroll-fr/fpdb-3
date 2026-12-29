@@ -74,9 +74,8 @@ def test_explicit_plo_policy_classifies_first_response(case, expected, street):
     default = DerivedStats()
     default.handsplayers = {player[1]: {} for player in hand.players}
     default.calcCheckCallRaise(hand)
-    # An intervening raise is a known exclusion even without a sizing policy.
-    expected_default = False if case == "intervening" else None
-    assert default.handsplayers["Hero"][f"street{street}CheckRaiseChanceV2"] is expected_default
+    assert default.handsplayers["Hero"][f"street{street}CheckRaiseChanceV2"] is None
+    assert default.handsplayers["Hero"][f"street{street}CheckRaiseDoneV2"] is None
     assert hero.get(f"street{street}CheckCallDone") == default.handsplayers["Hero"].get(f"street{street}CheckCallDone")
 
 
@@ -89,6 +88,17 @@ def test_over_pot_raise_cannot_certify_any_decisions():
     stats.calcCheckCallRaise(hand, pot_limit_policy=POLICY)
     assert stats.handsplayers["Hero"]["street1CheckRaiseChanceV2"] is None
     assert stats.handsplayers["Hero"]["street1CheckRaiseDoneV2"] is None
+
+
+@pytest.mark.parametrize("amount", ["0", "0.89", "0.91"])
+def test_inconsistent_call_cannot_certify_a_decision(amount):
+    from decimal import Decimal
+
+    hand = _hand("call")
+    actions = hand.actions["FLOP"]
+    index = next(i for i, action in enumerate(actions) if action[0:2] == ("Active", "calls"))
+    actions[index] = (*actions[index][:2], Decimal(amount), *actions[index][3:])
+    assert hand_decision_timeline(hand, pot_limit_policy=POLICY).decisions is None
 
 
 def test_pot_bound_and_actor_stack_are_available_before_response():

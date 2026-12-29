@@ -62,3 +62,16 @@ parser tests cover direct responses on flop, turn and river, an all-in caller,
 short stacks, an intervening raise and an over-pot wager. Room-specific policy
 and persisted-cache certification remain necessary before enabling it in
 normal imports.
+
+## NLHE comparison for #1605
+
+The Stars fixture `cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt`
+contains 78 hands, from `35824118297` through `35825214163` in file order.
+Its SHA-256 is `1493d2c1615a93e5cc3dd0b7e468904afc49066d4124a3a739e723df790d0088`.
+Running the check-raise calculator from commit
+`77c3946e61585bc65f95cb197c76cefe84e0355f` and the current calculator with
+the same current decision timeline gives 1,204 false/false, 45 true/false
+and 2 true/true player-street pairs in both runs. There was no divergence in
+this fixture. The comparison isolates attribution and does not certify
+stored rows or consumers. The current counts are pinned in
+`tests/test_nlhe_check_raise_comparison_1605.py`.

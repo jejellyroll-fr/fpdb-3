@@ -446,13 +446,15 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         # A raise over the opening wager changes the decision
                         # to a response to a raise. It is not a check-raise
                         # opportunity, even if the player can legally re-raise.
-                        if intervening_raise:
-                            break
                         decision: Any = decisions.get((street_name, action_index)) if decisions else None
                         draw_decision = draw_decisions.get((street_name, action_index))
                         if draw_decision is not None:
                             # The observed response must actually face a wager.
                             decision = draw_decision if draw_decision.to_call > 0 else None
+                        # A response to an intervening raise is excluded only
+                        # when the pre-action rights are established.
+                        if intervening_raise and decision is not None and decision.can_raise is not None:
+                            break
                         if decision is None or decision.can_raise is None:
                             # Eligibility is unknown for this response. Keep it
                             # NULL so an observed raise cannot selectively prove
