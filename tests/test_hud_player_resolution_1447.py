@@ -1,0 +1,50 @@
+"""Player identities used by financial reports and the HUD must retain site scope."""
+
+from types import SimpleNamespace
+from unittest.mock import call
+
+from tests.test_database_players import DummyPlayerDB
+
+
+def test_report_player_lookup_resolves_site_skin_before_first_match():
+    db = DummyPlayerDB()
+    cursor = db.connection.cursor.return_value
+    cursor.fetchone.return_value = None
+    cursor.fetchall.side_effect = [[(41,), (42,)], [(42,)]]
+
+    assert db.get_player_id(db.config, "PokerStars", "Alias") == 42
+    assert cursor.execute.call_args_list[-1].args[1] == ("Alias", "PokerStars%", "PokerStars", "%")
+
+
+def test_report_player_lookup_handles_ambiguous_and_missing_names():
+    db = DummyPlayerDB()
+    cursor = db.connection.cursor.return_value
+    cursor.fetchone.return_value = None
+    cursor.fetchall.side_effect = [[(41,), (42,)], [], []]
+
+    assert db.get_player_id(db.config, "PokerStars", "Alias") == 41
+    assert db.get_player_id(db.config, "PokerStars", "Absent") is None
+
+
+def test_hud_profile_resolves_each_alias_without_crossing_rooms():
+    db = DummyPlayerDB()
+    db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
+    cursor = db.connection.cursor.return_value
+    cursor.fetchall.side_effect = [[(101,)], [(101,)], [], [(102, "PokerStars.FR"), (103, "Other")]]
+    profile = SimpleNamespace(aliases_by_site=lambda: {"PokerStars": ["HeroStars", "HeroAlias"]})
+
+    assert db.get_hero_player_ids_by_site(profile) == {"PokerStars": [101, 102]}
+    assert cursor.execute.call_args_list[-1] == call("players_and_sites_by_name", ("HeroAlias",))
+
+
+def test_hud_hero_flag_fallback_and_legacy_alias_mapping():
+    db = DummyPlayerDB()
+    db.config.get_hero_aliases = lambda _site: []
+    cursor = db.connection.cursor.return_value
+    cursor.fetchall.return_value = [(77,), (78,)]
+
+    assert db.get_hero_player_ids("PokerStars") == [77, 78]
+    assert cursor.execute.call_args.args[1] == (1, True)
+
+    db.config.get_hero_aliases = lambda _site: ["HeroStars", "HeroAlias"]
+    assert db.getHeroIds({"HeroStars": 101, "HeroAlias": 102, "Other": 103}, "PokerStars") == [101, 102]
