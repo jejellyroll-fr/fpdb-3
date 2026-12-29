@@ -29,9 +29,9 @@ def direct_cbet_situations(situations, street: int, aggressor: str):
     seen = set()
     for situation in situations:
         first = situation.first_wager
-        if (situation.street == street and first is not None and first.player == aggressor
-                and situation.facing_wager == first and situation.facing_player == first.player
-                and situation.player not in seen
+        faces_first = (first is not None and first.player == aggressor
+                       and situation.facing_wager == first and situation.facing_player == first.player)
+        if (situation.street == street and faces_first and situation.player not in seen
                 and situation.response in {"fold", "call", "raise", "bet", "complete"}):
             seen.add(situation.player)
             yield situation
