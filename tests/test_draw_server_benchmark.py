@@ -10,6 +10,26 @@ from tools.benchmark_draw_server import _Connection, disposable_database
 from tools.benchmark_draw_stream import _portable_evidence
 
 
+def test_server_rejects_bad_population_before_measurement(monkeypatch):
+    from contextlib import nullcontext
+
+    from tools import benchmark_draw_server as benchmark
+
+    closed = []
+    db = SimpleNamespace(disconnect=lambda: closed.append(True))
+    monkeypatch.setattr(benchmark, "disposable_database", lambda *_args: nullcontext(({}, "test")))
+    monkeypatch.setattr(benchmark, "import_population", lambda *_args, **_kwargs: (db, {}))
+
+    def reject(*_args):
+        raise RuntimeError("identities differ")
+
+    monkeypatch.setattr(benchmark, "verify_persisted_identity", reject)
+    monkeypatch.setattr(benchmark, "measure", lambda *_args: pytest.fail("must not measure"))
+    with pytest.raises(RuntimeError, match="identities differ"):
+        benchmark.run("mysql", "127.0.0.1", 3306, "user", "", 3, 920, 1, 0)
+    assert closed == [True]
+
+
 def test_portable_evidence_removes_only_the_local_player_id():
     source = [7, 2, 1, "Alice", 42, 8, 100, 200, None, False]
     original = {"nested": [{"source_identity": source}]}

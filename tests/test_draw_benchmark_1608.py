@@ -36,6 +36,12 @@ def test_persisted_identity_rejects_changed_or_missing_hands(tmp_path):
         db.disconnect()
 
 
+def test_identity_preserves_stored_text():
+    from tools.draw_benchmark_population import identity_digest
+
+    assert identity_digest(["098000000001"]) != identity_digest(["98000000001"])
+
+
 def test_empty_population_identity(tmp_path):
     db, _ = import_population(tmp_path / "empty", 0, 920)
     try:
