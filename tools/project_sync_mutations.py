@@ -11,6 +11,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / "tools/project_sync.py").read_text()
 MUTANTS = {
+    "reopened": (
+        '        "À certifier",\n        "Terminé",',
+        '        "À certifier",',
+    ),
+    "stale_candidate": (
+        'if (facts.get("active") or facts.get("partial")) and (',
+        'if False and (facts.get("active") or facts.get("partial")) and (',
+    ),
+    "partial_delivery": (
+        'and not active and not facts.get("partial"):',
+        'and not active:',
+    ),
+    "failed_ci": (
+        'and facts.get("ci") == "verte":',
+        'and True:',
+    ),
     "mention": (
         'c, v = item["content"], item["values"]',
         'c, v = item["content"], item["values"]\n    if facts.get("mentions"): return [("Phase", "En cours", "mention")]',
@@ -46,7 +62,8 @@ def main():
                 mutated = mutated.replace(" or (expected and digest(current) != digest(expected))", "")
             path.write_text(mutated)
             result = subprocess.run(
-                [pytest, "-o", "addopts=", "-q", str(ROOT / "tests/test_project_sync.py")],
+                [pytest, "-o", "addopts=", "-q", str(ROOT / "tests/test_project_sync.py"),
+                 str(ROOT / "tests/test_counter_sync.py")],
                 env={**os.environ, "PROJECT_SYNC_MODULE": str(path)},
                 capture_output=True,
                 text=True,
