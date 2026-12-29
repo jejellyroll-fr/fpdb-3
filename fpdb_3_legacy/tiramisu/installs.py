@@ -55,6 +55,7 @@ class Check:
     state: str
     message: str
     repair: str = ""
+    code: str = ""
 
 
 @dataclass(frozen=True)
@@ -328,7 +329,8 @@ def _platform_check(executable: Path) -> Check:
     windows = executable.suffix.lower() == ".exe"
     if windows != (sys.platform == "win32") or (".app" in str(executable) and sys.platform != "darwin"):
         return Check(
-            PROBLEM, "This build is for another operating system.", "Download the build for this one from the releases."
+            PROBLEM, "This build is for another operating system.", "Download the build for this one from the releases.",
+            code="unsupported_platform",
         )
     if not windows and not os.access(executable, os.X_OK):
         return Check(

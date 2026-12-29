@@ -43,6 +43,41 @@ peak. `--stages` runs a separate bounded pass. Hand loading includes SQL and
 transfer, and aggregation includes spooling and uninstrumented work. Stage
 times exclude the separately timed enumeration.
 
+## Isolated RSS measurements
+
+Use `--isolated-rss` to measure each loader and report mode in a fresh
+process against the same imported database. The reported process high-water
+mark includes interpreter startup, opening the database, report construction
+and full digest enumeration. It excludes population generation and import.
+It is a separate sample and does not change the paired timing measurements.
+Platforms without `resource.getrusage` report `null`. Use `--memory` as well
+to collect separate Python allocation peaks. Neither measurement is a memory
+limit.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 40 --runs 1 --warmups 0 --isolated-rss
+```
+
+The worker verifies its evidence digest against the paired runs. The
+`isolated_peak_rss_bytes` field contains the per-mode measurements.
+
+### 10,000-hand isolated sample
+
+The [raw sample](benchmarks/draw-1608/sqlite-10000-isolated-rss.json) was run
+on clean revision `913916ab60f93342e7c31794d1086a145a2ea9f2` on macOS arm64,
+Python 3.13.13 and SQLite 3.55.0, using
+
+```sh
+python tools/benchmark_draw_stream.py --hands 10000 --max-hands 10000 --runs 1 --warmups 0 --bounded-only --isolated-rss --estimated-disk-budget-mib 4096
+```
+
+Bounded automatic loading took 92.8 s to summary and 105.4 s through full
+enumeration. The isolated process peaked at 210,190,336 bytes RSS. The parent
+process peaked at 1,134,198,784 bytes including import and earlier work.
+The temporary spool occupied 1,207,431,168 bytes. The isolated worker's
+digest matched the timed sample. This single sample does not establish p95 or
+compare individual loading with materialized reporting at 10,000 hands.
+
 ## Exploratory measurements
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).
