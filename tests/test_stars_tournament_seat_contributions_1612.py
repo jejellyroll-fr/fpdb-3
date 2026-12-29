@@ -26,6 +26,29 @@ CASES = (
 )
 
 
+def check_stored_transfer(db, hand_id, expected_profit, first_seat, second_seat):
+    def profits():
+        return dict(db.connection.execute(
+            "SELECT seatNo, totalProfit FROM HandsPlayers WHERE handId=?", (hand_id,)
+        ).fetchall())
+
+    update = "UPDATE HandsPlayers SET totalProfit=totalProfit+? WHERE handId=? AND seatNo=?"
+    db.connection.execute(update, (100, hand_id, first_seat))
+    db.connection.execute(update, (-100, hand_id, second_seat))
+    try:
+        transferred = profits()
+        assert sum(transferred.values()) == sum(expected_profit.values())
+        assert {seat for seat in transferred if transferred[seat] != expected_profit[seat]} == {first_seat, second_seat}
+        db.rebuild_cache(None, None, "HudCache")
+        assert profits() == transferred
+        assert profits() != expected_profit
+    finally:
+        db.connection.execute(update, (-100, hand_id, first_seat))
+        db.connection.execute(update, (100, hand_id, second_seat))
+        db.rebuild_cache(None, None, "HudCache")
+    assert profits() == expected_profit
+
+
 @pytest.mark.parametrize("filename,expected", CASES)
 def test_native_tournament_contributions_by_seat(tmp_path, importer, fresh_db, legacy_config, filename, expected):
     source = (ROOT / filename).read_text(encoding="utf-8-sig").split("\n\n")[0]
@@ -70,3 +93,8 @@ def test_native_tournament_contributions_by_seat(tmp_path, importer, fresh_db, l
     hand.pot.committed[second] += Decimal(1)
     conflict = compare_seat_contributions(hand, expected, source="PokerStars tournament chips", scale=1)
     assert (conflict.reason, conflict.residual, len(conflict.differences)) == ("seat_mismatch", 0, 2)
+
+    seat_by_name = {name: seat for seat, name in seats.items()}
+    first_seat, second_seat = seat_by_name[first], seat_by_name[second]
+    check_stored_transfer(fresh_db, hid, expected_profit, first_seat, second_seat)
+    check_stored()
