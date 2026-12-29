@@ -3492,7 +3492,7 @@ msgstr ""
 msgid "Filter validation"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Apply filters"
 msgstr ""
 
@@ -3616,11 +3616,11 @@ msgid "Studies · {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "No studies in this view. Change the search or choose All studies."
+msgid "No matching studies. Change the search or spot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "No matching studies. Change the search or spot."
+msgid "No studies in this view. Change the search or choose All studies."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -10509,7 +10509,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:22+0100\n"
+"POT-Creation-Date: 2026-12-29 17:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
