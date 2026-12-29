@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMenu,
     QPushButton,
+    QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -29,6 +30,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_studies import StudyRegistry, StudySpec
 from fpdb_3_legacy.research_study_context import ContextDraft, ContextEditor, ContextError
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel, StudySelection
+from fpdb_3_legacy.research_study_preferences import DiscoveryPreferences, StudyDiscoveryPreferences
 from fpdb_3_legacy.responsive_layout import (
     CollapsibleSection,
     PaneSwitcher,
@@ -48,10 +50,21 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def __init__(
         self, config: Any = None, querylist: Any = None, mainwin: Any = None, db: Any = None,
         *, registry: StudyRegistry | None = None, state_path: str | Path | None = None,
+        discovery_path: str | Path | None = None,
     ) -> None:
         super().__init__()
         self.conf, self.sql, self.main_window, self.db = config, querylist, mainwin, db
         self.model = StudyExplorerModel(registry, state_path)
+        history_path = self.model.history.path
+        preference_path = (Path(discovery_path) if discovery_path is not None
+                           else history_path.with_suffix(".discovery.json"))
+        games = [game.id for game in self.model.games()]
+        formats = [fmt.tournament for fmt in self.model.formats()
+                   if self.model.studies_for_scope(tournament=fmt.tournament)]
+        self.discovery = StudyDiscoveryPreferences(
+            preference_path, games=games, formats=formats, guided_available=False,
+            game_formats={game: [fmt for fmt in formats if self.model.studies_for_scope(game, fmt)] for game in games},
+        )
         self._category_id: str | None = None
         self._collection = "all"
         self._selected: StudySpec | None = None
@@ -67,6 +80,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._compact = False
         self._build_ui()
+        self._restore_discovery()
         self._refresh_navigation()
         self._refresh_studies()
 
@@ -91,18 +105,28 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.format_combo.addItem(_("Any format"), None)
         for fmt in self.model.formats():
             self.format_combo.addItem(f"{_(fmt.label)} ({fmt.study_count})", fmt.tournament)
-        toolbar = QHBoxLayout()
-        toolbar.addWidget(self.search_edit, 1)
-        toolbar.addWidget(self.game_combo)
-        toolbar.addWidget(self.format_combo)
+        self.toolbar = QGridLayout()
+        self._toolbar_compact: bool | None = None
         self.research_menu_button = QToolButton()
         self.research_menu_button.setText(_("Research"))
         self.research_menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.research_menu = QMenu(self.research_menu_button)
         self.research_menu_button.setMenu(self.research_menu)
         self.research_menu_button.hide()
-        toolbar.addWidget(self.research_menu_button)
-        layout.addLayout(toolbar)
+        self.discovery_button = QToolButton()
+        self.discovery_button.setText(_("Discovery"))
+        self.discovery_button.setAccessibleName(_("Discovery preferences"))
+        self.discovery_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.discovery_menu = QMenu(self.discovery_button)
+        self.discovery_button.setMenu(self.discovery_menu)
+        self.reset_discovery_action = self.discovery_menu.addAction(_("Reset discovery preferences"))
+        self.reset_discovery_action.triggered.connect(self._reset_discovery)
+        layout.addLayout(self.toolbar)
+        self.discovery_notice = QLabel()
+        self.discovery_notice.setWordWrap(True)
+        self.discovery_notice.setAccessibleName(_("Discovery preferences"))
+        self.discovery_notice.hide()
+        layout.addWidget(self.discovery_notice)
         self.advanced_fields = CollapsibleSection(_("Study filters"), expanded=False)
         filters = QGridLayout(self.advanced_fields.body())
         self.table_combo = QComboBox()
@@ -212,6 +236,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         layout.addWidget(self.pane_switcher.bar)
         layout.addWidget(self.splitter, 1)
         self.footer_widget = QWidget()
+        self.footer_widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         footer = QHBoxLayout(self.footer_widget)
         footer.setContentsMargins(0, 0, 0, 0)
         self.advanced_button = QPushButton(_("Custom / Advanced Research"))
@@ -259,12 +284,14 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _sync_layout(self) -> None:
         # Scale the available widths with the actual desktop font metrics.
         unit = max(1.0, self.fontMetrics().height() / 16)
+        short = self.height() < int(500 * unit)
+        self._sync_toolbar(self.width() < int(900 * unit) and not short)
         compact = self.width() < int(900 * unit) or self.height() < int(540 * unit)
         wide_navigation = self.width() >= int(1180 * unit) and not compact
-        short = self.height() < int(500 * unit)
+        compact_footer = short or self.width() < self.footer_widget.sizeHint().width() + 24
         self.title_label.setVisible(not short)
-        self.footer_widget.setVisible(not short)
-        self.research_menu_button.setVisible(short)
+        self.footer_widget.setVisible(not compact_footer)
+        self.research_menu_button.setVisible(compact_footer)
         self.navigation_pane.setVisible(wide_navigation)
         self.navigation_controls.setVisible(not wide_navigation)
         if compact and not self._compact:
@@ -277,18 +304,74 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         if not compact:
             self.back_button.hide()
 
+    def _sync_toolbar(self, compact: bool) -> None:
+        if compact == self._toolbar_compact:
+            return
+        self._toolbar_compact = compact
+        widgets = (self.search_edit, self.game_combo, self.format_combo, self.research_menu_button,
+                   self.discovery_button)
+        for widget in widgets:
+            self.toolbar.removeWidget(widget)
+        if compact:
+            self.toolbar.addWidget(self.search_edit, 0, 0, 1, 4)
+            for column, widget in enumerate(widgets[1:]):
+                self.toolbar.addWidget(widget, 1, column)
+        else:
+            for column, widget in enumerate(widgets):
+                self.toolbar.addWidget(widget, 0, column)
+        self.toolbar.setColumnStretch(0, 1)
+
     def _game(self) -> str | None:
         return self.game_combo.currentData()
 
     def _tournament(self) -> bool | None:
         return self.format_combo.currentData()
 
-    def _scope_changed(self) -> None:
+    def _discovery_message(self, message: str = "") -> None:
+        self.discovery_notice.setText(message)
+        self.discovery_notice.setVisible(bool(message))
+
+    def _restore_discovery(self) -> None:
+        restored = self.discovery.load()
+        preferences = restored.preferences
+        with QSignalBlocker(self.game_combo), QSignalBlocker(self.format_combo):
+            self.game_combo.setCurrentIndex(max(0, self.game_combo.findData(preferences.game)))
+            self.format_combo.setCurrentIndex(max(0, self.format_combo.findData(preferences.tournament)))
+        reasons = {
+            "game-unavailable": _("The saved game is no longer available."),
+            "format-unavailable": _("The saved format is unavailable for this game."),
+            "guided-unavailable": _("Guided discovery is unavailable. Browsing was restored."),
+            "invalid-file": _("Discovery preferences are invalid and were left unchanged."),
+            "future-version": _("Discovery preferences use a newer version and were left unchanged."),
+            "unreadable": _("Discovery preferences could not be read."),
+        }
+        self._discovery_message(" ".join(reasons[reason] for reason in restored.reasons if reason in reasons))
+
+    def _save_discovery(self) -> None:
+        preferences = DiscoveryPreferences(self._game(), self._tournament(), "browse")
+        try:
+            saved = self.discovery.save(preferences)
+        except ValueError:
+            self._discovery_message(_("This game and format combination cannot be saved."))
+            return
+        self._discovery_message("" if saved else _("Discovery preferences could not be saved."))
+
+    def _reset_discovery(self) -> None:
+        with QSignalBlocker(self.game_combo), QSignalBlocker(self.format_combo):
+            self.game_combo.setCurrentIndex(0)
+            self.format_combo.setCurrentIndex(0)
+        self._scope_changed(save=False)
+        saved = self.discovery.reset()
+        self._discovery_message("" if saved else _("Discovery preferences could not be saved."))
+
+    def _scope_changed(self, *_args, save: bool = True) -> None:
         if self._category_id and not self.model.studies_for_category(self._category_id, self._game(), self._tournament()):
             self._category_id = None
         self._refresh_navigation()
         self._refresh_studies()
         self._show_results_for_input()
+        if save:
+            self._save_discovery()
 
     def _search_changed(self) -> None:
         self._refresh_studies()

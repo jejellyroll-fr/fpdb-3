@@ -3977,6 +3977,30 @@ msgid "Detail"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences are invalid and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be read."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences use a newer version and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Enter a finite, non-negative number."
 msgstr ""
 
@@ -4004,6 +4028,10 @@ msgstr "Situacijų šeima"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -4055,6 +4083,10 @@ msgstr "Ieškoti"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Reset discovery preferences"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -4114,6 +4146,18 @@ msgstr "Intervalo dalis, kurią ranka įveikia."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "The player and subject selection are incompatible."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved format is unavailable for this game."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved game is no longer available."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This game and format combination cannot be saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -11845,7 +11889,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:15+0100\n"
+"POT-Creation-Date: 2026-12-29 20:16+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
