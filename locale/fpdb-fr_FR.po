@@ -3196,7 +3196,7 @@ msgstr "inconnu"
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Dimension(s) de regroupement inconnue(s) : {names}. Connues : {known}."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "Unsupported"
 msgstr "Non pris en charge"
 
@@ -6535,7 +6535,7 @@ msgstr "Numéro de la main"
 msgid "Hide every name (Hero, Villain 1 ...)"
 msgstr "Masquer tous les noms (Hero, Villain 1 ...)"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "Include"
 msgstr "Inclure"
 
@@ -6729,6 +6729,10 @@ msgid "Zoom out (-25%)"
 msgstr "Zoom arrière (-25 %)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid " weeks earlier"
+msgstr " semaines plus tôt"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 "Un nouvel aperçu est nécessaire après modification des sources ou du profil."
@@ -6738,12 +6742,26 @@ msgid "A source changed. Build a new preview."
 msgstr "Une source a changé. Créez un nouvel aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all"
+msgstr "Tout accepter"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all proposed names or review each file."
+msgstr "Acceptez tous les noms proposés ou vérifiez chaque fichier."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Add files…"
 msgstr "Ajouter des fichiers…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Add folder…"
 msgstr "Ajouter un dossier…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "All files skipped. Choose inputs to build a new preview."
+msgstr ""
+"Tous les fichiers ont été ignorés. Choisissez des fichiers pour créer un "
+"nouvel aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Anonymize Hand Histories"
@@ -6774,6 +6792,10 @@ msgid "Choose a new private ZIP"
 msgstr "Choisir un nouveau ZIP privé"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a time shift"
+msgstr "Choisir un décalage temporel"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose an output parent folder"
 msgstr "Choisir le dossier parent de sortie"
 
@@ -6788,6 +6810,10 @@ msgstr "Choisir les fichiers d’historique"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose parent folder…"
 msgstr "Choisir le dossier parent…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Configurable"
+msgstr "Configurable"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -6816,10 +6842,21 @@ msgid "Developer fixture — identifiers retained"
 msgstr "Données de test développeur — identifiants conservés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgstr ""
+"Les données de test développeur conservent les identifiants et horodatages "
+"d’origine. Gardez-les privés."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
 msgstr ""
 "Le jeu distinctif et les détails conservés peuvent encore permettre "
 "d’identifier une main."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Explain privacy fields…"
+msgstr "Expliquer les champs de confidentialité…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
@@ -6830,8 +6867,17 @@ msgid "Hand IDs"
 msgstr "Identifiants des mains"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Highlight masked fields"
+msgstr "Mettre en évidence les champs masqués"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
 msgstr "J’ai vérifié cette copie et les informations conservées"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Include file %s as %s?"
+msgstr "Inclure le fichier %s sous le nom %s ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Masked fields"
@@ -6866,6 +6912,10 @@ msgid "Output folder"
 msgstr "Dossier de sortie"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output names accepted. Review the content before saving."
+msgstr "Noms de sortie acceptés. Vérifiez le contenu avant d’enregistrer."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Page %d"
 msgstr "Page %d"
@@ -6885,6 +6935,10 @@ msgstr "Aperçu prêt à vérifier."
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Previous page"
 msgstr "Page précédente"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy fields"
+msgstr "Champs de confidentialité"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Privacy report"
@@ -6920,6 +6974,10 @@ msgid "Profile"
 msgstr "Profil"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Rebuild preview"
+msgstr "Recréer l’aperçu"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Rejected"
 msgstr "Refusé"
 
@@ -6928,8 +6986,20 @@ msgid "Remove selected"
 msgstr "Retirer la sélection"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Removed lines"
+msgstr "Lignes supprimées"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Required"
+msgstr "Obligatoire"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Resolving identities"
 msgstr "Résolution des identités"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retained"
+msgstr "Conservé"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Retained information"
@@ -6938,6 +7008,22 @@ msgstr "Informations conservées"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr "Afficher l’original localement"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review each"
+msgstr "Vérifier chacun"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review output name"
+msgstr "Vérifier le nom de sortie"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review output names"
+msgstr "Vérifier les noms de sortie"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review output names…"
+msgstr "Vérifier les noms de sortie…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Save reviewed copies"
@@ -6961,8 +7047,20 @@ msgid "Selected files and folders"
 msgstr "Fichiers et dossiers sélectionnés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skip"
+msgstr "Ignorer"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
 msgstr "Ignoré"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
+msgstr ""
+"Ignorer des fichiers modifie le lot. Remplacer la sélection par les fichiers "
+"inclus et créer un nouvel aperçu ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Table IDs"
@@ -6981,6 +7079,10 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
 msgstr "Le dossier de sortie existe déjà. Choisissez un nouveau dossier."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
+msgstr "Décalage temporel"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Tournament IDs"
@@ -10678,7 +10780,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:04+0100\n"
+"POT-Creation-Date: 2026-12-29 15:53+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -14587,6 +14689,9 @@ msgstr ""
 #~ msgid "Enter the tourney number you want to display:"
 #~ msgstr "Entrer le numéro de tournoi que vous voulez afficher:"
 
+#~ msgid "Entire file"
+#~ msgstr "Fichier entier"
+
 #~ msgid "Error converting summary file '%s' (took %.3f seconds)"
 #~ msgstr ""
 #~ "Erreur de conversion du fichier de synthèse '%s' (durée %.3f secondes)"
@@ -14707,6 +14812,9 @@ msgstr ""
 
 #~ msgid "Fetch Type"
 #~ msgstr "Type d'acquisition"
+
+#~ msgid "File %d · provisional"
+#~ msgstr "Fichier %d · provisoire"
 
 #~ msgid "File name: %s"
 #~ msgstr "Nom de fichier: '%s'"
@@ -15009,6 +15117,13 @@ msgstr ""
 #~ msgstr ""
 #~ "Indique que le programme a été redémarré avec un différent chemin "
 #~ "(autorisé une seule fois)"
+
+#~ msgid ""
+#~ "Individual hand preview is unavailable for this format. Review the full "
+#~ "file."
+#~ msgstr ""
+#~ "L’aperçu d’une seule main est indisponible pour ce format. Vérifiez le "
+#~ "fichier entier."
 
 #~ msgid "Input directory"
 #~ msgstr "répertoire d'entrée"
@@ -15336,6 +15451,9 @@ msgstr ""
 #~ msgid "PacificPokerToFpdb.readHandInfo: Failed to detect currency."
 #~ msgstr "Impossible de déterminer la devise."
 
+#~ msgid "Page %d · provisional"
+#~ msgstr "Page %d · provisoire"
+
 #~ msgid "Parsed finish position incoherent : %s / %s"
 #~ msgstr "Rang de fin parsé incohérent : %s / %s"
 
@@ -15475,6 +15593,12 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Appuyez sur ENTRÉE pour continuer."
 
+#~ msgid "Preview hand"
+#~ msgstr "Aperçu de la main"
+
+#~ msgid "Preview hand number"
+#~ msgstr "Numéro de la main à prévisualiser"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Afficher Infos de Départ/Arrêt"
 
@@ -15486,6 +15610,12 @@ msgstr ""
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "Graphique des Gains en cash game "
+
+#~ msgid ""
+#~ "Provisional preview. Full batch validation is required before saving."
+#~ msgstr ""
+#~ "Aperçu provisoire. Une validation complète du lot est requise avant "
+#~ "l’enregistrement."
 
 #~ msgid "Quitting normally"
 #~ msgstr "Quitte normalement"
@@ -15633,6 +15763,13 @@ msgstr ""
 
 #~ msgid "See error log file."
 #~ msgstr "Voir le fichier d'erreurs."
+
+#~ msgid ""
+#~ "Select a hand from the validated snapshot. Changes to inputs or settings "
+#~ "require a new preview."
+#~ msgstr ""
+#~ "Sélectionnez une main de l’aperçu validé. Toute modification des fichiers "
+#~ "ou des paramètres nécessite un nouvel aperçu."
 
 #~ msgid "Session candlestick graph"
 #~ msgstr "Graphique de session en chandelle"
@@ -15794,6 +15931,10 @@ msgstr ""
 #~ msgid "The next action is not a decision this hand can describe."
 #~ msgstr ""
 #~ "L'action suivante n'est pas une décision que cette main peut décrire."
+
+#~ msgid "The provisional preview is unavailable. Wait for full validation."
+#~ msgstr ""
+#~ "L’aperçu provisoire est indisponible. Attendez la validation complète."
 
 #~ msgid ""
 #~ "This error is not necessarily fatal but it is strongly recommended that "
