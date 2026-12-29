@@ -412,21 +412,18 @@ class FixedLimitRound:
 
     def _heads_up_population_matches(self, timing: HeadsUpTiming, population: HeadsUpPopulation) -> bool | None:
         """Evaluate a timed population only when its counting policy is known."""
-        if population == "unknown":
-            return None
         if timing == "round_start":
-            count = self.round_start_count if population == "nonfolded" else self.round_start_with_chips
+            nonfolded, with_chips = self.round_start_count, self.round_start_with_chips
         elif timing == "decision":
-            count = (
-                len(self.stacks.keys() - self.folded)
-                if population == "nonfolded"
-                else sum(
-                    chips > 0 and p not in self.folded and p not in self.all_in for p, chips in self.stacks.items()
-                )
+            nonfolded = len(self.stacks.keys() - self.folded)
+            with_chips = sum(
+                chips > 0 and p not in self.folded and p not in self.all_in for p, chips in self.stacks.items()
             )
         else:
             return None
-        return count == 2
+        if population == "unknown":
+            return (nonfolded == 2) if (nonfolded == 2) == (with_chips == 2) else None
+        return (nonfolded if population == "nonfolded" else with_chips) == 2
 
     def _heads_up_timing(self, rules: FixedLimitRules) -> HeadsUpTiming:
         if rules.heads_up_timing is not None:
