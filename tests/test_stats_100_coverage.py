@@ -194,7 +194,7 @@ def test_steal_stat():
 
 def test_steal_no_opp():
     """Test steal stat with no opportunities."""
-    stat_dict = {1: {"stealDone": 0, "stealChance": 0}}
+    stat_dict = {1: {"steal": 0, "steal_opp": 0}}
     result = do_stat(stat_dict, stat="steal", player=1)
     assert result[1] == "-"
 
@@ -337,7 +337,7 @@ def test_open_limp_stat():
 
 def test_open_limp_no_opp():
     """Test open_limp stat with no opportunities."""
-    stat_dict = {1: {"street0OpenLimp": 0, "street0OpenLimpChance": 0}}
+    stat_dict = {1: {"open_limp": 0, "open_limp_opp": 0}}
     result = do_stat(stat_dict, stat="open_limp", player=1)
     assert result[1] == "-"
 
@@ -1054,14 +1054,14 @@ def test_rfi_late_position_zero():
 
 def test_rfi_total_zero():
     """Test rfi_total with zero opportunities."""
-    stat_dict = {1: {"rfi": 0, "rfi_opp": 0}}
+    stat_dict = {1: {"rfi_0": 0, "rfi_opp_0": 0}}
     result = do_stat(stat_dict, stat="rfi_total", player=1)
     assert result[1] == "-"
 
 
 def test_squeeze_zero():
     """Test squeeze with zero opportunities."""
-    stat_dict = {1: {"squeeze": 0, "squeeze_opp": 0}}
+    stat_dict = {1: {"sqz_0": 0, "sqz_opp_0": 0}}
     result = do_stat(stat_dict, stat="squeeze", player=1)
     assert result[1] == "-"
 

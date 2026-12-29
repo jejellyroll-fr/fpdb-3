@@ -142,6 +142,8 @@ def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry):
 
     assert len(report["cases"]) == 78
     assert all(case["import"] == runner.IMPORT_OK for case in report["cases"])
+    # Check the decision projection as well as the aggregate invariants.
+    assert all(case["decisions"]["status"] == "pass" for case in report["cases"])
     invariants = report["stats"]["invariants"]
     assert invariants["checked_hand_player_rows"] == 417
     assert "by_position_before_rebuild" in invariants

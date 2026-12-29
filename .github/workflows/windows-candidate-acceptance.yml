@@ -1,0 +1,56 @@
+name: Windows candidate smoke
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/windows-candidate-acceptance.yml"
+      - "docs/audits/windows-x64-candidate-20261229.json"
+      - "tools/windows_candidate_acceptance.ps1"
+      - "tools/windows_candidate_smoke.py"
+      - "tools/frozen_smoke.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify candidate provenance
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $candidate = Get-Content docs/audits/windows-x64-candidate-20261229.json | ConvertFrom-Json
+          $artifact = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$($candidate.artifact_id)" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "Artifact lookup failed" }
+          if ($artifact.expired -or $artifact.name -ne $candidate.artifact_name -or
+              [string]$artifact.workflow_run.id -ne $candidate.run_id -or
+              $artifact.workflow_run.head_sha -ne $candidate.source_sha -or
+              $artifact.digest -ne "sha256:$($candidate.artifact_zip_sha256)") {
+            throw "Candidate artifact metadata mismatch"
+          }
+      - name: Download pinned candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: "18127531952"
+          run-id: "52478959003"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-download
+          merge-multiple: true
+      - name: Smoke-test the extracted candidate
+        shell: pwsh
+        run: |
+          ./tools/windows_candidate_acceptance.ps1 -DownloadDirectory "$env:RUNNER_TEMP/candidate-download" -WorkDirectory "$env:RUNNER_TEMP/candidate-test" -EvidencePath "$env:RUNNER_TEMP/windows-candidate-evidence.json"
+      - name: Upload sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-candidate-smoke-evidence
+          path: ${{ runner.temp }}/windows-candidate-evidence.json
+          if-no-files-found: warn
