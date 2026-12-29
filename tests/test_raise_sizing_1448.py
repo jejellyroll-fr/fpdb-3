@@ -5,6 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from fpdb_3_legacy.decision_identity import SourceDecisionId
+from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, FixedLimitRules
 from fpdb_3_legacy.raise_eligibility import (
     BettingAction,
     PotLimitPolicy,
@@ -44,6 +46,34 @@ def test_full_increment_boundary_is_actor_specific(variant, shove, reopened):
     if reopened:
         assert prior.minimum_full_raise_to == D(shove + max(10, shove - 10))
         assert prior.permits_raise_to(D(shove + max(10, shove - 10))) is True
+
+
+@pytest.mark.parametrize("variant", ["NLHE", "PLO4"])
+def test_short_shove_leaves_fresh_and_prior_actors_different_rights(variant):
+    state = _state(variant, {"A": 100, "B": 100, "C": 16, "D": 100})
+    state.apply(BettingAction("A", "bet", D(10)))
+    state.apply(BettingAction("B", "call", D(10)))
+    state.apply(BettingAction("C", "raise", D(16), total_to=D(16), all_in=True))
+    fresh = state.decision("D")
+    assert fresh.reason == "raise_open"
+    assert fresh.minimum_full_raise_to == D(26)
+    assert fresh.permits_raise_to(D(26)) is True
+    state.apply(BettingAction("D", "call", D(16)))
+    prior = state.decision("A")
+    assert (prior.to_call, prior.can_raise, prior.reason) == (D(6), False, "action_not_reopened")
+
+
+@pytest.mark.parametrize("variant", ["NLHE", "PLO4"])
+def test_no_responder_and_deep_responder(variant):
+    state = _state(variant, {"SB": 100, "BB": 16, "BTN": 100})
+    state.apply(BettingAction("SB", "bet", D(10)))
+    state.apply(BettingAction("BB", "raise", D(16), total_to=D(16), all_in=True))
+    assert state.decision("BTN").reason == "raise_open"
+    assert state.decision("SB").reason == "action_not_reopened"
+    state.apply(BettingAction("BTN", "fold"))
+    assert state.decision("SB").reason == "no_responsive_opponent"
+    assert state.decision("SB").can_raise is False
+    assert "side_pot_eligibility" in state.decision("SB").unsupported_rules
 
 
 @pytest.mark.parametrize("variant", ["NLHE", "PLO4"])
@@ -97,14 +127,23 @@ def test_current_outcome_and_future_do_not_change_pre_action_rights():
         snapshots.append(timeline.decisions["FLOP", 2])
     assert all(snapshot == snapshots[0] for snapshot in snapshots)
     assert snapshots[0].can_raise is True
-    assert snapshots[0].source_id is not None
-    assert snapshots[0].source_id.for_statistic("check_raise", "2").statistic == "check_raise"
+    source = snapshots[0].source_id
+    assert source == SourceDecisionId("Synthetic", "99000001448", "NLHE", 2, "flop", 8)
+    for statistic in ("three_bet", "four_bet", "squeeze", "check_raise"):
+        identity = source.for_statistic(statistic, "2")
+        assert (identity.room, identity.hand, identity.variant, identity.seat, identity.street,
+                identity.source_action, identity.statistic) == (
+                    "Synthetic", "99000001448", "NLHE", 2, "flop", 8, statistic
+                )
 
 
 def test_fixed_limit_cannot_leak_into_no_limit_or_pot_limit_state():
-    for variant in ("NLHE", "PLO4", "NLHE"):
+    fixed = FixedLimitRound(stacks={"A": D(100), "B": D(100)}, commitments={}, full_bets_used=4)
+    assert fixed.decision("A", FixedLimitRules(D(10), 4)).can_bet is False
+    for variant in ("NLHE", "PLO4"):
         state = _state(variant, {"A": 100, "B": 100})
         state.apply(BettingAction("A", "bet", D(5)))
         assert state.decision("B").permits_raise_to(D(11)) is True
+    assert fixed.decision("A", FixedLimitRules(D(10), 4)).can_bet is False
     with pytest.raises(ValueError, match="Unsupported betting variant"):
         _state("FL", {"A": 100, "B": 100})

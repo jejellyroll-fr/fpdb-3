@@ -52,8 +52,9 @@ different threshold.
 The incremental state accepts an opt-in PLO4 policy with an identifier, version
 and source. It computes the maximum raise-to as the live price plus the pot
 before the action plus the outstanding call, capped by the actor's stack.
-The synthetic comparison in `tests/test_raise_sizing_1448.py` uses standard
-pot sizing and cumulative full-increment reopening. It checks 19, 20 and 21
+The synthetic comparison in `tests/test_raise_sizing_1448.py` uses an explicitly
+constructed test policy for pot sizing and cumulative full-increment reopening.
+It checks 16, 19, 20 and 21
 after an opening bet of 10, including the new full-raise increment at 21.
 It also checks call-only stacks, short all-ins, the 25/26 pot boundary and
 invariance of pre-action rights under different outcomes and later actions.
