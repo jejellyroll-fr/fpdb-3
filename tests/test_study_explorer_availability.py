@@ -38,6 +38,23 @@ def test_readiness_uses_compiled_metadata_without_querying():
     )
 
 
+def test_panel_threshold_is_used_until_explicitly_overridden(tmp_path, monkeypatch):
+    explorer = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
+    selection = explorer.open_study("srp_pfr_ip_flop", remember=False)
+    panels = tuple(replace(panel, min_sample=37 if panel.id == "overview" else 81)
+                   for panel in selection.study.panels)
+    model = StudyDashboardModel(replace(selection, study=replace(selection.study, panels=panels)))
+    assert model.panel_minimum("overview") == 37
+    observed = []
+    monkeypatch.setattr(model, "_execute_side", lambda db, panel, hero, minimum: observed.append(minimum))
+    model.execute_panel(object(), "overview")
+    assert observed == [37, 37]
+    model.set_min_sample(12)
+    assert model.panel_minimum("overview") == 12
+    model.execute_panel(object(), "overview")
+    assert observed[-2:] == [12, 12]
+
+
 @pytest.mark.parametrize("count,state", [(0, "empty"), (149, "low"), (150, "available"), (151, "available")])
 def test_threshold_and_zero_actions_are_distinct(count, state):
     side = panel_coverage(frequency(count), 150, comparison="field").sides[0]
@@ -90,6 +107,18 @@ def test_late_generation_cannot_supply_evidence():
     assert (stale.state, stale.sides) == ("stale", ())
     current = panel_coverage(frequency(200), 150, generation=5, current_generation=5)
     assert current.sides[0].sample.state == "available"
+
+
+def test_french_coverage_translation_accepts_current_fields():
+    import gettext
+    import io
+    from pathlib import Path
+
+    from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
+
+    catalog = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(Path("locale/fpdb-fr_FR.po")))))
+    message = "{classified}/{total} classified · {unknown} unclassified"
+    assert catalog.gettext(message).format(classified=2, total=3, unknown=1)
 
 
 def test_invalid_comparison_or_threshold_fails_closed():

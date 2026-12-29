@@ -2,8 +2,6 @@ name: FPDB project reconciliation
 on:
   issues:
     types: [opened, closed, reopened, edited, transferred]
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed, edited]
   push:
     branches: [development]
   workflow_run:
