@@ -52,6 +52,7 @@ class Settings:
     manager_visible: bool = False
     manager_roots: list[str] = field(default_factory=list)
     dismissed_archives: list[tuple[str, int, int]] = field(default_factory=list)
+    inventory_preferences: dict[str, Any] = field(default_factory=dict)
     installations: dict[str, RegisteredInstallation] = field(default_factory=dict)
     selections: dict[str, str] = field(default_factory=dict)
     schema_version: int = SCHEMA_VERSION
@@ -366,8 +367,11 @@ def _from_v2(saved: dict[str, Any]) -> Settings | None:
         or not isinstance(item[2], int) or isinstance(item[2], bool) for item in dismissed
     ):
         return None
+    inventory = saved.get("inventory_preferences", {})
+    if not isinstance(inventory, dict):
+        return None
     return Settings(installations=normalized.installations, selections=selections,
-                    dismissed_archives=[tuple(item) for item in dismissed], **scalar)
+                    dismissed_archives=[tuple(item) for item in dismissed], inventory_preferences=inventory, **scalar)
 
 
 def _migrate_legacy(saved: dict[str, Any], target: Path) -> Settings:
@@ -494,6 +498,7 @@ def save(settings: Settings, path: Path | None = None) -> None:
         "manager_visible": settings.manager_visible,
         "manager_roots": list(settings.manager_roots),
         "dismissed_archives": settings.dismissed_archives,
+        "inventory_preferences": settings.inventory_preferences,
     }
     draft = target.with_name(f"{target.name}.{uuid.uuid4().hex}")
     try:
