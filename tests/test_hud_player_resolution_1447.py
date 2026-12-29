@@ -97,3 +97,19 @@ def test_betonline_room_alias_resolves():
     db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
     db.connection.cursor.return_value.fetchall.return_value = [(1, "BetOnline"), (2, "Other")]
     assert db._resolve_alias_skin_ids("BetOnline Poker", "Alias") == {1}
+
+
+def test_registered_room_aliases_resolve_in_both_directions():
+    db = DummyPlayerDB()
+    db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
+    db.connection.cursor.return_value.fetchall.return_value = [
+        (1, "Bwin Poker"),
+        (2, "RedStar Poker"),
+        (3, "Sportsbetting.ag Poker"),
+        (4, "Other Poker"),
+    ]
+    for site, player_id in (("bwin", 1), ("RedStar", 2), ("SportsBetting.ag", 3)):
+        assert db._resolve_alias_skin_ids(site, "Alias") == {player_id}
+    db.connection.cursor.return_value.fetchall.return_value = [(1, "bwin"), (2, "RedStar"), (3, "SportsBetting.ag")]
+    for site, player_id in (("Bwin Poker", 1), ("RedStar Poker", 2), ("Sportsbetting.ag Poker", 3)):
+        assert db._resolve_alias_skin_ids(site, "Alias") == {player_id}
