@@ -359,7 +359,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
             if act[1] in ("bets", "raises"):
                 bet_before_pfr = True
 
-    def calcCheckCallRaise(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None,
+    def calcCheckCallRaise(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None,  # pylint: disable=invalid-name
                             reopening_policy: str | None = None) -> None:
         """Calculate check-call and check-raise statistics."""
         if not hasattr(self, "handsplayers"):

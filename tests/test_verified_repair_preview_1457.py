@@ -103,7 +103,7 @@ def test_verified_preview_compares_saved_rows_without_writing(tmp_path):
         importer.addImportFile(str(fixture), "PokerStars")
         assert importer.runImport()[0] == 78
         parser = PokerStars(config=_Config())
-        parser.obs = fixture.read_text()
+        parser.obs = fixture.read_text(encoding="utf-8")
         parser.index = 0
         parser.readFile = lambda: True
         hands = {str(hand.handid): hand for raw in parser.allHandsAsList() if (hand := parser.processHand(raw))}

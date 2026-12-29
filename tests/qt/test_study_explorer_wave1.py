@@ -84,6 +84,7 @@ def test_mouse_keyboard_factory_and_independent_tabs(qtbot, tmp_path, monkeypatc
     explorer.search_edit.setText("c-bet")
     assert explorer.study_rows.select_id("srp_pfr_ip_flop")
     explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findData(False))
+    explorer.apply_filters_button.click()
     panel = next(p.id for p in explorer._selected.panels if p.title == "C-bet by board texture")
     row = next(i for i in range(explorer.detail.panels.count())
                if explorer.detail.panels.item(i).data(Qt.ItemDataRole.UserRole) == panel)
@@ -178,11 +179,12 @@ def test_filter_changes_keep_the_selected_panel(qtbot, tmp_path):
     explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findData(False))
     explorer.player_edit.setText("Alice")
     assert explorer.selected_panel_id() == panel
-    assert "Field" in explorer.advanced_fields.summary()
     explorer.table_combo.setCurrentIndex(1)
-    assert "6-max" in explorer.advanced_fields.summary()
     explorer.stake_min_edit.setText("1")
     explorer.stake_max_edit.setText("5")
+    explorer.apply_filters_button.click()
+    assert "Field" in explorer.advanced_fields.summary()
+    assert "6-max" in explorer.advanced_fields.summary()
     assert "1.0–5.0 BB" in explorer.advanced_fields.summary()
 
 

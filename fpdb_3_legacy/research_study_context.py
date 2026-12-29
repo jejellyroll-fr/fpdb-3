@@ -72,9 +72,11 @@ class AppliedContext:
             result["player"] = self.player
         if self.stake_min is not None or self.stake_max is not None:
             result["stake_bb"] = [self.stake_min, self.stake_max]
-        for name in ("date_from", "date_to"):
-            if value := getattr(self, name):
-                result[name] = value
+        if self.date_from:
+            result["date_from"] = self.date_from
+        if self.date_to:
+            # Hands.startTime is stored to seconds. Include the whole final day.
+            result["date_to"] = f"{self.date_to} 23:59:59"
         return result
 
 
@@ -123,6 +125,10 @@ class ContextEditor:
 
     def _validate(self, draft: ContextDraft) -> AppliedContext:
         return draft.validate(locked_table_size=self.locked_table_size, known_hero_name=self.known_hero_name)
+
+    @property
+    def dirty(self) -> bool:
+        return self.draft != self._committed
 
     def apply(self, draft: ContextDraft | None = None) -> AppliedContext:
         candidate = deepcopy(draft if draft is not None else self.draft)
