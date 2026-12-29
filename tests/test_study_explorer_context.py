@@ -26,7 +26,7 @@ def test_inclusive_ranges_dates_and_side():
     applied = ContextDraft(hero=False, player=" Alice ", table_size=6, stake_min="0", stake_max="150",
                            date_from="2024-02-29", date_to="2024-03-01").validate()
     assert applied.filters() == {"max_seats": [6, 6], "hero": False, "player": "Alice", "stake_bb": [0, 150],
-                                 "date_from": "2024-02-29", "date_to": "2024-03-01"}
+                                 "date_from": "2024-02-29", "date_to": "2024-03-01 23:59:59"}
     assert ContextDraft(stake_max="0").validate().filters()["stake_bb"] == [None, 0]
 
 
