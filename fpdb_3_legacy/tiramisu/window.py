@@ -37,12 +37,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.tiramisu import installs, launch, profiles, report, updates
+from fpdb_3_legacy.tiramisu import env_setup, installs, launch, profiles, report, updates
 from fpdb_3_legacy.tiramisu import settings as store
 from fpdb_3_legacy.tiramisu.archive_dialog import ArchiveDialog, ArchiveKey
 from fpdb_3_legacy.tiramisu.installs import short
 from fpdb_3_legacy.tiramisu.manager import BuildManager
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
+from fpdb_3_legacy.tiramisu.setup_dialog import SetupDialog
 from fpdb_3_legacy.tiramisu.workshop import WORKSHOP
 from fpdb_3_legacy.tiramisu.workshop_window import WorkshopDialog
 
@@ -286,6 +287,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._manager_relink_cancel: Event | None = None
         self._manager_inspections: dict[str, installs.Installation] = {}
         self._dismissed_archives: set[ArchiveKey] = set(self.settings.dismissed_archives)
+        self._setup_pending = False
         self._preparing: set[str] = set()  # the slots whose launch is being checked on the worker thread
         self._data_notice = ""
 
@@ -405,6 +407,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.manager.visibility_changed.connect(self._manager_visibility_changed)
         self.manager.add_root_requested.connect(self._add_manager_root)
         self.manager.install_archive_requested.connect(self._install_manager_archive)
+        self.manager.setup_requested.connect(self._setup_manager_installation)
         self.manager.rescan_requested.connect(self._rescan_manager)
         self.manager.cancel_requested.connect(self._cancel_manager_scan)
         self.manager.assign_requested.connect(self._assign_manager_installation)
@@ -653,6 +656,83 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self._refresh_manager()
 
         self._run(lambda: installs.inspect(path), inspected)
+
+    def _setup_manager_installation(self, identifier: str) -> None:
+        record = self.settings.installations.get(identifier)
+        if self._setup_pending or record is None or record.kind != installs.SOURCE:
+            return
+        root = Path(record.location)
+        if installs.layout_kind(root) != installs.SOURCE:
+            self.manager.status.setText("This source installation is no longer available.")
+            return
+        if env_setup.needs_recovery(root):
+            self._recover_manager_setup(identifier, root)
+            return
+        initial = record.interpreter or ("" if getattr(sys, "frozen", False) else sys.executable)
+        python, _ = QFileDialog.getOpenFileName(self, "Choose a Python outside the target .venv", initial)
+        if not python:
+            return
+        self._setup_pending = True
+        self.manager.status.setText("Reviewing the selected source and tools…")
+
+        def prepare():
+            if env_setup.target_running(root.resolve()):
+                raise env_setup.SetupError("Close the selected source before setup.")
+            return env_setup.plan_setup(root, python)
+
+        def prepared(result) -> None:
+            self._setup_pending = False
+            if isinstance(result, Exception):
+                self.manager.status.setText(f"Setup could not be prepared. {result}")
+            elif self._setup_selected(identifier, record.location):
+                self._setup_pending = True
+                try:
+                    SetupDialog(result, lambda: self._setup_selected(identifier, record.location), self).exec()
+                finally:
+                    self._setup_pending = False
+                self._refresh_setup_installation(identifier, root)
+
+        self._run(prepare, prepared)
+
+    def _setup_selected(self, identifier: str, location: str) -> bool:
+        current = self.settings.installations.get(identifier)
+        return current is not None and current.location == location and self.manager.selected_identifier() == identifier
+
+    def _recover_manager_setup(self, identifier: str, root: Path) -> None:
+        answer = QMessageBox.question(
+            self, "Recover interrupted setup",
+            "Restore the previous environment or finish cleanup of a verified one? "
+            "A partial .venv may be removed.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        self._setup_pending = True
+        self.manager.status.setText("Recovering the interrupted environment…")
+
+        def recovered(result) -> None:
+            self._setup_pending = False
+            self.manager.status.setText(f"Recovery failed. {result}" if isinstance(result, Exception)
+                                        else "Recovery finished. Review setup again if needed.")
+            self._refresh_setup_installation(identifier, root)
+
+        self._run(lambda: env_setup.recover_setup(root, confirmed=True), recovered)
+
+    def _refresh_setup_installation(self, identifier: str, root: Path) -> None:
+        def refreshed(result) -> None:
+            record = self.settings.installations.get(identifier)
+            if record and Path(record.location) == root and isinstance(result, installs.Installation):
+                self._manager_inspections[identifier] = result
+                self._refresh_manager()
+                for slot, panel in self.panels.items():
+                    if self.settings.selections.get(slot) == identifier:
+                        self._selection_generation[slot] += 1
+                        panel.show_installation(result)
+                self.refresh_states()
+
+        record = self.settings.installations.get(identifier)
+        interpreter = record.interpreter if record else None
+        self._run(lambda: _registered_inspection(installs.inspect(root) or installs.missing(root), interpreter), refreshed)
 
     def _rescan_manager(self) -> None:
         if self._manager_cancel is not None or self._manager_relink_cancel is not None:
