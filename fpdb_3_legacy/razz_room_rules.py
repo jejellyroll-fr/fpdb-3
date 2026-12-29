@@ -23,9 +23,11 @@ def razz_cash_rules(hand: Any) -> dict[int, FixedLimitRules] | None:
     No cap or short-all-in reopening rule is inferred from that sizing.
     """
     game = getattr(hand, "gametype", None)
-    if (getattr(hand, "sitename", None) != "PokerStars.COM" or not isinstance(game, dict)
-            or game.get("type") != "ring" or game.get("base") != "stud" or game.get("category") != "razz"
-            or game.get("limitType") != "fl" or game.get("homeGame") or game.get("mix") != "none"):
+    if getattr(hand, "sitename", None) != "PokerStars.COM" or not isinstance(game, dict):
+        return None
+    if (game.get("type"), game.get("base"), game.get("category"), game.get("limitType")) != ("ring", "stud", "razz", "fl"):
+        return None
+    if game.get("homeGame") or game.get("mix") != "none":
         return None
     try:
         small = Decimal(str(game.get("bb")))
