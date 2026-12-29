@@ -1,5 +1,6 @@
 """Exercise the verified-source adapter through the real read-only preview."""
 
+from copy import copy
 from pathlib import Path
 
 from fpdb_3_legacy.Database import Database
@@ -33,6 +34,24 @@ def _assert_batch_preview(db, sources, reconstruct, changes):
     assert check_raise.count("unchanged") > 0
     assert set(check_raise) <= {"unchanged", "unsupported"}
     assert db.connection.total_changes == changes
+
+
+def _assert_unverifiable_sources(db, sources, reconstruct):
+    hand_id = next(iter(sources))
+    original = sources[hand_id].hand
+    unsupported = copy(original)
+    unsupported.gametype = {**original.gametype, "limitType": "pl"}
+    unverified = copy(original)
+    unverified._source_seats = ()
+    for hand, status in ((unsupported, "unsupported"), (unverified, "insufficient_evidence")):
+        def resolve(_id, hand=hand):
+            return HistoricalSource(hand, complete=True)
+
+        single = verified_source_assessor(resolve, reconstruct)
+        batch = verified_source_batch_assessor(resolve, reconstruct)
+        assert preview(db, ["squeeze"], [hand_id], assess=single).findings[0].status == status
+        pages = list(preview_batches(db, ["squeeze"], [hand_id], assess_batch=batch))
+        assert pages[0].findings[0].status == status
 
 
 def _assert_rejected_sources(db, cursor, sources, reconstruct):
@@ -100,6 +119,7 @@ def test_verified_preview_compares_saved_rows_without_writing(tmp_path):
         assert all(f.status == "unchanged" for f in plan.findings)
         assert db.connection.total_changes == changes
         _assert_batch_preview(db, sources, reconstruct, changes)
+        _assert_unverifiable_sources(db, sources, reconstruct)
 
         _assert_rejected_sources(db, cursor, sources, reconstruct)
     finally:
