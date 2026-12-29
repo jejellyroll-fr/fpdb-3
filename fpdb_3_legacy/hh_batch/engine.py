@@ -17,7 +17,6 @@ import importlib
 import re
 import secrets
 import shutil
-import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
@@ -369,9 +368,9 @@ def _output_name(run: _Run, file: _File, proposed: str, private: Iterable[str]) 
     identifiers = (value for kind in ("hand", "tournament") for value in file.facts.ids.get(kind, ()))
     if any(len(value) >= _ID_IN_NAME and value in stem for value in identifiers):
         return ""
-    used = {unicodedata.normalize("NFC", other.output_name).casefold() for other in run.files if other is not file}
+    used = {staging.output_name_key(other.output_name) for other in run.files if other is not file}
     candidate, number = proposed, 1
-    while unicodedata.normalize("NFC", candidate).casefold() in used:
+    while staging.output_name_key(candidate) in used:
         number += 1
         candidate = f"{stem}-{number}{name.suffix}"
     return candidate
@@ -618,10 +617,10 @@ def _fixture_names(anonymizer: Any, files: list[_File]) -> None:
         name = anonymizer.rewrite(file.item.path.name, filename=True)
         if not staging.safe_output_name(name) or anonymizer.leftovers(name, filename=True):
             file.reject("privacy.unsafe_output_name")
-        elif name.casefold() in taken:
+        elif staging.output_name_key(name) in taken:
             file.reject("privacy.duplicate_output_name")
         else:
-            taken.add(name.casefold())
+            taken.add(staging.output_name_key(name))
             file.output_name = name
 
 
