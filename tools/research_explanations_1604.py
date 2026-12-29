@@ -18,6 +18,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+# Support direct execution from the tools directory.
+# pylint: disable=wrong-import-position
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
@@ -28,6 +30,8 @@ from fpdb_3_legacy.research_decision_explanations import (
 )
 from fpdb_3_legacy.research_worker_db import WorkerDatabase
 from tools.wave9_database_parity import _server
+
+# pylint: enable=wrong-import-position
 
 
 class CountedCursor:
@@ -90,16 +94,20 @@ def run(params, directory):
             path.write_text("\n\n".join(source.replace("99000000005", str(98000000000 + i), 1)
                                         for i in range(previous, size)))
             importer.addImportFile(str(path), "PokerStars")
-            assert importer.runImport()[0] == size - previous
+            if importer.runImport()[0] != size - previous:
+                raise RuntimeError("Synthetic import count differs from the requested population")
             previous = size
             for metric in (OPENER_FOLD_TO_THREE_BET, OPENER_FOUR_BET):
                 for temperature in ("cold", "warm"):
                     result = measure(db, metric)
-                    assert result["candidates"] == size
+                    if result["candidates"] != size:
+                        raise RuntimeError("Candidate count differs from the requested population")
                     if metric == OPENER_FOLD_TO_THREE_BET:
-                        assert result["numerator"] == size and result["rate"] == 1
+                        if result["numerator"] != size or result["rate"] != 1:
+                            raise RuntimeError("Unexpected fold population")
                     else:
-                        assert result["counts"]["excluded"] == size and result["rate"] is None
+                        if result["counts"]["excluded"] != size or result["rate"] is not None:
+                            raise RuntimeError("Unexpected four-bet population")
                     results[f"{size}/{metric}/{temperature}"] = result
         return results
     finally:
@@ -121,7 +129,8 @@ def main():
         signatures = {key: (value["digest"], value["counts"], value["numerator"])
                       for key, value in results.items()}
         if baseline is not None:
-            assert signatures == baseline, f"{engine} differs from baseline"
+            if signatures != baseline:
+                raise RuntimeError(f"{engine} differs from baseline")
         baseline = signatures
         print(json.dumps({"engine": engine, "results": results}, sort_keys=True), flush=True)
 

@@ -1073,12 +1073,11 @@ msgid "Notes: 0"
 msgstr "Note: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "Jucător"
@@ -1759,10 +1758,9 @@ msgid "Graph export"
 msgstr "Grafice"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Miini"
@@ -2916,8 +2914,7 @@ msgstr ""
 "lângă ea."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "Acțiune"
@@ -3021,9 +3018,8 @@ msgstr "Decizii"
 msgid "Decision summary"
 msgstr "Decizii"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Decisions"
 msgstr "Decizii"
@@ -3119,7 +3115,7 @@ msgid "Every decision the question applies to: the sample size."
 msgstr "Fiecare decizie la care se aplică întrebarea: mărimea eșantionului."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Excluded"
 msgstr "Include"
@@ -3180,7 +3176,7 @@ msgid "Gap"
 msgstr "Diferență"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "Miini"
@@ -3236,9 +3232,8 @@ msgstr ""
 msgid "Next draw"
 msgstr "Acțiunea următoare"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Acțiunea următoare"
@@ -3390,9 +3385,8 @@ msgstr ""
 msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3421,7 +3415,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Rule version"
 msgstr "Versiunea FPDB"
@@ -3475,7 +3469,7 @@ msgid "Size faced"
 msgstr "Mărimea pariului întâmpinat"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 #| msgid "Stat"
 msgid "State"
@@ -3545,7 +3539,7 @@ msgstr ""
 "apoi rulați o întrebare."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "This study is stale. Run the query again."
 msgstr ""
 
@@ -3554,16 +3548,14 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Încercați una dintre acestea:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Actualizează previzualizarea"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3574,9 +3566,8 @@ msgstr "Site Necunoscut"
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Dimensiuni de grupare necunoscute: {names}. Cunoscute: {known}."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3720,140 +3711,6 @@ msgstr "▶ Rulează"
 #, fuzzy
 msgid "＋ Add breakdown"
 msgstr "＋ Adaugă defalcare"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Can fold"
-msgstr "Dosar"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Can raise"
-msgstr "A dat raise"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Decision identity is unavailable or changed. Run the query again."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Decision identity is unavailable."
-msgstr "Este necesar un nume de bază de date."
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Eligible"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Facing action"
-msgstr "Acțiunile field-ului"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-#| msgid "activesite set to %s"
-msgid "Facing seat"
-msgstr "site-ul activ e acum %s"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-#| msgid "Alias '%s' unknown"
-msgid "Fold rights unknown"
-msgstr "Alias '%s' necunoscut"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Fold unavailable"
-msgstr "Clipboard indisponibil"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Legal 4-bet opportunity"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Legal fold response"
-msgstr ""
-"\n"
-"\n"
-"Statistici legale:"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Live price"
-msgstr "Captură live CoinPoker"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "No responsive opponent"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Observed action conflicts with the rules"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hand_preview.py
-#, fuzzy
-msgid "Open in replayer"
-msgstr "Deschide playerul BD"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Previous page"
-msgstr "Acțiunea anterioară"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-#| msgid "Alias '%s' unknown"
-msgid "Raise rights unknown"
-msgstr "Alias '%s' necunoscut"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Raise unavailable"
-msgstr "Actualizează previzualizarea"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Remaining stack"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Research decision explanations"
-msgstr "Durata sesiunii"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Responders"
-msgstr "Răspuns"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Seat"
-msgstr "Locuri"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Select a decision to inspect its pre-action facts."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Source action"
-msgstr "Acțiunile dvs."
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "To call"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Unsupported betting structure"
-msgstr "Tip de joc neacceptat: %s"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Unverified source action"
-msgstr ""
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -7020,6 +6877,11 @@ msgstr "Salvează analiza de mână"
 msgid "Net: {amount} {currency}"
 msgstr ""
 
+#: fpdb_3_legacy/hand_preview.py fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "Deschide playerul BD"
+
 #: fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Previous"
@@ -7681,7 +7543,17 @@ msgid "Distinctive play and retained details can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Entire file"
+msgstr "Mâini sursă"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Explain privacy fields…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7704,6 +7576,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Include file %s as %s?"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Individual hand preview is unavailable for this format. Review the full file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7752,8 +7629,23 @@ msgid "Page %d"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Page %d · provisional"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Permission denied. Choose another output folder."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Preview hand"
+msgstr "Salvează mâna"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Preview hand number"
+msgstr "  Orice numar"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview has blocking checks."
@@ -7762,6 +7654,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Acțiunea anterioară"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7804,6 +7701,10 @@ msgstr ""
 #, fuzzy
 msgid "Profile"
 msgstr "Profil HUD"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Provisional preview. Full batch validation is required before saving."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7890,6 +7791,12 @@ msgid "Scanning"
 msgstr "Atentie:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Select a hand from the validated snapshot. Changes to inputs or settings "
+"require a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Selected files and folders"
 msgstr ""
 
@@ -7925,6 +7832,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The provisional preview is unavailable. Wait for full validation."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -11916,7 +11827,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:02+0100\n"
+"POT-Creation-Date: 2026-12-29 16:31+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -12648,6 +12559,128 @@ msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Winning does not bust the opponent: there is no bounty to win."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can fold"
+msgstr "Dosar"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can raise"
+msgstr "A dat raise"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "Este necesar un nume de bază de date."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing action"
+msgstr "Acțiunile field-ului"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "activesite set to %s"
+msgid "Facing seat"
+msgstr "site-ul activ e acum %s"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Fold rights unknown"
+msgstr "Alias '%s' necunoscut"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "Clipboard indisponibil"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr ""
+"\n"
+"\n"
+"Statistici legale:"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Live price"
+msgstr "Captură live CoinPoker"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Raise rights unknown"
+msgstr "Alias '%s' necunoscut"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "Actualizează previzualizarea"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "Durata sesiunii"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Responders"
+msgstr "Răspuns"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Seat"
+msgstr "Locuri"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Source action"
+msgstr "Acțiunile dvs."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Unsupported betting structure"
+msgstr "Tip de joc neacceptat: %s"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unverified source action"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -17814,6 +17847,10 @@ msgstr ""
 #~ msgstr ""
 #~ "Exceptind cazul in care sunteti interesat in dezvoltarea acestei parti va "
 #~ "rugam sa ignorati pagina curenta."
+
+#, fuzzy
+#~ msgid "Unsupported target timezone: "
+#~ msgstr "Tip de joc neacceptat: %s"
 
 #~ msgid "Updated preferences have not been loaded because windows are open."
 #~ msgstr ""

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from datetime import timedelta
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -28,14 +29,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.hh_batch import provisional
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
     BatchReport,
+    FileResult,
     FileState,
     PackageResult,
     PreviewResult,
     Profile,
+    SourceItem,
 )
 from fpdb_3_legacy.hh_batch.policies import ContributorPolicy
 from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
@@ -58,6 +62,17 @@ class HandHistoryBatchDialog(QDialog):
         self._retired: list[QtBatchJob] = []
         self._preview_job: QtBatchJob | None = None
         self._preview: PreviewResult | None = None
+        self._file_index: dict[int, FileResult] = {}
+        self._item_index: dict[int, SourceItem] = {}
+        self._provisional_dir: Path | None = None
+        self._provisional_files: set[int] = set()
+        self._reuse: provisional.Reuse | None = None
+        self._active_reuse: provisional.Reuse | None = None
+        self._superseded: set[QtBatchJob] = set()
+        self._refresh = QTimer(self)
+        self._refresh.setSingleShot(True)
+        self._refresh.setInterval(350)
+        self._refresh.timeout.connect(self._start_preview)
         self._closing = False
         self._page_offsets = [0]
         self._page_units = [0]
@@ -96,6 +111,13 @@ class HandHistoryBatchDialog(QDialog):
         self.status.setWordWrap(True)
         self.files = QComboBox()
         self.files.setAccessibleName(_("Processed file"))
+        self.hand = QSpinBox()
+        self.hand.setAccessibleName(_("Preview hand number"))
+        self.hand.setSpecialValueText(_("Entire file"))
+        self.hand.setRange(0, 0)
+        self.hand.setEnabled(False)
+        self.hand_hint = QLabel()
+        self.hand_hint.setWordWrap(True)
         self.masked = QPlainTextEdit()
         self.masked.setReadOnly(True)
         self.masked.setAccessibleName(_("Masked output"))
@@ -156,6 +178,10 @@ class HandHistoryBatchDialog(QDialog):
         layout.addWidget(self.progress)
         layout.addWidget(self.status)
         layout.addWidget(self.files)
+        hand_row = QFormLayout()
+        hand_row.addRow(_("Preview hand"), self.hand)
+        layout.addLayout(hand_row)
+        layout.addWidget(self.hand_hint)
         layout.addWidget(self.highlight)
         layout.addWidget(self.reveal)
         layout.addWidget(panes, 2)
@@ -176,7 +202,7 @@ class HandHistoryBatchDialog(QDialog):
         self.try_sample.clicked.connect(self._try_sample)
         self.profile.currentIndexChanged.connect(self._profile_changed)
         self.custom_shift.toggled.connect(self._shift_changed)
-        self.shift_weeks.valueChanged.connect(self._invalidate)
+        self.shift_weeks.valueChanged.connect(self._shift_changed)
         self.policy_details.clicked.connect(self._explain_policy)
         self.highlight.toggled.connect(self._show_file)
         self.room.currentIndexChanged.connect(self._invalidate)
@@ -184,7 +210,9 @@ class HandHistoryBatchDialog(QDialog):
         self.browse.clicked.connect(self._choose_destination)
         self.review.clicked.connect(self._start_preview)
         self.cancel.clicked.connect(self._cancel)
+        self.files.currentIndexChanged.connect(self._configure_hand)
         self.files.currentIndexChanged.connect(self._file_changed)
+        self.hand.valueChanged.connect(self._hand_changed)
         self.reveal.toggled.connect(self._show_file)
         self.previous_page.clicked.connect(self._previous_page)
         self.next_page.clicked.connect(self._next_page)
@@ -232,7 +260,15 @@ class HandHistoryBatchDialog(QDialog):
     def _shift_changed(self, *_args) -> None:
         contributor = self.profile.currentData() == Profile.CONTRIBUTOR
         self.shift_weeks.setEnabled(contributor and self.custom_shift.isChecked())
+        reuse = (provisional.capture(self._preview) or self._reuse or self._active_reuse) if contributor else None
+        if self._active is not None:
+            if self._kind != "preview" or reuse is None:
+                return
+            self._supersede_preview()
         self._invalidate()
+        self._reuse = reuse
+        if reuse is not None and self.inputs.count() and not self._closing:
+            self._refresh.start()
 
     def _explain_policy(self) -> None:
         if self.profile.currentData() != Profile.CONTRIBUTOR:
@@ -256,6 +292,8 @@ class HandHistoryBatchDialog(QDialog):
         self._update_controls()
 
     def _invalidate(self) -> None:
+        self._refresh.stop()
+        self._reuse = None
         self.approve.setChecked(False)
         self.reveal.setChecked(False)
         self.original.hide()
@@ -266,6 +304,15 @@ class HandHistoryBatchDialog(QDialog):
         self.files.clear()
         self.files.blockSignals(False)
         self._preview = None
+        self._file_index.clear()
+        self._item_index.clear()
+        self._provisional_dir = None
+        self._provisional_files.clear()
+        self.hand.blockSignals(True)
+        self.hand.setRange(0, 0)
+        self.hand.blockSignals(False)
+        self.hand.setEnabled(False)
+        self.hand_hint.clear()
         self.offer_text.clear()
         self.offer_text.hide()
         self._page_offsets = [0]
@@ -292,15 +339,20 @@ class HandHistoryBatchDialog(QDialog):
         ):
             widget.setEnabled(not busy)
         self.room.setEnabled(not busy and self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
-        self.custom_shift.setEnabled(not busy and self.profile.currentData() == Profile.CONTRIBUTOR)
-        self.shift_weeks.setEnabled(not busy and self.profile.currentData() == Profile.CONTRIBUTOR
+        edit_shift = not busy or (self._kind == "preview" and self._active_reuse is not None)
+        self.custom_shift.setEnabled(edit_shift and self.profile.currentData() == Profile.CONTRIBUTOR)
+        self.shift_weeks.setEnabled(edit_shift and self.profile.currentData() == Profile.CONTRIBUTOR
                                     and self.custom_shift.isChecked())
         self.review.setEnabled(not busy and self.inputs.count() > 0)
         self.cancel.setEnabled(busy)
-        self.files.setEnabled(not busy and self._preview is not None)
+        browsing_provisional = busy and self._kind == "preview" and bool(self._provisional_files)
+        self.files.setEnabled((not busy and self._preview is not None) or browsing_provisional)
         self.previous_page.setEnabled(not busy and len(self._page_offsets) > 1)
         self.next_page.setEnabled(not busy and self._next_offset is not None)
-        self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0)
+        self.hand.setEnabled(((not busy and self._preview is not None) or browsing_provisional)
+                             and self.hand.maximum() > 0)
+        self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0
+                               and self.hand.value() == 0)
         self.names.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.approve.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.package.setEnabled(
@@ -321,6 +373,7 @@ class HandHistoryBatchDialog(QDialog):
     def _start_preview(self) -> None:
         if self._active is not None or not self.inputs.count():
             return
+        reuse = self._reuse
         self._invalidate()
         paths = [Path(self.inputs.item(i).text()) for i in range(self.inputs.count())]
         profile = Profile(self.profile.currentData())
@@ -330,11 +383,33 @@ class HandHistoryBatchDialog(QDialog):
             if profile is Profile.CONTRIBUTOR and self.custom_shift.isChecked() else None,
         )
         try:
-            job = QtBatchJob.start_preview(paths, options, parent=self)
+            job = QtBatchJob.start_preview(paths, options, parent=self, reuse=reuse)
         except BatchError:
             self.status.setText(_("Could not start the preview."))
             return
+        self._active_reuse = reuse
         self._watch(job, "preview")
+
+    def _supersede_preview(self) -> None:
+        """Cancel an obsolete revision without blocking the GUI or accepting its result."""
+        job = self._active
+        if job is None:
+            return
+        # Existing handlers reject jobs that are no longer active.
+        self._superseded.add(job)
+        job.finished.connect(lambda: self._discard_superseded(job))
+        job.failed.connect(lambda _code: self._discard_superseded(job))
+        self._active = None
+        self._active_reuse = None
+        job.cancel()
+
+    def _discard_superseded(self, job: QtBatchJob) -> None:
+        if job not in self._superseded:
+            return
+        self._superseded.remove(job)
+        self._retire(job)
+        if self._closing and not self._superseded and self._active is None:
+            self.close()
 
     def _watch(self, job: QtBatchJob, kind: str) -> None:
         self._active = job
@@ -351,6 +426,10 @@ class HandHistoryBatchDialog(QDialog):
             return
         events = job.poll()
         if events:
+            if self._kind == "preview":
+                for event in events:
+                    if event.stage == "preview" and event.file_ordinal is not None:
+                        self._add_provisional(job, event.file_ordinal)
             event = events[-1]
             self.progress.setRange(0, max(1, event.total))
             self.progress.setValue(event.done)
@@ -363,6 +442,17 @@ class HandHistoryBatchDialog(QDialog):
             }
             self.status.setText(stages.get(event.stage, _("Processing locally…")))
 
+    def _add_provisional(self, job: QtBatchJob, ordinal: int) -> None:
+        if job is not self._active or ordinal in self._provisional_files:
+            return
+        directory = job.provisional_directory()
+        if not provisional.count(directory, ordinal):
+            return
+        self._provisional_dir = directory
+        self._provisional_files.add(ordinal)
+        self.files.addItem(_("File %d · provisional") % ordinal, ordinal)
+        self._update_controls()
+
     def _finished(self, job: QtBatchJob, kind: str) -> None:
         if job is not self._active:
             return
@@ -372,6 +462,9 @@ class HandHistoryBatchDialog(QDialog):
             self._failed(job)
             return
         self._active = None
+        self._active_reuse = None
+        self._provisional_dir = None
+        self._provisional_files.clear()
         self.progress.setRange(0, 1)
         self.progress.setValue(1)
         if kind == "preview" and isinstance(result, PreviewResult) and not result.report.cancelled:
@@ -379,6 +472,8 @@ class HandHistoryBatchDialog(QDialog):
             self._display_report(result)
         else:
             self._retire(job)
+            if kind == "preview":
+                self._invalidate()
             if isinstance(result, BatchReport) and result.cancelled:
                 self.status.setText(_("Processing cancelled."))
             elif kind == "package" and isinstance(result, PackageResult):
@@ -405,7 +500,10 @@ class HandHistoryBatchDialog(QDialog):
         if job is not self._active:
             return
         self._active = None
+        self._active_reuse = None
         self._retire(job)
+        if self._kind == "preview":
+            self._invalidate()
         if self._kind in ("save", "package"):
             self._invalidate()
         self.progress.setRange(0, 1)
@@ -461,13 +559,16 @@ class HandHistoryBatchDialog(QDialog):
             rows.append(_("Retained information") + " — " + ", ".join(retained.get(k, k) for k in report.retained))
             rows.append(_("Distinctive play and retained details can still identify a hand."))
         self.report.setPlainText("\n".join(rows))
+        self._file_index = {file.ordinal: file for file in report.files}
+        self._item_index = {item.ordinal: item for item in preview.items}
         self.files.blockSignals(True)
         self.files.clear()
         for file in report.files:
             if file.state is FileState.VALIDATED:
                 self.files.addItem(file.output_name, file.ordinal)
         self.files.blockSignals(False)
-        self._show_file()
+        self._configure_hand()
+        self._file_changed()
         self.status.setText(_("Preview ready for review.") if report.ready else _("Preview has blocking checks."))
 
     def _file_changed(self, *_args) -> None:
@@ -495,21 +596,38 @@ class HandHistoryBatchDialog(QDialog):
         self.masked.clear()
         self.original.clear()
         self.original.hide()
-        if self._preview is None or self.files.currentIndex() < 0:
+        if self.files.currentIndex() < 0:
             return
         ordinal = self.files.currentData()
-        file = next((f for f in self._preview.report.files if f.ordinal == ordinal), None)
-        item = next((i for i in self._preview.items if i.ordinal == ordinal), None)
+        if self._preview is None:
+            if self._provisional_dir is None or ordinal not in self._provisional_files:
+                return
+            entry = self._entry(ordinal, self.hand.value())
+            try:
+                content, self._next_offset = self._read_page(
+                    self._provisional_dir / f"{ordinal}.txt", self._page_offsets[-1],
+                    stop=entry.end if entry is not None else None,
+                )
+                self.masked.setPlainText(content)
+                self.page_label.setText(_("Page %d · provisional") % len(self._page_offsets))
+                self._update_controls()
+            except OSError:
+                self.status.setText(_("The provisional preview is unavailable. Wait for full validation."))
+            return
+        file = self._file_index.get(ordinal)
+        item = self._item_index.get(ordinal)
+        entry = self._entry(ordinal, self.hand.value())
         if file is None or self._preview.staging_dir is None:
             return
         try:
             content, self._next_offset = self._read_page(
-                self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1]
+                self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1],
+                stop=entry.end if entry is not None else None,
             )
             self.masked.setPlainText(content)
             self._highlight_page(ordinal, content)
             self.page_label.setText(_("Page %d") % len(self._page_offsets))
-            if self.reveal.isChecked() and item is not None:
+            if self.reveal.isChecked() and item is not None and entry is None:
                 original, _next = self._read_page(item.path, self._page_offsets[-1])
                 self.original.setPlainText(original)
                 self.original.show()
@@ -519,6 +637,52 @@ class HandHistoryBatchDialog(QDialog):
             self.approve.setChecked(False)
             self.approve.setEnabled(False)
 
+    def _entry(self, ordinal: int, number: int):
+        """Look up a private staged range without scanning the batch on the GUI thread."""
+        if number < 1:
+            return None
+        if self._preview is None:
+            if self._provisional_dir is not None and ordinal in self._provisional_files:
+                return provisional.entry(self._provisional_dir, ordinal, number)
+            return None
+        entries = self._preview.hands
+        index = bisect_left(entries, (ordinal, number), key=lambda hand: (hand.file_ordinal, hand.hand_ordinal))
+        if index < len(entries):
+            entry = entries[index]
+            if ((entry.file_ordinal, entry.hand_ordinal) == (ordinal, number)
+                    and entry.start is not None and entry.end is not None and 0 <= entry.start < entry.end):
+                return entry
+        return None
+
+    def _configure_hand(self, *_args) -> None:
+        ordinal = self.files.currentData()
+        file = self._file_index.get(ordinal)
+        count = file.hands if file is not None else (
+            provisional.count(self._provisional_dir, ordinal)
+            if self._provisional_dir is not None and ordinal in self._provisional_files else 0
+        )
+        indexed = count > 0 and self._entry(ordinal, count) is not None
+        self.hand.blockSignals(True)
+        self.hand.setRange(0, count if indexed else 0)
+        self.hand.setValue(0)
+        self.hand.blockSignals(False)
+        self.hand.setEnabled(indexed and (self._active is None or self._kind == "preview"))
+        self.hand_hint.setText(
+            _("Provisional preview. Full batch validation is required before saving.")
+            if self._preview is None and indexed else
+            _("Select a hand from the validated snapshot. Changes to inputs or settings require a new preview.")
+            if indexed else _("Individual hand preview is unavailable for this format. Review the full file.")
+            if file is not None else ""
+        )
+
+    def _hand_changed(self, *_args) -> None:
+        entry = self._entry(self.files.currentData(), self.hand.value())
+        self._file_changed()
+        self._page_offsets = [entry.start if entry is not None else 0]
+        self._page_units = [entry.start_units if entry is not None and entry.start_units is not None else 0]
+        self._next_offset = None
+        self.reveal.setChecked(False)
+        self._show_file()
     def _highlight_page(self, ordinal: int, content: str) -> None:
         selections = []
         if self.highlight.isChecked() and self._preview is not None:
@@ -540,11 +704,12 @@ class HandHistoryBatchDialog(QDialog):
         self.masked.setExtraSelections(selections)
 
     @staticmethod
-    def _read_page(path: Path, offset: int) -> tuple[str, int | None]:
+    def _read_page(path: Path, offset: int, *, stop: int | None = None) -> tuple[str, int | None]:
         with path.open("rb") as stream:
             stream.seek(offset)
-            data = stream.read(_PREVIEW_LIMIT)
-            more = bool(stream.read(1))
+            limit = _PREVIEW_LIMIT if stop is None else min(_PREVIEW_LIMIT, max(0, stop - offset))
+            data = stream.read(limit)
+            more = (stop is None or offset + len(data) < stop) and bool(stream.read(1))
         if more:
             boundary = data.rfind(b"\n")
             if boundary >= 0:
@@ -673,6 +838,13 @@ class HandHistoryBatchDialog(QDialog):
         self.close()
 
     def closeEvent(self, event) -> None:
+        self._refresh.stop()
+        if self._superseded:
+            self._closing = True
+            if self._active is not None:
+                self._cancel()
+            event.ignore()
+            return
         if self._active is not None:
             self._closing = True
             self._cancel()
