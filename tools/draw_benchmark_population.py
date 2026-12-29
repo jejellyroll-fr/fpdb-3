@@ -19,10 +19,10 @@ VARIANTS = {"5card_draw.txt": "fivedraw", "badugi.txt": "badugi", "triple_draw.t
 HAND_HEADER = re.compile(r"(?m)^(PokerStars (?:Hand|Game) #)\d+")
 
 
-def generate_population(root: Path, destination: Path, count: int, seed: int) -> dict:
+def generate_population(root: Path, destination: Path, count: int, seed: int, *, start: int = 0) -> dict:
     """Write one importable history and a reproducible manifest without retaining all hands."""
-    if count < 0:
-        raise ValueError("count must be non-negative")
+    if count < 0 or start < 0:
+        raise ValueError("count and start must be non-negative")
     rng = random.Random(seed)  # nosec B311 - deterministic synthetic data
     base = root / "tests/fixtures/hands/pokerstars/draw"
     templates = {name: (base / name).read_text(encoding="utf-8") for name in FIXTURES}
@@ -32,11 +32,14 @@ def generate_population(root: Path, destination: Path, count: int, seed: int) ->
     all_in = 0
     destination.parent.mkdir(parents=True, exist_ok=True)
     with destination.open("w", encoding="utf-8", newline="\n") as output:
-        for index in range(count):
+        for index in range(start + count):
             name = rng.choice(FIXTURES)
+            rotation = rng.randrange(8)
+            vary_draw = name == "triple_draw.txt" and rng.randrange(2)
+            if index < start:
+                continue
             source = templates[name]
             names = PLAYER_NAMES[name]
-            rotation = rng.randrange(8)
             # Replace names in one pass so rotations cannot cascade.
             pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b")
             replacements = {player: f"Draw{(seat + rotation) % 12}" for seat, player in enumerate(names)}
@@ -45,7 +48,7 @@ def generate_population(root: Path, destination: Path, count: int, seed: int) ->
             if changed != 1:
                 raise ValueError(f"missing hand header in {name}")
             # Vary a declared draw count in the synthetic Triple Draw line.
-            if name == "triple_draw.txt" and rng.randrange(2):
+            if vary_draw:
                 source = source.replace("discards 2 cards", "discards 3 cards", 1)
             block = source.rstrip() + "\n\n"
             output.write(block)
@@ -57,11 +60,14 @@ def generate_population(root: Path, destination: Path, count: int, seed: int) ->
             distributions["seats"][str(len(names))] += 1
             distributions["action_length"][str(actions)] += 1
             all_in += "all-in" in source
-    return {
+    manifest = {
         "seed": seed, "hands": count, "sha256": digest.hexdigest(), "fixture_sha256": provenance,
         "distribution": {key: dict(sorted(values.items())) for key, values in distributions.items()},
         "all_in_hands": all_in, "policy": "synthetic rotations and draw-count variation of repository fixtures",
     }
+    if start:
+        manifest["start"] = start
+    return manifest
 
 
 def manifest_digest(manifest: dict) -> str:

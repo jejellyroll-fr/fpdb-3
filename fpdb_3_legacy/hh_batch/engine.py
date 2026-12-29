@@ -41,6 +41,7 @@ from .contracts import (
     IdRegistry,
     InputStatus,
     PreviewResult,
+    PreviewSpan,
     Profile,
     Progress,
     Severity,
@@ -49,6 +50,7 @@ from .contracts import (
     TransformContext,
     blocks,
 )
+from .policies import PolicyError, contributor_policy
 
 ID_KINDS = ("hand", "tournament", "table")
 #: Where the private mapping keeps the date shift, so a later run can reuse it.
@@ -92,6 +94,8 @@ class _File:  # pylint: disable=too-many-instance-attributes
     output_name: str = ""
     output_sha: str = ""
     entries: list[HandEntry] = field(default_factory=list)
+    spans: tuple[PreviewSpan, ...] = field(default=(), repr=False)
+    removed_lines: tuple = field(default=(), repr=False)
 
     @property
     def ordinal(self) -> int:
@@ -368,9 +372,9 @@ def _output_name(run: _Run, file: _File, proposed: str, private: Iterable[str]) 
     identifiers = (value for kind in ("hand", "tournament") for value in file.facts.ids.get(kind, ()))
     if any(len(value) >= _ID_IN_NAME and value in stem for value in identifiers):
         return ""
-    used = {other.output_name.casefold() for other in run.files if other is not file}
+    used = {staging.output_name_key(other.output_name) for other in run.files if other is not file}
     candidate, number = proposed, 1
-    while candidate.casefold() in used:
+    while staging.output_name_key(candidate) in used:
         number += 1
         candidate = f"{stem}-{number}{name.suffix}"
     return candidate
@@ -395,6 +399,8 @@ def _rewrite(run: _Run, policies: Any, policy: Any, context: TransformContext, f
         file.reject("privacy.unsafe_output_name")
         return
     file.output = output.text
+    file.spans = output.spans
+    file.removed_lines = output.removed_lines
     target = run.work / "output" / file.output_name
     target.parent.mkdir(exist_ok=True)
     target.write_bytes(policies.encode_output(output.text))
@@ -525,6 +531,9 @@ def _contributor(run: _Run) -> None:
 
     run.hero = plan.hero
     run.time_shift = _time_shift(run)
+    if not run.time_shift:
+        run.block("privacy.unsupported_options")
+        return
     ids = IdRegistry({kind: dict(run.mapping.get(kind, {})) for kind in ID_KINDS})
     context = TransformContext(plan, ids, run.time_shift)
     for file in run.each("transform", files):
@@ -617,10 +626,10 @@ def _fixture_names(anonymizer: Any, files: list[_File]) -> None:
         name = anonymizer.rewrite(file.item.path.name, filename=True)
         if not staging.safe_output_name(name) or anonymizer.leftovers(name, filename=True):
             file.reject("privacy.unsafe_output_name")
-        elif name.casefold() in taken:
+        elif staging.output_name_key(name) in taken:
             file.reject("privacy.duplicate_output_name")
         else:
-            taken.add(name.casefold())
+            taken.add(staging.output_name_key(name))
             file.output_name = name
 
 
@@ -763,6 +772,18 @@ def _clear(directory: Path) -> None:
 
 def _process(run: _Run) -> None:
     run.checkpoint()
+    if run.options.profile is Profile.CONTRIBUTOR:
+        try:
+            shift = run.options.time_shift
+            if shift is not None and (not shift or shift.microseconds):
+                raise PolicyError("invalid shift")
+            contributor_policy("pokerstars_tournament_en", time_shift_seconds=None if shift is None else int(shift.total_seconds()))
+        except PolicyError:
+            run.block("privacy.unsupported_options")
+            return
+    elif run.options.time_shift is not None:
+        run.block("privacy.unsupported_options")
+        return
     items = inventory.collect_inputs(run.paths, exclude=run.work.parent)
     run.files = [_File(item) for item in items]
     if run.options.mapping_path is not None:
@@ -806,6 +827,8 @@ def _result(run: _Run, staging_dir: Path) -> PreviewResult:
         time_shift=run.time_shift,
         output_sha256={file.ordinal: file.output_sha for file in validated},
         hands=tuple(entry for file in validated for entry in file.entries),
+        spans={file.ordinal: file.spans for file in validated if file.spans},
+        removed_lines={file.ordinal: file.removed_lines for file in validated if file.removed_lines},
     )
 
 
