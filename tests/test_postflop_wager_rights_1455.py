@@ -178,11 +178,13 @@ Btn collected $4.90 from pot"""
     def verify():
         cursor = fresh_db.get_cursor()
         try:
-            for table in ("HandsPlayers", "HudCache"):
-                cursor.execute(
-                    f"SELECT t.street1_4BChance, t.street1_4BDone FROM {table} t "
-                    "JOIN Players p ON p.id = t.playerId WHERE p.name = ?", ("Small",)
-                )
+            for query in (
+                "SELECT t.street1_4BChance, t.street1_4BDone FROM HandsPlayers t "
+                "JOIN Players p ON p.id = t.playerId WHERE p.name = ?",
+                "SELECT t.street1_4BChance, t.street1_4BDone FROM HudCache t "
+                "JOIN Players p ON p.id = t.playerId WHERE p.name = ?",
+            ):
+                cursor.execute(query, ("Small",))
                 chance, done = cursor.fetchone()
                 assert bool(chance) is expected and not done
         finally:
