@@ -82,10 +82,12 @@ def capture_wpn_money(text: str) -> NativeMoney:
     except (KeyError, ValueError, ArithmeticError):
         return NativeMoney("insufficient", "invalid_native_rows", source)
     if sum(s.award for s in entries) != awards or sum(s.bet for s in entries) != awards + rake + jackpot:
-        return NativeMoney(
+        result = NativeMoney(
             "conflicting", "native_total_mismatch", source, entries, awards, NativeCharges(rake, jackpot)
         )
-    return NativeMoney("captured", "native_rows", source, entries, awards, NativeCharges(rake, jackpot), "net")
+    else:
+        result = NativeMoney("captured", "native_rows", source, entries, awards, NativeCharges(rake, jackpot), "net")
+    return result
 
 
 def _ipoker_seat(player: Any) -> NativeSeat:

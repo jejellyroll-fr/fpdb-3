@@ -236,33 +236,35 @@ def _wpn_seats(text: str) -> tuple[tuple[tuple[int, str, int, int], ...] | None,
         rf"^\*?Player ({name_pattern}) .*?\.\s*Bets: ([\d.,]+)\. Collects: ([\d.,]+)\. (Wins|Loses): ([\d.,]+)\.[ \t]*\r?$",
         re.MULTILINE,
     )
+    rows, problem = _wpn_summary_rows(pattern.findall(summary), names)
+    if not problem and len({row[0] for row in rows}) != len(rows):
+        problem = "duplicate_seat_summary"
+    if not problem and len(re.findall(r"^.*\bBets:", summary, re.MULTILINE)) != len(rows):
+        problem = "invalid_seat_summary"
+    if not problem and len(rows) != len(seats):
+        problem = "missing_seat_summary"
+    return (None, problem) if problem else (tuple(rows), None)
+
+
+def _wpn_summary_rows(matches: list[tuple[str, ...]], names: dict[str, int]) -> tuple[list[tuple[int, str, int, int]], str | None]:
     rows = []
     try:
-        for name, bets, collects, outcome, amount in pattern.findall(summary):
-            if name not in names:
-                return None, "unresolved_seat"
+        for name, bets, collects, outcome, amount in matches:
             bet, collected, reported = _cents(bets), _cents(collects), _cents(amount)
             if (collected - bet if outcome == "Wins" else bet - collected) != reported:
-                return None, "native_seat_net_mismatch"
+                return [], "native_seat_net_mismatch"
             rows.append((names[name], name, bet, collected))
     except (ValueError, ArithmeticError):
-        return None, "invalid_amount"
-    if len({row[0] for row in rows}) != len(rows):
-        return None, "duplicate_seat_summary"
-    if len(re.findall(r"^.*\bBets:", summary, re.MULTILINE)) != len(rows):
-        return None, "invalid_seat_summary"
-    if len(rows) != len(seats):
-        return None, "missing_seat_summary"
-    return tuple(rows), None
+        return [], "invalid_amount"
+    return rows, None
 
 
 def compare_wpn_seats(hand: Any, summary: NativeSummary) -> SeatCheck | None:
     """Compare net commitments and collections against WPN's recorded seat rows."""
     if summary.wpn_seats is None:
-        if summary.convention == "net_after_charges" and summary.award_problem:
-            status = "insufficient" if summary.award_problem in {"missing_seat_summary", "ambiguous_seat"} else "conflicting"
-            return SeatCheck(status, summary.award_problem, summary.source)
-        return None
+        problem = summary.award_problem if summary.convention == "net_after_charges" else None
+        status = "insufficient" if problem in {"missing_seat_summary", "ambiguous_seat"} else "conflicting"
+        return SeatCheck(status, problem, summary.source) if problem else None
     if summary.award_problem:
         return SeatCheck("conflicting", summary.award_problem, summary.source)
     observed = _source_components(hand, summary.scale, summary.source or "")
@@ -298,10 +300,8 @@ def _winamax_awards(text: str) -> tuple[tuple[tuple[int, str, int], ...] | None,
     collected = re.findall(r"^(.+?) collected ([\d.]+)€ from pot(?:\((?:HI|LO)\))?[ \t]*\r?$", text, re.MULTILINE)
     summary = re.findall(r"^Seat (\d+): (.+?) won ([\d.]+)€[ \t]*\r?$", text, re.MULTILINE)
     winning_lines = re.findall(r"^Seat \d+: .+?\bwon [\d.]+€.*$", text, re.MULTILINE)
-    if len(winning_lines) != len(summary):
+    if len(winning_lines) != len(summary) or not seats or not collected or not summary:
         # A partial seat summary cannot be compared with all collections.
-        return None, None
-    if not seats or not collected or not summary:
         return None, None
     names = {name: int(seat) for seat, name in seats}
     if len(names) != len(seats) or len(set(names.values())) != len(seats):
