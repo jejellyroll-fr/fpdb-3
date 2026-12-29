@@ -297,9 +297,8 @@ def test_c09_real_source_worker_dispatch_fails_closed_or_validates(tmp_path, qtb
         wait_done(qtbot, job)
         preview = job.result()
         assert isinstance(preview, PreviewResult)
-        if not HAS_BUSINESS:
-            assert not preview.report.ready
-            assert preview.report.findings
+        # The contributor stages are now integrated independently of packaging.
+        assert preview.report.ready, preview.report
     finally:
         assert_clean(job)
     # Frozen executables are covered by separately executed packaging smoke tests.
