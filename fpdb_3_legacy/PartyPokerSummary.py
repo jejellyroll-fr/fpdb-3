@@ -50,6 +50,7 @@ class PartyPokerSummary(TourneySummary):
         summary.isProgressive = getattr(hand, "isProgressive", False)
 
         for name, rank in hand.ranks.items():
-            winnings = int(Decimal(hand.winnings.get(name, 0)) * 100)
-            summary.addPlayer(rank, name, winnings, summary.currency, 0, 0, 0)
+            amount = hand.winnings.get(name)
+            winnings = int(Decimal(amount) * 100) if amount is not None else None
+            summary.addPlayer(rank, name, winnings, summary.currency if amount is not None else None, 0, 0, 0)
         return summary
