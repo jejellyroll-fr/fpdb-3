@@ -204,6 +204,7 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
     collapsed_changed = Signal(bool)
     action_requested = Signal(str)  # a panel row's step, such as "payouts"
     chip_graph_clicked = Signal()  # the small chip graph was clicked: open the full one
+    range_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -212,6 +213,7 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         self._collapsed = False
         self._detailed = False
+        self._range_available = False
         self._detail_widgets: list[QWidget] = []
         self._timeline_rows: list[TimelineRow] = []
         self.advanced_button: QToolButton | None = None
@@ -370,6 +372,11 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
         headline.setObjectName("inspectorHeadline")
         headline.setWordWrap(True)
         self.decision_layout.addWidget(headline)
+        if self._range_available:
+            button = QPushButton(_("Explore weighted range…"))
+            button.setObjectName("replayWeightedRange")
+            button.clicked.connect(self.range_requested)
+            self.decision_layout.addWidget(button)
         if panel.hint:
             hint = QLabel(panel.hint)
             hint.setObjectName("inspectorMuted")
@@ -382,6 +389,10 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
             self.decision_layout.addWidget(self.advanced_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.decision_layout.addStretch(1)
         self.set_detailed(detailed)
+
+    def set_range_available(self, available: bool) -> None:
+        """Set availability before rebuilding the decision panel."""
+        self._range_available = available
 
     def _advanced_toggle(self) -> QToolButton:
         toggle = QToolButton()

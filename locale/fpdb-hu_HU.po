@@ -1,22 +1,3 @@
-# Hungarian fpdb language file
-# Copyright (C) 2010-2011
-# Ferenc Erki <erkiferenc@gmail.com>, 2010, 2011.
-#
-msgid ""
-msgstr ""
-"Project-Id-Version: 0.20.905 plus git\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
-"PO-Revision-Date: 2011-08-23 23:08+0200\n"
-"Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
-"Language-Team: Hungarian <erkiferenc@gmail.com>\n"
-"Language: hu\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Generated-By: pygettext.py 1.5\n"
-"Plural-Forms: nplurals=2; plural=n !=1;\n"
-
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, python-format
 msgid "%s cannot read all stud/razz hands yet."
@@ -76,8 +57,10 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
-#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "Bezárás"
@@ -427,7 +410,7 @@ msgid "Between:"
 msgstr "Min:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Buy-in"
 msgstr ""
 
@@ -478,7 +461,8 @@ msgid "Euro"
 msgstr "Euro"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 msgid "Format"
@@ -680,7 +664,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1037,7 +1022,7 @@ msgstr "Fájl"
 msgid "Folder"
 msgstr "Mappa"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Ettől"
@@ -1074,9 +1059,11 @@ msgid "Notes: 0"
 msgstr "Jegyzetek: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "Játékos"
@@ -1125,7 +1112,7 @@ msgstr "Keresés"
 msgid "Site"
 msgstr "Terem"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "To"
 msgstr "Eddig:"
@@ -1284,7 +1271,7 @@ msgid "+ New Rule"
 msgstr "+ Új szabály"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
 msgid "Actions"
@@ -1751,7 +1738,8 @@ msgstr "Grafikonok"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Leosztások"
 
@@ -2027,7 +2015,8 @@ msgstr ""
 msgid "Folded"
 msgstr "Bedobta"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -2418,7 +2407,8 @@ msgid "Log Viewer"
 msgstr "Napló böngésző"
 
 #: fpdb_3_legacy/GuiLogView.py fpdb_3_legacy/GuiOpponentsReport.py
-#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Refresh"
 msgstr "Frissítés"
 
@@ -2471,7 +2461,7 @@ msgid "Hand History Converters"
 msgstr "Leosztás feldolgozók"
 
 #: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/tracker_notes_dialog.py
 msgid "Import"
 msgstr "Importálás"
 
@@ -2678,7 +2668,7 @@ msgstr ""
 msgid "More options…"
 msgstr "Termek keresése..."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Next"
 msgstr "Következő"
@@ -2704,7 +2694,7 @@ msgstr "Ebben a játékban nincs nagyvak, amelyben számolni lehetne."
 msgid "Odds for all players"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr ""
 
@@ -2712,7 +2702,7 @@ msgstr ""
 msgid "Payouts..."
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Play"
 msgstr "Lejátszás"
@@ -2838,6 +2828,16 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Három vagy több játékos látta a döntést."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
+"call on one board with one eligible pot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range equity"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 
@@ -2957,6 +2957,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Bring-in rank"
+msgstr "Kezdőkéz-tartomány"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Válasszon egy dimenziót, amely szerint az eredményt bontja."
 
@@ -2996,6 +3001,15 @@ msgid "Decisions"
 msgstr "Döntések"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Door relation"
+msgstr "Az Ön populációja"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "Kattintson duplán egy cellára a mögötte álló leosztások betöltéséhez."
@@ -3011,6 +3025,12 @@ msgstr ""
 #, fuzzy
 msgid "Double-click a result row to load its hands."
 msgstr "Kattintson duplán egy eredménysorra a leosztásai betöltéséhez."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3067,11 +3087,21 @@ msgstr "Minden döntés, amelyre a kérdés vonatkozik: a mintanagyság."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "Panelszabályok exportálása"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "Panelszabályok exportálása"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB visszajátszó"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Field"
 msgstr "Field"
@@ -3084,6 +3114,11 @@ msgstr "A field mintája"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Filters"
 msgstr "Szűrők"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "Cserélt lapok"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3117,6 +3152,15 @@ msgstr "Ezek közül hány döntést számolt a mérőszám."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "Leosztáselemzés (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Matching hands"
 msgstr "Egyező leosztások"
 
@@ -3137,6 +3181,11 @@ msgstr "Többszereplős"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "Következő lépés"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Next page"
 msgstr "Következő lépés"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3176,6 +3225,10 @@ msgstr "Csak azok a leosztások, ahol a mérőszám teljesült"
 #, fuzzy
 msgid "Open the Research Browser quick start"
 msgstr "A Research Browser gyors útmutatójának megnyitása"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Opening bets / choices"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3243,6 +3296,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Pot"
+msgstr "Port:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "Lekérdezés megszakítva."
 
@@ -3257,6 +3315,25 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz decision detail"
+msgstr "A session időtartama"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz public decisions"
+msgstr "Döntések"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -3279,6 +3356,7 @@ msgid "Research browser"
 msgstr "Research Browser"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/nav_sidebar.py
 msgid "Results"
 msgstr "Eredmények"
 
@@ -3328,6 +3406,11 @@ msgstr "Technikai lekérdezési vezérlők megjelenítése"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "A motor szűrőneveinek és szabad szöveges értékeinek megjelenítése."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3412,7 +3495,7 @@ msgstr "Próbálja ki ezek egyikét:"
 msgid "Unavailable"
 msgstr "Előnézet frissítése"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3427,7 +3510,7 @@ msgstr "Ismeretlen csoportosítási dimenzió(k): {names}. Ismertek: {known}."
 msgid "Unsupported"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Variant"
 msgstr ""
 
@@ -3675,7 +3758,8 @@ msgstr ""
 msgid "0 matching actions in {count} decisions."
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
@@ -3702,6 +3786,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching hands for this context."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3742,6 +3831,234 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{side}: {message}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "6-max"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any format"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any game"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any table size"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Back to studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Biggest Differences vs Field"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Custom / Advanced Research"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Detail"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
+#, fuzzy
+msgid "Favorites"
+msgstr "Leosztás mentése"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "From YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Longitudinal Study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Max BB"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Max stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Min BB"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Min stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No matching studies. Change the search or spot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No studies in this view. Change the search or choose All studies."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Player: {player}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Recent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Research · Study Explorer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Search studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "Studies · {count}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study collection and spot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study default"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study filters"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Subject"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "All table sizes"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Cash"
+msgstr "Cash"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Field only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero vs Field"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Inside this study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Minimum decisions: {count}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No compatible panels. Change the study context to continue."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No declared minimum"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No matching studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Open study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Table size {size}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "The sample is measured when the study opens."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+msgid "Tournament"
+msgstr "Versenyek"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Try another search or clear the spot filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Unavailable panels"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "{panel} — {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Click the star or press Space to toggle favorite."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py fpdb_3_legacy/annotation_cell.py
+#, fuzzy
+msgid "Favorite"
+msgstr "Leosztás mentése"
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Not a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid ""
+"Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
@@ -4113,7 +4430,8 @@ msgstr "Versenyek"
 msgid "Tournament results"
 msgstr "Versenyeredmények importálása"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Tournaments"
 msgstr "Versenyek"
@@ -4309,7 +4627,7 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -4885,7 +5203,7 @@ msgstr ""
 "A csomag állapota nem változott:\n"
 "%s"
 
-#: fpdb_3_legacy/active_filter_bar.py
+#: fpdb_3_legacy/active_filter_bar.py fpdb_3_legacy/quick_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "Elemzési szűrők alkalmazása"
@@ -4913,11 +5231,6 @@ msgstr ""
 #: fpdb_3_legacy/active_filter_bar.py
 msgid "The filters changed since the results were loaded."
 msgstr ""
-
-#: fpdb_3_legacy/annotation_cell.py
-#, fuzzy
-msgid "Favorite"
-msgstr "Leosztás mentése"
 
 #: fpdb_3_legacy/annotation_cell.py
 msgid "No note"
@@ -5465,7 +5778,7 @@ msgid "Number of players"
 msgstr "Játékosok száma:"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/results_calendar.py
 msgid "Period"
 msgstr ""
 
@@ -6461,7 +6774,8 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 #| msgid "Stud"
 msgid "Study"
@@ -6472,6 +6786,55 @@ msgstr "Stud"
 #| msgid "lock already held by:"
 msgid "Well played"
 msgstr "a zárolást már elvégezte:"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Collected: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Hide hand preview"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Mark to review"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Net: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "Adatbázis-visszajátszó megnyitása"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Previous"
+msgstr "◀ Előző"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Select a hand to preview it."
+msgstr "Leosztástörténet másolása"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Show hand preview"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Table preview unavailable"
+msgstr "Adatbázisnév megadása kötelező."
+
+#: fpdb_3_legacy/hand_preview.py
+msgid "Table preview unavailable. Hand history follows."
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -6831,6 +7194,11 @@ msgstr "Mentés..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
+msgid "Saved %d of %d animation frames to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
 msgid "Saved the decision animation to %s"
 msgstr ""
 
@@ -6892,6 +7260,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Vissza"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -6899,6 +7271,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "FPDB visszajátszó"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Előre"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Kezdőlap"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"
@@ -6932,6 +7312,399 @@ msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 msgid "This guide is not installed in this build"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Diagrams"
+msgstr "Diagramok"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr "Diagram nagyítása"
+
+#: fpdb_3_legacy/help_reader_zoom.py fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Reset zoom"
+msgstr "Visszaállítás"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom in (+25%)"
+msgstr "Nagyítás (+25%)"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom out (-25%)"
+msgstr "Kicsinyítés (-25%)"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A new preview is required after changing inputs or profile."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add files…"
+msgstr "Minden fájl"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add folder…"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Anonymize Hand Histories"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Build preview"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Hand processing starting."
+msgid "Cancel processing"
+msgstr "Leosztás feldolgozása indul."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Cancelling…"
+msgstr "Mégse"
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Cards"
+msgstr "Lapok:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose a history folder"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a new private ZIP"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose an output parent folder"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose history files"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose parent folder…"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Contributor — masked identifiers"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start saving."
+msgstr ""
+"A leosztás mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start the preview."
+msgstr ""
+"A leosztáselemzés mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Could not start the private package. Choose a new destination."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Create private package…"
+msgstr "Téma létrehozása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixture — identifiers retained"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Fixture room"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Hand IDs"
+msgstr "Leosztások"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked output"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masking"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "New output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Optional offer for manual review"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "invalid source in %s"
+msgid "Original source"
+msgstr "érvénytelen forrás ebben: %s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Original timestamps"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Input file"
+msgid "Output folder"
+msgstr "Bemeneti fájl"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Page %d"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Permission denied. Choose another output folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview has blocking checks."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview ready for review."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Előző lépés"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy report"
+msgstr "Jelentés másolása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Private package saved to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Prizes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processed file"
+msgstr "Forrásleosztások"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled or incomplete."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processing cancelled."
+msgstr "Lekérdezés megszakítva."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing locally…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Profile"
+msgstr "HUD-profil"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Rejected"
+msgstr "{} osztály kiválasztva"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove selected"
+msgstr "Kijelölt frissítése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Retained information"
+msgstr "Beállítások újratöltése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Save reviewed copies"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy, python-format
+#| msgid "Save HUD Layout"
+msgid "Saved locally to %s"
+msgstr "HUD elrendezés mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Saving"
+msgstr "Újratöltés..."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Warning:"
+msgid "Scanning"
+msgstr "Figyelmeztetés:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Selected files and folders"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Table IDs"
+msgstr "Játékváltás."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The local preview could not be read. Build a new preview."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The operation failed. Check the selection and destination, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Tournament IDs"
+msgstr "Versenyek"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validating"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "ZIP archives (*.zip)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Cards, stakes and distinctive play may still identify a hand. Keep the "
+"package private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Case code"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Choose ZIP destination…"
+msgstr "Célmappa kiválasztása"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Choose valid hand numbers and a case code for each requested offer."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Final package files"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Hand numbers"
+msgstr "Leosztás száma"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "I reviewed this selection and the remaining privacy risks"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Package selection"
+msgstr "Lépés"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Prepare a short offer with case, PokerStars and tournament for manual review"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Select files and whole hand numbers, for example 1-3,5. M02 requires two to "
+"five consecutive hands across a game change."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Select hands for private review"
+msgstr "Leosztástörténet másolása"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Validated file"
+msgstr "Ismétlődő szabály"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, python-format
+msgid "history-%04d.txt — %d hands"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -6979,7 +7752,7 @@ msgstr ""
 msgid "Last n days"
 msgstr ""
 
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Opponents"
 msgstr "Ellenféljelentés"
@@ -7129,6 +7902,11 @@ msgstr ""
 "leosztások, visszaesés"
 
 #: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Anonymize Hand Histories…"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Ask GitHub whether a newer fpdb release is out"
 msgstr ""
 
@@ -7157,11 +7935,6 @@ msgstr ""
 #: fpdb_3_legacy/menu_layout.py
 msgid "Bring your hands over from PokerTracker 4 or Holdem Manager 3"
 msgstr ""
-
-#: fpdb_3_legacy/menu_layout.py
-#, fuzzy
-msgid "Cash"
-msgstr "Cash"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Cash results per day, week and month, with their profit curves"
@@ -7246,7 +8019,7 @@ msgstr ""
 msgid "Get packs"
 msgstr "Statisztikacsomagok"
 
-#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
 msgid "Graphs"
 msgstr "Grafikonok"
 
@@ -7342,6 +8115,10 @@ msgid "Make a checked copy of the SQLite database while fpdb keeps running"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Navigation layout…"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Opponents Report"
 msgstr "Ellenféljelentés"
@@ -7416,6 +8193,10 @@ msgid "Results Calendar"
 msgstr "terítésig megy %"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Review and save masked copies of hand histories"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Run a read-only SQLite integrity check and export a diagnostics report"
 msgstr ""
 
@@ -7482,12 +8263,6 @@ msgstr "Témák"
 #, fuzzy
 msgid "Tools"
 msgstr "Eszközök"
-
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-msgid "Tournament"
-msgstr "Versenyek"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Tourney Graphs"
@@ -9278,16 +10053,6 @@ msgid "Reset to 100% natural size"
 msgstr "Vissza a 100%-os természetes méretre"
 
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom in (+25%)"
-msgstr "Nagyítás (+25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom out (-25%)"
-msgstr "Kicsinyítés (-25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy, python-brace-format
 msgid "🔍 Popup Preview — {name} (Real Size)"
 msgstr "🔍 Felugró ablak előnézete — {name} (valós méret)"
@@ -9479,6 +10244,92 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Auto import and HUD"
+msgstr "Az automatikus importálás kész.\n"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Bulk Import"
+msgid "Bulk import"
+msgstr "Importálás"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "% went to showdown"
+msgid "Calendar"
+msgstr "terítésig megy %"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Cash   ·   Study   ·   Tournaments   ·   Import"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Choose how to navigate between screens."
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Classic tabs"
+msgstr "Osztály:"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Every menu: preferences, database, tools, look and help"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Menus  ·  Statistics  |  Hands  |  Calendar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Navigation layout"
+msgstr "HUD elrendezés mentése"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Ring Player Stats"
+msgid "Player stats"
+msgstr "Készpénzes statisztikák"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Keresés"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Session"
+msgid "Sessions"
+msgstr "Session"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Settings and more"
+msgstr "Kezdőkéz-tartomány"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show navigation"
+msgstr "hány lépés"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Show in Position Stats"
+msgid "Show or hide navigation"
+msgstr "Mutatás a pozíciós statisztikákban"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Sidebar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Study explorer"
+msgstr "Study Explorer"
+
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
 msgid "%d listed pack(s) are not shown because their entry is invalid."
@@ -9550,7 +10401,7 @@ msgid "Stats:"
 msgstr "Statisztikák:"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 msgid "Status"
 msgstr "Állapot"
 
@@ -10280,6 +11131,11 @@ msgid ""
 "equivalent and are not in it:"
 msgstr ""
 
+#: fpdb_3_legacy/quick_filter_bar.py
+#, fuzzy
+msgid "More filters"
+msgstr "Importálási szűrők"
+
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
 msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
@@ -10334,11 +11190,6 @@ msgstr ""
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Pin on top"
 msgstr ""
-
-#: fpdb_3_legacy/replay_chip_graph.py
-#, fuzzy
-msgid "Reset zoom"
-msgstr "Visszaállítás"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
@@ -10497,6 +11348,10 @@ msgstr "Műveletek"
 
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Click an action to go back to it"
+msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
+msgid "Explore weighted range…"
 msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
@@ -10670,6 +11525,143 @@ msgstr "Nincs kisvak"
 msgid "stands pat"
 msgstr "Leosztások ez után"
 
+# Hungarian fpdb language file
+# Copyright (C) 2010-2011
+# Ferenc Erki <erkiferenc@gmail.com>, 2010, 2011.
+#
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+msgstr ""
+"Project-Id-Version: 0.20.905 plus git\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 04:20+0100\n"
+"PO-Revision-Date: 2011-08-23 23:08+0200\n"
+"Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
+"Language-Team: Hungarian <erkiferenc@gmail.com>\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: pygettext.py 1.5\n"
+"Plural-Forms: nplurals=2; plural=n !=1;\n"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "A known card cannot occur more than once"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · two cards and weight per line"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Blocked (input weight)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculate equity"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculating…"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Call EV vs fold: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each range pocket must contain two cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Enter an explicit range to calculate equity."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter two cards and a positive weight per line. Rake must be a nonnegative "
+"integer."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Exhaustive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Hero: %(hero)s · Board: %(board)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Legal (normalized)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Legal: %(legal)s · Blocked: %(blocked)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Rake in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Range weights must be finite and positive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Required equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The equity worker is unavailable. Try again."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "The poker equity engine is unavailable"
+msgstr "Adatbázisnév megadása kötelező."
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The pot or big blind is unknown"
+msgstr "Ebben a játékban nincs nagyvak, amelyben számolni lehetne."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weight"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range pockets must be concrete"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Weighted simulation"
+msgstr "A field populációja"
+
 #: fpdb_3_legacy/replay_scene.py
 #, fuzzy, python-format
 msgid "%s all-in"
@@ -10820,6 +11812,67 @@ msgstr "Versenyek"
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "A model revision and positive sample count are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Betting remains open"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Hero and public cards must be fully known"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "One eligible pot and one opponent are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only heads-up No Limit Hold’em cash is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only one community board is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Rake is unknown"
+msgstr "Ismeretlen alias: '%s'"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Select a pre-action frame for Hero"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The amount cannot be expressed in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The cash No Limit Hold’em decision could not be verified"
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The effective call price is unknown or exceeds Hero’s stack"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The rake is invalid for this pot"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board is incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12498,6 +13551,34 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I defend my blinds?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play MTT all-ins?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play the Omaha river?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a raise?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I open?"
+msgstr ""
+
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
 msgid ""
@@ -12508,6 +13589,10 @@ msgstr ""
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "6 lapos PLO"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Cash games"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"
@@ -12688,11 +13773,6 @@ msgstr ""
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have not reviewed yet"
 msgstr ""
-
-#: fpdb_3_legacy/review_filter_bar.py
-#, fuzzy
-msgid "Favorites"
-msgstr "Leosztás mentése"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Only the hands you marked as favorites"
@@ -13074,12 +14154,21 @@ msgstr "Preflop profil (VPIP vs PFR)"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 #, fuzzy
+msgid "Profit graph unavailable."
+msgstr "A vágólap nem érhető el"
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+#, fuzzy
 msgid "Profit over time"
 msgstr "Nyereség leosztásonként"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid ""
 "Results in several currencies are shown side by side, never added together."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+msgid "Select one currency to display the profit graph."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -15505,9 +16594,6 @@ msgstr ""
 #~ msgid "Hand processed but empty"
 #~ msgstr "A leosztás feldolgozva, de üres volt"
 
-#~ msgid "Hand processing starting."
-#~ msgstr "Leosztás feldolgozása indul."
-
 #, fuzzy
 #~ msgid "Hand.%s: '%s' unknown player seat from position: '%s'"
 #~ msgstr "Kezdőkéz hozzáadása ismeretlen játékoshoz: '%s'"
@@ -15687,9 +16773,6 @@ msgstr ""
 
 #~ msgid "Input directory"
 #~ msgstr "Bemeneti könyvtár"
-
-#~ msgid "Input file"
-#~ msgstr "Bemeneti fájl"
 
 #~ msgid "Input file in quiet mode"
 #~ msgstr "Fájl feldolgozása csendes módban"
@@ -17289,9 +18372,6 @@ msgstr ""
 
 #~ msgid "invalid entry in tourney number - must enter numbers only"
 #~ msgstr "érvénytelen érték a versenyazonosítónál - csak számok használhatóak"
-
-#~ msgid "invalid source in %s"
-#~ msgstr "érvénytelen forrás ebben: %s"
 
 #~ msgid "invalid source in Database.createOrUpdateTourney"
 #~ msgstr "érvénytelen forrás a Database.createOrUpdateTourney-ban"
