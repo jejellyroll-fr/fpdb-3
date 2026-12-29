@@ -1,0 +1,13 @@
+{
+  "repository": "jejellyroll-fr/fpdb-3",
+  "project_id": "PVT_kwHOAtoZac4AoIdA",
+  "target_branch": "development",
+  "new_issues_since": "2026-12-29T14:00:00Z",
+  "reconcile_closed_since": "2026-12-28T23:00:00Z",
+  "max_changes": 20,
+  "required_checks": [],
+  "certification_checks": [],
+  "work": {},
+  "deliveries": {},
+  "excluded_issues": []
+}
