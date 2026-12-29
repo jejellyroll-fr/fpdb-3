@@ -1199,6 +1199,14 @@ msgid "Folder access needed"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid ""
+"GGPoker prohibits third-party import or conversion from tables or "
+"PokerCraft. Closing the client does not grant permission. CoinPoker supports "
+"personal study subject to its rules. Neither room supports the fpdb HUD or "
+"Auto Import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 #, fuzzy, python-brace-format
 msgid ""
 "Import complete.\n"
@@ -11578,7 +11586,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 07:59+0100\n"
+"POT-Creation-Date: 2026-12-29 08:48+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
