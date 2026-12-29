@@ -7,6 +7,17 @@ from types import SimpleNamespace
 import pytest
 
 from tools.benchmark_draw_server import _Connection, disposable_database
+from tools.benchmark_draw_stream import _portable_evidence
+
+
+def test_portable_evidence_removes_only_the_local_player_id():
+    source = [7, 2, 1, "Alice", 42, 8, 100, 200, None, False]
+    original = {"nested": [{"source_identity": source}]}
+    other = {"nested": [{"source_identity": [*source[:4], 99, *source[5:]]}]}
+    assert _portable_evidence(original) == _portable_evidence(other)
+    other["nested"][0]["source_identity"][3] = "Bob"
+    assert _portable_evidence(original) != _portable_evidence(other)
+    assert source[4] == 42
 
 
 def test_trace_counts_calls_rows_and_transactions_only_during_measurement(monkeypatch):

@@ -21,7 +21,13 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.benchmark_draw_stream import checkout_revision, import_population, measure  # noqa: E402
+from tools.benchmark_draw_stream import (  # noqa: E402
+    checkout_revision,
+    import_population,
+    measure,
+    reference_details,
+    report_digest,
+)
 from tools.draw_benchmark_population import manifest_digest  # noqa: E402
 
 
@@ -171,6 +177,14 @@ def disposable_database(backend, host, port, user, password):
             admin.close()
 
 
+def portable_digest(db):
+    """Compare the full materialized report, ignoring only local player IDs."""
+    from fpdb_3_legacy import research_draw_advantage as research
+
+    report = research.run_draw_advantage_research(db, {})
+    return report_digest(report, lambda kind: reference_details(report, kind), portable=True)
+
+
 def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
     rng = random.Random(seed)  # nosec B311  # deterministic measurement order
     with disposable_database(backend, host, port, user, password) as (params, version):
@@ -197,13 +211,23 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                         samples.setdefault(f"{mode}/{loader}", []).append(result)
                 if len(digests) != 1:
                     raise RuntimeError("paired evidence digests differ")
+                # This independent reference pass is outside the timing samples.
+                logical = portable_digest(db)
+                reference, reference_manifest = import_population(Path(temp) / "sqlite-reference", hands, seed)
+                try:
+                    if manifest_digest(reference_manifest) != manifest_digest(manifest):
+                        raise RuntimeError("reference population differs")
+                    if portable_digest(reference) != logical:
+                        raise RuntimeError("server and SQLite logical evidence differ")
+                finally:
+                    reference.disconnect()
                 return {
                     "backend": backend, "server_version": version, "hands": hands,
                     "seed": seed, "runs": runs, "latency_ms_per_execute_or_transaction": latency_ms,
                     "cache": "application cold; OS and server caches retained",
                     "revision": checkout_revision(), "python": platform.python_version(),
                     "platform": platform.platform(), "manifest_sha256": manifest_digest(manifest),
-                    "samples": samples,
+                    "samples": samples, "sqlite_reference_logical_sha256": logical,
                 }
             finally:
                 db.cursor.close()
