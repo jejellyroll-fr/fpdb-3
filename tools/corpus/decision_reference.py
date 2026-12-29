@@ -251,8 +251,30 @@ def compare_decisions(source: str, observed: dict[str, Any], actions: list[Any] 
     for name, metrics in result["flags"].items():
         for metric, expected in metrics.items():
             opportunity, done = COLUMNS[metric]
-            actual = observed.get(name, {})
-            values = [bool(actual.get(opportunity)), bool(actual.get(done))]
+            actual = observed.get(name)
+            columns = (opportunity, done)
+            if not isinstance(actual, dict):
+                actual = {}
+            missing = [column for column in columns if actual.get(column) is None]
+            invalid = [
+                column
+                for column in columns
+                if column not in missing
+                and (not isinstance(actual[column], (bool, int)) or actual[column] not in (0, 1))
+            ]
+            if missing or invalid:
+                findings.append(
+                    {
+                        "seat": seats[name]["seat"],
+                        "metric": metric,
+                        "expected": expected,
+                        "missing_columns": missing,
+                        "invalid_columns": invalid,
+                        "reason": "decision_counter_unavailable" if missing else "decision_counter_invalid",
+                    },
+                )
+                continue
+            values = [bool(actual[opportunity]), bool(actual[done])]
             if values != expected:
                 findings.append(
                     {
