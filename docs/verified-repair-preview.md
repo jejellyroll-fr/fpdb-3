@@ -15,7 +15,8 @@ each player without reading stored statistical flags.
 
 Use a consistent read-only database snapshot. These adapters do not enable
 writes, create backups or advance rule markers. The caller must supply a
-certified family reconstructor. The test uses parser output as its oracle to
-exercise the adapter on a disposable SQLite database, including corrupted
-flags and source actions. Server certification and production rule integration
-remain necessary.
+certified family reconstructor. The production rule dispatcher currently supports the NLHE squeeze.
+The integration test compares the independent squeeze reconstruction with
+saved rows on a disposable SQLite database, including corrupted flags and
+source actions. Other rules remain unsupported. Server certification and
+additional family integration remain necessary.
