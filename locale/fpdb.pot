@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 03:38+0100\n"
+"POT-Creation-Date: 2026-12-29 03:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,10 +16,6 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-
-#: fpdb_3_legacy/help_reader_zoom.py
-msgid "Diagrams"
-msgstr ""
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py
 #, python-format
@@ -6173,6 +6169,11 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
+msgid "Saved %d of %d animation frames to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
 msgid "Saved the decision animation to %s"
 msgstr ""
 
@@ -6252,6 +6253,10 @@ msgstr ""
 #: fpdb_3_legacy/help_reader_zoom.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Zoom in (+25%)"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Diagrams"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py

@@ -257,7 +257,7 @@ def test_save_gif_exports_the_selected_anonymous_prefix(qtbot, legacy_config, tm
 
     def fake_export(hand, options, **kwargs):
         captured.update(hand=hand, options=options, kwargs=kwargs)
-        return SimpleNamespace(path=tmp_path / "spot.gif")
+        return SimpleNamespace(path=tmp_path / "spot.gif", frame_count=1, source_frame_count=1)
 
     monkeypatch.setattr(replay_gif, "export_gif", fake_export)
 
