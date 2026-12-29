@@ -126,14 +126,17 @@ def _exercise_queued_result(directory, signal):
     first = tab._bulk_lease = interlocks.ImportLockLease(shared)
     relay = _BulkResultRelay(tab, first)
     getattr(emitter, signal).connect(getattr(relay, signal), Qt.ConnectionType.QueuedConnection)
-    getattr(emitter, signal).emit(()) if signal == "finished" else emitter.error.emit("late error")
+    if signal == "finished":
+        emitter.finished.emit(())
+    else:
+        emitter.error.emit("late error")
     first.release()
     assert shared.acquire(source="second import")
     tab._bulk_lease = interlocks.ImportLockLease(shared)
     try:
         core_app.processEvents()
         first.release()
-        assert tab.results == []
+        assert not tab.results
         assert shared.heldBy == "second import"
         assert not contender.acquire(source="contender")
     finally:
@@ -144,7 +147,8 @@ def _exercise_queued_result(directory, signal):
 @pytest.mark.parametrize("signal", ["finished", "error"])
 def test_queued_result_cannot_release_a_later_import(tmp_path, signal):
     # Keep the Qt core application out of pytest's GUI application lifecycle.
-    subprocess.run([sys.executable, "-m", "tests.test_import_detached_lock_1620", str(tmp_path), signal], check=True)
+    subprocess.run(["python", "-m", "tests.test_import_detached_lock_1620", str(tmp_path), signal],
+                   executable=sys.executable, check=True)
 
 
 def test_closing_after_worker_exit_releases_before_queued_result():
