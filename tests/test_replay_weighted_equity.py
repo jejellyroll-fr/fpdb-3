@@ -11,6 +11,10 @@ from fpdb_3_legacy import equity as equity_module
 from fpdb_3_legacy.equity import EquityEngine, EquityResult, PlayerEquity, WeightedPocket
 from fpdb_3_legacy.equity_async import EquitySubmission
 from fpdb_3_legacy.replay_context import (
+    DIAG_ACTION_COUNT_MISMATCH,
+    DIAG_ACTION_ORDER_MISMATCH,
+    DIAG_CAP_FROM_HAND,
+    DIAG_STEPS_OUT_OF_SYNC,
     KIND_DECISION,
     PHASE_PRE_ACTION,
     SEAT_ACTOR,
@@ -24,7 +28,9 @@ from fpdb_3_legacy.replay_weighted_equity import (
     AsyncReplayRange,
     ReplayRangeRequest,
     evaluate_replay_range,
+    replay_range_request,
 )
+from fpdb_3_legacy.replayer_decision import HeroDecision
 
 
 def request():
@@ -116,10 +122,35 @@ def test_restrictions_and_unknown_economics():
 
 def test_capped_call_uses_only_eligible_money():
     req = request()
-    capped = replace(req, context=replace(req.context, pot=5000), eligible_pot_cents=3500)
+    hero, villain = req.context.seats
+    capped = replace(req, context=replace(req.context, pot=5000, seats=(replace(hero, stack=1500), villain)),
+                     eligible_pot_cents=3500)
     result = evaluate_replay_range(capped, FixedShare("0.30"))
     assert result.required_equity == Decimal("0.30") and result.call_ev_bb == 0
     assert evaluate_replay_range(replace(capped, eligible_pot_cents=None), FixedShare("0.30")).reason
+    uncapped = replace(capped, context=replace(capped.context, seats=(hero, villain)))
+    assert "capped all-in" in evaluate_replay_range(uncapped, FixedShare("0.30")).reason
+
+
+@pytest.mark.parametrize("diagnostic", [DIAG_ACTION_COUNT_MISMATCH, DIAG_ACTION_ORDER_MISMATCH,
+                                        DIAG_STEPS_OUT_OF_SYNC, DIAG_CAP_FROM_HAND])
+def test_unverified_replay_cannot_produce_ev(diagnostic):
+    req = request()
+    context = replace(req.context, diagnostics=(diagnostic,))
+    assert evaluate_replay_range(replace(req, context=context), FixedShare("0.30")).reason
+    decision = HeroDecision(mode="call", call_amount=Decimal(15), pot_before_call=Decimal(35), final_pot=Decimal(50))
+    assert replay_range_request(context, "Hero", req.hero_cards, decision,
+                                {"category": "holdem", "type": "ring", "limitType": "nl"}, Decimal(1)) is None
+
+
+def test_adapter_uses_capped_pot_from_decision():
+    req = request()
+    hero, villain = req.context.seats
+    context = replace(req.context, pot=5000, seats=(replace(hero, stack=1500), villain))
+    decision = HeroDecision(mode="call", call_amount=Decimal(15), pot_before_call=Decimal(50), final_pot=Decimal(50))
+    adapted = replay_range_request(context, "Hero", req.hero_cards, decision,
+                                   {"category": "holdem", "type": "ring", "limitType": "nl"}, Decimal(1))
+    assert adapted and adapted.eligible_pot_cents == 3500 and adapted.call_cents == 1500
 
 
 def test_earlier_street_with_betting_left_has_no_call_ev():
