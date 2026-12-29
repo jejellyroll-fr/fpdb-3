@@ -824,47 +824,62 @@ def main(argv=None) -> int:
     settings["global_lock"] = interlocks.InterProcessLock(name="fpdb_global_lock")
     settings["cl_options"] = ".".join(sys.argv[1:])
 
-    if args.recreate_tables:
-        Database.Database(config).recreate_tables()
-        if not args.quiet:
-            print("Database tables recreated.")
+    lock = settings["global_lock"]
+    try:
+        acquired = lock.acquire(wait=False, source="Bulk import CLI")
+    except interlocks.LockUndeterminedError:
+        log.exception("Could not check the global import lock")
+        return 1
+    if not acquired:
+        log.error("Bulk import aborted: global lock not available")
+        return 1
 
-    importer = Importer.Importer(caller=None, settings=settings, config=config)
-    importer.setThreads(-1)
-    importer.setCallHud(False)
-    if args.compare_regression or args.write_regression_sidecars:
-        # The comparison reads the parsed hands back off the converter, which the
-        # importer only keeps when this is on; without it the flag crashed.
-        importer.setFakeCacheHHC(True)
-    importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
+    importer = None
+    try:
+        if args.recreate_tables:
+            Database.Database(config).recreate_tables()
+            if not args.quiet:
+                print("Database tables recreated.")
 
-    starttime = time()
-    (stored, dups, partial, skipped, errs, _ttime) = importer.runImport()
-    elapsed = (time() - starttime) or 1
+        importer = Importer.Importer(caller=None, settings=settings, config=config)
+        importer.setThreads(-1)
+        importer.setCallHud(False)
+        if args.compare_regression or args.write_regression_sidecars:
+            # The comparison reads the parsed hands back off the converter, which the
+            # importer only keeps when this is on; without it the flag crashed.
+            importer.setFakeCacheHHC(True)
+        importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
 
-    phh = importer.phh_summary()
-    comparison_errors = 0
-    sidecar_write_errors = 0
-    sidecar_write_errors = _write_sidecars_after_import(args, importer, errs=errs, partial=partial, skipped=skipped)
-    if args.compare_regression:
-        comparison_errors = _compare_regression_sidecars(args.filename, importer, quiet=args.quiet)
+        starttime = time()
+        (stored, dups, partial, skipped, errs, _ttime) = importer.runImport()
+        elapsed = (time() - starttime) or 1
 
-    importer.clearFileList()
-    # The connections go with the importer: this is a one-shot command, and a
-    # caller that deletes or replaces the database next must not find it held
-    # open (#282).
-    importer.close()
+        phh = importer.phh_summary()
+        comparison_errors = 0
+        sidecar_write_errors = 0
+        sidecar_write_errors = _write_sidecars_after_import(args, importer, errs=errs, partial=partial, skipped=skipped)
+        if args.compare_regression:
+            comparison_errors = _compare_regression_sidecars(args.filename, importer, quiet=args.quiet)
 
-    print(
-        f"Bulk import done: Stored: {format_number(stored, 0)}, "
-        f"Duplicates: {format_number(dups, 0)}, Partial: {format_number(partial, 0)}, "
-        f"Skipped: {format_number(skipped, 0)}, Errors: {format_number(errs, 0)}, "
-        f"Regression mismatches: {format_number(comparison_errors, 0)}, "
-        f"Sidecar write errors: {format_number(sidecar_write_errors, 0)}, "
-        f"Time: {format_number(elapsed, 3)}s, Stored/second: {format_number(stored / elapsed, 0)}",
-    )
-    _print_phh_summary(phh, quiet=args.quiet)
-    return 0 if errs == 0 and comparison_errors == 0 and sidecar_write_errors == 0 else 1
+        importer.clearFileList()
+
+        print(
+            f"Bulk import done: Stored: {format_number(stored, 0)}, "
+            f"Duplicates: {format_number(dups, 0)}, Partial: {format_number(partial, 0)}, "
+            f"Skipped: {format_number(skipped, 0)}, Errors: {format_number(errs, 0)}, "
+            f"Regression mismatches: {format_number(comparison_errors, 0)}, "
+            f"Sidecar write errors: {format_number(sidecar_write_errors, 0)}, "
+            f"Time: {format_number(elapsed, 3)}s, Stored/second: {format_number(stored / elapsed, 0)}",
+        )
+        _print_phh_summary(phh, quiet=args.quiet)
+        return 0 if errs == 0 and comparison_errors == 0 and sidecar_write_errors == 0 else 1
+
+    finally:
+        try:
+            if importer is not None:
+                importer.close()
+        finally:
+            lock.release()
 
 
 def _print_phh_summary(phh, *, quiet: bool) -> None:
