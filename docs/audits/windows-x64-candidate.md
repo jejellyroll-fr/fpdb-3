@@ -49,8 +49,8 @@ The Windows candidate smoke workflow downloads the pinned artifact,
 checks its provenance and hashes, and runs the existing frozen smoke against
 the extracted executable. Its evidence records the runner build and file
 versions. This smoke covers bundled assets, deck preferences and HUD loading.
-Recovery, import, reports, replay and display scaling still require the
-acceptance checks above.
+The additional recovery checks are recorded below. Display scaling still
+requires the acceptance checks above.
 
 ### Native smoke result
 
@@ -58,5 +58,14 @@ The [Windows candidate smoke run](https://github.com/jejellyroll-fr/fpdb-3/actio
 passed on Windows Server 2025, build 10.0.26100.0, using the pinned archive
 and executable hashes above. The evidence artifact reported no file version
 for either executable. This verifies the bundled asset, deck preference and
-HUD-loading smoke only. Recovery, import/report/replay and display scaling
-remain unverified on this candidate.
+HUD-loading smoke only.
+
+### Native recovery and replay result
+
+The [Windows recovery run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52496293498)
+passed on build 10.0.26100.0 with the same archive SHA-256. The sanitized
+evidence records successful import, duplicate detection, annotations, report
+and cache comparison, replay, interrupted write, double restore and integrity
+checks. The probe uses one WPN cash fixture. Multi-table endurance, tournament
+data, clean/restored GUI launches, display scaling and the offline single-board
+control remain unverified. Executable file versions were unavailable.
