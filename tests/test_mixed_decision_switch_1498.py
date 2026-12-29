@@ -72,7 +72,7 @@ def test_ambiguous_names_and_seats_do_not_join_decisions(legacy_config):
     seat, name, stack, *_ = original[0]
     for duplicate in ((99, name, stack), (seat, "another actor", stack)):
         hand.players = [*original, duplicate]
-        assert enumerate_situations(hand) == ()
-        assert decision_contexts(hand) == ()
+        assert not enumerate_situations(hand)
+        assert not decision_contexts(hand)
     hand.players = original
     assert decision_contexts(hand)
