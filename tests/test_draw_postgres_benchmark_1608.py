@@ -37,6 +37,31 @@ def test_cursor_rejects_invalid_delays(delay):
         CountedCursor(Mock(), {}, delay)
 
 
+def test_main_connection_and_get_cursor_are_counted_once(monkeypatch):
+    from tools import benchmark_draw_postgres as benchmark
+
+    class Database:
+        def __init__(self):
+            self.connection = Mock()
+
+        def get_cursor(self):
+            return self.connection.cursor()
+
+        def worker_connection(self):
+            raise AssertionError("unused")
+
+    sleep = Mock()
+    monkeypatch.setattr(benchmark.time, "sleep", sleep)
+    db = Database()
+    original = db.connection
+    with benchmark.count_statements(db, 2) as counts:
+        db.connection.cursor().execute("SELECT 1")
+        db.get_cursor().execute("SELECT 2")
+    assert db.connection is original
+    assert counts == {"SELECT": 2}
+    assert sleep.call_count == 2
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(os.environ.get("FPDB_RUN_DRAW_POSTGRES_BENCHMARK") != "1",
                     reason="requires an explicitly requested local PostgreSQL cluster")

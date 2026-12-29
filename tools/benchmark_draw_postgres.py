@@ -134,14 +134,14 @@ class CountedConnection:
 @contextlib.contextmanager
 def count_statements(db, delay):
     statements = Counter()
-    cursor, connection = db.get_cursor, db.worker_connection
+    connection = db.worker_connection
 
     @contextlib.contextmanager
     def worker_connection():
         with connection() as conn:
             yield CountedConnection(conn, statements, delay)
 
-    with (patch.object(db, "get_cursor", lambda: CountedCursor(cursor(), statements, delay)),
+    with (patch.object(db, "connection", CountedConnection(db.connection, statements, delay)),
           patch.object(db, "worker_connection", worker_connection)):
         yield statements
 
