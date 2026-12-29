@@ -2440,6 +2440,23 @@ msgstr "Reincarcare"
 msgid "Select Log File:"
 msgstr "Selectați fișierul jurnal:"
 
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+#, fuzzy
+msgid "Check the selection and try again."
+msgstr "Nicio mână nu corespunde filtrelor selectate."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Comparison changed. Record consent and compare again to show results."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Window changed. Compute the study to show current results."
+msgstr ""
+
 #: fpdb_3_legacy/GuiOpponentsReport.py
 #, fuzzy
 msgid "Min hands vs hero:"
@@ -11865,7 +11882,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 19:09+0100\n"
+"POT-Creation-Date: 2026-12-29 20:15+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"

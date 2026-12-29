@@ -2426,6 +2426,23 @@ msgstr "Aktualisieren"
 msgid "Select Log File:"
 msgstr "Protokolldatei wählen:"
 
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+#, fuzzy
+msgid "Check the selection and try again."
+msgstr "Keine Hand passt zu den gewählten Filtern."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Comparison changed. Record consent and compare again to show results."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Window changed. Compute the study to show current results."
+msgstr ""
+
 #: fpdb_3_legacy/GuiOpponentsReport.py
 #, fuzzy
 msgid "Min hands vs hero:"
@@ -11873,7 +11890,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 19:09+0100\n"
+"POT-Creation-Date: 2026-12-29 20:15+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"

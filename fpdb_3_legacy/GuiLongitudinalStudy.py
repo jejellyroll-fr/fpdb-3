@@ -10,9 +10,7 @@ Read-only and local: the panel only calls the longitudinal modules
 it owns no analytics, opens no network, and writes only where the user
 chooses. The PairedConsent checkbox only plants the grant; the module gate
 remains the authority, and a refusal is shown in the status line rather than
-hidden. All labels are plain strings like the rest of the Study Explorer
-page: menu-level ``N_()`` strings would need locale catalogues this tranche
-does not touch.
+hidden.
 """
 
 from __future__ import annotations
@@ -21,7 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
-from PySide6.QtCore import QCoreApplication, QDate, QDateTime, QRectF, Qt, QTime
+from PySide6.QtCore import QDate, QDateTime, QRectF, Qt, QTime
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -43,6 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
@@ -79,10 +78,6 @@ REPORT_ROWS: Final = (
 def _fmt(value: float | None, digits: int = 2, suffix: str = "") -> str:
     """One number for a label; a withheld or absent figure reads as a dash."""
     return "—" if value is None else f"{value:.{digits}f}{suffix}"
-
-
-def _tr(message: str) -> str:
-    return QCoreApplication.translate("GuiLongitudinalStudy", message)
 
 
 def _money(minor: float | None, currency: str | None, *, show_plus: bool = False) -> str:
@@ -502,13 +497,13 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     def _window_changed(self, *_args) -> None:
         self._window_revision += 1
         self._clear_window()
-        self.status_label.setText(_tr("Window changed. Compute the study to show current results."))
+        self.status_label.setText(_("Window changed. Compute the study to show current results."))
         self.cancel_button.setEnabled(self._window_selection is not None)
 
     def _paired_changed(self, *_args) -> None:
         self._paired_revision += 1
         self._clear_paired()
-        self.paired_status_label.setText(_tr("Comparison changed. Record consent and compare again to show results."))
+        self.paired_status_label.setText(_("Comparison changed. Record consent and compare again to show results."))
         selection = (self.before_editor.selection(), self.after_editor.selection())
         self.cancel_paired_button.setEnabled(self._paired_selection is not None and selection != self._paired_selection)
 
@@ -537,7 +532,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         return PairedConsent(granted=self.consent_checkbox.isChecked(), statement=self.consent_statement.text().strip())
 
     def _show_error(self, label: QLabel, error: Exception) -> None:
-        label.setText(f"{_tr('Check the selection and try again.')} {type(error).__name__}: {error}")
+        guidance = _("Check the selection and try again.")
+        label.setText(f"{guidance} {type(error).__name__}: {error}")
 
     def _compute_study(self) -> None:
         if self._closed:
@@ -556,7 +552,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if revision != self._window_revision or self._closed:
             return
         if not report.hands:
-            self.status_label.setText(_tr("No hands match this window. Change the selection and compute again."))
+            self.status_label.setText(_("No hands match this window. Change the selection and compute again."))
             return
         self._render_report(report)
         self._render_series(rows)
