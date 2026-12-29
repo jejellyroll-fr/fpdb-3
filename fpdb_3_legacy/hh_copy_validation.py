@@ -206,6 +206,15 @@ def _split_summary_matches(hand: Any, summary: str, transforms: CopyTransforms, 
     return shown and seen == set(names) and awards == _totals(native_awards)
 
 
+def _native_currencies(body: str, total_line: str) -> set[str]:
+    amounts = [total_line]
+    for line in body.splitlines():
+        match = _AWARD.fullmatch(line) or _RETURN.fullmatch(line)
+        if match:
+            amounts.append(match["amount"])
+    return {symbol for value in amounts for symbol in re.findall(r"[$€£]", value)}
+
+
 def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, object, object] | None:
     text = hand.handText
     if not hand.sitename.startswith("PokerStars") or "*** SUMMARY ***" not in text or hand.gametype.get("split"):
@@ -218,6 +227,8 @@ def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, ob
         return None
     totals = [_TOTAL.fullmatch(line.strip()) for line in summary.splitlines() if line.strip().startswith("Total pot ")]
     if len(totals) != 1 or totals[0] is None:
+        return None
+    if len(_native_currencies(body, totals[0].string)) > 1:
         return None
     total, rake = _amount(totals[0]["total"]), _amount(totals[0]["rake"])
     if (total < rake or hand.totalpot != total or hand.rake != rake

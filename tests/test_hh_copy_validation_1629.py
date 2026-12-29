@@ -260,3 +260,10 @@ def test_native_pot_labels_with_or_without_periods_are_accepted(separator):
         f"Total pot $100 Main pot $60{separator}Side pot-1 $40. | Rake $0",
     )
     assert compare_pokerstars_copies([original], [original]).matches
+
+
+def test_native_settlement_rejects_mixed_currency_even_if_copies_agree():
+    original = hand()
+    original.handText = original.handText.replace("Alpha collected $60", "Alpha collected €60")
+    findings = compare_pokerstars_copies([original], [original]).differences
+    assert "native_settlement_unverified" in {item.field for item in findings}
