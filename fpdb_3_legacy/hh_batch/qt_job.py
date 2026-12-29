@@ -15,7 +15,7 @@ from time import monotonic
 
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, Signal
 
-from fpdb_3_legacy.hh_batch import client, staging
+from fpdb_3_legacy.hh_batch import client, provisional, staging
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -65,9 +65,10 @@ class QtBatchJob(QObject):
 
     @classmethod
     def start_preview(
-        cls, paths: Iterable[Path], options: BatchOptions, *, parent: QObject | None = None
+        cls, paths: Iterable[Path], options: BatchOptions, *, parent: QObject | None = None,
+        reuse: provisional.Reuse | None = None,
     ) -> QtBatchJob:
-        return cls(client.Session.preview(paths, options), parent)
+        return cls(client.Session.preview(paths, options, reuse=reuse), parent)
 
     @classmethod
     def start_package(
@@ -137,6 +138,10 @@ class QtBatchJob(QObject):
             self.finished.emit()
         else:
             self.failed.emit(self._session.error.code)
+
+    def provisional_directory(self) -> Path:
+        """Private directory owned by this job, valid until the job is closed."""
+        return self._session.job.stage / "provisional"
 
     def poll(self) -> list[Progress]:
         return [] if self._session.closed else self._session.poll()
