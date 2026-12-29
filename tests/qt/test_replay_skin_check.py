@@ -12,6 +12,7 @@ from PySide6.QtGui import QImage
 
 from fpdb_3_legacy import replay_skin_check as check
 from fpdb_3_legacy import replay_skin_preview as preview
+from fpdb_3_legacy.GuiReplayer import PLAYER_PANEL_HEIGHT, PLAYER_PANEL_WIDTH
 from fpdb_3_legacy.replay_skin_renderer import LAYER_FILES, LAYER_REFERENCE_SIZES, load_skin_renderer
 
 pytestmark = [pytest.mark.qt, pytest.mark.usefixtures("qapp")]
@@ -46,6 +47,20 @@ def _messages(report: check.SkinReport, severity: str | None = None) -> str:
 
 def test_every_layer_has_a_reference_size() -> None:
     assert set(LAYER_REFERENCE_SIZES) == set(LAYER_FILES)
+
+
+@pytest.mark.parametrize("layer", ["player_frame", "player_active_frame"])
+def test_a_seat_reference_has_the_proportions_of_the_seat_panel(layer: str) -> None:
+    """A seat drawn on its reference page is not flattened on the replayer's full-size panel."""
+    width, height = LAYER_REFERENCE_SIZES[layer]
+
+    assert width / height == pytest.approx(PLAYER_PANEL_WIDTH / PLAYER_PANEL_HEIGHT)
+
+
+def test_a_seat_on_the_former_page_is_reported_as_stretched(tmp_path: Path) -> None:
+    report = check.check_skin(_skin(tmp_path, player_frame=_svg("<rect width='240' height='88'/>", box="0 0 240 88")))
+
+    assert "not the proportions of 368 x 100" in _messages(report, check.WARNING)
 
 
 def test_a_partial_skin_is_fine(tmp_path: Path) -> None:

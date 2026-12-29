@@ -67,15 +67,15 @@ def synthetic(into: Path) -> Look:
         return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}">{body}</svg>\n'
 
     table = 'x="{0}" y="{0}" width="{1}" height="{2}" rx="{3}" ry="{3}"'
-    panel = '<rect x="2" y="2" width="236" height="84" rx="12" fill="#182430" stroke="{0}" stroke-width="{1}"/>'
+    panel = '<rect x="2" y="2" width="364" height="96" rx="16" fill="#182430" stroke="{0}" stroke-width="{1}"/>'
     drawings = {
         "background.svg": svg(1920, 1080, '<rect width="1920" height="1080" fill="#26313c"/>'),
         "table_felt.svg": svg(1200, 620, f'<rect {table.format(0, 1200, 620, 310)} fill="#1f6f4a"/>'),
         "table_frame.svg": svg(
             1200, 620, f'<rect {table.format(8, 1184, 604, 302)} fill="none" stroke="#6b4a2b" stroke-width="16"/>'
         ),
-        "player_frame.svg": svg(240, 88, panel.format("#c8d2dc", 3)),
-        "player_active_frame.svg": svg(240, 88, panel.format("#ffd34d", 5)),
+        "player_frame.svg": svg(368, 100, panel.format("#c8d2dc", 4)),
+        "player_active_frame.svg": svg(368, 100, panel.format("#ffd34d", 7)),
         "tournament_header.svg": svg(680, 116, '<rect width="680" height="116" rx="10" fill="#101820"/>'),
         SKIN_METADATA_FILE: json.dumps({"felt_shape": "stadium"}) + "\n",
     }

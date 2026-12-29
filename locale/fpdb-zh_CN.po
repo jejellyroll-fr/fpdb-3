@@ -12030,7 +12030,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 23:44+0100\n"
+"POT-Creation-Date: 2026-12-29 23:54+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -12046,6 +12046,13 @@ msgid "A known card cannot occur more than once"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"After public and dead cards: %(base)s combinations. Hero removes %(removed)s "
+"(%(share)s%% of baseline weight). Remaining: %(remaining)s."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
 msgstr ""
 
@@ -12054,7 +12061,12 @@ msgid "Assumed range · two cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
-msgid "Blocked (input weight)"
+#, python-format
+msgid "Blocked by Hero: %(cards)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Blocked by public/dead card (input weight)"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12068,6 +12080,11 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Call EV vs fold: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Card removal could not be calculated from the supplied cards and weights."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12116,6 +12133,10 @@ msgstr ""
 #, python-format
 msgid ""
 "Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "No combinations remain after removing public and dead cards."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py

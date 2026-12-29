@@ -10,8 +10,8 @@ File                      Reference size         Drawn by
 ``background.svg``        1920 x 1080            the whole canvas
 ``table_felt.svg``        1200 x 620             the table rectangle, under the frame
 ``table_frame.svg``       1200 x 620             the table rectangle, over the felt
-``player_frame.svg``      240 x 88               a seat panel
-``player_active_frame.svg``  240 x 88            the panel of the player who just acted
+``player_frame.svg``      368 x 100              a seat panel
+``player_active_frame.svg``  368 x 100           the panel of the player who just acted
 ``tournament_header.svg``  680 x 116             behind the header text, in tournaments only
 ========================  =====================  ===================================
 
@@ -55,12 +55,14 @@ LAYER_FILES: dict[str, str] = {
 
 #: The size each layer is designed at. A reference, not a requirement: a layer is stretched to
 #: the rectangle the replayer gives it, so another size of the same proportions is as good.
+#: A seat is twice the replayer's full-size panel (``PLAYER_PANEL_WIDTH`` x ``PLAYER_PANEL_HEIGHT``, 184 x 50):
+#: with its proportions, the artwork is not flattened. A small window narrows the panel a little more.
 LAYER_REFERENCE_SIZES: dict[str, tuple[int, int]] = {
     "background": (1920, 1080),
     "table_felt": (1200, 620),
     "table_frame": (1200, 620),
-    "player_frame": (240, 88),
-    "player_active_frame": (240, 88),
+    "player_frame": (368, 100),
+    "player_active_frame": (368, 100),
     "tournament_header": (680, 116),
 }
 
