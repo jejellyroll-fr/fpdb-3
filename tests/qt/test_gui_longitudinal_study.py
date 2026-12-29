@@ -419,6 +419,30 @@ def test_late_compute_cannot_replace_newer_result_or_repaint_closed_panel(qtbot,
     _assert_window_cleared(panel)
 
 
+def test_late_paired_comparison_cannot_restore_withdrawn_consent(qtbot, study_db, monkeypatch):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    panel = _panel(study_db, qtbot)
+    panel.player_edit.setText("Hero")
+    _set_window(panel.before_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+    _set_window(panel.after_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
+    panel.consent_checkbox.setChecked(True)
+    compare = gui.compare_paired
+    completed = []
+
+    def withdraw_during_comparison(*args, **kwargs):
+        result = compare(*args, **kwargs)
+        completed.append(True)
+        panel.consent_checkbox.setChecked(False)
+        return result
+
+    monkeypatch.setattr(gui, "compare_paired", withdraw_during_comparison)
+    panel.compare_button.click()
+    assert completed == [True]
+    assert panel.paired_result_label.text() == "—"
+    assert panel.paired_notes_list.count() == 0
+
+
 def test_paired_compare_surfaces_the_identity_refusal(qtbot, study_db: Database) -> None:
     # Empty player filter: a before window of Villain's hands (March 1,
     # 10:30-10:40) against the following days (Hero's) -- the union check
