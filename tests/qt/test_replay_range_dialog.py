@@ -49,18 +49,21 @@ def test_range_editor_results_and_stale_delivery(qtbot):
     dialog = ReplayRangeDialog(range_request(), analysis=analysis)
     qtbot.addWidget(dialog)
     dialog.show()
-    dialog.range_input.setPlainText("Ad Jc 2\nAs Qd 1\nAc Ks 1")
+    dialog.range_input.setPlainText("Ad Jc 2\nAs Qd 1\nAc Ks 1\nKh Ks 0")
     dialog.rake_input.setText("0")
     dialog.calculate_button.click()
     analysis.deliver()
     assert "45.00%" in dialog.summary.text()
     assert "7.50 BB" in dialog.summary.text()
-    assert dialog.combinations.rowCount() == 3
+    assert dialog.combinations.rowCount() == 4
+    assert "Zero weight: 1" in dialog.summary.text()
+    assert any(dialog.combinations.item(row, 1).text() == "Zero weight (excluded)"
+               for row in range(dialog.combinations.rowCount()))
     dialog.range_input.setPlainText("bad")
     analysis.deliver()
     assert dialog.combinations.rowCount() == 0
     dialog.calculate_button.click()
-    assert "positive weight" in dialog.summary.text()
+    assert "nonnegative weight" in dialog.summary.text()
     dialog.reject()
     assert analysis.closed
 

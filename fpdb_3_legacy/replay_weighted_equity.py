@@ -66,6 +66,7 @@ class ReplayRangeResult:  # pylint: disable=too-many-instance-attributes  # immu
     normalized_weights: tuple[Decimal, ...] = ()
     blocked_combinations: int = 0
     blocked: tuple[WeightedPocket, ...] = ()
+    zero_weight: tuple[WeightedPocket, ...] = ()
     equity: Decimal | None = None
     samples: int = 0
     exhaustive: bool | None = None
@@ -165,16 +166,31 @@ def _validate_context(request: ReplayRangeRequest) -> None:
 
 def _describe_range(
     entries: Sequence[WeightedPocket], hero: tuple[str, ...], board: tuple[str, ...], dead: tuple[str, ...]
-) -> tuple[tuple[WeightedPocket, ...], tuple[Decimal, ...], tuple[WeightedPocket, ...]]:
+) -> tuple[tuple[WeightedPocket, ...], tuple[Decimal, ...], tuple[WeightedPocket, ...], tuple[WeightedPocket, ...]]:
     known = frozenset((*hero, *board, *dead))
     _validate_cards([list(hero)], list(board), list(dead))
     if len(hero) != 2 or "__" in known:
         raise ValueError(N_("Hero and public cards must be fully known"))
-    entries = _prepare_range("holdem", entries, frozenset())
+    # The shared engine requires positive weights. Validate zero-weight
+    # pockets through the same card checks, then exclude them from evaluation.
+    positive = []
+    zero = []
+    for entry in entries:
+        weight = Decimal(entry.weight)
+        if weight.is_zero():
+            zero.append(WeightedPocket(entry.cards, Decimal(1)))
+        else:
+            positive.append(entry)
+    zeros = _prepare_range("holdem", zero, frozenset()) if zero else ()
+    entries = _prepare_range("holdem", positive, frozenset()) if positive else ()
+    positive_cards = {entry.cards for entry in entries}
+    zeros = tuple(WeightedPocket(entry.cards, Decimal(0)) for entry in zeros if entry.cards not in positive_cards)
+    if not entries:
+        raise ValueError(N_("The range must have positive total weight"))
     legal = tuple(entry for entry in entries if known.isdisjoint(entry.cards))
     blocked = tuple(entry for entry in entries if not known.isdisjoint(entry.cards))
     total = sum((entry.weight for entry in legal), Decimal(0))
-    return legal, tuple(entry.weight / total for entry in legal), blocked
+    return legal, tuple(entry.weight / total for entry in legal), blocked, zeros
 
 
 class _ReplayCancelled(Exception):
@@ -274,12 +290,12 @@ def evaluate_replay_range(
         hero = _normalize_cards(request.hero_cards)
         board = _normalize_cards(_board(request.context))
         dead = _normalize_cards(request.public_dead)
-        legal, weights, blocked = _describe_range(request.opponent_range, hero, board, dead)
+        legal, weights, blocked, zeros = _describe_range(request.opponent_range, hero, board, dead)
     except (ValueError, DecimalException) as exc:
         return ReplayRangeResult(reason=str(exc), model=request.model, model_version=request.model_version)
     if not legal:
         return ReplayRangeResult(reason=N_("No legal range pocket remains after removing known cards"),
-                                 blocked=blocked, blocked_combinations=len(blocked),
+                                 blocked=blocked, blocked_combinations=len(blocked), zero_weight=zeros,
                                  model=request.model, model_version=request.model_version)
     try:
         if len(board) == 5:
@@ -290,7 +306,7 @@ def evaluate_replay_range(
 
     except (ValueError, DecimalException, EquityUnavailableError) as exc:
         return ReplayRangeResult(reason=str(exc), legal=legal, normalized_weights=weights,
-                                 blocked=blocked, blocked_combinations=len(blocked),
+                                 blocked=blocked, blocked_combinations=len(blocked), zero_weight=zeros,
                                  model=request.model, model_version=request.model_version)
     _check_cancelled(cancelled)
     pot, call, rake = request.eligible_pot_cents, request.call_cents, request.rake_cents
@@ -308,7 +324,8 @@ def evaluate_replay_range(
     ) else None
     limitation = None if ev is not None else (N_("Rake is unknown") if rake is None else N_("Betting remains open"))
     return ReplayRangeResult(
-        legal=legal, normalized_weights=weights, blocked=blocked, blocked_combinations=len(blocked), equity=equity,
+        legal=legal, normalized_weights=weights, blocked=blocked, blocked_combinations=len(blocked), zero_weight=zeros,
+        equity=equity,
         samples=samples, exhaustive=exhaustive, model=request.model,
         model_version=request.model_version, pot_cents=pot, call_cents=call,
         required_equity=required, call_ev_bb=ev, ev_unavailable=limitation,
