@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import tempfile
 import zipfile
+import zlib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -155,6 +158,34 @@ def _write_entry(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
     archive.writestr(info, data)
 
 
+def _verify_archive(path: Path, entries: Sequence[tuple[str, bytes]], should_cancel: Callable[[], bool] | None) -> str:
+    """Reopen the completed ZIP and compare every member with the reviewed bytes."""
+    try:
+        with path.open("rb") as file:
+            with zipfile.ZipFile(file, "r") as archive:
+                members = archive.infolist()
+                if archive.comment or [member.filename for member in members] != [name for name, _ in entries]:
+                    raise BatchError("package.archive_invalid")
+                for member, (_, expected) in zip(members, entries, strict=True):
+                    _cancel(should_cancel)
+                    if (member.file_size != len(expected) or member.comment or member.extra
+                            or member.flag_bits & 1):
+                        raise BatchError("package.archive_invalid")
+                    with archive.open(member) as stream:
+                        offset = 0
+                        while chunk := stream.read(1024 * 1024):
+                            _cancel(should_cancel)
+                            if chunk != expected[offset:offset + len(chunk)]:
+                                raise BatchError("package.archive_invalid")
+                            offset += len(chunk)
+                        if offset != len(expected):
+                            raise BatchError("package.archive_invalid")
+            file.seek(0)
+            return hashlib.file_digest(file, "sha256").hexdigest()
+    except (OSError, EOFError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error):
+        raise BatchError("package.archive_invalid") from None
+
+
 def _offer(codes: Sequence[str], descriptors: Mapping[str, str]) -> str:
     if not descriptors:
         return ""
@@ -245,10 +276,14 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
     try:
         with Path(destination_zip).open("xb") as stream:
             created = True
+            archive_entries = [*entries, ("privacy-report.json", manifest_data)]
             with zipfile.ZipFile(stream, "w") as archive:
-                for name, data in [*entries, ("privacy-report.json", manifest_data)]:
+                for name, data in archive_entries:
                     _cancel(should_cancel)
                     _write_entry(archive, name, data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        archive_sha256 = _verify_archive(Path(destination_zip), archive_entries, should_cancel)
         staging.check_sources(preview, should_cancel=should_cancel)
         _cancel(should_cancel)
         if progress:
@@ -265,4 +300,5 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
         Path(destination_zip),
         tuple(name for name, _ in entries) + ("privacy-report.json",),
         offer_text=_offer([selection.code for selection in selections], approved),
+        archive_sha256=archive_sha256,
     )

@@ -113,3 +113,58 @@ def test_cancelled_package_is_not_written(reviewed, tmp_path):
     with pytest.raises(BatchError, match="package.cancelled"):
         build_package(preview, [Selection(1)], target, should_cancel=lambda: True)
     assert not target.exists()
+
+
+@pytest.mark.parametrize("mutation", ["extra", "content", "name", "comment"])
+def test_archive_is_reopened_and_rejected_before_publication(reviewed, tmp_path, monkeypatch, mutation):
+    import fpdb_3_legacy.hh_batch.package as package
+
+    _, preview = reviewed
+    target = tmp_path / "private.zip"
+    write_entry = package._write_entry
+
+    def altered(archive, name, data):
+        if name == "history-0001.txt":
+            if mutation == "extra":
+                write_entry(archive, "unselected.txt", b"PRIVATE_MARKER")
+            elif mutation == "content":
+                data = bytes([data[0] ^ 1]) + data[1:]
+            elif mutation == "name":
+                name = "../private.txt"
+            elif mutation == "comment":
+                archive.comment = b"PRIVATE_MARKER"
+        write_entry(archive, name, data)
+
+    monkeypatch.setattr(package, "_write_entry", altered)
+    with pytest.raises(BatchError, match="package.archive_invalid"):
+        build_package(preview, [Selection(1, (1, 2), "M02")], target)
+    assert not target.exists()
+
+
+def test_archive_verification_rejects_corruption_and_cancellation(tmp_path):
+    from fpdb_3_legacy.hh_batch.package import _verify_archive
+
+    path = tmp_path / "broken.zip"
+    path.write_bytes(b"not a zip")
+    with pytest.raises(BatchError, match="package.archive_invalid"):
+        _verify_archive(path, [("history-0001.txt", b"data")], None)
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("history-0001.txt", b"data")
+    with pytest.raises(BatchError, match="package.cancelled"):
+        _verify_archive(path, [("history-0001.txt", b"data")], lambda: True)
+
+
+def test_worker_rejects_archive_changed_after_verification(reviewed, tmp_path):
+    from fpdb_3_legacy.hh_batch.client import BatchJob
+
+    _, preview = reviewed
+    target = tmp_path / "private.zip"
+    with BatchJob.start_package(preview, [Selection(1, (1, 2), "M02")], target) as job:
+        job._process.wait(timeout=30)
+        partial = job._session._partial_archive
+        assert partial is not None and partial.exists()
+        partial.write_bytes(b"changed after verification")
+        with pytest.raises(BatchError, match="package.archive_invalid"):
+            job.result(30)
+    assert not target.exists()
+    assert not list(tmp_path.glob(".fpdb-anon-*"))

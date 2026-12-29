@@ -16,6 +16,7 @@ import contextlib
 import hashlib
 import json
 import os
+import stat
 import subprocess  # nosec B404
 import sys
 import threading
@@ -256,6 +257,15 @@ class Session:  # pylint: disable=too-many-instance-attributes
         result = worker.package_from_json(json.loads(data))
         if not self._partial_archive.is_file():
             raise BatchError("worker.bad_result")
+        try:
+            if not stat.S_ISREG(self._partial_archive.lstat().st_mode):
+                raise BatchError("package.archive_invalid")
+            with self._partial_archive.open("rb") as archive:
+                digest = hashlib.file_digest(archive, "sha256").hexdigest()
+        except OSError:
+            raise BatchError("package.archive_invalid") from None
+        if not result.archive_sha256 or digest != result.archive_sha256:
+            raise BatchError("package.archive_invalid")
         if self._package_preview is not None:
             staging.check_sources(self._package_preview)
             staging.read_validated_outputs(self._package_preview)
