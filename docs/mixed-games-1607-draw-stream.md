@@ -29,9 +29,11 @@ decision-level comparisons.
 The snapshot contains the rows observed during construction. It remains
 readable after a source reimport or cache rebuild. Cursors include the snapshot
 identity, content revision, detail kind and selection. They cannot be reused
-for another snapshot or filter. This does not provide a database-wide
-transactional snapshot during construction. A changed hand selection detected
-between the two selection reads requires restarting the study.
+for another snapshot or filter. During construction, SQLite uses a read savepoint and server workers use a
+repeatable-read, read-only transaction. Selection and hand reconstruction read
+the same database snapshot. The transaction ends before the spool is exposed.
+A custom server loader must use an explicitly supplied worker connection;
+passing one with a direct server database is refused.
 
 The spool grows with the number of detail rows and is removed on context exit,
 including cancellation and errors. The summary retains aggregate groups.
@@ -46,3 +48,7 @@ The tests compare complete reports, filtered populations, page sizes 1, 2 and
 127, reimport/rebuild behavior, cursor rejection, cancellation, retained hand
 objects and full JSONL export. The opt-in SQL parity suite exercises SQLite,
 PostgreSQL and MySQL using disposable databases.
+
+The opt-in `tests/test_draw_snapshot_sql.py` checks concurrent committed
+updates and transaction release on the guarded PostgreSQL and MySQL backends.
+The SQLite test covers a write during hand reconstruction.

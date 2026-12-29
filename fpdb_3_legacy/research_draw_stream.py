@@ -341,6 +341,47 @@ class DrawResearchSnapshot:
 
 
 @contextmanager
+def _consistent_draw_read(db: Any, *, custom_loader: bool) -> Iterator[Any]:
+    """Pin reads during construction without ending a caller's SQLite transaction.
+
+    Server studies use a dedicated worker connection. A custom loader must
+    already read from the same connection as its selection.
+    """
+    from .research_worker_db import WorkerDatabase, worker_database
+
+    backend = _backend_name(db)
+    if backend != "sqlite" and not isinstance(db, WorkerDatabase):
+        if custom_loader:
+            raise ValueError("A server Draw Research loader requires a dedicated snapshot connection")
+        with worker_database(db) as worker:
+            if not isinstance(worker, WorkerDatabase):
+                raise ValueError("A dedicated Draw Research connection is required")
+            with _consistent_draw_read(worker, custom_loader=False) as pinned:
+                yield pinned
+        return
+
+    cursor = db.get_cursor()
+    savepoint = "draw_" + uuid.uuid4().hex
+    try:
+        if backend == "sqlite":
+            cursor.execute(f"SAVEPOINT {savepoint}")  # nosec B608 - generated identifier
+        elif backend == "postgresql":
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        else:
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            cursor.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY")
+        try:
+            yield db
+        finally:
+            if backend == "sqlite":
+                cursor.execute(f"RELEASE SAVEPOINT {savepoint}")  # nosec B608 - generated identifier
+            else:
+                db._connection.rollback()
+    finally:
+        cursor.close()
+
+
+@contextmanager
 def open_draw_research(
     db: Any, filters: Mapping[str, Any], *, batch_size: int = 128, min_sample: int = 1,
     rule_profile_for_hand: Callable[[Any], Any | None] | None = None,
@@ -358,7 +399,8 @@ def open_draw_research(
     with tempfile.TemporaryDirectory(prefix="fpdb-draw-") as directory:
         snapshot = DrawResearchSnapshot(Path(directory) / "details.sqlite3", effective, min_sample)
         try:
-            _build_snapshot(snapshot, db, effective, batch_size, min_sample, rule_profile_for_hand, load_hand, cancelled)
+            with _consistent_draw_read(db, custom_loader=load_hand is not None) as pinned:
+                _build_snapshot(snapshot, pinned, effective, batch_size, min_sample, rule_profile_for_hand, load_hand, cancelled)
             db = None
             yield snapshot
         finally:
