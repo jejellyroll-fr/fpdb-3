@@ -95,8 +95,8 @@ class FakePolicy:
         return TransformOutput(text, name, masked={"player_names": 5}, retained=("cards",))
 
 
-def fake_identities(facts, converted, *, hero_override=None, existing_aliases=None, file_ordinals=None):
-    del existing_aliases, file_ordinals
+def fake_identities(facts, converted, *, hero_override=None, existing_aliases=None, existing_site=None, file_ordinals=None):
+    del existing_aliases, existing_site, file_ordinals
     names = dict.fromkeys(name for source in facts for name in source.names)
     hero = hero_override or next((hand.hero for hands in converted for hand in hands if hand.hero), None)
     return IdentityPlan(aliases={name: ALIASES.get(name, f"other{len(name)}") for name in names}, hero=hero)

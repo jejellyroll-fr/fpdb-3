@@ -44,7 +44,7 @@ MAPPING_FORMAT = "fpdb-hh-batch-map/1"
 PARTIAL_PREFIX = ".fpdb-anon-"
 
 # "time_shift" holds the date shift of the engine, so a later run reuses it.
-_KINDS = ("names", "tokens", "hand", "tournament", "table", "time_shift")
+_KINDS = ("names", "tokens", "hand", "tournament", "table", "time_shift", "identity_site")
 _DEVELOPER_KINDS = ("names", "tokens")
 _HERO_ALIAS = "hero"
 _INPUTS = ".inputs.json"
@@ -693,13 +693,16 @@ def _merged_mapping(
 ) -> bytes:
     """``old`` plus ``new``, as the file to write; an existing pair never changes."""
     contributor = profile is Profile.CONTRIBUTOR
+    if contributor and old.get("names") and new.get("identity_site") and not old.get("identity_site"):
+        # A mapping created after preview cannot acquire a site by assumption.
+        raise BatchError("save.mapping_conflict")
     merged: dict[str, object] = {"format": MAPPING_FORMAT} if contributor else {}
     for kind in _KINDS if contributor else _DEVELOPER_KINDS:
         before, after = old.get(kind, {}), new.get(kind, {})
         if any(before.get(source, alias) != alias for source, alias in after.items()):
             raise BatchError("save.mapping_conflict")
         table = {**before, **after}
-        if kind != "time_shift":
+        if kind not in ("time_shift", "identity_site"):
             # Hero accounts intentionally share their display alias.
             aliases = [
                 alias.casefold()

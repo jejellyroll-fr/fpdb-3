@@ -102,6 +102,7 @@ class IdentityPlan:
     aliases: Mapping[str, str] = field(default_factory=dict, repr=False)  # real -> alias
     hero: str | None = field(default=None, repr=False)  # real name
     findings: tuple[Finding, ...] = ()
+    site: str | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -225,6 +226,7 @@ class ConvertedHand:
     # Every player the converter saw receive a private deal (``Hand.dealt``).
     # More than one, or one that is not the hero, makes the hero ambiguous.
     dealt: tuple[str, ...] = field(default=(), repr=False)
+    site: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)

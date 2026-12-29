@@ -13,8 +13,8 @@ def evidence():
     seats = tuple(enumerate(PLAYERS, 1))
     facts = SourceFacts(seats=(seats, seats), names=PLAYERS + ("Late Player",), hands=2)
     hands = [
-        ConvertedHand("1", HERO_NAME, seats, (HERO_NAME,)),
-        ConvertedHand("2", None, tuple(reversed(seats)), ()),
+        ConvertedHand("1", HERO_NAME, seats, (HERO_NAME,), site="PokerStars"),
+        ConvertedHand("2", None, tuple(reversed(seats)), (), site="PokerStars"),
     ]
     return facts, hands
 
@@ -40,7 +40,7 @@ def test_conflicting_or_unseated_override_blocks(override):
 
 def test_no_private_deal_does_not_invent_hero():
     facts, hands = evidence()
-    hands[0] = ConvertedHand("1", None, hands[0].seats, ())
+    hands[0] = ConvertedHand("1", None, hands[0].seats, (), site="PokerStars")
     plan = identity.resolve_identities([facts], [hands])
     assert not plan.findings and plan.hero is None
     assert "Hero" not in plan.aliases.values()
@@ -50,28 +50,28 @@ def test_no_private_deal_does_not_invent_hero():
 
 def test_public_upcards_or_conflicting_accounts_block():
     facts, hands = evidence()
-    hands[0] = ConvertedHand("1", HERO_NAME, hands[0].seats, ("Alice", HERO_NAME))
+    hands[0] = ConvertedHand("1", HERO_NAME, hands[0].seats, ("Alice", HERO_NAME), site="PokerStars")
     assert blocks(identity.resolve_identities([facts], [hands]).findings)
-    hands[0] = ConvertedHand("1", HERO_NAME, hands[0].seats, (HERO_NAME,))
-    hands[1] = ConvertedHand("2", "Alice", hands[1].seats, ("Alice",))
+    hands[0] = ConvertedHand("1", HERO_NAME, hands[0].seats, (HERO_NAME,), site="PokerStars")
+    hands[1] = ConvertedHand("2", "Alice", hands[1].seats, ("Alice",), site="PokerStars")
     assert "identity.multiple_heroes" in {f.code for f in identity.resolve_identities([facts], [hands]).findings}
 
 
 def test_duplicate_seats_and_mismatched_converter_are_rejected():
     facts = SourceFacts(seats=(((1, "Alice"), (2, "Alice")),), names=("Alice",), hands=1)
-    plan = identity.resolve_identities([facts], [[ConvertedHand(seats=((1, "Alice"),))]])
+    plan = identity.resolve_identities([facts], [[ConvertedHand(seats=((1, "Alice"),), site="PokerStars")]])
     assert "identity.duplicate_identity" in {f.code for f in plan.findings}
     facts, hands = evidence()
-    hands[0] = ConvertedHand(seats=((1, "Wrong"),))
+    hands[0] = ConvertedHand(seats=((1, "Wrong"),), site="PokerStars")
     assert "identity.seat_mismatch" in {f.code for f in identity.resolve_identities([facts], [hands]).findings}
 
 
 def test_mapping_reuse_and_collisions():
     facts, hands = evidence()
-    plan = identity.resolve_identities([facts], [hands], existing_aliases={"Alice": "previous", HERO_NAME: "Hero"})
+    plan = identity.resolve_identities([facts], [hands], existing_site="PokerStars", existing_aliases={"Alice": "previous", HERO_NAME: "Hero"})
     assert not plan.findings and plan.aliases["Alice"] == "previous"
     for mapping in ({"Alice": "same", "Bob": "SAME"}, {"Alice": "Bob"}, {"Alice": "Hero"}):
-        assert blocks(identity.resolve_identities([facts], [hands], existing_aliases=mapping).findings)
+        assert blocks(identity.resolve_identities([facts], [hands], existing_site="PokerStars", existing_aliases=mapping).findings)
 
 
 def test_real_horse_converter_private_deals_only(tmp_path):
