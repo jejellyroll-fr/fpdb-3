@@ -18,7 +18,9 @@ each player without reading stored statistical flags.
 Use a consistent read-only database snapshot. These adapters do not enable
 writes, create backups or advance rule markers. The caller must supply a
 certified family reconstructor. The production rule dispatcher supports NLHE squeeze, opener four-bet and
-direct C-bet reconstruction. The integration test compares these independent reconstructions
+direct C-bet and Check-Raise V2 reconstruction. Check-Raise V2 requires
+known legal rights at the first response to the opening wager. Intervening
+raises and later back-raises do not become new check-raise opportunities. The integration test compares these independent reconstructions
 with saved rows on a disposable SQLite database, including corrupted flags and
 source actions. Other rules remain unsupported. Server certification and
 additional family integration remain necessary.
