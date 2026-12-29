@@ -186,7 +186,8 @@ class StudyHistory:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return None
-        if (not isinstance(raw, Mapping) or type(raw.get("version")) is not int
+        if (not isinstance(raw, Mapping) or not isinstance(raw.get("version"), int)
+                or isinstance(raw.get("version"), bool)
                 or raw["version"] != HISTORY_VERSION):
             raise ValueError("Unsupported study history")
         recent, favorites = raw.get("recent", []), raw.get("favorites", [])
