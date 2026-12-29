@@ -2426,6 +2426,10 @@ msgid "Select Log File:"
 msgstr "Seleccionar archivo de registro:"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Cancel comparison selection edits"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 #, fuzzy
 msgid "Check the selection and try again."
 msgstr "Ninguna mano coincide con los filtros seleccionados."
@@ -7473,6 +7477,12 @@ msgid "GIF export cancelled."
 msgstr "Consulta cancelada."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"GIF export requires Pillow. From a source checkout, install the replay-gif "
+"extra. For a packaged app, reinstall the matching distribution."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Hand number"
 msgstr "Número de mano"
@@ -7593,6 +7603,18 @@ msgstr ""
 #, fuzzy
 msgid "Table name"
 msgstr "Juego cambiado."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged "
+"app."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow native image module could not be loaded. Reinstall Pillow or the "
+"packaged app."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -12127,7 +12149,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 22:12+0100\n"
+"POT-Creation-Date: 2026-12-29 23:44+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -12183,8 +12205,8 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid ""
-"Enter two cards and a positive weight per line. Rake must be a nonnegative "
-"integer."
+"Enter two cards and a nonnegative weight per line. Rake must be a "
+"nonnegative integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12207,7 +12229,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
-msgid "Legal: %(legal)s · Blocked: %(blocked)s"
+msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12255,6 +12277,10 @@ msgstr ""
 #, fuzzy
 msgid "Weighted simulation"
 msgstr "Población del field"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Zero weight (excluded)"
+msgstr ""
 
 #: fpdb_3_legacy/replay_scene.py
 #, fuzzy, python-format
@@ -12462,6 +12488,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The rake is invalid for this pot"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The range must have positive total weight"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py

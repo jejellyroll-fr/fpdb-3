@@ -317,7 +317,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             self._owns_db = False
         self._window_result: tuple[str, Window] | None = None
         self._window_selection: tuple[str, WindowDraft] | None = None
-        self._paired_selection: tuple[WindowDraft, WindowDraft] | None = None
+        self._paired_selection: tuple[str, WindowDraft, WindowDraft] | None = None
         self._window_revision = 0
         self._paired_revision = 0
         self._closed = False
@@ -455,7 +455,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.consent_statement)
         self.compare_button = QPushButton("Compare paired")
         layout.addWidget(self.compare_button)
-        self.cancel_paired_button = QPushButton("Cancel comparison window edits")
+        self.cancel_paired_button = QPushButton(_("Cancel comparison selection edits"))
         self.cancel_paired_button.setEnabled(False)
         layout.addWidget(self.cancel_paired_button)
         self.paired_result_label = QLabel("—")
@@ -507,7 +507,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self._paired_revision += 1
         self._clear_paired()
         self.paired_status_label.setText(_("Comparison changed. Record consent and compare again to show results."))
-        selection = (self.before_editor.selection(), self.after_editor.selection())
+        selection = (self.player_edit.text().strip(), self.before_editor.selection(), self.after_editor.selection())
         self.cancel_paired_button.setEnabled(self._paired_selection is not None and selection != self._paired_selection)
 
     def _player_changed(self, *_args) -> None:
@@ -525,9 +525,11 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     def _cancel_paired(self) -> None:
         if self._paired_selection is None or self._closed:
             return
-        before, after = self._paired_selection
+        player, before, after = self._paired_selection
+        self.player_edit.setText(player)
         self.before_editor.restore(before)
         self.after_editor.restore(after)
+        # Consent is never restored by cancelling selection edits.
         self.cancel_paired_button.setEnabled(False)
 
     def _consent(self) -> PairedConsent:
@@ -607,7 +609,9 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if revision != self._paired_revision or self._closed:
             return
         self._render_paired(comparison)
-        self._paired_selection = (self.before_editor.selection(), self.after_editor.selection())
+        self._paired_selection = (
+            self.player_edit.text().strip(), self.before_editor.selection(), self.after_editor.selection()
+        )
         self.cancel_paired_button.setEnabled(False)
 
     # -- rendering --------------------------------------------------------
