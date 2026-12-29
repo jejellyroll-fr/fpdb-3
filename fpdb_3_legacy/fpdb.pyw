@@ -1838,6 +1838,20 @@ class fpdb(QMainWindow):
             action.triggered.connect(callback)
         return action
 
+    def show_hand_history_batch(self, widget=None, data=None) -> None:
+        """Open the isolated hand-history anonymizer (#1630)."""
+        from fpdb_3_legacy.hh_batch_dialog import open_hand_history_batch
+
+        dialog = getattr(self, "hand_history_batch", None)
+        try:
+            if dialog is not None and dialog.isVisible():
+                dialog.raise_()
+                dialog.activateWindow()
+                return
+        except RuntimeError:
+            pass  # The previous window was deleted.
+        self.hand_history_batch = open_hand_history_batch(self)
+
     def show_parser_debugger(self, widget=None, data=None) -> None:
         """Open the Parser Debugger (#903): what a converter reads from a hand history."""
         from fpdb_3_legacy.parser_debugger_dialog import show_parser_debugger

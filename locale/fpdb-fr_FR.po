@@ -15201,3 +15201,189 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
+
+msgid "Anonymize Hand Histories…"
+msgstr "Anonymiser les historiques de mains…"
+
+msgid "Review and save masked copies of hand histories"
+msgstr "Examiner et enregistrer des copies anonymisées des historiques"
+
+msgid "Anonymize Hand Histories"
+msgstr "Anonymiser les historiques de mains"
+
+msgid "Selected files and folders"
+msgstr "Fichiers et dossiers sélectionnés"
+
+msgid "Add files…"
+msgstr "Ajouter des fichiers…"
+
+msgid "Add folder…"
+msgstr "Ajouter un dossier…"
+
+msgid "Remove selected"
+msgstr "Retirer la sélection"
+
+msgid "Contributor — masked identifiers"
+msgstr "Contributeur — identifiants masqués"
+
+msgid "Developer fixture — identifiers retained"
+msgstr "Données de test développeur — identifiants conservés"
+
+msgid "New output folder"
+msgstr "Nouveau dossier de sortie"
+
+msgid "Choose parent folder…"
+msgstr "Choisir le dossier parent…"
+
+msgid "Build preview"
+msgstr "Créer l’aperçu"
+
+msgid "Cancel processing"
+msgstr "Annuler le traitement"
+
+msgid "Choose files or folders to begin."
+msgstr "Choisissez des fichiers ou des dossiers pour commencer."
+
+msgid "Processed file"
+msgstr "Fichier traité"
+
+msgid "Masked output"
+msgstr "Copie anonymisée"
+
+msgid "Original source"
+msgstr "Source originale"
+
+msgid "Reveal original locally"
+msgstr "Afficher l’original localement"
+
+msgid "Privacy report"
+msgstr "Rapport de confidentialité"
+
+msgid "I reviewed this output and its retained information"
+msgstr "J’ai vérifié cette copie et les informations conservées"
+
+msgid "Save reviewed copies"
+msgstr "Enregistrer les copies vérifiées"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Fixture room"
+msgstr "Salle des données de test"
+
+msgid "Output folder"
+msgstr "Dossier de sortie"
+
+msgid "Choose history files"
+msgstr "Choisir les fichiers d’historique"
+
+msgid "Choose a history folder"
+msgstr "Choisir un dossier d’historiques"
+
+msgid "Choose an output parent folder"
+msgstr "Choisir le dossier parent de sortie"
+
+msgid "A new preview is required after changing inputs or profile."
+msgstr "Un nouvel aperçu est nécessaire après modification des sources ou du profil."
+
+msgid "Processing locally…"
+msgstr "Traitement local…"
+
+msgid "The operation failed. Check the selection and destination, then retry."
+msgstr "L’opération a échoué. Vérifiez la sélection et la destination, puis réessayez."
+
+msgid "Scanning"
+msgstr "Analyse"
+
+msgid "Resolving identities"
+msgstr "Résolution des identités"
+
+msgid "Masking"
+msgstr "Anonymisation"
+
+msgid "Validating"
+msgstr "Validation"
+
+msgid "Saving"
+msgstr "Enregistrement"
+
+msgid "Preview ready for review."
+msgstr "Aperçu prêt à vérifier."
+
+msgid "Preview has blocking checks."
+msgstr "Des vérifications bloquent l’aperçu."
+
+msgid "Cancelling…"
+msgstr "Annulation…"
+
+msgid "Could not start the preview."
+msgstr "Impossible de démarrer l’aperçu."
+
+msgid "Processing cancelled."
+msgstr "Traitement annulé."
+
+msgid "The local preview could not be read. Build a new preview."
+msgstr "Impossible de lire l’aperçu local. Créez un nouvel aperçu."
+
+msgid "Could not start saving."
+msgstr "Impossible de démarrer l’enregistrement."
+
+msgid "Processing cancelled or incomplete."
+msgstr "Traitement annulé ou incomplet."
+
+msgid "Masked fields"
+msgstr "Champs masqués"
+
+msgid "Retained information"
+msgstr "Informations conservées"
+
+msgid "Saved locally to %s"
+msgstr "Enregistré localement dans %s"
+
+msgid "Previous page"
+msgstr "Page précédente"
+
+msgid "Next page"
+msgstr "Page suivante"
+
+msgid "Page %d"
+msgstr "Page %d"
+
+msgid "Validated"
+msgstr "Validé"
+
+msgid "Rejected"
+msgstr "Refusé"
+
+msgid "Skipped"
+msgstr "Ignoré"
+
+msgid "Cards"
+msgstr "Cartes"
+
+msgid "Prizes"
+msgstr "Prix"
+
+msgid "Hand IDs"
+msgstr "Identifiants des mains"
+
+msgid "Tournament IDs"
+msgstr "Identifiants des tournois"
+
+msgid "Table IDs"
+msgstr "Identifiants des tables"
+
+msgid "Original timestamps"
+msgstr "Horodatages originaux"
+
+msgid "Distinctive play and retained details can still identify a hand."
+msgstr "Le jeu distinctif et les détails conservés peuvent encore permettre d’identifier une main."
+
+msgid "A source changed. Build a new preview."
+msgstr "Une source a changé. Créez un nouvel aperçu."
+
+msgid "The output folder already exists. Choose a new folder."
+msgstr "Le dossier de sortie existe déjà. Choisissez un nouveau dossier."
+
+msgid "Permission denied. Choose another output folder."
+msgstr "Permission refusée. Choisissez un autre dossier de sortie."

@@ -284,6 +284,11 @@ def menu_layout() -> tuple[Menu, ...]:
                     tip=N_("Turn on or off the captures that read hands from a poker client itself"),
                 ),
                 MenuItem(
+                    N_("Anonymize Hand Histories…"),
+                    "show_hand_history_batch",
+                    tip=N_("Review and save masked copies of hand histories"),
+                ),
+                MenuItem(
                     N_("Parser Debugger…"),
                     "show_parser_debugger",
                     tip=N_("Everything a converter reads from a hand history, and where it fails"),
