@@ -49,6 +49,13 @@ def _context_text(filters: Mapping[str, Any], *, default_comparison: bool) -> st
     player = filters.get("player")
     if player:
         parts.append(_("Player: {player}").format(player=player))
+    stake = filters.get("stake_bb")
+    if stake is not None:
+        low, high = stake
+        parts.append(f"{low if low is not None else '—'}–{high if high is not None else '—'} BB")
+    start, end = filters.get("date_from"), filters.get("date_to")
+    if start or end:
+        parts.append(f"{str(start)[:10] if start else '—'} → {str(end)[:10] if end else '—'}")
     return " · ".join(parts)
 
 
@@ -73,6 +80,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
     def __init__(self) -> None:  # noqa: PLR0915 - construct the summary and picker
         super().__init__()
         self._selection: StudySelection | None = None
+        self._pending_filters = False
         self._context_key: tuple[Any, ...] | None = None
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._layout = QVBoxLayout(self)
@@ -244,7 +252,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.panels.blockSignals(False)
         self.panel_heading.show()
         self.panels.show()
-        self.open_button.setEnabled(bool(enabled_ids) and selection.available)
+        self.open_button.setEnabled(bool(enabled_ids) and selection.available and not self._pending_filters)
         self.reason.setText(
             selection.unavailable_reason or
             (_("No compatible panels. Change the study context to continue.") if not enabled_ids
@@ -262,7 +270,12 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         return item.data(Qt.ItemDataRole.UserRole)
 
     def _panel_changed(self, *_args: Any) -> None:
-        self.open_button.setEnabled(bool(self._selection and self._selection.available and self.selected_panel_id()))
+        self.open_button.setEnabled(bool(self._selection and self._selection.available
+                                         and self.selected_panel_id() and not self._pending_filters))
+
+    def set_pending_filters(self, pending: bool) -> None:
+        self._pending_filters = pending
+        self._panel_changed()
 
     def _panel_activated(self, _item: QListWidgetItem) -> None:
         if self.open_button.isEnabled():
