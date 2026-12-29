@@ -37,7 +37,6 @@ def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bo
             fields = ("street0_4BChance", "street0_4BDone")
             return {player: dict(zip(fields, (value.chance, value.done), strict=True))
                     for player, value in four_bet_flags.items()}
-        else:
-            raise UnsupportedHistoricalRule("unsupported_rule")
+        raise UnsupportedHistoricalRule("unsupported_rule")
     except (UnsupportedSqueezeEvidence, UnsupportedFourBetEvidence, UnsupportedCbetEvidence) as error:
         raise UnsupportedHistoricalRule(str(error)) from error
