@@ -31,6 +31,10 @@ format only. Raw third-party histories are not redistributed here.
 The [capability matrix](wave10-room-capabilities.csv) lists each property,
 its source and observation date, and the remaining activation blockers.
 The tournament timing row records evidence only and does not enable tournaments.
+`parser_scope_status` describes native parser coverage only. Official values
+are observations from the access date, with an unknown effective interval.
+Sizing, decision rights and hand jurisdiction remain unverified. The USD
+scope and activation blockers apply to every row of this candidate.
 
 ## Verification and activation
 

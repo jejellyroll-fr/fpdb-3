@@ -164,6 +164,8 @@ def test_published_capabilities_match_disabled_candidate():
     by_property = {item.property_name: item for item in candidate.evidence}
     for row in rows:
         item = by_property[row["property"]]
+        assert row["currency"] == (candidate.scope.currency or "unknown")
+        assert row["parser_scope_status"] == candidate.verification.parser_capability.status
         assert row["evidence_level"] == item.level
         assert row["source"] == (item.source_url or "")
         assert row["accessed_on"] == item.accessed_on
@@ -174,4 +176,8 @@ def test_published_capabilities_match_disabled_candidate():
     assert values["variant"] == candidate.scope.variant
     assert values["cap"] == str(candidate.policy.cap.max_full_bets)
     assert values["heads_up_cash"] == candidate.policy.heads_up.cash_heads_up_timing
-    assert values["all_in_population"] == "unknown"
+    assert values["sizing"] == str(candidate.policy.sizing_multipliers)
+    assert values["blind_accounting"] == str(candidate.policy.cap.blind_counts_toward_cap)
+    assert values["heads_up_tournament"] == candidate.policy.heads_up.tournament_heads_up_timing
+    for name in ("all_in_population", "reopening", "accumulation", "partial_cap"):
+        assert values[name] == "unknown"
