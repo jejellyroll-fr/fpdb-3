@@ -6759,7 +6759,9 @@ msgstr "Ajouter un dossier…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "All files skipped. Choose inputs to build a new preview."
-msgstr "Tous les fichiers ont été ignorés. Choisissez des fichiers pour créer un nouvel aperçu."
+msgstr ""
+"Tous les fichiers ont été ignorés. Choisissez des fichiers pour créer un "
+"nouvel aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Anonymize Hand Histories"
@@ -6842,7 +6844,9 @@ msgstr "Données de test développeur — identifiants conservés"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
-msgstr "Les données de test développeur conservent les identifiants et horodatages d’origine. Gardez-les privés."
+msgstr ""
+"Les données de test développeur conservent les identifiants et horodatages "
+"d’origine. Gardez-les privés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
@@ -6859,6 +6863,7 @@ msgid "Explain privacy fields…"
 msgstr "Expliquer les champs de confidentialité…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid "File %d · provisional"
 msgstr "Fichier %d · provisoire"
 
@@ -6879,13 +6884,16 @@ msgid "I reviewed this output and its retained information"
 msgstr "J’ai vérifié cette copie et les informations conservées"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid "Include file %s as %s?"
 msgstr "Inclure le fichier %s sous le nom %s ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Individual hand preview is unavailable for this format. Review the full file."
-msgstr "L’aperçu d’une seule main est indisponible pour ce format. Vérifiez le fichier entier."
+msgstr ""
+"L’aperçu d’une seule main est indisponible pour ce format. Vérifiez le "
+"fichier entier."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Masked fields"
@@ -6929,6 +6937,7 @@ msgid "Page %d"
 msgstr "Page %d"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid "Page %d · provisional"
 msgstr "Page %d · provisoire"
 
@@ -6995,7 +7004,9 @@ msgstr "Profil"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
-msgstr "Aperçu provisoire. Une validation complète du lot est requise avant l’enregistrement."
+msgstr ""
+"Aperçu provisoire. Une validation complète du lot est requise avant "
+"l’enregistrement."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Rebuild preview"
@@ -7070,7 +7081,9 @@ msgstr "Analyse"
 msgid ""
 "Select a hand from the validated snapshot. Changes to inputs or settings "
 "require a new preview."
-msgstr "Sélectionnez une main de l’aperçu validé. Toute modification des fichiers ou des paramètres nécessite un nouvel aperçu."
+msgstr ""
+"Sélectionnez une main de l’aperçu validé. Toute modification des fichiers ou "
+"des paramètres nécessite un nouvel aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Selected files and folders"
@@ -7088,7 +7101,9 @@ msgstr "Ignoré"
 msgid ""
 "Skipping files changes the batch. Replace the input selection with the "
 "included files and build a new preview?"
-msgstr "Ignorer des fichiers modifie le lot. Remplacer la sélection par les fichiers inclus et créer un nouvel aperçu ?"
+msgstr ""
+"Ignorer des fichiers modifie le lot. Remplacer la sélection par les fichiers "
+"inclus et créer un nouvel aperçu ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Table IDs"
@@ -10812,7 +10827,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 13:47+0100\n"
+"POT-Creation-Date: 2026-12-29 15:53+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -15146,6 +15161,9 @@ msgstr ""
 
 #~ msgid "Input directory"
 #~ msgstr "répertoire d'entrée"
+
+#~ msgid "Input file"
+#~ msgstr "fichier d'entrée"
 
 #~ msgid "Input:"
 #~ msgstr "Saisie:"

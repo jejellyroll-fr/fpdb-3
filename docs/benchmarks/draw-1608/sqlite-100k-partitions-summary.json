@@ -1,0 +1,72 @@
+{
+  "distribution": {
+    "action_length": {
+      "19": 33565,
+      "24": 33144,
+      "7": 33291
+    },
+    "rounds": {
+      "1": 33291,
+      "3": 66709
+    },
+    "seats": {
+      "2": 33291,
+      "4": 33565,
+      "6": 33144
+    },
+    "variant": {
+      "27_3draw": 33144,
+      "badugi": 33565,
+      "fivedraw": 33291
+    }
+  },
+  "max_process_rss_bytes": 198541312,
+  "max_spool_bytes": 18382848,
+  "metrics_128_hand_partitions": {
+    "cpu_ms": {
+      "median": 675.057,
+      "n": 781,
+      "p95": 796.902
+    },
+    "enumeration_ms": {
+      "median": 679.128,
+      "n": 781,
+      "p95": 821.348
+    },
+    "first_page_ms": {
+      "median": 544.563,
+      "n": 781,
+      "p95": 662.611
+    },
+    "setup_ms": {
+      "median": 1179.314,
+      "n": 781,
+      "p95": 1397.733
+    },
+    "summary_ms": {
+      "median": 543.355,
+      "n": 781,
+      "p95": 658.613
+    }
+  },
+  "partitions": 782,
+  "raw_sha256": "748a71df441c03bcb90413585ac96910721d03da28e3554e14d0cef4794603f2",
+  "summary": {
+    "hands": 100000,
+    "identity_chain_sha256": "394c4d322afca625f8b1eb150d9c8e49ae626bc182bd5f955ed6bc0f873a5ab8",
+    "machine": "arm64",
+    "partition_size": 128,
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "reference_checked": true,
+    "reserve_mib": 32,
+    "revision": {
+      "dirty": false,
+      "sha": "ee1710238288de7b2aa6c0a921862b01c8da7ac9"
+    },
+    "scope": "independent partitions; not a full-population latency or memory measurement",
+    "seed": 920,
+    "sqlite": "3.55.0",
+    "type": "summary"
+  }
+}

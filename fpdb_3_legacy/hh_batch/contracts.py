@@ -286,6 +286,7 @@ class PackageResult:
     entries: tuple[str, ...] = ()  # archive member names, all neutral
     findings: tuple[Finding, ...] = ()
     offer_text: str = ""  # minimal, non-identifying, never sent anywhere
+    archive_sha256: str = field(default="", repr=False)  # binds publication to the verified ZIP
 
 
 class BatchError(Exception):
