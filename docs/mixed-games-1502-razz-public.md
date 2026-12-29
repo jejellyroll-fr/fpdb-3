@@ -37,3 +37,17 @@ The adapter reconstructs complete hands while counting only selected actions.
 The application currently supplies no room policy, so legal rates remain
 unknown. An explicit verified policy provider is needed for rates. No
 persisted statistics are enabled.
+
+## Native S07 persistence control
+
+The Winamax source header is `9250793-444-1478990340`. The current parser
+stores `9250793444` as its site identifier. The LF-normalized source SHA-256
+is `370d4907c4b2b9d7b45e591af61a17a5e75a93812b43940250b3bdf8e5c6974b`.
+At action 7 Hero calls with exposed ranks T-Q against 8-4. Under the
+synthetic legality policy this is one call, zero folds and zero raises
+in the fourth-street brick population. Without a verified policy the
+legal opportunities remain unknown.
+
+`pytest -q tests/test_razz_native_report_1502.py` compares the parsed
+decisions with the imported, reimported and rebuilt SQLite report.
+The synthetic policy does not certify Winamax rules.
