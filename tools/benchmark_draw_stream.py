@@ -90,6 +90,9 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0, se
             with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
                 for path, expected in batches:
                     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+                    # The constructor opens its own connection. Release it before
+                    # handing the importer the benchmark's shared database.
+                    importer.database.close_connection()
                     importer.database = db
                     try:
                         importer.addImportFile(str(path), "PokerStars")
@@ -98,6 +101,7 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0, se
                             raise RuntimeError(f"expected {expected} hands in batch, imported {imported}")
                     finally:
                         importer.database = None
+                        importer.close()
         return db, manifest
     except Exception:
         db.disconnect()

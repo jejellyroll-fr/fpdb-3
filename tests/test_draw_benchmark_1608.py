@@ -45,6 +45,31 @@ def test_population_batches_clean_up_on_early_close(tmp_path):
         next(population_batches(history, 0))
 
 
+def test_batch_import_closes_constructor_connections(tmp_path, monkeypatch):
+    import fpdb_3_legacy.Importer as importer_module
+
+    original = importer_module.Importer
+    closed = []
+
+    class TrackedImporter(original):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            connection = self.database.close_connection
+
+            def close_connection():
+                closed.append(True)
+                connection()
+
+            self.database.close_connection = close_connection
+
+    monkeypatch.setattr(importer_module, "Importer", TrackedImporter)
+    db, _ = import_population(tmp_path / "batched", 5, 920, import_batch_size=2)
+    try:
+        assert len(closed) == 3
+    finally:
+        db.disconnect()
+
+
 def test_isolated_rss_reopens_the_same_population(tmp_path):
     folder = tmp_path / "db"
     db, _ = import_population(folder, 3, 920)
