@@ -700,10 +700,18 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         log.debug("calcSteals: Steal positions: %s", steal_positions)
 
         preflop_actions = hand.actions[hand.actionStreets[1]]
-        positive_call_decisions = _positive_preflop_call_decisions(hand, preflop_actions)
         decision_timeline = hand_decision_timeline(hand)
         decisions = decision_timeline.decisions
         preflop_street = hand.actionStreets[1]
+        # Use the same pre-action price as the legality model when available.
+        # A short posted big blind still sets the nominal price for callers.
+        if decisions is not None:
+            positive_call_decisions = [
+                decision.can_call if (decision := decisions.get((preflop_street, index))) is not None else False
+                for index in range(len(preflop_actions))
+            ]
+        else:
+            positive_call_decisions = _positive_preflop_call_decisions(hand, preflop_actions)
         pot_opened = False
         first_raise_seen = False
         for action_index, action in enumerate(preflop_actions):
