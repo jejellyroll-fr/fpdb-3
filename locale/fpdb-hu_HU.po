@@ -3979,7 +3979,6 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#| msgid "Description"
 msgid "All questions"
 msgstr ""
 
@@ -4003,7 +4002,7 @@ msgstr ""
 msgid "Any table size"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
 msgid "Apply filters"
 msgstr "Elemzési szűrők alkalmazása"
@@ -4165,7 +4164,6 @@ msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
-#| msgid "Description"
 msgid "Question"
 msgstr ""
 
@@ -12092,7 +12090,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:26+0100\n"
+"POT-Creation-Date: 2026-12-29 17:41+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
