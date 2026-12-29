@@ -179,7 +179,7 @@ def test_a_validated_batch_is_staged_and_the_sources_are_untouched(tmp_path: Pat
     assert result.mapping["time_shift"] == {"s": str(int(result.time_shift.total_seconds()))}
     assert report.masked == {"player_names": 5}
     assert report.retained == ("cards",)
-    assert {p.stage for p in seen} == {"scan", "identity", "transform", "validate"}
+    assert {p.stage for p in seen} == {"scan", "identity", "transform", "preview", "validate"}
     assert sorted(p.name for p in result.staging_dir.iterdir()) == ["out"]
     assert source.read_bytes() == before
     assert Hand.addPlayer is add_player

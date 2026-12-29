@@ -27,7 +27,7 @@ from typing import Any
 
 from fpdb_3_legacy.parse_logging import private_parse_logging
 
-from . import inventory, staging
+from . import inventory, provisional, staging
 from .contracts import (
     BatchError,
     BatchOptions,
@@ -143,6 +143,7 @@ class _Run:  # pylint: disable=too-many-instance-attributes
     hero: str | None = None
     time_shift: timedelta = timedelta(0)
     cancelled: bool = False
+    reuse: provisional.Reuse | None = field(default=None, repr=False)
 
     def checkpoint(self) -> None:
         if self.should_cancel is not None and self.should_cancel():
@@ -549,6 +550,15 @@ def _identities(run: _Run, identity: Any, policy: Any, files: list[_File]) -> An
     return None if blocks(run.findings) else plan
 
 
+def _provisional_file(run: _Run, file: _File, index: int, total: int, revision: bytes) -> None:
+    if not file.open or not file.output or file.item.room != "PokerStars":
+        return
+    data = (run.work / "output" / file.output_name).read_bytes()
+    ranges = _hand_ranges(data, file.hands)
+    if provisional.publish(run.work.parent / "provisional", file.ordinal, data, ranges, file.item.sha256, revision):
+        run.tell("preview", index, total, file.ordinal)
+
+
 def _contributor(run: _Run) -> None:
     stages = _contributor_stages(run)
     if stages is None:
@@ -574,8 +584,10 @@ def _contributor(run: _Run) -> None:
         return
     ids = IdRegistry({kind: dict(run.mapping.get(kind, {})) for kind in ID_KINDS})
     context = TransformContext(plan, ids, run.time_shift)
-    for file in run.each("transform", files):
+    revision = provisional.policy_revision(dict(plan.aliases), int(run.time_shift.total_seconds()))
+    for index, file in enumerate(run.each("transform", files), start=1):
         _rewrite(run, policies, policy, context, file)
+        _provisional_file(run, file, index, len(files), revision)
     for file in run.each("validate", run.open_files()):
         _validate(run, policy, integrity, config, context, file)
     _cross_check(run, integrity, context)
@@ -824,6 +836,8 @@ def _process(run: _Run) -> None:
         return
     items = inventory.collect_inputs(run.paths, exclude=run.work.parent)
     run.files = [_File(item) for item in items]
+    if run.reuse is not None:
+        run.mapping = provisional.restore(run.reuse, run.options, tuple(items))
     if run.options.mapping_path is not None:
         try:
             # The same rules as the publication, so a preview never reuses a file that a save would refuse.
@@ -877,6 +891,7 @@ def build_preview(
     *,
     progress: Callable[[Progress], None] | None = None,
     should_cancel: Callable[[], bool] | None = None,
+    reuse: provisional.Reuse | None = None,
 ) -> PreviewResult:
     """Anonymize ``paths`` into ``staging_dir/"out"`` and report what can be published.
 
@@ -885,11 +900,11 @@ def build_preview(
     """
     staging_dir = Path(staging_dir)
     work, out = staging_dir / "work", staging_dir / "out"
-    if work.exists() or (out.exists() and any(out.iterdir())):
+    if work.exists() or (staging_dir / "provisional").exists() or (out.exists() and any(out.iterdir())):
         raise BatchError("worker.staging_not_empty")
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     work.mkdir(mode=0o700)
-    run = _Run(options, tuple(Path(path) for path in paths), work, out, progress, should_cancel)
+    run = _Run(options, tuple(Path(path) for path in paths), work, out, progress, should_cancel, reuse=reuse)
     completed = False
     try:
         with _silenced_logs():
@@ -904,6 +919,7 @@ def build_preview(
         raise BatchError("worker.engine_failed") from None
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(staging_dir / "provisional", ignore_errors=True)
         if not completed:
             _clear(out)
             for file in run.files:

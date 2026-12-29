@@ -31,7 +31,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from fpdb_3_legacy.hh_batch import protocol, staging
+from fpdb_3_legacy.hh_batch import protocol, provisional, staging
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -302,7 +302,8 @@ def _reporter(channel: int, job: str) -> Callable[[Progress], None]:
     def report(progress: Progress) -> None:
         nonlocal last_stage, last_time
         now = time.monotonic()
-        if progress.stage == last_stage and progress.done < progress.total and now - last_time < _PROGRESS_INTERVAL:
+        if (progress.stage != "preview" and progress.stage == last_stage
+                and progress.done < progress.total and now - last_time < _PROGRESS_INTERVAL):
             return
         last_stage, last_time = progress.stage, now
         ordinal = progress.file_ordinal
@@ -470,12 +471,14 @@ def _run(
     if request["kind"] == "preview":
         from fpdb_3_legacy.hh_batch import engine
 
+        reuse = {"reuse": provisional.from_json(request["reuse"])} if request.get("reuse") is not None else {}
         preview = engine.build_preview(
             [Path(path) for path in request["paths"]],
             options_from_json(request["options"]),
             job_dir / "stage",
             progress=progress,
             should_cancel=cancelled,
+            **reuse,
         )
         return preview_to_json(preview)
 
