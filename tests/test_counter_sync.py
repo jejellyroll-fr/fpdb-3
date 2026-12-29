@@ -92,6 +92,12 @@ def test_partial_work_cannot_be_silently_certified(plan):
                and "7" in r["reason"] for r in reviews)
 
 
+def test_partial_work_reviews_stale_candidate(plan):
+    changes, reviews = plan(STALE, partial=True)
+    assert changes == {"Phase": "En cours"}
+    assert any(r["issue"] == 42 and "candidat" in r["reason"].lower() for r in reviews)
+
+
 def test_failed_ci_needs_review_before_candidacy(plan):
     changes, reviews = plan({"Phase": "En cours"}, delivery=True, red=True)
     assert changes.get("CI") == "échec"
@@ -100,13 +106,7 @@ def test_failed_ci_needs_review_before_candidacy(plan):
     assert any(r["issue"] == 42 and "CI" in r["reason"] and "échec" in r["reason"] for r in reviews)
 
 
-def test_reopened_delivery_updates_failed_ci_even_from_done(plan):
+def test_reopened_completed_issue_refreshes_failed_ci(plan):
     changes, reviews = plan({"Phase": "Terminé", "CI": "verte"}, delivery=True, red=True)
     assert changes == {"Phase": "À certifier", "Certification": "validée", "CI": "échec"}
     assert any(r["issue"] == 42 and "CI échec" in r["reason"] for r in reviews)
-
-
-def test_partial_work_flags_existing_candidate_without_delivery(plan):
-    changes, reviews = plan(STALE, partial=True)
-    assert changes == {"Phase": "En cours"}
-    assert any(r["issue"] == 42 and "candidat" in r["reason"].lower() for r in reviews)

@@ -435,7 +435,9 @@ def plan_changes(  # noqa: C901, PLR0912, PLR0915
             if delivery:
                 facts["integrated_checks"] = []
                 facts["ci"] = ci_observation(delivery["sha"], config, facts["integrated_checks"])
-            if (facts.get("active") or facts.get("partial")) and (values.get("Clôture candidate") or values.get("Certification") == "validée"):
+            if (facts.get("active") or facts.get("partial")) and (
+                values.get("Clôture candidate") or values.get("Certification") == "validée"
+            ):
                 reviews.append({"issue": number, "reason": "Candidature et preuves de périmètre périmées après reprise du travail ; origine automatique non démontrée, la vue peut encore afficher la candidature"})
             if facts.get("partial") and delivery:
                 prs = ", ".join(str(n) for n in config["work"][str(number)]["prs"])
