@@ -56,6 +56,15 @@ def _without_summary(text):
     raise AssertionError("control has no summary")
 
 
+def test_legacy_walk_with_excluded_blind_is_not_quarantined(tmp_path):
+    # This legacy export records both blinds in the action ledger, while
+    # the declared pot excludes one. Preserve its existing import behavior.
+    path = ROOT / "regression-test-files/cash/Stars/Flop/LHE-10max-USD-1.00-2.00-200508.hero.takes.a.walk.txt"
+    config = build_config(tmp_path)
+    parser = PokerStars(config=config, in_path=str(path), autostart=True)
+    assert len(parser.getProcessedHands()) == 1
+
+
 @pytest.mark.parametrize(("name", "room", "gross", "collected", "charges"), CASES)
 def test_complete_control_and_missing_summary(name, room, gross, collected, charges):
     source = _source(name)

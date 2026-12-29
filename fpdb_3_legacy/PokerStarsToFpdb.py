@@ -909,14 +909,16 @@ class PokerStars(HandHistoryConverter):
         """Read other information from hand text."""
         # A summary can survive a missing action. Compare the independently
         # parsed source total with the action ledger before totalPot trusts
-        # the summary. Cashouts and multiple boards need separate evidence.
+        # the summary. Legacy walks can overstate the action ledger,
+        # so only quarantine a deficit. Cashouts and multiple boards need
+        # separate evidence.
         ordinary = self.sitename.startswith("PokerStars") and hand.gametype.get("base") == "hold"
         declared = ordinary and getattr(hand, "rake_parsed", False) and hand.totalpot is not None
         single_pot = declared and not getattr(hand, "cashedOut", False) and not hand.runItTimes and not hand.pot.stp
-        if single_pot:
+        if single_pot and hand.totalpot is not None:
             committed = sum(hand.pot.committed.values(), Decimal(0))
             common = sum(hand.pot.common.values(), Decimal(0))
-            if committed + common != hand.totalpot:
+            if committed + common < hand.totalpot:
                 msg = "PokerStars action contributions disagree with the declared pot"
                 raise FpdbHandPartial(msg)
 
