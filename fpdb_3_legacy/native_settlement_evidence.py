@@ -322,6 +322,20 @@ def _winamax_awards(text: str) -> tuple[tuple[tuple[int, str, int], ...] | None,
     return rows, None
 
 
+def _parsed_award_components(hand: Any, names: set[str], summary: NativeSummary) -> dict[tuple[str, str], int] | SeatCheck:
+    """Validate awards and returns individually before combining them."""
+    amounts = {}
+    for component, values in (("award", hand.collectees), ("return", hand.pot.returned)):
+        for name, value in values.items():
+            units = Decimal(str(value)) * summary.scale
+            if not units.is_finite() or units < 0 or units != units.to_integral_value():
+                raise ValueError("invalid amount")
+            if name not in names and units:
+                return SeatCheck("insufficient", "unresolved_seat", summary.source)
+            amounts[component, name] = int(units)
+    return amounts
+
+
 def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | None:
     """Compare gross Winamax collections with awards plus returned excess.
 
@@ -343,14 +357,17 @@ def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | Non
         expected[seat] = expected.get(seat, 0) + amount
     differences = []
     try:
+        # Validate each component before adding them. A negative award and an
+        # inflated refund must not cancel into an apparently correct gross win.
+        amounts = _parsed_award_components(hand, set(players.values()), summary)
+        if isinstance(amounts, SeatCheck):
+            return amounts
         for seat, name in players.items():
-            award = Decimal(str(hand.collectees.get(name, 0)))
-            returned = Decimal(str(hand.pot.returned.get(name, 0))) if seat in expected else Decimal(0)
-            parsed_amount = (award + returned) * summary.scale
-            if not parsed_amount.is_finite() or parsed_amount < 0 or parsed_amount != parsed_amount.to_integral_value():
-                raise ValueError("invalid amount")
-            if expected.get(seat, 0) != int(parsed_amount):
-                differences.append((seat, expected.get(seat, 0), int(parsed_amount)))
+            award = amounts.get(("award", name), 0)
+            returned = amounts.get(("return", name), 0) if seat in expected else 0
+            parsed_amount = award + returned
+            if expected.get(seat, 0) != parsed_amount:
+                differences.append((seat, expected.get(seat, 0), parsed_amount))
     except (ValueError, ArithmeticError):
         return SeatCheck("conflicting", "invalid_parsed_amount", summary.source)
     return SeatCheck("conflicting" if differences else "balanced", "seat_award_mismatch" if differences else "seat_awards_match",
