@@ -1,6 +1,9 @@
 """On-demand Qt checks for overlapping faces and hidden cards (#1190)."""
 
+import os
 import platform
+import subprocess  # nosec B404 - records the local checkout revision
+from functools import lru_cache
 from math import ceil, floor
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,9 +15,19 @@ from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 from fpdb_3_legacy import Card, Deck
 from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
 
-pytestmark = pytest.mark.qt
+pytestmark = [
+    pytest.mark.qt,
+    pytest.mark.skipif(os.environ.get("FPDB_RUN_DECK_OVERLAP_QA") != "1", reason="on-demand visual QA"),
+]
 GFX = Path(__file__).resolve().parents[2] / "gfx"
 FACES = ("As", "Kh", "Qd", "Jc", "Ts", "Th")
+
+
+@lru_cache(maxsize=1)
+def revision():
+    result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=GFX.parent, capture_output=True,  # nosec B603
+                            text=True, check=False)
+    return result.stdout.strip() if result.returncode == 0 else "unavailable"
 
 
 @pytest.fixture(autouse=True)
@@ -24,6 +37,8 @@ def rendering_environment(qapp, record_property):
     record_property("qt", qVersion())
     record_property("qpa", QGuiApplication.platformName())
     record_property("font", qapp.font().toString())
+    record_property("revision", revision())
+    record_property("theme", "synthetic green background")
 
 
 def image(dpr):
@@ -75,7 +90,8 @@ def test_plo6_exposed_strip_matches_single_face(qapp, deck_name, width, height, 
             painter.drawPixmap(Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), box).toRect(), pixmap)
         finally:
             painter.end()
-        left, right = ceil((x + 2) * dpr), floor((x + spacing - 2) * dpr)
+        exposed_width = width if index == len(FACES) - 1 else spacing
+        left, right = ceil((x + 2) * dpr), floor((x + exposed_width - 2) * dpr)
         top, bottom = ceil(22 * dpr), floor((20 + height - 2) * dpr)
         assert right > left
         strip = QRect(left, top, right - left, bottom - top)
@@ -90,6 +106,17 @@ def test_hidden_cards_and_wrong_face_control(qapp):
     assert render(changed, ["As", "0x"], 41, 52, 1.0) != hidden
     # Unknown cards always use the back, regardless of the face replacement.
     assert render(changed, ["0x", "0x"], 41, 52, 1.0) == render(cards, ["0x", "0x"], 41, 52, 1.0)
+    assert render(cards, ["0x", "0x"], 41, 52, 1.0) != image(1.0)
+    deck = Deck.Deck(SimpleNamespace(graphics_path=str(GFX)), deck_type="orbit_4c", width=41, height=52, dpr=1.0)
+    back = deck.back()
+    expected = image(1.0)
+    painter = QPainter(expected)
+    try:
+        rect = Deck.aspect_fit_rect(back.width(), back.height(), QRectF(179.5, 20, 41, 52)).toRect()
+        painter.drawPixmap(rect, back)
+    finally:
+        painter.end()
+    assert render(cards, ["0x"], 41, 52, 1.0) == expected
 
 
 def test_two_boards_keep_their_own_faces_and_backs(qapp):
