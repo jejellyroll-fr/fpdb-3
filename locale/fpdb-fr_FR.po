@@ -11218,7 +11218,7 @@ msgstr "Une carte connue ne peut apparaître qu’une fois"
 msgid ""
 "After public and dead cards: %(base)s combinations. Hero removes %(removed)s "
 "(%(share)s%% of baseline weight). Remaining: %(remaining)s."
-msgstr ""
+msgstr "Après exclusion des cartes publiques et mortes : %(base)s combinaisons. Le héros en exclut %(removed)s (%(share)s%% du poids initial). Restantes : %(remaining)s."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
@@ -11231,13 +11231,11 @@ msgstr "Range supposée · deux cartes et un poids par ligne"
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Blocked by Hero: %(cards)s"
-msgstr ""
+msgstr "Bloquée par le héros : %(cards)s"
 
 #: fpdb_3_legacy/replay_range_dialog.py
-#, fuzzy
-#| msgid "Blocked (input weight)"
 msgid "Blocked by public/dead card (input weight)"
-msgstr "Bloquée (poids saisi)"
+msgstr "Bloquée par une carte publique ou morte (poids saisi)"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Calculate equity"
@@ -11255,7 +11253,7 @@ msgstr "EV du call par rapport au fold : %(value)s"
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid ""
 "Card removal could not be calculated from the supplied cards and weights."
-msgstr ""
+msgstr "Impossible de calculer les exclusions avec les cartes et les poids fournis."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
@@ -11310,10 +11308,8 @@ msgstr ""
 "%(method)s"
 
 #: fpdb_3_legacy/replay_range_dialog.py
-#, fuzzy
-#| msgid "No legal range pocket remains after removing known cards"
 msgid "No combinations remain after removing public and dead cards."
-msgstr "Aucune combinaison valide ne reste après exclusion des cartes connues"
+msgstr "Aucune combinaison ne reste après exclusion des cartes publiques et mortes."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Rake in cents"
