@@ -2199,6 +2199,29 @@ msgstr "Rafraîchir"
 msgid "Select Log File:"
 msgstr "Fichier de journal :"
 
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+#, fuzzy
+#| msgid "Check the selected filter."
+msgid "Check the selection and try again."
+msgstr "Vérifiez la sélection et réessayez."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Comparison changed. Record consent and compare again to show results."
+msgstr ""
+"La comparaison a changé. Enregistrez le consentement et relancez la "
+"comparaison pour afficher les résultats."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+"Aucune main ne correspond à cette période. Modifiez la sélection et relancez "
+"le calcul."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Window changed. Compute the study to show current results."
+msgstr ""
+"La période a changé. Calculez l’étude pour afficher les résultats actuels."
+
 #: fpdb_3_legacy/GuiOpponentsReport.py
 msgid "Min hands vs hero:"
 msgstr "Mains min. contre le héros :"
@@ -11106,7 +11129,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:41+0100\n"
+"POT-Creation-Date: 2026-12-29 20:42+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

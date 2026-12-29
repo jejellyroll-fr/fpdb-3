@@ -43,6 +43,41 @@ peak. `--stages` runs a separate bounded pass. Hand loading includes SQL and
 transfer, and aggregation includes spooling and uninstrumented work. Stage
 times exclude the separately timed enumeration.
 
+## Isolated RSS measurements
+
+Use `--isolated-rss` to measure each loader and report mode in a fresh
+process against the same imported database. The reported process high-water
+mark includes interpreter startup, opening the database, report construction
+and full digest enumeration. It excludes population generation and import.
+It is a separate sample and does not change the paired timing measurements.
+Platforms without `resource.getrusage` report `null`. Use `--memory` as well
+to collect separate Python allocation peaks. Neither measurement is a memory
+limit.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 40 --runs 1 --warmups 0 --isolated-rss
+```
+
+The worker verifies its evidence digest against the paired runs. The
+`isolated_peak_rss_bytes` field contains the per-mode measurements.
+
+### 10,000-hand isolated sample
+
+The [raw sample](benchmarks/draw-1608/sqlite-10000-isolated-rss.json) was run
+on clean revision `913916ab60f93342e7c31794d1086a145a2ea9f2` on macOS arm64,
+Python 3.13.13 and SQLite 3.55.0, using
+
+```sh
+python tools/benchmark_draw_stream.py --hands 10000 --max-hands 10000 --runs 1 --warmups 0 --bounded-only --isolated-rss --estimated-disk-budget-mib 4096
+```
+
+Bounded automatic loading took 92.8 s to summary and 105.4 s through full
+enumeration. The isolated process peaked at 210,190,336 bytes RSS. The parent
+process peaked at 1,134,198,784 bytes including import and earlier work.
+The temporary spool occupied 1,207,431,168 bytes. The isolated worker's
+digest matched the timed sample. This single sample does not establish p95 or
+compare individual loading with materialized reporting at 10,000 hands.
+
 ## Exploratory measurements
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).
@@ -75,12 +110,9 @@ every possible betting line.
 
 ## Remaining coverage
 
-The 100k run remains unmeasured because the available disk could not hold the
-estimated spool. Client/server timings, controlled latency, separate SQL
-transfer timing, 20-sample p95 and full-scale traced allocations remain
-unmeasured. PostgreSQL, MySQL and MariaDB performance are untested here.
-The benchmark currently supports SQLite only. No required CI or PT4
-configuration is changed.
+Partitioned SQLite and local server results are described below. The 100k
+unpartitioned run, remote network performance, MySQL and full-scale traced
+allocations remain unmeasured. No required CI or PT4 configuration is changed.
 
 ## Controlled SELECT delay
 
@@ -271,3 +303,46 @@ Raw samples and SHA-256 values
 Run `python tools/benchmark_draw_server.py --backend postgresql --host SOCKET_DIRECTORY --port PORT --user USER --hands 128 --runs 20 --latency-ms 0`. Use `--backend mariadb --host 127.0.0.1` for MariaDB. Set `FPDB_BENCH_PASSWORD` if needed. The account must create and drop databases. Repeat with `--latency-ms 1` for the injected delay.
 
 MySQL itself and larger server populations remain unmeasured. These local timings do not establish remote network performance.
+
+## PostgreSQL
+
+The separate PostgreSQL benchmark initializes a fresh cluster in a temporary
+directory, listens on loopback with a random password, and stops the server
+on exit. It requires `initdb`, `pg_ctl` and the Python `psycopg` driver.
+It never uses an existing database. The default ceiling is 1,000 hands.
+
+```sh
+python tools/benchmark_draw_postgres.py --hands 40 --runs 20 --warmups 1
+python tools/benchmark_draw_postgres.py --hands 40 --runs 3 --warmups 1 --select-latency-ms 1
+python tools/benchmark_draw_postgres.py --hands 10000 --max-hands 10000 --runs 1 --warmups 0 --bounded-only
+```
+
+The [raw results](benchmarks/draw-1608/) include manifests, ordered evidence
+digests, SQL counts and timings. PostgreSQL 16.16 ran locally on macOS arm64.
+The 40-hand baseline uses 20 measured samples per mode. The controlled delay
+adds one millisecond before each source SELECT, on top of real local server
+execution. It does not represent a remote network. The delay run has three
+samples and is exploratory. The 1k and 10k bounded runs each have one sample.
+
+| Hands | Mode | Median summary ms | SELECTs |
+| ---: | --- | ---: | ---: |
+| 40 | Materialized, individual | 186.854 | 281 |
+| 40 | Materialized, automatic | 165.004 | 9 |
+| 40 | Bounded, individual | 226.645 | 203 |
+| 40 | Bounded, automatic | 203.201 | 11 |
+| 1,000 | Bounded, automatic | 4,934.510 | 81 |
+| 10,000 | Bounded, automatic | 51,774.540 | 863 |
+
+The 40-hand modes agree on the evidence digest. The 10k enumeration took
+85,673 ms including hashing and serialization. RSS is a process-lifetime
+high-water mark, including import and earlier samples. A separate 40-hand
+traced-allocation run is recorded in `postgres-40-memory.json`.
+
+The 100k bounded run at revision `026973e9b36081f2d2afa5cdba74ba0fa6fb4f84`
+was interrupted after about 51 minutes during detail enumeration. The
+supervisor sampled a peak Python RSS of 4,937,039,872 bytes, with a 6 GiB
+ceiling and a 20 GiB minimum free-disk threshold. The private spool reached
+about 12 GB. A process sample showed SQLite repeatedly scanning the OFFSET
+query. The temporary cluster and spool were removed. No completed 100k
+timing or digest is claimed. Indexed keyset pagination addresses that scan;
+repeat the full-scale profile after it is integrated.
