@@ -111,7 +111,8 @@ class TestPokerStarsReadHoleCards(unittest.TestCase):
 
         self.parser.readHoleCards(hand)
 
-        self.assertEqual(hand.hero, "Hero")
+        # A placeholder contains no private cards and cannot establish Hero.
+        self.assertIsNone(hand.hero)
         hand.addHoleCards.assert_not_called()
 
     def test_stud_third_street_hero_three_cards(self) -> None:
