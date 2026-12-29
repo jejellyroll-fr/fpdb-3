@@ -288,7 +288,13 @@ class Session:  # pylint: disable=too-many-instance-attributes
     def release(self) -> None:
         """Remove everything private."""
         self.closed = True
+        self.request = b""
         self._result = None
+        self._package_preview = None
+        self._save_report = None
+        self._final = None
+        self._lines = protocol.Lines(protocol.MAX_STATUS_LINE)
+        self._progress.clear()
         self.job.release()  # also removes the partial archive, journaled in it
 
 
