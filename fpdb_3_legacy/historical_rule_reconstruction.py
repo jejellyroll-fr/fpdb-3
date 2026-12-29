@@ -28,13 +28,16 @@ def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bo
                 })
             return result
         if rule == RULES["squeeze"]:
-            flags = rederive_nlhe_squeeze(hand)
+            squeeze_flags = rederive_nlhe_squeeze(hand)
             fields = ("street0_SqueezeChance", "street0_SqueezeDone")
+            return {player: dict(zip(fields, (value.chance, value.done), strict=True))
+                    for player, value in squeeze_flags.items()}
         elif rule == RULES["opener_four_bet"]:
-            flags = rederive_nlhe_four_bets(hand).opener
+            four_bet_flags = rederive_nlhe_four_bets(hand).opener
             fields = ("street0_4BChance", "street0_4BDone")
+            return {player: dict(zip(fields, (value.chance, value.done), strict=True))
+                    for player, value in four_bet_flags.items()}
         else:
             raise UnsupportedHistoricalRule("unsupported_rule")
     except (UnsupportedSqueezeEvidence, UnsupportedFourBetEvidence, UnsupportedCbetEvidence) as error:
         raise UnsupportedHistoricalRule(str(error)) from error
-    return {player: dict(zip(fields, (value.chance, value.done), strict=True)) for player, value in flags.items()}
