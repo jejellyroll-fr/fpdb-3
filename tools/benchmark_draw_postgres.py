@@ -177,6 +177,38 @@ def measure(db, mode, loader, delay=0.0):
                 "process_peak_rss_bytes": stream._process_peak_rss()}
 
 
+def collect_samples(db, args, rng):
+    samples = {f"{mode}/{loader}": [] for mode in ("materialized", "bounded")
+               for loader in ("individual", "automatic")}
+    if args.bounded_only:
+        samples = {"bounded/automatic": []}
+    digests = set()
+    for iteration in range(args.warmups + args.runs):
+        order = list(samples)
+        rng.shuffle(order)
+        for key in order:
+            mode, loader = key.split("/")
+            result = measure(db, mode, loader, args.select_latency_ms)
+            digests.add(result["digest"])
+            if iteration >= args.warmups:
+                samples[key].append(result)
+    if len(digests) != 1:
+        raise RuntimeError("paired evidence digests differ")
+    traced = {}
+    if args.memory:
+        for key in samples:
+            mode, loader = key.split("/")
+            tracemalloc.start()
+            try:
+                result = measure(db, mode, loader, args.select_latency_ms)
+                traced[key] = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+            if result["digest"] not in digests:
+                raise RuntimeError("traced evidence digest differs")
+    return samples, traced
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hands", type=int, default=40)
@@ -204,34 +236,7 @@ def main():
                 db, manifest = import_population(directory / "population", args.hands, args.seed, pg)
                 setup_ms = round((time.perf_counter() - setup) * 1000, 3)
                 try:
-                    samples = {f"{mode}/{loader}": [] for mode in ("materialized", "bounded")
-                               for loader in ("individual", "automatic")}
-                    if args.bounded_only:
-                        samples = {"bounded/automatic": []}
-                    digests = set()
-                    for iteration in range(args.warmups + args.runs):
-                        order = list(samples)
-                        rng.shuffle(order)
-                        for key in order:
-                            mode, loader = key.split("/")
-                            result = measure(db, mode, loader, args.select_latency_ms)
-                            digests.add(result["digest"])
-                            if iteration >= args.warmups:
-                                samples[key].append(result)
-                    if len(digests) != 1:
-                        raise RuntimeError("paired evidence digests differ")
-                    traced = {}
-                    if args.memory:
-                        for key in samples:
-                            mode, loader = key.split("/")
-                            tracemalloc.start()
-                            try:
-                                result = measure(db, mode, loader, args.select_latency_ms)
-                                traced[key] = tracemalloc.get_traced_memory()[1]
-                            finally:
-                                tracemalloc.stop()
-                            if result["digest"] not in digests:
-                                raise RuntimeError("traced evidence digest differs")
+                    samples, traced = collect_samples(db, args, rng)
                     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True,
                                               capture_output=True, text=True).stdout.strip()  # nosec B603 B607
                     dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, check=True,
