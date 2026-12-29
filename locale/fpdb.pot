@@ -3366,7 +3366,19 @@ msgid "Max stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Browse by spot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study collection and spot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Clear spot or collection"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -3393,16 +3405,16 @@ msgstr ""
 msgid "Longitudinal Study"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "All studies"
-msgstr ""
-
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
 msgid "Favorites"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Counts reflect the selected game and format."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -10131,7 +10143,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:48+0100\n"
+"POT-Creation-Date: 2026-12-29 10:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

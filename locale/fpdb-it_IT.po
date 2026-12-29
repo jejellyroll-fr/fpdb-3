@@ -3877,6 +3877,21 @@ msgid "Biggest Differences vs Field"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Browse by spot"
+msgstr "Sfoglia"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Clear spot or collection"
+msgstr "Prova connessione"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Counts reflect the selected game and format."
+msgstr "Nessun giocatore corrisponde al sito e all'hero selezionati."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Custom / Advanced Research"
 msgstr ""
 
@@ -11642,7 +11657,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:48+0100\n"
+"POT-Creation-Date: 2026-12-29 10:04+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
