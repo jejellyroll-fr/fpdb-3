@@ -87,6 +87,10 @@ class _ReadOnlyCursor:
     def fetchone(self) -> Any:
         return self._cursor.fetchone()
 
+    @property
+    def description(self) -> Any:
+        return self._cursor.description
+
     def fetchall(self) -> Any:
         return self._cursor.fetchall()
 
