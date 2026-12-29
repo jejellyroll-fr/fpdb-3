@@ -78,3 +78,22 @@ def test_decision_context_preserves_wager_identity():
     contexts = decision_contexts(hand, stats.getHandsPlayers(), stats.getHandsActions())
     big = next(c for c in contexts if c.action_no == 11)
     assert (big.facing_wager.street, big.facing_wager.action_no, big.facing_wager.player) == (1, 10, "Small")
+
+
+def test_real_import_path_uses_shared_wager_bindings(monkeypatch):
+    from fpdb_3_legacy import derived_stats_actions, derived_stats_postflop
+
+    calls = []
+    for module in (derived_stats_actions, derived_stats_postflop):
+        original = module.direct_cbet_situations
+
+        def capture(situations, street, aggressor, original=original, module=module):
+            rows = list(original(situations, street, aggressor))
+            calls.append((module.__name__, [(s.player, s.facing_wager.action_no) for s in rows]))
+            return iter(rows)
+
+        monkeypatch.setattr(module, "direct_cbet_situations", capture)
+    _, stats = _parsed_stats(_multiway_hand("raise"))
+    assert any("derived_stats_actions" in name and rows == [("Small", 9)] for name, rows in calls)
+    assert any("derived_stats_postflop" in name and rows == [("Small", 9)] for name, rows in calls)
+    assert stats.handsplayers["Big"].get("foldToStreet1CBChance") is False
