@@ -2,11 +2,19 @@
 
 from copy import deepcopy
 
+import pytest
+
 from fpdb_3_legacy.anonymize_hh import _parse, _temp_config
 from fpdb_3_legacy.hh_batch.contracts import IdentityPlan, IdRegistry, TransformContext
-from fpdb_3_legacy.hh_batch.integrity import verify_batch, verify_file
+from fpdb_3_legacy.hh_batch.integrity import _HEADER, verify_batch, verify_file
 from fpdb_3_legacy.parser_registry import get_parser_class
 from tests.helpers import analytics_golden as golden
+
+
+@pytest.mark.parametrize("title", ["Hand", "Game", "Home Game", "Home Game Hand", "Zoom Hand", "Rush Hand"])
+def test_native_pokerstars_header_variants(title):
+    text = f"PokerStars {title} #74655014750: Hold'em No Limit\n"
+    assert _HEADER.findall(text) == ["74655014750"]
 
 
 def test_native_parser_evidence_and_mutations(tmp_path):

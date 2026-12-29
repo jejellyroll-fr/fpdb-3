@@ -11,7 +11,10 @@ from fpdb_3_legacy.hh_copy_validation import CopyTransforms, compare_pokerstars_
 
 from .contracts import Finding, Severity, TransformContext
 
-_HEADER = re.compile(r"^[ \t]*PokerStars (?:Hand|Game) #(\d+):", re.MULTILINE)
+_HEADER = re.compile(
+    r"^[ \t]*\ufeff?PokerStars (?:Hand|Game|Home Game(?: Hand)?|Zoom Hand|Rush Hand) #(\d+):?(?=\s|$)",
+    re.MULTILINE | re.IGNORECASE,
+)
 
 
 def _transforms(context: TransformContext, hands: Sequence[Any]) -> CopyTransforms:
