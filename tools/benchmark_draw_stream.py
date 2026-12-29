@@ -27,13 +27,13 @@ sys.path.insert(0, str(ROOT))
 from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
 
 
-def import_population(folder: Path, count: int, seed: int):
+def import_population(folder: Path, count: int, seed: int, *, start: int = 0):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
 
     folder.mkdir()
-    manifest = generate_population(ROOT, folder / "history.txt", count, seed)
+    manifest = generate_population(ROOT, folder / "history.txt", count, seed, start=start)
     config_path = folder / "HUD_config.xml"
     shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
     config = Config(file=str(config_path))

@@ -74,3 +74,27 @@ transfer timing, 20-sample p95 and full-scale traced allocations remain
 unmeasured. PostgreSQL, MySQL and MariaDB performance are untested here.
 The benchmark currently supports SQLite only. No required CI or PT4
 configuration is changed.
+
+## Independent partitions
+
+When a full run exceeds the available temporary disk or memory, profile disjoint
+partitions with the following command. Each partition runs in a fresh process
+and disposable profile. Its database and spool are removed before the next one.
+
+```sh
+python tools/benchmark_draw_partitions.py --hands 10000 --partition-size 1000 --max-hands 10000 --stages > draw-10k-partitions.jsonl
+python tools/benchmark_draw_partitions.py --hands 100000 --partition-size 1000 --max-hands 100000 --stages > draw-100k-partitions.jsonl
+```
+
+The seeded generator preserves the same hand IDs and history bytes as the
+unpartitioned population. Each worker verifies the ordered persisted IDs and
+compares bounded and materialized report digests. The coordinator independently
+checks each expected range and emits a final summary only after all partitions
+pass. `--bounded-only` skips the materialized comparison and is recorded in the
+summary. `--stages` adds a separate instrumentation pass. Output contains one
+JSON record per completed partition and a final summary. An interrupted run
+without the summary is incomplete.
+
+Partition timings and process high-water RSS describe individual partitions.
+They cannot establish 100k monolithic latency, memory scaling, or server-engine
+performance. Use a sufficiently large isolated host for those measurements.
