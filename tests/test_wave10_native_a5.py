@@ -347,3 +347,46 @@ def test_decision_diff_rejects_changed_wager():
     hand.stats.getHandsActions()[21]["amount"] += 1
     with pytest.raises(ValueError, match="wager or draw mismatch"):
         decision_diff("KingsClub", report, hand)
+
+
+@pytest.mark.parametrize(("parser", "path", "external_id", "_digest"), SOURCES)
+def test_native_a5_persisted_wager_mutation_is_detected_and_restored(
+    importer, fresh_db, legacy_config, tmp_path, parser, path, external_id, _digest
+):
+    from tools.wave10_statistical_diff import SOURCE_WAGERS, decision_diff
+
+    copy = tmp_path / path.name
+    shutil.copyfile(path, copy)
+    importer.addImportFile(str(copy), parser.__name__)
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id FROM Hands")
+        ((hand_id,),) = cursor.fetchall()
+        original = hand_factory(hand_id, legacy_config, fresh_db)
+        original.stats.getStats(original)
+        report = run_draw_advantage_research(fresh_db, {}, load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db))
+        site = original.sitename
+        baseline = decision_diff(site, report, original)
+        action_no = next(index for index, (_, wager, _) in SOURCE_WAGERS[site].items() if wager > 0)
+        # This database is the disposable fixture. Change one persisted cent,
+        # commit it, and reload through the normal hand reconstruction path.
+        cursor.execute("UPDATE HandsActions SET amount=amount+1 WHERE handId=? AND actionNo=?", (hand_id, action_no))
+        assert cursor.rowcount == 1
+        fresh_db.connection.commit()
+        try:
+            changed = hand_factory(hand_id, legacy_config, fresh_db)
+            changed.stats.getStats(changed)
+            with pytest.raises(ValueError, match="wager or draw mismatch"):
+                decision_diff(site, report, changed)
+        finally:
+            cursor.execute("UPDATE HandsActions SET amount=amount-1 WHERE handId=? AND actionNo=?", (hand_id, action_no))
+            fresh_db.connection.commit()
+        restored = hand_factory(hand_id, legacy_config, fresh_db)
+        restored.stats.getStats(restored)
+        assert decision_diff(site, report, restored) == baseline
+        assert int(restored.handid) == external_id
+        cursor.execute("SELECT siteHandNo FROM Hands WHERE id=?", (hand_id,))
+        assert int(cursor.fetchone()[0]) == external_id
+    finally:
+        cursor.close()
