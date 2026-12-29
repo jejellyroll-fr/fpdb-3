@@ -150,3 +150,48 @@ python tools/benchmark_draw_partitions.py --hands 100000 --partition-size 128 --
 The 100k monolithic run, controlled network latency, PostgreSQL, MySQL and
 MariaDB remain unmeasured. These results do not establish production budgets
 or full-population latency.
+
+### Paired SQLite measurements · 128 hands · 2026-12-29
+
+On the same Apple M5 host, clean revision
+`46e13fd02f7f548c5a786aad84fd9038415dd8b6` produced 20 measured samples per
+combination after one warm-up. The seeded order was shuffled within each
+iteration. All four combinations and both cache runs had the same evidence
+digest. Cold clears the application game-info cache before each measurement.
+Warm retains it. Neither mode flushes the operating system cache.
+
+| Cache | Report / loader | Median summary ms | Median first page ms | Median enumeration ms | Median CPU ms | p95 summary ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | Bounded / automatic | 526.2 | 527.3 | 641.1 | 637.3 | 571.6 |
+| Cold | Bounded / individual | 544.4 | 545.4 | 660.8 | 654.9 | 611.6 |
+| Cold | Materialized / automatic | 452.5 | 452.5 | 525.9 | 522.6 | 524.9 |
+| Cold | Materialized / individual | 465.9 | 465.9 | 539.6 | 537.8 | 521.4 |
+| Warm | Bounded / automatic | 530.0 | 531.1 | 648.4 | 643.9 | 580.5 |
+| Warm | Bounded / individual | 559.9 | 560.9 | 679.1 | 671.0 | 652.7 |
+| Warm | Materialized / automatic | 448.3 | 448.3 | 521.4 | 520.1 | 481.8 |
+| Warm | Materialized / individual | 455.5 | 455.5 | 532.2 | 529.6 | 663.6 |
+
+Raw samples are in [cold](benchmarks/draw-1608/sqlite-128-paired-cold.jsonl)
+and [warm](benchmarks/draw-1608/sqlite-128-paired-warm.jsonl). Their SHA-256
+values are `23de833de5e258809acdb87fe1616127e32f9ee1645ddb0e156df006d1874319`
+and `082578bc515fa25d55715f0ea0f35f852c281d33118c6d9125ff7e6aacc60dd2`.
+The p95 is the nearest-rank observation among 20 samples. The cold bounded
+automatic and individual runs issued 11 and 1,027 SELECTs respectively.
+
+A separate single-sample [traced allocation pass](benchmarks/draw-1608/sqlite-128-traced.jsonl)
+recorded 5,380,324 bytes for bounded/automatic, 3,843,869 for
+bounded/individual, 17,434,164 for materialized/automatic and 16,315,823 for
+materialized/individual. These are Python traced allocation peaks, excluding
+native allocations and SQLite spool size. Tracing is not included in the
+paired timings.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 128 --max-hands 128 --runs 20 --warmups 1 --cache cold
+python tools/benchmark_draw_stream.py --hands 128 --max-hands 128 --runs 20 --warmups 1 --cache warm
+python tools/benchmark_draw_stream.py --hands 128 --max-hands 128 --runs 1 --warmups 0 --cache cold --memory
+```
+
+An attempted 1,000-hand, 20-sample cold run stopped with SQLite's
+`database or disk is full` during spooling. It produced no complete sample
+set and is excluded from the table. The successful 128-hand measurements
+cannot establish 1,000-hand or larger p95 values.
