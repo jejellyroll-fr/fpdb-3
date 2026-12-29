@@ -36,7 +36,7 @@ def _digest(value: Any) -> str:
 
 
 @dataclass(frozen=True)
-class DecisionReference:
+class DecisionReference:  # pylint: disable=too-many-instance-attributes
     database_hand_id: int
     room: str
     site_hand: str
@@ -52,7 +52,7 @@ class DecisionReference:
 
 
 @dataclass(frozen=True)
-class Explanation:
+class Explanation:  # pylint: disable=too-many-instance-attributes
     reference: DecisionReference | None
     database_hand_id: int
     player: str
@@ -94,17 +94,32 @@ def source_prefix(hand: Any, action_no: int) -> str | None:
 
 def verify_reference(hand: Any, ref: DecisionReference) -> bool:
     """Reject missing, changed or ambiguous saved actions before seeking a replay."""
-    if (getattr(hand, "handid_selected", None) != ref.database_hand_id
-            or ref.metric not in VERSIONS or ref.rule_version != VERSIONS[ref.metric]
-            or not ref.snapshot or ref.street != "PREFLOP" or ref.action_no < 1
-            or getattr(hand, "sitename", None) != ref.room
-            or str(getattr(hand, "handid", "")) != ref.site_hand
-            or source_prefix(hand, ref.action_no) != ref.source_prefix):
+    if getattr(hand, "handid_selected", None) != ref.database_hand_id:
+        return False
+    if ref.metric not in VERSIONS or ref.rule_version != VERSIONS[ref.metric]:
+        return False
+    if not ref.snapshot or ref.street != "PREFLOP" or ref.action_no < 1:
+        return False
+    if getattr(hand, "sitename", None) != ref.room or str(getattr(hand, "handid", "")) != ref.site_hand:
+        return False
+    if source_prefix(hand, ref.action_no) != ref.source_prefix:
         return False
     row = persisted_identities(hand).get(ref.action_no)
     source = _decision_source_context(hand)
     return bool(row and source and source[3].get(ref.player) == ref.seat
                 and row[:4] == (ref.action_no, ref.street_index + 1, 0, ref.player))
+
+
+def _four_bet_classification(decision, action_kind):
+    if action_kind in _AGGRESSIVE and decision.can_raise is not True:
+        return "unknown", "inconsistent_observed_action", False
+    if decision.can_raise is None:
+        return "unknown", "unknown_raise_rights", False
+    if not decision.responders:
+        return "excluded", "no_responsive_opponent", False
+    if not decision.can_raise or decision.remaining_stack <= decision.to_call:
+        return "excluded", "raise_unavailable", False
+    return "eligible", "legal_four_bet_opportunity", action_kind in _AGGRESSIVE
 
 
 def _classification(metric, decision, valid, action_kind, unsupported):
@@ -113,15 +128,7 @@ def _classification(metric, decision, valid, action_kind, unsupported):
     if not valid or not decision or not decision.source_id:
         return "unknown", unsupported or "unverified_source_action", False
     if metric == OPENER_FOUR_BET:
-        if action_kind in _AGGRESSIVE and decision.can_raise is not True:
-            return "unknown", "inconsistent_observed_action", False
-        if decision.can_raise is None:
-            return "unknown", "unknown_raise_rights", False
-        if not decision.responders:
-            return "excluded", "no_responsive_opponent", False
-        if not decision.can_raise or decision.remaining_stack <= decision.to_call:
-            return "excluded", "raise_unavailable", False
-        return "eligible", "legal_four_bet_opportunity", action_kind in _AGGRESSIVE
+        return _four_bet_classification(decision, action_kind)
     if decision.can_fold is None:
         return "unknown", "unknown_fold_rights", False
     if not decision.can_fold:
@@ -218,14 +225,15 @@ def explain_hand(hand: Any, database_hand_id: int, selected: set[tuple[str, int]
     return results
 
 
-class ExplanationHandle:
+class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
     """Own a bounded, local decision ledger until the result is replaced."""
     def __init__(self, db: Any, filters: Mapping[str, Any], metric: str, *,
                  cancelled: Callable[[], bool] | None = None, batch_size: int = 128, min_sample: int = 1):
         if metric not in VERSIONS or batch_size < 1:
             raise ValueError("Invalid explanation request")
         effective = _nlhe_filters(filters)
-        self.directory = tempfile.TemporaryDirectory(prefix="fpdb-explanations-")
+        # The ledger remains available until close() releases the directory.
+        self.directory = tempfile.TemporaryDirectory(prefix="fpdb-explanations-")  # pylint: disable=consider-using-with
         self.connection = sqlite3.connect(self.directory.name + "/ledger.sqlite", check_same_thread=False)
         self.connection.execute("CREATE TABLE ledger (seq INTEGER PRIMARY KEY, hid INTEGER, player TEXT, "
                                 "action INTEGER, state TEXT, payload TEXT, UNIQUE(hid, player, action))")

@@ -1056,12 +1056,11 @@ msgid "Notes: 0"
 msgstr "Notas: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "Jugador"
@@ -1742,10 +1741,9 @@ msgid "Graph export"
 msgstr "Graficos"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Manos"
@@ -2902,8 +2900,7 @@ msgstr ""
 "Una diferencia solo es tan buena como la menor de las dos muestras a su lado."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "Acción"
@@ -3007,9 +3004,8 @@ msgstr "Decisiones"
 msgid "Decision summary"
 msgstr "Decisiones"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Decisions"
 msgstr "Decisiones"
@@ -3103,7 +3099,7 @@ msgid "Every decision the question applies to: the sample size."
 msgstr "Cada decisión a la que se aplica la pregunta: el tamaño de la muestra."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Excluded"
 msgstr "Incluir"
@@ -3164,7 +3160,7 @@ msgid "Gap"
 msgstr "Diferencia"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "Manos"
@@ -3220,9 +3216,8 @@ msgstr ""
 msgid "Next draw"
 msgstr "Acción siguiente"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Acción siguiente"
@@ -3374,9 +3369,8 @@ msgstr ""
 msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3405,7 +3399,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Rule version"
 msgstr "Versión de FPDB"
@@ -3457,7 +3451,7 @@ msgid "Size faced"
 msgstr "Tamaño de apuesta enfrentada"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 #| msgid "Stat"
 msgid "State"
@@ -3527,7 +3521,7 @@ msgstr ""
 "luego ejecute una pregunta."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "This study is stale. Run the query again."
 msgstr ""
 
@@ -3536,16 +3530,14 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Pruebe una de estas:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Actualizar vista previa"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3557,9 +3549,8 @@ msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr ""
 "Dimensión(es) de agrupación desconocida(s): {names}. Conocidas: {known}."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3703,137 +3694,6 @@ msgstr "▶ Ejecutar"
 #, fuzzy
 msgid "＋ Add breakdown"
 msgstr "＋ Añadir desglose"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Can fold"
-msgstr "Carpeta"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Can raise"
-msgstr "Subió"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Decision identity is unavailable or changed. Run the query again."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Decision identity is unavailable."
-msgstr "Se necesita un nombre de base de datos."
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Eligible"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Facing action"
-msgstr "Acciones del field"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Facing seat"
-msgstr "Stack efectivo"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-#| msgid "Alias '%s' unknown"
-msgid "Fold rights unknown"
-msgstr "Alias '%s' desconocido"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Fold unavailable"
-msgstr "Portapapeles no disponible"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Legal 4-bet opportunity"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Legal fold response"
-msgstr "Respuesta de estadística heredada"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Live price"
-msgstr "Captura en vivo de CoinPoker"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "No responsive opponent"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Observed action conflicts with the rules"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hand_preview.py
-#, fuzzy
-msgid "Open in replayer"
-msgstr "Abrir reproductor de la BD"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Previous page"
-msgstr "Acción anterior"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-#| msgid "Alias '%s' unknown"
-msgid "Raise rights unknown"
-msgstr "Alias '%s' desconocido"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Raise unavailable"
-msgstr "Actualizar vista previa"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Remaining stack"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Research decision explanations"
-msgstr "Duración de la sesión"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Responders"
-msgstr "Respuesta"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Seat"
-msgstr "Asientos"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Select a decision to inspect its pre-action facts."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Source action"
-msgstr "Sus acciones"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "To call"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-#| msgid "Unsupported target timezone: "
-msgid "Unsupported betting structure"
-msgstr "Zona horaria no compatible:"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Unverified source action"
-msgstr ""
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -6997,6 +6857,11 @@ msgstr "Guardar revisión de mano"
 msgid "Net: {amount} {currency}"
 msgstr ""
 
+#: fpdb_3_legacy/hand_preview.py fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "Abrir reproductor de la BD"
+
 #: fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Previous"
@@ -7738,6 +7603,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Acción anterior"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -11912,7 +11782,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:02+0100\n"
+"POT-Creation-Date: 2026-12-29 16:28+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -12643,6 +12513,125 @@ msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Winning does not bust the opponent: there is no bounty to win."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can fold"
+msgstr "Carpeta"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can raise"
+msgstr "Subió"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "Se necesita un nombre de base de datos."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing action"
+msgstr "Acciones del field"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing seat"
+msgstr "Stack efectivo"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Fold rights unknown"
+msgstr "Alias '%s' desconocido"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "Portapapeles no disponible"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr "Respuesta de estadística heredada"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Live price"
+msgstr "Captura en vivo de CoinPoker"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Raise rights unknown"
+msgstr "Alias '%s' desconocido"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "Actualizar vista previa"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "Duración de la sesión"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Responders"
+msgstr "Respuesta"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Seat"
+msgstr "Asientos"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Source action"
+msgstr "Sus acciones"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Unsupported target timezone: "
+msgid "Unsupported betting structure"
+msgstr "Zona horaria no compatible:"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unverified source action"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

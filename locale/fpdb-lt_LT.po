@@ -1082,12 +1082,11 @@ msgid "Notes: 0"
 msgstr "Pastabos: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "Žaidėjas"
@@ -1771,10 +1770,9 @@ msgid "Graph export"
 msgstr "Grafikai"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Rankos"
@@ -2948,8 +2946,7 @@ msgstr ""
 "Skirtumas yra tiek patikimas, kiek mažesnė iš dviejų šalia esančių imčių."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "Veiksmas"
@@ -3053,9 +3050,8 @@ msgstr "Sprendimai"
 msgid "Decision summary"
 msgstr "Sprendimai"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Decisions"
 msgstr "Sprendimai"
@@ -3151,7 +3147,7 @@ msgid "Every decision the question applies to: the sample size."
 msgstr "Visi sprendimai, kuriems taikomas klausimas: imties dydis."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Excluded"
 msgstr "Įtraukti"
@@ -3213,7 +3209,7 @@ msgid "Gap"
 msgstr "Skirtumas"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "Rankos"
@@ -3269,9 +3265,8 @@ msgstr ""
 msgid "Next draw"
 msgstr "Kitas veiksmas"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Kitas veiksmas"
@@ -3421,9 +3416,8 @@ msgstr ""
 msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3453,7 +3447,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB versija"
@@ -3505,7 +3499,7 @@ msgid "Size faced"
 msgstr "Statymo, su kuriuo susidurta, dydis"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "State"
 msgstr "Statistika"
@@ -3573,7 +3567,7 @@ msgstr ""
 "Atkurkite jas iš duomenų bazės meniu, tada vykdykite klausimą."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "This study is stale. Run the query again."
 msgstr ""
 
@@ -3582,16 +3576,14 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Išbandykite vieną iš šių:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Atnaujinti peržiūrą"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "Nežinoma svetainė"
@@ -3601,9 +3593,8 @@ msgstr "Nežinoma svetainė"
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Nežinoma (-os) grupavimo dimensija (-os): {names}. Žinomos: {known}."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3746,134 +3737,6 @@ msgstr "▶ Vykdyti"
 #, fuzzy
 msgid "＋ Add breakdown"
 msgstr "＋ Pridėti skaidymą"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Can fold"
-msgstr "Aplankas"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Can raise"
-msgstr "Pakėlė"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Decision identity is unavailable or changed. Run the query again."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Decision identity is unavailable."
-msgstr "Reikia duomenų bazės pavadinimo."
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Eligible"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Facing action"
-msgstr "Lauko veiksmai"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Facing seat"
-msgstr "Efektyvus stekas"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Fold rights unknown"
-msgstr "Nežinoma svetainė"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Fold unavailable"
-msgstr "Iškarpinė nepasiekiama"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Legal 4-bet opportunity"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Legal fold response"
-msgstr "Senosios statistikos atsakas"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Live price"
-msgstr "CoinPoker tiesioginis fiksavimas"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "No responsive opponent"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Observed action conflicts with the rules"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hand_preview.py
-#, fuzzy
-msgid "Open in replayer"
-msgstr "Atidaryti DB grotuvą"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Previous page"
-msgstr "Ankstesnis veiksmas"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Raise rights unknown"
-msgstr "Nežinoma svetainė"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Raise unavailable"
-msgstr "Atnaujinti peržiūrą"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Remaining stack"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Research decision explanations"
-msgstr "Sesijos"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Responders"
-msgstr "Atsakas"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Seat"
-msgstr "Vietos"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Select a decision to inspect its pre-action facts."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Source action"
-msgstr "Jūsų veiksmai"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "To call"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-#, fuzzy
-msgid "Unsupported betting structure"
-msgstr "Bordo spalvų struktūra"
-
-#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
-msgid "Unverified source action"
-msgstr ""
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -7019,6 +6882,11 @@ msgstr "Įrašyti rankos peržiūrą"
 msgid "Net: {amount} {currency}"
 msgstr ""
 
+#: fpdb_3_legacy/hand_preview.py fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "Atidaryti DB grotuvą"
+
 #: fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Previous"
@@ -7748,6 +7616,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Ankstesnis veiksmas"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -11873,7 +11746,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:02+0100\n"
+"POT-Creation-Date: 2026-12-29 16:28+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -12602,6 +12475,122 @@ msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Winning does not bust the opponent: there is no bounty to win."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can fold"
+msgstr "Aplankas"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can raise"
+msgstr "Pakėlė"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "Reikia duomenų bazės pavadinimo."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing action"
+msgstr "Lauko veiksmai"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing seat"
+msgstr "Efektyvus stekas"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Fold rights unknown"
+msgstr "Nežinoma svetainė"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "Iškarpinė nepasiekiama"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr "Senosios statistikos atsakas"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Live price"
+msgstr "CoinPoker tiesioginis fiksavimas"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Raise rights unknown"
+msgstr "Nežinoma svetainė"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "Atnaujinti peržiūrą"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "Sesijos"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Responders"
+msgstr "Atsakas"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Seat"
+msgstr "Vietos"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Source action"
+msgstr "Jūsų veiksmai"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Unsupported betting structure"
+msgstr "Bordo spalvų struktūra"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unverified source action"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
