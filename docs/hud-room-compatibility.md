@@ -28,7 +28,8 @@ them, are in [what fpdb does while you play](fair-play.md#rooms).
 | iPoker network, under every skin's own name (Betclic Poker, PMU Poker, FDJ Poker, Bet365.fr Poker, Barrière Poker, Unibet Poker, Win2day Poker, ChampionPoker…) | ✔ | — | — | — | Positional and dynamic HUDs documented as not allowed on the network |
 | Unibet (the 2026 Relax Gaming client, Unibet.fr) | ✔ | — | — | — | Not reviewed: its rules do not mention HUDs, see below |
 | ACR / WPN (Americas Cardroom, BlackChipPoker, TruePoker, Ya Poker, WinningPoker) | ✔ | — | — | — | Statistics only from your own completed hands (ACR policy §4.1.3): a hand none of your configured WPN screen names played feeds no HUD statistic. See [fair-play.md](fair-play.md#acr--wpn-in-detail) |
-| Any other room (GGPoker…) | ✔ | — | — | — | Not reviewed: the conservative default |
+| Any other room | ✔ | — | — | — | Not reviewed: the conservative default |
+| GGPoker | — | — | — | — | No live features; technical file recognition does not imply permission to import |
 | CoinPoker | — | — | — | — | Import-only: hand histories are imported after the session, no HUD at all |
 | BetRivers | — | — | — | — | Import-only: third-party HUDs are not permitted; hand histories are imported after the session |
 
@@ -37,10 +38,11 @@ table shows the static HUD**. A room moves to a more permissive row only once
 its rules have been read and, where they are unclear, confirmed by the room
 itself; a third-party tool's compatibility page is not a room's authorization.
 
-GGPoker and CoinPoker are reported to prohibit HUDs altogether. fpdb keeps
-GGPoker's static HUD available and says so in [fair-play.md](fair-play.md#rooms):
-the decision to run one there is yours. CoinPoker is import-only: fpdb shows no
-HUD at its tables at all (see [PARSER_SUPPORT.md](../PARSER_SUPPORT.md#import-only)).
+GGPoker and CoinPoker have no live HUD or Auto Import in fpdb. GG's policy
+expressly restricts third-party import and conversion from tables or PokerCraft.
+CoinPoker allows personal study subject to its restrictions. See
+[fair-play.md](fair-play.md#rooms) for the operator sources and manual file
+handling limitations.
 
 ### What a restricted table shows
 

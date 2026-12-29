@@ -134,6 +134,15 @@ def bulk_import_widget(qtbot, monkeypatch):
 
 
 @pytest.mark.qt
+def test_bulk_import_explains_room_restrictions(bulk_import_widget):
+    widget, _lock = bulk_import_widget
+    notice = widget.room_policy_notice.text()
+    assert "GGPoker" in notice and "PokerCraft" in notice
+    assert "CoinPoker" in notice and "Auto Import" in notice
+    assert widget.room_policy_notice.wordWrap()
+
+
+@pytest.mark.qt
 def test_import_button_triggers_use_case(qtbot, bulk_import_widget, tmp_path):
     widget, lock = bulk_import_widget
     widget.importDir.setText(str(tmp_path))

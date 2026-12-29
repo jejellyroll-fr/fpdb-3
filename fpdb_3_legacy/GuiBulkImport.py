@@ -442,6 +442,15 @@ class GuiBulkImport(QWidget):
 
         self.main_layout.addWidget(QLabel(_("Configured Import Directories:")))
         self.main_layout.addWidget(self.import_tree)
+        self.room_policy_notice = QLabel(
+            _(
+                "GGPoker prohibits third-party import or conversion from tables or PokerCraft. "
+                "Closing the client does not grant permission. CoinPoker supports personal study "
+                "subject to its rules. Neither room supports the fpdb HUD or Auto Import."
+            )
+        )
+        self.room_policy_notice.setWordWrap(True)
+        self.main_layout.addWidget(self.room_policy_notice)
 
         # Custom import directory
         custom_dir_layout = QHBoxLayout()
