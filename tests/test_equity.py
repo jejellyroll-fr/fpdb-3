@@ -531,6 +531,11 @@ def test_every_eval_game_evaluates_its_own_complete_hands() -> None:
     assert not failures, failures
 
 
+def test_seven_card_deuce_to_seven_razz_has_no_five_card_evaluator_route() -> None:
+    # Neither five-card lowball27 nor ace-to-five razz represents this game.
+    assert Card.games["27_razz"][1] is None
+
+
 def _fusion_all_in_hand() -> SimpleNamespace:
     return SimpleNamespace(
         handid="fusion-all-in",

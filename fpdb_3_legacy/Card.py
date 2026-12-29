@@ -481,7 +481,7 @@ games = {  # base, category
     ),
     "27_razz": (
         "stud",
-        "lowball27",
+        None,  # The evaluator's lowball27 accepts at most five cards.
         "l",
         {"THIRD": 0, "FOURTH": 1, "FIFTH": 2, "SIXTH": 3, "SEVENTH": 4},
         "SEVENTH",
