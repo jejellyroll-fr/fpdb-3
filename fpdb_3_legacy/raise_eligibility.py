@@ -836,10 +836,17 @@ def _initial_facing_source(
     return facing_actor, facing_action
 
 
-def _valid_pot_limit_wager(
+def _valid_pot_limit_action(
     state: PreActionBettingState, action: BettingAction, decision: BettingDecision
 ) -> bool:
-    if state.pot_limit_policy is None or action.kind not in {"bet", "bets", "raise", "raises", "complete", "completes"}:
+    if state.pot_limit_policy is None:
+        return True
+    if action.kind in {"call", "calls"}:
+        return (
+            decision.can_call and action.amount_added.is_finite()
+            and action.amount_added == min(decision.to_call, decision.remaining_stack)
+        )
+    if action.kind not in {"bet", "bets", "raise", "raises", "complete", "completes"}:
         return True
     total = action.total_to
     if total is None:
@@ -888,7 +895,7 @@ def _collect_hand_decisions(
                 facing_seat=facing_seat if decision.to_call > 0 else None,
                 facing_source_action=facing_action if decision.to_call > 0 and facing_seat is not None else None,
             )
-            if not _valid_pot_limit_wager(state, normalized, decision):
+            if not _valid_pot_limit_action(state, normalized, decision):
                 return None
             previous_price = state.live_price
             state.apply(normalized)
