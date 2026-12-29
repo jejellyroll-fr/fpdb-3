@@ -31,6 +31,12 @@ def test_cursor_counts_and_delays_only_selects(monkeypatch):
     assert original.execute.call_count == 2
 
 
+@pytest.mark.parametrize("delay", [-1, float("nan"), float("inf"), 101, 1e300])
+def test_cursor_rejects_invalid_delays(delay):
+    with pytest.raises(ValueError, match="SELECT latency"):
+        CountedCursor(Mock(), {}, delay)
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(os.environ.get("FPDB_RUN_DRAW_POSTGRES_BENCHMARK") != "1",
                     reason="requires an explicitly requested local PostgreSQL cluster")

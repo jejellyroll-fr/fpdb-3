@@ -6,7 +6,6 @@ import argparse
 import contextlib
 import io
 import json
-import math
 import os
 import platform
 import random
@@ -27,7 +26,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.benchmark_draw_stream import reference_details, report_digest  # noqa: E402
+from tools.benchmark_draw_stream import reference_details, report_digest, validate_select_latency  # noqa: E402
 from tools.benchmark_wave9_draw_research import _individual_loader  # noqa: E402
 from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
 
@@ -108,6 +107,7 @@ def import_population(directory: Path, count: int, seed: int, pg: dict):
 
 class CountedCursor:
     def __init__(self, cursor, statements, delay):
+        validate_select_latency(delay)
         self.cursor, self.statements, self.delay = cursor, statements, delay
 
     def execute(self, query, *args, **kwargs):
@@ -220,8 +220,11 @@ def main():
     parser.add_argument("--bounded-only", action="store_true", help="Measure only bounded automatic loading")
     parser.add_argument("--memory", action="store_true", help="Run separate traced-allocation samples")
     args = parser.parse_args()
-    if (not 0 <= args.hands <= args.max_hands or args.runs < 1 or args.warmups < 0
-            or not math.isfinite(args.select_latency_ms) or args.select_latency_ms < 0):
+    try:
+        validate_select_latency(args.select_latency_ms)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if not 0 <= args.hands <= args.max_hands or args.runs < 1 or args.warmups < 0:
         parser.error("invalid size, ceiling, runs, warmups or latency")
     rng = random.Random(args.seed)  # nosec B311 - benchmark ordering
     clean_env = {key: value for key, value in os.environ.items() if not key.startswith("PG")}
