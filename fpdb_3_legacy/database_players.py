@@ -24,40 +24,18 @@ def _site_key(site_name: str) -> str:
     return site_name.lower().replace(" ", "").replace(".", "").replace("-", "")
 
 
-# Normalized names from POKERSTARS_SKIN_IDS.
-_POKERSTARS_FAMILY = frozenset(
-    {
-        "pokerstars",
-        "pokerstarscom",
-        "pokerstarsfr",
-        "pokerstarsit",
-        "pokerstarses",
-        "pokerstarspt",
-        "pokerstarseu",
-        "pokerstarsde",
-        "pokerstarsuk",
-        "pokerstarsro",
-        "pokerstarsonbetfair",
-        "pokerstarsonpaddypower",
-        "pokerstarsonsky",
-        "pokerstarsonsisal",
-        "pokerstarsonsnai",
-    }
-)
-
-
 def _same_site_family(first: str, second: str) -> bool:
     """Match a room and its regional skin without accepting arbitrary prefixes."""
     if not first or not second:
         return False
     if first == second:
         return True
-    if first in _POKERSTARS_FAMILY and second in _POKERSTARS_FAMILY:
-        return True
     shorter, longer = sorted((first, second), key=len)
     if not longer.startswith(shorter):
         return False
-    suffix = longer[len(shorter) :]
+    suffix = longer[len(shorter):]
+    if shorter == "pokerstars" and suffix in {"onbetfair", "onpaddypower", "onsky", "onsisal", "onsnai"}:
+        return True
     return (len(suffix) == 2 and suffix.isalpha()) or suffix in {"com", "net"}
 
 
