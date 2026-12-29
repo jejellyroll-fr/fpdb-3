@@ -57,7 +57,8 @@ def _possible(ranks: tuple[int, ...] | None) -> bool | None:
         return None
     # At most seven total cards. All unexposed cards may be low, so this
     # establishes impossibility only when even that upper bound is below five.
-    return _low_count(ranks) + 7 - len(ranks) >= 5
+    count = _low_count(ranks)
+    return None if count is None else count + 7 - len(ranks) >= 5
 
 
 def _catch(ranks: tuple[int, ...] | None, street: int) -> str:
@@ -170,24 +171,24 @@ def stud8_research_decisions(
                 "UNKNOWN" if rank is None else "LOW_DOOR" if rank <= 8 else "HIGH_DOOR",
                 None, None, None, None, None, row.rule_provenance, door_rank=rank,
             ))
-    for row in ledger.defence if ledger else ():
-        opener = public_rank(row.opener_door)
+    for defence in ledger.defence if ledger else ():
+        opener = public_rank(defence.opener_door)
         if opener is not None and opener > 8:
             continue
-        eligible = row.can_defend if opener is not None else None
+        eligible = defence.can_defend if opener is not None else None
         decision = Stud8PublicDecision(
-            row.hand_id, row.player, row.street, row.action_no, "stud8_bi_vs_low", row.action,
-            eligible, row.action in _CALLS | _RAISES, "public_or_rights_unknown" if eligible is None else None,
+            defence.hand_id, defence.player, defence.street, defence.action_no, "stud8_bi_vs_low", defence.action,
+            eligible, defence.action in _CALLS | _RAISES, "public_or_rights_unknown" if eligible is None else None,
             "UNKNOWN" if opener is None else "LOW_DOOR", None, None, None, None, None,
-            row.rule_provenance, door_rank=public_rank(row.poster_door), opener_rank=opener,
+            defence.rule_provenance, door_rank=public_rank(defence.poster_door), opener_rank=opener,
         )
         rows.append(decision)
         # These are observed response shares in the same defence population.
         for label, actions in (("fold", _FOLDS), ("call", _CALLS), ("raise", _RAISES)):
-            right = row.can_reraise if label == "raise" else eligible
+            right = defence.can_reraise if label == "raise" else eligible
             if opener is None and right is not False:
                 right = None
             rows.append(replace(decision, metric=f"stud8_bi_{label}_vs_low", eligible=right,
                                 reason="public_or_rights_unknown" if right is None else None,
-                                occurred=row.action in actions))
+                                occurred=defence.action in actions))
     return tuple(sorted(rows, key=lambda row: (row.action_no, row.metric)))
