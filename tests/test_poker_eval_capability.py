@@ -89,14 +89,23 @@ HAND = ("As", "Ks", "Qd", "Jc")
 
 
 def declared_tag() -> tuple[int, ...]:
-    """The poker-eval tag `pyproject.toml` pins, as a comparable tuple."""
+    """The version of the declared and locked poker-eval source."""
     document = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
-    requirements = document["project"]["dependencies"]
-    pins = [requirement for requirement in requirements if requirement.startswith("pypoker-eval")]
-    assert pins, "pyproject.toml no longer declares pypoker-eval"
-    match = re.search(r"@v?(\d+(?:\.\d+)*)$", pins[0])
-    assert match, f"the pypoker-eval pin names no tag: {pins[0]!r}"
-    return tuple(int(part) for part in match.group(1).split("."))
+    pins = [requirement for requirement in document["project"]["dependencies"]
+            if requirement.startswith("pypoker-eval")]
+    assert len(pins) == 1, "expected one pypoker-eval dependency"
+    ref = pins[0].rsplit("@", 1)[-1]
+    match = re.fullmatch(r"v?(\d+(?:\.\d+)*)", ref)
+    if match:
+        version = match.group(1)
+    else:
+        assert re.fullmatch(r"[0-9a-f]{40}", ref), f"invalid pypoker-eval pin: {ref!r}"
+        lock = tomllib.loads((REPO / "uv.lock").read_text(encoding="utf-8"))
+        packages = [package for package in lock["package"] if package["name"] == "pypoker-eval"]
+        assert len(packages) == 1
+        assert packages[0]["source"]["git"].endswith(f"?rev={ref}#{ref}")
+        version = packages[0]["version"]
+    return tuple(int(part) for part in version.split("."))
 
 
 def test_the_declared_pin_can_answer_the_omaha_features() -> None:
