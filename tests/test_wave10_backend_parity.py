@@ -4,9 +4,11 @@ Live backends require an explicitly named, empty Wave 10 scratch database.
 Existing schemas are never dropped by this test.
 """
 
+import json
 import os
 import shutil
 import sqlite3
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -68,6 +70,30 @@ def _normalized(report):
         for r in report.decision_ledger
     )
     return rates, ledger
+
+
+def _fixed_limit_evidence(database):
+    from fpdb_3_legacy.fixed_limit_profiles import FixedLimitProfile, FixedLimitProfileRules
+
+    def profile(hand):
+        small = Decimal(str(hand.gametype["bb"]))
+        return FixedLimitProfile(
+            "synthetic", hand.gametype["category"], "ring", "1634-sql-v1",
+            tuple((street, small * multiplier) for street, multiplier in enumerate((1, 1, 2, 2))),
+            FixedLimitProfileRules(4, False, Decimal(".75"), heads_up_timing="never",
+                                  cumulative_short_all_ins=True),
+            "synthetic SQL certification",
+        )
+
+    report = run_draw_advantage_research(database, {}, rule_profile_for_hand=profile)
+    rows = sorted(
+        (str(row["site_hand_id"]), row["player_id"], row["action_no"], row["metric"],
+         row["rule_version"], json.dumps(row["fixed_limit_facts"], sort_keys=True))
+        for row in report.decision_ledger
+    )
+    assert rows and all(row[4] == "1634-sql-v1" for row in rows)
+    assert all(json.loads(row[5])["all_in_full_bet_fraction"] == "0.75" for row in rows)
+    return rows
 
 
 def _require_empty_live_database(database, backend):
@@ -134,6 +160,7 @@ def _exercise(config, tmp_path):
         ]
         assert observed == [(1, 1)]
         expected = _normalized(initial)
+        policy_evidence = _fixed_limit_evidence(database)
         for draw_number in (1, 2, 3, 4):
             filtered = run_draw_advantage_research(database, {"draw_number": [draw_number, draw_number]})
             rates, ledger = _normalized(filtered)
@@ -161,6 +188,7 @@ def _exercise(config, tmp_path):
         database._run_feature_migrations()
         rebuilt = run_draw_advantage_research(database, {})
         assert _normalized(rebuilt) == expected
+        assert _fixed_limit_evidence(database) == policy_evidence
         # These two A-5 hands normally select the individual path. Force the
         # same data through a single batch on each disposable CI backend.
         ids = sorted({row["database_hand_id"] for row in rebuilt.decision_ledger})
@@ -169,7 +197,7 @@ def _exercise(config, tmp_path):
         assert run_draw_advantage_research(database, {}, load_hand=loader) == rebuilt
         assert loader.batch is not None and not loader.batch.disabled
         assert len(loader.batch._buffers) == 8
-        return expected
+        return expected, policy_evidence
     finally:
         importer.close()
         database.disconnect()
