@@ -570,7 +570,8 @@ def test_missing_draw_evidence_is_distinct_from_an_invalid_or_duplicate_observat
 
 @pytest.mark.parametrize(
     ("variant", "count", "expected"),
-    [("27_3draw", 5, 5), ("a5_3draw", 5, 5), ("27_3draw", 6, None), ("badugi", 5, None)],
+    [("27_3draw", 5, 5), ("a5_3draw", 5, 5), ("drawmaha", 5, 5), ("drawmaha", 6, None),
+     ("27_3draw", 6, None), ("badugi", 5, None)],
 )
 def test_draw_context_bounds_both_players_without_losing_source(variant, count, expected) -> None:
     rows = [
