@@ -255,6 +255,8 @@ class Parsed:
     failed: int
     # Ordered attempts grouped by parse-local hand token, including inactive seats.
     seat_evidence: list[list[tuple]] = field(default_factory=list)
+    # Parse-local tokens connect observed seats to the corresponding Hand.
+    seat_evidence_by_hand: dict[object, list[tuple]] = field(default_factory=dict, repr=False)
 
     def players(self) -> list[tuple[str, bool]]:
         """Each seated player once, in order, with whether they are the hero."""
@@ -317,7 +319,7 @@ def _parse(converter, config: Config, path: Path) -> Parsed:
     if collision:
         del record, seated, identities, evidence, converter, config, path, parser, hands
         raise ValueError("a hand has conflicting seat identities; obtain a consistently masked source")
-    return Parsed(hands, list(dict.fromkeys(seated)), failed, list(evidence.values()))
+    return Parsed(hands, list(dict.fromkeys(seated)), failed, list(evidence.values()), evidence)
 
 
 @dataclass
