@@ -11299,7 +11299,7 @@ msgstr "Valide (normalisée)"
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
-msgstr "Valides : %(legal)s · Bloquées : %(blocked)s · Poids nul : %(zero)s"
+msgstr "Valides : %(legal)s · Bloquées : %(blocked)s · Poids nul : %(zero)s"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
@@ -11354,7 +11354,7 @@ msgstr "Simulation pondérée"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Zero weight (excluded)"
-msgstr "Poids nul (exclue)"
+msgstr "Poids nul (exclu)"
 
 #: fpdb_3_legacy/replay_scene.py
 #, python-format
