@@ -709,6 +709,42 @@ def _check_stream_edit(db: Any) -> None:
     _check_stream_parity(db)
 
 
+def _initialize_workload_schema(db):
+    db.recreate_tables()
+    _print_versions(db)
+    # Exercise the additive migration on an older schema before importing.
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("ALTER TABLE Hands DROP COLUMN layeredAntes")
+    finally:
+        cursor.close()
+    db.commit()
+    db.ensure_hands_columns()
+    db.ensure_hands_columns()
+    _require("layeredantes" in {column.lower() for column in db._get_table_columns("Hands")},
+             "The layeredAntes migration did not restore the column")
+    _check_scalar_types(db)
+
+
+def _reconnect_after_situations_rebuild(db, cfg):
+    from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder
+    from fpdb_3_legacy.Database import Database
+
+    result = AnalyticsRebuilder(db, cfg).run(["situations"])
+    _require(result.failed == 0 and result.rebuilt == 2, "Incomplete situations rebuild")
+    db.commit()
+    db.disconnect()
+    return Database(cfg)
+
+
+def _reimport_fixtures(importer, files, directory):
+    for file in files:
+        copy = directory / ("repeat-" + file.name)
+        shutil.copyfile(file, copy)
+        importer.addImportFile(str(copy), "PokerStars")
+    _require(importer.runImport()[:5] == (0, 2, 0, 0, 0), "Expected two duplicate hands")
+
+
 def run_workload(params: dict, directory: Path, *, boundaries: bool = False, stream_parity: bool = False) -> dict:
     """Import, filter, reimport and rebuild using the provided disposable configuration."""
     from fpdb_3_legacy.Configuration import Config
@@ -721,20 +757,7 @@ def run_workload(params: dict, directory: Path, *, boundaries: bool = False, str
     setattr(cfg, "get_db_parameters", lambda: params)
     db = Database(cfg)
     try:
-        db.recreate_tables()
-        _print_versions(db)
-        # Exercise the existing additive migration on a deliberately older
-        # schema, then verify a second pass is harmless before importing.
-        cursor = db.get_cursor()
-        cursor.execute("ALTER TABLE Hands DROP COLUMN layeredAntes")
-        db.commit()
-        db.ensure_hands_columns()
-        db.ensure_hands_columns()
-        _require(
-            "layeredantes" in {column.lower() for column in db._get_table_columns("Hands")},
-            "Parity check failed: 'layeredantes' in {column.lower() for column in db._get_table_columns('Hands')}",
-        )
-        _check_scalar_types(db)
+        _initialize_workload_schema(db)
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=cfg, sql=None)
         importer.database.disconnect()
         importer.database = db
@@ -768,25 +791,15 @@ def run_workload(params: dict, directory: Path, *, boundaries: bool = False, str
         _check_filtered_drilldown(db)
         _check_postgresql_recovery(db)
         # A second path forces the parser to read the whole file again.
-        for file in files:
-            copy = directory / ("repeat-" + file.name)
-            shutil.copyfile(file, copy)
-            importer.addImportFile(str(copy), "PokerStars")
-        _require(importer.runImport()[:5] == (0, 2, 0, 0, 0), "Expected two duplicate hands")
+        _reimport_fixtures(importer, files, directory)
         _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
         if stream_parity:
             _require(_check_stream_parity(db) == incremental_stream, "Duplicate import changed stream reports")
         db.rebuild_cache(None, None, "HudCache")
         _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
         if stream_parity:
-            from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder
-            from fpdb_3_legacy.Database import Database
-
-            result = AnalyticsRebuilder(db, cfg).run(["situations"])
-            _require(result.failed == 0 and result.rebuilt == 2, "Incomplete situations rebuild")
-            db.commit()
-            db.disconnect()
-            db = Database(cfg)
+            db = _reconnect_after_situations_rebuild(db, cfg)
+            importer.database = db
             _require(_snapshot(db) == incremental, "Reconnected rebuild differs from import")
             _require(_check_stream_parity(db) == incremental_stream, "Rebuild changed stream reports")
             _check_stream_fallback(db)

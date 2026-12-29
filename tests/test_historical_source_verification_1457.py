@@ -4,11 +4,35 @@ from collections import Counter
 from pathlib import Path
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.historical_source_verification import compare_saved_nlhe_source
+from fpdb_3_legacy.historical_source_verification import _cents, compare_saved_nlhe_source
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.helpers import analytics_golden as golden
 from tests.test_raise_eligibility import _Config
+
+
+def assert_verified_seat_mismatch(db, hand_id, hand):
+    verified = hand._verified_source_seats
+    try:
+        hand._verified_source_seats = dict(verified)
+        hand._verified_source_seats[hand.players[0][1]] = 999
+        assert compare_saved_nlhe_source(db, hand_id, hand).reason == "unverified_source_seats"
+    finally:
+        hand._verified_source_seats = verified
+
+
+def test_fractional_cents_are_not_silently_truncated():
+    assert _cents("1.001") is None
+
+
+def assert_game_identity_mutations(db, cursor, hand_id, hand):
+    for query in (
+        "UPDATE Gametypes SET bigBlind = bigBlind + 1 WHERE id = (SELECT gametypeId FROM Hands WHERE id = ?)",
+        "UPDATE Gametypes SET type = 'tour' WHERE id = (SELECT gametypeId FROM Hands WHERE id = ?)",
+    ):
+        cursor.execute(query, (hand_id,))
+        assert compare_saved_nlhe_source(db, hand_id, hand).reason == "game_identity_mismatch"
+        db.rollback()
 
 
 def test_saved_source_matches_clean_import_and_detects_mutations(tmp_path):
@@ -50,15 +74,12 @@ def test_saved_source_matches_clean_import_and_detects_mutations(tmp_path):
         assert compare_saved_nlhe_source(db, hand_id, hand).reason == "incomplete_saved_action"
         db.rollback()
         assert compare_saved_nlhe_source(db, hand_id, hand).matched
-        cursor.execute("UPDATE Gametypes SET bigBlind = bigBlind + 1 WHERE id = "
-                       "(SELECT gametypeId FROM Hands WHERE id = ?)", (hand_id,))
-        assert compare_saved_nlhe_source(db, hand_id, hand).reason == "game_identity_mismatch"
-        db.rollback()
+        assert_game_identity_mutations(db, cursor, hand_id, hand)
         seats = hand._source_seats
         hand._source_seats = ()
         assert compare_saved_nlhe_source(db, hand_id, hand).reason == "unverified_source_seats"
         hand._source_seats = seats
-        assert compare_saved_nlhe_source(db, hand_id, hand).matched
+        assert_verified_seat_mismatch(db, hand_id, hand)
     finally:
         importer.close()
         db.disconnect()
