@@ -20,7 +20,7 @@ MUTANTS = {
         'if comparison["status"] not in ("ahead", "identical"):',
     ),
     "cancelled": ('return "annulée"', 'return "verte"'),
-    "parent": ('if v.get("Nature") in ("épic", "parent", "feuille de route"):', "if False:"),
+    "parent": ('values.get("Nature") in ("épic", "parent", "feuille de route")', "False"),
     "manual": ("if digest(current) != digest(baseline):", "if False:"),
     "idempotence": ('v.get("Phase") != "Terminé"', "True"),
     "status": (

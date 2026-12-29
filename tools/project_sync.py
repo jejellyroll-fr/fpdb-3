@@ -21,7 +21,7 @@ REPO = "jejellyroll-fr/fpdb-3"
 FIELDS = {"Phase", "CI", "Certification", "Clôture candidate"}
 ITEM = """
  id isArchived type updatedAt
- content { __typename ... on Issue { id number state stateReason closedAt updatedAt repository { nameWithOwner } }
+ content { __typename ... on Issue { id number state stateReason createdAt closedAt updatedAt repository { nameWithOwner } }
  ... on PullRequest { id number repository { nameWithOwner } } ... on DraftIssue { id } }
  fieldValues(first:100) { pageInfo { hasNextPage } nodes {
  ... on ProjectV2ItemFieldSingleSelectValue { name optionId field { ... on ProjectV2SingleSelectField { id name } } }
@@ -130,12 +130,24 @@ def schema(require_write=False):
     return {f["name"]: f for f in p["fields"]["nodes"] if f.get("name")}
 
 
+def protected(values):
+    return bool(
+        values.get("Exception manuelle")
+        or values.get("Blocage")
+        or values.get("Certification") == "réserves"
+        or values.get("Nature") in ("épic", "parent", "feuille de route")
+        or values.get("Phase") not in (None, "Backlog", "Prêt", "En cours", "En revue", "À certifier", "Terminé")
+    )
+
+
 def decide(item, facts):  # noqa: C901, PLR0912
     """Pure policy. No native Status, issue state, or unrecognized field is writable."""
     c, v = item["content"], item["values"]
     if item["archived"] or not c or c.get("__typename") != "Issue":
         return []
     if c["repository"]["nameWithOwner"].casefold() != REPO.casefold():
+        return []
+    if protected(v):
         return []
     if c["state"] == "CLOSED":
         if c.get("stateReason") == "COMPLETED" and v.get("Phase") != "Terminé":
@@ -330,10 +342,10 @@ def ci_observation(sha, config, details=None):  # noqa: C901
             )
     if any(r["conclusion"] in ("failure", "timed_out", "action_required", "startup_failure") for r in selected):
         return "échec"
-    if missing:
-        return "en attente"
     if any(r["conclusion"] == "cancelled" for r in selected):
         return "annulée"
+    if missing:
+        return "en attente"
     if any(r["status"] != "completed" for r in selected):
         return "en cours"
     return "verte" if all(r["conclusion"] == "success" for r in selected) else "indéterminée"
@@ -398,11 +410,21 @@ def plan_changes(  # noqa: C901, PLR0912
             facts["delivery"] = verified_delivery(number, item, config)
         proposals = decide(item, facts)
         if (
+            not proposals
+            and c["state"] == "OPEN"
+            and not item["values"].get("Phase")
+            and c.get("createdAt", "") >= config["new_issues_since"]
+            and not protected(item["values"])
+        ):
+            proposals.append(("Phase", "Backlog", "Initialisation d’une phase vide"))
+        if (
             facts.get("delivery")
             and not facts["active"]
             and not item["values"].get("Blocage")
             and not item["values"].get("Exception manuelle")
             and item["values"].get("Certification") != "réserves"
+            and not protected(item["values"])
+            and item["values"].get("Phase") != "Terminé"
         ):
             facts["integrated_checks"] = []
             ci = ci_observation(facts["delivery"]["sha"], config, facts["integrated_checks"])
@@ -453,7 +475,7 @@ def journal_write(path, record):
         os.fsync(f.fileno())
 
 
-def set_field(item_id, field, old, new, fields, journal, expected=None):
+def set_field(item_id, field, old, new, fields, journal, expected=None, operation="sync"):
     option = validate_option(fields, field, new) if new is not None else None
     if field not in FIELDS:
         raise Failure("Field not allowed")
@@ -461,7 +483,7 @@ def set_field(item_id, field, old, new, fields, journal, expected=None):
     current = read_item(item_id)
     if current["archived"] or current["values"].get(field) != old or (expected and digest(current) != digest(expected)):
         raise Failure("Concurrent field change")
-    entry = {"item_id": item_id, "field": field, "old": old, "new": new}
+    entry = {"item_id": item_id, "field": field, "old": old, "new": new, "operation": operation}
     journal_write(journal, {"event": "intent", **entry})
     if new is None:
         mutate(
@@ -518,8 +540,7 @@ def apply_changes(changes, fields, journal, limit, revalidate=None):
             journal_write(journal, {"event": "added", "issue": change["issue"], "item_id": item_id})
             if (
                 not current["values"].get("Phase")
-                and not current["values"].get("Exception manuelle")
-                and not current["values"].get("Blocage")
+                and not protected(current["values"])
                 and current["content"]["state"] == "OPEN"
             ):
                 set_field(item_id, "Phase", None, change["initial"], fields, journal, expected=current)
@@ -572,12 +593,19 @@ def revalidate_evidence(change, config):
 def restore(journal, fields, item_id, field):
     entries = [json.loads(line) for line in Path(journal).read_text().splitlines()]
     matches = [
-        e for e in entries if e.get("event") == "verified" and e.get("item_id") == item_id and e.get("field") == field
+        e
+        for e in entries
+        if e.get("event") == "verified"
+        and e.get("item_id") == item_id
+        and e.get("field") == field
+        and e.get("operation", "sync") == "sync"
     ]
     if not matches:
         raise Failure("No verified write to restore")
     entry = matches[-1]
-    set_field(item_id, field, entry["new"], entry["old"], fields, journal)
+    if read_item(item_id)["values"].get(field) == entry["old"]:
+        return
+    set_field(item_id, field, entry["new"], entry["old"], fields, journal, operation="restore")
 
 
 def main(argv=None):

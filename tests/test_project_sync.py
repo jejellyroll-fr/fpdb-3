@@ -68,6 +68,7 @@ def test_certification_requires_separate_proof():
 )
 def test_manual_and_parent_protection(values):
     assert sync.decide(item(**values), {"active": [active()], "delivery": {"certified": True}}) == []
+    assert sync.decide(item("CLOSED", "COMPLETED", **values), {}) == []
 
 
 def test_closed_reason_and_no_issue_closure():
@@ -95,6 +96,9 @@ def test_cancelled_and_rerun(monkeypatch):
     runs.append({**runs[0], "id": 2, "conclusion": "success"})
     assert sync.ci_observation("abc", config) == "verte"
     assert sync.ci_observation("other", config) == "en attente"
+    config["required_checks"].append({"name": "missing", "app_id": 1})
+    runs.append({**runs[0], "id": 3, "conclusion": "cancelled"})
+    assert sync.ci_observation("abc", config) == "annulée"
 
 
 def test_delivery_rejects_stale_sha_and_scope(monkeypatch):
@@ -229,3 +233,34 @@ def test_restore_never_overwrites_human_change(monkeypatch, tmp_path):
     monkeypatch.setattr(sync, "read_item", lambda _: item(Phase="Prêt"))
     with pytest.raises(sync.Failure):
         sync.restore(journal, {"Phase": {"id": "field", "options": [{"name": "Backlog", "id": "b"}]}}, "item", "Phase")
+
+
+def test_restore_is_idempotent(monkeypatch, tmp_path):
+    journal = tmp_path / "journal"
+    sync.journal_write(
+        journal,
+        {
+            "event": "verified",
+            "item_id": "item",
+            "field": "Phase",
+            "old": "Backlog",
+            "new": "Terminé",
+            "operation": "sync",
+        },
+    )
+    values = {"Phase": "Terminé"}
+    writes = []
+    monkeypatch.setattr(sync, "read_item", lambda _: {"values": values})
+
+    def fake_set(item_id, field, old, new, fields, path, operation):
+        writes.append(new)
+        values[field] = new
+        sync.journal_write(
+            path,
+            {"event": "verified", "item_id": item_id, "field": field, "old": old, "new": new, "operation": operation},
+        )
+
+    monkeypatch.setattr(sync, "set_field", fake_set)
+    sync.restore(journal, {}, "item", "Phase")
+    sync.restore(journal, {}, "item", "Phase")
+    assert writes == ["Backlog"]
