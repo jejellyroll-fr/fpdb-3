@@ -66,8 +66,10 @@ def generate_population(root: Path, destination: Path, count: int, seed: int, *,
             # Replace names in one pass so rotations cannot cascade.
             pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b")
             replacements = {player: f"Draw{(seat + rotation) % 12}" for seat, player in enumerate(names)}
-            source = pattern.sub(lambda match: replacements[match.group()], source)
-            source, changed = HAND_HEADER.subn(lambda match: match.group(1) + str(FIRST_HAND + index), source, count=1)
+            source = pattern.sub(lambda match, names_by_token=replacements: names_by_token[match.group()], source)
+            source, changed = HAND_HEADER.subn(
+                lambda match, hand_index=index: match.group(1) + str(FIRST_HAND + hand_index), source, count=1
+            )
             if changed != 1:
                 raise ValueError(f"missing hand header in {name}")
             # Vary a declared draw count in the synthetic Triple Draw line.
