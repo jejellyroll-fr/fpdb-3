@@ -7384,6 +7384,10 @@ msgid "Choose a history folder"
 msgstr "Выбрать руки…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a new private ZIP"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose an output parent folder"
 msgstr "Выбрать руки…"
@@ -7415,6 +7419,15 @@ msgstr "Не удалось найти файл %s"
 #, fuzzy
 msgid "Could not start the preview."
 msgstr "Не удалось найти файл %s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Could not start the private package. Choose a new destination."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Create private package…"
+msgstr "Создать тему"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -7451,6 +7464,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "New output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Optional offer for manual review"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7491,6 +7508,11 @@ msgstr "Предыдущее действие"
 #, fuzzy
 msgid "Privacy report"
 msgstr "Копировать отчёт"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Private package saved to %s"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Prizes"
@@ -7600,6 +7622,73 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Validating"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "ZIP archives (*.zip)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Cards, stakes and distinctive play may still identify a hand. Keep the "
+"package private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Case code"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Choose ZIP destination…"
+msgstr "Выберите папку назначения"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Choose valid hand numbers and a case code for each requested offer."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Final package files"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Hand numbers"
+msgstr "Вьюверы"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "I reviewed this selection and the remaining privacy risks"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Package selection"
+msgstr "Действие"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Prepare a short offer with case, PokerStars and tournament for manual review"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Select files and whole hand numbers, for example 1-3,5. M02 requires two to "
+"five consecutive hands across a game change."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Select hands for private review"
+msgstr "Копировать историю раздачи"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Validated file"
+msgstr "Повторяющееся правило"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, python-format
+msgid "history-%04d.txt — %d hands"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -11381,7 +11470,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 04:01+0100\n"
+"POT-Creation-Date: 2026-12-29 04:20+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"

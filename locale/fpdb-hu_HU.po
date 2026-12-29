@@ -7389,6 +7389,10 @@ msgid "Choose a history folder"
 msgstr "Kezek kiválasztása…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a new private ZIP"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose an output parent folder"
 msgstr "Kezek kiválasztása…"
@@ -7426,6 +7430,15 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Could not start the private package. Choose a new destination."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Create private package…"
+msgstr "Téma létrehozása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
 msgstr ""
 
@@ -7460,6 +7473,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "New output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Optional offer for manual review"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7504,6 +7521,11 @@ msgstr "Előző lépés"
 #, fuzzy
 msgid "Privacy report"
 msgstr "Jelentés másolása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Private package saved to %s"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Prizes"
@@ -7616,6 +7638,73 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Validating"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "ZIP archives (*.zip)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Cards, stakes and distinctive play may still identify a hand. Keep the "
+"package private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Case code"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Choose ZIP destination…"
+msgstr "Célmappa kiválasztása"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Choose valid hand numbers and a case code for each requested offer."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "Final package files"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Hand numbers"
+msgstr "Leosztás száma"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid "I reviewed this selection and the remaining privacy risks"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Package selection"
+msgstr "Lépés"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Prepare a short offer with case, PokerStars and tournament for manual review"
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+msgid ""
+"Select files and whole hand numbers, for example 1-3,5. M02 requires two to "
+"five consecutive hands across a game change."
+msgstr ""
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Select hands for private review"
+msgstr "Leosztástörténet másolása"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, fuzzy
+msgid "Validated file"
+msgstr "Ismétlődő szabály"
+
+#: fpdb_3_legacy/hh_package_dialog.py
+#, python-format
+msgid "history-%04d.txt — %d hands"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -11445,7 +11534,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 04:01+0100\n"
+"POT-Creation-Date: 2026-12-29 04:20+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
