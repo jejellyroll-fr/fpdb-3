@@ -18,6 +18,7 @@ _HEADER = re.compile(
     r"(?P<middle>: (?i:Tournament) #)(?P<tournament>\d+)"
     r"(?P<game>, (?:[$€£]\d+(?:\.\d+)?\+[$€£]\d+(?:\.\d+)? [A-Z]{3} )?"
     r"(?:HORSE \((?:Hold'em|Omaha Hi/Lo|7 Card Stud|7 Card Stud Hi/Lo|Razz) Limit\)"
+    r"|8-Game \((?:Triple Draw 2-7 Lowball|Hold'em) Limit\)"
     r"|(?:Hold'em|Omaha|Omaha Hi/Lo|7 Card Stud|7 Card Stud Hi/Lo|Razz) (?:Limit|No Limit|Pot Limit))"
     r" - Level [IVXLCDM]+ \([\d,/ .]+\) - )"
     r"(?P<date>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})(?P<zone> ET)"
@@ -30,24 +31,25 @@ _CARDS = r"(?:\[(?:[2-9TJQKA][cdhs] ?)+\])"
 _AMOUNT = r"[$€£]?[\d,]+(?:\.\d+)?"
 _ACTION = re.compile(
     rf"(?:folds|checks|doesn't show hand|mucks hand|"
+    rf"stands pat|discards [1-5] cards?(?: {_CARDS})?|"
     rf"posts (?:the ante|small blind|big blind|small & big blinds|dead blind) {_AMOUNT}|"
     rf"brings in for {_AMOUNT}|(?:calls|bets) {_AMOUNT}|raises {_AMOUNT} to {_AMOUNT}"
     rf")(?: and is all-in)?"
 )
 _STREET = re.compile(
-    rf"\*\*\* (?:HOLE CARDS|FLOP|TURN|RIVER|SHOW DOWN|SHOWDOWN|SUMMARY|"
+    rf"\*\*\* (?:HOLE CARDS|DEALING HANDS|FIRST DRAW|SECOND DRAW|THIRD DRAW|DRAW|FLOP|TURN|RIVER|SHOW DOWN|SHOWDOWN|SUMMARY|"
     rf"[3-7](?:rd|th) STREET) \*\*\*(?: {_CARDS}){{0,2}}"
 )
 _TOTAL = re.compile(rf"Total pot {_AMOUNT}(?: Main pot {_AMOUNT})?(?:\.? Side pot(?:-\d+)? {_AMOUNT})* \| Rake {_AMOUNT}")
 _BOARD = re.compile(rf"Board {_CARDS}")
 _SUMMARY_TAIL = re.compile(
     rf"(?: \((?:button|small blind|big blind)\))?"
-    rf"(?: folded (?:before|on) (?:the )?(?:Flop|Turn|River|[3-7](?:rd|th) Street)"
+    rf"(?: folded (?:before|on) (?:the )?(?:Flop|Turn|River|[3-7](?:rd|th) Street|[123](?:st|nd|rd) Draw)"
     rf"(?: \(didn't bet\))?| collected \({_AMOUNT}\)| won \({_AMOUNT}\))"
 )
 _RETURN = re.compile(rf"Uncalled bet \({_AMOUNT}\) returned to (?P<name>.+)")
 _AWARD = re.compile(rf"(?P<name>.+?) collected {_AMOUNT} from (?:pot|main pot|side pot(?:[- #]\d+)?)")
-_DEALT = re.compile(rf"Dealt to (?P<name>.+?) {_CARDS}")
+_DEALT = re.compile(rf"Dealt to (?P<name>.+?) {_CARDS}(?: {_CARDS})?")
 _CHAT = re.compile(r'.+? said, ".*"')
 
 

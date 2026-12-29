@@ -15447,3 +15447,66 @@ msgstr "history-%04d.txt — %d mains"
 
 msgid "Prepare a short offer with case, PokerStars and tournament for manual review"
 msgstr "Préparer une offre courte avec le code, PokerStars et le tournoi pour vérification manuelle"
+
+msgid "Try a sample…"
+msgstr "Essayer un exemple…"
+
+msgid "Try a hand-history sample"
+msgstr "Essayer un exemple d’historique de mains"
+
+msgid "Sample"
+msgstr "Exemple"
+
+msgid "Load sample TXT…"
+msgstr "Charger un exemple TXT…"
+
+msgid "Reset sample"
+msgstr "Réinitialiser l’exemple"
+
+msgid "Synthetic examples are for learning only."
+msgstr "Les exemples synthétiques servent uniquement à apprendre."
+
+msgid "Masked sample preview"
+msgstr "Aperçu anonymisé de l’exemple"
+
+msgid "Samples use a separate local preview. Reset clears the local sample and leaves your batch unchanged."
+msgstr "Les exemples utilisent un aperçu local séparé. La réinitialisation efface l’exemple local et conserve votre lot."
+
+msgid "Choose one local sample"
+msgstr "Choisir un exemple local"
+
+msgid "Text files (*.txt)"
+msgstr "Fichiers texte (*.txt)"
+
+msgid "Local sample"
+msgstr "Exemple local"
+
+msgid "The sample could not be opened. Choose a readable TXT file or reset."
+msgstr "Impossible d’ouvrir l’exemple. Choisissez un fichier TXT lisible ou réinitialisez."
+
+msgid "Validating sample locally…"
+msgstr "Validation locale de l’exemple…"
+
+msgid "Sample blocked. Multiple private deals make Hero ambiguous. Choose the original history with one account."
+msgstr "Exemple bloqué. Plusieurs distributions privées rendent Hero ambigu. Choisissez l’historique original d’un seul compte."
+
+msgid "Sample unverified. Check the source format and identity evidence."
+msgstr "Exemple non vérifié. Contrôlez le format et les preuves d’identité."
+
+msgid "Validated masked sample. Preview is limited to the first 256 KiB."
+msgstr "Exemple anonymisé validé. L’aperçu est limité aux premiers 256 Kio."
+
+msgid "Validated masked sample. Learning preview only."
+msgstr "Exemple anonymisé validé. Aperçu pédagogique uniquement."
+
+msgid "The sample could not be validated. Choose another TXT file or reset."
+msgstr "Impossible de valider l’exemple. Choisissez un autre fichier TXT ou réinitialisez."
+
+msgid "HORSE — Razz, Stud and Hold’em"
+msgstr "HORSE — Razz, Stud et Hold’em"
+
+msgid "8-Game — Triple Draw"
+msgstr "8-Game — Triple Draw"
+
+msgid "Ambiguous private deal — blocked"
+msgstr "Distribution privée ambiguë — bloquée"

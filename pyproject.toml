@@ -408,6 +408,7 @@ include = ["fpdb_3_legacy", "fpdb_3_legacy.*", "fpdb", "fpdb.*"]
 # globs the extensions it allows and PyInstaller copies the directory whole,
 # but setuptools installs modules only.
 fpdb_3_legacy = [
+    "HUD_config.xml.example",
     "analytics_cohorts.d/*.json",
     "analytics_definitions.d/*.json",
     "hud_situation.d/*.json",

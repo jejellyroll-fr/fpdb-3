@@ -180,7 +180,7 @@ def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, ob
     ):
         # The converter does not reliably distinguish high and low awards.
         return None
-    if re.search(r"\*\*\* (?:FIRST|SECOND|THIRD|BOARD [0-9]|RUN [0-9])", text):
+    if re.search(r"\*\*\* (?:(?:FIRST|SECOND|THIRD) (?:FLOP|TURN|RIVER|BOARD)|BOARD [0-9]|RUN [0-9])", text):
         return None
     body, summary = text.split("*** SUMMARY ***", 1)
     records = _native_lines(body, transforms)
@@ -197,6 +197,43 @@ def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, ob
         if _totals(returns) != parsed_returned:
             return None
     return awards, returns, _stars_summary(summary, transforms)
+
+
+def _draw_row(line: str, names: list[str], transforms: CopyTransforms, street: int) -> tuple | None:
+    for name in names:
+        alias = transforms.names.get(name, name)
+        if line.startswith(name + ": "):
+            action = line[len(name) + 2:]
+            return ("action", street, alias, action) if action.startswith(("stands pat", "discards ")) else None
+        if line.startswith("Dealt to " + name + " "):
+            return ("deal", street, alias, line[len("Dealt to " + name + " "):])
+    return None
+
+
+def _stars_draw_ledger(hand: Any, transforms: CopyTransforms) -> tuple | None:
+    """Retain native draw order, including explicit stands pat and private replacements."""
+    rows = []
+    street = 0
+    names = sorted((player[1] for player in hand.players), key=len, reverse=True)
+    for line in hand.handText.splitlines():
+        if line.strip() == "*** DRAW ***":
+            return None  # A single-draw marker cannot certify a triple-draw street.
+        marker = re.fullmatch(r"\*\*\* (FIRST|SECOND|THIRD) DRAW \*\*\*", line.strip())
+        if marker:
+            number = {"FIRST": 1, "SECOND": 2, "THIRD": 3}[marker[1]]
+            if number != street + 1:
+                return None
+            street = number
+            rows.append(("street", street))
+            continue
+        if not street:
+            if re.search(r": (?:stands pat|discards )", line):
+                return None
+            continue
+        row = _draw_row(line, names, transforms, street)
+        if row is not None:
+            rows.append(row)
+    return tuple(rows)
 
 
 def compare_pokerstars_copies(
@@ -217,6 +254,11 @@ def compare_pokerstars_copies(
             actual = _stars_settlement(copied, CopyTransforms())
         except (AttributeError, TypeError, ValueError, ArithmeticError):
             expected = actual = None
+        if original.gametype.get("category") == "27_3draw":
+            before_draws = _stars_draw_ledger(original, transforms)
+            after_draws = _stars_draw_ledger(copied, CopyTransforms())
+            if before_draws is None or after_draws is None or before_draws != after_draws:
+                differences.append(CopyDifference(index, "native_draws"))
         if expected is None or actual is None:
             differences.append(CopyDifference(index, "native_settlement_unverified"))
         else:
