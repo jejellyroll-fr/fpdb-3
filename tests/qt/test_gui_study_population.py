@@ -155,6 +155,10 @@ def test_subject_selector_open_button_and_real_factory(
     explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findText(subject))
     assert explorer.study_list.count() == 1
     explorer.study_list.setCurrentRow(0)
+    if expected is not None:
+        assert not explorer.open_button.isEnabled()
+        assert explorer.apply_filters_button.isEnabled()
+        explorer.apply_filters_button.click()
     assert explorer.open_button.isEnabled()
     with qtbot.waitSignal(explorer.study_opened, timeout=1000):
         explorer.open_button.click()
