@@ -20,7 +20,7 @@ def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bo
             fields = ("street0_SqueezeChance", "street0_SqueezeDone")
             return {player: dict(zip(fields, (value.chance, value.done), strict=True))
                     for player, value in squeeze_flags.items()}
-        elif rule == RULES["opener_four_bet"]:
+        if rule == RULES["opener_four_bet"]:
             four_bet_flags = rederive_nlhe_four_bets(hand).opener
             fields = ("street0_4BChance", "street0_4BDone")
             return {player: dict(zip(fields, (value.chance, value.done), strict=True))
