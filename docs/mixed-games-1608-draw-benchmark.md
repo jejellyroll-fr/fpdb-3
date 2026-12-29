@@ -95,6 +95,11 @@ summary. `--stages` adds a separate instrumentation pass. Output contains one
 JSON record per completed partition and a final summary. An interrupted run
 without the summary is incomplete.
 
+Before each partition, the coordinator checks available temporary space against
+an estimated working size and a 128 MiB reserve. Change the reserve with
+`--reserve-mib`. The check cannot prevent concurrent disk use. Use
+`--require-clean` to reject modified checkouts when collecting evidence.
+
 Partition timings and process high-water RSS describe individual partitions.
 They cannot establish 100k monolithic latency, memory scaling, or server-engine
 performance. Use a sufficiently large isolated host for those measurements.

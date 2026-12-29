@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.benchmark_draw_partitions import expected_identity, identity_digest, partitions, run_all
+from tools.benchmark_draw_partitions import ensure_capacity, expected_identity, identity_digest, partitions, run_all
 from tools.draw_benchmark_population import generate_population
 
 
@@ -41,3 +41,9 @@ def test_partitioned_persisted_reference(tmp_path):
 def test_invalid_population_ranges(tmp_path):
     with pytest.raises(ValueError):
         generate_population(Path(__file__).resolve().parents[1], tmp_path / "bad.txt", 1, 920, start=-1)
+
+
+def test_disk_reserve_rejects_insufficient_space():
+    ensure_capacity(1, 128, 256 * 1024 ** 2)
+    with pytest.raises(RuntimeError, match="insufficient temporary space"):
+        ensure_capacity(1000, 128, 256 * 1024 ** 2)

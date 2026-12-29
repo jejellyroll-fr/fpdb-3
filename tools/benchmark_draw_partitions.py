@@ -13,12 +13,13 @@ import io
 import json
 import os
 import platform
+import shutil
 import sqlite3
 import subprocess  # nosec B404
 import sys
 import time
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +82,13 @@ def partitions(count, size):
         yield start, min(size, count - start)
 
 
+def ensure_capacity(count, reserve_mib, free_bytes):
+    """Reject a partition when its estimated working space would consume the reserve."""
+    required = (reserve_mib + 64) * 1024 ** 2 + count * 256 * 1024
+    if free_bytes < required:
+        raise RuntimeError(f"insufficient temporary space: need an estimated {required} bytes, have {free_bytes}")
+
+
 def run_worker(start, count, seed, reference, stages):
     args = [sys.executable, str(Path(__file__).resolve()), "--worker-start", str(start),
             "--worker-count", str(count), "--seed", str(seed)]
@@ -94,7 +102,7 @@ def run_worker(start, count, seed, reference, stages):
     return json.loads(result.stdout)
 
 
-def run_all(count, size, seed, reference, stages, emit, require_clean=False):
+def run_all(count, size, seed, reference, stages, emit, require_clean=False, reserve_mib=128):
     """Emit completed partitions and a final summary only after reconciliation."""
     revision = checkout_revision()
     if require_clean and revision["dirty"]:
@@ -102,6 +110,7 @@ def run_all(count, size, seed, reference, stages, emit, require_clean=False):
     total = 0
     chain = hashlib.sha256()
     for start, length in partitions(count, size):
+        ensure_capacity(length, reserve_mib, shutil.disk_usage(gettempdir()).free)
         result = run_worker(start, length, seed, reference, stages)
         expected_count, expected_hash = expected_identity(start, length)
         if result["start"] != start or result["count"] != expected_count or result["identity_sha256"] != expected_hash:
@@ -117,6 +126,7 @@ def run_all(count, size, seed, reference, stages, emit, require_clean=False):
           "seed": seed, "reference_checked": reference, "revision": revision,
           "python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
           "platform": platform.platform(), "machine": platform.machine(),
+          "reserve_mib": reserve_mib,
           "scope": "independent partitions; not a full-population latency or memory measurement"})
 
 
@@ -129,6 +139,7 @@ def main():
     parser.add_argument("--bounded-only", action="store_true", help="Skip the materialized reference comparison")
     parser.add_argument("--stages", action="store_true", help="Run a separate stage profile per partition")
     parser.add_argument("--require-clean", action="store_true", help="Reject a modified checkout")
+    parser.add_argument("--reserve-mib", type=int, default=128, help="Free disk reserve for each partition")
     parser.add_argument("--worker-start", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--worker-count", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -139,10 +150,10 @@ def main():
             result = run_partition(args.worker_start, args.worker_count, args.seed, not args.bounded_only, args.stages)
         print(json.dumps(result, sort_keys=True))
         return
-    if args.hands < 1 or args.partition_size < 1 or args.hands > args.max_hands:
+    if args.hands < 1 or args.partition_size < 1 or args.hands > args.max_hands or args.reserve_mib < 0:
         parser.error("invalid population, partition size or ceiling")
     run_all(args.hands, args.partition_size, args.seed, not args.bounded_only, args.stages,
-            lambda row: print(json.dumps(row, sort_keys=True), flush=True), args.require_clean)
+            lambda row: print(json.dumps(row, sort_keys=True), flush=True), args.require_clean, args.reserve_mib)
 
 
 if __name__ == "__main__":
