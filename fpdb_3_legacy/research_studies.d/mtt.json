@@ -6,6 +6,7 @@
   "studies": [
     {
       "id": "mtt_preflop_rfi",
+      "questions": ["first-in"],
       "title": "MTT \u00b7 Preflop \u00b7 First in, by stack depth",
       "description": "Opening an unopened tournament pot, read by seat and by how deep the stacks actually were.",
       "path": [
@@ -152,6 +153,7 @@
     },
     {
       "id": "mtt_preflop_facing_open",
+      "questions": ["facing-raise"],
       "title": "MTT \u00b7 Preflop \u00b7 Facing an open",
       "description": "Fold, call and 3-bet against a tournament open, by seat, by opener and by stack depth.",
       "path": [
@@ -300,6 +302,7 @@
     },
     {
       "id": "mtt_preflop_facing_3bet",
+      "questions": ["facing-raise"],
       "title": "MTT \u00b7 Preflop \u00b7 Opener facing a 3-bet",
       "description": "Fold, call and 4-bet after a tournament 3-bet, by stack depth and by the seats involved.",
       "path": [
@@ -428,6 +431,7 @@
     },
     {
       "id": "mtt_preflop_blind_defence",
+      "questions": ["facing-raise", "blind-defense"],
       "title": "MTT \u00b7 Preflop \u00b7 Blind defence",
       "description": "How the big blind answers a tournament open, by the seat that opened it and by stack depth.",
       "path": [
@@ -567,6 +571,7 @@
     },
     {
       "id": "mtt_facing_all_in",
+      "questions": ["mtt-all-in"],
       "title": "MTT \u00b7 Facing an all-in",
       "description": "What actually happened when a tournament decision faced a shove: the observed call and fold frequencies, the depth they were made at, and the result. This is a record, not a solve.",
       "path": [
@@ -724,6 +729,7 @@
     },
     {
       "id": "mtt_shove_spots",
+      "questions": ["mtt-all-in"],
       "title": "MTT \u00b7 Shoving, by stack depth",
       "description": "How often a tournament decision went all-in, at each depth and from each seat.",
       "path": [
@@ -869,6 +875,7 @@
     },
     {
       "id": "mtt_srp_pfr_ip_flop",
+      "questions": ["cbet"],
       "title": "MTT \u00b7 SRP \u00b7 PFR IP \u00b7 Flop",
       "description": "A deeper tournament single-raised pot, read through SPR, stack depth and board texture.",
       "path": [
@@ -1014,6 +1021,7 @@
     },
     {
       "id": "mtt_srp_pfr_oop_flop",
+      "questions": ["cbet"],
       "title": "MTT \u00b7 SRP \u00b7 PFR OOP \u00b7 Flop",
       "description": "A deeper tournament single-raised pot, read through SPR, stack depth and board texture.",
       "path": [
@@ -1159,6 +1167,7 @@
     },
     {
       "id": "mtt_srp_defender_flop",
+      "questions": ["facing-cbet"],
       "title": "MTT \u00b7 SRP \u00b7 Defender \u00b7 Facing the flop bet",
       "description": "A deeper tournament single-raised pot, read through SPR, stack depth and board texture.",
       "path": [

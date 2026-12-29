@@ -58,8 +58,16 @@ count to missing and zero, and check unknown coverage, an absent round, a
 non-draw control, and the grouped zero bucket. A HUD integration test
 selects `avg_draw_1`, computes 2 cards over one decision, and checks that a
 minimum sample of two returns the no-data state. These tests run against the
-SQLite backend. PostgreSQL and other backend execution, a live HUD session,
-custom packs and import/cache recovery are not certified by this change.
+SQLite backend. The lifecycle tests additionally exercise saved custom packs,
+Qt HUD cells, minimum samples, incremental imports and cache rebuilding.
+An opt-in SQL test runs the scalar and grouped queries on PostgreSQL and
+MySQL-compatible engines using connection-local synthetic tables. Set
+`FPDB_TEST_DRAW_POSTGRES_DSN` and/or `FPDB_TEST_DRAW_MYSQL_SOCKET` plus
+`FPDB_TEST_DRAW_MYSQL_DATABASE` to a test database and run
+`python -m pytest -o addopts= tests/test_draw_scalar_backends_1499.py`.
+Optional MySQL credentials use `FPDB_TEST_DRAW_MYSQL_USER` and
+`FPDB_TEST_DRAW_MYSQL_PASSWORD`. A full live poker-client HUD session
+and private corpus cases remain unverified.
 
 A five-hand manifest variant of the pinned fixture gives one first-draw
 decision each for PAT, D1, D2, D4 and unknown. Expected and observed groups are
@@ -108,8 +116,11 @@ aucune manche ni aucun compte légal. Les décisions après la limite de manches
 sont regroupées avec une manche inconnue; un compte supérieur à la limite du
 jeu devient inconnu et ne contribue ni aux fréquences PAT/D1–D5/D3+ ni à la
 moyenne.
-Les preuves ci-dessus couvrent SQLite; PostgreSQL, les packs personnalisés,
-la reprise cache/historique et une session HUD réelle restent non vérifiés.
+Les tests de cycle de vie couvrent SQLite, les packs personnalisés sauvegardés,
+les cellules Qt, les seuils et la reconstruction après import incrémental.
+Le test SQL optionnel couvre PostgreSQL et MySQL sur des tables temporaires.
+Les variables de connexion et la commande figurent ci-dessus. Une session
+HUD avec client de poker et les corpus privés restent non vérifiés.
 
 ### Résultats de la fixture
 
@@ -133,3 +144,20 @@ ne deviennent pas des décisions PAT. Le contrôle `27_1draw` ne produit aucun
 résultat pour les deuxième et troisième tirages; le contrôle Badugi conserve
 les échanges de quatre cartes et classe un échange de cinq cartes comme
 inconnu.
+
+### Mixed-variant denominators
+
+The four main buckets share the same known-decision denominator. Exact D5
+applies to five-card variants only. In a mixed selection, its denominator
+excludes Badugi decisions, so it can differ from the main buckets. A
+Badugi-only selection has no D5 sample. Reconcile exact buckets within a
+single eligible variant or a selection of five-card variants.
+
+### Dénominateurs entre variantes
+
+Les quatre classes principales partagent le même dénominateur de décisions
+connues. D5 concerne uniquement les variantes à cinq cartes. Une sélection
+mixte exclut donc les décisions Badugi du dénominateur D5, qui peut différer
+de celui des classes principales. En Badugi seul, D5 est N/A. Pour rapprocher
+les classes exactes, utiliser une variante admissible ou une sélection de
+variantes à cinq cartes.

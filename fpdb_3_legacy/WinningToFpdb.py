@@ -1241,14 +1241,36 @@ class Winning(HandHistoryConverter):
         for a in self.re_Posts1.finditer(hand.handText):
             pname = a.group("PNAME")
             sbbb = self.clearMoneyString(a.group("SBBB"))
-            if Decimal(sbbb) == Decimal(hand.bb):
+            if hand.bb is not None and Decimal(sbbb) == Decimal(str(hand.bb)):
                 hand.addBlind(pname, "big blind", sbbb)
                 log.debug(f"Added big blind for player: {pname}, Amount: {sbbb}")
+            elif self._posted_amount_is_live(hand, pname, Decimal(sbbb)):
+                hand.addBlind(pname, "big blind", sbbb, actual_post=True)
             else:
-                hand.addBlind(pname, "secondsb", sbbb)
+                hand.addBlind(pname, "secondsb", sbbb, actual_post=True)
                 log.debug(
                     f"Added second small blind for player: {pname}, Amount: {sbbb}",
                 )
+
+    def _posted_amount_is_live(self, hand, player, amount):
+        """A call completing the blind before any raise proves a live return."""
+        if hand.bb is None or not 0 < amount <= Decimal(str(hand.bb)):
+            return False
+        pattern = self.re_Action1 if self.version == 1 else self.re_Action2
+        for action in pattern.finditer(hand.streets.get("PREFLOP", "")):
+            kind = action.group("ATYPE").strip()
+            if kind in ("bets", "raises", "straddle", "caps", "cap"):
+                return False
+            if action.group("PNAME") == player:
+                bet = action.group("BET")
+                if kind == "checks":
+                    return amount == Decimal(str(hand.bb))
+                return (
+                    kind == "calls"
+                    and bet is not None
+                    and amount + Decimal(self.clearMoneyString(bet)) == Decimal(str(hand.bb))
+                )
+        return False
 
     def _readBlinds2(self, hand) -> None:
         log.debug("Executing _readBlinds2")
@@ -1270,16 +1292,33 @@ class Winning(HandHistoryConverter):
         for a in self.re_PostBoth2.finditer(hand.handText):
             pname = a.group("PNAME")
             both = self.clearMoneyString(a.group("SBBB"))
-            hand.addBlind(pname, "both", both)
-            log.debug(f"Added both blinds for player: {pname}, Amount: {both}")
+            posted = Decimal(both)
+            if hand.sb is not None and posted <= Decimal(str(hand.sb)):
+                hand.addBlind(pname, "secondsb", both, actual_post=True)
+            else:
+                if (
+                    hand.sb is not None
+                    and hand.bb is not None
+                    and posted > Decimal(str(hand.sb)) + Decimal(str(hand.bb))
+                ):
+                    raise FpdbHandPartial("Ambiguous WPN dead blind amount")
+                if hand.sb is not None and hand.bb is not None:
+                    live = posted - Decimal(str(hand.sb))
+                    nominal = Decimal(str(hand.sb)) + Decimal(str(hand.bb))
+                    if posted != nominal and not self._posted_amount_is_live(hand, pname, live):
+                        raise FpdbHandPartial("Ambiguous WPN dead blind attribution")
+                hand.addBlind(pname, "both", both, actual_post=True)
+            log.debug(f"Added reported dead post for player: {pname}, Amount: {both}")
         for a in self.re_Posts2.finditer(hand.handText):
             pname = a.group("PNAME")
             sbbb = self.clearMoneyString(a.group("SBBB"))
-            if Decimal(sbbb) == Decimal(hand.bb):
+            if hand.bb is not None and Decimal(sbbb) == Decimal(str(hand.bb)):
                 hand.addBlind(pname, "big blind", sbbb)
                 log.debug(f"Added big blind for player: {pname}, Amount: {sbbb}")
+            elif self._posted_amount_is_live(hand, pname, Decimal(sbbb)):
+                hand.addBlind(pname, "big blind", sbbb, actual_post=True)
             else:
-                hand.addBlind(pname, "secondsb", sbbb)
+                hand.addBlind(pname, "secondsb", sbbb, actual_post=True)
                 log.debug(
                     f"Added second small blind for player: {pname}, Amount: {sbbb}",
                 )
