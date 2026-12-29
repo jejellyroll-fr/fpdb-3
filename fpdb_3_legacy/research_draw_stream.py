@@ -310,6 +310,8 @@ class DrawResearchSnapshot:
     def iter_details(
         self, kind: str, size: int = 127, *, selection: Mapping[str, Any] | None = None,
     ) -> Iterator[dict[str, Any]]:
+        # A caller may change its selection while consuming the iterator.
+        selection = deepcopy(selection)
         cursor = None
         while True:
             page = self.page(kind, size, cursor, selection=selection)
@@ -410,7 +412,9 @@ def open_draw_research(
         from .fixed_limit_profiles import resolve_fixed_limit_profile
 
         rule_profile_for_hand = resolve_fixed_limit_profile
-    effective = dict(filters)
+    # Keep query selection and evidence filtering on the same input even if
+    # the caller changes a nested filter while the snapshot is being built.
+    effective = deepcopy(dict(filters))
     effective.setdefault("game", DRAW_GAME_CATEGORIES)
     with tempfile.TemporaryDirectory(prefix="fpdb-draw-") as directory:
         snapshot = DrawResearchSnapshot(Path(directory) / "details.sqlite3", effective, min_sample)

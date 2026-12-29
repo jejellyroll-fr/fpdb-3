@@ -104,6 +104,31 @@ def test_transition_selection_matches_reference(draw_store):
         ]
 
 
+def test_filters_are_frozen_before_loading_hands(draw_store, legacy_config):
+    from fpdb_3_legacy.Hand import hand_factory
+
+    filters = {"draw_number": [1, 1]}
+    expected = run_draw_advantage_research(draw_store, {"draw_number": [1, 1]})
+
+    def load(hand_id):
+        filters["draw_number"][:] = [3, 3]
+        return hand_factory(hand_id, legacy_config, draw_store)
+
+    with open_draw_research(draw_store, filters, batch_size=1, load_hand=load) as snapshot:
+        assert snapshot.materialize() == expected
+        assert snapshot.filters["draw_number"] == [1, 1]
+
+
+def test_detail_iteration_keeps_initial_selection(draw_store):
+    with open_draw_research(draw_store, {}) as snapshot:
+        selection = {"metric": "fold_vs_pat"}
+        expected = list(snapshot.iter_details("decisions", 1, selection=selection))
+        rows = snapshot.iter_details("decisions", 1, selection=selection)
+        first = next(rows)
+        selection["metric"] = "bet_equal_draw"
+        assert [first, *rows] == expected
+
+
 def test_export_contains_every_page(draw_store):
     import io
     import json
