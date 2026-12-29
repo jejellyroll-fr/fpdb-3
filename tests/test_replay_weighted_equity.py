@@ -153,6 +153,13 @@ def test_adapter_uses_capped_pot_from_decision():
     assert adapted and adapted.eligible_pot_cents == 3500 and adapted.call_cents == 1500
 
 
+def test_adapter_rejects_a_call_from_a_different_pot():
+    req = request()
+    decision = HeroDecision(mode="call", call_amount=Decimal(15), pot_before_call=Decimal(36), final_pot=Decimal(51))
+    assert replay_range_request(req.context, "Hero", req.hero_cards, decision,
+                                {"category": "holdem", "type": "ring", "limitType": "nl"}, Decimal(1)) is None
+
+
 def test_earlier_street_with_betting_left_has_no_call_ev():
     req = request()
     flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
