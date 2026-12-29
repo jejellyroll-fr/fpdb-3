@@ -9,7 +9,7 @@ from fpdb_3_legacy.statistical_repair import RULES, Rule
 from fpdb_3_legacy.verified_repair_preview import UnsupportedHistoricalRule
 
 
-def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bool]]:
+def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bool | str | None]]:
     """Reconstruct supported fields from the parsed source, without database access.
 
     Other rule families remain unsupported until their independent
@@ -18,7 +18,7 @@ def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bo
     try:
         if rule == RULES["direct_cbet"]:
             flags = rederive_nlhe_direct_cbets(hand)
-            result = {player[1]: {} for player in hand.players}
+            result: dict[str, dict[str, bool | str | None]] = {player[1]: {} for player in hand.players}
             for (street, player), value in flags.items():
                 letter = ("f", "t", "r")[street - 1]
                 result[player].update({

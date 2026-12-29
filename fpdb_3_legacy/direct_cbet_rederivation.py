@@ -76,8 +76,8 @@ def direct_cbet_decisions(hand: Any) -> tuple[DirectCbetDecision, ...]:
     actions_by_street = getattr(hand, "actions", None)
     if not isinstance(actions_by_street, dict):
         raise UnsupportedCbetEvidence("missing_actions")
-    for street in ("PREFLOP", "FLOP", "TURN", "RIVER"):
-        for action in actions_by_street.get(street, ()):
+    for street_name in ("PREFLOP", "FLOP", "TURN", "RIVER"):
+        for action in actions_by_street.get(street_name, ()):
             if len(action) < 2 or action[0] not in players or action[1] not in _ACTIONS:
                 raise UnsupportedCbetEvidence("unsupported_action")
     preflop = actions_by_street.get("PREFLOP", ())
