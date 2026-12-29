@@ -3227,6 +3227,24 @@ msgid "Sample size unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No opportunities."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Below the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Meets the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No minimum declared."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
@@ -3275,24 +3293,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{count} decisions"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-msgid "No opportunities."
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "Below the declared minimum ({minimum})."
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "Meets the declared minimum ({minimum})."
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-msgid "No minimum declared."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -10485,7 +10485,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:13+0100\n"
+"POT-Creation-Date: 2026-12-29 17:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
