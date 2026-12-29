@@ -309,6 +309,7 @@ class FixedLimitRound:
             return allowed, target, required, reason, allowed
         # A completion is the first full bet. An unknown raise cap cannot
         # prohibit that opening, provided no cap accounting is unresolved.
+        cap_allowed: bool | None
         if (self.full_bets_used == 0 and not self.cap_accounting_unknown
                 and not self.unbounded_cap_uncertainty and rules.max_full_bets is None):
             cap_allowed, cap_reason = True, None

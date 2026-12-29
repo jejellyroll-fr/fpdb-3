@@ -1,0 +1,53 @@
+"""Card removal from an explicit Hold'em range at a visible replay frame."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+
+from fpdb_3_legacy.equity import WeightedPocket, _normalize_cards
+from fpdb_3_legacy.replay_weighted_equity import _describe_range
+
+
+@dataclass(frozen=True)
+class RemovedPocket:
+    pocket: WeightedPocket
+    hero_cards: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class BlockerEffects:
+    """Weights are relative to the original range after public-card removal."""
+
+    baseline: tuple[WeightedPocket, ...]
+    removed: tuple[RemovedPocket, ...]
+    remaining: tuple[WeightedPocket, ...]
+    normalized_weights: tuple[Decimal, ...]
+    baseline_weight: Decimal
+    removed_weight: Decimal
+    remaining_weight: Decimal
+
+
+def blocker_effects(
+    entries: Sequence[WeightedPocket], hero: Sequence[str], board: Sequence[str], dead: Sequence[str] = (),
+) -> BlockerEffects:
+    """Remove public conflicts once, then measure the additional effect of Hero."""
+    hero_cards = _normalize_cards(hero)
+    public = frozenset((*_normalize_cards(board), *_normalize_cards(dead)))
+    legal, _, blocked, _ = _describe_range(entries, hero_cards, _normalize_cards(board), _normalize_cards(dead))
+    # The shared range validator canonicalizes duplicate pockets and excludes
+    # zero weights. Its blocked list includes both public and Hero conflicts.
+    baseline = tuple(sorted(
+        (p for p in (*legal, *blocked) if public.isdisjoint(p.cards)), key=lambda p: p.cards,
+    ))
+    hero_set = frozenset(hero_cards)
+    removed = tuple(
+        RemovedPocket(p, tuple(c for c in p.cards if c in hero_set)) for p in baseline if not hero_set.isdisjoint(p.cards)
+    )
+    remaining = tuple(p for p in baseline if hero_set.isdisjoint(p.cards))
+    baseline_weight = sum((p.weight for p in baseline), Decimal(0))
+    removed_weight = sum((r.pocket.weight for r in removed), Decimal(0))
+    remaining_weight = sum((p.weight for p in remaining), Decimal(0))
+    return BlockerEffects(
+        baseline, removed, remaining, tuple(p.weight / remaining_weight for p in remaining),
+        baseline_weight, removed_weight, remaining_weight,
+    )

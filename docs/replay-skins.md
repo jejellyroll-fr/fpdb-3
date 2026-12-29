@@ -14,14 +14,15 @@ apply.
 | `background.svg` | behind everything | 1920 × 1080 |
 | `table_felt.svg` | the playing surface | 1200 × 660 |
 | `table_frame.svg` | the rail, painted over the felt | 1200 × 660, same origin as the felt |
-| `player_frame.svg` | a seat | 240 × 88 |
-| `player_active_frame.svg` | the seat that has just acted | 240 × 88 |
+| `player_frame.svg` | a seat | 368 × 100 |
+| `player_active_frame.svg` | the seat that has just acted | 368 × 100 |
 | `tournament_header.svg` | behind the tournament title | 680 × 116 |
 
 The sizes are references, not limits. SVG scales, so any page with the **same proportions** works: 600 × 330 is fine for the
 felt. A page with other proportions is accepted too, and stretched. The felt and the frame have the proportions of the table
 the replayer draws, whose height is 0.55 of its width. They were referenced at 1200 × 620 before: such a page still works,
-but its drawing comes out about 6.5 % taller than it was drawn, and the round ends of a stadium a little oval.
+but its drawing comes out about 6.5 % taller than it was drawn, and the round ends of a stadium a little oval. Seats were
+referenced at 240 × 88 before: such a page still works, but its drawing comes out flatter than it was drawn.
 
 fpdb writes everything that changes from hand to hand: names, stacks, actions, cards, bets, the dealer button, the pot, the
 tournament's name and blinds. Leave all of it out of the drawings. A name in an SVG would be there in every hand.
