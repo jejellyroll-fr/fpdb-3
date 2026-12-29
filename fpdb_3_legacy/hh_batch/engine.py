@@ -17,6 +17,7 @@ import importlib
 import re
 import secrets
 import shutil
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
@@ -368,9 +369,9 @@ def _output_name(run: _Run, file: _File, proposed: str, private: Iterable[str]) 
     identifiers = (value for kind in ("hand", "tournament") for value in file.facts.ids.get(kind, ()))
     if any(len(value) >= _ID_IN_NAME and value in stem for value in identifiers):
         return ""
-    used = {other.output_name.casefold() for other in run.files if other is not file}
+    used = {unicodedata.normalize("NFC", other.output_name).casefold() for other in run.files if other is not file}
     candidate, number = proposed, 1
-    while candidate.casefold() in used:
+    while unicodedata.normalize("NFC", candidate).casefold() in used:
         number += 1
         candidate = f"{stem}-{number}{name.suffix}"
     return candidate
