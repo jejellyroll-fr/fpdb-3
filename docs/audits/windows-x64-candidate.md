@@ -91,3 +91,12 @@ produced 2 tournaments, 5 tournament-player links and 2 hands. Duplicate
 import, double restore and SQLite integrity checks passed. The run also
 passed the multi-table endurance checks. Clean and restored GUI launches,
 physical display scaling and the offline single-board control remain unverified.
+
+### Recovery probe extensions
+
+The recovery probe also compares the ordered replay actions and starts a fresh
+process to reopen the restored database and compare its replay fingerprint.
+It records the elapsed time for the two restores and integrity comparisons.
+The result from the next Windows candidate smoke run is needed to verify these
+additional checks on the pinned executable. A source-level run alone does not
+verify native Windows restart or physical display scaling.

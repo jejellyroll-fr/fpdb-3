@@ -6,6 +6,7 @@ The writer mode is confined to a sacrificial database created by this probe.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -129,7 +130,11 @@ def _check_hand(config) -> tuple:
             raise AssertionError("replay streets missing")
         if not board or not model.states:
             raise AssertionError("replay board missing")
-        return totals, streets, board
+        actions = tuple((step.action_street, step.actor, step.action) for step in model.steps
+                        if step.action_street is not None)
+        if not actions:
+            raise AssertionError("replay actions missing")
+        return totals, streets, board, actions
     finally:
         db.close_connection()
 
@@ -164,8 +169,19 @@ def _import_fixture(config, local_fixture: Path) -> None:
             importer.close()
 
 
-def _create_profile(root: Path, fixture: Path):
+def _profile_config(root: Path, database: Path):
     from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+
+    config = Config(file=str(root / "HUD_config.xml"))
+    params = config.get_db_parameters()
+    params.update({"db-server": "sqlite", "db-backend": Database.SQLITE,
+                   "db-databaseName": str(database), "db-path": ""})
+    config.get_db_parameters = lambda: params
+    return config, params
+
+
+def _create_profile(root: Path, fixture: Path):
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.hh_batch.inventory import config_template
 
@@ -174,18 +190,40 @@ def _create_profile(root: Path, fixture: Path):
     shutil.copyfile(config_template(), config_path)
     local_fixture = root / "HH20161002 G741631166.txt"
     shutil.copyfile(fixture, local_fixture)
-    config = Config(file=str(config_path))
-    params = config.get_db_parameters()
     source_db = root / "source.sqlite3"
-    params.update({"db-server": "sqlite", "db-backend": Database.SQLITE,
-                   "db-databaseName": str(source_db), "db-path": ""})
-    config.get_db_parameters = lambda: params
+    config, params = _profile_config(root, source_db)
     db = Database(config)
     try:
         db.recreate_tables()
     finally:
         db.close_connection()
     return config, params, source_db, local_fixture
+
+
+def _replay_digest(replay: tuple) -> str:
+    return hashlib.sha256(json.dumps(replay, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _restart(root: Path, expected: tuple) -> None:
+    args = ["--reopened"]
+    if getattr(sys, "frozen", False):
+        command = [sys.executable, "--run-module", "windows_candidate_recovery", *args]
+    else:
+        command = [sys.executable, "-m", "tools.windows_candidate_recovery", *args]
+    env = {**os.environ, "FPDB_CANDIDATE_RECOVERY_ROOT": str(root.resolve())}
+    subprocess.run(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                   timeout=120, check=True)  # noqa: S603  # nosec B603  # nosemgrep
+    if (root / "reopened-digest").read_text(encoding="utf-8") != _replay_digest(expected):
+        raise AssertionError("restarted replay differs")
+
+
+def _reopened(root: Path) -> int:
+    target = root / "restored.sqlite3"
+    if not target.is_file() or not (root / "HUD_config.xml").is_file():
+        raise ValueError("missing disposable profile")
+    config, _params = _profile_config(root, target)
+    (root / "reopened-digest").write_text(_replay_digest(_check_hand(config)), encoding="utf-8")
+    return 0
 
 
 def exercise(root: Path, fixture: Path, progress: dict | None = None) -> dict:
@@ -215,22 +253,29 @@ def exercise(root: Path, fixture: Path, progress: dict | None = None) -> dict:
     _interrupt(target, root / "writer-ready")
     _check_interrupt(target, restored=False)
     progress["stage"] = "double_restore"
+    began = time.perf_counter()
     for _ in range(2):
         restore_backup(backup.path, target)
         _check_interrupt(target, restored=True)
         if _snapshot(target) != reference:
             raise AssertionError("restored database differs")
+    restore_seconds = round(time.perf_counter() - began, 3)
     params["db-databaseName"] = str(target)
     progress["stage"] = "restored_replay"
     if _check_hand(config) != original_replay:
         raise AssertionError("restored replay differs")
+    progress["stage"] = "restart"
+    _restart(root, original_replay)
     if _snapshot(source_db) != reference or verify_backup(backup.path).sha256 != backup.sha256:
         raise AssertionError("source or backup changed")
     return {"import": "passed", "duplicate": "passed", "annotations": "passed", "report_cache": "passed", "replay": "passed",
-            "interrupted_write": "passed", "double_restore": "passed", "integrity": "passed"}
+            "interrupted_write": "passed", "double_restore": "passed", "integrity": "passed",
+            "restart": "passed", "replay_actions": "passed", "restore_seconds": restore_seconds}
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--reopened"]:
+        return _reopened(Path(os.environ["FPDB_CANDIDATE_RECOVERY_ROOT"]))
     if len(sys.argv) == 4 and sys.argv[1] == "--writer":
         return _writer(Path(sys.argv[2]), Path(sys.argv[3]))
     root = Path(os.environ["FPDB_CANDIDATE_RECOVERY_ROOT"])
