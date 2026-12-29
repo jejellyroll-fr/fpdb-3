@@ -45,6 +45,16 @@ def test_native_split_awards_and_uncalled_return_survive_reload(importer, fresh_
     assert result.reason == "seat_award_mismatch"
     assert result.differences == ((1, "award", 0, 1), (2, "award", 22800, 22799))
 
+    # A negative award cannot be hidden by an inflated return, even when
+    # their sum equals the two native collection lines.
+    parsed.collectees["Player0"] = Decimal(-1)
+    parsed.pot.returned["Player0"] = Decimal(229)
+    assert compare_winamax_awards(parsed, evidence).reason == "invalid_parsed_amount"
+    parsed.collectees["Player0"] = Decimal(178)
+    parsed.pot.returned["Player0"] = Decimal(50)
+    parsed.collectees["Unknown seat"] = Decimal(1)
+    assert compare_winamax_awards(parsed, evidence).reason == "unresolved_seat"
+
 
 def test_native_summary_must_match_each_collection_line():
     source = SOURCE.read_text(encoding="utf-8")
