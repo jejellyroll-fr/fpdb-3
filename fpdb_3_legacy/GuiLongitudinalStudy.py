@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
-from PySide6.QtCore import QDate, QDateTime, QRectF, Qt, QTime
+from PySide6.QtCore import QCoreApplication, QDate, QDateTime, QRectF, Qt, QTime
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -79,6 +79,10 @@ REPORT_ROWS: Final = (
 def _fmt(value: float | None, digits: int = 2, suffix: str = "") -> str:
     """One number for a label; a withheld or absent figure reads as a dash."""
     return "—" if value is None else f"{value:.{digits}f}{suffix}"
+
+
+def _tr(message: str) -> str:
+    return QCoreApplication.translate("GuiLongitudinalStudy", message)
 
 
 def _money(minor: float | None, currency: str | None, *, show_plus: bool = False) -> str:
@@ -269,6 +273,26 @@ class WindowEditor(QWidget):
         count = self.hands_spin.value() if self.hands_checkbox.isChecked() else None
         return Window(start=start, end=end, hand_count=count)
 
+    def selection(self) -> tuple:
+        """Keep the draft controls, including currently unchecked values, for cancel."""
+        return (self.calendar_checkbox.isChecked(), self.start_edit.dateTime(), self.end_edit.dateTime(),
+                self.hands_checkbox.isChecked(), self.hands_spin.value())
+
+    def restore(self, selection: tuple) -> None:
+        calendar, start, end, limited, count = selection
+        self.start_edit.setDateTime(start)
+        self.end_edit.setDateTime(end)
+        self.calendar_checkbox.setChecked(calendar)
+        self.hands_checkbox.setChecked(limited)
+        self.hands_spin.setValue(count)
+
+    def watch(self, callback) -> None:
+        self.calendar_checkbox.toggled.connect(callback)
+        self.start_edit.dateTimeChanged.connect(callback)
+        self.end_edit.dateTimeChanged.connect(callback)
+        self.hands_checkbox.toggled.connect(callback)
+        self.hands_spin.valueChanged.connect(callback)
+
 
 class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attributes  # Qt page: one widget per control
     """The longitudinal study panel: windows, report, series, export, paired.
@@ -293,7 +317,19 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         else:
             self.db = db
             self._owns_db = False
+        self._window_result = None
+        self._window_selection = None
+        self._paired_selection = None
+        self._window_revision = 0
+        self._paired_revision = 0
+        self._closed = False
         self._build_ui()
+        self.player_edit.textChanged.connect(self._player_changed)
+        self.window_editor.watch(self._window_changed)
+        self.before_editor.watch(self._paired_changed)
+        self.after_editor.watch(self._paired_changed)
+        self.consent_checkbox.toggled.connect(self._paired_changed)
+        self.consent_statement.textChanged.connect(self._paired_changed)
 
     # -- construction -----------------------------------------------------
 
@@ -313,6 +349,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         scroll.setWidget(content)
         outer.addWidget(scroll)
         self.compute_button.clicked.connect(self._compute_study)
+        self.cancel_button.clicked.connect(self._cancel_window)
+        self.cancel_paired_button.clicked.connect(self._cancel_paired)
         self.export_button.clicked.connect(self._export_study)
         self.compare_button.clicked.connect(self._compare_paired)
 
@@ -346,6 +384,9 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.window_editor)
         self.compute_button = QPushButton("Compute study")
         layout.addWidget(self.compute_button)
+        self.cancel_button = QPushButton("Cancel window edits")
+        self.cancel_button.setEnabled(False)
+        layout.addWidget(self.cancel_button)
         self.status_label = QLabel("")
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
@@ -390,6 +431,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout = QVBoxLayout(group)
         row = QHBoxLayout()
         self.export_button = QPushButton("Export study…")
+        self.export_button.setEnabled(False)
         self.export_button.setToolTip("Write the versioned longitudinal export to a directory you choose.")
         row.addWidget(self.export_button)
         row.addStretch(1)
@@ -415,6 +457,9 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.consent_statement)
         self.compare_button = QPushButton("Compare paired")
         layout.addWidget(self.compare_button)
+        self.cancel_paired_button = QPushButton("Cancel comparison window edits")
+        self.cancel_paired_button.setEnabled(False)
+        layout.addWidget(self.cancel_paired_button)
         self.paired_result_label = QLabel("—")
         self.paired_result_label.setWordWrap(True)
         self.paired_result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -434,39 +479,120 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         name = self.player_edit.text().strip()
         return {"player": [name]} if name else {}
 
+    def _identity(self) -> tuple[str, Window]:
+        return self.player_edit.text().strip(), self.window_editor.window()
+
+    def _clear_window(self) -> None:
+        self._window_result = None
+        self.export_button.setEnabled(False)
+        for value in self.report_values.values():
+            value.setText("—")
+        self.exposure_table.setRowCount(0)
+        self.notes_list.clear()
+        self.transitions_list.clear()
+        self.quotes_chart.clear()
+        self.quotes_summary.clear()
+        self.export_status.clear()
+
+    def _clear_paired(self) -> None:
+        self.paired_result_label.setText("—")
+        self.paired_notes_list.clear()
+        self.paired_status_label.clear()
+
+    def _window_changed(self, *_args) -> None:
+        self._window_revision += 1
+        self._clear_window()
+        self.status_label.setText(_tr("Window changed. Compute the study to show current results."))
+        self.cancel_button.setEnabled(self._window_selection is not None)
+
+    def _paired_changed(self, *_args) -> None:
+        self._paired_revision += 1
+        self._clear_paired()
+        self.paired_status_label.setText(_tr("Comparison changed. Record consent and compare again to show results."))
+        selection = (self.before_editor.selection(), self.after_editor.selection())
+        self.cancel_paired_button.setEnabled(self._paired_selection is not None and selection != self._paired_selection)
+
+    def _player_changed(self, *_args) -> None:
+        self._window_changed()
+        self._paired_changed()
+
+    def _cancel_window(self) -> None:
+        if self._window_selection is None or self._closed:
+            return
+        player, selection = self._window_selection
+        self.player_edit.setText(player)
+        self.window_editor.restore(selection)
+        self._compute_study()
+
+    def _cancel_paired(self) -> None:
+        if self._paired_selection is None or self._closed:
+            return
+        before, after = self._paired_selection
+        self.before_editor.restore(before)
+        self.after_editor.restore(after)
+        self.cancel_paired_button.setEnabled(False)
+
     def _consent(self) -> PairedConsent:
         """The checkbox only plants the grant; the module gate stays the authority."""
         return PairedConsent(granted=self.consent_checkbox.isChecked(), statement=self.consent_statement.text().strip())
 
     def _show_error(self, label: QLabel, error: Exception) -> None:
-        label.setText(f"{type(error).__name__}: {error}")
+        label.setText(f"{_tr('Check the selection and try again.')} {type(error).__name__}: {error}")
 
     def _compute_study(self) -> None:
+        if self._closed:
+            return
+        self._window_revision += 1
+        revision = self._window_revision
+        self._clear_window()
         try:
-            window = self.window_editor.window()
+            player, window = self._identity()
             rows = read_series(self.db, self._filters(), window)
             report = _report_from_rows(rows, window)
         except Exception as error:  # the status line carries the refusal
-            self._show_error(self.status_label, error)
+            if revision == self._window_revision and not self._closed:
+                self._show_error(self.status_label, error)
+            return
+        if revision != self._window_revision or self._closed:
+            return
+        if not report.hands:
+            self.status_label.setText(_tr("No hands match this window. Change the selection and compute again."))
             return
         self._render_report(report)
         self._render_series(rows)
+        self._window_result = (player, window)
+        self._window_selection = (player, self.window_editor.selection())
+        self.export_button.setEnabled(True)
+        self.cancel_button.setEnabled(False)
         self.status_label.setText(f"Study computed: {report.hands} hands in {report.sessions} sessions.")
 
     def _export_study(self) -> None:
+        if self._closed or self._window_result is None:
+            return
+        identity, revision = self._window_result, self._window_revision
         try:
-            window = self.window_editor.window()
+            if self._identity() != identity:
+                return
+            _, window = identity
             directory = QFileDialog.getExistingDirectory(self, "Export longitudinal study")
-            if not directory:
+            if not directory or self._closed or revision != self._window_revision or self._identity() != identity:
                 return
             export = export_longitudinal_study(self.db, self._filters(), window)
+            if self._closed or revision != self._window_revision or self._identity() != identity:
+                return
             paths = export.write(directory)
         except Exception as error:
-            self._show_error(self.export_status, error)
+            if not self._closed and revision == self._window_revision:
+                self._show_error(self.export_status, error)
             return
         self.export_status.setText(f"Exported {len(paths)} files to {directory} — {export.hash}")
 
     def _compare_paired(self) -> None:
+        if self._closed:
+            return
+        self._paired_revision += 1
+        revision = self._paired_revision
+        self._clear_paired()
         try:
             comparison = compare_paired(
                 self.db,
@@ -476,12 +602,14 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
                 consent=self._consent(),
             )
         except Exception as error:
-            # A refusal must not leave a stale delta or stale notes on screen.
-            self.paired_result_label.setText("—")
-            self.paired_notes_list.clear()
-            self._show_error(self.paired_status_label, error)
+            if revision == self._paired_revision and not self._closed:
+                self._show_error(self.paired_status_label, error)
+            return
+        if revision != self._paired_revision or self._closed:
             return
         self._render_paired(comparison)
+        self._paired_selection = (self.before_editor.selection(), self.after_editor.selection())
+        self.cancel_paired_button.setEnabled(False)
 
     # -- rendering --------------------------------------------------------
 
@@ -592,6 +720,11 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
 
     def close_owned_database(self) -> None:
         """Release the connection created for this tab."""
+        self._closed = True
+        self._window_revision += 1
+        self._paired_revision += 1
+        self._clear_window()
+        self._clear_paired()
         if self._owns_db and self.db is not None:
             import contextlib
 

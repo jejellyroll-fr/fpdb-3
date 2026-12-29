@@ -247,6 +247,7 @@ def test_export_writes_the_versioned_files(qtbot, study_db: Database, tmp_path: 
         lambda *args, **kwargs: str(tmp_path),
     )
 
+    panel.compute_button.click()
     panel.export_button.click()
 
     assert "sha256:" in panel.export_status.text()
@@ -288,10 +289,134 @@ def test_paired_compare_plants_the_grant_and_shows_the_refusal(qtbot, study_db: 
 
     # A later refusal must not leave a stale delta or stale notes on screen.
     panel.consent_checkbox.setChecked(False)
+    assert panel.paired_result_label.text() == "—"
+    assert panel.paired_notes_list.count() == 0
+    assert panel.export_button.isEnabled() is False
     panel.compare_button.click()
     assert panel.paired_result_label.text() == "—"
     assert panel.paired_notes_list.count() == 0
     assert "PairedConsent" in panel.paired_status_label.text()
+
+
+def _compute_first_day(panel):
+    panel.player_edit.setText("Hero")
+    _set_window(panel.window_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+    panel.compute_button.click()
+    assert panel.export_button.isEnabled()
+
+
+def _assert_window_cleared(panel):
+    assert all(value.text() == "—" for value in panel.report_values.values())
+    assert panel.exposure_table.rowCount() == 0
+    assert panel.notes_list.count() == panel.transitions_list.count() == 0
+    assert not panel.quotes_chart.candle_geometry()
+    assert not panel.quotes_summary.text()
+    assert not panel.export_button.isEnabled()
+
+
+def test_edits_cancel_failure_empty_and_recovery(qtbot, study_db, monkeypatch):
+    panel = _panel(study_db, qtbot)
+    _compute_first_day(panel)
+    panel.window_editor.end_edit.setDateTime(_qdatetime(2026, 2, 28))
+    _assert_window_cleared(panel)
+    panel.compute_button.click()
+    assert "start < end" in panel.status_label.text()
+    _assert_window_cleared(panel)
+    panel.cancel_button.click()
+    assert panel.report_values["hands"].text() == "8"
+    assert panel.export_button.isEnabled()
+
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    read = gui.read_series
+    monkeypatch.setattr(gui, "read_series", lambda *a: (_ for _ in ()).throw(RuntimeError("read failed")))
+    panel.compute_button.click()
+    assert "read failed" in panel.status_label.text()
+    _assert_window_cleared(panel)
+    monkeypatch.setattr(gui, "read_series", read)
+    panel.player_edit.setText("Nobody")
+    panel.compute_button.click()
+    assert "No hands" in panel.status_label.text()
+    _assert_window_cleared(panel)
+    panel.player_edit.setText("Hero")
+    panel.compute_button.click()
+    assert panel.export_button.isEnabled()
+
+
+def test_export_requires_current_result_even_after_directory_dialog(qtbot, study_db, tmp_path, monkeypatch):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    panel = _panel(study_db, qtbot)
+    writes = []
+    monkeypatch.setattr(gui, "export_longitudinal_study", lambda *a: writes.append(a))
+    panel._export_study()
+    assert not writes
+    _compute_first_day(panel)
+
+    def change_selection(*args):
+        panel.window_editor.hands_checkbox.setChecked(True)
+        return str(tmp_path)
+
+    monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", change_selection)
+    panel.export_button.click()
+    assert not writes
+    _assert_window_cleared(panel)
+
+
+def test_paired_edits_and_withdrawal_leave_independent_window_available(qtbot, study_db):
+    panel = _panel(study_db, qtbot)
+    _compute_first_day(panel)
+    _set_window(panel.before_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+    _set_window(panel.after_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    assert "Delta" in panel.paired_result_label.text()
+    panel.after_editor.hands_checkbox.setChecked(True)
+    panel.after_editor.hands_spin.setValue(2)
+    assert panel.paired_result_label.text() == "—"
+    assert panel.cancel_paired_button.isEnabled()
+    panel.cancel_paired_button.click()
+    assert not panel.after_editor.hands_checkbox.isChecked()
+    panel.compare_button.click()
+    assert "Delta" in panel.paired_result_label.text()
+    panel.consent_checkbox.setChecked(False)
+    assert panel.paired_result_label.text() == "—"
+    assert panel.paired_notes_list.count() == 0
+    assert panel.export_button.isEnabled()
+    assert panel.report_values["hands"].text() == "8"
+    panel.window_editor.hands_checkbox.setChecked(True)
+    panel.window_editor.hands_spin.setValue(2)
+    _assert_window_cleared(panel)
+
+
+def test_late_compute_cannot_replace_newer_result_or_repaint_closed_panel(qtbot, study_db, monkeypatch):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    panel = _panel(study_db, qtbot)
+    _compute_first_day(panel)
+    read = gui.read_series
+
+    def replace_during_read(*args):
+        rows = read(*args)
+        monkeypatch.setattr(gui, "read_series", read)
+        panel.player_edit.setText("Nobody")
+        panel.compute_button.click()
+        return rows
+
+    monkeypatch.setattr(gui, "read_series", replace_during_read)
+    panel.compute_button.click()
+    _assert_window_cleared(panel)
+    assert "No hands" in panel.status_label.text()
+    panel.player_edit.setText("Hero")
+
+    def close_during_read(*args):
+        rows = read(*args)
+        panel.close_owned_database()
+        return rows
+
+    monkeypatch.setattr(gui, "read_series", close_during_read)
+    panel.compute_button.click()
+    _assert_window_cleared(panel)
 
 
 def test_paired_compare_surfaces_the_identity_refusal(qtbot, study_db: Database) -> None:
