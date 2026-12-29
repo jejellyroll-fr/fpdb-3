@@ -41,6 +41,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+replay-gif = ["pillow>=13.0.0"]
 build = [
     "pyinstaller>=6.9.0",
     "wheel>=0.42.0",
@@ -494,6 +495,6 @@ requires = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["fpdb_3_legacy.research_draw_stream"]
+module = ["fpdb_3_legacy.research_draw_stream", "fpdb_3_legacy.research_razz_public", "fpdb_3_legacy.research_razz_report", "fpdb_3_legacy.research_stud_first_in", "fpdb_3_legacy.research_study_availability", "fpdb_3_legacy.research_study_context", "fpdb_3_legacy.research_study_preferences"]
 disallow_untyped_defs = true
 warn_return_any = true

@@ -395,7 +395,17 @@ def _analytics_entries() -> list[dict[str, Any]]:
         else:
             formula = f"metric {definition.metric} over the {unit} matching the filters"
         formula_words = ""
-        if definition.name == "stud7_final_street_call_win_frequency_v1":
+        if definition.name == "stud5_final_street_call_win_frequency_v1":
+            formula_words = (
+                "Distinct player-hands with a fifth-street call and positive showdown share / "
+                "Distinct player-hands with a fifth-street call and a recorded showdown × 100"
+            )
+        elif definition.name == "stud5_final_street_call_showdown_coverage_v1":
+            formula_words = (
+                "Distinct player-hands with a fifth-street call and recorded showdown / "
+                "All distinct player-hands with a fifth-street call × 100"
+            )
+        elif definition.name == "stud7_final_street_call_win_frequency_v1":
             formula_words = (
                 "Distinct player-hands with a seventh-street call and positive showdown share / "
                 "Distinct player-hands with a seventh-street call and a recorded showdown × 100"

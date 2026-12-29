@@ -340,6 +340,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
     pokerkit_detail: str = ""
     replay_outcome: str = ""
     replay_detail: str = ""
+    financial: dict[str, Any] = field(default_factory=dict)
+    decisions: dict[str, Any] = field(default_factory=dict)
     # Captured at parse time for the import stage; never serialized.
     site: str = ""
     store_id: str = ""
@@ -357,7 +359,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
         return (self.corpus, self.file, self.index or 0)
 
     def record(self) -> dict[str, Any]:
-        record = {
+        record: dict[str, Any] = {
             "case": self.id,
             "status": self.status,
             "category": self.category,
@@ -378,6 +380,10 @@ class Case:  # pylint: disable=too-many-instance-attributes
         if self.replay_outcome:
             record["replay"] = self.replay_outcome
             record["replay_detail"] = self.replay_detail
+        if self.financial:
+            record["financial"] = self.financial
+        if self.decisions:
+            record["decisions"] = self.decisions
         return record
 
     @classmethod
@@ -413,6 +419,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
             pokerkit_detail=text("pokerkit_detail"),
             replay_outcome=text("replay"),
             replay_detail=text("replay_detail"),
+            financial=dict(record.get("financial") or {}),
+            decisions=dict(record.get("decisions") or {}),
             phh_diagnostics=[(str(item[0]), str(item[1])) for item in record.get("_phh_diagnostics", [])],
         )
 
@@ -667,6 +675,8 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
 ) -> list[Case]:
     from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path  # noqa: PLC0415
     from fpdb_3_legacy.parser_registry import get_parser_class  # noqa: PLC0415
+    from tools.corpus.financial_invariants import financial_checks  # noqa: PLC0415
+    from tools.corpus.preflop_reference import check_hand  # noqa: PLC0415
 
     # The iPoker skin is told by the file's path: its corpus name, never where the corpus lies.
     parser_class = get_parser_class_for_path(name) if room == "iPoker" else get_parser_class(room)
@@ -694,6 +704,7 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
             raise
         read = case(index, READ, hand=getattr(hand, "handid", ""))
         read.digest = hand_digest(hand)
+        read.financial = financial_checks(hand, hand_text)
         _capture(read, hand)
         if round_trip_path is not None:
             read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "native", round_trip_path, scrub)
@@ -701,6 +712,7 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
             read.pokerkit_outcome, read.pokerkit_detail = _pokerkit_native(hand, scrub)
         if replay:
             read.replay_outcome, read.replay_detail = _replay(hand, scrub)
+        read.decisions = check_hand(hand, hand_text)
         cases.append(read)
         return hand
 
@@ -2289,7 +2301,8 @@ def _difference(case_id: str, old: Mapping[str, Any] | None, new: Mapping[str, A
         return "REGRESSION", f"{line} ({new['reason']})" if new["reason"] else line
     if STATUS_RANK[new["status"]] < STATUS_RANK[old["status"]]:
         return "IMPROVED", line
-    differing = [name for name in COMPARED_FIELDS if old.get(name) != new.get(name)]
+    fields = (*COMPARED_FIELDS, *(name for name in ("financial", "decisions") if name in old and name in new))
+    differing = [name for name in fields if old.get(name) != new.get(name)]
     return ("CHANGED", f"{line}: {', '.join(differing)} differ") if differing else None
 
 
@@ -2385,6 +2398,12 @@ def _failures(report: Mapping[str, Any]) -> list[str]:
     findings = (report.get("stats") or {}).get("invariants", {}).get("findings", [])
     if findings:
         failures.append(f"stats: {len(findings)} statistical invariant findings")
+    financial = sum(case.get("financial", {}).get("status") == "fail" for case in report.get("cases", ()))
+    if financial:
+        failures.append(f"financial: {financial} contradictory hands")
+    decisions = sum(case.get("decisions", {}).get("status") == "fail" for case in report.get("cases", ()))
+    if decisions:
+        failures.append(f"decisions: {decisions} contradictory hands")
     return failures
 
 
@@ -2519,6 +2538,15 @@ def main(argv: list[str] | None = None) -> int:
         return _main(args, store)
 
 
+def _baseline_failed(store: CaseStore, baseline: Mapping[str, Any], report: Mapping[str, Any]) -> bool:
+    changed = _compare_stored(store, baseline, report)
+    # Older baselines may predate the financial and decision checks.
+    contradictions = [failure for failure in _failures(report) if failure.startswith(("financial:", "decisions:"))]
+    for failure in contradictions:
+        print(failure, file=sys.stderr)
+    return bool(changed or contradictions)
+
+
 def _main(args: argparse.Namespace, store: CaseStore) -> int:  # noqa: C901
     try:
         if args.directory is not None and (args.corpus or args.baseline or args.resume):
@@ -2620,7 +2648,7 @@ def _main(args: argparse.Namespace, store: CaseStore) -> int:  # noqa: C901
         for failure in failures:
             print(failure, file=sys.stderr)
         return 1 if failures else 0
-    return 1 if _compare_stored(store, baseline, report) else 0
+    return int(_baseline_failed(store, baseline, report))
 
 
 if __name__ == "__main__":

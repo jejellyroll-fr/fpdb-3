@@ -121,7 +121,7 @@ def test_three_checked_openings_have_six_oriented_cells(synthetic_hand):
 def test_source_count_requires_explicit_pat_or_positive_integer(synthetic_hand, count, pat, reported, expected):
     decisions, _, _ = _hand_decisions(synthetic_hand, _profile(synthetic_hand))
     base = next(dec.context for dec, _ in decisions if dec.context.street == 1)
-    observation = DrawObservation(base.player_id, 1, count, pat, 11, reported)
+    observation = DrawObservation(base.player_id, 1, count, pat, 5, reported)
     prepared = _context_with_source_draw_evidence(replace(base, draw_observations=(observation,)))
     assert prepared.cards_drawn == expected
 
@@ -132,8 +132,8 @@ def test_wrong_actor_round_and_conflicts_do_not_supply_a_draw(synthetic_hand):
     own = base.player_id
     other = base.active_opponents[0]
     controls = (
-        DrawObservation(own, 2, 0, True, 12, 0),
-        DrawObservation(other, 1, 0, True, 13, 0),
+        DrawObservation(own, 2, 0, True, 5, 0),
+        DrawObservation(other, 1, 0, True, 6, 0),
     )
     for ordering in permutations(controls):
         prepared = _context_with_source_draw_evidence(replace(base, draw_observations=ordering))
@@ -143,8 +143,8 @@ def test_wrong_actor_round_and_conflicts_do_not_supply_a_draw(synthetic_hand):
 def test_repeated_same_source_is_idempotent_but_conflict_is_unknown(synthetic_hand):
     decisions, _, _ = _hand_decisions(synthetic_hand, _profile(synthetic_hand))
     base = next(dec.context for dec, _ in decisions if dec.context.street == 1)
-    own = DrawObservation(base.player_id, 1, 2, False, 14, 2)
-    opponent = DrawObservation(base.active_opponents[0], 1, 1, False, 15, 1)
+    own = DrawObservation(base.player_id, 1, 2, False, 5, 2)
+    opponent = DrawObservation(base.active_opponents[0], 1, 1, False, 6, 1)
     duplicate = (own, own, opponent, opponent)
     prepared = _context_with_source_draw_evidence(replace(base, draw_observations=duplicate))
     assert prepared.cards_drawn == 2
@@ -161,7 +161,7 @@ def test_repeated_same_source_is_idempotent_but_conflict_is_unknown(synthetic_ha
         assert prepared.cards_drawn is None
 
     # Equal counts from distinct source actions do not prove one exchange.
-    distinct = replace(own, source_action_no=16)
+    distinct = replace(own, source_action_no=7)
     prepared = _context_with_source_draw_evidence(replace(base, draw_observations=(own, distinct)))
     assert prepared.cards_drawn is None
 
@@ -169,8 +169,8 @@ def test_repeated_same_source_is_idempotent_but_conflict_is_unknown(synthetic_ha
 def test_source_action_cannot_belong_to_two_players_or_rounds(synthetic_hand):
     decisions, _, _ = _hand_decisions(synthetic_hand, _profile(synthetic_hand))
     base = next(dec.context for dec, _ in decisions if dec.context.street == 1)
-    own = DrawObservation(base.player_id, 1, 0, True, 11, 0)
-    opponent = DrawObservation(base.active_opponents[0], 1, 2, False, 11, 2)
+    own = DrawObservation(base.player_id, 1, 0, True, 5, 0)
+    opponent = DrawObservation(base.active_opponents[0], 1, 2, False, 5, 2)
     for ordering in permutations((own, opponent)):
         prepared = _context_with_source_draw_evidence(replace(base, draw_observations=ordering))
         assert prepared.cards_drawn is None
