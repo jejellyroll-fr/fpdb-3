@@ -1,6 +1,7 @@
 """Connect independently verified source histories to read-only repair previews."""
 
 from collections.abc import Callable, Mapping
+from contextlib import closing
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,7 +29,6 @@ def _stored_fields(db: Any, hand_id: int, rule: Rule) -> dict[str, tuple]:
     if RULES.get(rule.name) != rule:
         raise ValueError("Unknown statistical rule")
     fields = ", ".join("hp." + field for field in rule.fields)
-    cursor = db.get_cursor()
     placeholder = db.sql.query["placeholder"]
     if placeholder not in {"?", "%s"}:
         raise ValueError("Unsupported database placeholder")
@@ -36,8 +36,9 @@ def _stored_fields(db: Any, hand_id: int, rule: Rule) -> dict[str, tuple]:
         "SELECT p.name, " + fields + " FROM HandsPlayers hp "
         "JOIN Players p ON p.id = hp.playerId WHERE hp.handId = " + placeholder
     )
-    cursor.execute(query, (hand_id,))  # nosec B608  # nosemgrep
-    rows = cursor.fetchall()
+    with closing(db.get_cursor()) as cursor:
+        cursor.execute(query, (hand_id,))  # nosec B608  # nosemgrep
+        rows = cursor.fetchall()
     if len({row[0] for row in rows}) != len(rows):
         raise ValueError("Duplicate saved player")
     return {row[0]: tuple(row[1:]) for row in rows}
@@ -46,9 +47,9 @@ def _stored_fields(db: Any, hand_id: int, rule: Rule) -> dict[str, tuple]:
 def _matches(expected: tuple, actual: tuple) -> bool:
     matches = True
     for wanted, saved in zip(expected, actual, strict=True):
-        if type(wanted) is bool:
+        if isinstance(wanted, bool):
             matches &= saved in (False, True) and saved == wanted
-        elif type(wanted) is str and wanted in {"N", "F", "C", "R"}:
+        elif isinstance(wanted, str) and wanted in {"N", "F", "C", "R"}:
             matches &= saved == wanted
         else:
             raise UnsupportedHistoricalRule("Unknown reconstructed value")
