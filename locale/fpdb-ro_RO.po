@@ -4001,15 +4001,15 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
-msgid "Research"
-msgstr "Caută"
-
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "Remove criterion"
 msgstr "Elimină condiția"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Caută"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
@@ -11865,7 +11865,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:54+0100\n"
+"POT-Creation-Date: 2026-12-29 17:20+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"

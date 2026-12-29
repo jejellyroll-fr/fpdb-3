@@ -13,13 +13,20 @@ Run from the repository root with the application dependencies installed.
 python tools/benchmark_draw_stream.py --hands 0 1 39 40 127 128 129 1000 --runs 3 --warmups 1
 python tools/benchmark_draw_stream.py --hands 40 --runs 1 --warmups 0 --memory --stages --missing-evidence --player Draw0 --draw-number 1
 python tools/benchmark_draw_stream.py --hands 10000 --max-hands 10000 --runs 1 --warmups 0 --bounded-only --stages
+python tools/benchmark_draw_stream.py --hands 100000 --max-hands 100000 --check-capacity --estimated-disk-budget-mib 30000
 ```
 
 The default ceiling is 1,000 hands. Before raising it, check free disk space
 and memory. The bounded detail spool is temporary and measured separately from
 the imported database. At 10k it occupied approximately 1.19 GB. A 100k run
 requires substantially more space. The extrapolation is for capacity planning
-only. The benchmark has no hard disk quota.
+only. `--check-capacity` prints a JSON estimate and exits without importing.
+With `--estimated-disk-budget-mib`, a run is rejected before import if the
+estimate exceeds the budget or available temporary space. The estimate uses
+256 KiB per requested hand plus a 64 MiB reserve, based on the observed 10k
+spool and additional headroom for the database and input. This is a planning
+estimate, with no runtime disk quota or guarantee against concurrent disk use.
+The temporary directory follows Python's normal `TMPDIR`/`TEMP` selection.
 
 By default, the four combinations pair individual or automatic loading with
 materialized or bounded reporting. Their order is shuffled with the seed.
