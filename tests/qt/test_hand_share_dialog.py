@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QMenu
+from PySide6.QtWidgets import QApplication, QMenu, QScrollArea
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.hand_share_dialog import HandShareDialog, add_share_actions
@@ -257,7 +257,7 @@ def test_save_gif_exports_the_selected_anonymous_prefix(qtbot, legacy_config, tm
 
     def fake_export(hand, options, **kwargs):
         captured.update(hand=hand, options=options, kwargs=kwargs)
-        return SimpleNamespace(path=tmp_path / "spot.gif")
+        return SimpleNamespace(path=tmp_path / "spot.gif", frame_count=1, source_frame_count=1)
 
     monkeypatch.setattr(replay_gif, "export_gif", fake_export)
 
@@ -333,11 +333,16 @@ def test_a_narrow_screen_keeps_the_decision_controls_usable(qtbot, legacy_config
     dialog.resize(480, 700)
     dialog.show()
 
+    scroll = dialog.findChild(QScrollArea)
+    assert scroll is not None
+    assert dialog.width() <= 480
+    assert scroll.horizontalScrollBar().maximum() == 0
     assert dialog.step_combo.width() > 0
     assert dialog.image_label.width() <= dialog.width()
     for button in (dialog.copy_decision_button, dialog.save_png_button, dialog.save_gif_button):
         assert button.isVisibleTo(dialog)
-        assert button.geometry().right() <= dialog.width()
+        scroll.ensureWidgetVisible(button)
+        assert scroll.viewport().rect().contains(button.mapTo(scroll.viewport(), button.rect().center()))
 
 
 def test_a_hidpi_screen_renders_the_preview_at_double_density(  # pylint: disable=unused-argument  # qtbot/legacy_config keep the Qt and config fixtures alive for the subprocess

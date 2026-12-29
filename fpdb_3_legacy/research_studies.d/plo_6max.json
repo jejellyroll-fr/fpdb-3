@@ -6,6 +6,7 @@
   "studies": [
     {
       "id": "plo_preflop_rfi",
+      "questions": ["first-in"],
       "title": "PLO \u00b7 Preflop \u00b7 First in",
       "description": "How each seat enters an unopened pot in Pot-Limit Omaha, with opening size, stack depth and result.",
       "path": [
@@ -140,6 +141,7 @@
     },
     {
       "id": "plo_preflop_facing_open",
+      "questions": ["facing-raise"],
       "title": "PLO \u00b7 Preflop \u00b7 Facing an open",
       "description": "Fold, call and 3-bet against a single Omaha open, with 3-bet sizing and the seats it came from.",
       "path": [
@@ -278,6 +280,7 @@
     },
     {
       "id": "plo_preflop_facing_3bet",
+      "questions": ["facing-raise"],
       "title": "PLO \u00b7 Preflop \u00b7 Opener facing a 3-bet",
       "description": "What the Omaha opener does against a 3-bet, by seat, size faced and stack depth.",
       "path": [
@@ -414,6 +417,7 @@
     },
     {
       "id": "plo_preflop_squeeze",
+      "questions": ["facing-raise"],
       "title": "PLO \u00b7 Preflop \u00b7 Squeeze",
       "description": "Squeezing an Omaha open that already has callers, by seat, size and stack depth.",
       "path": [
@@ -549,6 +553,7 @@
     },
     {
       "id": "plo_preflop_blind_defence",
+      "questions": ["facing-raise", "blind-defense"],
       "title": "PLO \u00b7 Preflop \u00b7 Blind defence",
       "description": "How the big blind defends an Omaha open: fold, call or 3-bet, against each opening seat.",
       "path": [
@@ -684,6 +689,7 @@
     },
     {
       "id": "plo_srp_pfr_ip_flop",
+      "questions": ["cbet"],
       "title": "PLO \u00b7 SRP \u00b7 PFR IP \u00b7 Flop",
       "description": "One Omaha single-raised-pot decision, read through SPR, multiway state, board texture and sizing.",
       "path": [
@@ -873,6 +879,7 @@
     },
     {
       "id": "plo_srp_pfr_oop_flop",
+      "questions": ["cbet"],
       "title": "PLO \u00b7 SRP \u00b7 PFR OOP \u00b7 Flop",
       "description": "One Omaha single-raised-pot decision, read through SPR, multiway state, board texture and sizing.",
       "path": [
@@ -1062,6 +1069,7 @@
     },
     {
       "id": "plo_srp_caller_ip_flop",
+      "questions": ["facing-cbet"],
       "title": "PLO \u00b7 SRP \u00b7 Caller IP \u00b7 Facing the flop bet",
       "description": "One Omaha single-raised-pot decision, read through SPR, multiway state, board texture and sizing.",
       "path": [
@@ -1250,6 +1258,7 @@
     },
     {
       "id": "plo_srp_caller_oop_flop",
+      "questions": ["facing-cbet"],
       "title": "PLO \u00b7 SRP \u00b7 Caller OOP \u00b7 Facing the flop bet",
       "description": "One Omaha single-raised-pot decision, read through SPR, multiway state, board texture and sizing.",
       "path": [
@@ -1625,6 +1634,7 @@
     },
     {
       "id": "plo_3bet_aggressor_ip_flop",
+      "questions": ["cbet"],
       "title": "PLO \u00b7 3-bet pot \u00b7 Aggressor IP \u00b7 Flop",
       "description": "An Omaha 3-bet pot, where SPR is low and the board and the sizing carry most of the decision.",
       "path": [
@@ -1813,6 +1823,7 @@
     },
     {
       "id": "plo_3bet_aggressor_oop_flop",
+      "questions": ["cbet"],
       "title": "PLO \u00b7 3-bet pot \u00b7 Aggressor OOP \u00b7 Flop",
       "description": "An Omaha 3-bet pot, where SPR is low and the board and the sizing carry most of the decision.",
       "path": [
@@ -2001,6 +2012,7 @@
     },
     {
       "id": "plo_3bet_defender_flop",
+      "questions": ["facing-cbet"],
       "title": "PLO \u00b7 3-bet pot \u00b7 Defender \u00b7 Facing the flop bet",
       "description": "An Omaha 3-bet pot, where SPR is low and the board and the sizing carry most of the decision.",
       "path": [
@@ -2373,6 +2385,7 @@
     },
     {
       "id": "plo_river_srp_btn_after_barrels",
+      "questions": ["omaha-river"],
       "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN bet flop and turn, BB checked",
       "description": "The button's river decision after betting the flop and the turn and being called twice, with the big blind having checked. The line is exact and ordered, so the population is this history and not a pool of river bets; the check is kept as the alternative answer to the same opportunity.",
       "path": [
@@ -2629,6 +2642,7 @@
     },
     {
       "id": "plo_river_srp_bb_facing_barrel",
+      "questions": ["omaha-river"],
       "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BB faces the third barrel",
       "description": "The big blind's answer to the button's river bet after calling two barrels. Every outcome is counted over the same opportunity, so fold, call and raise add up to the decisions the drill-down opens. The bettor's known blockers are available as a conditioned view: they are the hero's own cards when the hero is the button.",
       "path": [
@@ -2891,6 +2905,7 @@
     },
     {
       "id": "plo_river_srp_bb_after_barrels",
+      "questions": ["omaha-river"],
       "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BB first to act after two barrels",
       "description": "The big blind's first river decision after calling the flop and the turn. Checking and leading are two answers to one opportunity, which is why they share this population: the check rate and the lead rate are the same denominator.",
       "path": [
@@ -3119,6 +3134,7 @@
     },
     {
       "id": "plo_river_srp_btn_after_checkback",
+      "questions": ["omaha-river"],
       "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN bet the flop, checked back the turn",
       "description": "The button's river decision after one barrel and a checked-back turn, with the big blind having checked again. It is the alternative line to two barrels: a smaller pot and a range the big blind has already seen give up on once.",
       "path": [
@@ -3330,6 +3346,7 @@
     },
     {
       "id": "plo_river_srp_btn_facing_probe",
+      "questions": ["omaha-river"],
       "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN faces the probe after checking back",
       "description": "The button's answer to the big blind's river lead after the button checked back the turn. A probe bet into a capped range is a different spot from a third barrel, so it is a separate population with its own sizes faced.",
       "path": [
@@ -3574,6 +3591,7 @@
     },
     {
       "id": "plo_river_srp_btn_facing_lead_after_barrels",
+      "questions": ["omaha-river"],
       "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN faces the BB lead after two barrels",
       "description": "The button's answer when the big blind leads the river instead of checking it, after calling two barrels. The big blind's lead is the bet being answered here, so the bettor whose features the conditioned views read is the big blind, not the button.",
       "path": [
@@ -3818,6 +3836,7 @@
     },
       {
         "id": "plo_river_srp_bb_facing_pot_after_checks",
+      "questions": ["omaha-river"],
         "title": "PLO4 \u00b7 River \u00b7 BB faces BTN pot after two checked streets",
         "description": "Single-board cash SRP, BTN open and BB call, flop and turn checked through. Exact pot bets only. All-in bettors and capped facing amounts are excluded from this response population. Grouped by table size, stake and effective depth.",
         "path": [
@@ -3963,6 +3982,7 @@
       },
       {
         "id": "plo_river_srp_btn_facing_pot_after_checks",
+      "questions": ["omaha-river"],
         "title": "PLO4 \u00b7 River \u00b7 BTN faces BB pot lead after two checked streets",
         "description": "Single-board cash SRP, BTN open and BB call, flop and turn checked through. Exact pot bets only. All-in bettors and capped facing amounts are excluded from this response population. Grouped by table size, stake and effective depth.",
         "path": [

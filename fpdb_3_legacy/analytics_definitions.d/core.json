@@ -132,6 +132,55 @@
       "description": {"en": "Mean known number of cards exchanged at the third draw.", "fr": "Nombre moyen connu de cartes échangées au troisième tirage."}, "format": "decimal", "precision": 2, "min_sample": 1, "category": "Draw decisions"
     },
     {
+      "name": "stud5_final_street_call_win_frequency_v1",
+      "metric": "hand_frequency",
+      "filters": {
+        "game_base": ["stud"],
+        "game": ["5_studhi"],
+        "street_index": [3, 3],
+        "action_taken": ["calls"],
+        "showdown_seen": true
+      },
+      "numerator": {"showdown_win": true},
+      "group_by": ["site", "game", "player"],
+      "label": {
+        "en": "Five-card Stud final-street call win frequency",
+        "fr": "Fréquence de gain après call final — Stud à cinq cartes"
+      },
+      "description": {
+        "en": "Share of distinct Five Card Stud player-hands with a fifth-street call and a positive showdown share. Only recorded showdowns are included. Monetary efficiency is not measured.",
+        "fr": "Part des mains distinctes de Stud à cinq cartes avec un call de cinquième street et un gain positif au showdown. Seuls les showdowns enregistrés sont inclus. L’efficacité monétaire n’est pas mesurée."
+      },
+      "format": "percentage",
+      "min_sample": 1,
+      "category": "Stud decisions",
+      "tags": ["rule:v1", "stud5"]
+    },
+    {
+      "name": "stud5_final_street_call_showdown_coverage_v1",
+      "metric": "hand_frequency",
+      "filters": {
+        "game_base": ["stud"],
+        "game": ["5_studhi"],
+        "street_index": [3, 3],
+        "action_taken": ["calls"]
+      },
+      "numerator": {"showdown_seen": true},
+      "group_by": ["site", "game", "player"],
+      "label": {
+        "en": "Fifth-street call showdown coverage",
+        "fr": "Couverture showdown des calls de cinquième street"
+      },
+      "description": {
+        "en": "Distinct fifth-street call player-hands with a recorded showdown divided by all distinct fifth-street call player-hands. This measures source coverage.",
+        "fr": "Mains distinctes avec call de cinquième street et showdown enregistré, divisées par toutes les mains distinctes avec ce call. Cette mesure décrit la couverture des données."
+      },
+      "format": "percentage",
+      "min_sample": 1,
+      "category": "Stud decisions",
+      "tags": ["rule:v1", "stud5", "coverage"]
+    },
+    {
       "name": "stud7_final_street_call_win_frequency_v1",
       "metric": "hand_frequency",
       "filters": {
