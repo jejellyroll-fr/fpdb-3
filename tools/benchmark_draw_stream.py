@@ -236,8 +236,9 @@ def parse_args():
     parser.add_argument("--estimated-disk-budget-mib", type=int,
                         help="Reject runs whose estimated temporary disk use exceeds this budget")
     args = parser.parse_args()
-    if (min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0
-            or (args.estimated_disk_budget_mib is not None and args.estimated_disk_budget_mib < 1)):
+    invalid_size = min(args.hands) < 0 or max(args.hands) > args.max_hands
+    invalid_budget = args.estimated_disk_budget_mib is not None and args.estimated_disk_budget_mib < 1
+    if invalid_size or invalid_budget or args.runs < 1 or args.warmups < 0:
         parser.error("invalid size, ceiling, runs or warmups")
     return args
 
