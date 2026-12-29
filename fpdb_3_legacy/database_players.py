@@ -50,6 +50,10 @@ _POKERSTARS_FAMILY = frozenset(
 _SITE_NAME_ALIASES = {
     "betonlinepoker": "betonline",
     "bwinpoker": "bwin",
+    "bwinfrpoker": "bwinfr",
+    "bwinitpoker": "bwinit",
+    "bwinespoker": "bwines",
+    "bwindepoker": "bwinde",
     "cakepoker": "cake",
     "everygamepoker": "everygame",
     "juicystakespoker": "juicystakes",
