@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -15,10 +17,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QSpinBox,
     QSplitter,
+    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -32,6 +37,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
     PreviewResult,
     Profile,
 )
+from fpdb_3_legacy.hh_batch.policies import ContributorPolicy
 from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 from fpdb_3_legacy.i18n import gettext as _
 
@@ -54,6 +60,7 @@ class HandHistoryBatchDialog(QDialog):
         self._preview: PreviewResult | None = None
         self._closing = False
         self._page_offsets = [0]
+        self._page_units = [0]
         self._next_offset: int | None = None
 
         self.inputs = QListWidget()
@@ -69,6 +76,15 @@ class HandHistoryBatchDialog(QDialog):
         for room in ("PokerStars", "Unibet", "Winamax"):
             self.room.addItem(room)
         self.room.setEnabled(False)
+        self.custom_shift = QCheckBox(_("Choose a time shift"))
+        self.shift_weeks = QSpinBox()
+        self.shift_weeks.setRange(1, 5200)
+        self.shift_weeks.setValue(5)
+        self.shift_weeks.setSuffix(_(" weeks earlier"))
+        self.shift_weeks.setEnabled(False)
+        self.policy_details = QPushButton(_("Explain privacy fields…"))
+        self.highlight = QCheckBox(_("Highlight masked fields"))
+        self.highlight.setChecked(True)
         self.destination = QLineEdit()
         self.destination.setPlaceholderText(_("New output folder"))
         self.browse = QPushButton(_("Choose parent folder…"))
@@ -116,6 +132,11 @@ class HandHistoryBatchDialog(QDialog):
         form = QFormLayout()
         form.addRow(_("Profile"), self.profile)
         form.addRow(_("Fixture room"), self.room)
+        shift_row = QHBoxLayout()
+        shift_row.addWidget(self.custom_shift)
+        shift_row.addWidget(self.shift_weeks)
+        form.addRow(_("Time shift"), shift_row)
+        form.addRow(self.policy_details)
         destination_row = QHBoxLayout()
         destination_row.addWidget(self.destination)
         destination_row.addWidget(self.browse)
@@ -134,6 +155,7 @@ class HandHistoryBatchDialog(QDialog):
         layout.addWidget(self.progress)
         layout.addWidget(self.status)
         layout.addWidget(self.files)
+        layout.addWidget(self.highlight)
         layout.addWidget(self.reveal)
         layout.addWidget(panes, 2)
         layout.addLayout(pages)
@@ -151,6 +173,10 @@ class HandHistoryBatchDialog(QDialog):
         self.remove.clicked.connect(self._remove)
         self.try_sample.clicked.connect(self._try_sample)
         self.profile.currentIndexChanged.connect(self._profile_changed)
+        self.custom_shift.toggled.connect(self._shift_changed)
+        self.shift_weeks.valueChanged.connect(self._invalidate)
+        self.policy_details.clicked.connect(self._explain_policy)
+        self.highlight.toggled.connect(self._show_file)
         self.room.currentIndexChanged.connect(self._invalidate)
         self.destination.textChanged.connect(self._destination_changed)
         self.browse.clicked.connect(self._choose_destination)
@@ -198,7 +224,24 @@ class HandHistoryBatchDialog(QDialog):
 
     def _profile_changed(self) -> None:
         self.room.setEnabled(self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
+        self._shift_changed()
+
+    def _shift_changed(self, *_args) -> None:
+        contributor = self.profile.currentData() == Profile.CONTRIBUTOR
+        self.shift_weeks.setEnabled(contributor and self.custom_shift.isChecked())
         self._invalidate()
+
+    def _explain_policy(self) -> None:
+        if self.profile.currentData() != Profile.CONTRIBUTOR:
+            text = _("Developer fixtures retain original IDs and timestamps. Keep them private.")
+        else:
+            labels = {"required": _("Required"), "configurable": _("Configurable"),
+                      "retained": _("Retained"), "unsupported": _("Unsupported")}
+            text = "\n".join(
+                f"{rule.category.value} · {labels[rule.treatment.value]} — {_(rule.explanation)}"
+                for rule in ContributorPolicy("pokerstars_tournament_en").rules()
+            )
+        QMessageBox.information(self, _("Privacy fields"), text)
 
     def _choose_destination(self) -> None:
         parent = QFileDialog.getExistingDirectory(self, _("Choose an output parent folder"))
@@ -223,6 +266,7 @@ class HandHistoryBatchDialog(QDialog):
         self.offer_text.clear()
         self.offer_text.hide()
         self._page_offsets = [0]
+        self._page_units = [0]
         self._next_offset = None
         self.page_label.clear()
         if self._preview_job is not None:
@@ -245,6 +289,9 @@ class HandHistoryBatchDialog(QDialog):
         ):
             widget.setEnabled(not busy)
         self.room.setEnabled(not busy and self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
+        self.custom_shift.setEnabled(not busy and self.profile.currentData() == Profile.CONTRIBUTOR)
+        self.shift_weeks.setEnabled(not busy and self.profile.currentData() == Profile.CONTRIBUTOR
+                                    and self.custom_shift.isChecked())
         self.review.setEnabled(not busy and self.inputs.count() > 0)
         self.cancel.setEnabled(busy)
         self.files.setEnabled(not busy and self._preview is not None)
@@ -274,7 +321,9 @@ class HandHistoryBatchDialog(QDialog):
         paths = [Path(self.inputs.item(i).text()) for i in range(self.inputs.count())]
         profile = Profile(self.profile.currentData())
         options = BatchOptions(
-            profile=profile, room=self.room.currentText() if profile is Profile.DEVELOPER_FIXTURE else None
+            profile=profile, room=self.room.currentText() if profile is Profile.DEVELOPER_FIXTURE else None,
+            time_shift=-timedelta(weeks=self.shift_weeks.value())
+            if profile is Profile.CONTRIBUTOR and self.custom_shift.isChecked() else None,
         )
         try:
             job = QtBatchJob.start_preview(paths, options, parent=self)
@@ -388,6 +437,12 @@ class HandHistoryBatchDialog(QDialog):
         rows.extend(finding.code for finding in report.findings)
         if report.masked:
             rows.append(_("Masked fields") + " — " + ", ".join(f"{k}: {v}" for k, v in report.masked.items()))
+        removed = {}
+        for rows_removed in preview.removed_lines.values():
+            for category, count in rows_removed:
+                removed[category.value] = removed.get(category.value, 0) + count
+        if removed:
+            rows.append(_("Removed lines") + " — " + ", ".join(f"{key}: {value}" for key, value in removed.items()))
         if report.retained:
             retained = {
                 "cards": _("Cards"),
@@ -413,6 +468,7 @@ class HandHistoryBatchDialog(QDialog):
 
     def _file_changed(self, *_args) -> None:
         self._page_offsets = [0]
+        self._page_units = [0]
         self._next_offset = None
         self.reveal.setChecked(False)
         self._show_file()
@@ -420,12 +476,14 @@ class HandHistoryBatchDialog(QDialog):
     def _previous_page(self) -> None:
         if len(self._page_offsets) > 1:
             self._page_offsets.pop()
+            self._page_units.pop()
             self.reveal.setChecked(False)
             self._show_file()
 
     def _next_page(self) -> None:
         if self._next_offset is not None:
             self._page_offsets.append(self._next_offset)
+            self._page_units.append(self._page_units[-1] + len(self.masked.toPlainText().encode("utf-16-le")) // 2)
             self.reveal.setChecked(False)
             self._show_file()
 
@@ -445,6 +503,7 @@ class HandHistoryBatchDialog(QDialog):
                 self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1]
             )
             self.masked.setPlainText(content)
+            self._highlight_page(ordinal, content)
             self.page_label.setText(_("Page %d") % len(self._page_offsets))
             if self.reveal.isChecked() and item is not None:
                 original, _next = self._read_page(item.path, self._page_offsets[-1])
@@ -455,6 +514,26 @@ class HandHistoryBatchDialog(QDialog):
             self.status.setText(_("The local preview could not be read. Build a new preview."))
             self.approve.setChecked(False)
             self.approve.setEnabled(False)
+
+    def _highlight_page(self, ordinal: int, content: str) -> None:
+        selections = []
+        if self.highlight.isChecked() and self._preview is not None:
+            start = self._page_units[-1]
+            end = start + len(content.encode("utf-16-le")) // 2
+            for span in self._preview.spans.get(ordinal, ()):
+                left, right = max(start, span.start), min(end, span.end)
+                if left >= right:
+                    continue
+                selection = QTextEdit.ExtraSelection()
+                selection.cursor = self.masked.textCursor()
+                selection.cursor.setPosition(left - start)
+                selection.cursor.setPosition(right - start, QTextCursor.MoveMode.KeepAnchor)
+                selection.format = QTextCharFormat()
+                selection.format.setBackground(QColor("#ffe39a"))
+                selection.format.setForeground(QColor("#292219"))
+                selection.format.setToolTip(span.category.value)
+                selections.append(selection)
+        self.masked.setExtraSelections(selections)
 
     @staticmethod
     def _read_page(path: Path, offset: int) -> tuple[str, int | None]:

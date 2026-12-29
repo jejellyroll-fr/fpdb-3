@@ -25,3 +25,16 @@ in status messages. Preview text and reverse mappings must remain private.
 This policy describes permitted transformations. Publication still requires
 the batch worker to apply them and the independent validator to verify the
 complete output.
+
+## Desktop and worker behavior
+
+The desktop offers an automatic batch-wide time shift or an explicit number of
+weeks earlier. A contributor export always shifts times. Developer fixtures
+retain their original timestamps and identifiers, and the desktop disables
+the shift control in that mode. The service rejects unsupported shift requests
+and unknown worker options.
+
+The local preview highlights replacements by category using UTF-16 offsets
+compatible with Qt, including across page boundaries. Removed chat lines are
+reported separately as counts. These annotations stay in the private preview
+channel and are excluded from the shareable report and exported files.
