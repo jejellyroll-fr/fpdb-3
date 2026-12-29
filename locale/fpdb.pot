@@ -3210,17 +3210,119 @@ msgid "Cumulative result (BB)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample and coverage"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "Hero: {hero} · Field: {field}"
+msgid "Loading sample…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample size unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample unavailable. Refresh to retry."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample is out of date. Refresh to measure it again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hero"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Selected population"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: sample size unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Decision threshold not applied to hand counts."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decision"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decisions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No opportunities."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Below the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Meets the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No minimum declared."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} distinct hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} distinct hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{actions} matching actions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{classified}/{total} classified · {unknown} unclassified"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: {details}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Hero: {hero} · Field: {field}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3238,22 +3340,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{count} matching hands"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "{count} decision"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "{count} decisions"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-msgid "Hero"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3624,7 +3710,12 @@ msgid "Try another search or clear the spot filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-msgid "No declared minimum"
+#, python-brace-format
+msgid "{panel} — {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Unavailable panels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -3633,20 +3724,19 @@ msgid "Minimum decisions: {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, python-brace-format
-msgid "{panel} — {reason}"
+msgid "No declared minimum"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Change the study filters to continue."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Compatible. The sample is measured when the study opens."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "No compatible panels. Change the study context to continue."
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-msgid "The sample is measured when the study opens."
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-msgid "Unavailable panels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
@@ -10395,7 +10485,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:03+0100\n"
+"POT-Creation-Date: 2026-12-29 17:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

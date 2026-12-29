@@ -38,6 +38,23 @@ def test_readiness_uses_compiled_metadata_without_querying():
     )
 
 
+def test_panel_threshold_is_used_until_explicitly_overridden(tmp_path, monkeypatch):
+    explorer = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
+    selection = explorer.open_study("srp_pfr_ip_flop", remember=False)
+    panels = tuple(replace(panel, min_sample=37 if panel.id == "overview" else 81)
+                   for panel in selection.study.panels)
+    model = StudyDashboardModel(replace(selection, study=replace(selection.study, panels=panels)))
+    assert model.panel_minimum("overview") == 37
+    observed = []
+    monkeypatch.setattr(model, "_execute_side", lambda db, panel, hero, minimum: observed.append(minimum))
+    model.execute_panel(object(), "overview")
+    assert observed == [37, 37]
+    model.set_min_sample(12)
+    assert model.panel_minimum("overview") == 12
+    model.execute_panel(object(), "overview")
+    assert observed[-2:] == [12, 12]
+
+
 @pytest.mark.parametrize("count,state", [(0, "empty"), (149, "low"), (150, "available"), (151, "available")])
 def test_threshold_and_zero_actions_are_distinct(count, state):
     side = panel_coverage(frequency(count), 150, comparison="field").sides[0]

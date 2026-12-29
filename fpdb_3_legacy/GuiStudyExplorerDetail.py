@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.research_study_availability import PanelReadiness, panel_readiness
 from fpdb_3_legacy.research_study_explorer import StudySelection, game_label
 from fpdb_3_legacy.responsive_layout import refresh_theme_inks, set_theme_ink
 
@@ -81,6 +82,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         super().__init__()
         self._selection: StudySelection | None = None
         self._pending_filters = False
+        self._readiness: dict[str, PanelReadiness] = {}
         self._context_key: tuple[Any, ...] | None = None
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._layout = QVBoxLayout(self)
@@ -198,6 +200,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         )
         previous = self.selected_panel_id() if key == self._context_key else None
         self._selection = selection
+        self._readiness = {}
         self._context_key = key
         self.panels.blockSignals(True)
         self.panels.clear()
@@ -219,10 +222,6 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.title.setText(study.title)
         self.description.setText(study.description)
         self.context.setText(_context_text(selection.effective_filters, default_comparison=study.default_comparison))
-        if study.min_sample is None:
-            self.minimum.setText(_("No declared minimum"))
-        else:
-            self.minimum.setText(_("Minimum decisions: {count}").format(count=study.min_sample))
         effective = study.bind(selection.variable_values) if selection.variable_values else study
         from dataclasses import replace
 
@@ -230,6 +229,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         enabled_ids = []
         unavailable = []
         for panel in effective.panels_compiled():
+            self._readiness[panel.panel_id] = panel_readiness(panel, selection.unavailable_reason)
             spec = next(spec for spec in study.panels if spec.id == panel.panel_id)
             item = QListWidgetItem(spec.title)
             item.setData(Qt.ItemDataRole.UserRole, spec.id)
@@ -253,11 +253,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.panel_heading.show()
         self.panels.show()
         self.open_button.setEnabled(bool(enabled_ids) and selection.available and not self._pending_filters)
-        self.reason.setText(
-            selection.unavailable_reason or
-            (_("No compatible panels. Change the study context to continue.") if not enabled_ids
-             else _("The sample is measured when the study opens."))
-        )
+        self._update_readiness()
         self.unavailable_panels.setText(
             _("Unavailable panels") + "\n" + "\n".join(unavailable) if unavailable else ""
         )
@@ -272,6 +268,23 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
     def _panel_changed(self, *_args: Any) -> None:
         self.open_button.setEnabled(bool(self._selection and self._selection.available
                                          and self.selected_panel_id() and not self._pending_filters))
+        self._update_readiness()
+
+    def _update_readiness(self) -> None:
+        if self._selection is None:
+            self.reason.clear()
+            return
+        readiness = self._readiness.get(self.selected_panel_id() or "")
+        self.minimum.setText(
+            _("Minimum decisions: {count}").format(count=readiness.minimum)
+            if readiness and readiness.minimum else _("No declared minimum")
+        )
+        if self._selection.unavailable_reason:
+            self.reason.setText(self._selection.unavailable_reason + " " + _("Change the study filters to continue."))
+        elif readiness is not None:
+            self.reason.setText(_("Compatible. The sample is measured when the study opens."))
+        else:
+            self.reason.setText(_("No compatible panels. Change the study context to continue."))
 
     def set_pending_filters(self, pending: bool) -> None:
         self._pending_filters = pending
