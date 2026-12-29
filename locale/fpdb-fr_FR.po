@@ -6881,6 +6881,15 @@ msgid "GIF export cancelled."
 msgstr "Export GIF annulé."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"GIF export requires Pillow. From a source checkout, install the replay-gif "
+"extra. For a packaged app, reinstall the matching distribution."
+msgstr ""
+"L’export GIF nécessite Pillow. Depuis les sources, installez l’option replay-"
+"gif. Pour une application empaquetée, réinstallez la distribution "
+"correspondante."
+
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Hand number"
 msgstr "Numéro de la main"
 
@@ -6982,6 +6991,22 @@ msgstr "Étape"
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Table name"
 msgstr "Nom de la table"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged "
+"app."
+msgstr ""
+"Impossible de charger le module GIF de Pillow. Réinstallez Pillow ou "
+"l’application empaquetée."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow native image module could not be loaded. Reinstall Pillow or the "
+"packaged app."
+msgstr ""
+"Impossible de charger le module d’image natif de Pillow. Réinstallez Pillow "
+"ou l’application empaquetée."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "This game has no big blind to count in."
@@ -11172,7 +11197,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 23:46+0100\n"
+"POT-Creation-Date: 2026-12-29 23:54+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -11193,7 +11218,7 @@ msgstr "Une carte connue ne peut apparaître qu’une fois"
 msgid ""
 "After public and dead cards: %(base)s combinations. Hero removes %(removed)s "
 "(%(share)s%% of baseline weight). Remaining: %(remaining)s."
-msgstr "Après exclusion des cartes publiques et mortes : %(base)s combinaisons. Le héros en exclut %(removed)s (%(share)s%% du poids initial). Restantes : %(remaining)s."
+msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
@@ -11206,11 +11231,13 @@ msgstr "Range supposée · deux cartes et un poids par ligne"
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Blocked by Hero: %(cards)s"
-msgstr "Bloquée par le héros : %(cards)s"
+msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+#| msgid "Blocked (input weight)"
 msgid "Blocked by public/dead card (input weight)"
-msgstr "Bloquée par une carte publique ou morte (poids saisi)"
+msgstr "Bloquée (poids saisi)"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Calculate equity"
@@ -11228,7 +11255,7 @@ msgstr "EV du call par rapport au fold : %(value)s"
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid ""
 "Card removal could not be calculated from the supplied cards and weights."
-msgstr "Impossible de calculer les exclusions avec les cartes et les poids fournis."
+msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
@@ -11283,8 +11310,10 @@ msgstr ""
 "%(method)s"
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+#| msgid "No legal range pocket remains after removing known cards"
 msgid "No combinations remain after removing public and dead cards."
-msgstr "Aucune combinaison ne reste après exclusion des cartes publiques et mortes."
+msgstr "Aucune combinaison valide ne reste après exclusion des cartes connues"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Rake in cents"
