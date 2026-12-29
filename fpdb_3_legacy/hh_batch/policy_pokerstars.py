@@ -11,6 +11,8 @@ from datetime import datetime
 
 import pytz
 
+from fpdb_3_legacy.hh_stars_showdown import safe_split_show_action, split_summary_amount
+
 from .contracts import Finding, Severity, SourceFacts, TransformContext, TransformOutput
 from .policies import Category, ContributorPolicy, LocalPreview, PreviewWriter, Treatment
 
@@ -263,7 +265,9 @@ class PokerStarsPolicy:
             if handled:
                 continue
             for name in sorted(current_names, key=len, reverse=True):
-                if line.startswith(name + ": ") and _ACTION.fullmatch(line[len(name) + 2:]):
+                if line.startswith(name + ": ") and (
+                    _ACTION.fullmatch(line[len(name) + 2:]) or safe_split_show_action(line[len(name) + 2:])
+                ):
                     replacement = alias(name)
                     value = replacement + line[len(name):]
                     emit(value, mark(0, len(replacement), "names"))
@@ -272,7 +276,7 @@ class PokerStarsPolicy:
                 summary_prefix = re.match(r"Seat \d+: ", line) if summary else None
                 if summary_prefix and line[summary_prefix.end():].startswith(name):
                     tail = line[summary_prefix.end() + len(name):]
-                    if _SUMMARY_TAIL.fullmatch(tail):
+                    if _SUMMARY_TAIL.fullmatch(tail) or split_summary_amount(tail)[0]:
                         replacement = alias(name)
                         value = summary_prefix[0] + replacement + tail
                         emit(value, mark(len(summary_prefix[0]), len(summary_prefix[0]) + len(replacement), "names"))
