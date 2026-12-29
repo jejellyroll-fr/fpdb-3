@@ -249,12 +249,14 @@ def _bound_postflop_raise(hand, decision, prior_actions, player, players, minimu
         wager = situation.facing_wager if situation is not None else None
         context = _decision_source_context(hand)
         seats = context[3] if context is not None else {}
-        if (source is None or situation is None or situation.player != player or decision.player != player
-                or source.seat != seats.get(player) or source.room != getattr(hand, "sitename", None)
-                or source.hand != str(getattr(hand, "handid", "")) or source.street != situation.street_name.lower()
-                or wager is None or wager.player != situation.facing_player
-                or decision.facing_seat != seats.get(wager.player)
-                or wager.action_no != decision.facing_source_action or wager.street != situation.street):
+        if source is None or situation is None or wager is None:
+            return None
+        same_actor = (situation.player == player and decision.player == player and source.seat == seats.get(player))
+        same_hand = (source.room == getattr(hand, "sitename", None)
+                     and source.hand == str(getattr(hand, "handid", "")) and source.street == situation.street_name.lower())
+        same_wager = (wager.player == situation.facing_player and decision.facing_seat == seats.get(wager.player)
+                      and wager.action_no == decision.facing_source_action and wager.street == situation.street)
+        if not (same_actor and same_hand and same_wager):
             return None
     return _postflop_can_raise(hand, decision, prior_actions, player, players, minimum_raise)
 

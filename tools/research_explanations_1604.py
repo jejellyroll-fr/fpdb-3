@@ -75,6 +75,16 @@ def measure(db, metric):
             handle.close()
 
 
+def check_population(result, metric, size):
+    if result["candidates"] != size:
+        raise RuntimeError("Candidate count differs from the requested population")
+    if metric == OPENER_FOLD_TO_THREE_BET:
+        if result["numerator"] != size or result["rate"] != 1:
+            raise RuntimeError("Unexpected fold population")
+    elif result["counts"]["excluded"] != size or result["rate"] is not None:
+        raise RuntimeError("Unexpected four-bet population")
+
+
 def run(params, directory):
     config_path = directory / "HUD_config.xml"
     shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
@@ -100,14 +110,7 @@ def run(params, directory):
             for metric in (OPENER_FOLD_TO_THREE_BET, OPENER_FOUR_BET):
                 for temperature in ("cold", "warm"):
                     result = measure(db, metric)
-                    if result["candidates"] != size:
-                        raise RuntimeError("Candidate count differs from the requested population")
-                    if metric == OPENER_FOLD_TO_THREE_BET:
-                        if result["numerator"] != size or result["rate"] != 1:
-                            raise RuntimeError("Unexpected fold population")
-                    else:
-                        if result["counts"]["excluded"] != size or result["rate"] is not None:
-                            raise RuntimeError("Unexpected four-bet population")
+                    check_population(result, metric, size)
                     results[f"{size}/{metric}/{temperature}"] = result
         return results
     finally:
