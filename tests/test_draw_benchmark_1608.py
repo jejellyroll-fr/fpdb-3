@@ -3,6 +3,8 @@
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from tools.benchmark_draw_stream import (
     import_population,
     measure,
@@ -92,3 +94,9 @@ def test_select_latency_is_counted_without_changing_evidence(tmp_path, monkeypat
         assert delayed["injected_delay_ms"] == len(delays) * 0.5
     finally:
         db.disconnect()
+
+
+@pytest.mark.parametrize("latency", [-1, float("nan"), float("inf"), 101, 1e300])
+def test_invalid_select_latency_is_rejected_before_measurement(latency):
+    with pytest.raises(ValueError, match="SELECT latency"):
+        measure(None, "bounded", "automatic", select_latency_ms=latency)

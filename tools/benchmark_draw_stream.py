@@ -24,6 +24,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+MAX_SELECT_LATENCY_MS = 100.0
 
 from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
 
@@ -148,6 +149,7 @@ def reference_details(report, kind):
 
 
 def measure(db, mode, loader, trace_memory=False, filters=None, select_latency_ms=0.0):
+    validate_select_latency(select_latency_ms)
     from fpdb_3_legacy import research_draw_advantage as research
     from fpdb_3_legacy import research_draw_stream as stream
     from tools.benchmark_wave9_draw_research import _individual_loader
@@ -248,6 +250,11 @@ def measure_stages(db, filters=None):
     return {key: round(value * 1000, 3) for key, value in elapsed.items()}
 
 
+def validate_select_latency(value):
+    if not math.isfinite(value) or not 0 <= value <= MAX_SELECT_LATENCY_MS:
+        raise ValueError(f"SELECT latency must be between 0 and {MAX_SELECT_LATENCY_MS} ms")
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hands", type=int, nargs="+", default=[0, 1, 39, 40, 127, 128, 129, 1000])
@@ -266,8 +273,10 @@ def parse_args():
                         help="Simulate a fixed delay per source SELECT on SQLite")
     parser.add_argument("--max-hands", type=int, default=1000, help="Explicit resource ceiling")
     args = parser.parse_args()
-    if not math.isfinite(args.select_latency_ms) or args.select_latency_ms < 0:
-        parser.error("invalid SELECT latency")
+    try:
+        validate_select_latency(args.select_latency_ms)
+    except ValueError as exc:
+        parser.error(str(exc))
     if min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0:
         parser.error("invalid size, ceiling, runs or warmups")
     return args

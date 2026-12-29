@@ -80,6 +80,8 @@ configuration is changed.
 `--select-latency-ms` sleeps once per source SELECT in SQLite. This models a
 fixed round trip and leaves the private spool unchanged. It does not measure
 network transport, server execution, transaction latency or result transfer.
+The accepted range is 0–100 ms per SELECT. Large populations can still take
+substantial time with delay enabled.
 The recorded injected delay is the requested sleep total, excluding scheduler
 overhead. Separate stage profiling does not include the injected delay.
 
@@ -102,6 +104,8 @@ exploratory medians from three samples on the recorded host.
 | Bounded, automatic | 11 | 193.840 | 257.299 |
 
 The runs were collected separately, so differences also include host noise.
+They cannot be attributed solely to the injected delay. The expected injected
+total is the SELECT count multiplied by 1 ms.
 Real client/server measurements and full-scale profiling remain outstanding.
 
 ## Independent partitions
