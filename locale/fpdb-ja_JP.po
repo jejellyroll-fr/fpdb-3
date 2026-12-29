@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
+"POT-Creation-Date: 2026-12-27 23:16+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -12666,6 +12666,34 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "the last hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I defend my blinds?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play MTT all-ins?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play the Omaha river?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a raise?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I open?"
 msgstr ""
 
 #: fpdb_3_legacy/research_study_dashboard.py

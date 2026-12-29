@@ -15,7 +15,7 @@ semantics; this module only composes those existing pieces.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
@@ -34,10 +34,22 @@ from .hand_state import CLASSIFIED_GAMES
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
 from .hand_state_composition import MixedVariants, compose
 from .holdem_ranges import build_range
+from .i18n import N_
 from .player_situations import RESPONSES, SITUATION_RULES
 from .research_presets import RESULT_VIEWS
 
 STUDY_PACK_SCHEMA_VERSION: Final[int] = 1
+# Question IDs are part of the pack format. Labels may be translated at display
+# time, while IDs remain stable across locales and changes to study titles.
+QUESTION_LABELS: Final[dict[str, str]] = {
+    "first-in": N_("When should I open?"),
+    "facing-raise": N_("How should I respond to a raise?"),
+    "blind-defense": N_("How should I defend my blinds?"),
+    "cbet": N_("When should I c-bet?"),
+    "facing-cbet": N_("How should I respond to a c-bet?"),
+    "mtt-all-in": N_("How should I play MTT all-ins?"),
+    "omaha-river": N_("How should I play the Omaha river?"),
+}
 STUDY_PACK_FIELDS: Final[frozenset[str]] = frozenset(
     {"schema_version", "pack", "label", "description", "studies"},
 )
@@ -297,6 +309,7 @@ class StudySpec:
     default_comparison: bool = False
     pack: str = ""
     supported_games: tuple[str, ...] = ()
+    questions: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:  # noqa: C901 - declarative schema validation stays together.
         if not self.id.strip():
@@ -327,6 +340,11 @@ class StudySpec:
             raise StudyValidationError(f"{self.id}.min_sample must be a non-negative integer")
         object.__setattr__(self, "tags", _as_tuple(self.tags, f"{self.id}.tags"))
         object.__setattr__(self, "aliases", _as_tuple(self.aliases, f"{self.id}.aliases"))
+        questions = tuple(dict.fromkeys(_as_tuple(self.questions, f"{self.id}.questions")))
+        unknown_questions = sorted(set(questions) - set(QUESTION_LABELS))
+        if unknown_questions:
+            raise StudyValidationError(f"{self.id}: unknown question ids {unknown_questions}")
+        object.__setattr__(self, "questions", questions)
         self.validate()
         if self.default_panel is not None and self.default_panel not in {panel.id for panel in panels}:
             raise StudyValidationError(f"{self.id}: default panel {self.default_panel!r} is not present")
@@ -391,6 +409,7 @@ class StudySpec:
             default_comparison=bool(payload.get("default_comparison", False)),
             pack=str(payload.get("pack", "")),
             supported_games=payload.get("supported_games", ()),
+            questions=payload.get("questions", ()),
         )
 
     def validate(self) -> StudySpec:
@@ -470,6 +489,8 @@ class StudySpec:
             out["pack"] = self.pack
         if self.supported_games:
             out["supported_games"] = list(self.supported_games)
+        if self.questions:
+            out["questions"] = list(self.questions)
         return out
 
     @property
@@ -706,6 +727,15 @@ def execute_panel(
 
 
 @dataclass(frozen=True)
+class GuidedQuestionCount:
+    """A stable question and its count in the current catalogue scope."""
+
+    id: str
+    label: str
+    count: int
+
+
+@dataclass(frozen=True)
 class StudyRegistry:
     """Small immutable catalogue used by a future Study Explorer."""
 
@@ -728,6 +758,51 @@ class StudyRegistry:
             return next(study for study in self.studies if study.id == study_id)
         except StopIteration:
             raise KeyError(f"Unknown study {study_id!r}; known: {[study.id for study in self.studies]}") from None
+
+    def _scoped_studies(
+        self,
+        game: str | None,
+        tournament: bool | None,
+        study_ids: Collection[str] | None,
+    ) -> tuple[StudySpec, ...]:
+        """Apply the same public catalogue scope to counts and results."""
+        return tuple(
+            study for study in self.studies
+            if (study_ids is None or study.id in study_ids)
+            and (game is None or not study.games or game in study.games)
+            and (tournament is None or study.tournament is None or study.tournament == tournament)
+        )
+
+    def guided_questions(
+        self,
+        *,
+        game: str | None = None,
+        tournament: bool | None = None,
+        study_ids: Collection[str] | None = None,
+    ) -> tuple[GuidedQuestionCount, ...]:
+        """List questions with at least one study in scope, in stable display order."""
+        scoped = self._scoped_studies(game, tournament, study_ids)
+        return tuple(
+            GuidedQuestionCount(question, label, count)
+            for question, label in QUESTION_LABELS.items()
+            if (count := sum(question in study.questions for study in scoped))
+        )
+
+    def question_studies(
+        self,
+        question_id: str,
+        *,
+        game: str | None = None,
+        tournament: bool | None = None,
+        study_ids: Collection[str] | None = None,
+    ) -> tuple[StudySpec, ...]:
+        """Return each matching study once. An unknown question is never an unfiltered search."""
+        if question_id not in QUESTION_LABELS:
+            raise StudyValidationError(f"unknown question id {question_id!r}")
+        return tuple(
+            study for study in self._scoped_studies(game, tournament, study_ids)
+            if question_id in study.questions
+        )
 
 
 @dataclass(frozen=True)
@@ -816,6 +891,8 @@ def builtin_studies(directory: str | Path | None = None) -> StudyRegistry:
 
 
 __all__ = [
+    "QUESTION_LABELS",
+    "GuidedQuestionCount",
     "PANEL_KINDS",
     "PANEL_REQUIREMENTS",
     "STUDY_PACK_SCHEMA_VERSION",
