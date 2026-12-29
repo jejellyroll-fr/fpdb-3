@@ -2,21 +2,25 @@
 
 Plans describe archive metadata only. An extractor must still check the
 archive identity and enforce limits while copying the actual bytes.
+The Tiramisu launcher and System Build Manager concept credits Beezus Fuffoon.
 """
 
 from __future__ import annotations
 
 import stat
+import struct
 import tarfile
 import unicodedata
 import zipfile
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 MAX_ENTRIES = 100_000
 MAX_EXPANDED_BYTES = 4 * 1024**3
-_RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+MAX_METADATA_BYTES = 16 * 1024**2
+MAX_PATH_NODES = 250_000
+_RESERVED = {"con", "prn", "aux", "nul", *(f"{p}{i}" for p in ("com", "lpt") for i in "123456789¹²³")}
 
 
 class ArchivePlanError(ValueError):
@@ -39,10 +43,10 @@ def _parts(name: str) -> tuple[str, ...]:
     parts = name.removesuffix("/").split("/")
     while parts and parts[0] == ".":
         parts.pop(0)
-    if not parts or len(parts) > 128 or any(
+    if not parts or len(parts) > 64 or any(
         not part or part in {".", ".."} or part.endswith((".", " "))
         or part.split(".")[0].casefold() in _RESERVED
-        or any(ord(char) < 32 for char in part)
+        or any(ord(char) < 32 or char in '<>"|?*' for char in part)
         for part in parts
     ):
         raise ArchivePlanError("Unsafe archive path")
@@ -50,8 +54,8 @@ def _parts(name: str) -> tuple[str, ...]:
 
 
 def _plan(entries: Iterable[tuple[str, bool, int]], max_entries: int, max_bytes: int) -> ArchivePlan:
-    paths: dict[tuple[str, ...], tuple[tuple[str, ...], bool]] = {}
-    count = size = 0
+    tree = _Node("")
+    count = size = metadata = nodes = 0
     for name, directory, length in entries:
         count += 1
         if count > max_entries or length < 0:
@@ -59,54 +63,88 @@ def _plan(entries: Iterable[tuple[str, bool, int]], max_entries: int, max_bytes:
         size += length
         if size > max_bytes:
             raise ArchivePlanError("Archive expanded size limit exceeded")
+        metadata += len(name.encode("utf-8"))
+        if metadata > MAX_METADATA_BYTES:
+            raise ArchivePlanError("Archive path metadata limit exceeded")
         # A tar created with "." may contain its root directory.
         if directory and name in {".", "./"}:
             continue
         parts = _parts(name)
-        key = tuple(unicodedata.normalize("NFC", part).casefold() for part in parts)
-        if key in paths:
-            raise ArchivePlanError("Duplicate archive path")
-        paths[key] = (parts, directory)
-    _check_prefixes(paths)
-    return ArchivePlan(_candidate_roots(paths.values()), count, size)
+        nodes += _insert(tree, parts, directory)
+        if nodes > MAX_PATH_NODES:
+            raise ArchivePlanError("Archive path metadata limit exceeded")
+    return ArchivePlan(_candidate_roots(tree), count, size)
 
 
-def _check_prefixes(paths: dict[tuple[str, ...], tuple[tuple[str, ...], bool]]) -> None:
-    # Check implicit directories as well as explicitly listed ones.
-    spelling: dict[tuple[str, ...], tuple[str, ...]] = {}
-    for key, (parts, _) in paths.items():
-        for depth in range(1, len(key) + 1):
-            prefix = key[:depth]
-            if prefix in spelling and spelling[prefix] != parts[:depth]:
-                raise ArchivePlanError("Conflicting archive path spelling")
-            spelling[prefix] = parts[:depth]
-            if depth < len(key) and prefix in paths and not paths[prefix][1]:
-                raise ArchivePlanError("Archive file used as directory")
+@dataclass
+class _Node:
+    name: str
+    explicit: bool | None = None  # True for a directory, False for a file.
+    children: dict[str, _Node] = field(default_factory=dict)
 
 
-def _candidate_roots(paths: Iterable[tuple[tuple[str, ...], bool]]) -> tuple[str, ...]:
-    paths = tuple(paths)
-    files = {parts for parts, directory in paths if not directory}
-    directories = {parts[:i] for parts in files for i in range(len(parts))}
-    directories.update(parts for parts, directory in paths if directory)
-    roots = set()
-    for folder in directories:
-        if (folder + ("pyproject.toml",) in files
-                and folder + ("fpdb_3_legacy", "fpdb.pyw") in files):
-            roots.add(folder)
-        executable = any(folder + (name,) in files for name in ("fpdb", "fpdb.exe"))
-        support = any(folder + suffix in directories for suffix in (
-            ("fpdb_3_legacy",), ("gfx",), ("_internal", "fpdb_3_legacy"), ("_internal", "gfx"),
-        ))
-        if executable and support:
-            roots.add(folder)
-        if folder and folder[-1].endswith(".app") and folder + ("Contents", "MacOS", "fpdb") in files:
-            if any(folder + suffix in directories for suffix in (
-                ("Contents", "Resources", "fpdb_3_legacy"), ("Contents", "Frameworks", "fpdb_3_legacy"),
-                ("Contents", "Resources", "gfx"), ("Contents", "Frameworks", "gfx"),
-            )):
-                roots.add(folder)
-    return tuple(sorted("/".join(root) or "." for root in roots))
+def _insert(root: _Node, parts: tuple[str, ...], directory: bool) -> int:
+    node = root
+    created = 0
+    for part in parts:
+        if node.explicit is False:
+            raise ArchivePlanError("Archive file used as directory")
+        key = unicodedata.normalize("NFC", part).casefold()
+        child = node.children.get(key)
+        if child is None:
+            child = node.children[key] = _Node(part)
+            created += 1
+        if child.name != part:
+            raise ArchivePlanError("Conflicting archive path spelling")
+        node = child
+    if node.explicit is not None or (not directory and node.children):
+        raise ArchivePlanError("Duplicate archive path or file used as directory")
+    node.explicit = directory
+    return created
+
+
+def _lookup(node: _Node, *parts: str) -> _Node | None:
+    current: _Node | None = node
+    for part in parts:
+        if current is None:
+            break
+        current = current.children.get(part.casefold())
+    return current
+
+
+def _candidate_roots(root: _Node) -> tuple[str, ...]:
+    roots: list[str] = []
+
+    def file(node: _Node, *parts: str) -> bool:
+        found = _lookup(node, *parts)
+        return found is not None and found.explicit is False
+
+    def directory(node: _Node, *parts: str) -> bool:
+        found = _lookup(node, *parts)
+        return found is not None and found.explicit is not False
+
+    def visit(node: _Node, path: tuple[str, ...]) -> None:
+        if path and path[-1].casefold().endswith(".app"):
+            found = file(node, "Contents", "MacOS", "fpdb") and any(
+                directory(node, "Contents", location, support)
+                for location in ("Resources", "Frameworks") for support in ("fpdb_3_legacy", "gfx")
+            )
+        else:
+            source = file(node, "pyproject.toml") and file(node, "fpdb_3_legacy", "fpdb.pyw")
+            packaged = any(file(node, name) for name in ("fpdb", "fpdb.exe")) and any(
+                directory(node, *suffix) for suffix in (
+                    ("fpdb_3_legacy",), ("gfx",), ("_internal", "fpdb_3_legacy"), ("_internal", "gfx"),
+                )
+            )
+            found = source or packaged
+        if found:
+            roots.append("/".join(path) or ".")
+        for child in node.children.values():
+            if child.explicit is not False:
+                visit(child, (*path, child.name))
+
+    visit(root, ())
+    return tuple(sorted(roots))
 
 
 def _zip_entries(archive: zipfile.ZipFile):
@@ -118,6 +156,84 @@ def _zip_entries(archive: zipfile.ZipFile):
         if kind not in (0, stat.S_IFDIR, stat.S_IFREG) or (kind == stat.S_IFDIR and not item.is_dir()):
             raise ArchivePlanError("Links and special files are not supported")
         yield item.filename, item.is_dir(), item.file_size
+
+
+def _check_zip_directory(stream, max_entries: int) -> None:
+    # The standard library reads the entire central directory during ZipFile
+    # construction. Inspect its bounded end record and headers first.
+    end = getattr(zipfile, "_EndRecData")(stream)
+    if not end or end[1] or end[2] or end[3] != end[4]:
+        raise ArchivePlanError("Unreadable or malformed multi-disk ZIP")
+    size, count, location = end[5], end[4], end[9]
+    if size > MAX_METADATA_BYTES or count > max_entries or location < size:
+        raise ArchivePlanError("ZIP metadata or entry limit exceeded")
+    stream.seek(location - size)
+    remaining = size
+    seen = 0
+    while remaining:
+        header = stream.read(46)
+        if remaining < 46 or len(header) != 46 or header[:4] != b"PK\x01\x02":
+            raise ArchivePlanError("Malformed ZIP central directory")
+        length = sum(struct.unpack_from("<HHH", header, 28))
+        remaining -= 46 + length
+        seen += 1
+        if remaining < 0 or seen > max_entries:
+            raise ArchivePlanError("ZIP metadata or entry limit exceeded")
+        stream.seek(length, 1)
+    if seen != count:
+        raise ArchivePlanError("Malformed ZIP entry count")
+    stream.seek(0)
+
+
+def _check_tar_extension(size: int, metadata: int, depth: int, records: int, max_entries: int) -> None:
+    if size < 0 or size > 64 * 1024 or metadata > MAX_METADATA_BYTES or depth > 16 or records > max_entries * 2:
+        raise ArchivePlanError("Tar metadata limit exceeded")
+
+
+def _bounded_tarinfo(max_entries: int):
+    metadata = records = depth = 0
+
+    class BoundedTarInfo(tarfile.TarInfo):
+        @classmethod
+        def fromtarfile(cls, archive):
+            block = archive.fileobj.read(tarfile.BLOCKSIZE)
+            if block == bytes(tarfile.BLOCKSIZE):
+                if archive.fileobj.read(tarfile.BLOCKSIZE) != bytes(tarfile.BLOCKSIZE):
+                    raise ArchivePlanError("Truncated tar end marker")
+                raise getattr(tarfile, "EOFHeaderError")("end of tar")
+            try:
+                item = cls.frombuf(block, archive.encoding, archive.errors)
+            except tarfile.HeaderError as exc:
+                raise ArchivePlanError("Malformed or truncated tar header") from exc
+            item.offset = archive.fileobj.tell() - tarfile.BLOCKSIZE
+            return getattr(item, "_proc_member")(archive)
+
+        def _proc_member(self, archive):
+            nonlocal metadata, records, depth
+            if self.type == tarfile.GNUTYPE_SPARSE:
+                raise ArchivePlanError("Sparse tar entries are not supported")
+            extension = self.type in (
+                tarfile.GNUTYPE_LONGNAME, tarfile.GNUTYPE_LONGLINK,
+                tarfile.XHDTYPE, tarfile.XGLTYPE, tarfile.SOLARIS_XHDTYPE,
+            )
+            if extension:
+                metadata += self.size
+                records += 1
+                depth += 1
+                _check_tar_extension(self.size, metadata, depth, records, max_entries)
+            try:
+                return getattr(super(), "_proc_member")(archive)
+            finally:
+                if extension:
+                    depth -= 1
+
+        def _proc_gnusparse_00(self, *args):
+            raise ArchivePlanError("Sparse tar entries are not supported")
+
+        _proc_gnusparse_01 = _proc_gnusparse_00
+        _proc_gnusparse_10 = _proc_gnusparse_00
+
+    return BoundedTarInfo
 
 
 def _tar_entries(archive: tarfile.TarFile):
@@ -135,11 +251,13 @@ def plan_archive(path: str | Path, *, max_entries: int = MAX_ENTRIES,
     path = Path(path)
     try:
         if path.name.lower().endswith(".zip"):
-            with zipfile.ZipFile(path) as archive:
-                return _plan(_zip_entries(archive), max_entries, max_bytes)
+            with path.open("rb") as stream:
+                _check_zip_directory(stream, max_entries)
+                with zipfile.ZipFile(stream) as archive:
+                    return _plan(_zip_entries(archive), max_entries, max_bytes)
         if path.name.lower().endswith((".tar.gz", ".tgz")):
-            with tarfile.open(path, "r:gz") as archive:
+            with tarfile.open(path, "r:gz", tarinfo=_bounded_tarinfo(max_entries)) as archive:
                 return _plan(_tar_entries(archive), max_entries, max_bytes)
-    except (OSError, EOFError, tarfile.TarError, zipfile.BadZipFile) as exc:
+    except (OSError, EOFError, tarfile.TarError, zipfile.BadZipFile, UnicodeError, NotImplementedError) as exc:
         raise ArchivePlanError("Unreadable or malformed archive") from exc
     raise ArchivePlanError("Expected a ZIP or tar.gz archive")

@@ -1,5 +1,6 @@
 """Local archive plans never extract or run downloaded code (#1473)."""
 
+import gzip
 import io
 import stat
 import tarfile
@@ -84,3 +85,58 @@ def test_malformed_and_empty_archives(tmp_path):
     with zipfile.ZipFile(archive, "w"):
         pass
     assert plan_archive(archive).roots == ()
+
+
+def test_tar_extension_is_bounded_before_parsing(tmp_path):
+    archive = tmp_path / "metadata.tar.gz"
+    with tarfile.open(archive, "w:gz") as out:
+        item = tarfile.TarInfo("file")
+        item.pax_headers = {"comment": "x" * 100_000}
+        out.addfile(item)
+    with pytest.raises(ArchivePlanError, match="metadata"):
+        plan_archive(archive, max_entries=1, max_bytes=0)
+
+
+def test_zip_directory_is_checked_before_zipfile_construction(tmp_path, monkeypatch):
+    archive = tmp_path / "many.zip"
+    with zipfile.ZipFile(archive, "w") as out:
+        for i in range(5):
+            out.writestr(str(i), b"")
+    def forbidden(*args, **kwargs):
+        pytest.fail("ZipFile constructed before the directory limit was checked")
+    monkeypatch.setattr(zipfile, "ZipFile", forbidden)
+    with pytest.raises(ArchivePlanError, match="metadata|entry"):
+        plan_archive(archive, max_entries=1)
+
+
+def test_truncated_tar_header_is_not_a_successful_plan(tmp_path):
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w") as out:
+        item = tarfile.TarInfo("file")
+        item.size = 1
+        out.addfile(item, io.BytesIO(b"x"))
+    archive = tmp_path / "truncated.tar.gz"
+    archive.write_bytes(gzip.compress(data.getvalue()[:1024] + b"bad header"))
+    with pytest.raises(ArchivePlanError, match="truncated|Malformed"):
+        plan_archive(archive)
+
+
+@pytest.mark.parametrize("name", ["a/file?", "a/file*", "a/COM¹.txt", "a/LPT²"])
+def test_windows_invalid_names_are_rejected(tmp_path, name):
+    archive = tmp_path / "bad.zip"
+    with zipfile.ZipFile(archive, "w") as out:
+        out.writestr(name, b"")
+    with pytest.raises(ArchivePlanError):
+        plan_archive(archive)
+
+
+def test_case_insensitive_roots_and_implicit_directories(tmp_path):
+    archive = tmp_path / "build.zip"
+    with zipfile.ZipFile(archive, "w") as out:
+        out.writestr("build/FPDB.EXE", b"")
+        out.writestr("build/_INTERNAL/GFX/empty/", b"")
+        out.writestr("Bad.app/fpdb", b"")
+        out.writestr("Bad.app/gfx/", b"")
+        out.writestr("Good.app/Contents/MacOS/FPDB", b"")
+        out.writestr("Good.app/Contents/Resources/gfx/empty/", b"")
+    assert plan_archive(archive).roots == ("Good.app", "build")
