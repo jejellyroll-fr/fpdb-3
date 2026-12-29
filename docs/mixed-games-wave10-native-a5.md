@@ -68,9 +68,18 @@ current room caps, reopen policies, or production certification.
 one for each of the 20 source decisions and seven metrics. Expected states
 and contributions come from the independently annotated
 [wide ledger](wave10-decision-ledger.csv). Actual reasons are reported
-separately. The report uses local key 1 in an in-memory analysis of each
-fixture. The disposable database integration test independently checks the
-real assigned key against the normalized site ID.
+separately. The `analysis_key` is the local key 1 in an in-memory analysis of
+each fixture. The disposable database integration test independently checks
+the assigned key against the normalized site ID, including reimport and cache
+rebuild. The diff also compares source-annotated seats, chips added, raise-to
+amounts in cents, and draw counts. Source hashes are checked after CRLF-to-LF
+normalization before parsing. Normalized IDs are compared with independently
+recorded values.
+
+The focused tests were run on base revision
+`3d1df3615e23f3b902860e416a22f18184efdb78` with the changes in this review
+applied. The command above returned `30 passed in 2.76s` in the local Python
+3.11 environment. CI verifies the resulting revision separately.
 
 Regenerate from the repository root with
 

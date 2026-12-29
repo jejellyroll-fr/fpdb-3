@@ -299,6 +299,33 @@ def test_published_decision_diff_matches_native_reports():
     for parser, path, *_ in SOURCES:
         hand = _hand(parser, path)
         report = analyze_draw_advantage_hands({1: hand})
-        actual.extend(decision_diff(hand.sitename, report))
+        actual.extend(decision_diff(hand.sitename, report, hand))
     assert len(actual) == len(published) == 140
     assert [{key: str(value) for key, value in row.items()} for row in actual] == published
+
+
+def test_decision_diff_rejects_changed_source_bytes(tmp_path):
+    from tools.wave10_statistical_diff import verify_source
+
+    changed = tmp_path / KINGS.name
+    changed.write_bytes(KINGS.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="source identity mismatch"):
+        verify_source("KingsClub", changed)
+
+
+@pytest.mark.parametrize(("parser", "path", "external_id", "_digest"), SOURCES)
+def test_native_normalized_identifier_matches_independent_annotation(parser, path, external_id, _digest):
+    from tools.wave10_statistical_diff import NORMALIZED_IDS
+
+    hand = _hand(parser, path)
+    assert int(hand.handid) == NORMALIZED_IDS[hand.sitename] == external_id
+
+
+def test_decision_diff_rejects_changed_wager():
+    from tools.wave10_statistical_diff import decision_diff
+
+    hand = _hand(KingsClub, KINGS)
+    report = analyze_draw_advantage_hands({1: hand})
+    hand.stats.getHandsActions()[21]["amount"] += 1
+    with pytest.raises(ValueError, match="wager or draw mismatch"):
+        decision_diff("KingsClub", report, hand)
