@@ -117,10 +117,16 @@ def _board(context: ReplayContext) -> tuple[str, ...]:
     streets = dict(context.board)
     if len(streets) != len(context.board) or set(streets) - {"FLOP", "TURN", "RIVER"}:
         raise ValueError(N_("Only one community board is supported"))
-    if (len(streets.get("FLOP", ())) not in (0, 3) or len(streets.get("TURN", ())) not in (0, 1)
-            or len(streets.get("RIVER", ())) not in (0, 1)
-            or (streets.get("TURN") and not streets.get("FLOP"))
-            or (streets.get("RIVER") and not streets.get("TURN"))):
+    lengths_valid = (
+        len(streets.get("FLOP", ())) in (0, 3)
+        and len(streets.get("TURN", ())) in (0, 1)
+        and len(streets.get("RIVER", ())) in (0, 1)
+    )
+    streets_in_order = (
+        (not streets.get("TURN") or bool(streets.get("FLOP")))
+        and (not streets.get("RIVER") or bool(streets.get("TURN")))
+    )
+    if not lengths_valid or not streets_in_order:
         raise ValueError(N_("The visible board is incomplete"))
     board = tuple(card for street in ("FLOP", "TURN", "RIVER") for card in streets.get(street, ()))
     if len(board) not in (0, 3, 4, 5):
