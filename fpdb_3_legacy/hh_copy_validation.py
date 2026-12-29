@@ -192,11 +192,15 @@ def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, ob
     parsed_paid = {transforms.names.get(name, name): amount for name, amount in hand.collectees.items()}
     if _totals(awards) != parsed_paid:
         return None
-    if returns:
-        parsed_returned = {transforms.names.get(name, name): amount for name, amount in hand.pot.returned.items()}
-        if _totals(returns) != parsed_returned:
-            return None
+    parsed_returned = {transforms.names.get(name, name): amount for name, amount in hand.pot.returned.items()}
+    if _totals(returns) != parsed_returned:
+        return None
     return awards, returns, _stars_summary(summary, transforms)
+
+
+_DRAW_ACTION = re.compile(r"^(?P<name>.+?): (?P<action>stands pat\b.*|discards\b.*)$")
+_DISCARD = re.compile(r"discards ([1-5]) cards?(?: \[([^\]]+)\])?")
+_CARD = re.compile(r"[2-9TJQKA][cdhs]")
 
 
 def _draw_row(line: str, names: list[str], transforms: CopyTransforms, street: int) -> tuple | None:
@@ -210,30 +214,51 @@ def _draw_row(line: str, names: list[str], transforms: CopyTransforms, street: i
     return None
 
 
+def _valid_draw_action(value: str) -> bool:
+    if value == "stands pat":
+        return True
+    discard = _DISCARD.fullmatch(value)
+    if discard is None:
+        return False
+    if discard[2] is None:
+        return True
+    cards = discard[2].split()
+    return len(cards) == len(set(cards)) == int(discard[1]) and all(_CARD.fullmatch(card) for card in cards)
+
+
 def _stars_draw_ledger(hand: Any, transforms: CopyTransforms) -> tuple | None:
-    """Retain native draw order, including explicit stands pat and private replacements."""
+    """Retain native draw order and reject ambiguous or incomplete exchanges."""
     rows = []
     street = 0
+    actors: set[str] = set()
     names = sorted((player[1] for player in hand.players), key=len, reverse=True)
     for line in hand.handText.splitlines():
-        if line.strip() == "*** DRAW ***":
-            return None  # A single-draw marker cannot certify a triple-draw street.
         marker = re.fullmatch(r"\*\*\* (FIRST|SECOND|THIRD) DRAW \*\*\*", line.strip())
         if marker:
             number = {"FIRST": 1, "SECOND": 2, "THIRD": 3}[marker[1]]
-            if number != street + 1:
+            if number != street + 1 or (street and not actors):
                 return None
             street = number
+            actors.clear()
             rows.append(("street", street))
             continue
-        if not street:
-            if re.search(r": (?:stands pat|discards )", line):
+        if line.strip().startswith("***") and "DRAW" in line:
+            return None  # An unrecognized marker cannot establish a draw street.
+        action = _DRAW_ACTION.fullmatch(line)
+        if action:
+            name, value = action["name"], action["action"]
+            if not street or name not in names or name in actors or not _valid_draw_action(value):
                 return None
-            continue
-        row = _draw_row(line, names, transforms, street)
-        if row is not None:
-            rows.append(row)
-    return tuple(rows)
+            actors.add(name)
+        elif line.startswith("Dealt to ") and street and not any(
+            line.startswith("Dealt to " + name + " ") for name in names
+        ):
+            return None
+        if street:
+            row = _draw_row(line, names, transforms, street)
+            if row is not None:
+                rows.append(row)
+    return tuple(rows) if not street or actors else None
 
 
 def compare_pokerstars_copies(

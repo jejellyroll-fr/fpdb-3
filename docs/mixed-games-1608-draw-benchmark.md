@@ -74,3 +74,160 @@ transfer timing, 20-sample p95 and full-scale traced allocations remain
 unmeasured. PostgreSQL, MySQL and MariaDB performance are untested here.
 The benchmark currently supports SQLite only. No required CI or PT4
 configuration is changed.
+
+## Independent partitions
+
+When a full run exceeds the available temporary disk or memory, profile disjoint
+partitions with the following command. Each partition runs in a fresh process
+and disposable profile. Its database and spool are removed before the next one.
+
+```sh
+python tools/benchmark_draw_partitions.py --hands 10000 --partition-size 1000 --max-hands 10000 --stages > draw-10k-partitions.jsonl
+python tools/benchmark_draw_partitions.py --hands 100000 --partition-size 1000 --max-hands 100000 --stages > draw-100k-partitions.jsonl
+```
+
+The seeded generator preserves the same hand IDs and history bytes as the
+unpartitioned population. Each worker verifies the ordered persisted IDs and
+compares bounded and materialized report digests. The coordinator independently
+checks each expected range and emits a final summary only after all partitions
+pass. `--bounded-only` skips the materialized comparison and is recorded in the
+summary. `--stages` adds a separate instrumentation pass. Output contains one
+JSON record per completed partition and a final summary. An interrupted run
+without the summary is incomplete.
+
+Before each partition, the coordinator checks available temporary space against
+an estimated working size and a 128 MiB reserve. Change the reserve with
+`--reserve-mib`. The check cannot prevent concurrent disk use. Use
+`--require-clean` to reject modified checkouts when collecting evidence.
+
+Partition timings and process high-water RSS describe individual partitions.
+They cannot establish 100k monolithic latency, memory scaling, or server-engine
+performance. Use a sufficiently large isolated host for those measurements.
+
+### 100k partitioned result · 2026-12-29
+
+The [raw 100k samples](benchmarks/draw-1608/sqlite-100k-partitions.jsonl) and
+[summary](benchmarks/draw-1608/sqlite-100k-partitions-summary.json) were collected
+on clean revision `ee1710238288de7b2aa6c0a921862b01c8da7ac9`, Apple M5,
+16 GiB RAM, macOS arm64, Python 3.13.13 and SQLite 3.55.0. Temporary databases
+and spools used a dedicated RAM volume. The 782 partitions contain 100,000
+distinct persisted hand IDs. Every bounded report digest matched its
+materialized reference. The coordinator verified contiguous identity ranges.
+The raw file SHA-256 is
+`748a71df441c03bcb90413585ac96910721d03da28e3554e14d0cef4794603f2`.
+
+| 128-hand partition metric | Median ms | Exploratory p95 ms |
+| --- | ---: | ---: |
+| Setup and import | 1,179.314 | 1,397.733 |
+| Summary | 543.355 | 658.613 |
+| First page | 544.563 | 662.611 |
+| Enumeration and digest | 679.128 | 821.348 |
+| CPU | 675.057 | 796.902 |
+
+These are 781 different 128-hand partitions. The final 32-hand partition is
+excluded from this table. The p95 describes variation across different
+populations and is exploratory. Maximum observed spool size was 18,382,848
+bytes. Maximum process high-water RSS before the reference pass was
+198,541,312 bytes, including setup and earlier work in each worker.
+
+The separate [stage samples](benchmarks/draw-1608/sqlite-partition-stages.jsonl)
+cover ten 128-hand partitions. Median stage times in ms were 350.602 for
+aggregation and spooling, 184.942 for decision context, 26.753 for hand
+loading including SQL, 2.782 for selection, and 116.095 for enumeration and
+serialization. Aggregation and spooling dominated the measured summary stage.
+These stages were collected after the normal report and reference passes.
+
+The run used the following command with `TMPDIR` set to the dedicated volume.
+The stage run used `--hands 1280 --max-hands 1280 --stages` with the same
+partition size and reserve. The first attempt on the system volume stopped
+with a SQLite disk-full error after 19,072 hands. Only the completed RAM-volume
+run is included in the 100k result.
+
+```sh
+python tools/benchmark_draw_partitions.py --hands 100000 --partition-size 128 --max-hands 100000 --require-clean --reserve-mib 32 > draw-100k-partitions.jsonl
+```
+
+The 100k monolithic run, controlled network latency, PostgreSQL, MySQL and
+MariaDB remain unmeasured. These results do not establish production budgets
+or full-population latency.
+
+### Paired SQLite measurements · 128 hands · 2026-12-29
+
+On the same Apple M5 host, clean revision
+`46e13fd02f7f548c5a786aad84fd9038415dd8b6` produced 20 measured samples per
+combination after one warm-up. The seeded order was shuffled within each
+iteration. All four combinations and both cache runs had the same evidence
+digest. Cold clears the application game-info cache before each measurement.
+Warm retains it. Neither mode flushes the operating system cache.
+
+| Cache | Report / loader | Median summary ms | Median first page ms | Median enumeration ms | Median CPU ms | p95 summary ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | Bounded / automatic | 526.2 | 527.3 | 641.1 | 637.3 | 571.6 |
+| Cold | Bounded / individual | 544.4 | 545.4 | 660.8 | 654.9 | 611.6 |
+| Cold | Materialized / automatic | 452.5 | 452.5 | 525.9 | 522.6 | 524.9 |
+| Cold | Materialized / individual | 465.9 | 465.9 | 539.6 | 537.8 | 521.4 |
+| Warm | Bounded / automatic | 530.0 | 531.1 | 648.4 | 643.9 | 580.5 |
+| Warm | Bounded / individual | 559.9 | 560.9 | 679.1 | 671.0 | 652.7 |
+| Warm | Materialized / automatic | 448.3 | 448.3 | 521.4 | 520.1 | 481.8 |
+| Warm | Materialized / individual | 455.5 | 455.5 | 532.2 | 529.6 | 663.6 |
+
+Raw samples are in [cold](benchmarks/draw-1608/sqlite-128-paired-cold.jsonl)
+and [warm](benchmarks/draw-1608/sqlite-128-paired-warm.jsonl). Their SHA-256
+values are `23de833de5e258809acdb87fe1616127e32f9ee1645ddb0e156df006d1874319`
+and `082578bc515fa25d55715f0ea0f35f852c281d33118c6d9125ff7e6aacc60dd2`.
+The p95 is the nearest-rank observation among 20 samples. The cold bounded
+automatic and individual runs issued 11 and 1,027 SELECTs respectively.
+
+A separate single-sample [traced allocation pass](benchmarks/draw-1608/sqlite-128-traced.jsonl)
+recorded 5,380,324 bytes for bounded/automatic, 3,843,869 for
+bounded/individual, 17,434,164 for materialized/automatic and 16,315,823 for
+materialized/individual. These are Python traced allocation peaks, excluding
+native allocations and SQLite spool size. Tracing is not included in the
+paired timings.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 128 --max-hands 128 --runs 20 --warmups 1 --cache cold
+python tools/benchmark_draw_stream.py --hands 128 --max-hands 128 --runs 20 --warmups 1 --cache warm
+python tools/benchmark_draw_stream.py --hands 128 --max-hands 128 --runs 1 --warmups 0 --cache cold --memory
+```
+
+An attempted 1,000-hand, 20-sample cold run stopped with SQLite's
+`database or disk is full` during spooling. It produced no complete sample
+set and is excluded from the table. The successful 128-hand measurements
+cannot establish 1,000-hand or larger p95 values.
+
+### Local server measurements · 128 hands
+
+PostgreSQL 16.16 used a local Unix socket. MariaDB 13.1.2 used loopback TCP. Each run used a fresh database and seed 920 on revision `6ad0b24244715b1f5fb6b94aa34624405a7f2f3a`. Each mode has 20 samples in shuffled order. The application cache was cleared before each sample. Server and OS caches were retained.
+
+The 1 ms delay was injected per execute or transaction call. Driver time includes execution and fetching. The reference pass compared complete logical reports with SQLite, replacing only the database local player ID within source identities. Player names and all other source fields remain compared. All four runs matched logical digest `0f6ecefa617f56f3ab67809ced900b33be8b2ed4b33fa84671ff48c605e914f5`.
+
+| Backend | Delay ms | Report / loader | Median summary ms | p95 summary ms |
+| --- | ---: | --- | ---: | ---: |
+| postgresql | 0 | bounded/automatic | 1179.5 | 1249.5 |
+| postgresql | 0 | bounded/individual | 1252.3 | 1326.8 |
+| postgresql | 0 | materialized/automatic | 967.2 | 1023.3 |
+| postgresql | 0 | materialized/individual | 1069.6 | 1131.6 |
+| postgresql | 1 | bounded/automatic | 569.9 | 1572.5 |
+| postgresql | 1 | bounded/individual | 1896.0 | 1964.8 |
+| postgresql | 1 | materialized/automatic | 477.6 | 1224.2 |
+| postgresql | 1 | materialized/individual | 1952.6 | 2044.8 |
+| mariadb | 0 | bounded/automatic | 549.7 | 631.6 |
+| mariadb | 0 | bounded/individual | 687.8 | 739.2 |
+| mariadb | 0 | materialized/automatic | 462.0 | 488.7 |
+| mariadb | 0 | materialized/individual | 603.1 | 644.0 |
+| mariadb | 1 | bounded/automatic | 627.2 | 945.3 |
+| mariadb | 1 | bounded/individual | 2048.3 | 2576.7 |
+| mariadb | 1 | materialized/automatic | 543.6 | 800.8 |
+| mariadb | 1 | materialized/individual | 2131.5 | 2405.3 |
+
+Raw samples and SHA-256 values
+
+* [postgresql-128-delay-0.json](benchmarks/draw-1608/postgresql-128-delay-0.json) `bb1e308c7b03154efa50eef0e86976a543297c44ce826286681c578be9ed71c1`
+* [postgresql-128-delay-1.json](benchmarks/draw-1608/postgresql-128-delay-1.json) `0039240e887ae2e5e2841bb7ad93895c6ce9d7158d74f1a9de044c76c7ac90ef`
+* [mariadb-128-delay-0.json](benchmarks/draw-1608/mariadb-128-delay-0.json) `d92e988a28120114d2a493a5200ebbd54152c9525188c4b43e2ec3df8b857997`
+* [mariadb-128-delay-1.json](benchmarks/draw-1608/mariadb-128-delay-1.json) `8445a2ee75cc4e80719bab90ef5310c77db16084b971ef0ad904228d8d779546`
+
+Run `python tools/benchmark_draw_server.py --backend postgresql --host SOCKET_DIRECTORY --port PORT --user USER --hands 128 --runs 20 --latency-ms 0`. Use `--backend mariadb --host 127.0.0.1` for MariaDB. Set `FPDB_BENCH_PASSWORD` if needed. The account must create and drop databases. Repeat with `--latency-ms 1` for the injected delay.
+
+MySQL itself and larger server populations remain unmeasured. These local timings do not establish remote network performance.
