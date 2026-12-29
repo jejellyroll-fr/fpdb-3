@@ -11,11 +11,14 @@ from typing import Any
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -72,10 +75,10 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self._selection: StudySelection | None = None
         self._context_key: tuple[Any, ...] | None = None
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        content = QWidget()
-        body = QVBoxLayout(content)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._content = QWidget()
+        self._body = body = QVBoxLayout(self._content)
         body.setContentsMargins(12, 8, 12, 8)
         self.breadcrumb = QLabel()
         self.breadcrumb.setWordWrap(True)
@@ -92,7 +95,9 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.context.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.context, "muted_text")
         body.addWidget(self.context)
-        action = QHBoxLayout()
+        self._action_widget = QWidget()
+        action = QHBoxLayout(self._action_widget)
+        action.setContentsMargins(0, 0, 0, 0)
         self.open_button = QPushButton(_("Open study"))
         self.open_button.setDefault(False)
         self.open_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -102,7 +107,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.minimum.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.minimum, "muted_text")
         action.addWidget(self.minimum, 1)
-        body.addLayout(action)
+        body.addWidget(self._action_widget)
         self.panel_heading = QLabel(_("Inside this study"))
         self.panel_heading.setStyleSheet("font-weight: bold;")
         body.addWidget(self.panel_heading)
@@ -123,7 +128,60 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.unavailable_panels.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         set_theme_ink(self._ink_sites, self.unavailable_panels, "muted_text")
         body.addWidget(self.unavailable_panels)
-        layout.addWidget(content)
+        self._scroll = QScrollArea()
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setWidget(self._content)
+        self._layout.addWidget(self._scroll, 1)
+        self._summary_toggle = QPushButton(_("Summary"))
+        self._summary_toggle.setCheckable(True)
+        self._summary_toggle.setAccessibleName(_("Show details"))
+        self._summary_toggle.toggled.connect(self._scroll.setVisible)
+        self._layout.addWidget(self._summary_toggle)
+        self._summary_toggle.hide()
+        self._pinned_action = False
+
+    def resizeEvent(self, event) -> None:  # noqa: ANN001, N802
+        super().resizeEvent(event)
+        if not hasattr(self, "_pinned_action"):
+            return
+        # Keep the action reachable when the summary and panel picker cannot
+        # fit together. The summary remains available in the scroll area.
+        unit = max(1.0, self.fontMetrics().height() / 16)
+        pin = self.height() < int(360 * unit)
+        if pin:
+            self._scroll.setMaximumHeight(max(1, self.height() // 3))
+        if pin == self._pinned_action:
+            return
+        self._pinned_action = pin
+        if pin:
+            for widget in (self.title, self.panels, self._action_widget):
+                self._body.removeWidget(widget)
+            self.panel_heading.hide()
+            self.panels.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
+            self._layout.insertWidget(0, self.title)
+            self._layout.insertWidget(1, self._summary_toggle)
+            self._summary_toggle.show()
+            self._scroll.hide()
+            self._layout.addWidget(self.panels, 1)
+            self._layout.addWidget(self._action_widget)
+            self.panels.setVisible(self._selection is not None)
+        else:
+            for widget in (self.title, self.panels, self._action_widget):
+                self._layout.removeWidget(widget)
+            self._summary_toggle.hide()
+            self._summary_toggle.blockSignals(True)
+            self._summary_toggle.setChecked(False)
+            self._summary_toggle.blockSignals(False)
+            self._scroll.setMaximumHeight(16777215)
+            self._scroll.show()
+            self.panels.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+            self._body.insertWidget(1, self.title)
+            self._body.insertWidget(4, self._action_widget)
+            self._body.insertWidget(6, self.panels, 1)
+            self.panel_heading.setVisible(self._selection is not None)
+            self.panels.setVisible(self._selection is not None)
+        self.title.show()
 
     def set_selection(self, selection: StudySelection | None, breadcrumbs: tuple[str, ...] = ()) -> None:  # noqa: PLR0915
         key = None if selection is None else (
