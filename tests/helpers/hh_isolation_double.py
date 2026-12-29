@@ -234,7 +234,10 @@ def build_package(preview, selections, destination_zip, *, descriptors=None, pro
     with zipfile.ZipFile(destination_zip, "x") as archive:
         for name in names:
             archive.write(preview.staging_dir / "out" / name, name)
-    return contracts.PackageResult(destination_zip, names, offer_text=f"{len(selections)} selection(s)")
+    with destination_zip.open("rb") as archive:
+        digest = hashlib.file_digest(archive, "sha256").hexdigest()
+    return contracts.PackageResult(destination_zip, names, offer_text=f"{len(selections)} selection(s)",
+                                   archive_sha256=digest)
 
 
 def main() -> int:
