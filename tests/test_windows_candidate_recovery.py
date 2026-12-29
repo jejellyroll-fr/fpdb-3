@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.windows_candidate_recovery import _check_interrupt, _writer, exercise
+from tools.windows_candidate_recovery import _check_interrupt, _replay_digest, _writer, exercise
 
 FIXTURE = (
     Path(__file__).resolve().parents[1]
@@ -16,8 +16,17 @@ FIXTURE = (
 
 def test_recovery_probe_round_trip(tmp_path):
     result = exercise(tmp_path / "probe", FIXTURE)
-    assert set(result.values()) == {"passed"}
-    assert {"import", "duplicate", "annotations", "report_cache", "replay", "interrupted_write", "double_restore", "integrity"} == set(result)
+    assert {value for key, value in result.items() if key != "restore_seconds"} == {"passed"}
+    assert {"import", "duplicate", "annotations", "report_cache", "replay", "interrupted_write", "double_restore",
+            "integrity", "restart", "replay_actions", "restore_seconds"} == set(result)
+    assert result["restore_seconds"] >= 0
+
+
+def test_replay_digest_includes_actor_action_and_board():
+    original = ((48000, 47700, 300), ("FLOP",), (("FLOP", ("Ah",)),), (("FLOP", "A", "calls"),))
+    changed_action = (*original[:3], (("FLOP", "A", "raises"),))
+    changed_board = (*original[:2], (("FLOP", ("Ks",)),), original[3])
+    assert len({_replay_digest(item) for item in (original, changed_action, changed_board)}) == 3
 
 
 def test_probe_refuses_existing_profile(tmp_path):
