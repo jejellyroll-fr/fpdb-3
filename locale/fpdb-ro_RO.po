@@ -59,6 +59,7 @@ msgstr ""
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
@@ -7635,6 +7636,11 @@ msgid "Tournament IDs"
 msgstr "Turnee"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Try a sample…"
+msgstr "Eșantionul dvs."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Validated"
 msgstr ""
 
@@ -7707,6 +7713,97 @@ msgstr "Regulă duplicată"
 #: fpdb_3_legacy/hh_package_dialog.py
 #, python-format
 msgid "history-%04d.txt — %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+#, fuzzy
+msgid "Choose one local sample"
+msgstr "Alegeți una sau mai multe…"
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "Load sample TXT…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+#, fuzzy
+msgid "Local sample"
+msgstr "Eșantionul dvs."
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+#, fuzzy
+msgid "Masked sample preview"
+msgstr "Salvează analiza de mână"
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+#, fuzzy
+msgid "Reset sample"
+msgstr "Resetează alertele"
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+#, fuzzy
+msgid "Sample"
+msgstr "Eșantion min."
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid ""
+"Sample blocked. Multiple private deals make Hero ambiguous. Choose the "
+"original history with one account."
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "Sample unverified. Check the source format and identity evidence."
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid ""
+"Samples use a separate local preview. Reset clears the local sample and "
+"leaves your batch unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "Synthetic examples are for learning only."
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "Text files (*.txt)"
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "The sample could not be opened. Choose a readable TXT file or reset."
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+#, fuzzy
+msgid "The sample could not be validated. Choose another TXT file or reset."
+msgstr "Nu se gaseste fisierul %s"
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+#, fuzzy
+msgid "Try a hand-history sample"
+msgstr "Sursa istoricelor de mâini"
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "Validated masked sample. Learning preview only."
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "Validated masked sample. Preview is limited to the first 256 KiB."
+msgstr ""
+
+#: fpdb_3_legacy/hh_sample_dialog.py
+msgid "Validating sample locally…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_samples.py
+msgid "8-Game — Triple Draw"
+msgstr ""
+
+#: fpdb_3_legacy/hh_samples.py
+msgid "Ambiguous private deal — blocked"
+msgstr ""
+
+#: fpdb_3_legacy/hh_samples.py
+msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -11518,7 +11615,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 04:20+0100\n"
+"POT-Creation-Date: 2026-12-29 07:59+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
