@@ -216,6 +216,9 @@ class QuotesChartWidget(QWidget):
             painter.drawRect(candle.body)
 
 
+WindowDraft = tuple[bool, QDateTime, QDateTime, bool, int]
+
+
 class WindowEditor(QWidget):
     """Calendar bounds or a hand count -- the :class:`Window` contract as controls.
 
@@ -268,12 +271,12 @@ class WindowEditor(QWidget):
         count = self.hands_spin.value() if self.hands_checkbox.isChecked() else None
         return Window(start=start, end=end, hand_count=count)
 
-    def selection(self) -> tuple:
+    def selection(self) -> WindowDraft:
         """Keep the draft controls, including currently unchecked values, for cancel."""
         return (self.calendar_checkbox.isChecked(), self.start_edit.dateTime(), self.end_edit.dateTime(),
                 self.hands_checkbox.isChecked(), self.hands_spin.value())
 
-    def restore(self, selection: tuple) -> None:
+    def restore(self, selection: WindowDraft) -> None:
         calendar, start, end, limited, count = selection
         self.start_edit.setDateTime(start)
         self.end_edit.setDateTime(end)
@@ -312,9 +315,9 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         else:
             self.db = db
             self._owns_db = False
-        self._window_result = None
-        self._window_selection = None
-        self._paired_selection = None
+        self._window_result: tuple[str, Window] | None = None
+        self._window_selection: tuple[str, WindowDraft] | None = None
+        self._paired_selection: tuple[WindowDraft, WindowDraft] | None = None
         self._window_revision = 0
         self._paired_revision = 0
         self._closed = False
