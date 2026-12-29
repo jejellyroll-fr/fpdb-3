@@ -3849,9 +3849,8 @@ msgid "No minimum declared."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No opportunities."
-msgstr "前 N 名对手:"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3876,18 +3875,16 @@ msgid "Sample size unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample unavailable."
-msgstr "更新预览"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Selected population"
-msgstr "对手池样本群体"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy, python-brace-format
@@ -3917,24 +3914,24 @@ msgid "{count} decisions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hand"
-msgstr "面对的下注尺度"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hands"
-msgstr "面对的下注尺度"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hand"
-msgstr "已达到 {count} 个限制"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hands"
-msgstr "已达到 {count} 个限制"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3947,14 +3944,14 @@ msgid "{count} matching hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: sample size unavailable."
-msgstr "需要数据库名称。"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: {details}"
-msgstr "对子详情"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -15002,9 +14999,8 @@ msgid "Good"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
 msgid "Question"
-msgstr "位置"
+msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"

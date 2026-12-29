@@ -3878,9 +3878,8 @@ msgid "No minimum declared."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No opportunities."
-msgstr "Top N rivals:"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3905,18 +3904,16 @@ msgid "Sample size unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample unavailable."
-msgstr "Actualitza la previsualització"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Selected population"
-msgstr "Població del field"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy, python-brace-format
@@ -3946,24 +3943,24 @@ msgid "{count} decisions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hand"
-msgstr "Mida de l'aposta afrontada"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hands"
-msgstr "Mida de l'aposta afrontada"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hand"
-msgstr "{count} límit(s) assolit(s)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hands"
-msgstr "{count} límit(s) assolit(s)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3976,14 +3973,14 @@ msgid "{count} matching hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: sample size unavailable."
-msgstr "Cal un nom de base de dades."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: {details}"
-msgstr "Detall de la parella"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -15117,9 +15114,8 @@ msgid "Good"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
 msgid "Question"
-msgstr "Posició"
+msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"

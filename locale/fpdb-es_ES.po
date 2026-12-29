@@ -3818,9 +3818,8 @@ msgid "No minimum declared."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "No opportunities."
-msgstr "Top N rivales:"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3845,18 +3844,16 @@ msgid "Sample size unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Sample unavailable."
-msgstr "Actualizar vista previa"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
 msgid "Selected population"
-msgstr "Población del field"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy, python-brace-format
@@ -3886,24 +3883,24 @@ msgid "{count} decisions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hand"
-msgstr "Tamaño de apuesta enfrentada"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} distinct hands"
-msgstr "Tamaño de apuesta enfrentada"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hand"
-msgstr "{count} límite(s) alcanzado(s)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{count} hands"
-msgstr "{count} límite(s) alcanzado(s)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3916,14 +3913,14 @@ msgid "{count} matching hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: sample size unavailable."
-msgstr "Se necesita un nombre de base de datos."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{side}: {details}"
-msgstr "Detalle de la pareja"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -15141,10 +15138,9 @@ msgid "Good"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
 #| msgid "Description"
 msgid "Question"
-msgstr "Descripción"
+msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"
