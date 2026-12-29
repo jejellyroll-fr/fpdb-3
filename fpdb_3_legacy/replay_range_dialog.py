@@ -23,7 +23,14 @@ from fpdb_3_legacy.equity import WeightedPocket
 from fpdb_3_legacy.equity_async import EquitySubmission
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
-from fpdb_3_legacy.replay_weighted_equity import AsyncReplayRange, ReplayRangeRequest, ReplayRangeResult
+from fpdb_3_legacy.replay_blockers import blocker_effects
+from fpdb_3_legacy.replay_weighted_equity import (
+    AsyncReplayRange,
+    ReplayRangeRequest,
+    ReplayRangeResult,
+    _board,
+    _validate_context,
+)
 
 
 def parse_range(text: str) -> tuple[WeightedPocket, ...]:
@@ -68,6 +75,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.request = request
         self.analysis = analysis or AsyncReplayRange()
         self._finished = False
+        self._blocker_effects = None
         self.setWindowTitle(_("Weighted range equity"))
         self.resize(540, 520)
         layout = QVBoxLayout(self)
@@ -99,6 +107,10 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.summary.setWordWrap(True)
         self.summary.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.summary)
+        self.blocker_summary = QLabel()
+        self.blocker_summary.setWordWrap(True)
+        self.blocker_summary.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(self.blocker_summary)
         self.combinations = QTableWidget(0, 3)
         self.combinations.setHorizontalHeaderLabels([_("Cards"), _("Status"), _("Weight")])
         self.combinations.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -114,12 +126,16 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
 
     def _edited(self) -> None:
         self.analysis.invalidate()
+        self._blocker_effects = None
         self.combinations.setRowCount(0)
+        self.blocker_summary.clear()
         self.summary.setText(_("Enter an explicit range to calculate equity."))
 
     def calculate(self) -> None:
         self.analysis.invalidate()
+        self._blocker_effects = None
         self.combinations.setRowCount(0)
+        self.blocker_summary.clear()
         try:
             pockets = parse_range(self.range_input.toPlainText())
             text = self.rake_input.text().strip()
@@ -130,6 +146,24 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             self.summary.setText(_("Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer."))
             return
         request = replace(self.request, opponent_range=pockets, rake_cents=rake)
+        try:
+            _validate_context(request)
+            effects = blocker_effects(pockets, request.hero_cards, _board(request.context), request.public_dead)
+        except (ValueError, DecimalException):
+            self.blocker_summary.setText(_("Card removal could not be calculated from the supplied cards and weights."))
+        else:
+            self._blocker_effects = effects
+            if effects.baseline_weight:
+                removed_share = format_number(100 * effects.removed_weight / effects.baseline_weight, 2)
+                self.blocker_summary.setText(
+                    _("After public and dead cards: %(base)s combinations. Hero removes %(removed)s "
+                      "(%(share)s%% of baseline weight). Remaining: %(remaining)s.") % {
+                        "base": len(effects.baseline), "removed": len(effects.removed),
+                        "share": removed_share, "remaining": len(effects.remaining),
+                    }
+                )
+            else:
+                self.blocker_summary.setText(_("No combinations remain after removing public and dead cards."))
         self.summary.setText(_("Calculating…"))
         submission = self.analysis.submit(request, self._publish)
         if submission != EquitySubmission.QUEUED:
@@ -174,7 +208,12 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             ]
             self.summary.setText("\n".join(lines))
         rows = [(p, _("Legal (normalized)"), w) for p, w in zip(result.legal, result.normalized_weights, strict=True)]
-        rows.extend((p, _("Blocked (input weight)"), p.weight) for p in result.blocked)
+        removed = {r.pocket.cards: r.hero_cards for r in self._blocker_effects.removed} if self._blocker_effects else {}
+        for pocket in result.blocked:
+            cards = removed.get(pocket.cards)
+            status = (_("Blocked by Hero: %(cards)s") % {"cards": " ".join(cards)}
+                      if cards else _("Blocked by public/dead card (input weight)"))
+            rows.append((pocket, status, pocket.weight))
         rows.extend((p, _("Zero weight (excluded)"), p.weight) for p in result.zero_weight)
         self.combinations.setRowCount(len(rows))
         from PySide6.QtWidgets import QTableWidgetItem
