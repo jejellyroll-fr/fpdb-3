@@ -1,0 +1,180 @@
+"""Controls for post-session explicit weighted replay analysis."""
+
+from dataclasses import replace
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+
+from fpdb_3_legacy.equity import EquityEngine, EquityResult, PlayerEquity, WeightedPocket
+from fpdb_3_legacy.equity_async import EquitySubmission
+from fpdb_3_legacy.replay_context import (
+    KIND_DECISION,
+    PHASE_PRE_ACTION,
+    SEAT_ACTOR,
+    SEAT_IN_HAND,
+    NextAction,
+    ReplayContext,
+    SeatContext,
+)
+from fpdb_3_legacy.replay_weighted_equity import AsyncReplayRange, ReplayRangeRequest, evaluate_replay_range
+
+
+def request():
+    context = ReplayContext(
+        version=1, db_hand_id=1, site_hand_no="1", frame_index=8, phase=PHASE_PRE_ACTION,
+        street="RIVER", actions_applied=8, last_action=None,
+        next_action=NextAction(9, "RIVER", 3, 2, "Hero", 1, KIND_DECISION),
+        board=(("FLOP", ("Ah", "Kd", "7c")), ("TURN", ("4s",)), ("RIVER", ("2d",))),
+        pot=3500, seats=(SeatContext("Hero", 1, 0, True, SEAT_ACTOR, 5000, 1000),
+                         SeatContext("Villain", 2, -1, False, SEAT_IN_HAND, 5000, 2500)),
+        history=(), decision=SimpleNamespace(game="holdem", limit_type="nl", is_tournament=False, to_call=1500),
+        hud=None, diagnostics=(),
+    )
+    return ReplayRangeRequest(
+        context=context, hero_name="Hero", hero_cards=("Ac", "Qc"),
+        opponent_range=(WeightedPocket(("Ad", "Jc"), Decimal(2)), WeightedPocket(("As", "Qd")),
+                        WeightedPocket(("7d", "7s")), WeightedPocket(("Ac", "Ks"))),
+        game="holdem", cash=True, no_limit=True, eligible_pots=1, eligible_pot_cents=3500,
+        call_cents=1500, rake_cents=0,
+        closing=True, big_blind_cents=100, iterations=4,
+    )
+
+
+class KnownShares:
+    """Return independently labelled river outcomes for these three pockets."""
+
+    def poker_eval(self, **kwargs):
+        pocket = frozenset(kwargs["pockets"][1])
+        share = {frozenset(("Ad", "Jc")): 1000, frozenset(("As", "Qd")): 500,
+                 frozenset(("7d", "7s")): 0}[pocket]
+        return {"info": [kwargs["iterations"]], "eval": [{"ev": share}, {"ev": 1000 - share}]}
+
+
+class FixedShare:
+    def __init__(self, share):
+        self.share = Decimal(share)
+
+    def evaluate_weighted_range(self, *_args, **_kwargs):
+        return EquityResult((PlayerEquity(self.share, 0, 0, 0),), 100, False)
+
+
+@pytest.mark.parametrize(("share", "ev"), [("0.18", "-6"), ("0.30", "0"), ("0.45", "7.5")])
+def test_call_economics(share, ev):
+    result = evaluate_replay_range(request(), FixedShare(share))
+    assert result.required_equity == Decimal("0.30")
+    assert result.call_ev_bb == Decimal(ev)
+
+
+def test_weighted_river_tie_blockers_and_rescaling():
+    req = request()
+    engine = EquityEngine(backend=KnownShares())
+    result = evaluate_replay_range(req, engine)
+    assert result.equity == (Decimal(2) + Decimal("0.5")) / 4
+    assert result.blocked_combinations == 1
+    assert sorted(result.normalized_weights) == [Decimal("0.25"), Decimal("0.25"), Decimal("0.5")]
+    scaled = tuple(replace(p, weight=p.weight * 10) for p in req.opponent_range)
+    assert evaluate_replay_range(replace(req, opponent_range=scaled), engine).equity == result.equity
+    duplicate = (*req.opponent_range, WeightedPocket(("Jc", "Ad"), Decimal(2)))
+    assert len(evaluate_replay_range(replace(req, opponent_range=duplicate), engine).legal) == 3
+
+
+def test_restrictions_and_unknown_economics():
+    req = request()
+    engine = FixedShare("0.45")
+    assert evaluate_replay_range(replace(req, closing=False), engine).call_ev_bb is None
+    unknown = evaluate_replay_range(replace(req, rake_cents=None), engine)
+    assert unknown.equity == Decimal("0.45") and unknown.required_equity is None
+    assert unknown.call_ev_bb is None and unknown.ev_unavailable
+    for changed in (replace(req, eligible_pots=2), replace(req, cash=False), replace(req, no_limit=False),
+                    replace(req, game="omaha"), replace(req, call_cents=6000),
+                    replace(req, context=replace(req.context, phase="terminal"))):
+        assert evaluate_replay_range(changed, engine).reason
+
+
+def test_capped_call_uses_only_eligible_money():
+    req = request()
+    capped = replace(req, context=replace(req.context, pot=5000), eligible_pot_cents=3500)
+    result = evaluate_replay_range(capped, FixedShare("0.30"))
+    assert result.required_equity == Decimal("0.30") and result.call_ev_bb == 0
+    assert evaluate_replay_range(replace(capped, eligible_pot_cents=None), FixedShare("0.30")).reason
+
+
+def test_earlier_street_with_betting_left_has_no_call_ev():
+    req = request()
+    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    result = evaluate_replay_range(replace(req, context=flop), FixedShare("0.45"))
+    assert result.equity == Decimal("0.45") and result.call_ev_bb is None
+
+
+@pytest.mark.parametrize("weight", [Decimal(0), Decimal(-1), Decimal("NaN"), Decimal("Infinity"), "bad"])
+def test_invalid_weights_are_reported(weight):
+    req = replace(request(), opponent_range=(WeightedPocket(("Ad", "Jc"), weight),))
+    assert evaluate_replay_range(req, FixedShare("0.5")).reason
+
+
+class QueuedService:
+    def __init__(self):
+        self.jobs = []
+        self.closed = False
+
+    def submit(self, job):
+        self.jobs.append(job)
+        return EquitySubmission.QUEUED
+
+    def close(self, **_kwargs):
+        self.closed = True
+
+
+def test_rapid_edits_seeks_and_close_discard_old_results():
+    service = QueuedService()
+    analysis = AsyncReplayRange(service)
+    received = []
+    def notify(generation, result):
+        received.append((generation, result))
+    analysis.submit(request(), notify)
+    analysis.submit(request(), notify)
+    old, new = service.jobs
+    assert old.evaluate(FixedShare("0.2")) is None
+    result = new.evaluate(FixedShare("0.4"))
+    new.notify(result)
+    assert len(received) == 1 and analysis.is_current(received[0][0])
+    analysis.invalidate()
+    assert not analysis.is_current(received[0][0])
+    new.notify(result)
+    assert len(received) == 1
+    analysis.close()
+    assert service.closed
+
+
+def test_real_pre_action_context_is_accepted(legacy_config):
+    from tests.test_replay_context import ALLIN_PREFLOP, _parse, contexts_of
+
+    hands = _parse(legacy_config, ALLIN_PREFLOP)
+    for hand in hands:
+        contexts = contexts_of(hand)
+        for index in range(len(contexts.steps)):
+            context = contexts.at(index)
+            decision = context.decision
+            if context.phase != PHASE_PRE_ACTION or decision is None:
+                continue
+            if (decision.to_call <= 0 or decision.game != "holdem" or decision.limit_type != "nl"
+                    or decision.is_tournament):
+                continue
+            hero = context.seat(context.actor)
+            active = [seat for seat in context.seats if seat.status in {"actor", "in_hand", "all_in"}]
+            if hero is None or len(active) != 2 or not hand.hero or context.actor != hand.hero:
+                continue
+            cards = tuple(hand.join_holecards(context.actor, asList=True))
+            if len(cards) != 2:
+                continue
+            req = ReplayRangeRequest(
+                context, context.actor, cards, (WeightedPocket(("2c", "3d")),),
+                "holdem", True, True, 1, context.pot, min(decision.to_call, hero.stack), None, False, 10,
+            )
+            result = evaluate_replay_range(req, FixedShare("0.5"))
+            if result.reason and "No legal range" in result.reason:
+                continue
+            assert result.reason is None
+            return
+    pytest.fail("No suitable heads-up cash decision in the fixture")

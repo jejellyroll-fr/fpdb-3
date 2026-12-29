@@ -1,26 +1,3 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR ORGANIZATION
-#
-# PassThePeas <stephane.alessio@gmail.com>, 2011.
-#   <thomas.joannes@gmail.com>, 2011.
-# kibbitzer <thomas.joannes@gmail.com>, 2011.
-# steffen123 <steffen@schaumburger.info>, 2011.
-msgid ""
-msgstr ""
-"Project-Id-Version: Free Poker Database\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 03:57+0100\n"
-"PO-Revision-Date: 2011-07-11 11:13+0000\n"
-"Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
-"Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
-"team/fr_FR/)\n"
-"Language: fr_FR\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n > 1)\n"
-"Generated-By: pygettext.py 1.5\n"
-
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, python-format
 msgid "%s cannot read all stud/razz hands yet."
@@ -87,6 +64,7 @@ msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Close"
 msgstr "Fermer"
 
@@ -2588,6 +2566,18 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Utilisez les flèches ou Espace pour revoir les décisions"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
+"call on one board with one eligible pot."
+msgstr ""
+"L’analyse de range pondérée exige un call vérifié en Hold’em No Limit cash "
+"game, en tête-à-tête, sur un seul tableau et avec un seul pot éligible."
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range equity"
+msgstr "Équité contre une range pondérée"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 "Pendant la lecture, passer à la main suivante une fois celle-ci terminée"
@@ -3180,7 +3170,7 @@ msgstr "Essayez l'une de celles-ci :"
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 msgid "Unknown"
 msgstr "inconnu"
 
@@ -9158,7 +9148,7 @@ msgid "Stats:"
 msgstr "Stats :"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 msgid "Status"
 msgstr "Statut"
 
@@ -10055,6 +10045,10 @@ msgid "Click an action to go back to it"
 msgstr "Cliquez sur une action pour y revenir"
 
 #: fpdb_3_legacy/replay_inspector.py
+msgid "Explore weighted range…"
+msgstr "Explorer une range pondérée…"
+
+#: fpdb_3_legacy/replay_inspector.py
 msgid "Hide or show the inspector"
 msgstr "Masquer ou afficher l'inspecteur"
 
@@ -10203,6 +10197,153 @@ msgstr "petite blinde"
 msgid "stands pat"
 msgstr "reste servi"
 
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR ORGANIZATION
+#
+# PassThePeas <stephane.alessio@gmail.com>, 2011.
+#   <thomas.joannes@gmail.com>, 2011.
+# kibbitzer <thomas.joannes@gmail.com>, 2011.
+# steffen123 <steffen@schaumburger.info>, 2011.
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+msgstr ""
+"Project-Id-Version: Free Poker Database\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 03:59+0100\n"
+"PO-Revision-Date: 2011-07-11 11:13+0000\n"
+"Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
+"Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
+"team/fr_FR/)\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1)\n"
+"Generated-By: pygettext.py 1.5\n"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "A known card cannot occur more than once"
+msgstr "Une carte connue ne peut apparaître qu’une fois"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed opponent range"
+msgstr "Range supposée de l’adversaire"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · two cards and weight per line"
+msgstr "Range supposée · deux cartes et un poids par ligne"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Blocked (input weight)"
+msgstr "Bloquée (poids saisi)"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculate equity"
+msgstr "Calculer l’équité"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculating…"
+msgstr "Calcul en cours…"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Call EV vs fold: %(value)s"
+msgstr "EV du call par rapport au fold : %(value)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Cards"
+msgstr "Cartes"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each range pocket must contain two cards"
+msgstr "Chaque combinaison doit contenir deux cartes"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr "Pot éligible : %(pot)s · Call : %(call)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Enter an explicit range to calculate equity."
+msgstr "Saisissez une range explicite pour calculer l’équité."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter two cards and a positive weight per line. Rake must be a nonnegative "
+"integer."
+msgstr ""
+"Saisissez deux cartes et un poids positif par ligne. Le rake doit être un "
+"entier positif ou nul."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Equity: %(value)s"
+msgstr "Équité : %(value)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Exhaustive"
+msgstr "Exhaustif"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Hero: %(hero)s · Board: %(board)s"
+msgstr "Héros : %(hero)s · Tableau : %(board)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Legal (normalized)"
+msgstr "Valide (normalisée)"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Legal: %(legal)s · Blocked: %(blocked)s"
+msgstr "Valides : %(legal)s · Bloquées : %(blocked)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+"Modèle : %(model)s v%(version)s · Échantillons : %(samples)s · Méthode : "
+"%(method)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Rake in cents"
+msgstr "Rake en centimes"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Range weights must be finite and positive"
+msgstr "Les poids de la range doivent être finis et positifs"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Required equity: %(value)s"
+msgstr "Équité requise : %(value)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The equity worker is unavailable. Try again."
+msgstr "Le calcul d’équité est indisponible. Réessayez."
+
+# --- Vague 2: fpdb-3 UI (menus & database panel) ---
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The poker equity engine is unavailable"
+msgstr "Le moteur de calcul d’équité est indisponible"
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+msgid "The pot or big blind is unknown"
+msgstr "Le pot ou la grosse blinde est inconnu"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weight"
+msgstr "Poids"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range pockets must be concrete"
+msgstr "Les combinaisons pondérées doivent préciser les cartes"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted simulation"
+msgstr "Simulation pondérée"
+
 #: fpdb_3_legacy/replay_scene.py
 #, python-format
 msgid "%s all-in"
@@ -10345,6 +10486,62 @@ msgstr "Tournoi n°%s"
 #, python-format
 msgid "Tournament time: %(elapsed)s / %(total)s"
 msgstr "Temps du tournoi : %(elapsed)s / %(total)s"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "A model revision and positive sample count are required"
+msgstr "Une version du modèle et un nombre positif d’échantillons sont requis"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Betting remains open"
+msgstr "Les mises restent ouvertes"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Hero and public cards must be fully known"
+msgstr "Les cartes du héros et les cartes publiques doivent être connues"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
+msgstr "Aucune combinaison valide ne reste après exclusion des cartes connues"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "One eligible pot and one opponent are required"
+msgstr "Un seul pot éligible et un seul adversaire sont requis"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only heads-up No Limit Hold’em cash is supported"
+msgstr "Seul le Hold’em No Limit cash game en tête-à-tête est pris en charge"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only one community board is supported"
+msgstr "Un seul tableau de cartes communes est pris en charge"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Rake is unknown"
+msgstr "Le rake est inconnu"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Select a pre-action frame for Hero"
+msgstr "Sélectionnez une étape avant l’action du héros"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The amount cannot be expressed in cents"
+msgstr "Le montant ne peut pas être exprimé en centimes"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The cash No Limit Hold’em decision could not be verified"
+msgstr "La décision en Hold’em No Limit cash game n’a pas pu être vérifiée"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The effective call price is unknown or exceeds Hero’s stack"
+msgstr "Le montant effectif du call est inconnu ou dépasse le tapis du héros"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The rake is invalid for this pot"
+msgstr "Le rake est invalide pour ce pot"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board is incomplete"
+msgstr "Le tableau visible est incomplet"
 
 #: fpdb_3_legacy/replayer_panel.py
 #, python-format
