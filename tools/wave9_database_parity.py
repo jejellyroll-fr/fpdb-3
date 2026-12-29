@@ -624,7 +624,92 @@ def _print_versions(db):
     print(f"Server={cursor.fetchone()[0]} driver={driver} {driver_version}")
 
 
-def run_workload(params: dict, directory: Path, *, boundaries: bool = False) -> dict:
+def _check_stream_parity(db: Any) -> str:
+    """Compare persisted complete and paged reports, including filtered details."""
+    from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+    from fpdb_3_legacy.research_draw_stream import open_draw_research
+
+    def profile(_hand):
+        return DrawRuleProfile("wave9-synthetic-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)
+
+    reports = []
+    for filters in ({}, {"player": ["Player2"]}, {"game": ["27_3draw"]}, {"player": ["absent"]}):
+        for rules in (profile, lambda _hand: None):
+            expected = run_draw_advantage_research(db, filters, rule_profile_for_hand=rules)
+            reports.append(expected.as_dict())
+            for size in (1, 2):
+                with open_draw_research(db, filters, batch_size=size, rule_profile_for_hand=rules) as snapshot:
+                    _require(snapshot.materialize() == expected, "Streamed report differs from persisted reference")
+                    for kind, rows in (("decisions", expected.decision_ledger),
+                                       ("transitions", expected.transition_ledger),
+                                       ("transition_details", expected.transition_details)):
+                        _require(tuple(snapshot.iter_details(kind, 1)) == rows, f"Incorrect {kind} page ordering")
+                    selection = {"metric": "fold_vs_pat", "numerator": True}
+                    _require(
+                        list(snapshot.iter_details("decisions", 1, selection=selection))
+                        == [row for row in expected.decision_ledger
+                            if row["metric"] == "fold_vs_pat" and row["numerator"] is True],
+                        "Filtered decision pages differ from persisted reference",
+                    )
+    return _digest(reports)
+
+
+def _check_stream_fallback(db: Any) -> None:
+    """Force an actual SQL failure and verify the individual fallback remains usable."""
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+    from fpdb_3_legacy.research_draw_batch import BatchHandLoader, _BatchDatabase
+
+    ids = _batch_loader(db).ids
+    expected = run_draw_advantage_research(db, {}, load_hand=lambda hid: hand_factory(hid, db.config, db))
+    loader = BatchHandLoader(db, ids)
+    original = _BatchDatabase._query
+    failures = []
+
+    def broken(owner, key):
+        if key == "get_gameinfo_from_hid":
+            failures.append(key)
+            markers = ",".join([owner.sql.query["placeholder"]] * len(owner.ordered_ids))
+            return f"SELECT nonexistent_wave9_column WHERE 1 IN ({markers})"  # nosec B608
+        return original(owner, key)
+
+    with patch.object(_BatchDatabase, "_query", broken):
+        actual = run_draw_advantage_research(db, {}, load_hand=loader)
+    _require(failures and loader.batch and "get_gameinfo_from_hid" in loader.batch.disabled, "Fallback not exercised")
+    _require(actual == expected, "Individual fallback differs from reference")
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("SELECT 1")
+        _require(cursor.fetchone()[0] == 1, "Transaction unusable after fallback")
+    finally:
+        cursor.close()
+
+
+def _check_stream_edit(db: Any) -> None:
+    """A committed change to an action identity must invalidate the same decision."""
+    baseline = _snapshot(db)
+    target = baseline["ledger"][-1]
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("SELECT id, handId, actionNo, streetActionNo FROM HandsActions")
+        [(row_id, value)] = [
+            (i, s) for i, h, a, s in cursor.fetchall()
+            if h == target["database_hand_id"] and a == target["action_no"]
+        ]
+    finally:
+        cursor.close()
+    _change_one_action(db, row_id, value + 10)
+    try:
+        changed = _snapshot(db)
+        _require(changed["ledger"] != baseline["ledger"], "Action edit did not change the ledger")
+        _check_stream_parity(db)
+    finally:
+        _change_one_action(db, row_id, value)
+    _require(_snapshot(db) == baseline, "Action restoration did not recover the reference")
+    _check_stream_parity(db)
+
+
+def run_workload(params: dict, directory: Path, *, boundaries: bool = False, stream_parity: bool = False) -> dict:
     """Import, filter, reimport and rebuild using the provided disposable configuration."""
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
@@ -667,9 +752,13 @@ def run_workload(params: dict, directory: Path, *, boundaries: bool = False) -> 
         importer.addImportFile(str(files[0]), "PokerStars")
         _require(importer.runImport()[0] == 1, "Parity check failed: importer.runImport()[0] == 1")
         first = _snapshot(db)
+        if stream_parity:
+            first_stream = _check_stream_parity(db)
         importer.addImportFile(str(files[1]), "PokerStars")
         _require(importer.runImport()[0] > 0, "Parity check failed: importer.runImport()[0] > 0")
         incremental = _snapshot(db)
+        if stream_parity:
+            incremental_stream = _check_stream_parity(db)
         _require(
             len(incremental["ledger"]) > len(first["ledger"]) > 0,
             "Parity check failed: len(incremental['ledger']) > len(first['ledger']) > 0",
@@ -685,8 +774,24 @@ def run_workload(params: dict, directory: Path, *, boundaries: bool = False) -> 
             importer.addImportFile(str(copy), "PokerStars")
         _require(importer.runImport()[:5] == (0, 2, 0, 0, 0), "Expected two duplicate hands")
         _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
+        if stream_parity:
+            _require(_check_stream_parity(db) == incremental_stream, "Duplicate import changed stream reports")
         db.rebuild_cache(None, None, "HudCache")
         _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
+        if stream_parity:
+            from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder
+            from fpdb_3_legacy.Database import Database
+
+            result = AnalyticsRebuilder(db, cfg).run(["situations"])
+            _require(result.failed == 0 and result.rebuilt == 2, "Incomplete situations rebuild")
+            db.commit()
+            db.disconnect()
+            db = Database(cfg)
+            _require(_snapshot(db) == incremental, "Reconnected rebuild differs from import")
+            _require(_check_stream_parity(db) == incremental_stream, "Rebuild changed stream reports")
+            _check_stream_fallback(db)
+            _check_stream_edit(db)
+            incremental["stream_digests"] = {"initial": first_stream, "incremental": incremental_stream}
         if boundaries:
             incremental["boundaries"] = _check_boundaries(db, importer, directory)
         return incremental
@@ -700,6 +805,7 @@ def main() -> None:
         "--engines", nargs="+", choices=("sqlite", "postgresql", "mariadb", "mysql"), default=["sqlite"]
     )
     parser.add_argument("--boundaries", action="store_true", help="Compare three loaders across 39 to 129 hands")
+    parser.add_argument("--stream-parity", action="store_true", help="Compare paged reports at each persistence stage")
     parser.add_argument("--mysql-binary", help="Local MySQL 8.4 mysqld executable")
     args = parser.parse_args()
     reference = None
@@ -707,7 +813,7 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="w9db-") as temp:
             directory = Path(temp)
             with _server(engine, directory, args.mysql_binary) as params:
-                snapshot = run_workload(params, directory, boundaries=args.boundaries)
+                snapshot = run_workload(params, directory, boundaries=args.boundaries, stream_parity=args.stream_parity)
         if reference is None:
             reference = snapshot
         else:
