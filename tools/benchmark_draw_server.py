@@ -24,10 +24,18 @@ if __package__:
         measure,
         reference_details,
         report_digest,
+        verify_persisted_identity,
     )
     from tools.draw_benchmark_population import manifest_digest
 else:
-    from benchmark_draw_stream import checkout_revision, import_population, measure, reference_details, report_digest
+    from benchmark_draw_stream import (
+        checkout_revision,
+        import_population,
+        measure,
+        reference_details,
+        report_digest,
+        verify_persisted_identity,
+    )
     from draw_benchmark_population import manifest_digest
 
 
@@ -190,6 +198,11 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
     with disposable_database(backend, host, port, user, password) as (params, version):
         with TemporaryDirectory(prefix="fpdb-draw-server-") as temp:
             db, manifest = import_population(Path(temp) / "import", hands, seed, server_params=params)
+            try:
+                identity = verify_persisted_identity(db, 0, hands)
+            except BaseException:
+                db.disconnect()
+                raise
             original, original_cursor = db.connection, db.cursor
             traced = _Connection(original, latency_ms)
             db.connection, db.cursor = traced, traced.cursor()
@@ -217,6 +230,8 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                 try:
                     if manifest_digest(reference_manifest) != manifest_digest(manifest):
                         raise RuntimeError("reference population differs")
+                    if verify_persisted_identity(reference, 0, hands) != identity:
+                        raise RuntimeError("reference hand identities differ")
                     if portable_digest(reference) != logical:
                         raise RuntimeError("server and SQLite logical evidence differ")
                 finally:
@@ -227,6 +242,7 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                     "cache": "application cold; OS and server caches retained",
                     "revision": checkout_revision(), "python": platform.python_version(),
                     "platform": platform.platform(), "manifest_sha256": manifest_digest(manifest),
+                    "persisted_identity": identity,
                     "samples": samples, "sqlite_reference_logical_sha256": logical,
                 }
             finally:

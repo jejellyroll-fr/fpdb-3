@@ -12,6 +12,9 @@ hand IDs and compares them with the requested ID range. The result appears in
 `persisted_identity`. This detects missing or substituted hands even when all
 report modes agree. The check is included in setup time and does not validate
 settlement amounts or the correctness of individual decision rows.
+The server runner performs the same check before measuring and verifies the
+SQLite reference population independently. IDs are compared as stored,
+including any leading zeros.
 
 Run from the repository root with the application dependencies installed.
 
@@ -176,9 +179,9 @@ every possible betting line.
 
 ## Remaining coverage
 
-Partitioned SQLite and local server results are described below. The 100k
-unpartitioned run, remote network performance, MySQL and full-scale traced
-allocations remain unmeasured. No required CI or PT4 configuration is changed.
+Partitioned SQLite and local server results are described below. Remote
+network performance, MySQL and full-scale traced allocations remain
+unmeasured. No required CI or PT4 configuration is changed.
 
 ## Controlled SELECT delay
 

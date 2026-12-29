@@ -44,7 +44,9 @@ def verify_persisted_identity(db, start, count):
     """Check imported hand IDs independently of either Research report mode."""
     cursor = db.get_cursor()
     try:
-        cursor.execute("SELECT siteHandNo FROM Hands ORDER BY CAST(siteHandNo AS BIGINT)")
+        # IDs are non-negative decimal strings. Length then lexical order
+        # matches numeric order on SQLite, PostgreSQL and MySQL.
+        cursor.execute("SELECT siteHandNo FROM Hands ORDER BY LENGTH(siteHandNo), siteHandNo")
         actual = identity_digest(row[0] for row in cursor)
     finally:
         cursor.close()

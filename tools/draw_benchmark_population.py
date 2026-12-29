@@ -25,7 +25,7 @@ def identity_digest(ids):
     digest = hashlib.sha256()
     count = 0
     for hand_id in ids:
-        digest.update(f"{int(hand_id)}\n".encode())
+        digest.update(f"{hand_id}\n".encode())
         count += 1
     return count, digest.hexdigest()
 
