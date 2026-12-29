@@ -19,7 +19,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
 pytestmark = pytest.mark.qt
 
 
-class Answers:
+class Answers:  # pylint: disable=invalid-name  # Qt-compatible method names
     class ButtonRole:
         AcceptRole = 1
         ActionRole = 2
