@@ -131,3 +131,17 @@ def test_recovery_actions_follow_selected_status(qtbot, tmp_path):
     dialog._action("open")
     dialog._action("relink")
     assert actions == [("relink", "id-0002")]
+
+
+def test_inventory_recovery_selects_the_same_manager_record(qtbot, tmp_path):
+    widget = manager.BuildManager(visible=True)
+    qtbot.addWidget(widget)
+    data = records(tmp_path)
+    widget.set_records(data, {}, {})
+    widget.filter.setText("no match")
+    seen = []
+    widget.setup_requested.connect(lambda identifier: seen.append((identifier, widget.selected_identifier())))
+    widget.relink_requested.connect(lambda identifier: seen.append((identifier, widget.selected_identifier())))
+    widget._inventory_action("setup", "id-0001")
+    widget._inventory_action("relink", "id-0002")
+    assert seen == [("id-0001", "id-0001"), ("id-0002", "id-0002")]

@@ -265,6 +265,16 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     def _inventory_action(self, action: str, identifier: str) -> None:
         if identifier not in self._records:
             return
+        item = self._items.get(identifier)
+        if item is None:
+            return
+        if item.isHidden():
+            self.filter.clear()
+        widget = item.listWidget()
+        if widget is None:
+            return
+        widget.setCurrentItem(item)
+        self._list_selection_changed(widget, item)
         if action in (RELEASE, DEVELOPMENT):
             self.assign_requested.emit(action, identifier)
         elif action == "open":
