@@ -252,6 +252,9 @@ class HandEntry:
     file_ordinal: int
     hand_ordinal: int
     game: str  # converter category, e.g. "studhi"; never an identifier
+    # Private byte range in the validated UTF-8 output, when the room supports it.
+    start: int | None = None
+    end: int | None = None
 
 
 #: Collection codes from the private intake index (#1619).

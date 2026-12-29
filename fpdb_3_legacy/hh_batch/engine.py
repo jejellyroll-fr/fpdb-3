@@ -439,13 +439,40 @@ def _validate(run: _Run, policy: Any, integrity: Any, config: Any, context: Tran
     _accept(run, file, after)
 
 
+_STARS_PREVIEW_BOUNDARY = re.compile(
+    rb"^(?:PokerStars (?:Hand|Game) #\d+:|Transcript for Tournament #\d+|\*{5,} # \d+ \*{5,})",
+    re.MULTILINE | re.IGNORECASE,
+)
+_STARS_PREVIEW_HEADER = re.compile(rb"PokerStars (?:Hand|Game) #\d+:", re.IGNORECASE)
+
+
+def _hand_ranges(data: bytes, count: int) -> list[tuple[int, int]]:
+    """Index room headers in the exact staged bytes, without parsing hands again."""
+    ranges = []
+    start = None
+    for boundary in _STARS_PREVIEW_BOUNDARY.finditer(data):
+        if start is not None:
+            ranges.append((start, boundary.start()))
+            start = None
+        if _STARS_PREVIEW_HEADER.match(boundary[0]):
+            start = boundary.start()
+    if start is not None:
+        ranges.append((start, len(data)))
+    return ranges if len(ranges) == count else []
+
+
 def _accept(run: _Run, file: _File, after: list[Any]) -> None:
     target = run.out / file.output_name
     (run.work / "output" / file.output_name).replace(target)
-    file.output_sha = _digest(target.read_bytes())
+    data = target.read_bytes()
+    file.output_sha = _digest(data)
     file.hands = len(after)
     file.games = tuple(sorted({_game(hand) for hand in after}))
-    file.entries = [HandEntry(file.ordinal, number, _game(hand)) for number, hand in enumerate(after, start=1)]
+    ranges = _hand_ranges(data, len(after)) if file.item.room == "PokerStars" else []
+    file.entries = [
+        HandEntry(file.ordinal, number, _game(hand), *(ranges[number - 1] if ranges else (None, None)))
+        for number, hand in enumerate(after, start=1)
+    ]
     file.state = FileState.VALIDATED
 
 

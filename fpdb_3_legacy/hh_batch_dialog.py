@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QSpinBox,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -52,6 +54,8 @@ class HandHistoryBatchDialog(QDialog):
         self._retired: list[QtBatchJob] = []
         self._preview_job: QtBatchJob | None = None
         self._preview: PreviewResult | None = None
+        self._file_index = {}
+        self._item_index = {}
         self._closing = False
         self._page_offsets = [0]
         self._next_offset: int | None = None
@@ -80,6 +84,13 @@ class HandHistoryBatchDialog(QDialog):
         self.status.setWordWrap(True)
         self.files = QComboBox()
         self.files.setAccessibleName(_("Processed file"))
+        self.hand = QSpinBox()
+        self.hand.setAccessibleName(_("Preview hand number"))
+        self.hand.setSpecialValueText(_("Entire file"))
+        self.hand.setRange(0, 0)
+        self.hand.setEnabled(False)
+        self.hand_hint = QLabel()
+        self.hand_hint.setWordWrap(True)
         self.masked = QPlainTextEdit()
         self.masked.setReadOnly(True)
         self.masked.setAccessibleName(_("Masked output"))
@@ -134,6 +145,10 @@ class HandHistoryBatchDialog(QDialog):
         layout.addWidget(self.progress)
         layout.addWidget(self.status)
         layout.addWidget(self.files)
+        hand_row = QFormLayout()
+        hand_row.addRow(_("Preview hand"), self.hand)
+        layout.addLayout(hand_row)
+        layout.addWidget(self.hand_hint)
         layout.addWidget(self.reveal)
         layout.addWidget(panes, 2)
         layout.addLayout(pages)
@@ -157,6 +172,7 @@ class HandHistoryBatchDialog(QDialog):
         self.review.clicked.connect(self._start_preview)
         self.cancel.clicked.connect(self._cancel)
         self.files.currentIndexChanged.connect(self._file_changed)
+        self.hand.valueChanged.connect(self._hand_changed)
         self.reveal.toggled.connect(self._show_file)
         self.previous_page.clicked.connect(self._previous_page)
         self.next_page.clicked.connect(self._next_page)
@@ -220,6 +236,13 @@ class HandHistoryBatchDialog(QDialog):
         self.files.clear()
         self.files.blockSignals(False)
         self._preview = None
+        self._file_index.clear()
+        self._item_index.clear()
+        self.hand.blockSignals(True)
+        self.hand.setRange(0, 0)
+        self.hand.blockSignals(False)
+        self.hand.setEnabled(False)
+        self.hand_hint.clear()
         self.offer_text.clear()
         self.offer_text.hide()
         self._page_offsets = [0]
@@ -250,7 +273,9 @@ class HandHistoryBatchDialog(QDialog):
         self.files.setEnabled(not busy and self._preview is not None)
         self.previous_page.setEnabled(not busy and len(self._page_offsets) > 1)
         self.next_page.setEnabled(not busy and self._next_offset is not None)
-        self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0)
+        self.hand.setEnabled(not busy and self._preview is not None and self.hand.maximum() > 0)
+        self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0
+                               and self.hand.value() == 0)
         self.approve.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.package.setEnabled(
             not busy
@@ -402,17 +427,49 @@ class HandHistoryBatchDialog(QDialog):
             rows.append(_("Retained information") + " — " + ", ".join(retained.get(k, k) for k in report.retained))
             rows.append(_("Distinctive play and retained details can still identify a hand."))
         self.report.setPlainText("\n".join(rows))
+        self._file_index = {file.ordinal: file for file in report.files}
+        self._item_index = {item.ordinal: item for item in preview.items}
         self.files.blockSignals(True)
         self.files.clear()
         for file in report.files:
             if file.state is FileState.VALIDATED:
                 self.files.addItem(file.output_name, file.ordinal)
         self.files.blockSignals(False)
-        self._show_file()
+        self._file_changed()
         self.status.setText(_("Preview ready for review.") if report.ready else _("Preview has blocking checks."))
 
+    def _entry(self, ordinal: int, number: int):
+        """Look up a private staged range without scanning the batch on the GUI thread."""
+        if self._preview is None or number < 1:
+            return None
+        entries = self._preview.hands
+        index = bisect_left(entries, (ordinal, number), key=lambda hand: (hand.file_ordinal, hand.hand_ordinal))
+        if index < len(entries):
+            entry = entries[index]
+            if ((entry.file_ordinal, entry.hand_ordinal) == (ordinal, number)
+                    and entry.start is not None and entry.end is not None and 0 <= entry.start < entry.end):
+                return entry
+        return None
+
     def _file_changed(self, *_args) -> None:
-        self._page_offsets = [0]
+        ordinal = self.files.currentData()
+        file = self._file_index.get(ordinal)
+        indexed = file is not None and file.hands > 0 and self._entry(ordinal, file.hands) is not None
+        self.hand.blockSignals(True)
+        self.hand.setRange(0, file.hands if indexed else 0)
+        self.hand.setValue(0)
+        self.hand.blockSignals(False)
+        self.hand.setEnabled(indexed and self._active is None)
+        self.hand_hint.setText(
+            _("Select a hand from the validated snapshot. Changes to inputs or settings require a new preview.")
+            if indexed else _("Individual hand preview is unavailable for this format. Review the full file.")
+            if file is not None else ""
+        )
+        self._hand_changed()
+
+    def _hand_changed(self, *_args) -> None:
+        entry = self._entry(self.files.currentData(), self.hand.value())
+        self._page_offsets = [entry.start if entry is not None else 0]
         self._next_offset = None
         self.reveal.setChecked(False)
         self._show_file()
@@ -436,17 +493,19 @@ class HandHistoryBatchDialog(QDialog):
         if self._preview is None or self.files.currentIndex() < 0:
             return
         ordinal = self.files.currentData()
-        file = next((f for f in self._preview.report.files if f.ordinal == ordinal), None)
-        item = next((i for i in self._preview.items if i.ordinal == ordinal), None)
+        file = self._file_index.get(ordinal)
+        item = self._item_index.get(ordinal)
+        entry = self._entry(ordinal, self.hand.value())
         if file is None or self._preview.staging_dir is None:
             return
         try:
             content, self._next_offset = self._read_page(
-                self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1]
+                self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1],
+                stop=entry.end if entry is not None else None,
             )
             self.masked.setPlainText(content)
             self.page_label.setText(_("Page %d") % len(self._page_offsets))
-            if self.reveal.isChecked() and item is not None:
+            if self.reveal.isChecked() and item is not None and entry is None:
                 original, _next = self._read_page(item.path, self._page_offsets[-1])
                 self.original.setPlainText(original)
                 self.original.show()
@@ -457,11 +516,12 @@ class HandHistoryBatchDialog(QDialog):
             self.approve.setEnabled(False)
 
     @staticmethod
-    def _read_page(path: Path, offset: int) -> tuple[str, int | None]:
+    def _read_page(path: Path, offset: int, *, stop: int | None = None) -> tuple[str, int | None]:
         with path.open("rb") as stream:
             stream.seek(offset)
-            data = stream.read(_PREVIEW_LIMIT)
-            more = bool(stream.read(1))
+            limit = _PREVIEW_LIMIT if stop is None else min(_PREVIEW_LIMIT, max(0, stop - offset))
+            data = stream.read(limit)
+            more = (stop is None or offset + len(data) < stop) and bool(stream.read(1))
         if more:
             boundary = data.rfind(b"\n")
             if boundary >= 0:
