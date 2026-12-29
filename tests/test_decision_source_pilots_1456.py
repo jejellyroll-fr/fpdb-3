@@ -78,15 +78,19 @@ def test_source_prefix_survives_import_and_reload(pilot, importer, fresh_db, leg
     expected = expected_rows(pilot)
     # Check the two persisted action projections directly, before using the
     # reconstructed Hand. Only the labelled decisions are in this pilot.
-    for table, query in (
-        ("HandsActions", "SELECT hp.seatNo,a.street,a.actionNo,a.actionType,a.facingActionType,a.facingAmount "
-         "FROM HandsActions a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-         "WHERE a.handId=? ORDER BY a.actionNo"),
-        ("HandsSituations", "SELECT hp.seatNo,a.street,a.actionNo,a.facingAction,a.facingAmount,a.toCall "
-         "FROM HandsSituations a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-         "WHERE a.handId=? ORDER BY a.actionNo"),
-    ):
-        cursor.execute(query, (hand_id,))
+    for table in ("HandsActions", "HandsSituations"):
+        if table == "HandsActions":
+            cursor.execute(
+                "SELECT hp.seatNo,a.street,a.actionNo,a.actionType,a.facingActionType,a.facingAmount "
+                "FROM HandsActions a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
+                "WHERE a.handId=? ORDER BY a.actionNo", (hand_id,),
+            )
+        else:
+            cursor.execute(
+                "SELECT hp.seatNo,a.street,a.actionNo,a.facingAction,a.facingAmount,a.toCall "
+                "FROM HandsSituations a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
+                "WHERE a.handId=? ORDER BY a.actionNo", (hand_id,),
+            )
         stored = {tuple(row[:3]): tuple(row[3:]) for row in cursor.fetchall()}
         for _actor, seat, street, action, bettor, price in pilot.decisions:
             identity = (seat, STREETS.index(street), action)
