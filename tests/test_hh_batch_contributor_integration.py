@@ -6,7 +6,6 @@ from datetime import timedelta
 from fpdb_3_legacy.anonymize_hh import _parse, _temp_config
 from fpdb_3_legacy.hh_batch.contracts import BatchOptions
 from fpdb_3_legacy.hh_batch.engine import build_preview
-from fpdb_3_legacy.hh_batch.policy_pokerstars import PokerStarsPolicy
 from fpdb_3_legacy.hh_copy_validation import compare_pokerstars_copies
 from fpdb_3_legacy.parser_registry import get_parser_class
 from tests.helpers.hh_synthetic import (
@@ -14,8 +13,6 @@ from tests.helpers.hh_synthetic import (
     OMAHA_HILO_HAND,
     PLAYERS,
     STUD_HI_HAND,
-    TOURNAMENT_ID,
-    TRANSCRIPT_TITLE,
     archived,
 )
 
