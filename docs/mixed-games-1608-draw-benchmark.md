@@ -78,6 +78,48 @@ The temporary spool occupied 1,207,431,168 bytes. The isolated worker's
 digest matched the timed sample. This single sample does not establish p95 or
 compare individual loading with materialized reporting at 10,000 hands.
 
+### Large imports
+
+Use `--import-batch-size 1000` to import the generated history in consecutive
+files into the same SQLite database. The report still reads one database
+containing the full population. The batch size affects setup time and importer
+memory, and is recorded in the result. The default of zero imports one file.
+
+An initial 100,000-hand single-file attempt on revision
+`8547fb881f340360f0587608fdc6f4cf58cd27f7` was stopped during import after
+macOS reported a 15.3 GiB physical footprint on a 16 GiB host. No report timing
+or digest was produced. The partitioned results below describe a different
+measurement and cannot substitute for a full-database result.
+
+### 100,000-hand single-database sample
+
+The [raw sample](benchmarks/draw-1608/sqlite-100000-batched-isolated-rss.json)
+was collected on clean revision `f14c5f3a154acee4bad1cfac06bb4cc50bd315ee`
+on the same Apple M5, 16 GiB host, Python 3.13.13 and SQLite 3.55.0.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 100000 --max-hands 100000 --runs 1 --warmups 0 --bounded-only --import-batch-size 1000 --isolated-rss --estimated-disk-budget-mib 30000
+```
+
+Setup took 693.2 s. The bounded report took 888.4 s to summary, 888.4 s to
+the first page and 1,089.7 s through enumeration and hashing. Its isolated
+process peaked at 293,552,128 bytes RSS. The parent high-water RSS including
+setup was 514,310,144 bytes. The spool occupied 12,060,405,760 bytes and the
+source issued 8,069 SELECTs. The isolated worker matched the timed digest
+`318563d9dd3f76a67af4eaf8604e87c266465aed03adfb75af2bac4801592017`.
+
+This is one bounded-only sample. It does not establish a p95, a 100k
+materialized comparison or server performance. The run logged 33,565
+auto-balancing warnings for the synthetic Badugi population. Its digest
+checks reproducibility of the report, not monetary correctness of those
+hands. The fixture and parser need separate financial reconciliation before
+these results can certify settlement data.
+
+The current population generator uses policy v2. It corrects the synthetic
+Badugi copy to a 4,500-chip pot and 5,000-chip starting stacks. The original
+fixture remains unchanged. The sample above used the earlier policy and its
+manifest digest therefore differs from v2.
+
 ## Exploratory measurements
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).
