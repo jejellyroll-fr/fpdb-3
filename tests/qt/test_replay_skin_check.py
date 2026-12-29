@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QRectF
 from PySide6.QtGui import QImage
 
 from fpdb_3_legacy import replay_skin_check as check
@@ -345,6 +346,14 @@ def test_a_table_on_the_former_page_is_reported_as_stretched(tmp_path: Path) -> 
     report = check.check_skin(_skin(tmp_path, table_felt=_svg(felt, box="0 0 1200 620")))
 
     assert "not the proportions of 1200 x 660" in _messages(report, check.WARNING)
+
+
+@pytest.mark.parametrize("layer", ["table_felt", "table_frame"])
+def test_table_viewbox_tolerance_uses_the_same_reference_for_both_layers(layer: str) -> None:
+    width, height = LAYER_REFERENCE_SIZES[layer]
+    assert not check._view_box_findings(layer, QRectF(0, 0, width * 1.01, height), True)
+    findings = check._view_box_findings(layer, QRectF(0, 0, width * 1.03, height), True)
+    assert len(findings) == 1 and findings[0].severity == check.WARNING
 
 
 # -- the command line ----------------------------------------------------------------------------------------
