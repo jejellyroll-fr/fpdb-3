@@ -15,6 +15,7 @@ from typing import Any
 
 from .draw_decision_reference import persisted_identities
 from .raise_eligibility import _decision_source_context, hand_decision_timeline
+from .research_draw_advantage import _DRAW_EVIDENCE_FILTERS
 from .research_draw_batch import BatchHandLoader
 from .research_draw_stream import _consistent_draw_read, _selection_pages
 
@@ -136,7 +137,7 @@ def _explain_action(hand, hid, player, action_no, index, kind, metric, snapshot,
              and row[5] == _ACTION_IDS.get(kind) and prefix and seat)
     street = hand.actionStreets[1]
     ref = None
-    if valid:
+    if valid and source is not None and seat is not None and prefix is not None:
         ref = DecisionReference(hid, source[0], source[1], player, seat,
                                 street, action_no, index, prefix, metric, VERSIONS[metric], snapshot)
     decision = (timeline.decisions or {}).get((street, index))
@@ -153,6 +154,32 @@ def _explain_action(hand, hid, player, action_no, index, kind, metric, snapshot,
     return Explanation(ref, hid, player, action_no, state, reason, kind, event, **facts)
 
 
+def _validate_selected(rows, selected):
+    if any(action not in rows or rows[action][3] != player for player, action in selected):
+        raise ValueError("Selected decision identity could not be reconstructed; restart the study")
+
+
+def _validate_preflop(rows, selected, preflop, offset):
+    for player, number in selected:
+        row = rows[number]
+        if row[2] == 0:
+            index = row[1] - 1
+            if not 0 <= index < len(preflop) or preflop[index][0] != player or number != offset + index + 1:
+                raise ValueError("Selected preflop action could not be reconstructed; restart the study")
+
+
+def _nlhe_filters(filters):
+    if any(filters.get(key) is not None for key in _DRAW_EVIDENCE_FILTERS):
+        raise ValueError("Explained NLHE rates do not support draw filters")
+    effective = dict(filters)
+    for key, value in (("game", "holdem"), ("limit", "nl")):
+        supplied = effective.get(key)
+        if supplied and value not in (supplied if isinstance(supplied, (list, tuple, set)) else [supplied]):
+            raise ValueError("These explanations require NLHE")
+        effective[key] = [value]
+    return effective
+
+
 def explain_hand(hand: Any, database_hand_id: int, selected: set[tuple[str, int]],
                  metric: str, snapshot: str) -> list[Explanation]:
     """Explain only selected opener responses to the first preflop three-bet."""
@@ -162,18 +189,21 @@ def explain_hand(hand: Any, database_hand_id: int, selected: set[tuple[str, int]
         raise ValueError("Selected hand could not be reconstructed; restart the study")
     game = getattr(hand, "gametype", {})
     if (game.get("base"), game.get("category"), game.get("limitType")) != ("hold", "holdem", "nl"):
-        return []
+        raise ValueError("Selected hand is not NLHE; restart the study")
     timeline = hand_decision_timeline(hand)
     source = _decision_source_context(hand)
     if source and len(source[3]) != len(getattr(hand, "_source_seats", ())):
         source = None
     rows = persisted_identities(hand)
+    _validate_selected(rows, selected)
     street = hand.actionStreets[1]
     action_no = len(hand.actions.get(hand.actionStreets[0], ()))
+    preflop = hand.actions.get(street, ())
+    _validate_preflop(rows, selected, preflop, action_no)
     opener = None
     raises = 0
     results = []
-    for index, action in enumerate(hand.actions.get(street, ())):
+    for index, action in enumerate(preflop):
         action_no += 1
         player, kind = action[:2]
         if raises == 2 and player == opener and (player, action_no) in selected:
@@ -194,6 +224,7 @@ class ExplanationHandle:
                  cancelled: Callable[[], bool] | None = None, batch_size: int = 128, min_sample: int = 1):
         if metric not in VERSIONS or batch_size < 1:
             raise ValueError("Invalid explanation request")
+        effective = _nlhe_filters(filters)
         self.directory = tempfile.TemporaryDirectory(prefix="fpdb-explanations-")
         self.connection = sqlite3.connect(self.directory.name + "/ledger.sqlite", check_same_thread=False)
         self.connection.execute("CREATE TABLE ledger (seq INTEGER PRIMARY KEY, hid INTEGER, player TEXT, "
@@ -207,13 +238,6 @@ class ExplanationHandle:
         self.hands = 0
         self.candidates = 0
         self._closed = False
-        effective = dict(filters)
-        for key, value in (("game", "holdem"), ("limit", "nl")):
-            supplied = effective.get(key)
-            if supplied and value not in (supplied if isinstance(supplied, (list, tuple, set)) else [supplied]):
-                self.close()
-                raise ValueError("These explanations require NLHE")
-            effective[key] = [value]
         try:
             with _consistent_draw_read(db, custom_loader=False) as pinned:
                 for selected in _selection_pages(pinned, effective, batch_size):

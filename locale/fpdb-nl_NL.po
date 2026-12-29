@@ -1087,6 +1087,7 @@ msgid "Notes: 0"
 msgstr "Notities: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
@@ -1776,10 +1777,11 @@ msgid "Graph export"
 msgstr "Grafieken"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
 msgstr "Handen"
@@ -2953,7 +2955,9 @@ msgstr ""
 "Een verschil is maar zo goed als de kleinste van de twee steekproeven "
 "ernaast."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "Actie"
@@ -3058,7 +3062,9 @@ msgstr "Beslissingen"
 msgid "Decision summary"
 msgstr "Beslissingen"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Decisions"
 msgstr "Beslissingen"
@@ -3118,6 +3124,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Double-click the rate to inspect its decisions."
+msgstr "Dubbelklik op de rij om de handen ervan te laden."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Double-click the row to load its hands."
 msgstr "Dubbelklik op de rij om de handen ervan te laden."
 
@@ -3146,6 +3157,17 @@ msgstr ""
 msgid "Every decision the question applies to: the sample size."
 msgstr ""
 "Elke beslissing waarop de vraag van toepassing is: de steekproefgrootte."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Excluded"
+msgstr "Opnemen"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Explained opener rates do not support group-by, numerator or comparison."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3199,6 +3221,7 @@ msgid "Gap"
 msgstr "Verschil"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "Hand"
@@ -3242,11 +3265,21 @@ msgid "Multiway outcomes"
 msgstr "Multiway"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener 4-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener fold to 3-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
 msgstr "Volgende actie"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Volgende actie"
@@ -3397,7 +3430,9 @@ msgstr ""
 msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3427,6 +3462,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB-versie"
@@ -3482,6 +3518,7 @@ msgid "Size faced"
 msgstr "Betgrootte waar tegenover"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
 #, fuzzy
 msgid "State"
 msgstr "Stat"
@@ -3550,16 +3587,25 @@ msgstr ""
 "voer dan een vraag uit."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "This study is stale. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Try one of these:"
 msgstr "Probeer er een van:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/replayer_panel.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Voorbeeld bijwerken"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "Onbekende site"
@@ -3570,6 +3616,8 @@ msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Onbekende groeperingsdimensie(s): {names}. Bekend: {known}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3713,6 +3761,134 @@ msgstr "▶ Uitvoeren"
 #, fuzzy
 msgid "＋ Add breakdown"
 msgstr "＋ Uitsplitsing toevoegen"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Can fold"
+msgstr "Map"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Can raise"
+msgstr "Geraised"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "Een databasenaam is vereist."
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Facing action"
+msgstr "Acties van het field"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Facing seat"
+msgstr "Effectieve stack"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Fold rights unknown"
+msgstr "Onbekende site"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "Klembord niet beschikbaar"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr "Oud statantwoord"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Live price"
+msgstr "Live-opname van CoinPoker"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "DB-replayer openen"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Vorige actie"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Raise rights unknown"
+msgstr "Onbekende site"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "Voorbeeld bijwerken"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "Sessieduur"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Responders"
+msgstr "Antwoord"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Seat"
+msgstr "Stoelen"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Source action"
+msgstr "Uw acties"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+#, fuzzy
+msgid "Unsupported betting structure"
+msgstr "Kleurstructuur van het board"
+
+#: fpdb_3_legacy/GuiResearchDecisionExplanation.py
+msgid "Unverified source action"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -6861,11 +7037,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_preview.py
 #, fuzzy
-msgid "Open in replayer"
-msgstr "DB-replayer openen"
-
-#: fpdb_3_legacy/hand_preview.py
-#, fuzzy
 msgid "Previous"
 msgstr "◀ Vorige"
 
@@ -7168,7 +7339,7 @@ msgstr "Handnummer"
 msgid "Hide every name (Hero, Villain 1 ...)"
 msgstr "Alle namen verbergen (Hero, Villain 1 ...)"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Include"
 msgstr "Opnemen"
@@ -7384,11 +7555,24 @@ msgid "Zoom out (-25%)"
 msgstr "Uitzoomen (-25%)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid " weeks earlier"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Accept all"
+msgstr "Alles selecteren"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all proposed names or review each file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7400,6 +7584,10 @@ msgstr "Alle bestanden"
 #, fuzzy
 msgid "Add folder…"
 msgstr "Handen kiezen…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "All files skipped. Choose inputs to build a new preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7435,6 +7623,10 @@ msgid "Choose a new private ZIP"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose an output parent folder"
 msgstr "Handen kiezen…"
@@ -7452,6 +7644,11 @@ msgstr "Pad naar de handgeschiedenissen"
 #, fuzzy
 msgid "Choose parent folder…"
 msgstr "Handen kiezen…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Configurable"
+msgstr "Configureren"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -7481,7 +7678,16 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Explain privacy fields…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7494,7 +7700,16 @@ msgid "Hand IDs"
 msgstr "Hand"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Include file %s as %s?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7530,6 +7745,10 @@ msgid "Output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output names accepted. Review the content before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Page %d"
 msgstr ""
@@ -7548,8 +7767,8 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Previous page"
-msgstr "Vorige actie"
+msgid "Privacy fields"
+msgstr "Rapport kopiëren"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7590,6 +7809,11 @@ msgstr "HUD-profiel"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Rebuild preview"
+msgstr "Handreview opslaan"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Rejected"
 msgstr "{} klassen geselecteerd"
 
@@ -7599,7 +7823,21 @@ msgid "Remove selected"
 msgstr "Selectie bijwerken"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Removed lines"
+msgstr "Koppeling verwijderen"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Required"
+msgstr "Herstart vereist"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7610,6 +7848,26 @@ msgstr "Configuratie herladen"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review each"
+msgstr "Review:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output name"
+msgstr "Een probleem melden"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names"
+msgstr "Een probleem melden"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names…"
+msgstr "Een probleem melden"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7635,7 +7893,17 @@ msgid "Selected files and folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skip"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7656,6 +7924,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -11600,7 +11872,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:04+0100\n"
+"POT-Creation-Date: 2026-12-29 16:02+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"

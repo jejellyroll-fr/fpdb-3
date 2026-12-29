@@ -32,7 +32,12 @@ from fpdb_3_legacy.derived_stats_base import (
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitDecision, fixed_limit_timeline
 from fpdb_3_legacy.fixed_limit_profiles import resolve_fixed_limit_profile
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.raise_eligibility import PotLimitPolicy, classify_raise_eligibility, hand_decision_timeline
+from fpdb_3_legacy.raise_eligibility import (
+    PotLimitPolicy,
+    _decision_source_context,
+    classify_raise_eligibility,
+    hand_decision_timeline,
+)
 
 log = get_logger("derived_stats")
 
@@ -236,11 +241,14 @@ def _postflop_situations(owner, hand):
 
 def _bound_postflop_raise(hand, decision, prior_actions, player, players, minimum_raise, situations):
     """Require the legal decision and the situation to name the same live wager."""
+    if decision is None and situations is not None:
+        return None
     if decision is not None and situations is not None:
         source = decision.source_id
         situation = situations.get(source.source_action) if source is not None else None
         wager = situation.facing_wager if situation is not None else None
-        seats = {row[1]: row[0] for row in getattr(hand, "_source_seats", ())}
+        context = _decision_source_context(hand)
+        seats = context[3] if context is not None else {}
         if (source is None or situation is None or situation.player != player or decision.player != player
                 or source.seat != seats.get(player) or source.room != getattr(hand, "sitename", None)
                 or source.hand != str(getattr(hand, "handid", "")) or source.street != situation.street_name.lower()
@@ -251,10 +259,11 @@ def _bound_postflop_raise(hand, decision, prior_actions, player, players, minimu
     return _postflop_can_raise(hand, decision, prior_actions, player, players, minimum_raise)
 
 
-def _record_postflop_fold(stats, chance, done, action, situation, wager_number, bettor, legacy=False):
+def _record_postflop_fold(stats, chance, done, action, situation, wager_number, bettor, player, legacy=False):
     """A fold responds to the specific 3-bet/4-bet, even without raise rights."""
     wager = situation.facing_wager if situation is not None else None
-    known = legacy or (wager is not None and wager.action_no == wager_number and wager.player == bettor)
+    known = legacy or (wager is not None and situation.player == player and wager.street == situation.street
+                       and wager.action_no == wager_number and wager.player == bettor)
     stats[chance] = _stat_or(stats.get(chance, False), True if known else None)
     stats[done] = _stat_or(stats.get(done, False), action == "folds" if known else None)
 
@@ -590,7 +599,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 3 and pname == raiser:
                     _record_postflop_fold(ps, f"street{idx}_FoldTo3BChance", f"street{idx}_FoldTo3BDone", act,
                                           source_situations.get(offset + action_index + 1)
-                                          if source_situations is not None else None, live_wager_no, live_wager_player,
+                                          if source_situations is not None else None, live_wager_no, live_wager_player, pname,
                                           legacy=source_situations is None)
                 if aggr:
                     bet_level += 1
@@ -648,7 +657,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 4 and pname == three_bettor:
                     _record_postflop_fold(ps, f"street{idx}_FoldTo4BChance", f"street{idx}_FoldTo4BDone", act,
                                           source_situations.get(offset + action_index + 1)
-                                          if source_situations is not None else None, live_wager_no, live_wager_player,
+                                          if source_situations is not None else None, live_wager_no, live_wager_player, pname,
                                           legacy=source_situations is None)
                 if aggr:
                     bet_level += 1

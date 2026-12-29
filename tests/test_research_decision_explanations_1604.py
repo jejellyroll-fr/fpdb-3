@@ -58,6 +58,25 @@ def test_cancel_and_filter(store):
         empty.close()
 
 
+@pytest.mark.parametrize("key", ["draw_number", "cards_drawn", "draw_count_known"])
+def test_draw_filters_are_rejected(store, key):
+    with pytest.raises(ValueError, match="draw filters"):
+        ExplanationHandle(store, {key: (1, 1)}, OPENER_FOUR_BET)
+
+
+def test_missing_selected_action_cannot_disappear(store, legacy_config):
+    from fpdb_3_legacy.research_decision_explanations import explain_hand
+
+    handle = ExplanationHandle(store, {}, OPENER_FOLD_TO_THREE_BET)
+    try:
+        row = handle.page()[0]
+        hand = hand_factory(row["database_hand_id"], legacy_config, store)
+        with pytest.raises(ValueError, match="Selected decision identity"):
+            explain_hand(hand, row["database_hand_id"], {("missing", 99999)}, OPENER_FOUR_BET, handle.snapshot)
+    finally:
+        handle.close()
+
+
 @pytest.mark.qt
 def test_research_widget_and_replay(store, legacy_config, qtbot):
     from unittest.mock import MagicMock
@@ -219,6 +238,23 @@ def test_widget_paging_invalidation_and_restart(store, importer, legacy_config, 
         assert fresh.snapshot != handle.snapshot
     finally:
         fresh.close()
+    browser.close()
+    restarted = GuiResearchBrowser(legacy_config, store.sql, MagicMock(), db=store)
+    qtbot.addWidget(restarted)
+    rebuilt = ExplanationHandle(store, {}, OPENER_FOLD_TO_THREE_BET)
+    restarted._explanation_handle = rebuilt
+    restarted._render(rebuilt)
+    restarted._on_result_clicked(restarted.result_table.item(0, 0))
+    dialog = restarted._explanation_dialog
+    assert dialog is not None
+    dialog.browser._open_in_replayer = MagicMock(side_effect=[False, True])
+    dialog._open()
+    assert "unavailable" in dialog.status.text()
+    dialog._open()
+    assert "unavailable" not in dialog.status.text()
+    row = restarted._filter_rows[0]
+    restarted._remove_filter_row(row)
+    assert rebuilt._closed and restarted._explanation_dialog is None
 
 
 def test_deep_opener_four_bet_reconciles(importer, fresh_db, legacy_config, tmp_path):

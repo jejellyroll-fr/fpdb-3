@@ -57,7 +57,7 @@ class ResearchExplanationDialog(QDialog):
         layout.addWidget(self.heading)
         self.table = QTableWidget(0, 5, self)
         self.table.setHorizontalHeaderLabels([
-            _("Hand ID"), _("Player ID"), _("Action"), _("State"), _("Reason"),
+            _("Hand ID"), _("Player"), _("Action"), _("State"), _("Reason"),
         ])
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -106,6 +106,7 @@ class ResearchExplanationDialog(QDialog):
             self.table.selectRow(0)
 
     def _details(self):
+        self.status.setText(_("Select a decision to inspect its pre-action facts."))
         index = self.table.currentRow()
         if not 0 <= index < len(self.rows):
             self.open_button.setEnabled(False)
@@ -138,3 +139,5 @@ class ResearchExplanationDialog(QDialog):
         ref = DecisionReference(**payload)
         if not self.browser._open_in_replayer([ref.database_hand_id], research_decision=ref):
             self.status.setText(_("Decision identity is unavailable or changed. Run the query again."))
+        else:
+            self.status.setText(_("Select a decision to inspect its pre-action facts."))
