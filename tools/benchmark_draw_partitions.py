@@ -26,24 +26,23 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 if __package__:
-    from tools.benchmark_draw_stream import checkout_revision, import_population, measure, measure_stages
+    from tools.benchmark_draw_stream import (
+        checkout_revision,
+        import_population,
+        measure,
+        measure_stages,
+        verify_persisted_identity,
+    )
+    from tools.draw_benchmark_population import expected_identity
 else:
-    from benchmark_draw_stream import checkout_revision, import_population, measure, measure_stages
-
-FIRST_HAND = 98000000000
-
-
-def identity_digest(ids):
-    digest = hashlib.sha256()
-    count = 0
-    for hand_id in ids:
-        digest.update(f"{int(hand_id)}\n".encode())
-        count += 1
-    return count, digest.hexdigest()
-
-
-def expected_identity(start, count):
-    return identity_digest(range(FIRST_HAND + start, FIRST_HAND + start + count))
+    from benchmark_draw_stream import (
+        checkout_revision,
+        import_population,
+        measure,
+        measure_stages,
+        verify_persisted_identity,
+    )
+    from draw_benchmark_population import expected_identity
 
 
 def run_partition(start, count, seed, reference=True, stages=False):
@@ -60,20 +59,14 @@ def _measure_partition(temp, start, count, seed, reference, stages, setup):
     db, manifest = import_population(temp / "db", count, seed, start=start)
     try:
         setup_ms = (time.perf_counter() - setup) * 1000
-        cursor = db.connection.execute("SELECT siteHandNo FROM Hands ORDER BY CAST(siteHandNo AS INTEGER)")
-        try:
-            identity = identity_digest(row[0] for row in cursor)
-        finally:
-            cursor.close()
-        if identity != expected_identity(start, count):
-            raise RuntimeError("persisted hand identities differ from the requested range")
+        identity = verify_persisted_identity(db, start, count)
         bounded = measure(db, "bounded", "automatic")
         reference_digest = None
         if reference:
             reference_digest = measure(db, "materialized", "automatic")["digest"]
             if reference_digest != bounded["digest"]:
                 raise RuntimeError("bounded and materialized report digests differ")
-        return {"start": start, "count": count, "identity_sha256": identity[1], "manifest": manifest,
+        return {"start": start, "count": count, "identity_sha256": identity["sha256"], "manifest": manifest,
                 "setup_ms": round(setup_ms, 3), "bounded": bounded, "reference_digest": reference_digest,
                 "stages_ms": measure_stages(db) if stages else None}
     finally:
