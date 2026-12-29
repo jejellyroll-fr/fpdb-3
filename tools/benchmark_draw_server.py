@@ -18,7 +18,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 if __package__:
-    from tools.benchmark_draw_stream import checkout_revision, import_population, measure, reference_details, report_digest
+    from tools.benchmark_draw_stream import (
+        checkout_revision,
+        import_population,
+        measure,
+        reference_details,
+        report_digest,
+    )
     from tools.draw_benchmark_population import manifest_digest
 else:
     from benchmark_draw_stream import checkout_revision, import_population, measure, reference_details, report_digest
