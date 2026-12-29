@@ -11,6 +11,7 @@ from fpdb_3_legacy.research_razz_public import (
     _fifth_choices,
     _fourth_choices,
     _rank_key,
+    _third_board,
     _third_choices,
     razz_public_decisions,
     summarize_razz_doors,
@@ -40,6 +41,24 @@ def test_third_door_controls_and_ties():
     assert _door_relation((4,), (("V", (4,)), ("W", (1,)))) == "lower_door_behind"
     assert _door_relation((4,), (("V", (2,)),)) == "lower_door_behind"
     assert _third_choices(None, (), None, first)[0][0] == "razz_third_unknown"
+
+
+def test_third_door_count_excludes_all_in_and_folded_players():
+    context = SimpleNamespace(
+        variant="razz", street=0, player_id="Hero", opponents_able_to_respond=("Live",),
+        active_opponents=("Live", "AllIn"),
+        exposed_upcards=(("Hero", "THIRD", ("4s",)), ("Live", "THIRD", ("Kd",)),
+                         ("AllIn", "THIRD", ("2c",)), ("Folded", "THIRD", ("3h",))),
+    )
+    board = _third_board(context)
+    assert board.low_count_behind("Hero") == 0
+    assert board.ranks("AllIn") is None and board.ranks("Folded") is None
+    first = SimpleNamespace(can_complete=True, completed=True)
+    assert [row[0] for row in _third_choices(board.ranks("Hero"), (("Live", board.ranks("Live")),), 0, first)] == [
+        "razz_low_door_complete", "razz_steal_high"
+    ]
+    context.opponents_able_to_respond = None
+    assert _third_board(context) is None
 
 
 def test_fourth_response_reverse_pair_and_rights():

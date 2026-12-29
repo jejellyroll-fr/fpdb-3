@@ -97,6 +97,12 @@ def _board(context: Any) -> Any:
     return razz_public_board_at_decision(replace(context, opponents_able_to_respond=context.active_opponents))
 
 
+def _third_board(context: Any) -> Any:
+    # Only players able to respond belong in the live door count. An all-in
+    # player can remain in the hand with an exposed door but cannot defend.
+    return razz_public_board_at_decision(context)
+
+
 def _catch(ranks: tuple[int, ...] | None) -> str:
     if ranks is None or len(ranks) != 2:
         return "UNKNOWN"
@@ -231,10 +237,11 @@ def razz_public_decisions(
         action = source.get(ctx.action_no, "")
         if ctx.street not in {0, 1, 2} or not action:
             continue
-        board = _board(ctx)
+        board = _third_board(ctx) if ctx.street == 0 else _board(ctx)
         own = board.ranks(ctx.player_id) if board else None
+        opponents = ctx.opponents_able_to_respond if ctx.street == 0 else ctx.active_opponents
         opposing = tuple(
-            (name, ranks) for name in ctx.active_opponents if board and (ranks := board.ranks(name)) is not None
+            (name, ranks) for name in (opponents or ()) if board and (ranks := board.ranks(name)) is not None
         )
         low_behind = board.low_count_behind(ctx.player_id) if board else None
 

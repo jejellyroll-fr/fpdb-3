@@ -18,6 +18,8 @@ counted separately and suppress the rate. Rows retain hand and action IDs.
 | Equal best exposed ranks | Tie; excluded from best-low steal |
 | Better live door | Lower door behind |
 | Folded player | Excluded from live comparisons |
+| All-in player | Excluded from third-street doors able to respond |
+| Unknown response population | Door comparison remains unknown |
 
 Ranks follow standard A–5 Razz ordering. The eight cutoff is an analysis
 filter and does not qualify a Razz hand. Fourth-street comparisons require
