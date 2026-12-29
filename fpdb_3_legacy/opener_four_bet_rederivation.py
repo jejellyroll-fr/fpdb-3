@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+from fpdb_3_legacy.raise_eligibility import _decision_source_context, hand_decision_timeline
 
 
 class UnsupportedFourBetEvidence(ValueError):
@@ -31,7 +31,9 @@ def _verified_source(hand: Any):
     timeline = hand_decision_timeline(hand)
     if timeline.decisions is None:
         raise UnsupportedFourBetEvidence(timeline.unsupported_reason or "invalid_hand_state")
-    if timeline.participation_provenance != "source_seats":
+    source = _decision_source_context(hand)
+    if (timeline.participation_provenance != "source_seats" or source is None
+            or len(source[3]) != len(getattr(hand, "_source_seats", ()))):
         raise UnsupportedFourBetEvidence("unverified_source_seats")
     players = [player[1] for player in hand.players]
     if len(set(players)) != len(players):
@@ -80,8 +82,8 @@ def compare_opener_four_bets(
     """Compare opener rows only after independent source verification."""
     if source_complete is not True:
         return "replay_required", {}
-    if any(not isinstance(flags, FourBetFlags) or type(flags.chance) is not bool
-           or type(flags.done) is not bool or (flags.done and not flags.chance)
+    if any(not isinstance(flags, FourBetFlags) or not isinstance(flags.chance, bool)
+           or not isinstance(flags.done, bool) or (flags.done and not flags.chance)
            for flags in stored.values()):
         return "reimport_required", {}
     try:

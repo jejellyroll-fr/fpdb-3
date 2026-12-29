@@ -146,3 +146,10 @@ Seat 4: Big folded before Flop
     stats = DerivedStats()
     stats.getStats(hand)
     assert result.opener == _stored(stats, "street0_4B")
+
+
+def test_missing_verified_seat_map_is_rejected():
+    hand = next(_parse(_history(False)))
+    hand._verified_source_seats = {}
+    with pytest.raises(UnsupportedFourBetEvidence, match="unverified_source_seats"):
+        rederive_nlhe_four_bets(hand)
