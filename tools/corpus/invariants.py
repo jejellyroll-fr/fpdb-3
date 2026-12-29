@@ -126,6 +126,9 @@ def compare_attribution(detail_rows, cache_rows, mappings=ATTRIBUTION_INVARIANTS
     includes that group key. A delta greater than zero means an event was
     omitted; a negative delta means it was attributed more than once.
     """
+    # Each metric reads the same rows. Accept one-shot iterators as well as
+    # sequences without silently consuming the input after the first metric.
+    detail_rows, cache_rows = tuple(detail_rows), tuple(cache_rows)
     findings: list[Finding] = []
     for mapping in mappings:
         metric, detail_done, detail_eligible, cache_done, cache_eligible = _attribution_mapping(mapping)
@@ -134,9 +137,18 @@ def compare_attribution(detail_rows, cache_rows, mappings=ATTRIBUTION_INVARIANTS
             ("_opportunity", detail_eligible, cache_eligible),
         ):
             name = metric + suffix
-            detail_totals = _attribution_totals(detail_rows, detail_column, name, findings)
-            cache_totals = _attribution_totals(cache_rows, cache_column, name, findings)
-            for ordinal, group in enumerate(sorted(set(detail_totals) | set(cache_totals), key=str), 1):
+            detail_totals, detail_unknown, detail_invalid = _attribution_totals(detail_rows, detail_column, name, findings)
+            cache_totals, cache_unknown, cache_invalid = _attribution_totals(cache_rows, cache_column, name, findings)
+            unresolved = detail_unknown | cache_unknown | detail_invalid | cache_invalid
+            groups = set(detail_totals) | set(cache_totals) | unresolved
+            for ordinal, group in enumerate(sorted(groups, key=str), 1):
+                if group in detail_unknown:
+                    findings.append(Finding(str(ordinal), name, "unavailable_detail_counter"))
+                if group in cache_unknown:
+                    findings.append(Finding(str(ordinal), name, "unavailable_cache_counter"))
+                # Partial sums cannot establish a missing or duplicate event.
+                if group in unresolved:
+                    continue
                 delta = detail_totals.get(group, 0) - cache_totals.get(group, 0)
                 if delta:
                     reason = "missing_attribution" if delta > 0 else "duplicate_attribution"
@@ -153,14 +165,19 @@ def _attribution_mapping(mapping):
 
 def _attribution_totals(rows, column, metric, findings):
     totals: dict[Any, int] = {}
+    unknown, invalid = set(), set()
     for row in rows:
         group, value = row.get("group"), row.get(column)
-        if group is None or value is None:
+        if group is None:
+            continue
+        if value is None:
+            unknown.add(group)
             continue
         parsed = _integer_counter(value)
         if parsed is None or parsed < 0:
             reason = "non_integer_counter" if parsed is None else "negative_counter"
             findings.append(Finding(str(row.get("id", "unknown")), metric, reason))
+            invalid.add(group)
             continue
         totals[group] = totals.get(group, 0) + parsed
-    return totals
+    return totals, unknown, invalid

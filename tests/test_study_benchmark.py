@@ -13,6 +13,20 @@ from tools.benchmark_study_explorer import (
 )
 
 
+def test_standalone_benchmark_can_resolve_catalogue(tmp_path):
+    import os
+    import subprocess  # nosec B404 - isolated local Python process
+    import sys
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "tools" / "benchmark_study_explorer.py"
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+    subprocess.run(  # nosec B603  # nosemgrep - fixed code and local script path
+        [sys.executable, "-c", "import runpy,sys; runpy.run_path(sys.argv[1])['scenario_contract']()", str(script)],
+        cwd=tmp_path, env=env, check=True,
+    )
+
+
 @pytest.mark.qt
 @pytest.mark.parametrize("compact", [False, True])
 def test_preview_renders_once_from_selection(qtbot, compact):
