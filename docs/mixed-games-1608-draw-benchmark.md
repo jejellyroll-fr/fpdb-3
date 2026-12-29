@@ -103,3 +103,50 @@ an estimated working size and a 128 MiB reserve. Change the reserve with
 Partition timings and process high-water RSS describe individual partitions.
 They cannot establish 100k monolithic latency, memory scaling, or server-engine
 performance. Use a sufficiently large isolated host for those measurements.
+
+### 100k partitioned result · 2026-12-29
+
+The [raw 100k samples](benchmarks/draw-1608/sqlite-100k-partitions.jsonl) and
+[summary](benchmarks/draw-1608/sqlite-100k-partitions-summary.json) were collected
+on clean revision `ee1710238288de7b2aa6c0a921862b01c8da7ac9`, Apple M5,
+16 GiB RAM, macOS arm64, Python 3.13.13 and SQLite 3.55.0. Temporary databases
+and spools used a dedicated RAM volume. The 782 partitions contain 100,000
+distinct persisted hand IDs. Every bounded report digest matched its
+materialized reference. The coordinator verified contiguous identity ranges.
+The raw file SHA-256 is
+`748a71df441c03bcb90413585ac96910721d03da28e3554e14d0cef4794603f2`.
+
+| 128-hand partition metric | Median ms | Exploratory p95 ms |
+| --- | ---: | ---: |
+| Setup and import | 1,179.314 | 1,397.733 |
+| Summary | 543.355 | 658.613 |
+| First page | 544.563 | 662.611 |
+| Enumeration and digest | 679.128 | 821.348 |
+| CPU | 675.057 | 796.902 |
+
+These are 781 different 128-hand partitions. The final 32-hand partition is
+excluded from this table. The p95 describes variation across different
+populations and is exploratory. Maximum observed spool size was 18,382,848
+bytes. Maximum process high-water RSS before the reference pass was
+198,541,312 bytes, including setup and earlier work in each worker.
+
+The separate [stage samples](benchmarks/draw-1608/sqlite-partition-stages.jsonl)
+cover ten 128-hand partitions. Median stage times in ms were 350.602 for
+aggregation and spooling, 184.942 for decision context, 26.753 for hand
+loading including SQL, 2.782 for selection, and 116.095 for enumeration and
+serialization. Aggregation and spooling dominated the measured summary stage.
+These stages were collected after the normal report and reference passes.
+
+The run used the following command with `TMPDIR` set to the dedicated volume.
+The stage run used `--hands 1280 --max-hands 1280 --stages` with the same
+partition size and reserve. The first attempt on the system volume stopped
+with a SQLite disk-full error after 19,072 hands. Only the completed RAM-volume
+run is included in the 100k result.
+
+```sh
+python tools/benchmark_draw_partitions.py --hands 100000 --partition-size 128 --max-hands 100000 --require-clean --reserve-mib 32 > draw-100k-partitions.jsonl
+```
+
+The 100k monolithic run, controlled network latency, PostgreSQL, MySQL and
+MariaDB remain unmeasured. These results do not establish production budgets
+or full-population latency.
