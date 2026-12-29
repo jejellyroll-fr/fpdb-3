@@ -62,6 +62,14 @@ def _same_game(game: dict, saved: tuple) -> bool:
     )
 
 
+def _identity_problem(identity: list, hand: Any, game: dict) -> str | None:
+    if len(identity) != 1 or str(identity[0][0]) != str(hand.handid) or identity[0][1] != hand.sitename:
+        return "hand_identity_mismatch"
+    if not _same_game(game, identity[0][3:]):
+        return "game_identity_mismatch"
+    return None
+
+
 def compare_saved_nlhe_source(db: Any, hand_id: int, hand: Any) -> SourceComparison:
     """Compare site identity, players and ordered action facts without writes.
 
@@ -83,11 +91,10 @@ def compare_saved_nlhe_source(db: Any, hand_id: int, hand: Any) -> SourceCompari
         JOIN Gametypes g ON g.id = h.gametypeId JOIN Sites s ON s.id = g.siteId
         WHERE h.id = ?
     """, (hand_id,))
-    if len(identity) != 1 or str(identity[0][0]) != str(hand.handid) or identity[0][1] != hand.sitename:
-        return SourceComparison(False, "hand_identity_mismatch")
+    problem = _identity_problem(identity, hand, game)
+    if problem:
+        return SourceComparison(False, problem)
     site_id = identity[0][2]
-    if not _same_game(game, identity[0][3:]):
-        return SourceComparison(False, "game_identity_mismatch")
     players = _query(db, """
         SELECT hp.playerId, p.name, p.siteId, hp.seatNo, hp.startCash FROM HandsPlayers hp
         JOIN Players p ON p.id = hp.playerId WHERE hp.handId = ?
@@ -99,6 +106,19 @@ def compare_saved_nlhe_source(db: Any, hand_id: int, hand: Any) -> SourceCompari
         return SourceComparison(False, "seat_or_stack_mismatch")
     player_names = {row[0]: row[1] for row in players}
     return _compare_actions(db, hand_id, hand, names, player_names)
+
+
+def _action_problem(row: tuple, expected: dict | None, player_names: dict) -> str | None:
+    _, street, index, player_id, action_id, amount, raise_to, called, all_in = row
+    if expected is None:
+        return "action_number_mismatch"
+    if action_id is None or all_in not in (False, True):
+        return "incomplete_saved_action"
+    actual = (street, index, player_names.get(player_id), action_id, amount, raise_to, called, bool(all_in))
+    wanted = tuple(expected[key] for key in (
+        "street", "streetActionNo", "player", "actionId", "amount", "raiseTo", "amountCalled", "allIn"
+    ))
+    return "action_mismatch" if actual != wanted else None
 
 
 def _compare_actions(db: Any, hand_id: int, hand: Any, names: set[str], player_names: dict) -> SourceComparison:
@@ -116,16 +136,8 @@ def _compare_actions(db: Any, hand_id: int, hand: Any, names: set[str], player_n
     if [row[0] for row in saved] != list(range(1, len(saved) + 1)):
         return SourceComparison(False, "action_number_mismatch")
     for row in saved:
-        number, street, index, player_id, action_id, amount, raise_to, called, all_in = row
-        expected = stats.handsactions.get(number)
-        if expected is None:
-            return SourceComparison(False, "action_number_mismatch", number)
-        if action_id is None or all_in not in (False, True):
-            return SourceComparison(False, "incomplete_saved_action", number)
-        actual = (street, index, player_names.get(player_id), action_id, amount, raise_to, called, bool(all_in))
-        wanted = tuple(expected[key] for key in (
-            "street", "streetActionNo", "player", "actionId", "amount", "raiseTo", "amountCalled", "allIn"
-        ))
-        if actual != wanted:
-            return SourceComparison(False, "action_mismatch", number)
+        number = row[0]
+        problem = _action_problem(row, stats.handsactions.get(number), player_names)
+        if problem:
+            return SourceComparison(False, problem, number)
     return SourceComparison(True, "saved_source_matches")
