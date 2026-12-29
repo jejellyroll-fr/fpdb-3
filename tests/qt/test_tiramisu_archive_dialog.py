@@ -62,7 +62,7 @@ def test_review_install_and_explicit_registration(qtbot, tmp_path, monkeypatch):
     dialog._install()
     qtbot.waitUntil(lambda: dialog.installed is not None)
     assert destination.is_dir()
-    assert calls == []
+    assert not calls
     dialog._register()
     assert "Registration failed" in dialog.status.text()
     assert destination.is_dir()
@@ -75,7 +75,7 @@ def test_review_install_and_explicit_registration(qtbot, tmp_path, monkeypatch):
 
     class Trash:
         @staticmethod
-        def moveToTrash(path):
+        def moveToTrash(path):  # pylint: disable=invalid-name
             moved.append(path)
             return True, "trash"
 
@@ -135,7 +135,10 @@ def test_registration_saves_only_chosen_copy_and_rolls_back_on_error(qtbot, tmp_
         made._register_archive(path, installs.SOURCE)
     assert not chosen.installations
     monkeypatch.setattr(window.store, "save", lambda draft: saved.append(draft))
-    monkeypatch.setattr(made, "_run", lambda *_args: None)
+    def skip_run(*_args):
+        return None
+
+    monkeypatch.setattr(made, "_run", skip_run)
     made._register_archive(path, installs.SOURCE)
     assert len(saved) == len(chosen.installations) == 1
     assert not chosen.selections
