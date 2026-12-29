@@ -2,7 +2,7 @@
 
 import pytest
 
-from tools.benchmark_study_discovery import run_discovery
+from tools.benchmark_study_discovery import Journey, run_discovery
 
 pytestmark = pytest.mark.qt
 
@@ -14,4 +14,13 @@ def test_compact_discovery_routes_share_definitions(qapp):
     assert len(result["results"]) == 7
     for series in result["results"].values():
         assert series["wrong_turns"]["max"] == 0
+        assert series["stale_updates"]["max"] == 0
+        assert series["sqlite_connections"]["max"] == 0
         assert series["preview_ms"]["n"] == 1
+
+
+def test_journey_rejects_a_failed_route():
+    journey = Journey()
+    with pytest.raises(ValueError, match="expected state"):
+        journey.step(lambda: None, lambda: False)
+    assert journey.steps == journey.wrong_turns == 1

@@ -37,6 +37,28 @@ def timed(action):
     return result, (time.perf_counter_ns() - start) / 1e6
 
 
+class Journey:
+    """Count scripted interactions and reject routes that reach the wrong state."""
+
+    def __init__(self):
+        self.steps = 0
+        self.wrong_turns = 0
+        self.stale_updates = 0
+
+    def step(self, action, reached):
+        self.steps += 1
+        action()
+        if not reached():
+            self.wrong_turns += 1
+            raise ValueError("Scripted navigation did not reach its expected state")
+
+    def check_selection(self, widget, study):
+        selected = widget._selected
+        if widget.study_rows.selected_id() != study or selected is None or selected.id != study:
+            self.stale_updates += 1
+            raise ValueError("Study preview does not match the selected row")
+
+
 def run_discovery(repetitions=20, catalogue_size=0, width=1200):  # noqa: C901, PLR0915
     """Return per-route summaries after verifying both routes select the same panel."""
     from PySide6.QtCore import QLocale, Qt, qVersion
@@ -60,8 +82,14 @@ def run_discovery(repetitions=20, catalogue_size=0, width=1200):  # noqa: C901, 
                       for i in range(catalogue_size - len(original)))
         registry = StudyRegistry((*original, *extra))
     results = {}
+    sqlite_attempts = []
+
+    def reject_sqlite(*args, **kwargs):
+        sqlite_attempts.append((args, kwargs))
+        raise AssertionError("Catalogue navigation opened SQLite")
+
     with tempfile.TemporaryDirectory() as temporary, patch.object(
-        sqlite3, "connect", side_effect=AssertionError("Catalogue navigation opened SQLite"),
+        sqlite3, "connect", side_effect=reject_sqlite,
     ):
         for repetition in range(repetitions):
             for name, study, game, tournament, question in SCENARIOS:
@@ -77,43 +105,62 @@ def run_discovery(repetitions=20, catalogue_size=0, width=1200):  # noqa: C901, 
 
                     widget, startup = timed(create)
                     try:
+                        journey = Journey()
                         widget.game_combo.setCurrentIndex(widget.game_combo.findData(game))
                         widget.format_combo.setCurrentIndex(widget.format_combo.findData(tournament))
                         scrolls = []
                         widget.study_list.verticalScrollBar().valueChanged.connect(scrolls.append)
-                        if mode == "guided":
-                            widget._set_mode("guided")
-                            def choose_question():
+                        def search_route():
+                            if mode == "guided":
+                                journey.step(lambda: widget._set_mode("guided"), lambda: widget._mode == "guided")
                                 combo = widget.question_combo
-                                QTest.keyClick(combo, Qt.Key.Key_Home)
-                                for _ in range(combo.findData(question)):
-                                    QTest.keyClick(combo, Qt.Key.Key_Down)
-                            _, search = timed(choose_question)
-                        elif mode == "favorites":
-                            widget._toggle_favorite(study)
-                            _, search = timed(lambda: widget._choose_navigation(("collection", "favorites")))
-                        else:
-                            _, search = timed(lambda: QTest.keyClicks(widget.search_edit, SEARCH[name]))
+                                def choose_question():
+                                    QTest.keyClick(combo, Qt.Key.Key_Home)
+                                    for _ in range(combo.findData(question)):
+                                        QTest.keyClick(combo, Qt.Key.Key_Down)
+                                journey.step(choose_question, lambda: widget._question_id == question)
+                            elif mode == "favorites":
+                                journey.step(lambda: widget._toggle_favorite(study),
+                                             lambda: widget.model.is_favorite(study))
+                                journey.step(lambda: widget._choose_navigation(("collection", "favorites")),
+                                             lambda: widget._collection == "favorites")
+                            else:
+                                journey.step(lambda: QTest.keyClicks(widget.search_edit, SEARCH[name]),
+                                             lambda: widget.search_edit.text() == SEARCH[name])
+                            app.processEvents()
+
+                        _, search = timed(search_route)
 
                         def preview():
-                            if not widget.study_rows.select_id(study):
-                                raise ValueError(f"{name}: study not found")
-                            widget._reveal_detail()
+                            journey.step(lambda: widget.study_rows.select_id(study),
+                                         lambda: widget.study_rows.selected_id() == study)
+                            journey.check_selection(widget, study)
+                            if widget._compact:
+                                journey.step(widget._reveal_detail, lambda: widget.pane_switcher.active() == 1)
                             widget.detail.title.repaint()
                             app.processEvents()
+                            journey.check_selection(widget, study)
 
                         _, preview_ms = timed(preview)
                         panel = widget.selected_panel_id()
                         model = StudyDashboardModel(widget._preview_selection(), initial_panel_id=panel)
                         contracts.append((panel, model.panel(panel), model.state.comparison))
-                        _, back = timed(lambda: (widget._back_to_list(), app.processEvents()))
+                        back = None
+                        if widget._compact:
+                            def return_to_list():
+                                journey.step(widget._back_to_list, lambda: widget.pane_switcher.active() == 0)
+                                app.processEvents()
+                            _, back = timed(return_to_list)
                         record = results.setdefault(f"{name}/{mode}", {"startup_ms": [], "search_ms": [],
-                            "preview_ms": [], "return_ms": [], "scroll_changes": [], "wrong_turns": [],
-                            "scripted_steps": []})
+                            "preview_ms": [], "scroll_changes": [], "wrong_turns": [],
+                            "scripted_steps": [], "stale_updates": [], "sqlite_connections": []})
+                        if back is not None:
+                            record.setdefault("return_ms", []).append(back)
                         for key, value in (("startup_ms", startup), ("search_ms", search),
-                                           ("preview_ms", preview_ms), ("return_ms", back),
-                                           ("scroll_changes", len(scrolls)), ("wrong_turns", 0),
-                                           ("scripted_steps", 4 if widget._compact else 3)):
+                                           ("preview_ms", preview_ms), ("scroll_changes", len(scrolls)),
+                                           ("wrong_turns", journey.wrong_turns), ("scripted_steps", journey.steps),
+                                           ("stale_updates", journey.stale_updates),
+                                           ("sqlite_connections", len(sqlite_attempts))):
                             record[key].append(value)
                     finally:
                         widget.close()

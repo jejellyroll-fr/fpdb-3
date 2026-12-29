@@ -10,7 +10,7 @@ Four steps, and none of them is a query:
 > **Choose a spot → compare with the field → look at the picture → open the
 > hands.**
 
-![The Study Explorer landing page](images/study-wave3-se14-landing.png)
+![Guided discovery in the Study Explorer](images/study-discovery-guided-en.png)
 
 ## A study is not a saved query
 
@@ -66,6 +66,10 @@ studies** to return to the spot hierarchy. Studies without a guided question
 remain available in Browse. Switching modes preserves the game, format and
 applied study filters. The mode and public catalogue scope are restored locally.
 Search text, player names and dates are not saved as discovery preferences.
+
+The compact French view below uses the same synthetic catalogue.
+
+![Guided discovery in a compact French view](images/study-discovery-guided-fr.png)
 
 On a narrow window, use the Studies and Detail controls to move between the
 list and preview. **Back to studies** or Escape returns to the list. A panel
@@ -162,9 +166,10 @@ column to be read as "no cards".
 
 This tour uses the deterministic demo workspace
 (`python tools/make_demo_workspace.py`). No private hands are needed. The
-Study Explorer and panel screenshots show a native macOS session on synthetic
-data. Labels and layout can vary with language, theme and window size. The existing tour captures show the standalone version. Guided controls may
-differ in the current integrated view.
+The discovery captures above use the integrated Qt widget with a synthetic
+catalogue and disposable preferences. The panel and tour captures below show
+an earlier native macOS session. Labels and layout can vary with language,
+theme and window size.
 
 **1. Open Research → Study Explorer.**
 
@@ -281,11 +286,11 @@ QT_QPA_PLATFORM=offscreen python -m tools.benchmark_study_discovery --repetition
 QT_QPA_PLATFORM=offscreen python -m tools.benchmark_study_discovery --repetitions 20 --width 705 --catalogue-size 500
 ```
 
-This measures widget startup, search or question selection, preview and return
+This measures widget startup, search or question selection, preview and compact return
 in one process. It covers cash c-bet IP, MTT opening by depth, PLO4 river and
 finding a favorite. The larger catalogue uses synthetic copies. Scroll changes
-are scrollbar movements, and scripted steps count planned navigation actions.
-Wrong turns are zero only for successfully validated routes. The script refuses
-SQLite access during navigation. Use the database benchmark above for completed
+are scrollbar movements. Each scripted interaction checks the expected state.
+The script records failed state checks and rejects mismatched previews and
+SQLite connections. Wide layouts have no return measurement. Use the database benchmark above for completed
 panel timing and decision identity reconciliation. Neither benchmark measures
 human task completion or native window rendering.
