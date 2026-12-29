@@ -45,3 +45,20 @@ Fixed-limit hands keep the pre-existing raise-opportunity behavior in the
 preflop and postflop fallback paths. The shared timeline does not apply its
 no-limit full-raise threshold to fixed-limit action, where reopening follows a
 different threshold.
+
+
+## Explicit PLO4 policy
+
+`hand_decision_timeline` accepts a `PotLimitPolicy` for PLO4 only. The caller
+must supply a verified policy identifier, version and source. Pot sizing is
+computed from the action prefix, including prior streets, and capped by the
+actor's stack. An observed wager exceeding the legal bound invalidates the
+timeline. Reopening policy is separately selected and remains unverified by
+default.
+
+`calcCheckCallRaise` can consume that explicit policy for certification. The
+normal import path does not select a PLO4 policy automatically. Synthetic
+parser tests cover direct responses on flop, turn and river, an all-in caller,
+short stacks, an intervening raise and an over-pot wager. Room-specific policy
+and persisted-cache certification remain necessary before enabling it in
+normal imports.

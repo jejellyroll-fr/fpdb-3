@@ -28,7 +28,7 @@ from fpdb_3_legacy.derived_stats_base import (
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitDecision, fixed_limit_timeline
 from fpdb_3_legacy.fixed_limit_profiles import resolve_fixed_limit_profile
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility, hand_decision_timeline
+from fpdb_3_legacy.raise_eligibility import PotLimitPolicy, classify_raise_eligibility, hand_decision_timeline
 
 log = get_logger("derived_stats")
 
@@ -359,12 +359,18 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
             if act[1] in ("bets", "raises"):
                 bet_before_pfr = True
 
-    def calcCheckCallRaise(self, hand: Any) -> None:
+    def calcCheckCallRaise(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None,
+                            reopening_policy: str | None = None) -> None:
         """Calculate check-call and check-raise statistics."""
         if not hasattr(self, "handsplayers"):
             return
 
-        decision_timeline = hand_decision_timeline(hand)
+        if pot_limit_policy is None and reopening_policy is None:
+            decision_timeline = hand_decision_timeline(hand)
+        else:
+            decision_timeline = hand_decision_timeline(
+                hand, pot_limit_policy=pot_limit_policy, reopening_policy=reopening_policy
+            )
         decisions = decision_timeline.decisions
         draw_decisions = _draw_fixed_limit_decisions(hand)
         gametype = getattr(hand, "gametype", None)
@@ -415,8 +421,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                                 break
 
                 # V2 counts only a check followed by a wager and a legal raise
-                # decision. A recorded raise proves that right; calls/folds
-                # need a supported pre-action decision timeline.
+                # decision. The observed response cannot prove that right.
+                # Calls, folds and raises all require pre-action evidence.
                 chance_key = f"street{i}CheckRaiseChanceV2"
                 done_key = f"street{i}CheckRaiseDoneV2"
                 self.handsplayers[player].setdefault(chance_key, False)

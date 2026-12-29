@@ -712,10 +712,14 @@ def _source_players(hand: Any) -> Sequence[Sequence[Any]]:
     return getattr(hand, "_source_seats", ()) or getattr(hand, "players", ()) or ()
 
 
-def _starting_stacks(hand: Any) -> tuple[dict[str, Decimal], Decimal] | None:
+def _starting_stacks(hand: Any, *, allow_plo4: bool = False) -> tuple[dict[str, Decimal], Decimal] | None:
     gametype = getattr(hand, "gametype", None)
     players = _source_players(hand)
-    if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
+    if not isinstance(gametype, dict) or gametype.get("base") != "hold":
+        return None
+    if gametype.get("limitType") != "nl" and not (
+        allow_plo4 and canonical_variant(gametype.get("category", ""), gametype.get("limitType", "")) == "PLO4"
+    ):
         return None
     if not players:
         return None
@@ -763,8 +767,13 @@ def _initialize_hand_state(
     *,
     reopening_policy: str = "cumulative_full_increment",
     folded_posts: set[str] | None = None,
+    pot_limit_policy: PotLimitPolicy | None = None,
 ) -> PreActionBettingState | None:
-    state = PreActionBettingState(stacks, minimum_raise=big_blind, reopening_policy=reopening_policy)
+    state = PreActionBettingState(
+        stacks, minimum_raise=big_blind, reopening_policy=reopening_policy,
+        betting_variant="PLO4" if pot_limit_policy is not None else "NLHE",
+        pot_limit_policy=pot_limit_policy,
+    )
     player_names = set(stacks)
     remaining_antes = dict(net_antes) if net_antes is not None else {}
     for action in actions_by_street.get(blind_street, ()):
@@ -827,6 +836,18 @@ def _initial_facing_source(
     return facing_actor, facing_action
 
 
+def _valid_pot_limit_wager(
+    state: PreActionBettingState, action: BettingAction, decision: BettingDecision
+) -> bool:
+    if state.pot_limit_policy is None or action.kind not in {"bet", "bets", "raise", "raises", "complete", "completes"}:
+        return True
+    total = action.total_to
+    if total is None:
+        total = state.street_commitment[action.player] + action.amount_added
+    # An observed wager cannot establish its own legality.
+    return decision.permits_raise_to(total) is not False
+
+
 def _collect_hand_decisions(
     state: PreActionBettingState,
     streets: Sequence[str],
@@ -867,6 +888,8 @@ def _collect_hand_decisions(
                 facing_seat=facing_seat if decision.to_call > 0 else None,
                 facing_source_action=facing_action if decision.to_call > 0 and facing_seat is not None else None,
             )
+            if not _valid_pot_limit_wager(state, normalized, decision):
+                return None
             previous_price = state.live_price
             state.apply(normalized)
             if state.live_price > previous_price:
@@ -909,6 +932,7 @@ def _hand_timeline_context(
     hand: Any,
     *,
     reopening_policy: str,
+    pot_limit_policy: PotLimitPolicy | None = None,
 ) -> tuple[PreActionBettingState | None, Sequence[str], dict[str, Sequence[Sequence[Any]]], set[str], str | None]:
     gametype = getattr(hand, "gametype", None)
     actions_by_street = getattr(hand, "actions", None)
@@ -917,12 +941,17 @@ def _hand_timeline_context(
     players: set[str] = set()
     unsupported_reason = None
 
-    if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
+    is_nlhe = isinstance(gametype, dict) and gametype.get("base") == "hold" and gametype.get("limitType") == "nl"
+    is_plo4 = (
+        isinstance(gametype, dict) and gametype.get("base") == "hold"
+        and canonical_variant(gametype.get("category", ""), gametype.get("limitType", "")) == "PLO4"
+    )
+    if not ((is_nlhe and pot_limit_policy is None) or (is_plo4 and pot_limit_policy is not None)):
         unsupported_reason = "unsupported_betting_structure"
     elif not _source_players(hand):
         unsupported_reason = "missing_starting_stacks"
     else:
-        initial = _starting_stacks(hand)
+        initial = _starting_stacks(hand, allow_plo4=pot_limit_policy is not None)
         if initial is None or not isinstance(actions_by_street, dict) or not streets:
             unsupported_reason = "invalid_hand_state"
         else:
@@ -970,6 +999,7 @@ def _hand_timeline_context(
                     net_antes if isinstance(net_antes, dict) else None,
                     reopening_policy=reopening_policy,
                     folded_posts=forced_only,
+                    pot_limit_policy=pot_limit_policy,
                 )
                 if state is None:
                     unsupported_reason = "unsupported_forced_post"
@@ -977,8 +1007,10 @@ def _hand_timeline_context(
     return state, streets or (), actions_by_street or {}, players, unsupported_reason
 
 
-def hand_decision_timeline(hand: Any, *, reopening_policy: str | None = None) -> HandDecisionTimeline:
-    """Build pre-action decisions in one pass for supported no-limit Hold'em hands.
+def hand_decision_timeline(
+    hand: Any, *, reopening_policy: str | None = None, pot_limit_policy: PotLimitPolicy | None = None
+) -> HandDecisionTimeline:
+    """Build pre-action decisions for NLHE or explicitly authorized PLO4 rules.
 
     The timeline is reconstructed entirely from the already parsed Hand: player
     starting stacks, forced posts and ordered action tuples. It performs no DB
@@ -990,7 +1022,7 @@ def hand_decision_timeline(hand: Any, *, reopening_policy: str | None = None) ->
     # Decisions on which the policies disagree remain unknown by default.
     policy = "unverified" if reopening_policy is None else reopening_policy
     state, streets, actions_by_street, players, unsupported_reason = _hand_timeline_context(
-        hand, reopening_policy=policy
+        hand, reopening_policy=policy, pot_limit_policy=pot_limit_policy
     )
     if unsupported_reason is not None or state is None:
         return HandDecisionTimeline(None, unsupported_reason or "invalid_hand_state")
