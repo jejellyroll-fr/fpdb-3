@@ -40,6 +40,43 @@ class HeroDecision:  # pylint: disable=too-many-instance-attributes  # one flat 
         return tuple(stack / self.street_pot for _, stack in self.effective) if self.street_pot > 0 else ()
 
 
+@dataclass(frozen=True)
+class RangeCallEconomics:
+    """Incremental chip economics for an explicitly assumed opponent range (#1689)."""
+
+    required_equity: Decimal | None = None
+    call_ev: Decimal | None = None
+    unavailable_reason: str | None = None
+
+
+def range_call_economics(
+    equity: Decimal,
+    *,
+    call: Decimal | None,
+    eligible_final_pot: Decimal | None,
+    rake: Decimal | None,
+    closing: bool,
+) -> RangeCallEconomics:
+    """Price a call against a range using only known, eligible chips.
+
+    The final pot includes the call. Future betting makes incremental EV
+    unavailable, even when the current price can be displayed.
+    """
+    if not equity.is_finite() or not ZERO <= equity <= Decimal(1):
+        raise ValueError("equity must be a finite share between zero and one")
+    if call is None or eligible_final_pot is None or rake is None:
+        return RangeCallEconomics(unavailable_reason="unknown_economics")
+    if not all(value.is_finite() for value in (call, eligible_final_pot, rake)):
+        return RangeCallEconomics(unavailable_reason="invalid_economics")
+    net_pot = eligible_final_pot - rake
+    if call <= 0 or rake < 0 or net_pot <= 0 or eligible_final_pot < call:
+        return RangeCallEconomics(unavailable_reason="invalid_economics")
+    required = call / net_pot
+    if not closing:
+        return RangeCallEconomics(required_equity=required, unavailable_reason="betting_remaining")
+    return RangeCallEconomics(required_equity=required, call_ev=equity * net_pot - call)
+
+
 def _live(player: Any) -> bool:
     return not getattr(player, "folded", False) and player.action != "folds"
 
