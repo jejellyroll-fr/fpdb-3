@@ -275,11 +275,14 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
             self.reason.clear()
             return
         readiness = self._readiness.get(self.selected_panel_id() or "")
+        minimum = readiness.minimum if readiness else self._selection.study.min_sample
         self.minimum.setText(
-            _("Minimum decisions: {count}").format(count=readiness.minimum)
-            if readiness and readiness.minimum else _("No declared minimum")
+            _("Minimum decisions: {count}").format(count=minimum)
+            if minimum else _("No declared minimum")
         )
-        if self._selection.unavailable_reason:
+        if self._pending_filters:
+            self.reason.setText(_("Apply filters"))
+        elif self._selection.unavailable_reason:
             self.reason.setText(self._selection.unavailable_reason + " " + _("Change the study filters to continue."))
         elif readiness is not None:
             self.reason.setText(_("Compatible. The sample is measured when the study opens."))
