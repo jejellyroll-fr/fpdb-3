@@ -35,6 +35,7 @@ Units, the fact-by-fact vocabulary and the rule table: ``docs/situation-model.md
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
@@ -554,6 +555,16 @@ def _draw_context_facts(
     return mine, previous, opponent_counts, opponent_rounds, tuple(observations)
 
 
+def _verified_public_cards(hand: Any, variant: str, street: str, player: str, cards: tuple[str, ...]) -> tuple[str, ...]:
+    """Require a deal line on this street, excluding showdown reconstruction."""
+    if variant != "27_razz" or not cards:
+        return cards
+    source = (getattr(hand, "streets", {}) or {}).get(street, "")
+    pattern = rf"(?m)^Dealt to {re.escape(str(player))}: \[([^\]]+)\]"
+    dealt_line = re.search(pattern, source or "")
+    return cards if dealt_line and dealt_line.group(1).split()[-1:] == list(cards) else ()
+
+
 def _exposed_upcards_at_prefix(
     hand: Any,
     variant: str,
@@ -590,6 +601,7 @@ def _exposed_upcards_at_prefix(
             dealt = per_player.get(name)
             exposed = dealt[0] if isinstance(dealt, (tuple, list)) and dealt else None
             cards = tuple(card for card in exposed if isinstance(card, str) and card and card != "0x") if isinstance(exposed, (tuple, list)) else ()
+            cards = _verified_public_cards(hand, variant, street_name, name, cards)
             if not cards:
                 complete = False
             if cards:

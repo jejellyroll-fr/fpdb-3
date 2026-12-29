@@ -47,6 +47,10 @@ def test_native_27_razz_exposes_only_cards_dealt_before_the_decision(legacy_conf
     incomplete = next(c for c in decision_contexts(hand) if c.action_no == sixth.action_no)
     assert incomplete.exposed_upcards_complete is False
     hand.holecards = changed
+    hand.streets["FOURTH"] = ""
+    unproven = next(c for c in decision_contexts(hand) if c.action_no == fourth.action_no)
+    assert unproven.exposed_upcards_complete is False
+    assert not any(street == "FOURTH" for _, street, _ in unproven.exposed_upcards)
 
 
 def test_native_27_razz_public_cards_survive_sql_reload(importer, fresh_db, legacy_config, tmp_path):
@@ -63,9 +67,9 @@ def test_native_27_razz_public_cards_survive_sql_reload(importer, fresh_db, lega
     assert int(site_id) == 40091899
     restored = hand_factory(hand_id, legacy_config, fresh_db)
     contexts = _contexts(restored)
-    assert {(c.player_id, c.street, c.action_no): (c.exposed_upcards, c.exposed_upcards_complete)
-            for c in contexts} == expected
+    # SQL does not retain deal-line provenance. Reconstructed showdown cards
+    # must remain unknown until that evidence is persisted.
+    assert {(c.player_id, c.street, c.action_no) for c in contexts} == set(expected)
+    assert all(c.exposed_upcards_complete is False for c in contexts)
     first = next(c for c in contexts if c.player_id == "Player0" and c.street == 0)
-    assert ("Player0", "THIRD", ("4d",)) in first.exposed_upcards
-    assert ("Hero", "THIRD", ("Ah",)) in first.exposed_upcards
-    assert first.exposed_upcards_complete is True
+    assert not first.exposed_upcards
