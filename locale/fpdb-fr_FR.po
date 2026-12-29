@@ -3599,7 +3599,9 @@ msgstr "Impossible d’enregistrer les préférences de découverte."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Discovery preferences use a newer version and were left unchanged."
-msgstr "Les préférences de découverte utilisent une version plus récente et ont été conservées."
+msgstr ""
+"Les préférences de découverte utilisent une version plus récente et ont été "
+"conservées."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Enter a finite, non-negative number."
@@ -3631,7 +3633,8 @@ msgstr "Du AAAA-MM-JJ"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Guided discovery is unavailable. Browsing was restored."
-msgstr "La découverte guidée est indisponible. Le mode navigation a été restauré."
+msgstr ""
+"La découverte guidée est indisponible. Le mode navigation a été restauré."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
@@ -10942,7 +10945,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:03+0100\n"
+"POT-Creation-Date: 2026-12-29 17:22+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
