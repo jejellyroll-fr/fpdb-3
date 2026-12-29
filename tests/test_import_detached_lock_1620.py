@@ -1,15 +1,19 @@
 """A finished detached import must relinquish its lock even if close fails."""
 
+import subprocess
+import sys
 from importlib import import_module
+from pathlib import Path
 from types import MethodType, SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
+from PySide6.QtCore import QCoreApplication, QObject, Qt, Signal
 
 from fpdb_3_legacy import Importer, interlocks
 from fpdb_3_legacy.GuiAutoImport import GuiAutoImport
-from fpdb_3_legacy.GuiBulkImport import GuiBulkImport
+from fpdb_3_legacy.GuiBulkImport import GuiBulkImport, _BulkImportLease, _BulkResultRelay
 
 
 class Worker:
@@ -34,6 +38,7 @@ def test_detached_close_failure_releases_only_after_worker_finishes(tmp_path, mo
     pipe = Mock()
     pipe.poll.return_value = None
     tab = SimpleNamespace(importer=importer, settings={"global_lock": shared}, pipe_to_hud=pipe)
+    tab._bulk_lease = _BulkImportLease(shared)
     worker = Worker()
 
     assert shared.acquire(source="first import")
@@ -70,6 +75,7 @@ def test_bulk_worker_launch_failure_releases_acquired_lock(tmp_path, monkeypatch
     worker = Mock()
     worker.start.side_effect = RuntimeError("launch failed")
     monkeypatch.setattr(bulk, "BulkImportThread", Mock(return_value=worker))
+    monkeypatch.setattr(bulk, "_BulkResultRelay", Mock())
     monkeypatch.setattr(bulk.Importer, "ImportProgressDialog", Mock())
     tab = Mock()
     tab.settings = {"global_lock": lock}
@@ -84,3 +90,70 @@ def test_bulk_worker_launch_failure_releases_acquired_lock(tmp_path, monkeypatch
         assert lock.acquire(source="retry")
     finally:
         lock.release()
+
+
+class ResultEmitter(QObject):
+    finished = Signal(tuple)
+    error = Signal(str)
+
+
+class ResultTab(QObject):
+    def __init__(self):
+        super().__init__()
+        self.results = []
+        self._bulk_lease = None
+
+    def import_finished(self, payload):
+        self.results.append(payload)
+        self._bulk_lease.release()
+
+    def import_error(self, message):
+        self.results.append(message)
+        self._bulk_lease.release()
+
+
+def _exercise_queued_result(directory, signal):
+    core_app = QCoreApplication([])
+    interlocks.LOCK_FILE_DIRECTORY = directory
+    interlocks.owner_file_path = lambda name: str(Path(directory) / f"{name}.owner")
+    name = f"test-queued-{uuid4().hex}"
+    shared = interlocks.InterProcessLock(name=name)
+    contender = interlocks.InterProcessLock(name=name)
+    tab = ResultTab()
+    emitter = ResultEmitter()
+    assert shared.acquire(source="first import")
+    first = tab._bulk_lease = _BulkImportLease(shared)
+    relay = _BulkResultRelay(tab, first)
+    getattr(emitter, signal).connect(getattr(relay, signal), Qt.ConnectionType.QueuedConnection)
+    getattr(emitter, signal).emit(()) if signal == "finished" else emitter.error.emit("late error")
+    first.release()
+    assert shared.acquire(source="second import")
+    tab._bulk_lease = _BulkImportLease(shared)
+    try:
+        core_app.processEvents()
+        first.release()
+        assert tab.results == []
+        assert shared.heldBy == "second import"
+        assert not contender.acquire(source="contender")
+    finally:
+        tab._bulk_lease.release()
+        contender.release()
+
+
+@pytest.mark.parametrize("signal", ["finished", "error"])
+def test_queued_result_cannot_release_a_later_import(tmp_path, signal):
+    # Keep the Qt core application out of pytest's GUI application lifecycle.
+    subprocess.run([sys.executable, "-m", "tests.test_import_detached_lock_1620", str(tmp_path), signal], check=True)
+
+
+def test_closing_after_worker_exit_releases_before_queued_result():
+    lock = Mock()
+    tab = SimpleNamespace(importer=Mock(), import_thread=Mock(), _bulk_lease=_BulkImportLease(lock), review_batch=None)
+    tab.import_thread.isRunning.return_value = False
+    GuiBulkImport.shutdown_workers(tab)
+    GuiBulkImport.shutdown_workers(tab)
+    lock.release.assert_called_once_with()
+
+
+if __name__ == "__main__":
+    _exercise_queued_result(sys.argv[1], sys.argv[2])

@@ -25,7 +25,7 @@ from pathlib import Path
 from time import time
 from typing import Any
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -67,6 +67,48 @@ STOP_WAIT_MS = 5000
 
 # Shared with auto-import, which watches the same folders.
 _cannot_list = Importer.cannot_list_directory
+
+
+class _BulkImportLease:
+    """Release one successful acquisition at most once on the UI thread."""
+
+    def __init__(self, lock):
+        self.lock = lock
+        self.active = True
+
+    def release(self):
+        if self.active:
+            self.active = False
+            self.lock.release()
+
+
+class _BulkResultRelay(QObject):
+    """Deliver a worker result only to the operation that started it."""
+
+    def __init__(self, tab, lease):
+        super().__init__(tab)
+        self.tab = tab
+        self.lease = lease
+        self.enabled = True
+
+    def _deliver(self, callback, value):
+        try:
+            if self.enabled and self.lease.active and self.tab._bulk_lease is self.lease:
+                try:
+                    callback(value)
+                finally:
+                    # Even a failing UI update must give back this acquisition.
+                    self.lease.release()
+        finally:
+            self.deleteLater()
+
+    @Slot(tuple)
+    def finished(self, payload):
+        self._deliver(self.tab.import_finished, payload)
+
+    @Slot(str)
+    def error(self, message):
+        self._deliver(self.tab.import_error, message)
 
 
 class BulkImportThread(QThread):
@@ -136,14 +178,15 @@ class GuiBulkImport(QWidget):
             wait=False,
             source="GuiBulkImport",
         ):  # returns false immediately if lock not acquired
+            self._bulk_lease = _BulkImportLease(self.settings["global_lock"])
             try:
                 started = self._start_bulk_import()
             except Exception:
                 # No worker owns the lock if setup or start failed.
-                self.settings["global_lock"].release()
+                self._bulk_lease.release()
                 raise
             if not started:
-                self.settings["global_lock"].release()
+                self._bulk_lease.release()
                 QMessageBox.information(
                     self,
                     _("Bulk Import"),
@@ -200,8 +243,9 @@ class GuiBulkImport(QWidget):
 
         # Create and start worker thread to do import off UI thread
         self.import_thread = BulkImportThread(self.importer, import_sources)
-        self.import_thread.finished.connect(self.import_finished)
-        self.import_thread.error.connect(self.import_error)
+        self._bulk_relay = _BulkResultRelay(self, self._bulk_lease)
+        self.import_thread.finished.connect(self._bulk_relay.finished, Qt.ConnectionType.QueuedConnection)
+        self.import_thread.error.connect(self._bulk_relay.error, Qt.ConnectionType.QueuedConnection)
 
         # Connect thread-safe progress signals to Main Thread slots
         self.import_thread.progress_started.connect(self.on_progress_started)
@@ -249,7 +293,7 @@ class GuiBulkImport(QWidget):
         self.review_button.setVisible(count > 0)
 
         self.importer.clearFileList()
-        self.settings["global_lock"].release()
+        self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -355,7 +399,7 @@ class GuiBulkImport(QWidget):
         if hasattr(self, "progress_dialog"):
             self.progress_dialog.reject()
         self.importer.clearFileList()
-        self.settings["global_lock"].release()
+        self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -415,6 +459,7 @@ class GuiBulkImport(QWidget):
         # Keep an explicit handle on the main window: once this widget is added to
         # the tab notebook, Qt reparents it, so self.parent() no longer returns it.
         self.main_window = parent
+        self._bulk_lease = None
         self.review_batch = None
         self.settings = settings
         self.config = config
@@ -584,9 +629,13 @@ class GuiBulkImport(QWidget):
         self.review_batch = None
         if thread is None or not thread.isRunning():
             self.importer.review_batch = None
+            if (lease := getattr(self, "_bulk_lease", None)) is not None:
+                lease.release()
             return
         if thread.wait(STOP_WAIT_MS):
             self.importer.review_batch = None
+            if (lease := getattr(self, "_bulk_lease", None)) is not None:
+                lease.release()
             return
         # It outlives the tab, so the cleanup has to as well. import_finished
         # and import_error are the only paths that release the global lock, and
@@ -594,7 +643,9 @@ class GuiBulkImport(QWidget):
         # tab blocks every later import until the application is restarted
         # (#347). They are disconnected first, so exactly one path releases it.
         log.warning("Bulk Import tab closed while an import was still running; adopting it to clean up after.")
-        for signal, slot in ((thread.finished, self.import_finished), (thread.error, self.import_error)):
+        relay = self._bulk_relay
+        relay.enabled = False  # Disconnection does not cancel already queued Qt deliveries.
+        for signal, slot in ((thread.finished, relay.finished), (thread.error, relay.error)):
             with suppress(RuntimeError, TypeError):
                 signal.disconnect(slot)
         Importer.adopt_orphaned_import(thread, self._detached_cleanup())
@@ -602,7 +653,7 @@ class GuiBulkImport(QWidget):
     def _detached_cleanup(self):
         """What an overrunning import still owes, with no widget left in it."""
         importer = self.importer
-        lock = self.settings["global_lock"]
+        lease = self._bulk_lease
 
         def _cleanup() -> None:
             with suppress(Exception):
@@ -612,7 +663,7 @@ class GuiBulkImport(QWidget):
                 importer.close()
             finally:
                 with suppress(Exception):
-                    lock.release()
+                    lease.release()
 
         return _cleanup
 

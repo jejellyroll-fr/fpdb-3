@@ -20,7 +20,7 @@ from unittest.mock import MagicMock
 
 from fpdb_3_legacy import Importer
 from fpdb_3_legacy.GuiAutoImport import GuiAutoImport
-from fpdb_3_legacy.GuiBulkImport import GuiBulkImport
+from fpdb_3_legacy.GuiBulkImport import GuiBulkImport, _BulkImportLease
 
 ROOT = Path(__file__).parents[1]
 
@@ -66,6 +66,8 @@ def _bulk_import(*, importing: bool = False):
     tab.importer = MagicMock(name="importer")
     tab.settings = {"global_lock": MagicMock(name="global_lock")}
     if importing:
+        tab._bulk_lease = _BulkImportLease(tab.settings["global_lock"])
+        tab._bulk_relay = type("Relay", (), {"finished": tab.import_finished, "error": tab.import_error, "enabled": True})()
         tab.import_thread = MagicMock(name="import_thread")
         tab.import_thread.isRunning.return_value = True
         tab.import_thread.wait.return_value = False
@@ -304,7 +306,6 @@ def test_an_overrunning_bulk_import_disconnects_the_slots_it_leaves_behind() -> 
     # still ran, the release would happen twice -- and release() is not
     # idempotent, so the second raises.
     tab = _bulk_import(importing=True)
-    tab.settings = {"global_lock": MagicMock(name="global_lock")}
     Importer._orphaned_imports.clear()
 
     tab.shutdown_workers()
