@@ -17,6 +17,21 @@ PLAYER_NAMES = {
 }
 VARIANTS = {"5card_draw.txt": "fivedraw", "badugi.txt": "badugi", "triple_draw.txt": "27_3draw"}
 HAND_HEADER = re.compile(r"(?m)^(PokerStars (?:Hand|Game) #)\d+")
+FIRST_HAND = 98000000000
+
+
+def identity_digest(ids):
+    """Hash ordered site hand IDs without collecting the population."""
+    digest = hashlib.sha256()
+    count = 0
+    for hand_id in ids:
+        digest.update(f"{int(hand_id)}\n".encode())
+        count += 1
+    return count, digest.hexdigest()
+
+
+def expected_identity(start, count):
+    return identity_digest(range(FIRST_HAND + start, FIRST_HAND + start + count))
 
 
 def generate_population(root: Path, destination: Path, count: int, seed: int, *, start: int = 0) -> dict:
@@ -51,8 +66,10 @@ def generate_population(root: Path, destination: Path, count: int, seed: int, *,
             # Replace names in one pass so rotations cannot cascade.
             pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b")
             replacements = {player: f"Draw{(seat + rotation) % 12}" for seat, player in enumerate(names)}
-            source = pattern.sub(lambda match: replacements[match.group()], source)
-            source, changed = HAND_HEADER.subn(lambda match: match.group(1) + str(98000000000 + index), source, count=1)
+            source = pattern.sub(lambda match, names_by_token=replacements: names_by_token[match.group()], source)
+            source, changed = HAND_HEADER.subn(
+                lambda match, hand_index=index: match.group(1) + str(FIRST_HAND + hand_index), source, count=1
+            )
             if changed != 1:
                 raise ValueError(f"missing hand header in {name}")
             # Vary a declared draw count in the synthetic Triple Draw line.

@@ -15,10 +15,33 @@ from tools.benchmark_draw_stream import (
     reference_details,
     remove_draw_evidence,
     report_digest,
+    verify_persisted_identity,
 )
 from tools.draw_benchmark_population import generate_population, manifest_digest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_persisted_identity_rejects_changed_or_missing_hands(tmp_path):
+    db, _ = import_population(tmp_path / "identity", 3, 920)
+    try:
+        assert verify_persisted_identity(db, 0, 3)["hands"] == 3
+        db.connection.execute("UPDATE Hands SET siteHandNo = '98000000009' WHERE siteHandNo = '98000000001'")
+        with pytest.raises(RuntimeError, match="identities differ"):
+            verify_persisted_identity(db, 0, 3)
+        db.connection.execute("DELETE FROM Hands WHERE siteHandNo = '98000000009'")
+        with pytest.raises(RuntimeError, match="identities differ"):
+            verify_persisted_identity(db, 0, 3)
+    finally:
+        db.disconnect()
+
+
+def test_empty_population_identity(tmp_path):
+    db, _ = import_population(tmp_path / "empty", 0, 920)
+    try:
+        assert verify_persisted_identity(db, 0, 0)["hands"] == 0
+    finally:
+        db.disconnect()
 
 
 def test_batched_import_preserves_population_and_report(tmp_path):

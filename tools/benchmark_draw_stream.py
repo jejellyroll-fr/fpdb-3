@@ -26,12 +26,31 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # The standalone script needs the repository root on sys.path first.
 # pylint: disable=wrong-import-position
-from tools.draw_benchmark_population import HAND_HEADER, generate_population, manifest_digest  # noqa: E402
+from tools.draw_benchmark_population import (  # noqa: E402
+    HAND_HEADER,
+    expected_identity,
+    generate_population,
+    identity_digest,
+    manifest_digest,
+)
 
 # pylint: enable=wrong-import-position
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_SELECT_LATENCY_MS = 100.0
+
+
+def verify_persisted_identity(db, start, count):
+    """Check imported hand IDs independently of either Research report mode."""
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("SELECT siteHandNo FROM Hands ORDER BY CAST(siteHandNo AS BIGINT)")
+        actual = identity_digest(row[0] for row in cursor)
+    finally:
+        cursor.close()
+    if actual != expected_identity(start, count):
+        raise RuntimeError("persisted hand identities differ from the requested range")
+    return {"hands": actual[0], "sha256": actual[1]}
 
 
 def population_batches(history: Path, batch_size: int):
@@ -452,10 +471,11 @@ def run_benchmark(args, capacity):
             setup = time.perf_counter()
             db, manifest = import_population(Path(temp) / str(count), count, args.seed,
                                              import_batch_size=args.import_batch_size)
-            injected = remove_draw_evidence(db) if args.missing_evidence else 0
-            filters = selected_filters(args)
-            setup_ms = (time.perf_counter() - setup) * 1000
             try:
+                identity = verify_persisted_identity(db, 0, count)
+                injected = remove_draw_evidence(db) if args.missing_evidence else 0
+                filters = selected_filters(args)
+                setup_ms = (time.perf_counter() - setup) * 1000
                 combinations = [("bounded", "automatic")] if args.bounded_only else [
                     (mode, loader) for mode in ("materialized", "bounded") for loader in ("individual", "automatic")
                 ]
@@ -487,7 +507,8 @@ def run_benchmark(args, capacity):
                                  for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}
                            for key, rows in samples.items()}
                 print(json.dumps({
-                    "manifest": manifest, "manifest_sha256": manifest_digest(manifest), "setup_ms": round(setup_ms, 3),
+                    "manifest": manifest, "manifest_sha256": manifest_digest(manifest), "persisted_identity": identity,
+                    "setup_ms": round(setup_ms, 3),
                     "python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
                     "platform": platform.platform(), "machine": platform.machine(), "revision": checkout_revision(),
                     "runs": args.runs, "warmups": args.warmups,
