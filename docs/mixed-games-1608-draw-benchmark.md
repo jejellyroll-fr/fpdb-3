@@ -74,3 +74,32 @@ transfer timing, 20-sample p95 and full-scale traced allocations remain
 unmeasured. PostgreSQL, MySQL and MariaDB performance are untested here.
 The benchmark currently supports SQLite only. No required CI or PT4
 configuration is changed.
+
+## Controlled SELECT delay
+
+`--select-latency-ms` sleeps once per source SELECT in SQLite. This models a
+fixed round trip and leaves the private spool unchanged. It does not measure
+network transport, server execution, transaction latency or result transfer.
+The recorded injected delay is the requested sleep total, excluding scheduler
+overhead. Separate stage profiling does not include the injected delay.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 40 --runs 3 --warmups 1
+python tools/benchmark_draw_stream.py --hands 40 --runs 3 --warmups 1 --select-latency-ms 1
+```
+
+The [baseline](benchmarks/draw-1608/sqlite-40-latency-baseline.json) and
+[1 ms run](benchmarks/draw-1608/sqlite-40-latency-1ms.json) used clean revision
+`97b5b89b661ce9a46900269578fb741a21deae17`, seed 920 and identical manifests.
+The four modes produced the same evidence digest in both runs. These are
+exploratory medians from three samples on the recorded host.
+
+| Mode | SELECTs | Baseline summary ms | 1 ms delay summary ms |
+| --- | ---: | ---: | ---: |
+| Materialized, individual | 281 | 165.598 | 546.204 |
+| Materialized, automatic | 9 | 163.754 | 188.267 |
+| Bounded, individual | 283 | 202.160 | 596.240 |
+| Bounded, automatic | 11 | 193.840 | 257.299 |
+
+The runs were collected separately, so differences also include host noise.
+Real client/server measurements and full-scale profiling remain outstanding.
