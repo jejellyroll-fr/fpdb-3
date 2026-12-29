@@ -59,11 +59,19 @@ preview its description and availability, then choose **Open study**. Use
 revisit a study you opened. A favorite identifies a built-in study and does not
 save a named dashboard layout or tag any hands.
 
-The standalone Explorer shown here opens directly to the catalogue and has no
-**Browse** or **Guided** tabs. Check the selected study and its filters before
-opening it. Return to the Explorer and verify the selection and filters before
-continuing. The guided question flow and compact navigation need a final guide
-pass when their integrated controls are available.
+Use **Discovery → Guided questions** to start with a question such as
+**When should I c-bet?**. The counts reflect the selected game and format.
+Choose **Clear question** to see all studies again, or **Discovery → Browse
+studies** to return to the spot hierarchy. Studies without a guided question
+remain available in Browse. Switching modes preserves the game, format and
+applied study filters. The mode and public catalogue scope are restored locally.
+Search text, player names and dates are not saved as discovery preferences.
+
+On a narrow window, use the Studies and Detail controls to move between the
+list and preview. **Back to studies** or Escape returns to the list. A panel
+selection in the preview opens that panel directly. Expand **Study filters**,
+edit the criteria and choose **Apply filters** to change the population. Cancel
+keeps the previous filters. Unapplied changes prevent opening the study.
 
 ## Reading the initial view
 
@@ -76,7 +84,11 @@ The game and format on the landing page describe the catalogue you can browse.
 The context you set for an opened study, such as position or dates, narrows its
 population. Check the displayed filters and the population evidence before
 comparing rates. A study can require a particular game or format; an
-incompatible context is explained before opening.
+incompatible context is explained before opening. The preview checks metadata
+without querying the database. Sample counts become available after opening.
+The dashboard reports each side separately, including the declared minimum,
+matching actions and any known classification coverage. Loading, unavailable
+and stale results have no current sample count.
 
 ## Hero vs Field
 
@@ -133,6 +145,12 @@ cross-filters; a focused chart selection can further narrow the hands shown.
 Select a hand and press Return or keypad Enter to open it in the replayer.
 You can also double-click the hand.
 
+For a manual review cohort, choose **Hero only**, then **Open review tag…**.
+Select an existing tag and confirm the selection warning. The child dashboard
+keeps the study filters and adds the tag. Use **Back to original study** to
+return. The selected cohort may be biased by how it was chosen. Automatic
+candidates and saved layouts require their own available providers.
+
 Hole cards are shown only where the database recorded them. Field coverage is
 much lower than yours — you always know your own cards, and you only know
 somebody else's at showdown — and the pane says so rather than leaving a blank
@@ -145,8 +163,8 @@ column to be read as "no cards".
 This tour uses the deterministic demo workspace
 (`python tools/make_demo_workspace.py`). No private hands are needed. The
 Study Explorer and panel screenshots show a native macOS session on synthetic
-data. Labels and layout can vary with language, theme and window size. These
-captures show the standalone version.
+data. Labels and layout can vary with language, theme and window size. The existing tour captures show the standalone version. Guided controls may
+differ in the current integrated view.
 
 **1. Open Research → Study Explorer.**
 
@@ -254,3 +272,20 @@ behaviour. Warm mode reuses a worker per version. Cold mode starts a fresh
 worker and profile for each observation; OS caches are uncontrolled. The p95
 uses the nearest rank for at least 20 observations, and smaller series report
 their maximum.
+
+For the current Guided and Browse catalogue routes, run the separate scripted
+Qt navigation benchmark from the integrated checkout.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m tools.benchmark_study_discovery --repetitions 20 --width 1200
+QT_QPA_PLATFORM=offscreen python -m tools.benchmark_study_discovery --repetitions 20 --width 705 --catalogue-size 500
+```
+
+This measures widget startup, search or question selection, preview and return
+in one process. It covers cash c-bet IP, MTT opening by depth, PLO4 river and
+finding a favorite. The larger catalogue uses synthetic copies. Scroll changes
+are scrollbar movements, and scripted steps count planned navigation actions.
+Wrong turns are zero only for successfully validated routes. The script refuses
+SQLite access during navigation. Use the database benchmark above for completed
+panel timing and decision identity reconciliation. Neither benchmark measures
+human task completion or native window rendering.
