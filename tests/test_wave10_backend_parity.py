@@ -28,16 +28,21 @@ SOURCES = (
 )
 
 
-def _config(tmp_path, backend):
+def _config(tmp_path, backend, *, reversed_store=False):
     config = golden.build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
     if backend == "sqlite":
         return config
     prefix = "FPDB_POSTGRES" if backend == "postgresql" else "FPDB_MYSQL"
     if backend not in os.environ.get("FPDB_TEST_DATABASES", "").split(","):
         pytest.skip(f"live {backend} was not requested")
-    name = os.environ.get(f"{prefix}_DB", "")
+    primary = os.environ.get(f"{prefix}_DB", "")
+    name = os.environ.get(f"{prefix}_REVERSED_DB", "") if reversed_store else primary
+    if reversed_store and not name:
+        pytest.skip(f"separate live {backend} reverse-order database was not requested")
     if not name.startswith("fpdb_wave10_"):
         pytest.fail("live parity requires a dedicated fpdb_wave10_ scratch database")
+    if reversed_store and name.casefold() == primary.casefold():
+        pytest.fail("reverse-order parity requires a separate scratch database")
     params = config.get_db_parameters()
     params.update(
         {
@@ -353,8 +358,19 @@ def test_native_a5_parity_after_reimport_and_rebuild(tmp_path, backend, sqlite_r
     assert _exercise(_config(tmp_path, backend), tmp_path) == sqlite_reference
 
 
-def test_native_a5_reversed_incremental_import(tmp_path, sqlite_reference):
-    assert _exercise(_config(tmp_path, "sqlite"), tmp_path, tuple(reversed(SOURCES))) == sqlite_reference
+@pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql"])
+def test_native_a5_reversed_incremental_import(tmp_path, sqlite_reference, backend):
+    config = _config(tmp_path, backend, reversed_store=True)
+    assert _exercise(config, tmp_path, tuple(reversed(SOURCES))) == sqlite_reference
+
+
+@pytest.mark.parametrize("name", ["fpdb_wave10_primary", "shared_database"])
+def test_reverse_store_rejects_shared_or_unscoped_database(tmp_path, monkeypatch, name):
+    monkeypatch.setenv("FPDB_TEST_DATABASES", "mysql")
+    monkeypatch.setenv("FPDB_MYSQL_DB", "fpdb_wave10_primary")
+    monkeypatch.setenv("FPDB_MYSQL_REVERSED_DB", name)
+    with pytest.raises(pytest.fail.Exception):
+        _config(tmp_path, "mysql", reversed_store=True)
 
 
 def test_existing_sqlite_database_is_preserved(tmp_path):
