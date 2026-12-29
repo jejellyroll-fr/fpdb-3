@@ -371,7 +371,7 @@ def test_native_a5_persisted_wager_mutation_is_detected_and_restored(
         action_no = next(index for index, (_, wager, _) in SOURCE_WAGERS[site].items() if wager > 0)
         # This database is the disposable fixture. Change one persisted cent,
         # commit it, and reload through the normal hand reconstruction path.
-        cursor.execute(f"UPDATE HandsActions SET amount=amount+1 WHERE handId={hand_id} AND actionNo={action_no}")
+        cursor.execute("UPDATE HandsActions SET amount=amount+1 WHERE handId=? AND actionNo=?", (hand_id, action_no))
         assert cursor.rowcount == 1
         fresh_db.connection.commit()
         try:
@@ -380,13 +380,13 @@ def test_native_a5_persisted_wager_mutation_is_detected_and_restored(
             with pytest.raises(ValueError, match="wager or draw mismatch"):
                 decision_diff(site, report, changed)
         finally:
-            cursor.execute(f"UPDATE HandsActions SET amount=amount-1 WHERE handId={hand_id} AND actionNo={action_no}")
+            cursor.execute("UPDATE HandsActions SET amount=amount-1 WHERE handId=? AND actionNo=?", (hand_id, action_no))
             fresh_db.connection.commit()
         restored = hand_factory(hand_id, legacy_config, fresh_db)
         restored.stats.getStats(restored)
         assert decision_diff(site, report, restored) == baseline
         assert int(restored.handid) == external_id
-        cursor.execute(f"SELECT siteHandNo FROM Hands WHERE id={hand_id}")
+        cursor.execute("SELECT siteHandNo FROM Hands WHERE id=?", (hand_id,))
         assert int(cursor.fetchone()[0]) == external_id
     finally:
         cursor.close()
