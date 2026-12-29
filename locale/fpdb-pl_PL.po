@@ -932,6 +932,10 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Cykl importu trwa dłużej niż zwykle..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import only (no HUD)"
+msgstr "Tylko import (bez HUD)"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -1263,6 +1267,15 @@ msgstr "Ścieżka"
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Please choose the path that you want to Auto Import"
 msgstr "Wybierz ścieżkę z której chcesz auto-importować"
+
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Review errors"
+msgstr "Przejrzyj błędy"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, python-brace-format
+msgid "Review errors ({count} entries)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
@@ -9988,6 +10001,10 @@ msgid "Site / converter"
 msgstr "Łączniki w kolorze"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Some entries or hand text exceeded the review limits."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Source file"
 msgstr "Rozdania źródłowe"
@@ -10018,6 +10035,10 @@ msgstr ""
 msgid ""
 "The saved text does not reproduce this hand ({expected}); validation "
 "returned {actual}."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "The source file is missing, changed, or too large."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py

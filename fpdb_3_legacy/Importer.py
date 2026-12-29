@@ -24,6 +24,7 @@ import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from time import process_time, time
 from typing import Any
 
@@ -40,6 +41,7 @@ from fpdb_3_legacy.Exceptions import (
     FpdbSummaryNotFound,
 )
 from fpdb_3_legacy.import_failure_cache import SIDECAR_EXTENSIONS, FailureCache
+from fpdb_3_legacy.import_review import MAX_FILE_BYTES, ImportReviewBatch, file_digest, source_stamp
 from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path as get_ipoker_parser_class_for_path
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parser_registry import get_parser_class, get_summary_class
@@ -425,6 +427,7 @@ class Importer:
         self.filelist: dict[str, IdentifySite.FPDBFile] = {}
         self._touched_tourneys: set[int] = set()  # their bubble factors are refreshed after the import (#446)
         self.file_results: dict[str, FileImportResult] = {}
+        self.review_batch: ImportReviewBatch | None = None
         self.failed_files = FailureCache()
         self.dirlist: dict[Any, list[Any]] = {}
         self.refused_dirs: set[str] = set()  # watched folders the system refused to list
@@ -1777,7 +1780,37 @@ class Importer:
                 # hand parsing open a database by itself.
                 setattr(hhc, "db", self.database)
 
+            source = Path(fpdbfile.path)
+            review_batch = getattr(self, "review_batch", None)
+            stamp = source_stamp(source) if review_batch is not None else None
+            digest: str | None = None
+            parsing = True
+
+            def review_digest() -> str | None:
+                nonlocal digest
+                if stamp is None or stamp[2] > MAX_FILE_BYTES or source_stamp(source) != stamp:
+                    return None
+                if digest is None:
+                    try:
+                        digest = file_digest(source)
+                    except OSError:
+                        return None
+                return digest if source_stamp(source) == stamp else None
+
             def capture_failed_hand(**record: Any) -> None:
+                if review_batch is not None and (parsing or record["failure_type"] == "partial") and review_batch.accepts_entry():
+                    header = record.get("shared_header", "")
+                    raw = record["raw_text"]
+                    replay = f"{header.rstrip()}\n\n{raw.lstrip()}" if header.strip() else raw
+                    review_batch.add(
+                        source,
+                        fpdb_site.name,
+                        record["hand_index"],
+                        record["failure_type"],
+                        replay,
+                        stamp,
+                        review_digest(),
+                    )
                 # Keep the failure queue (and its Qt dialog) out of the normal
                 # successful import path; the module loads only for an error.
                 from fpdb_3_legacy.failed_hand_debug import failed_hands
@@ -1793,7 +1826,17 @@ class Importer:
             hhc.failed_hand_callback = capture_failed_hand
             hhc.cooperative_checkpoint = lambda: background_checkpoint("import-hand", self._cancel_event_for_run())
             hhc.setAutoPop(self.mode == "auto")
-            hhc.start()
+            try:
+                hhc.start()
+            except (UnicodeError, OSError) as exc:
+                source_error = isinstance(exc, UnicodeError) or (
+                    isinstance(exc, OSError) and exc.filename == str(source) and not is_storage_fault(exc)
+                )
+                if review_batch is not None and source_error and review_batch.accepts_entry():
+                    review_batch.add(source, fpdb_site.name, None, "file", None, stamp, review_digest())
+                raise
+            finally:
+                parsing = False
 
             # Add parsing issues to the main importer's list
             for issue in hhc.parsing_issues:
