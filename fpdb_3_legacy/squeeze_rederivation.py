@@ -8,7 +8,7 @@ its result in any repair plan.
 from dataclasses import dataclass
 from typing import Any
 
-from fpdb_3_legacy.raise_eligibility import BettingDecision, hand_decision_timeline
+from fpdb_3_legacy.raise_eligibility import BettingDecision, _decision_source_context, hand_decision_timeline
 
 
 class UnsupportedSqueezeEvidence(ValueError):
@@ -36,7 +36,9 @@ def _verified_timeline(hand: Any):
     timeline = hand_decision_timeline(hand)
     if timeline.decisions is None:
         raise UnsupportedSqueezeEvidence(timeline.unsupported_reason or "invalid_hand_state")
-    if timeline.participation_provenance != "source_seats":
+    source = _decision_source_context(hand)
+    if (timeline.participation_provenance != "source_seats" or source is None
+            or len(source[3]) != len(getattr(hand, "_source_seats", ()))):
         raise UnsupportedSqueezeEvidence("unverified_source_seats")
     return timeline
 
@@ -87,8 +89,8 @@ def compare_squeeze_flags(
     """
     if source_complete is not True:
         return "replay_required", {}
-    if any(not isinstance(flags, SqueezeFlags) or type(flags.chance) is not bool
-           or type(flags.done) is not bool or (flags.done and not flags.chance)
+    if any(not isinstance(flags, SqueezeFlags) or not isinstance(flags.chance, bool)
+           or not isinstance(flags.done, bool) or (flags.done and not flags.chance)
            for flags in stored.values()):
         return "reimport_required", {}
     try:

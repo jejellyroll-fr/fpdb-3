@@ -81,3 +81,12 @@ def test_short_stacks_and_responsive_opponents(stack, expected):
 
     hand = next(_parse(_history(stack, "folds")))
     assert rederive_nlhe_squeeze(hand)["Big"] == SqueezeFlags(expected, False)
+
+
+def test_missing_verified_seat_map_is_rejected():
+    from tests.test_wave2_preflop import _history
+
+    hand = next(_parse(_history("10.00", "folds")))
+    hand._verified_source_seats = {}
+    with pytest.raises(UnsupportedSqueezeEvidence, match="unverified_source_seats"):
+        rederive_nlhe_squeeze(hand)
