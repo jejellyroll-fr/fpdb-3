@@ -6556,6 +6556,24 @@ msgid "Decision export included: anonymous PNG %d×%d, forum copy in %s."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"GIF export requires Pillow. From a source checkout, install the replay-gif "
+"extra. For a packaged app, reinstall the matching distribution."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged "
+"app."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow native image module could not be loaded. Reinstall Pillow or the "
+"packaged app."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save decision image"
 msgstr ""
 
@@ -10610,7 +10628,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 23:32+0100\n"
+"POT-Creation-Date: 2026-12-29 23:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

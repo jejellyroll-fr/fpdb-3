@@ -206,6 +206,45 @@ def test_dialog_cancellation_and_missing_encoder_leave_no_output(gif_config, tmp
     assert target.read_bytes() == b"previous contents" and list(tmp_path.iterdir()) == [target]
 
 
+@pytest.mark.parametrize("failure", ["missing", "native", "plugin"])
+def test_unavailable_encoder_is_explained_before_save_dialog(gif_config, qtbot, monkeypatch, failure):
+    import builtins
+
+    from fpdb_3_legacy.hand_share_dialog import HandShareDialog
+
+    original_import = builtins.__import__
+
+    def failing_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "PIL":
+            if failure == "missing":
+                raise ModuleNotFoundError("Pillow missing", name="PIL")
+            if failure == "native" and "_imaging" in fromlist:
+                raise OSError("native library could not be loaded")
+            if failure == "plugin" and "GifImagePlugin" in fromlist:
+                raise ImportError("GIF plugin could not be loaded")
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", failing_import)
+    with pytest.raises(rg.GifEncoderUnavailable) as error:
+        rg._load_pillow()
+    assert error.value.kind == failure
+    dialog = HandShareDialog(parse(gif_config, HOLDEM))
+    qtbot.addWidget(dialog)
+    context = next(c for c in dialog._contexts.all() if c.next_action and c.next_action.street == "FLOP")
+    dialog.step_combo.setCurrentIndex(dialog.step_combo.findData(context.frame_index))
+    assert not dialog.save_gif_button.isEnabled()
+    assert dialog.save_png_button.isEnabled() and dialog.copy_decision_button.isEnabled()
+    assert "Pillow" in dialog.decision_status.text()
+    warnings = []
+    monkeypatch.setattr("fpdb_3_legacy.hand_share_dialog.QMessageBox.warning", lambda *args: warnings.append(args[-1]))
+    monkeypatch.setattr(
+        "fpdb_3_legacy.hand_share_dialog.QFileDialog.getSaveFileName",
+        lambda *args: pytest.fail("unavailable encoder must be checked before opening the save dialog"),
+    )
+    dialog.save_gif()
+    assert warnings and "Pillow" in warnings[0]
+
+
 def test_long_replay_can_be_sampled_without_retaining_all_rgb_frames(gif_config, tmp_path, monkeypatch):
     import weakref
 
