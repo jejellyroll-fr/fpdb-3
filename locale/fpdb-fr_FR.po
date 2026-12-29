@@ -3580,9 +3580,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{classified}/{total} classified · {unknown} unclassified"
-msgstr ""
-"{classified}/{total} classées · {unknown} non classées{classified}/{total} "
-"décisions classées (couverture {coverage}%, {unclassified} sans état de main)"
+msgstr "{classified}/{total} classées · {unknown} non classées"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3949,9 +3947,7 @@ msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Change the study filters to continue."
-msgstr ""
-"Modifiez les filtres de l’étude pour continuer.Aucun panneau compatible. "
-"Modifiez le contexte de l’étude pour continuer."
+msgstr "Modifiez les filtres de l’étude pour continuer."
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Compatible. The sample is measured when the study opens."

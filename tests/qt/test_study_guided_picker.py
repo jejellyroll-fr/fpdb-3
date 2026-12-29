@@ -61,6 +61,8 @@ def test_scope_clear_restore_and_unmapped_studies(qtbot, tmp_path):
     assert widget.list_heading.text().endswith("3")
     widget.question_combo.setCurrentIndex(widget.question_combo.findData("facing-cbet"))
     widget._back_to_list()
+    assert widget._question_id == "facing-cbet"
+    widget.clear_question_button.click()
     assert widget._question_id is None
     widget.search_edit.setText("unmatched search text")
     assert widget.study_list.count() == 0
@@ -79,6 +81,18 @@ def test_no_question_metadata_keeps_browse_available(qtbot, tmp_path):
     widget = make_widget(qtbot, tmp_path / "history.json", StudyRegistry((replace(source, questions=()),)))
     assert not widget.guided_mode_action.isEnabled()
     assert widget.study_rows.select_id(source.id)
+
+
+def test_unavailable_guided_mode_restores_browse_without_rewriting(tmp_path):
+    from fpdb_3_legacy.research_study_preferences import DiscoveryPreferences, StudyDiscoveryPreferences
+
+    path = tmp_path / "discovery.json"
+    assert StudyDiscoveryPreferences(path, games=()).save(DiscoveryPreferences(mode="guided"))
+    original = path.read_bytes()
+    restored = StudyDiscoveryPreferences(path, games=(), guided_available=False).load()
+    assert restored.preferences.mode == "browse"
+    assert restored.reasons == ("guided-unavailable",)
+    assert path.read_bytes() == original
 
 
 @pytest.mark.parametrize("language", ["en", "fr_FR"])
