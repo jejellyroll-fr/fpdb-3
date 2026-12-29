@@ -3536,9 +3536,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{classified}/{total} classified · {unknown} unclassified"
-msgstr "{classified}/{total} classées · {unknown} non classées"
-"{classified}/{total} décisions classées (couverture {coverage}%, "
-"{unclassified} sans état de main)"
+msgstr ""
+"{classified}/{total} classées · {unknown} non classées{classified}/{total} "
+"décisions classées (couverture {coverage}%, {unclassified} sans état de main)"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -3600,6 +3600,10 @@ msgid "6-max"
 msgstr "6 joueurs maximum"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All questions"
+msgstr "Toutes les questions"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
 msgstr "Toutes les études"
 
@@ -3635,6 +3639,10 @@ msgstr "Plus grands écarts avec le field"
 msgid "Browse by spot"
 msgstr "Parcourir par situation"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Browse studies"
+msgstr "Parcourir les études"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
@@ -3648,6 +3656,10 @@ msgstr "Annuler"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Check the selected filter."
 msgstr "Vérifiez le filtre sélectionné."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Clear question"
+msgstr "Effacer la question"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear spot or collection"
@@ -3725,6 +3737,14 @@ msgstr ""
 "La découverte guidée est indisponible. Le mode navigation a été restauré."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided question"
+msgstr "Question guidée"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided questions"
+msgstr "Questions guidées"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
 msgstr "Étude longitudinale"
 
@@ -3758,6 +3778,10 @@ msgstr ""
 #, python-brace-format
 msgid "Player: {player}"
 msgstr "Joueur : {player}"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+msgid "Question"
+msgstr "Question"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -3881,8 +3905,9 @@ msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Change the study filters to continue."
-msgstr "Modifiez les filtres de l’étude pour continuer."
-"Aucun panneau compatible. Modifiez le contexte de l’étude pour continuer."
+msgstr ""
+"Modifiez les filtres de l’étude pour continuer.Aucun panneau compatible. "
+"Modifiez le contexte de l’étude pour continuer."
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Compatible. The sample is measured when the study opens."
@@ -11038,7 +11063,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:13+0100\n"
+"POT-Creation-Date: 2026-12-29 17:17+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13894,10 +13919,6 @@ msgid "Good"
 msgstr "Bien joué"
 
 #: fpdb_3_legacy/tag_presentation.py
-msgid "Question"
-msgstr "Question"
-
-#: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"
 msgstr "Rapide"
 
@@ -15199,9 +15220,6 @@ msgstr ""
 
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Graphique généré en: %s"
-
-#~ msgid "Grid Position:"
-#~ msgstr "Position dans la grille :"
 
 #~ msgid ""
 #~ "GuiStove not found. If you want to use it please install pypoker-eval."

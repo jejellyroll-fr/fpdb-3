@@ -390,6 +390,7 @@ class StudyExplorerModel:
         game: str | None = None,
         tournament: bool | None = None,
         collection: str = "all",
+        question_id: str | None = None,
     ) -> tuple[StudyListRow, ...]:
         """Return searchable rows in registry order, or most-recent-first order.
 
@@ -399,6 +400,11 @@ class StudyExplorerModel:
         if collection not in ("all", "favorites", "recent"):
             raise ValueError(f"Unknown study collection {collection!r}")
         studies = self.search(text, category_id, game, tournament)
+        if question_id is not None:
+            matching = {study.id for study in self.registry.question_studies(
+                question_id, game=game, tournament=tournament,
+            )}
+            studies = tuple(study for study in studies if study.id in matching)
         if collection == "favorites":
             favorites = set(self.history.favorites)
             studies = tuple(study for study in studies if study.id in favorites)

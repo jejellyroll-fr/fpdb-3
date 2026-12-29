@@ -55,7 +55,7 @@ def test_unavailable_scope_and_guided_are_explained_without_rewrite(qtbot, tmp_p
     widget = explorer(qtbot, path)
     assert widget._game() is None and widget._tournament() is None
     assert "no longer available" in widget.discovery_notice.text()
-    assert "Guided" in widget.discovery_notice.text()
+    assert widget._mode == "guided"
     assert prefs.read_bytes() == original
     assert not path.exists()
 

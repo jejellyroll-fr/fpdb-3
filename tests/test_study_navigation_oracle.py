@@ -81,9 +81,43 @@ def decision_fixture():
             action,
         )
     db.executemany("INSERT INTO Hands VALUES (?,?,?,?)", hands.values())
+    db.execute("ALTER TABLE HandsActions ADD COLUMN effectiveStackBB INTEGER")
+    for hand, hero, response, stack in ((201, 1, "raise", 1200), (202, 0, "fold", 3200)):
+        db.execute("INSERT INTO Hands VALUES (?,?,?,?)", (hand, 1, str(hand), 1))
+        db.execute("INSERT INTO HandsActions VALUES (?,?,?,?,?)", (hand, 2, 0, 0, stack))
+        db.execute("INSERT INTO HandsSituations VALUES (?,?,?,?,?,?,?,?)",
+                   (hand, 0, "preflop", hero, 0, response, "unopened", "[]"))
+        identities[hand, "seat2", 0] = SourceDecisionId("A", str(hand), "NLHE", 2, "preflop", 0)
     db.execute("PRAGMA query_only=ON")
     yield db, identities
     db.close()
+
+
+@pytest.mark.parametrize("question,study,panel", [
+    ("cbet", "srp_pfr_ip_flop", "overview"),
+    ("first-in", "mtt_preflop_rfi", "stack"),
+])
+def test_guided_and_browse_resolve_same_source_decisions(decision_fixture, question, study, panel):
+    db, identities = decision_fixture
+    explorer = StudyExplorerModel()
+    guided_ids = {row.study_id for row in explorer.browse_rows(game="holdem", question_id=question)}
+    browse_ids = {row.study_id for row in explorer.browse_rows(game="holdem")}
+    assert study in guided_ids & browse_ids
+    selections = [explorer.open_study(study, context_filters={"game": "holdem"}, remember=False) for _ in range(2)]
+    models = [StudyDashboardModel(selection, initial_panel_id=panel) for selection in selections]
+    assert models[0].state == models[1].state
+    assert models[0].panel(panel) == models[1].panel(panel)
+    for hero in (True, False):
+        results = []
+        for model in models:
+            query = model.side_query(panel, hero)
+            compiled = compile_decision_ids(query, "?", "sqlite")
+            ids = [identities[tuple(row)] for row in db.execute(compiled.sql, compiled.params)]
+            metric = compile_query(query, "?", "sqlite")
+            results.append((query, ids, db.execute(metric.sql, metric.params).fetchall()))
+        assert results[0] == results[1]
+        if hero:
+            assert results[0][1]
 
 
 @pytest.mark.parametrize("game", ["holdem", "omahahi"])

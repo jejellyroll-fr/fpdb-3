@@ -3979,6 +3979,12 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Description"
+msgid "All questions"
+msgstr "Apibūdinimas"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
 msgstr ""
 
@@ -4016,6 +4022,11 @@ msgstr ""
 msgid "Browse by spot"
 msgstr "Naršyti"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Browse studies"
+msgstr "Naršyti"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
@@ -4031,6 +4042,11 @@ msgstr "Atšaukti"
 #, fuzzy
 msgid "Check the selected filter."
 msgstr "Nė viena ranka neatitinka pasirinktų filtrų."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Clear question"
+msgstr "Išvalyti viską"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4109,6 +4125,16 @@ msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Guided question"
+msgstr "Pozicija"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Guided questions"
+msgstr "Lauko veiksmai"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
 msgstr ""
 
@@ -4140,6 +4166,12 @@ msgstr ""
 #, python-brace-format
 msgid "Player: {player}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Description"
+msgid "Question"
+msgstr "Apibūdinimas"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -11968,7 +12000,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:13+0100\n"
+"POT-Creation-Date: 2026-12-29 17:17+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -15096,12 +15128,6 @@ msgid "Good"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-#| msgid "Description"
-msgid "Question"
-msgstr "Apibūdinimas"
-
-#: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"
 msgstr ""
 
@@ -15715,10 +15741,6 @@ msgstr ""
 
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Grafikas sugeneruotas per: %s"
-
-#, fuzzy
-#~ msgid "Grid Position:"
-#~ msgstr "Pozicija"
 
 #~ msgid "HAND NO."
 #~ msgstr "RANKOS NR."

@@ -3935,6 +3935,12 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Description"
+msgid "All questions"
+msgstr "Descripción"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
 msgstr ""
 
@@ -3972,6 +3978,11 @@ msgstr ""
 msgid "Browse by spot"
 msgstr "Examinar"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Browse studies"
+msgstr "Examinar"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
@@ -3987,6 +3998,11 @@ msgstr "Cancelar"
 #, fuzzy
 msgid "Check the selected filter."
 msgstr "Ninguna mano coincide con los filtros seleccionados."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Clear question"
+msgstr "Borrar todo"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4065,6 +4081,16 @@ msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Guided question"
+msgstr "Posición"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Guided questions"
+msgstr "Acciones del field"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
 msgstr ""
 
@@ -4096,6 +4122,12 @@ msgstr ""
 #, python-brace-format
 msgid "Player: {player}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Description"
+msgid "Question"
+msgstr "Descripción"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -12004,7 +12036,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:13+0100\n"
+"POT-Creation-Date: 2026-12-29 17:17+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -15141,12 +15173,6 @@ msgid "Good"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-#| msgid "Description"
-msgid "Question"
-msgstr "Descripción"
-
-#: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"
 msgstr ""
 
@@ -16225,10 +16251,6 @@ msgstr ""
 
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Gráfico generdo en: %s"
-
-#, fuzzy
-#~ msgid "Grid Position:"
-#~ msgstr "Posición"
 
 #~ msgid ""
 #~ "GuiStove not found. If you want to use it please install pypoker-eval."

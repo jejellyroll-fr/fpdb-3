@@ -3966,6 +3966,11 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "All questions"
+msgstr "位置"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
 msgstr ""
 
@@ -4003,6 +4008,11 @@ msgstr ""
 msgid "Browse by spot"
 msgstr "浏览"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Browse studies"
+msgstr "浏览"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
@@ -4018,6 +4028,11 @@ msgstr "取消"
 #, fuzzy
 msgid "Check the selected filter."
 msgstr "没有手牌匹配所选筛选。"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Clear question"
+msgstr "全部清除"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4096,6 +4111,16 @@ msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Guided question"
+msgstr "网格位置:"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Guided questions"
+msgstr "对手池行动"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
 msgstr ""
 
@@ -4127,6 +4152,11 @@ msgstr ""
 #, python-brace-format
 msgid "Player: {player}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Question"
+msgstr "位置"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -11886,7 +11916,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:13+0100\n"
+"POT-Creation-Date: 2026-12-29 17:17+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -15002,11 +15032,6 @@ msgid "Good"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-msgid "Question"
-msgstr "位置"
-
-#: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"
 msgstr ""
 
@@ -15455,10 +15480,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Finishing previous capture…"
 #~ msgstr "正在结束上一次捕获…"
-
-#, fuzzy
-#~ msgid "Grid Position:"
-#~ msgstr "网格位置:"
 
 #, fuzzy
 #~ msgid "Idle."

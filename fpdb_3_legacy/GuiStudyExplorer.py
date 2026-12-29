@@ -30,7 +30,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_studies import StudyRegistry, StudySpec
 from fpdb_3_legacy.research_study_context import ContextDraft, ContextEditor, ContextError
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel, StudySelection
-from fpdb_3_legacy.research_study_preferences import DiscoveryPreferences, StudyDiscoveryPreferences
+from fpdb_3_legacy.research_study_preferences import DiscoveryMode, DiscoveryPreferences, StudyDiscoveryPreferences
 from fpdb_3_legacy.responsive_layout import (
     CollapsibleSection,
     PaneSwitcher,
@@ -62,11 +62,14 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         formats = [fmt.tournament for fmt in self.model.formats()
                    if self.model.studies_for_scope(tournament=fmt.tournament)]
         self.discovery = StudyDiscoveryPreferences(
-            preference_path, games=games, formats=formats, guided_available=False,
+            preference_path, games=games, formats=formats,
+            guided_available=bool(self.model.registry.guided_questions()),
             game_formats={game: [fmt for fmt in formats if self.model.studies_for_scope(game, fmt)] for game in games},
         )
         self._category_id: str | None = None
         self._collection = "all"
+        self._mode: DiscoveryMode = "browse"
+        self._question_id: str | None = None
         self._selected: StudySpec | None = None
         names = {
             name.strip().casefold(): name.strip()
@@ -119,6 +122,14 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.discovery_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.discovery_menu = QMenu(self.discovery_button)
         self.discovery_button.setMenu(self.discovery_menu)
+        self.browse_mode_action = self.discovery_menu.addAction(_("Browse studies"))
+        self.guided_mode_action = self.discovery_menu.addAction(_("Guided questions"))
+        for action in (self.browse_mode_action, self.guided_mode_action):
+            action.setCheckable(True)
+        self.guided_mode_action.setEnabled(self.discovery.guided_available)
+        self.browse_mode_action.triggered.connect(lambda: self._set_mode("browse"))
+        self.guided_mode_action.triggered.connect(lambda: self._set_mode("guided"))
+        self.discovery_menu.addSeparator()
         self.reset_discovery_action = self.discovery_menu.addAction(_("Reset discovery preferences"))
         self.reset_discovery_action.triggered.connect(self._reset_discovery)
         layout.addLayout(self.toolbar)
@@ -192,6 +203,17 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.clear_spot_button.clicked.connect(lambda: self._choose_navigation(("collection", "all")))
         navigation_controls_layout.addWidget(self.clear_spot_button)
         layout.addWidget(self.navigation_controls)
+        self.guided_controls = QWidget()
+        guided_layout = QHBoxLayout(self.guided_controls)
+        guided_layout.setContentsMargins(0, 0, 0, 0)
+        guided_layout.addWidget(QLabel(_("Question")))
+        self.question_combo = QComboBox()
+        self.question_combo.setAccessibleName(_("Guided question"))
+        guided_layout.addWidget(self.question_combo, 1)
+        self.clear_question_button = QPushButton(_("Clear question"))
+        self.clear_question_button.clicked.connect(self._clear_question)
+        guided_layout.addWidget(self.clear_question_button)
+        layout.addWidget(self.guided_controls)
         self.splitter = ResponsiveSplitter()
         self.navigation_pane = QWidget()
         navigation_layout = QVBoxLayout(self.navigation_pane)
@@ -258,6 +280,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.format_combo.currentIndexChanged.connect(self._scope_changed)
         self.navigation.currentItemChanged.connect(self._navigation_changed)
         self.navigation_combo.currentIndexChanged.connect(self._combo_changed)
+        self.question_combo.currentIndexChanged.connect(self._question_changed)
         self.study_rows.study_selected.connect(self._select_study)
         self.study_rows.study_activated.connect(self._activate_study)
         self.study_list.itemClicked.connect(lambda _item: self._reveal_detail())
@@ -292,8 +315,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.title_label.setVisible(not short)
         self.footer_widget.setVisible(not compact_footer)
         self.research_menu_button.setVisible(compact_footer)
-        self.navigation_pane.setVisible(wide_navigation)
-        self.navigation_controls.setVisible(not wide_navigation)
+        self.navigation_pane.setVisible(wide_navigation and self._mode == "browse")
+        self.navigation_controls.setVisible(not wide_navigation and self._mode == "browse")
+        self.guided_controls.setVisible(self._mode == "guided")
         if compact and not self._compact:
             focus = QApplication.focusWidget()
             if focus is None or not self.detail_pane.isAncestorOf(focus):
@@ -334,9 +358,12 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _restore_discovery(self) -> None:
         restored = self.discovery.load()
         preferences = restored.preferences
+        self._mode = preferences.mode
+        self._sync_mode()
         with QSignalBlocker(self.game_combo), QSignalBlocker(self.format_combo):
             self.game_combo.setCurrentIndex(max(0, self.game_combo.findData(preferences.game)))
             self.format_combo.setCurrentIndex(max(0, self.format_combo.findData(preferences.tournament)))
+        self._refresh_questions()
         reasons = {
             "game-unavailable": _("The saved game is no longer available."),
             "format-unavailable": _("The saved format is unavailable for this game."),
@@ -348,7 +375,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self._discovery_message(" ".join(reasons[reason] for reason in restored.reasons if reason in reasons))
 
     def _save_discovery(self) -> None:
-        preferences = DiscoveryPreferences(self._game(), self._tournament(), "browse")
+        preferences = DiscoveryPreferences(self._game(), self._tournament(), self._mode)
         try:
             saved = self.discovery.save(preferences)
         except ValueError:
@@ -360,6 +387,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         with QSignalBlocker(self.game_combo), QSignalBlocker(self.format_combo):
             self.game_combo.setCurrentIndex(0)
             self.format_combo.setCurrentIndex(0)
+        self._mode = "browse"
+        self._question_id = None
+        self._sync_mode()
         self._scope_changed(save=False)
         saved = self.discovery.reset()
         self._discovery_message("" if saved else _("Discovery preferences could not be saved."))
@@ -368,6 +398,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         if self._category_id and not self.model.studies_for_category(self._category_id, self._game(), self._tournament()):
             self._category_id = None
         self._refresh_navigation()
+        self._refresh_questions()
         self._refresh_studies()
         self._show_results_for_input()
         if save:
@@ -376,6 +407,43 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _search_changed(self) -> None:
         self._refresh_studies()
         self._show_results_for_input()
+
+    def _sync_mode(self) -> None:
+        self.browse_mode_action.setChecked(self._mode == "browse")
+        self.guided_mode_action.setChecked(self._mode == "guided")
+        self._refresh_questions()
+        self._sync_layout()
+
+    def _set_mode(self, mode: DiscoveryMode) -> None:
+        if mode == "guided" and not self.discovery.guided_available:
+            return
+        self._mode = mode
+        self._sync_mode()
+        self._refresh_studies()
+        self._show_results_for_input()
+        self._save_discovery()
+
+    def _refresh_questions(self) -> None:
+        questions = self.model.registry.guided_questions(game=self._game(), tournament=self._tournament())
+        if self._question_id not in {question.id for question in questions}:
+            self._question_id = None
+        with QSignalBlocker(self.question_combo):
+            self.question_combo.clear()
+            self.question_combo.addItem(_("All questions"), None)
+            for question in questions:
+                self.question_combo.addItem(f"{_(question.label)} · {question.count}", question.id)
+            self.question_combo.setCurrentIndex(max(0, self.question_combo.findData(self._question_id)))
+        self.clear_question_button.setEnabled(self._question_id is not None)
+
+    def _question_changed(self, _index: int) -> None:
+        self._question_id = self.question_combo.currentData()
+        self.clear_question_button.setEnabled(self._question_id is not None)
+        self._refresh_studies()
+        self._show_results_for_input()
+
+    def _clear_question(self) -> None:
+        self.question_combo.setCurrentIndex(0)
+        self.question_combo.setFocus()
 
     def _show_results_for_input(self) -> None:
         # An explicit catalog edit returns to results without stealing focus
@@ -432,7 +500,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _refresh_studies(self) -> None:
         previous = self._selected.id if self._selected else None
         rows = self.model.browse_rows(
-            self.search_edit.text(), self._category_id, self._game(), self._tournament(), self._collection,
+            self.search_edit.text(), self._category_id if self._mode == "browse" else None,
+            self._game(), self._tournament(), self._collection if self._mode == "browse" else "all",
+            self._question_id if self._mode == "guided" else None,
         )
         self.study_rows.set_rows(rows, previous)
         self.list_heading.setText(_("Studies · {count}").format(count=len(rows)))
@@ -465,6 +535,8 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         if self._compact and self.pane_switcher.active() == 1:
             self.pane_switcher.set_active(0)
             self.study_list.setFocus()
+        elif self._mode == "guided" and self._question_id is not None:
+            self._clear_question()
 
     def _context_filters(self) -> dict[str, Any]:
         return {"game": self._game(), "tournament": self._tournament(), **self.context_editor.applied.filters()}
