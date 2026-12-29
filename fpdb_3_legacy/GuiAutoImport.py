@@ -1710,12 +1710,14 @@ class GuiAutoImport(QWidget):
         def _cleanup() -> None:
             with suppress(Exception):
                 importer.autoSummaryGrab(True)
-            importer.close()
-            with suppress(Exception):
-                lock.release()
-            if pipe is not None and pipe.poll() is None:
+            try:
+                importer.close()
+            finally:
                 with suppress(Exception):
-                    pipe.terminate()
+                    lock.release()
+                if pipe is not None and pipe.poll() is None:
+                    with suppress(Exception):
+                        pipe.terminate()
 
         return _cleanup
 

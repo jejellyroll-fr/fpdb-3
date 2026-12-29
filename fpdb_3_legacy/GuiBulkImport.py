@@ -136,70 +136,80 @@ class GuiBulkImport(QWidget):
             wait=False,
             source="GuiBulkImport",
         ):  # returns false immediately if lock not acquired
-            import_sources = []
-            root = self.import_tree.invisibleRootItem()
-            for i in range(root.childCount()):
-                item = root.child(i)
-                if item.checkState(0) == Qt.CheckState.Checked:
-                    site_name = item.text(0).removesuffix(" (Tourney)")
-                    path = item.text(1)  # Path is in the second column
-                    import_sources.append((path, site_name))
-
-            custom_dir = self.importDir.text().strip()
-            if custom_dir and custom_dir != Configuration.MISSING_DEFAULT_PATH:
-                import_sources.append((custom_dir, "auto"))
-
-            if not import_sources:
-                log.warning("No import directories selected.")
+            try:
+                started = self._start_bulk_import()
+            except Exception:
+                # No worker owns the lock if setup or start failed.
+                self.settings["global_lock"].release()
+                raise
+            if not started:
                 self.settings["global_lock"].release()
                 QMessageBox.information(
                     self,
                     _("Bulk Import"),
                     _("Select at least one configured directory, or choose a folder to import."),
                 )
-                return
-
-            self.review_batch = ImportReviewBatch()
-            self.importer.review_batch = self.review_batch
-            self.review_button.setVisible(False)
-            debugger = getattr(self.main_window, "parser_debugger", None)
-            if debugger is not None:
-                try:
-                    debugger.clear_review_batch()
-                except RuntimeError:  # deleted Qt window
-                    pass
-
-            self.load_button.setEnabled(False)
-            self.load_button.setText(_("Importing..."))
-            self.progress_bar.setVisible(True)
-            self.progress_bar.setRange(0, 0)
-
-            self.importer.setHandsInDB(self.n_hands_in_db)
-            self.importer.setMode("bulk")
-            # Equity workers ahead of the import (#443), as the command line does.
-            self.importer.setThreads(-1)
-            self.importer.setCallHud(False)
-            self._apply_move_settings()
-
-            self.starttime = time()
-
-            # Create progress dialog on Main Thread (safe for UI)
-            self.progress_dialog = Importer.ImportProgressDialog(0, self)
-            self.progress_dialog.resize(500, 200)
-
-            # Create and start worker thread to do import off UI thread
-            self.import_thread = BulkImportThread(self.importer, import_sources)
-            self.import_thread.finished.connect(self.import_finished)
-            self.import_thread.error.connect(self.import_error)
-
-            # Connect thread-safe progress signals to Main Thread slots
-            self.import_thread.progress_started.connect(self.on_progress_started)
-            self.import_thread.progress_updated.connect(self.on_progress_updated)
-            self.import_thread.progress_completed.connect(self.on_progress_completed)
-
-            self.import_thread.start()
         else:
             log.warning("bulk import aborted - global lock not available")
+
+    def _start_bulk_import(self) -> bool:
+        import_sources = []
+        root = self.import_tree.invisibleRootItem()
+        for i in range(root.childCount()):
+            item = root.child(i)
+            if item.checkState(0) == Qt.CheckState.Checked:
+                site_name = item.text(0).removesuffix(" (Tourney)")
+                path = item.text(1)  # Path is in the second column
+                import_sources.append((path, site_name))
+
+        custom_dir = self.importDir.text().strip()
+        if custom_dir and custom_dir != Configuration.MISSING_DEFAULT_PATH:
+            import_sources.append((custom_dir, "auto"))
+
+        if not import_sources:
+            log.warning("No import directories selected.")
+            return False
+
+        self.review_batch = ImportReviewBatch()
+        self.importer.review_batch = self.review_batch
+        self.review_button.setVisible(False)
+        debugger = getattr(self.main_window, "parser_debugger", None)
+        if debugger is not None:
+            try:
+                debugger.clear_review_batch()
+            except RuntimeError:  # deleted Qt window
+                pass
+
+        self.load_button.setEnabled(False)
+        self.load_button.setText(_("Importing..."))
+        self.progress_bar.setVisible(True)
+        self.progress_bar.setRange(0, 0)
+
+        self.importer.setHandsInDB(self.n_hands_in_db)
+        self.importer.setMode("bulk")
+        # Equity workers ahead of the import (#443), as the command line does.
+        self.importer.setThreads(-1)
+        self.importer.setCallHud(False)
+        self._apply_move_settings()
+
+        self.starttime = time()
+
+        # Create progress dialog on Main Thread (safe for UI)
+        self.progress_dialog = Importer.ImportProgressDialog(0, self)
+        self.progress_dialog.resize(500, 200)
+
+        # Create and start worker thread to do import off UI thread
+        self.import_thread = BulkImportThread(self.importer, import_sources)
+        self.import_thread.finished.connect(self.import_finished)
+        self.import_thread.error.connect(self.import_error)
+
+        # Connect thread-safe progress signals to Main Thread slots
+        self.import_thread.progress_started.connect(self.on_progress_started)
+        self.import_thread.progress_updated.connect(self.on_progress_updated)
+        self.import_thread.progress_completed.connect(self.on_progress_completed)
+
+        self.import_thread.start()
+        return True
 
     def on_progress_started(self, total: int) -> None:
         """Initialize and show progress dialog on the main thread."""
@@ -598,9 +608,11 @@ class GuiBulkImport(QWidget):
             with suppress(Exception):
                 importer.review_batch = None
                 importer.clearFileList()
-            importer.close()
-            with suppress(Exception):
-                lock.release()
+            try:
+                importer.close()
+            finally:
+                with suppress(Exception):
+                    lock.release()
 
         return _cleanup
 
