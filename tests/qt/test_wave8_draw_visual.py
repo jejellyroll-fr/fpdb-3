@@ -68,11 +68,10 @@ def _capture_views(browser, output, language, qtbot):
     assert browser.grab().save(str(output / f"rates-{language}-{size}.png"))
     report = browser._last_result
     rate = next(rate for rate in report.rates if rate.denominator > 0)
-    rows = [
-        row for row in report.decision_ledger
-        if row.get("variant") == rate.variant and row.get("rule_version") == rate.rule_version
-        and row.get("draw_number") == rate.draw_number and row.get("metric") == rate.metric
-    ]
+    rows = list(browser._draw_handle.snapshot.iter_details("decisions", selection={
+        "variant": rate.variant, "rule_version": rate.rule_version,
+        "draw_number": rate.draw_number, "metric": rate.metric,
+    }))
     dialog = _DrawDecisionLedgerDialog(browser, rate, rows[:8])
     dialog.show()
     qtbot.wait(100)
@@ -106,9 +105,10 @@ def _check_round_filter(browser, game, run_query):
     round_filter = browser._filter_rows[-1]
     round_filter.set_value([2, 2])
     run_query()
-    assert browser._last_result.decision_ledger
-    assert {row["draw_number"] for row in browser._last_result.decision_ledger} == {2}
-    assert {row["variant"] for row in browser._last_result.decision_ledger} == {"27_3draw"}
+    rows = list(browser._draw_handle.snapshot.iter_details("decisions"))
+    assert rows
+    assert {row["draw_number"] for row in rows} == {2}
+    assert {row["variant"] for row in rows} == {"27_3draw"}
     browser._remove_filter_row(round_filter)
 
 

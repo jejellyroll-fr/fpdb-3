@@ -152,9 +152,10 @@ class SidebarCollapse(QObject):  # pylint: disable=too-many-instance-attributes 
     def toggle(self) -> None:
         self.set_collapsed(not self._collapsed)
 
-    def set_collapsed(self, collapsed: bool) -> None:
+    def set_collapsed(self, collapsed: bool, *, remember: bool = True) -> None:
         if collapsed == self._collapsed and self._splitter is not None:
             return
         self._collapsed = collapsed
         self._apply()
-        self._remember()
+        if remember:
+            self._remember()

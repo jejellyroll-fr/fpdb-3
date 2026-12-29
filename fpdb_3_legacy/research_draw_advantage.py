@@ -52,7 +52,8 @@ from .draw_decision_reference import (
     prepared_draw_stats,
     transition_inputs,
 )
-from .draw_evidence import resolve_hero_draw, resolve_opponent_draw
+from .draw_evidence import EvidenceState, _future_source, _source_fact, resolve_hero_draw, resolve_opponent_draw
+from .draw_multiway_opening import classify_multiway_opening
 from .draw_response_advantage import (
     DrawBettingAction,
     classify_check_raise_draw_disadvantage,
@@ -328,7 +329,7 @@ def _unique_draw_observations(observations: tuple[Any, ...]) -> tuple[Any, ...]:
             observation == prior
             and all(
                 type(getattr(observation, field, None)) is type(getattr(prior, field, None))
-                for field in ("cards_drawn", "reported_num_discarded", "source_action_no")
+                for field in ("draw_number", "cards_drawn", "explicit_pat", "reported_num_discarded", "source_action_no")
             )
             for prior in unique_observations
         ):
@@ -350,13 +351,21 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
     """
     observations = tuple(getattr(context, "draw_observations", ()) or ())
     draw_number = getattr(context, "draw_number", None)
-    if not observations or draw_number is None:
+    if draw_number is None:
+        return context
+    if not observations:
+        if getattr(context, "draw_observations_authoritative", False) is True:
+            return replace(
+                context,
+                cards_drawn=None,
+                opponent_cards_drawn=tuple((player, None) for player in context.active_opponents),
+            )
         return context
 
     # A repeated copy of the same source action is one observation. Distinct
     # action numbers remain ambiguous even when their counts agree. Check
     # types as well as equality because bool and int compare equal in Python.
-    observations = _unique_draw_observations(observations)
+    observations = _unique_draw_observations(tuple(row for row in observations if not _future_source(row, context)))
 
     def observation_count(observation: Any) -> Any:
         action_no = getattr(observation, "source_action_no", None)
@@ -367,17 +376,8 @@ def _context_with_source_draw_evidence(context: Any) -> Any:
             or sum(getattr(row, "source_action_no", None) == action_no for row in observations) != 1
         ):
             return None
-        count = getattr(observation, "cards_drawn", None)
-        reported = getattr(observation, "reported_num_discarded", None)
-        if bool(getattr(observation, "explicit_pat", False)):
-            valid_count = count is None or (_is_draw_integer(count) and count == 0)
-            valid_report = reported is None or (_is_draw_integer(reported) and reported == 0)
-            return 0 if valid_count and valid_report else None
-        if not _is_draw_integer(count) or count <= 0:
-            return None
-        if reported is not None and (not _is_draw_integer(reported) or reported != count):
-            return None
-        return count
+        state, _reason, count, _source = _source_fact(observation, context)
+        return count if state == EvidenceState.KNOWN else None
 
     own_rows = [
         observation for observation in observations
@@ -976,11 +976,14 @@ def _collect_draw_decisions(
 
 def _matrix_generation_row(
     decisions: list[tuple[Any, str]], variant: str, rule_version: str, draw_number: int,
-    position: int | None,
+    position: int | None, min_sample: int = 1,
 ) -> dict[str, Any]:
     comparisons: list[DecisionComparison] = []
     pairwise_counts = Counter({outcome.value: 0 for outcome in PairOutcome})
     pairwise_details: list[dict[str, Any]] = []
+    opening_details: list[dict[str, Any]] = []
+    opening_counts: dict[str, Counter[str]] = {}
+    opening_exclusions: Counter[str] = Counter()
     for context, _action_type in decisions:
         if _action_type not in DRAW_BETTING_ACTIONS:
             continue
@@ -1003,6 +1006,25 @@ def _matrix_generation_row(
         )
         comparison = DecisionComparison(decision_id, hero_count, opponent_counts, variant=variant)
         comparisons.append(comparison)
+        if len(opponent_counts) >= 2:
+            opening = classify_multiway_opening(context, _action_type)
+            if opening.outcome is not None:
+                counts = opening_counts.setdefault(opening.outcome.value, Counter())
+                counts[opening.state] += 1
+                if opening.state == "eligible":
+                    counts["numerator"] += int(opening.bet is True)
+                    counts["denominator"] += 1
+            else:
+                opening_exclusions[opening.state] += 1
+            reference = _context_reference(context, variant, draw_number, _action_type)
+            opening_details.append({
+                "draw_reference": reference.as_dict() if reference else None,
+                "decision_id": list(decision_id), "player_id": context.player_id,
+                "action_type": _action_type, "hero_count": hero_count,
+                "opponent_counts": opponent_counts, "state": opening.state,
+                "outcome": opening.outcome.value if opening.outcome else None,
+                "bet": opening.bet, "reason": opening.reason,
+            })
         cells = pairwise_matrix_cells(hero_count, opponent_counts, variant)
         pairwise_counts.update(cell.outcome.value for cell in cells)
         pairwise_details.extend({
@@ -1025,6 +1047,17 @@ def _matrix_generation_row(
           for reference in [_context_reference(context, variant, draw_number, _action_type,
                                                opponent_id=cell.opponent_id)])
     multiway = summarize_decisions(comparisons)
+    opening_rates = {}
+    for outcome, counts in sorted(opening_counts.items()):
+        estimate = estimate_draw_rate({
+            "numerator": counts["numerator"], "denominator": counts["denominator"],
+            "unknown": counts["unknown"], "unsupported": counts["unsupported"],
+        }, min_sample=min_sample)
+        opening_rates[outcome] = {
+            "numerator": estimate.numerator, "denominator": estimate.denominator,
+            "unknown": estimate.unknown, "unsupported": estimate.unsupported,
+            "state": estimate.state, "rate": estimate.rate,
+        }
     return {
         "variant": variant,
         "rule_version": rule_version,
@@ -1035,6 +1068,9 @@ def _matrix_generation_row(
         "pairwise_cell_counts": dict(pairwise_counts),
         "pairwise_cell_count": sum(pairwise_counts.values()),
         "pairwise_cells": pairwise_details,
+        "multiway_opening_rates": opening_rates,
+        "multiway_opening_exclusions": dict(opening_exclusions),
+        "multiway_opening_decisions": opening_details,
     }
 
 
@@ -1266,7 +1302,7 @@ def analyze_draw_advantage_hands(
         ):
             matrix_rows.append(
                 _matrix_generation_row(
-                    position_decisions, variant, rule_version, draw_number, position
+                    position_decisions, variant, rule_version, draw_number, position, min_sample
                 )
             )
     transition_ledger, transition_errors, transition_groups = transition_data

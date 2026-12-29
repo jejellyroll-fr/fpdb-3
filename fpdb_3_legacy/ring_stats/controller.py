@@ -21,6 +21,7 @@ from fpdb_3_legacy.cell_colors import set_tone
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.ring_stats.base import DbWorker
+from fpdb_3_legacy.ring_stats.dashboard_metrics import bb_per_100
 from fpdb_3_legacy.ring_stats.money import add_by_currency, single_currency
 
 log = get_logger("ring_stats_controller")
@@ -671,16 +672,14 @@ class RingStatsController(QObject):
         net_idx = colnames.index("net") if "net" in colnames else -1
         vpip_idx = colnames.index("vpip") if "vpip" in colnames else -1
         pfr_idx = colnames.index("pfr") if "pfr" in colnames else -1
-        pf3_idx = colnames.index("pf3") if "pf3" in colnames else -1
-        agg_idx = colnames.index("aggfac") if "aggfac" in colnames else -1
         currency_idx = colnames.index("currency") if "currency" in colnames else -1
 
         total_hands = 0
         net_by_currency: dict[str, float] = {}
         weighted_vpip = 0.0
         weighted_pfr = 0.0
-        weighted_pf3 = 0.0
-        weighted_agg = 0.0
+        valid_vpip = vpip_idx != -1
+        valid_pfr = pfr_idx != -1
 
         for row in result:
             h = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 0
@@ -693,21 +692,33 @@ class RingStatsController(QObject):
             # Agrégation pondérée par le nombre de mains
             weighted_vpip += (float(row[vpip_idx]) if vpip_idx != -1 and row[vpip_idx] is not None and row[vpip_idx] != -999 else 0.0) * h
             weighted_pfr += (float(row[pfr_idx]) if pfr_idx != -1 and row[pfr_idx] is not None and row[pfr_idx] != -999 else 0.0) * h
-            weighted_pf3 += (float(row[pf3_idx]) if pf3_idx != -1 and row[pf3_idx] is not None and row[pf3_idx] != -999 else 0.0) * h
-            weighted_agg += (float(row[agg_idx]) if agg_idx != -1 and row[agg_idx] is not None and row[agg_idx] != -999 else 0.0) * h
+            valid_vpip = valid_vpip and row[vpip_idx] is not None and row[vpip_idx] != -999
+            valid_pfr = valid_pfr and row[pfr_idx] is not None and row[pfr_idx] != -999
 
         # Dollars and euros are never added: a profile spanning rooms of both currencies
         # used to show their sum labelled EUR. ``net`` is the total only where there is a
         # single currency; ``net_by_currency`` always holds every one of them.
         currency = single_currency(net_by_currency)
+        # These ratios have different opportunity counts. Averages weighted by
+        # hands cannot recover their denominators from the displayed percentages.
+        def single_row_metric(name):
+            if len(result) != 1 or name not in colnames:
+                return None
+            value = result[0][colnames.index(name)]
+            return float(value) if value is not None and value != -999 else None
+
         return {
             "hands": total_hands,
             "net": net_by_currency[currency] if currency is not None else None,
             "net_by_currency": net_by_currency,
-            "vpip": (weighted_vpip / total_hands) if total_hands > 0 else 0.0,
-            "pfr": (weighted_pfr / total_hands) if total_hands > 0 else 0.0,
-            "pf3": (weighted_pf3 / total_hands) if total_hands > 0 else 0.0,
-            "aggfac": (weighted_agg / total_hands) if total_hands > 0 else 0.0,
+            "vpip": (weighted_vpip / total_hands) if total_hands > 0 and valid_vpip else None,
+            "pfr": (weighted_pfr / total_hands) if total_hands > 0 and valid_pfr else None,
+            "pf3": single_row_metric("pf3"),
+            "aggfac": single_row_metric("aggfac"),
+            "bbper100": bb_per_100(result, colnames),
+            "cbet": single_row_metric("conbet"),
+            "wtsd": single_row_metric("wtsdwsf"),
+            "wsd": single_row_metric("wmsd"),
             "currency": currency or "",
         }
 

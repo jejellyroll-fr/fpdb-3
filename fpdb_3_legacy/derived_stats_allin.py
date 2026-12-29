@@ -73,70 +73,107 @@ def _fusion_iterations(board: list) -> int | None:
 class DerivedStatsAllInMixin(DerivedStatsBase):
     """Evaluate boards, all-ins and pots."""
 
-    def _native_board_pots(self, hand, winners):
-        """Return pots only when each board winner is eligible for every pot."""
-        pots = []
-        for index, (amount, players) in enumerate(hand.pot.pots):
-            eligible = {name for name in players if self.handsplayers[name]["sawShowdown"]}
-            if not all(name in eligible for name in winners):
-                return []
-            if index == 0:
-                amount += sum(hand.pot.common.values()) + hand.pot.stp
-            pots.append(amount)
-        return pots
+    def _native_board_winners(self, hand, candidates, board):
+        """Resolve a contested pot using only the reported board and shown cards."""
+        if len(candidates) == 1:
+            return candidates
+        if not candidates or pokereval is None:
+            return None
+        _base, game, _hilo, _streets, _last, ranges = Card.games[hand.gametype["category"]]
+        count = ranges[-1][1]
+        pockets = [hand.join_holecards(name, asList=True)[-count:] for name in candidates]
+        if any(len(pocket) != count or any(card in UNKNOWN_CARD_TOKENS for card in pocket) for pocket in pockets):
+            return None
+        try:
+            winners = pokereval.winners(game=game, pockets=pockets, board=board).get("hi", [])
+        except (RuntimeError, ValueError):
+            return None
+        return [candidates[index] for index in winners] or None
 
-    def _apply_native_board_awards(self, hand: Any, factor: int) -> bool:
-        """Project explicit iPoker board awards when all pots share eligibility.
+    def _split_native_pot(self, winners, gross, unit):
+        """Use the same position ordering as the ordinary odd-chip allocation."""
+        if len(winners) == 1:
+            return [(winners[0], gross)]
+        def position_key(name):
+            position = self.handsplayers[name]["position"]
+            return (False, ord(position)) if isinstance(position, str) else (False, position)
 
-        A seat's aggregate win is insufficient to identify its board. Do not
-        infer a high/low or side-pot allocation from these attributes.
+        ordered = sorted(winners, key=position_key, reverse=True)
+        share = (gross / len(ordered)).quantize(unit, rounding=ROUND_DOWN)
+        remainder = gross - share * len(ordered)
+        return [(name, share + (unit if index * unit < remainder else Decimal(0)))
+                for index, name in enumerate(ordered)]
+
+    def _apply_native_board_awards(self, hand: Any, factor: int) -> bool:  # noqa: C901, PLR0912
+        """Allocate native awards to eligible pots without treating missing payouts as rake.
+
+        An aggregate board award does not identify a side pot. Where several
+        reported winners can win a pot, use the shown cards to resolve it.
+        Leave incomplete evidence unresolved.
         """
         awards = getattr(hand, "ipokerBoardAwards", None)
         runs = hand.runItTimes
         if not awards or runs < 2 or any(len(values) != runs for values in awards.values()):
             return False
-        board_totals = [sum((values[i] for values in awards.values()), Decimal(0)) for i in range(runs)]
-        if sum(board_totals, Decimal(0)) != hand.totalcollected:
-            return False
-        winners = [[name for name, values in awards.items() if values[i] > 0] for i in range(runs)]
-        if any(len(names) != 1 for names in winners):
-            return False
-        pots = self._native_board_pots(hand, [names[0] for names in winners])
-        if not pots:
+        if sum((sum(values, Decimal(0)) for values in awards.values()), Decimal(0)) != hand.totalcollected:
             return False
         unit = Decimal(1) / factor
-        shares = [(pot / runs).quantize(unit, rounding=ROUND_DOWN) for pot in pots]
-        gross = [sum(shares, Decimal(0)) for _ in range(runs)]
-        gross[0] += sum(pots, Decimal(0)) - sum(gross, Decimal(0))
-        if any(total <= 0 or total > amount for total, amount in zip(board_totals, gross, strict=True)):
+        boards = None
+        plan = []
+        for pot_id, (pot, players) in enumerate(hand.pot.pots):
+            if pot_id == 0:
+                pot += sum(hand.pot.common.values()) + hand.pot.stp
+            board_share = (pot / runs).quantize(unit, rounding=ROUND_DOWN)
+            for run in range(runs):
+                gross = board_share + (pot - board_share * runs if run == 0 else Decimal(0))
+                if not gross:
+                    continue
+                candidates = [
+                    name for name, values in awards.items()
+                    if values[run] > 0 and name in players and self.handsplayers[name]["sawShowdown"]
+                ]
+                if len(candidates) > 1:
+                    if not hasattr(hand, "gametype"):
+                        return False
+                    if boards is None:
+                        boards = self.getBoardsList(hand)
+                    if not boards or run >= len(boards):
+                        return False
+                    winners = self._native_board_winners(hand, candidates, boards[run])
+                else:
+                    winners = candidates
+                if not winners:
+                    return False
+                for winner, share in self._split_native_pot(winners, gross, unit):
+                    plan.append((pot_id, run, winner, share))
+        # A player's native award is authoritative across all pots on that board.
+        # Allocate it proportionally when that player won more than one pot.
+        allocations = []
+        for name, amounts in awards.items():
+            for run, amount in enumerate(amounts):
+                won = [entry for entry in plan if entry[1] == run and entry[2] == name]
+                gross = sum((entry[3] for entry in won), Decimal(0))
+                if amount < 0 or amount > gross or (amount and not won):
+                    return False
+                remaining = amount
+                for index, (pot_id, _, _, share) in enumerate(won):
+                    collected = remaining if index == len(won) - 1 else (amount * share / gross).quantize(
+                        unit, rounding=ROUND_DOWN
+                    )
+                    if collected > share:
+                        return False
+                    remaining -= collected
+                    allocations.append((pot_id, run, name, share, collected))
+        if not allocations:
             return False
-        for i, (amount, total) in enumerate(zip(gross, board_totals, strict=True)):
-            name = winners[i][0]
-            remaining = amount - total
-            for pot_id, share in enumerate(shares):
-                if i == 0:
-                    share += pots[pot_id] - shares[pot_id] * runs
-                rake = (
-                    remaining
-                    if pot_id == len(pots) - 1
-                    else ((amount - total) * share / amount).quantize(unit, rounding=ROUND_DOWN)
-                )
-                remaining -= rake
-                collected = share - rake
-                self.handspots.append(
-                    [
-                        None,
-                        pot_id,
-                        i + 1,
-                        "h",
-                        hand.playerIds[name],
-                        int(share * 100),
-                        int(collected * 100),
-                        int(rake * 100),
-                    ]
-                )
-                self.handsplayers[name]["rake"] += int(rake * 100)
-                hand.rake += rake
+        for pot_id, run, name, gross, collected in allocations:
+            rake = gross - collected
+            self.handspots.append([
+                None, pot_id, run + 1, "h", hand.playerIds[name],
+                int(gross * 100), int(collected * 100), int(rake * 100),
+            ])
+            self.handsplayers[name]["rake"] += int(rake * 100)
+            hand.rake += rake
         return True
 
     def assembleHandsStove(self, hand: Any) -> None:  # noqa: C901, PLR0912, PLR0915
@@ -297,13 +334,13 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                 for p in hand.players:
                     self.handsplayers[p[1]]["rake"] = 0
                 hand.rake = 0
-            if (
-                not hand.cashedOut
-                and hilo == "h"
-                and hand.runItTimes >= MIN_RUN_IT_TIMES
-                and self._apply_native_board_awards(hand, factor)
-            ):
-                return
+            if not hand.cashedOut and hilo == "h" and hand.runItTimes >= MIN_RUN_IT_TIMES:
+                if self._apply_native_board_awards(hand, factor):
+                    return
+                if getattr(hand, "ipokerBoardAwards", None):
+                    from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+
+                    raise FpdbParseError(f"Unresolved iPoker board awards in hand {hand.handid}")
             for pot_id, (pot, players) in enumerate(hand.pot.pots):
                 if pot_id == 0:
                     pot += sum(hand.pot.common.values()) + hand.pot.stp  # noqa: PLW2901
