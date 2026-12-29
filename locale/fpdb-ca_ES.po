@@ -3570,7 +3570,7 @@ msgstr "Sala desconeguda"
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Dimensió/ns d'agrupació desconeguda/es: {names}. Conegudes: {known}."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -4000,6 +4000,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Cerca"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
 msgstr ""
@@ -4092,8 +4097,18 @@ msgstr ""
 msgid "Open study"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Show details"
+msgstr "mostra com a"
+
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -6090,11 +6105,6 @@ msgid "Saved '{name}'."
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Show details"
-msgstr "mostra com a"
-
-#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Show what the preset would change"
 msgstr ""
 
@@ -7166,7 +7176,7 @@ msgstr "Número de mà"
 msgid "Hide every name (Hero, Villain 1 ...)"
 msgstr "Amaga tots els noms (Hero, Villain 1 ...)"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Include"
 msgstr "Inclou"
@@ -7382,11 +7392,24 @@ msgid "Zoom out (-25%)"
 msgstr "Allunya (-25%)"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid " weeks earlier"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Accept all"
+msgstr "Selecciona-ho tot"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all proposed names or review each file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7398,6 +7421,10 @@ msgstr "Tots els fitxers"
 #, fuzzy
 msgid "Add folder…"
 msgstr "Tria les mans…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "All files skipped. Choose inputs to build a new preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7433,6 +7460,10 @@ msgid "Choose a new private ZIP"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose an output parent folder"
 msgstr "Tria les mans…"
@@ -7450,6 +7481,11 @@ msgstr "Camí dels historials de mans"
 #, fuzzy
 msgid "Choose parent folder…"
 msgstr "Tria les mans…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Configurable"
+msgstr "Configura"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -7479,7 +7515,16 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Explain privacy fields…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7492,7 +7537,16 @@ msgid "Hand IDs"
 msgstr "Mà"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Include file %s as %s?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7528,6 +7582,10 @@ msgid "Output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output names accepted. Review the content before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
 msgid "Page %d"
 msgstr ""
@@ -7548,6 +7606,11 @@ msgstr ""
 #, fuzzy
 msgid "Previous page"
 msgstr "Acció anterior"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy fields"
+msgstr "Copia l'informe"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7588,6 +7651,11 @@ msgstr "Perfil de HUD"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Rebuild preview"
+msgstr "Desa la revisió de mà"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Rejected"
 msgstr "{} classes seleccionades"
 
@@ -7597,7 +7665,21 @@ msgid "Remove selected"
 msgstr "Actualitza la seleccionada"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Removed lines"
+msgstr "Treu l'enllaç"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Required"
+msgstr "Cal reiniciar"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7608,6 +7690,26 @@ msgstr "Torna a carregar la configuració"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review each"
+msgstr "Revisió:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output name"
+msgstr "Informa d'un problema"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names"
+msgstr "Informa d'un problema"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review output names…"
+msgstr "Informa d'un problema"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -7633,7 +7735,17 @@ msgid "Selected files and folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skip"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7654,6 +7766,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10406,11 +10522,6 @@ msgstr "Estadístiques de jugadors de cash"
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-msgid "Research"
-msgstr "Cerca"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 msgid "Sessions"
 msgstr "Sessió"
 
@@ -11005,10 +11116,6 @@ msgstr "Pas 0 / 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Steps"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11615,7 +11722,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:04+0100\n"
+"POT-Creation-Date: 2026-12-29 14:22+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
