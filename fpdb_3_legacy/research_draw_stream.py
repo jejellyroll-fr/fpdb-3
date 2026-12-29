@@ -340,7 +340,7 @@ class DrawResearchSnapshot:
         cells: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
         for variant, version, draw, position, payload in self.connection.execute(
             "SELECT variant, version, draw, position, payload FROM details WHERE kind = 'pairs' "
-            "ORDER BY variant, version, draw, position, seq"
+            "ORDER BY variant, version, draw, sort_position, seq"
         ):
             cells.setdefault((variant, version, draw, position), []).append(
                 pickle.loads(payload)  # nosec B301 - private local spool
@@ -348,7 +348,7 @@ class DrawResearchSnapshot:
         opening: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
         for variant, version, draw, position, payload in self.connection.execute(
             "SELECT variant, version, draw, position, payload FROM details WHERE kind = 'multiway_opening' "
-            "ORDER BY variant, version, draw, position, seq"
+            "ORDER BY variant, version, draw, sort_position, seq"
         ):
             opening.setdefault((variant, version, draw, position), []).append(
                 pickle.loads(payload)  # nosec B301 - private local spool

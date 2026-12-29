@@ -53,6 +53,19 @@ def test_snapshot_survives_rebuild_and_rejects_other_snapshot(draw_store):
         assert first.materialize() == original
 
 
+def test_materialized_matrix_scans_use_order_index(draw_store):
+    with open_draw_research(draw_store, {}) as snapshot:
+        queries = []
+        snapshot.connection.set_trace_callback(queries.append)
+        snapshot.materialize()
+        snapshot.connection.set_trace_callback(None)
+        matrix_scans = [query for query in queries if query.startswith("SELECT variant, version, draw, position, payload")]
+        assert len(matrix_scans) == 2
+        for query in matrix_scans:
+            plan = snapshot.connection.execute("EXPLAIN QUERY PLAN " + query).fetchall()
+            assert not any("TEMP B-TREE" in row[3] for row in plan)
+
+
 @pytest.mark.parametrize("filters", [
     {"player": ["Player1"]}, {"player": ["no-such-player"]}, {"draw_number": [1, 1]},
     {"game": ["27_3draw"], "draw_number": [2, 3]},
