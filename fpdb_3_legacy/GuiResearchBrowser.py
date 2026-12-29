@@ -86,10 +86,10 @@ from fpdb_3_legacy.GuiDrillDown import (
     live_workers,
     style_signed_measure,
 )
-from fpdb_3_legacy.research_decision_dialog import ResearchExplanationDialog
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.research_decision_dialog import ResearchExplanationDialog
 from fpdb_3_legacy.research_decision_explanations import (
     OPENER_FOLD_TO_THREE_BET,
     OPENER_FOUR_BET,
