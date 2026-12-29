@@ -66,9 +66,9 @@ The [Windows recovery run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs
 passed on build 10.0.26100.0 with the same archive SHA-256. The sanitized
 evidence records successful import, duplicate detection, annotations, report
 and cache comparison, replay, interrupted write, double restore and integrity
-checks. The probe uses one WPN cash fixture. Multi-table endurance, tournament
-data, clean/restored GUI launches, display scaling and the offline single-board
-control remain unverified. Executable file versions were unavailable.
+checks. The recovery probe uses one WPN cash fixture. Subsequent runs cover
+multi-table endurance and tournament restoration as recorded below. Executable
+file versions were unavailable.
 
 ### Windows multi-table endurance · 2026-12-29
 
@@ -82,3 +82,12 @@ duplication, player consistency, cache consistency and integrity checks passed.
 SQLite 3.45.1 reported 17.567 s elapsed, import p95 0.0216 s and HUD p95
 0.0662 s. The run did not verify physical display scaling. Executable
 file version resources were unavailable in the evidence.
+
+### Windows tournament restore · 2026-12-29
+
+[Run 52502647032](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52502647032)
+passed using the same pinned candidate and archive. Two tournament fixtures
+produced 2 tournaments, 5 tournament-player links and 2 hands. Duplicate
+import, double restore and SQLite integrity checks passed. The run also
+passed the multi-table endurance checks. Clean and restored GUI launches,
+physical display scaling and the offline single-board control remain unverified.
