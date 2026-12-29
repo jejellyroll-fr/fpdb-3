@@ -543,7 +543,7 @@ msgstr ""
 msgid "Graphing Options"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Reset filters"
 msgstr ""
 
@@ -2067,6 +2067,22 @@ msgstr ""
 msgid "Copy selection to clipboard"
 msgstr ""
 
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Window changed. Compute the study to show current results."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Comparison changed. Record consent and compare again to show results."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Check the selection and try again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
 #: fpdb_3_legacy/GuiOpponentsReport.py
 msgid "Min hands vs hero:"
 msgstr ""
@@ -3210,17 +3226,119 @@ msgid "Cumulative result (BB)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample and coverage"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "Hero: {hero} · Field: {field}"
+msgid "Loading sample…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample size unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No opportunities."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Below the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Meets the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No minimum declared."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample unavailable. Refresh to retry."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample is out of date. Refresh to measure it again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hero"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Selected population"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: sample size unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Decision threshold not applied to hand counts."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decision"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} decisions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} distinct hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} distinct hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{actions} matching actions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{classified}/{total} classified · {unknown} unclassified"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: {details}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Hero: {hero} · Field: {field}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3238,22 +3356,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{count} matching hands"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "{count} decision"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py
-#, python-brace-format
-msgid "{count} decisions"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-msgid "Hero"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3306,11 +3408,43 @@ msgid "Search studies"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by game."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Any game"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by format."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Any format"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+msgid "Research"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Browse studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided questions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Reset discovery preferences"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -3323,6 +3457,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "6-max"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "{size}-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -3366,6 +3505,28 @@ msgid "Max stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter validation"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Apply filters"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Cancel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Remove criterion"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Browse by spot"
 msgstr ""
 
@@ -3379,6 +3540,18 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear spot or collection"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+msgid "Question"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided question"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Clear question"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -3405,6 +3578,42 @@ msgstr ""
 msgid "Longitudinal Study"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved game is no longer available."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved format is unavailable for this game."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided discovery is unavailable. Browsing was restored."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences are invalid and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences use a newer version and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be read."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This game and format combination cannot be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All questions"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
 msgid "Favorites"
 msgstr ""
@@ -3423,16 +3632,61 @@ msgid "Studies · {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No matching studies. Change the search or spot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No studies in this view. Change the search or choose All studies."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "No matching studies. Change the search or spot."
+msgid "Unapplied changes"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a finite, non-negative number."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Use an unambiguous decimal number."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The end of the range must be on or after the start."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The player and subject selection are incompatible."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This table size is fixed by the study."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Check the selected filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
 msgid "Player: {player}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study-defined constraints remain in effect."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "Study requires table size: {size}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
@@ -3479,6 +3733,15 @@ msgid "Starting panel"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+msgid "Show details"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "No matching studies"
 msgstr ""
 
@@ -3487,7 +3750,12 @@ msgid "Try another search or clear the spot filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-msgid "No declared minimum"
+#, python-brace-format
+msgid "{panel} — {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Unavailable panels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -3496,20 +3764,19 @@ msgid "Minimum decisions: {count}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
-#, python-brace-format
-msgid "{panel} — {reason}"
+msgid "No declared minimum"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Change the study filters to continue."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Compatible. The sample is measured when the study opens."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "No compatible panels. Change the study context to continue."
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-msgid "The sample is measured when the study opens."
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-msgid "Unavailable panels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
@@ -4319,16 +4586,6 @@ msgstr ""
 #: fpdb_3_legacy/ModernSitePreferences.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Save Changes"
-msgstr ""
-
-#: fpdb_3_legacy/ModernSeatPreferences.py
-#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/replay_skin_picker.py
-msgid "Cancel"
 msgstr ""
 
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -5176,10 +5433,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Help on filters"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-msgid "Show details"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
@@ -9059,10 +9312,6 @@ msgid "Study explorer"
 msgstr ""
 
 #: fpdb_3_legacy/nav_sidebar.py
-msgid "Research"
-msgstr ""
-
-#: fpdb_3_legacy/nav_sidebar.py
 msgid "Bulk import"
 msgstr ""
 
@@ -9460,10 +9709,6 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -10280,7 +10525,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 15:53+0100\n"
+"POT-Creation-Date: 2026-12-29 20:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12872,10 +13117,6 @@ msgstr ""
 #: fpdb_3_legacy/tag_chips.py
 #, python-brace-format
 msgid "{count} tags: {names}"
-msgstr ""
-
-#: fpdb_3_legacy/tag_presentation.py
-msgid "Question"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py

@@ -26,6 +26,7 @@ from fpdb_3_legacy.native_money_evidence import (
 from fpdb_3_legacy.native_settlement_evidence import (
     NativeSummary,
     capture_native_summary,
+    compare_winamax_awards,
     reconcile_native_summary,
 )
 from fpdb_3_legacy.native_stars_tournament import (
@@ -224,6 +225,12 @@ def _stage(
                 if check.ledger is not None
                 else MoneyComparison(check.summary.status, check.summary.reason)
             )
+            awards = compare_winamax_awards(hand, evidence)
+            if awards is not None and awards.status != "balanced":
+                native = MoneyComparison(
+                    awards.status, awards.reason,
+                    tuple((seat, "award", expected, actual) for seat, expected, actual in awards.differences),
+                )
         except (ValueError, ArithmeticError):
             source_ledger = _invalid_ledger(
                 charges=evidence.charges, convention=evidence.convention, source=evidence.source

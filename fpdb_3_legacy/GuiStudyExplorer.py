@@ -16,7 +16,10 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPushButton,
+    QSizePolicy,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -25,7 +28,9 @@ from fpdb_3_legacy.GuiStudyExplorerDetail import GuiStudyExplorerDetail
 from fpdb_3_legacy.GuiStudyExplorerList import GuiStudyExplorerList
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_studies import StudyRegistry, StudySpec
+from fpdb_3_legacy.research_study_context import ContextDraft, ContextEditor, ContextError
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel, StudySelection
+from fpdb_3_legacy.research_study_preferences import DiscoveryMode, DiscoveryPreferences, StudyDiscoveryPreferences
 from fpdb_3_legacy.responsive_layout import (
     CollapsibleSection,
     PaneSwitcher,
@@ -45,24 +50,47 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def __init__(
         self, config: Any = None, querylist: Any = None, mainwin: Any = None, db: Any = None,
         *, registry: StudyRegistry | None = None, state_path: str | Path | None = None,
+        discovery_path: str | Path | None = None,
     ) -> None:
         super().__init__()
         self.conf, self.sql, self.main_window, self.db = config, querylist, mainwin, db
         self.model = StudyExplorerModel(registry, state_path)
+        history_path = self.model.history.path
+        preference_path = (Path(discovery_path) if discovery_path is not None
+                           else history_path.with_suffix(".discovery.json"))
+        games = [game.id for game in self.model.games()]
+        formats = [fmt.tournament for fmt in self.model.formats()
+                   if self.model.studies_for_scope(tournament=fmt.tournament)]
+        self.discovery = StudyDiscoveryPreferences(
+            preference_path, games=games, formats=formats,
+            guided_available=bool(self.model.registry.guided_questions()),
+            game_formats={game: [fmt for fmt in formats if self.model.studies_for_scope(game, fmt)] for game in games},
+        )
         self._category_id: str | None = None
         self._collection = "all"
+        self._mode: DiscoveryMode = "browse"
+        self._question_id: str | None = None
         self._selected: StudySpec | None = None
+        names = {
+            name.strip().casefold(): name.strip()
+            for site in getattr(config, "supported_sites", {}).values()
+            if isinstance(name := getattr(site, "screen_name", None), str) and name.strip()
+        }
+        # A player name is unambiguous only when the configured sites agree.
+        self.context_editor = ContextEditor(known_hero_name=next(iter(names.values())) if len(names) == 1 else None)
+        self._writing_context = False
         self.opened_selection: StudySelection | None = None
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._compact = False
         self._build_ui()
+        self._restore_discovery()
         self._refresh_navigation()
         self._refresh_studies()
 
     def _build_ui(self) -> None:  # noqa: PLR0915 - assemble the page and connect its controls
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 10, 12, 10)
-        title = QLabel(_("Research · Study Explorer"))
+        self.title_label = title = QLabel(_("Research · Study Explorer"))
         title.setStyleSheet("font-size: 20px; font-weight: bold;")
         layout.addWidget(title)
         self.search_edit = QLineEdit()
@@ -70,24 +98,53 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.search_edit.setAccessibleName(_("Search studies"))
         self.game_combo = QComboBox()
         self.game_combo.setAccessibleName(_("Game"))
+        self.game_combo.setToolTip(_("Filter the study catalog by game."))
         self.game_combo.addItem(_("Any game"), None)
         for game in self.model.games():
             self.game_combo.addItem(f"{game.label} ({game.study_count})", game.id)
         self.format_combo = QComboBox()
         self.format_combo.setAccessibleName(_("Format"))
+        self.format_combo.setToolTip(_("Filter the study catalog by format."))
         self.format_combo.addItem(_("Any format"), None)
         for fmt in self.model.formats():
             self.format_combo.addItem(f"{_(fmt.label)} ({fmt.study_count})", fmt.tournament)
-        toolbar = QHBoxLayout()
-        toolbar.addWidget(self.search_edit, 1)
-        toolbar.addWidget(self.game_combo)
-        toolbar.addWidget(self.format_combo)
-        layout.addLayout(toolbar)
+        self.toolbar = QGridLayout()
+        self._toolbar_compact: bool | None = None
+        self.research_menu_button = QToolButton()
+        self.research_menu_button.setText(_("Research"))
+        self.research_menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.research_menu = QMenu(self.research_menu_button)
+        self.research_menu_button.setMenu(self.research_menu)
+        self.research_menu_button.hide()
+        self.discovery_button = QToolButton()
+        self.discovery_button.setText(_("Discovery"))
+        self.discovery_button.setAccessibleName(_("Discovery preferences"))
+        self.discovery_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.discovery_menu = QMenu(self.discovery_button)
+        self.discovery_button.setMenu(self.discovery_menu)
+        self.browse_mode_action = self.discovery_menu.addAction(_("Browse studies"))
+        self.guided_mode_action = self.discovery_menu.addAction(_("Guided questions"))
+        for action in (self.browse_mode_action, self.guided_mode_action):
+            action.setCheckable(True)
+        self.guided_mode_action.setEnabled(self.discovery.guided_available)
+        self.browse_mode_action.triggered.connect(lambda: self._set_mode("browse"))
+        self.guided_mode_action.triggered.connect(lambda: self._set_mode("guided"))
+        self.discovery_menu.addSeparator()
+        self.reset_discovery_action = self.discovery_menu.addAction(_("Reset discovery preferences"))
+        self.reset_discovery_action.triggered.connect(self._reset_discovery)
+        layout.addLayout(self.toolbar)
+        self.discovery_notice = QLabel()
+        self.discovery_notice.setWordWrap(True)
+        self.discovery_notice.setAccessibleName(_("Discovery preferences"))
+        self.discovery_notice.hide()
+        layout.addWidget(self.discovery_notice)
         self.advanced_fields = CollapsibleSection(_("Study filters"), expanded=False)
         filters = QGridLayout(self.advanced_fields.body())
         self.table_combo = QComboBox()
         self.table_combo.addItem(_("Any table size"), None)
         self.table_combo.addItem(_("6-max"), [6, 6])
+        for size in (2, 3, 4, 5, 7, 8, 9, 10):
+            self.table_combo.addItem(_("{size}-max").format(size=size), [size, size])
         self.subject_combo = QComboBox()
         self.subject_combo.addItem(_("Study default"), None)
         self.subject_combo.addItem(_("Hero"), True)
@@ -112,6 +169,27 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             widget.setAccessibleName(label)
             filters.addWidget(QLabel(label), index // 4 * 2, index % 4)
             filters.addWidget(widget, index // 4 * 2 + 1, index % 4)
+        self.context_error = QLabel()
+        self.context_error.setWordWrap(True)
+        self.context_error.setAccessibleName(_("Filter validation"))
+        filters.addWidget(self.context_error, 4, 0, 1, 4)
+        self.fixed_context = QLabel()
+        self.fixed_context.setWordWrap(True)
+        filters.addWidget(self.fixed_context, 5, 0, 1, 4)
+        filter_actions = QHBoxLayout()
+        self.apply_filters_button = QPushButton(_("Apply filters"))
+        self.cancel_filters_button = QPushButton(_("Cancel"))
+        self.reset_filters_button = QPushButton(_("Reset filters"))
+        self.remove_filter_button = QPushButton(_("Remove criterion"))
+        self.remove_filter_menu = QMenu(self.remove_filter_button)
+        self.remove_filter_button.setMenu(self.remove_filter_menu)
+        self.apply_filters_button.clicked.connect(self._apply_filters)
+        self.cancel_filters_button.clicked.connect(self._cancel_filters)
+        self.reset_filters_button.clicked.connect(self._reset_filters)
+        for button in (self.apply_filters_button, self.cancel_filters_button, self.reset_filters_button,
+                       self.remove_filter_button):
+            filter_actions.addWidget(button)
+        filters.addLayout(filter_actions, 6, 0, 1, 4)
         layout.addWidget(self.advanced_fields)
         self.navigation_controls = QWidget()
         navigation_controls_layout = QHBoxLayout(self.navigation_controls)
@@ -125,6 +203,17 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.clear_spot_button.clicked.connect(lambda: self._choose_navigation(("collection", "all")))
         navigation_controls_layout.addWidget(self.clear_spot_button)
         layout.addWidget(self.navigation_controls)
+        self.guided_controls = QWidget()
+        guided_layout = QHBoxLayout(self.guided_controls)
+        guided_layout.setContentsMargins(0, 0, 0, 0)
+        guided_layout.addWidget(QLabel(_("Question")))
+        self.question_combo = QComboBox()
+        self.question_combo.setAccessibleName(_("Guided question"))
+        guided_layout.addWidget(self.question_combo, 1)
+        self.clear_question_button = QPushButton(_("Clear question"))
+        self.clear_question_button.clicked.connect(self._clear_question)
+        guided_layout.addWidget(self.clear_question_button)
+        layout.addWidget(self.guided_controls)
         self.splitter = ResponsiveSplitter()
         self.navigation_pane = QWidget()
         navigation_layout = QVBoxLayout(self.navigation_pane)
@@ -168,7 +257,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         )
         layout.addWidget(self.pane_switcher.bar)
         layout.addWidget(self.splitter, 1)
-        footer = QHBoxLayout()
+        self.footer_widget = QWidget()
+        self.footer_widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        footer = QHBoxLayout(self.footer_widget)
+        footer.setContentsMargins(0, 0, 0, 0)
         self.advanced_button = QPushButton(_("Custom / Advanced Research"))
         self.differences_button = QPushButton(_("Biggest Differences vs Field"))
         self.longitudinal_button = QPushButton(_("Longitudinal Study"))
@@ -177,9 +269,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.longitudinal_button.clicked.connect(self.longitudinal_requested)
         for button in (self.advanced_button, self.differences_button, self.longitudinal_button):
             footer.addWidget(button)
+            self.research_menu.addAction(button.text(), button.click)
         footer.addStretch(1)
-        layout.addLayout(footer)
-        self._back_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
+        layout.addWidget(self.footer_widget)
+        self._back_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self.detail_pane)
         self._back_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._back_shortcut.activated.connect(self._back_to_list)
         self.search_edit.textChanged.connect(self._search_changed)
@@ -187,19 +280,19 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.format_combo.currentIndexChanged.connect(self._scope_changed)
         self.navigation.currentItemChanged.connect(self._navigation_changed)
         self.navigation_combo.currentIndexChanged.connect(self._combo_changed)
+        self.question_combo.currentIndexChanged.connect(self._question_changed)
         self.study_rows.study_selected.connect(self._select_study)
         self.study_rows.study_activated.connect(self._activate_study)
         self.study_list.itemClicked.connect(lambda _item: self._reveal_detail())
         self.study_rows.favorite_toggled.connect(self._toggle_favorite)
         self.detail.open_requested.connect(self._open_selected)
         for widget in (self.table_combo, self.subject_combo):
-            widget.currentIndexChanged.connect(self._refresh_selection)
-            widget.currentIndexChanged.connect(self._refresh_advanced_summary)
+            widget.currentIndexChanged.connect(self._draft_changed)
         for widget in (
             self.player_edit, self.stake_min_edit, self.stake_max_edit, self.date_from_edit, self.date_to_edit,
         ):
-            widget.textChanged.connect(self._refresh_selection)
-            widget.textChanged.connect(self._refresh_advanced_summary)
+            widget.textChanged.connect(self._draft_changed)
+        self._refresh_advanced_summary()
         self._sync_layout()
 
     def showEvent(self, event) -> None:  # noqa: ANN001, N802  # pylint: disable=invalid-name
@@ -214,19 +307,44 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _sync_layout(self) -> None:
         # Scale the available widths with the actual desktop font metrics.
         unit = max(1.0, self.fontMetrics().height() / 16)
+        short = self.height() < int(500 * unit)
+        self._sync_toolbar(self.width() < int(900 * unit) and not short)
         compact = self.width() < int(900 * unit) or self.height() < int(540 * unit)
         wide_navigation = self.width() >= int(1180 * unit) and not compact
-        self.navigation_pane.setVisible(wide_navigation)
-        self.navigation_controls.setVisible(not wide_navigation)
+        compact_footer = short or self.width() < self.footer_widget.sizeHint().width() + 24
+        self.title_label.setVisible(not short)
+        self.footer_widget.setVisible(not compact_footer)
+        self.research_menu_button.setVisible(compact_footer)
+        self.navigation_pane.setVisible(wide_navigation and self._mode == "browse")
+        self.navigation_controls.setVisible(not wide_navigation and self._mode == "browse")
+        self.guided_controls.setVisible(self._mode == "guided")
         if compact and not self._compact:
             focus = QApplication.focusWidget()
             if focus is None or not self.detail_pane.isAncestorOf(focus):
                 self.pane_switcher.set_active(0)
         self._compact = compact
-        self.back_button.setVisible(compact)
+        self._back_shortcut.setEnabled(compact)
+        self.back_button.setVisible(compact and not short)
         self.pane_switcher.set_switching(compact)
         if not compact:
             self.back_button.hide()
+
+    def _sync_toolbar(self, compact: bool) -> None:
+        if compact == self._toolbar_compact:
+            return
+        self._toolbar_compact = compact
+        widgets = (self.search_edit, self.game_combo, self.format_combo, self.research_menu_button,
+                   self.discovery_button)
+        for widget in widgets:
+            self.toolbar.removeWidget(widget)
+        if compact:
+            self.toolbar.addWidget(self.search_edit, 0, 0, 1, 4)
+            for column, widget in enumerate(widgets[1:]):
+                self.toolbar.addWidget(widget, 1, column)
+        else:
+            for column, widget in enumerate(widgets):
+                self.toolbar.addWidget(widget, 0, column)
+        self.toolbar.setColumnStretch(0, 1)
 
     def _game(self) -> str | None:
         return self.game_combo.currentData()
@@ -234,16 +352,99 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _tournament(self) -> bool | None:
         return self.format_combo.currentData()
 
-    def _scope_changed(self) -> None:
+    def _discovery_message(self, message: str = "") -> None:
+        self.discovery_notice.setText(message)
+        self.discovery_notice.setVisible(bool(message))
+
+    def _restore_discovery(self) -> None:
+        restored = self.discovery.load()
+        preferences = restored.preferences
+        self._mode = preferences.mode
+        self._sync_mode()
+        with QSignalBlocker(self.game_combo), QSignalBlocker(self.format_combo):
+            self.game_combo.setCurrentIndex(max(0, self.game_combo.findData(preferences.game)))
+            self.format_combo.setCurrentIndex(max(0, self.format_combo.findData(preferences.tournament)))
+        self._refresh_questions()
+        reasons = {
+            "game-unavailable": _("The saved game is no longer available."),
+            "format-unavailable": _("The saved format is unavailable for this game."),
+            "guided-unavailable": _("Guided discovery is unavailable. Browsing was restored."),
+            "invalid-file": _("Discovery preferences are invalid and were left unchanged."),
+            "future-version": _("Discovery preferences use a newer version and were left unchanged."),
+            "unreadable": _("Discovery preferences could not be read."),
+        }
+        self._discovery_message(" ".join(reasons[reason] for reason in restored.reasons if reason in reasons))
+
+    def _save_discovery(self) -> None:
+        preferences = DiscoveryPreferences(self._game(), self._tournament(), self._mode)
+        try:
+            saved = self.discovery.save(preferences)
+        except ValueError:
+            self._discovery_message(_("This game and format combination cannot be saved."))
+            return
+        self._discovery_message("" if saved else _("Discovery preferences could not be saved."))
+
+    def _reset_discovery(self) -> None:
+        with QSignalBlocker(self.game_combo), QSignalBlocker(self.format_combo):
+            self.game_combo.setCurrentIndex(0)
+            self.format_combo.setCurrentIndex(0)
+        self._mode = "browse"
+        self._question_id = None
+        self._sync_mode()
+        self._scope_changed(save=False)
+        saved = self.discovery.reset()
+        self._discovery_message("" if saved else _("Discovery preferences could not be saved."))
+
+    def _scope_changed(self, *_args, save: bool = True) -> None:
         if self._category_id and not self.model.studies_for_category(self._category_id, self._game(), self._tournament()):
             self._category_id = None
         self._refresh_navigation()
+        self._refresh_questions()
         self._refresh_studies()
         self._show_results_for_input()
+        if save:
+            self._save_discovery()
 
     def _search_changed(self) -> None:
         self._refresh_studies()
         self._show_results_for_input()
+
+    def _sync_mode(self) -> None:
+        self.browse_mode_action.setChecked(self._mode == "browse")
+        self.guided_mode_action.setChecked(self._mode == "guided")
+        self._refresh_questions()
+        self._sync_layout()
+
+    def _set_mode(self, mode: DiscoveryMode) -> None:
+        if mode == "guided" and not self.discovery.guided_available:
+            return
+        self._mode = mode
+        self._sync_mode()
+        self._refresh_studies()
+        self._show_results_for_input()
+        self._save_discovery()
+
+    def _refresh_questions(self) -> None:
+        questions = self.model.registry.guided_questions(game=self._game(), tournament=self._tournament())
+        if self._question_id not in {question.id for question in questions}:
+            self._question_id = None
+        with QSignalBlocker(self.question_combo):
+            self.question_combo.clear()
+            self.question_combo.addItem(_("All questions"), None)
+            for question in questions:
+                self.question_combo.addItem(f"{_(question.label)} · {question.count}", question.id)
+            self.question_combo.setCurrentIndex(max(0, self.question_combo.findData(self._question_id)))
+        self.clear_question_button.setEnabled(self._question_id is not None)
+
+    def _question_changed(self, _index: int) -> None:
+        self._question_id = self.question_combo.currentData()
+        self.clear_question_button.setEnabled(self._question_id is not None)
+        self._refresh_studies()
+        self._show_results_for_input()
+
+    def _clear_question(self) -> None:
+        self.question_combo.setCurrentIndex(0)
+        self.question_combo.setFocus()
 
     def _show_results_for_input(self) -> None:
         # An explicit catalog edit returns to results without stealing focus
@@ -300,16 +501,20 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _refresh_studies(self) -> None:
         previous = self._selected.id if self._selected else None
         rows = self.model.browse_rows(
-            self.search_edit.text(), self._category_id, self._game(), self._tournament(), self._collection,
+            self.search_edit.text(), self._category_id if self._mode == "browse" else None,
+            self._game(), self._tournament(), self._collection if self._mode == "browse" else "all",
+            self._question_id if self._mode == "guided" else None,
         )
         self.study_rows.set_rows(rows, previous)
         self.list_heading.setText(_("Studies · {count}").format(count=len(rows)))
         self.empty_label.setVisible(not rows)
         if not rows:
-            self.empty_label.setText(
-                _("No studies in this view. Change the search or choose All studies.")
-                if self._collection != "all" else _("No matching studies. Change the search or spot.")
-            )
+            if self._mode == "guided":
+                self.empty_label.setText(_("No matching studies. Change the search or spot.") + " " + _("Clear question"))
+            elif self._collection != "all":
+                self.empty_label.setText(_("No studies in this view. Change the search or choose All studies."))
+            else:
+                self.empty_label.setText(_("No matching studies. Change the search or spot."))
         study_id = self.study_rows.selected_id()
         if study_id != previous or study_id is None:
             self._select_study(study_id)
@@ -335,39 +540,110 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             self.study_list.setFocus()
 
     def _context_filters(self) -> dict[str, Any]:
-        low = self._number_or_none(self.stake_min_edit.text())
-        high = self._number_or_none(self.stake_max_edit.text())
-        return {
-            "game": self._game(), "tournament": self._tournament(),
-            "max_seats": self.table_combo.currentData(), "hero": self.subject_combo.currentData(),
-            "player": self.player_edit.text().strip() or None,
-            "stake_bb": [low, high] if low is not None or high is not None else None,
-            "date_from": self.date_from_edit.text().strip() or None,
-            "date_to": self.date_to_edit.text().strip() or None,
-        }
+        return {"game": self._game(), "tournament": self._tournament(), **self.context_editor.applied.filters()}
 
-    @staticmethod
-    def _number_or_none(value: str) -> float | None:
+    def _draft_changed(self, *_args) -> None:
+        if self._writing_context:
+            return
+        table = self.table_combo.currentData()
+        self.context_editor.draft = ContextDraft(
+            table_size=table[0] if table else None, hero=self.subject_combo.currentData(),
+            player=self.player_edit.text(), stake_min=self.stake_min_edit.text(),
+            stake_max=self.stake_max_edit.text(), date_from=self.date_from_edit.text(),
+            date_to=self.date_to_edit.text(),
+        )
+        self.context_error.clear()
+        self._update_filter_actions()
+
+    def _update_filter_actions(self) -> None:
+        dirty = self.context_editor.dirty
+        self.apply_filters_button.setEnabled(dirty)
+        self.cancel_filters_button.setEnabled(dirty)
+        self.remove_filter_button.setEnabled(bool(self.context_editor.applied.filters()) and not dirty)
+        self.detail.set_pending_filters(dirty)
+        if dirty:
+            self._refresh_advanced_summary()
+            summary = self.advanced_fields.summary()
+            self.advanced_fields.set_summary(" · ".join(filter(None, (summary, _("Unapplied changes")))))
+        else:
+            self._refresh_selection()
+            self._refresh_advanced_summary()
+
+    def _apply_filters(self) -> None:
         try:
-            return float(value.strip()) if value.strip() else None
-        except ValueError:
-            return None
+            self.context_editor.apply()
+        except ContextError as error:
+            reasons = {
+                "invalid-number": _("Enter a finite, non-negative number."),
+                "ambiguous-number": _("Use an unambiguous decimal number."),
+                "invalid-date": _("Enter a valid date in YYYY-MM-DD format."),
+                "reversed-range": _("The end of the range must be on or after the start."),
+                "incompatible-side": _("The player and subject selection are incompatible."),
+                "locked-table": _("This table size is fixed by the study."),
+            }
+            self.context_error.setText(reasons.get(error.reason, _("Check the selected filter.")))
+            fields = {"stake_min": self.stake_min_edit, "stake_max": self.stake_max_edit,
+                      "date_from": self.date_from_edit, "date_to": self.date_to_edit,
+                      "player": self.player_edit, "table_size": self.table_combo, "hero": self.subject_combo}
+            if field := fields.get(error.field):
+                field.setFocus()
+            return
+        self._sync_context_fields()
+
+    def _sync_context_fields(self) -> None:
+        draft = self.context_editor.draft
+        self._writing_context = True
+        try:
+            self.table_combo.setCurrentIndex(self.table_combo.findData([draft.table_size, draft.table_size])
+                                             if draft.table_size else 0)
+            self.subject_combo.setCurrentIndex(self.subject_combo.findData(draft.hero))
+            for widget, value in ((self.player_edit, draft.player), (self.stake_min_edit, draft.stake_min),
+                                  (self.stake_max_edit, draft.stake_max), (self.date_from_edit, draft.date_from),
+                                  (self.date_to_edit, draft.date_to)):
+                widget.setText(value)
+        finally:
+            self._writing_context = False
+        self.context_error.clear()
+        self._refresh_advanced_summary()
+        self._update_filter_actions()
+
+    def _cancel_filters(self) -> None:
+        self.context_editor.cancel()
+        self._sync_context_fields()
+
+    def _reset_filters(self) -> None:
+        self.context_editor.reset()
+        self._sync_context_fields()
+
+    def _remove_filter(self, criterion: str) -> None:
+        if self.context_editor.dirty:
+            return
+        self.context_editor.remove(criterion)
+        self._sync_context_fields()
 
     def _refresh_advanced_summary(self) -> None:
         filters = self._context_filters()
         values = []
-        if filters["max_seats"] is not None:
-            values.append(self.table_combo.currentText())
-        if filters["hero"] is not None:
-            values.append(self.subject_combo.currentText())
-        if filters["player"]:
+        if filters.get("max_seats") is not None:
+            values.append(_("{size}-max").format(size=filters["max_seats"][0]))
+        if filters.get("hero") is not None:
+            values.append(_("Hero") if filters["hero"] else _("Field"))
+        if filters.get("player"):
             values.append(_("Player: {player}").format(player=filters["player"]))
-        if filters["stake_bb"] is not None:
+        if filters.get("stake_bb") is not None:
             low, high = filters["stake_bb"]
             values.append(f"{low if low is not None else '—'}–{high if high is not None else '—'} BB")
-        if filters["date_from"] or filters["date_to"]:
-            values.append(f"{filters['date_from'] or '—'} → {filters['date_to'] or '—'}")
+        if filters.get("date_from") or filters.get("date_to"):
+            applied = self.context_editor.applied
+            values.append(f"{applied.date_from or '—'} → {applied.date_to or '—'}")
         self.advanced_fields.set_summary(" · ".join(values))
+        self.remove_filter_menu.clear()
+        labels = {"max_seats": _("Table"), "hero": _("Subject"), "player": _("Player"),
+                  "stake_bb": _("Stake"), "date_from": _("From"), "date_to": _("To")}
+        for criterion in self.context_editor.applied.filters():
+            action = self.remove_filter_menu.addAction(labels[criterion])
+            action.triggered.connect(lambda _checked=False, key=criterion: self._remove_filter(key))
+        self.remove_filter_button.setEnabled(bool(self.context_editor.applied.filters()) and not self.context_editor.dirty)
 
     def _preview_selection(self) -> StudySelection | None:
         if self._selected is None:
@@ -377,12 +653,22 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _refresh_selection(self) -> None:
         if hasattr(self, "detail"):
             self.detail.set_selection(self._preview_selection(), self.model.breadcrumbs(self._selected) if self._selected else ())
+            if self.context_editor.dirty:
+                self.open_button.setEnabled(False)
+            fixed = self._selected.base_filters.get("max_seats") if self._selected else None
+            description = _("Study-defined constraints remain in effect.") if self._selected else ""
+            if fixed:
+                size = fixed[0] if isinstance(fixed, (list, tuple)) and len(fixed) == 2 and fixed[0] == fixed[1] else fixed
+                description += " " + _("Study requires table size: {size}").format(size=size)
+            self.fixed_context.setText(description)
+            self.fixed_context.setVisible(bool(description))
 
     def selected_panel_id(self) -> str | None:
         return self.detail.selected_panel_id()
 
     def _open_selected(self) -> None:
-        if self._selected is None or self.selected_panel_id() is None:
+        if (self._selected is None or self.selected_panel_id() is None
+                or self.context_editor.dirty):
             return
         selection = self.model.open_study(self._selected.id, context_filters=self._context_filters())
         if not selection.available:

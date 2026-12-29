@@ -44,6 +44,7 @@ from fpdb_3_legacy.research_drilldown import SIDE_FIELD, SIDE_HERO
 from fpdb_3_legacy.research_evidence import format_evidence
 from fpdb_3_legacy.research_labels import value_label
 from fpdb_3_legacy.research_matrices import POSITION_LABELS, build_matrix
+from fpdb_3_legacy.research_study_availability import PanelCoverage, panel_coverage
 from fpdb_3_legacy.research_study_dashboard import (
     COMPARISON_FIELD,
     COMPARISON_HERO,
@@ -269,6 +270,11 @@ class GuiStudyDashboard(QWidget):
         self.refresh_button.clicked.connect(self.refresh)
         controls.addWidget(self.refresh_button)
         header_layout.addLayout(controls)
+        self.coverage_label = QLabel()
+        self.coverage_label.setWordWrap(True)
+        self.coverage_label.setAccessibleName(_("Sample and coverage"))
+        set_theme_ink(self._ink_sites, self.coverage_label, "muted_text")
+        header_layout.addWidget(self.coverage_label)
 
         self.filter_row = QHBoxLayout()
         self.filter_row.addWidget(QLabel("Active cross-filters:"))
@@ -563,7 +569,7 @@ class GuiStudyDashboard(QWidget):
         )
 
     def _sample_threshold_text(self) -> str:
-        minimum = self.model.state.min_sample
+        minimum = self.model.panel_minimum()
         return f"Minimum sample: {minimum}" if minimum else "Minimum sample: none"
 
     def _comparison_changed(self) -> None:
@@ -662,6 +668,9 @@ class GuiStudyDashboard(QWidget):
         self._run_panel(panel_id)
 
     def _run_panel(self, panel_id: str) -> None:
+        # A cached panel also supersedes any outstanding request.
+        self._serial += 1
+        serial = self._serial
         fingerprint = self.model.fingerprint(panel_id)
         status, table = self._pages[panel_id]
         if fingerprint in self._results:
@@ -669,6 +678,8 @@ class GuiStudyDashboard(QWidget):
             self._render_result(panel_id, result)
             return
         status.setText("Loading panel…")
+        self.sample_label.setText(_("Loading sample…"))
+        self.coverage_label.setText(self._coverage_text(panel_coverage(phase="loading")))
         self.stack_note_label.setVisible(False)
         table.setRowCount(0)
         if panel_id in self._distribution_widgets:
@@ -679,8 +690,6 @@ class GuiStudyDashboard(QWidget):
             self._hand_strength_widgets[panel_id].clear_distribution()
         if panel_id in self._range_widgets:
             self._range_widgets[panel_id].set_matrix_clear()
-        self._serial += 1
-        serial = self._serial
         evidence_key = self.model.evidence_fingerprint()
         wants_evidence = evidence_key != self._evidence_key
         worker = _DashboardWorker(
@@ -744,6 +753,8 @@ class GuiStudyDashboard(QWidget):
         if panel_id in self._range_widgets:
             self._range_widgets[panel_id].set_matrix_clear()
         self.stack_note_label.setVisible(False)
+        self.sample_label.setText(_("Sample size unavailable"))
+        self.coverage_label.setText(self._coverage_text(panel_coverage(phase="error")))
         status.setText(_("Panel unavailable: {message}").format(message=message))
 
     def refresh(self) -> None:
@@ -785,6 +796,10 @@ class GuiStudyDashboard(QWidget):
 
     def _render_result(self, panel_id: str, result: Any) -> None:
         status, table = self._pages[panel_id]
+        comparison = self.model.state.comparison
+        side = comparison if comparison in (COMPARISON_HERO, COMPARISON_FIELD) else None
+        coverage = panel_coverage(result, self.model.panel_minimum(), comparison=side)
+        self.coverage_label.setText(self._coverage_text(coverage))
         self.stack_note_label.setText(self._stack_note or "")
         self.stack_note_label.setVisible(bool(self._stack_note))
         if panel_id in self._matrix_widgets:
@@ -803,8 +818,56 @@ class GuiStudyDashboard(QWidget):
         self._populate_result_table(table, rows, filter_columns=self._group_by(panel_id))
         sample = self._sample_text(result)
         self.sample_label.setText(sample)
-        note = self._sample_notes(result, self.model.state.min_sample)
+        note = self._sample_notes(result, self.model.panel_minimum())
         status.setText(f"{sample}.{note} Double-click a grouped value to add a temporary cross-filter.")
+
+    @staticmethod
+    def _decision_threshold_text(sample: Any) -> str:
+        if sample.state == "empty":
+            return _("No opportunities.")
+        if sample.state == "low":
+            return _("Below the declared minimum ({minimum}).").format(minimum=sample.minimum)
+        if sample.minimum:
+            return _("Meets the declared minimum ({minimum}).").format(minimum=sample.minimum)
+        return _("No minimum declared.")
+
+    @staticmethod
+    def _coverage_text(coverage: PanelCoverage) -> str:
+        """Describe only current evidence, keeping counts and thresholds distinct."""
+        phases = {
+            "loading": _("Loading sample…"),
+            "error": _("Sample unavailable. Refresh to retry."),
+            "unavailable": _("Sample unavailable."),
+            "stale": _("Sample is out of date. Refresh to measure it again."),
+        }
+        if coverage.state != "ready":
+            return phases[coverage.state]
+        lines = []
+        for side in coverage.sides:
+            sample = side.sample
+            name = {"hero": _("Hero"), "field": _("Field")}.get(side.side, _("Selected population"))
+            if sample.opportunities is None:
+                lines.append(_("{side}: sample size unavailable.").format(side=name))
+                continue
+            count = sample.opportunities
+            if side.unit == "hands":
+                quantity = (_("{count} hand") if count == 1 else _("{count} hands")).format(count=count)
+                state = _("Decision threshold not applied to hand counts.")
+            else:
+                quantity = (_("{count} decision") if count == 1 else _("{count} decisions")).format(count=count)
+                state = GuiStudyDashboard._decision_threshold_text(sample)
+            parts = [quantity, state]
+            if side.distinct_hands is not None:
+                parts.append((_("{count} distinct hand") if side.distinct_hands == 1
+                              else _("{count} distinct hands")).format(count=side.distinct_hands))
+            if sample.actions is not None and count > 0:
+                parts.append(_("{actions} matching actions").format(actions=sample.actions))
+            if sample.classified is not None and side.classification != "unknown":
+                parts.append(_("{classified}/{total} classified · {unknown} unclassified").format(
+                    classified=sample.classified, total=count, unknown=count - sample.classified,
+                ))
+            lines.append(_("{side}: {details}").format(side=name, details=" · ".join(parts)))
+        return "\n".join(lines)
 
     def _render_distribution(
         self,
@@ -826,13 +889,13 @@ class GuiStudyDashboard(QWidget):
             hero = build_distribution(
                 result.hero,
                 dimension,
-                min_sample=self.model.state.min_sample,
+                min_sample=self.model.panel_minimum(),
                 label_map=label_map,
             )
             field = build_distribution(
                 result.field,
                 dimension,
-                min_sample=self.model.state.min_sample,
+                min_sample=self.model.panel_minimum(),
                 label_map=label_map,
             )
             chart.set_comparison(hero, field)
@@ -849,7 +912,7 @@ class GuiStudyDashboard(QWidget):
             series = build_distribution(
                 result,
                 dimension,
-                min_sample=self.model.state.min_sample,
+                min_sample=self.model.panel_minimum(),
                 label_map=label_map,
             )
             chart.set_series(series)
@@ -886,7 +949,7 @@ class GuiStudyDashboard(QWidget):
         )
         sample = self._sample_text(result)
         self.sample_label.setText(sample)
-        note = self._sample_notes(result, self.model.state.min_sample, include_low=False)
+        note = self._sample_notes(result, self.model.panel_minimum(), include_low=False)
         warning_text = f" {' '.join(warnings)}" if warnings else ""
         status.setText(
             f"{warning_text}{note} Click a bar or double-click a data row to filter. "
@@ -908,15 +971,15 @@ class GuiStudyDashboard(QWidget):
             return
         matrix = self._matrix_widgets[panel_id]
         if isinstance(result, DashboardComparison):
-            hero = build_matrix(result.hero, group_by, min_sample=self.model.state.min_sample)
-            field = build_matrix(result.field, group_by, min_sample=self.model.state.min_sample)
+            hero = build_matrix(result.hero, group_by, min_sample=self.model.panel_minimum())
+            field = build_matrix(result.field, group_by, min_sample=self.model.panel_minimum())
             matrix.set_comparison(hero, field)
             rows = [{"side": "Hero", **row} for row in hero.as_rows()] + [
                 {"side": "Field", **row} for row in field.as_rows()
             ]
             low_sample = len(hero.low_sample_cells) + len(field.low_sample_cells)
         else:
-            series = build_matrix(result, group_by, min_sample=self.model.state.min_sample)
+            series = build_matrix(result, group_by, min_sample=self.model.panel_minimum())
             matrix.set_series(series)
             rows = series.as_rows()
             low_sample = len(series.low_sample_cells)
@@ -972,7 +1035,7 @@ class GuiStudyDashboard(QWidget):
         self.sample_label.setText(sample)
         warning = f" {low_sample} populated cells are below the minimum sample." if low_sample else ""
         status.setText(
-            f"{sample}.{warning}{self._sample_notes(result, self.model.state.min_sample, include_low=False)}"
+            f"{sample}.{warning}{self._sample_notes(result, self.model.panel_minimum(), include_low=False)}"
             " Numeric labels include sample and numerator; click a cell to filter both axes."
         )
 
@@ -1092,7 +1155,7 @@ class GuiStudyDashboard(QWidget):
         warning_text = f" {' '.join(warnings)}" if warnings else ""
         notes_text = f" {'; '.join(notes)}" if notes else ""
         status.setText(
-            f"{sample}.{warning_text}{overlap}{self._sample_notes(result, self.model.state.min_sample, include_low=False)} "
+            f"{sample}.{warning_text}{overlap}{self._sample_notes(result, self.model.panel_minimum(), include_low=False)} "
             f"Dimension: {dimension}. Bars use classified decisions only; click a category to filter.{notes_text}",
         )
 
@@ -1152,7 +1215,7 @@ class GuiStudyDashboard(QWidget):
             if isinstance(result, DashboardComparison)
             else ""
         )
-        note = self._sample_notes(result, self.model.state.min_sample, include_low=False)
+        note = self._sample_notes(result, self.model.panel_minimum(), include_low=False)
         status.setText(f"{sample}.{side_note}{note} Double-click a starting-hand row to add a filter.")
 
     def _hand_strength_category_clicked(self, name: str, value: Any, label: str) -> None:
@@ -1341,6 +1404,13 @@ class GuiStudyDashboard(QWidget):
         return column.replace("_", " ").replace(".", " · ").title()
 
     @staticmethod
+    def _hand_only(result: Any) -> bool:
+        hands = getattr(result, "total_hands", None)
+        return hasattr(result, "total_matches") and not (
+            isinstance(hands, int) and not isinstance(hands, bool) and hands >= 0
+        )
+
+    @staticmethod
     def _sample_text(result: Any) -> str:
         if isinstance(result, DashboardComparison):
             return _("Hero: {hero} · Field: {field}").format(
@@ -1361,6 +1431,13 @@ class GuiStudyDashboard(QWidget):
                 unclassified=sample.opportunities - sample.classified,
             )
         if hasattr(result, "total_matches"):
+            hands = getattr(result, "total_hands", None)
+            if isinstance(hands, int) and not isinstance(hands, bool) and hands >= 0:
+                decisions = (_("{count} decision") if sample.opportunities == 1
+                             else _("{count} decisions")).format(count=sample.opportunities)
+                distinct = (_("{count} distinct hand") if hands == 1
+                            else _("{count} distinct hands")).format(count=hands)
+                return f"{decisions} · {distinct}"
             template = _("{count} matching hand") if sample.opportunities == 1 else _("{count} matching hands")
             return template.format(count=sample.opportunities)
         template = _("{count} decision") if sample.opportunities == 1 else _("{count} decisions")
@@ -1375,14 +1452,14 @@ class GuiStudyDashboard(QWidget):
             sides = [("", result)]
         samples = [(side, value, sample_status(value, minimum)) for side, value in sides]
         if all(sample.state == "empty" for _, _, sample in samples):
-            hands = all(hasattr(value, "total_matches") for _, value, _ in samples)
+            hands = all(GuiStudyDashboard._hand_only(value) for _, value, _ in samples)
             message = (_("No matching hands for this context.") if hands
                        else _("No matching decisions for this context."))
             return " " + message
         notes = []
         for side, value, sample in samples:
             message = ""
-            hands = hasattr(value, "total_matches")
+            hands = GuiStudyDashboard._hand_only(value)
             if sample.state == "unknown" and side:
                 message = _("Sample size unavailable.")
             elif sample.state == "empty" and side:

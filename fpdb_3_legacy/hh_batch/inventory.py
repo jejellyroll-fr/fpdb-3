@@ -193,15 +193,35 @@ _STATUS_OF_REASON = {
 }
 
 
+def _read_source(path: Path) -> bytes | SourceItem:
+    """Read a bounded regular file, rejecting changes during the scan."""
+    try:
+        # A file may change after traversal. Check the opened descriptor and
+        # cap the read itself so a growing file cannot bypass the size limit.
+        # Nonblocking open also avoids hanging on a FIFO substituted for a file.
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                return SourceItem(0, path, InputStatus.UNREADABLE, "inventory.not_regular_file")
+            if info.st_size > MAX_FILE_SIZE:
+                return SourceItem(0, path, InputStatus.UNSUPPORTED, "inventory.too_large", size=info.st_size)
+            raw = stream.read(info.st_size + 1)
+            if len(raw) > MAX_FILE_SIZE:
+                return SourceItem(0, path, InputStatus.UNSUPPORTED, "inventory.too_large", size=len(raw))
+            if len(raw) != info.st_size:
+                return SourceItem(0, path, InputStatus.UNREADABLE, "inventory.source_changed")
+    except OSError:
+        return SourceItem(0, path, InputStatus.UNREADABLE, "inventory.unreadable")
+    return raw
+
+
 def _classify(path: Path, detector: Any) -> SourceItem:  # pylint: disable=too-many-return-statements
     from fpdb_3_legacy.anonymize_hh import _decode
 
-    try:
-        if path.stat().st_size > MAX_FILE_SIZE:
-            return SourceItem(0, path, InputStatus.UNSUPPORTED, "inventory.too_large", size=path.stat().st_size)
-        raw = path.read_bytes()
-    except OSError:
-        return SourceItem(0, path, InputStatus.UNREADABLE, "inventory.unreadable")
+    raw = _read_source(path)
+    if isinstance(raw, SourceItem):
+        return raw
     digest = hashlib.sha256(raw).hexdigest()
     item = SourceItem(0, path, InputStatus.UNSUPPORTED, "inventory.unknown_format", sha256=digest, size=len(raw))
     try:
