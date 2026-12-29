@@ -769,7 +769,7 @@ class StudyRegistry:
         return tuple(
             study for study in self.studies
             if (study_ids is None or study.id in study_ids)
-            and (game is None or not study.games or game in study.games)
+            and (game in (None, "", "any") or not study.games or game in study.games)
             and (tournament is None or study.tournament is None or study.tournament == tournament)
         )
 

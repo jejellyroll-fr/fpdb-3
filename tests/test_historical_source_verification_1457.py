@@ -47,7 +47,7 @@ def test_saved_source_matches_clean_import_and_detects_mutations(tmp_path):
         importer.addImportFile(str(fixture), "PokerStars")
         assert importer.runImport()[0] == 78
         parser = PokerStars(config=_Config())
-        parser.obs = fixture.read_text()
+        parser.obs = fixture.read_text(encoding="utf-8")
         parser.index = 0
         parser.readFile = lambda: True
         cursor = db.get_cursor()

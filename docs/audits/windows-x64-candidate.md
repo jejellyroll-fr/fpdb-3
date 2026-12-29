@@ -49,5 +49,45 @@ The Windows candidate smoke workflow downloads the pinned artifact,
 checks its provenance and hashes, and runs the existing frozen smoke against
 the extracted executable. Its evidence records the runner build and file
 versions. This smoke covers bundled assets, deck preferences and HUD loading.
-Recovery, import, reports, replay and display scaling still require the
-acceptance checks above.
+The additional recovery checks are recorded below. Display scaling still
+requires the acceptance checks above.
+
+### Native smoke result
+
+The [Windows candidate smoke run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52487519475)
+passed on Windows Server 2025, build 10.0.26100.0, using the pinned archive
+and executable hashes above. The evidence artifact reported no file version
+for either executable. This verifies the bundled asset, deck preference and
+HUD-loading smoke only.
+
+### Native recovery and replay result
+
+The [Windows recovery run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52496293498)
+passed on build 10.0.26100.0 with the same archive SHA-256. The sanitized
+evidence records successful import, duplicate detection, annotations, report
+and cache comparison, replay, interrupted write, double restore and integrity
+checks. The recovery probe uses one WPN cash fixture. Subsequent runs cover
+multi-table endurance and tournament restoration as recorded below. Executable
+file versions were unavailable.
+
+### Windows multi-table endurance · 2026-12-29
+
+[Run 52502171136](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52502171136)
+passed on Windows 10.0.26100.0 using the pinned candidate source
+0e33552df89494896f0544ca2bc91a08e571303c and archive SHA-256
+a9bb0cbce7711b804cb4075adb02a05031c9452192b4b0ad0f284d03dfdbc88a.
+The synthetic SQLite workload used 24 tables, 100,000 prefilled hands,
+1,670 submitted hands and 3 backups. No errors were reported. Hand loss,
+duplication, player consistency, cache consistency and integrity checks passed.
+SQLite 3.45.1 reported 17.567 s elapsed, import p95 0.0216 s and HUD p95
+0.0662 s. The run did not verify physical display scaling. Executable
+file version resources were unavailable in the evidence.
+
+### Windows tournament restore · 2026-12-29
+
+[Run 52502647032](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52502647032)
+passed using the same pinned candidate and archive. Two tournament fixtures
+produced 2 tournaments, 5 tournament-player links and 2 hands. Duplicate
+import, double restore and SQLite integrity checks passed. The run also
+passed the multi-table endurance checks. Clean and restored GUI launches,
+physical display scaling and the offline single-board control remain unverified.
