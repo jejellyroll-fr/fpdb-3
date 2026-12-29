@@ -907,6 +907,23 @@ class PokerStars(HandHistoryConverter):
 
     def readOther(self, hand: Hand) -> None:
         """Read other information from hand text."""
+        # A summary can survive a missing action. Compare the independently
+        # parsed source total with the action ledger before totalPot trusts
+        # the summary. Cashouts and multiple boards need separate evidence.
+        if (
+            self.sitename.startswith("PokerStars")
+            and hand.gametype.get("base") == "hold"
+            and getattr(hand, "rake_parsed", False)
+            and hand.totalpot is not None
+            and not getattr(hand, "cashedOut", False)
+            and not hand.runItTimes
+            and not hand.pot.stp
+        ):
+            committed = sum(hand.pot.committed.values(), Decimal(0))
+            common = sum(hand.pot.common.values(), Decimal(0))
+            if committed + common != hand.totalpot:
+                msg = "PokerStars action contributions disagree with the declared pot"
+                raise FpdbHandPartial(msg)
 
     def allHandsAsList(self) -> list[str]:
         """Returns a cleaned list of all hand texts.

@@ -100,15 +100,17 @@ def test_rejected_then_complete_copy_stores_one_payout(tmp_path, name, room):
     control_dir.mkdir()
     retry_dir.mkdir()
 
-    def run(directory, first_truncated):
+    def run(directory, first_truncated, missing_action=False):
         config = build_config(directory, config_file="HUD_config.xml.example")
         db = Database(config)
         db.recreate_tables()
         db.close_connection()
         path = directory / ("HH20160804 T5732408-G0.txt" if name == "wpn_tournament" else "history.txt")
-        for text, expected in (
-            [(_without_summary(source), 0), (source, 1), (source, 0)] if first_truncated else [(source, 1)]
-        ):
+        rejected = source.replace("Bob: calls $79\n", "") if missing_action else _without_summary(source)
+        if missing_action:
+            assert rejected != source
+        attempts = [(rejected, 0), (source, 1), (source, 0)] if first_truncated else [(source, 1)]
+        for text, expected in attempts:
             path.write_text(text, encoding="utf-8")
             importer = Importer(None, {"testData": False, "threads": 1}, config)
             try:
@@ -141,6 +143,10 @@ def test_rejected_then_complete_copy_stores_one_payout(tmp_path, name, room):
     assert len(control[0]) == 1
     assert control[2] and control[3]
     assert control == run(retry_dir, True)
+    if name == "pokerstars/holdem/side_pot_returned.txt":
+        missing_dir = tmp_path / "missing-action"
+        missing_dir.mkdir()
+        assert control == run(missing_dir, True, missing_action=True)
 
 
 def test_disconnect_without_seat_summary_is_not_inferred():
@@ -160,3 +166,14 @@ def test_ambiguous_bounty_without_summary_is_not_inferred():
     for replacement in ("", evidence.replace("by $5", "by $4")):
         with pytest.raises(FpdbHandPartial):
             _parse(source.replace(evidence, replacement), "PokerStars", "pko")
+
+
+def test_missing_real_action_is_rejected_even_with_summary():
+    source = _source("pokerstars/holdem/side_pot_returned.txt")
+    action = "Bob: calls $79\n"
+    assert source.count(action) == 1
+    _parse(source, "PokerStars", "control")
+    for candidate in (source.replace(action, ""), _without_summary(source),
+                      _without_summary(source.replace(action, ""))):
+        with pytest.raises(FpdbHandPartial):
+            _parse(candidate, "PokerStars", "missing action")
