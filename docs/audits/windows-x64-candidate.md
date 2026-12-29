@@ -69,3 +69,16 @@ and cache comparison, replay, interrupted write, double restore and integrity
 checks. The probe uses one WPN cash fixture. Multi-table endurance, tournament
 data, clean/restored GUI launches, display scaling and the offline single-board
 control remain unverified. Executable file versions were unavailable.
+
+### Windows multi-table endurance · 2026-12-29
+
+[Run 52502171136](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52502171136)
+passed on Windows 10.0.26100.0 using the pinned candidate source
+0e33552df89494896f0544ca2bc91a08e571303c and archive SHA-256
+a9bb0cbce7711b804cb4075adb02a05031c9452192b4b0ad0f284d03dfdbc88a.
+The synthetic SQLite workload used 24 tables, 100,000 prefilled hands,
+1,670 submitted hands and 3 backups. No errors were reported. Hand loss,
+duplication, player consistency, cache consistency and integrity checks passed.
+SQLite 3.45.1 reported 17.567 s elapsed, import p95 0.0216 s and HUD p95
+0.0662 s. The run did not verify physical display scaling. Executable
+file version resources were unavailable in the evidence.
