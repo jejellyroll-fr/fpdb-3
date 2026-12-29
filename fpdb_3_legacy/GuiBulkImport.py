@@ -69,19 +69,6 @@ STOP_WAIT_MS = 5000
 _cannot_list = Importer.cannot_list_directory
 
 
-class _BulkImportLease:
-    """Release one successful acquisition at most once on the UI thread."""
-
-    def __init__(self, lock):
-        self.lock = lock
-        self.active = True
-
-    def release(self):
-        if self.active:
-            self.active = False
-            self.lock.release()
-
-
 class _BulkResultRelay(QObject):
     """Deliver a worker result only to the operation that started it."""
 
@@ -178,7 +165,7 @@ class GuiBulkImport(QWidget):
             wait=False,
             source="GuiBulkImport",
         ):  # returns false immediately if lock not acquired
-            self._bulk_lease = _BulkImportLease(self.settings["global_lock"])
+            self._bulk_lease = interlocks.ImportLockLease(self.settings["global_lock"])
             try:
                 started = self._start_bulk_import()
             except Exception:

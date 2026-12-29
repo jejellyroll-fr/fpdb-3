@@ -8,11 +8,11 @@ examined for #1620. It is not a certification of all CLI or headless paths.
 | --- | --- | --- |
 | [Desktop maintenance](../fpdb_3_legacy/fpdb.pyw) | `obtain_global_lock` precedes each maintenance dialog operation. Its `finally` releases the lock on database errors. | Competes with imports and other maintenance. `test_maintenance_lock.py` covers recreate, cache, index and repair failures. |
 | [Bulk import](../fpdb_3_legacy/GuiBulkImport.py) | `load_clicked` acquires before setup and worker launch. A failed launch releases immediately. A per-import lease and queued Qt relay reject stale results. Completion and error release the lease even if a UI update fails. Closing after worker exit releases the lease while a still-running worker is adopted. | A busy lock refuses the import. `test_import_detached_lock_1620.py` covers failed launch, detached close failure, queued stale results and close after worker exit. |
-| [Auto import](../fpdb_3_legacy/GuiAutoImport.py) | Start acquires for the running session. Stop waits for the worker before finalization. A worker outliving its tab is adopted. | Competes with bulk import and maintenance. `test_gui_importer_tab_cleanup.py` covers tab shutdown; `test_import_detached_lock_1620.py` covers detached close failure. |
+| [Auto import](../fpdb_3_legacy/GuiAutoImport.py) | Start acquires a session lease. Stop polls with that lease, waits for the worker and finalizes. Closing during a pending Stop cancels the poll and adopts an overrunning worker. Headless setup is also covered by cleanup. | Competes with bulk import and maintenance. `test_gui_importer_tab_cleanup.py` covers tab shutdown; `test_import_detached_lock_1620.py` covers detached close failure. |
 | [Detached cleanup](../fpdb_3_legacy/Importer.py) | The reaper removes the completed worker before invoking its cleanup. Cleanup releases the lock even if closing the importer fails. | `test_import_detached_lock_1620.py` checks refusal while the worker runs and a subsequent acquisition after cleanup. Reaping twice does not release the second owner's lock. |
 
 The focused tests use disposable lock names and owner files. The distinct-object
 lock lifecycle is covered by `test_native_posix_lock_lifecycle.py`. A full
-Auto Import shared-object delayed-callback audit, CLI/headless acquisition inventory, and
-cross-platform shutdown checks remain open under #1620. No PT4 campaign paths
+The wider CLI/headless acquisition inventory and cross-platform shutdown checks
+remain open under #1620. No PT4 campaign paths
 were exercised.

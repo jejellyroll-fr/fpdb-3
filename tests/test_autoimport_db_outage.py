@@ -204,7 +204,9 @@ def test_stop_defers_cleanup_while_the_worker_is_still_running() -> None:
     gui.importer.autoSummaryGrab.assert_not_called()
     gui.settings["global_lock"].release.assert_not_called()
     finalize.assert_not_called()
-    single_shot.assert_called_once_with(250, gui._wait_for_import_worker_stop)
+    single_shot.assert_called_once()
+    assert single_shot.call_args.args[0] == 250
+    assert callable(single_shot.call_args.args[1])
 
 
 def test_deferred_stop_finishes_after_the_worker_exits() -> None:

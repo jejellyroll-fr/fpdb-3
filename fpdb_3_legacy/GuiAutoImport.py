@@ -566,6 +566,7 @@ class GuiAutoImport(QWidget):
         # worker really exits. The importer, its database connection and the
         # global lock must remain exclusively owned by that worker meanwhile.
         self._stop_cleanup_pending = False
+        self._auto_lease = None
         self.settings = settings
         self.config = config
         self.sql = sql
@@ -922,17 +923,28 @@ class GuiAutoImport(QWidget):
         with suppress(RuntimeError, TypeError):
             attacher.attached.disconnect(self._on_swc_tap_attached)
 
-    def _wait_for_import_worker_stop(self) -> None:
+    def _wait_for_import_worker_stop(self, lease=None) -> None:
         """Finish a pending Stop once the import worker has really exited."""
+        if lease is not None and (lease is not self._auto_lease or not lease.active):
+            return
         if not self._stop_cleanup_pending:
             return
         if self.import_thread is not None and self.import_thread.isRunning():
-            QTimer.singleShot(250, self._wait_for_import_worker_stop)
+            QTimer.singleShot(250, lambda: self._wait_for_import_worker_stop(lease))
             return
         self._finalize_auto_import_stop()
 
     def _finalize_auto_import_stop(self) -> None:
-        """Release importer resources after no worker can still be using them."""
+        """Release this session's lock even if shutdown or UI cleanup fails."""
+        lease = getattr(self, "_auto_lease", None)
+        try:
+            GuiAutoImport._finish_auto_import_stop(self)
+        finally:
+            if lease is not None:
+                lease.release()
+
+    def _finish_auto_import_stop(self) -> None:
+        """Clean up after no worker can still be using the importer."""
         self._stop_cleanup_pending = False
         if self.swc_tailing_thread is not None:
             self.swc_tailing_thread.stop()
@@ -964,8 +976,7 @@ class GuiAutoImport(QWidget):
             # Summary I/O must not strand the lock or the HUD during shutdown.
             log.exception("Could not finish importing tournament summaries")
             self.addText(f"\n*** {exc}", "error")
-        self.settings["global_lock"].release()
-        self.addText("\nStopping Auto Import. Global lock released.", "unlock")
+        self.addText("\nStopping Auto Import.", "unlock")
         self.progressBar.setVisible(False)
         self.statusLabel.setText(_("Ready"))
         if self.pipe_to_hud and self.pipe_to_hud.poll() is not None:
@@ -1279,24 +1290,24 @@ class GuiAutoImport(QWidget):
             log.error("Auto Import aborted: global lock not available (another fpdb import running?).")
             return 1
 
-        log.info("Headless auto-import started (interval: %ss). Press Ctrl+C to stop.", interval)
-        self.importer.setCallHud(launch_hud)
-        self.doAutoImportBool = True
-
-        if launch_hud and self.pipe_to_hud is None:
-            # HUD_main uses fpdb's shared option parser and rejects the
-            # auto-import's own -q flag, so hand it HUD-appropriate options (the
-            # config path) instead of whatever this process was invoked with.
-            config_file = getattr(self.config, "file", None)
-            self.settings["cl_options"] = ["-c", str(config_file)] if config_file else []
-            try:
-                self._launch_hud()
-                log.info("HUD launched.")
-            except (OSError, ValueError):
-                # A missing HUD must not stop imports; log and carry on headless.
-                log.warning("Could not launch HUD; continuing without it: %s", traceback.format_exc())
-
         try:
+            log.info("Headless auto-import started (interval: %ss). Press Ctrl+C to stop.", interval)
+            self.importer.setCallHud(launch_hud)
+            self.doAutoImportBool = True
+
+            if launch_hud and self.pipe_to_hud is None:
+                # HUD_main uses fpdb's shared option parser and rejects the
+                # auto-import's own -q flag, so hand it HUD-appropriate options (the
+                # config path) instead of whatever this process was invoked with.
+                config_file = getattr(self.config, "file", None)
+                self.settings["cl_options"] = ["-c", str(config_file)] if config_file else []
+                try:
+                    self._launch_hud()
+                    log.info("HUD launched.")
+                except (OSError, ValueError):
+                    # A missing HUD must not stop imports; log and carry on headless.
+                    log.warning("Could not launch HUD; continuing without it: %s", traceback.format_exc())
+
             self.updatePaths()
             while True:
                 try:
@@ -1539,6 +1550,7 @@ class GuiAutoImport(QWidget):
             # - Ideally we want to release the lock if the auto-import is killed by some
             # kind of exception - is this possible?
             if self.settings["global_lock"].acquire(wait=False, source="AutoImport"):
+                self._auto_lease = interlocks.ImportLockLease(self.settings["global_lock"])
                 launch_hud = not self.import_only_check.isChecked()
                 self.importer.setCallHud(launch_hud)
                 if launch_hud and self.pipe_to_hud is None:
@@ -1549,7 +1561,7 @@ class GuiAutoImport(QWidget):
                         error_msg = f"GuiAutoImport Error opening pipe: {traceback.format_exc()}"
                         log.warning(error_msg)
                         self.addText(f"\n*** {error_msg}", "error")
-                        self.settings["global_lock"].release()
+                        self._auto_lease.release()
                         self._reset_failed_start()
                         return
                     process = self.pipe_to_hud
@@ -1610,7 +1622,8 @@ class GuiAutoImport(QWidget):
                 self._stop_cleanup_pending = True
                 self.startButton.setEnabled(False)
                 self.statusLabel.setText(_("Stopping Auto Import..."))
-                QTimer.singleShot(250, self._wait_for_import_worker_stop)
+                lease = getattr(self, "_auto_lease", None)
+                QTimer.singleShot(250, lambda: self._wait_for_import_worker_stop(lease))
                 return
             self._finalize_auto_import_stop()
 
@@ -1675,8 +1688,12 @@ class GuiAutoImport(QWidget):
         using them; it finishes on its own, holding what it holds.
         """
         self._teardown_config_observer()
-        if not self.doAutoImportBool and self.importtimer is None:
+        lease = getattr(self, "_auto_lease", None)
+        if not self.doAutoImportBool and self.importtimer is None and not (lease and lease.active):
             return
+        # A previously requested Stop may still have a queued poll. The tab
+        # now owns shutdown, so that poll must not also run the finalizer.
+        self._stop_cleanup_pending = False
         self.doAutoImportBool = False
         self._cancel_swc_attach()
         if self.importtimer:
@@ -1703,7 +1720,7 @@ class GuiAutoImport(QWidget):
         very crash this tab's config observer was already guilty of.
         """
         importer = self.importer
-        lock = self.settings["global_lock"]
+        lease = self._auto_lease
         pipe = self.pipe_to_hud
         self.pipe_to_hud = None
 
@@ -1714,7 +1731,7 @@ class GuiAutoImport(QWidget):
                 importer.close()
             finally:
                 with suppress(Exception):
-                    lock.release()
+                    lease.release()
                 if pipe is not None and pipe.poll() is None:
                     with suppress(Exception):
                         pipe.terminate()

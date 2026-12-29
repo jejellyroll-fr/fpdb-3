@@ -13,7 +13,7 @@ from PySide6.QtCore import QCoreApplication, QObject, Qt, Signal
 
 from fpdb_3_legacy import Importer, interlocks
 from fpdb_3_legacy.GuiAutoImport import GuiAutoImport
-from fpdb_3_legacy.GuiBulkImport import GuiBulkImport, _BulkImportLease, _BulkResultRelay
+from fpdb_3_legacy.GuiBulkImport import GuiBulkImport, _BulkResultRelay
 
 
 class Worker:
@@ -38,7 +38,8 @@ def test_detached_close_failure_releases_only_after_worker_finishes(tmp_path, mo
     pipe = Mock()
     pipe.poll.return_value = None
     tab = SimpleNamespace(importer=importer, settings={"global_lock": shared}, pipe_to_hud=pipe)
-    tab._bulk_lease = _BulkImportLease(shared)
+    tab._bulk_lease = interlocks.ImportLockLease(shared)
+    tab._auto_lease = tab._bulk_lease
     worker = Worker()
 
     assert shared.acquire(source="first import")
@@ -122,13 +123,13 @@ def _exercise_queued_result(directory, signal):
     tab = ResultTab()
     emitter = ResultEmitter()
     assert shared.acquire(source="first import")
-    first = tab._bulk_lease = _BulkImportLease(shared)
+    first = tab._bulk_lease = interlocks.ImportLockLease(shared)
     relay = _BulkResultRelay(tab, first)
     getattr(emitter, signal).connect(getattr(relay, signal), Qt.ConnectionType.QueuedConnection)
     getattr(emitter, signal).emit(()) if signal == "finished" else emitter.error.emit("late error")
     first.release()
     assert shared.acquire(source="second import")
-    tab._bulk_lease = _BulkImportLease(shared)
+    tab._bulk_lease = interlocks.ImportLockLease(shared)
     try:
         core_app.processEvents()
         first.release()
@@ -148,10 +149,41 @@ def test_queued_result_cannot_release_a_later_import(tmp_path, signal):
 
 def test_closing_after_worker_exit_releases_before_queued_result():
     lock = Mock()
-    tab = SimpleNamespace(importer=Mock(), import_thread=Mock(), _bulk_lease=_BulkImportLease(lock), review_batch=None)
+    tab = SimpleNamespace(importer=Mock(), import_thread=Mock(), _bulk_lease=interlocks.ImportLockLease(lock), review_batch=None)
     tab.import_thread.isRunning.return_value = False
     GuiBulkImport.shutdown_workers(tab)
     GuiBulkImport.shutdown_workers(tab)
+    lock.release.assert_called_once_with()
+
+
+def test_stale_auto_stop_poll_cannot_finish_a_new_session():
+    lock = Mock()
+    first = interlocks.ImportLockLease(lock)
+    first.release()
+    second = interlocks.ImportLockLease(lock)
+    tab = SimpleNamespace(_auto_lease=second, _stop_cleanup_pending=True,
+                          import_thread=Mock(), _finalize_auto_import_stop=Mock())
+    GuiAutoImport._wait_for_import_worker_stop(tab, first)
+    tab._finalize_auto_import_stop.assert_not_called()
+    assert second.active
+    lock.release.assert_called_once_with()
+
+
+def test_headless_auto_setup_failure_releases_lock():
+    lock = Mock()
+    importer = Mock()
+    importer.setCallHud.side_effect = RuntimeError("setup failed")
+    tab = SimpleNamespace(settings={"global_lock": lock}, importer=importer, pipe_to_hud=None)
+    with pytest.raises(RuntimeError, match="setup failed"):
+        GuiAutoImport.run_headless(tab, interval=1, launch_hud=False)
+    lock.release.assert_called_once_with()
+
+
+def test_auto_finalizer_releases_its_lease_if_cleanup_fails():
+    lock = Mock()
+    tab = SimpleNamespace(_auto_lease=interlocks.ImportLockLease(lock))
+    with pytest.raises(AttributeError):
+        GuiAutoImport._finalize_auto_import_stop(tab)
     lock.release.assert_called_once_with()
 
 
