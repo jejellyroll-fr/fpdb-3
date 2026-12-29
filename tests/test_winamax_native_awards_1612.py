@@ -53,3 +53,11 @@ def test_native_summary_must_match_each_collection_line():
     changed = source.replace("collected 114€", "collected 113€", 1).replace("won 114€", "won 113€", 1)
     evidence = capture_native_summary("Winamax", changed)
     assert evidence.award_problem == "native_award_total_mismatch"
+
+
+def test_mixed_showdown_summary_uses_totals_only():
+    source = SOURCE.read_text(encoding="utf-8")
+    changed = source.replace(" won 114€", " showed [As 2s] and won 114€ with a low", 1)
+    assert changed != source
+    evidence = capture_native_summary("Winamax", changed)
+    assert evidence.winamax_awards is None and evidence.award_problem is None

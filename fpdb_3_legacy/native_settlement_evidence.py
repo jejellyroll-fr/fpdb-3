@@ -216,6 +216,10 @@ def _winamax_awards(text: str) -> tuple[tuple[tuple[int, str, int], ...] | None,
     seats = re.findall(r"^Seat (\d+): (.+?) \([\d.]+€\)[ \t]*\r?$", text, re.MULTILINE)
     collected = re.findall(r"^(.+?) collected ([\d.]+)€ from pot(?:\((?:HI|LO)\))?[ \t]*\r?$", text, re.MULTILINE)
     summary = re.findall(r"^Seat (\d+): (.+?) won ([\d.]+)€[ \t]*\r?$", text, re.MULTILINE)
+    winning_lines = re.findall(r"^Seat \d+: .+?\bwon [\d.]+€.*$", text, re.MULTILINE)
+    if len(winning_lines) != len(summary):
+        # A partial seat summary cannot be compared with all collections.
+        return None, None
     if not seats or not collected or not summary:
         return None, None
     names = {name: int(seat) for seat, name in seats}
