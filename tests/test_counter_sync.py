@@ -92,6 +92,12 @@ def test_partial_work_cannot_be_silently_certified(plan):
                and "7" in r["reason"] for r in reviews)
 
 
+def test_partial_work_reviews_stale_candidate(plan):
+    changes, reviews = plan(STALE, partial=True)
+    assert changes.get("Phase") == "En cours"
+    assert any("candidat" in r["reason"].lower() for r in reviews)
+
+
 def test_failed_ci_needs_review_before_candidacy(plan):
     changes, reviews = plan({"Phase": "En cours"}, delivery=True, red=True)
     assert changes.get("CI") == "échec"
