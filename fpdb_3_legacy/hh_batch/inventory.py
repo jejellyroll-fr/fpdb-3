@@ -42,8 +42,8 @@ def config_template() -> Path:
     return Path(_find_example_config("HUD_config.xml"))
 
 
-# No game is declared before the integrity stage and its tests ship (#1629).
-CONTRIBUTOR_GAMES: tuple[str, ...] = ()
+# Supported only for the conservative transcript grammar and verified settlements.
+CONTRIBUTOR_GAMES = ("holdem", "omahahilo", "razz", "studhi", "studhilo")
 
 
 def room_capabilities() -> dict[str, dict[str, dict[str, Any]]]:

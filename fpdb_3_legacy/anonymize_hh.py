@@ -40,6 +40,7 @@ from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config, _find_example_config
 from fpdb_3_legacy.Hand import Hand
+from fpdb_3_legacy.hh_copy_validation import CopyTransforms, compare_parsed_copies
 from fpdb_3_legacy.ImprovedErrorHandler import ScopedParseErrorHandler  # pylint: disable=no-name-in-module
 from fpdb_3_legacy.parse_logging import private_parse_logging  # pylint: disable=no-name-in-module
 from fpdb_3_legacy.parser_registry import get_parser_class
@@ -342,10 +343,6 @@ class Anonymizer:
     def _event_name_matches(self, text: str) -> list:
         return [match for pattern in self.extras.event_names for match in pattern.finditer(text)]
 
-    def _rename_player_keys(self, players: dict) -> dict:
-        """Rename player keys while leaving card data untouched."""
-        return {self.mapping.names.get(name, name): cards for name, cards in players.items()}
-
     def _reserve_names(self, players, summaries, event_names) -> None:
         """Avoid assigning a source name as another player's generated alias."""
         self.mapping.reserved_names.update(name for name, _ in players)
@@ -443,59 +440,22 @@ class Anonymizer:
         staged.write_bytes(bom + rewritten.encode(codec))
         again = _parse(self.converter, self.config, staged)
         is_summary = bool(self._summary_name_matches(rewritten)) and not again.hands
-        expected = [{self.mapping.names.get(player[1], player[1]) for player in hand.players} for hand in parsed.hands]
-        expected_gametypes = [hand.gametype for hand in parsed.hands]
-        expected_boards = [hand.board for hand in parsed.hands]
-        expected_holecards = [
-            {street: self._rename_player_keys(players) for street, players in hand.holecards.items()}
-            for hand in parsed.hands
-        ]
-        expected_discards = [
-            {street: self._rename_player_keys(players) for street, players in hand.discards.items()}
-            for hand in parsed.hands
-        ]
-        expected_winning_hands = [self._rename_player_keys(hand.winningHand) for hand in parsed.hands]
-        expected_actions = [
-            {
-                street: [
-                    (self.mapping.names.get(action[0], action[0]), *action[1:])
-                    if isinstance(action, tuple) and action
-                    else action
-                    for action in actions
-                ]
-                for street, actions in hand.actions.items()
-            }
-            for hand in parsed.hands
-        ]
-        no_failed_hands = not again.failed or is_summary
-        same_players = [{player[1] for player in hand.players} for hand in again.hands] == expected
-        same_seated_players = again.seated == [self.mapping.names.get(name, name) for name in parsed.seated]
+        comparison = compare_parsed_copies(
+            parsed.hands,
+            again.hands,
+            CopyTransforms(
+                names=self.mapping.names,
+                table_names={hand.tablename: self.rewrite(hand.tablename) for hand in parsed.hands},
+            ),
+        )
         expected_seats = [
             [(seat, self.mapping.names.get(name, name)) for seat, name in hand]
             for hand in parsed.seat_evidence
         ]
         same_seats = again.seat_evidence == expected_seats
-        same_gametypes = [hand.gametype for hand in again.hands] == expected_gametypes
-        same_actions = [hand.actions for hand in again.hands] == expected_actions
-        same_boards = [hand.board for hand in again.hands] == expected_boards
-        same_holecards = [hand.holecards for hand in again.hands] == expected_holecards
-        same_discards = [hand.discards for hand in again.hands] == expected_discards
-        same_winning_hands = [hand.winningHand for hand in again.hands] == expected_winning_hands
-        if not all(
-            (
-                no_failed_hands,
-                same_players,
-                same_seated_players,
-                same_seats,
-                same_gametypes,
-                same_actions,
-                same_boards,
-                same_holecards,
-                same_discards,
-                same_winning_hands,
-            )
-        ):
-            msg = f"{source.name}: the anonymised file no longer parses into the same hands, players, game types, actions and cards"
+        same_players = again.seated == [self.mapping.names.get(name, name) for name in parsed.seated]
+        if (again.failed and not is_summary) or not comparison.matches or not same_seats or not same_players:
+            msg = "the anonymised file no longer matches the parsed source"
             raise ValueError(msg)
         return Result(source, target, len(again.hands))
 

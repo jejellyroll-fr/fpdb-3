@@ -1,0 +1,277 @@
+"""Compare parsed hand copies using only declared transformations (#1629).
+
+This checks parser-visible evidence. Native room evidence is still required
+for fields a converter discards, including individual side-pot awards.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import timedelta
+from decimal import Decimal
+from typing import Any
+
+
+@dataclass(frozen=True)
+class CopyTransforms:
+    """Private, explicitly approved source-to-copy transformations."""
+
+    names: Mapping[str, str] = field(default_factory=dict, repr=False)
+    hand_ids: Mapping[str, str] = field(default_factory=dict, repr=False)
+    tournament_ids: Mapping[str, str] = field(default_factory=dict, repr=False)
+    table_names: Mapping[str, str] = field(default_factory=dict, repr=False)
+    time_shift: timedelta = timedelta()
+
+
+@dataclass(frozen=True)
+class CopyDifference:
+    """A redacted reason. The index is zero-based within the file."""
+
+    hand_index: int
+    field: str
+
+
+@dataclass(frozen=True)
+class CopyComparison:
+    differences: tuple[CopyDifference, ...]
+
+    @property
+    def matches(self) -> bool:
+        return not self.differences
+
+
+def _snapshot(hand: Any, transforms: CopyTransforms) -> dict[str, Any]:
+    def name(value):
+        return transforms.names.get(value, value)
+
+    def keyed(values):
+        return {name(key): value for key, value in values.items()}
+
+    def streets(values):
+        return {street: keyed(players) for street, players in values.items()}
+
+    def actions(values):
+        return {street: [(name(action[0]), *action[1:]) for action in sequence] for street, sequence in values.items()}
+
+    pot = hand.pot
+    start = hand.startTime
+    return {
+        "room": hand.sitename,
+        "hand_id": transforms.hand_ids.get(str(hand.handid), str(hand.handid)),
+        "tournament_id": transforms.tournament_ids.get(str(hand.tourNo), hand.tourNo),
+        "table": transforms.table_names.get(hand.tablename, hand.tablename),
+        "time": start + transforms.time_shift if start is not None else None,
+        "game": hand.gametype,
+        "button": hand.buttonpos,
+        "players": [(player[0], name(player[1]), *player[2:]) for player in hand.players],
+        "hero": name(hand.hero),
+        "sitout": {name(player) for player in hand.sitout},
+        "dealt": {name(player) for player in hand.dealt},
+        "shown": {name(player) for player in hand.shown},
+        "mucked": {name(player) for player in hand.mucked},
+        "actions": actions(hand.actions),
+        "bets": streets(hand.bets),
+        "board": hand.board,
+        "holecards": streets(hand.holecards),
+        "discards": streets(hand.discards),
+        "winning_hand": keyed(hand.winningHand),
+        "returns": keyed(pot.returned),
+        "commitments": keyed(pot.committed),
+        "common": keyed(pot.common),
+        "antes": keyed(pot.antes),
+        "pots": [(amount, {name(player) for player in seats}) for amount, seats in pot.pots],
+        "awards": keyed(hand.collectees),
+        "award_order": [(name(player), Decimal(str(amount))) for player, amount in hand.collected],
+        "total_collected": hand.totalcollected,
+        "total_pot": hand.totalpot,
+        "rake": hand.rake,
+    }
+
+
+def compare_parsed_copies(
+    source: Sequence[Any], copy: Sequence[Any], transforms: CopyTransforms | None = None
+) -> CopyComparison:
+    """Compare every hand in order without exposing names, paths or raw values."""
+    transforms = transforms or CopyTransforms()
+    differences = []
+    for field_name in ("names", "hand_ids", "tournament_ids", "table_names"):
+        values = getattr(transforms, field_name).values()
+        if len(set(values)) != len(values):
+            differences.append(CopyDifference(-1, "conflicting_transform"))
+    if len(source) != len(copy):
+        differences.append(CopyDifference(-1, "hand_count"))
+    for index, (original, copied) in enumerate(zip(source, copy, strict=False)):
+        try:
+            expected = _snapshot(original, transforms)
+            actual = _snapshot(copied, CopyTransforms())
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError, ArithmeticError):
+            differences.append(CopyDifference(index, "missing_or_invalid_evidence"))
+            continue
+        if len({player[1] for player in expected["players"]}) != len(expected["players"]):
+            differences.append(CopyDifference(index, "conflicting_player_identity"))
+        for field_name, value in expected.items():
+            if value != actual[field_name]:
+                differences.append(CopyDifference(index, field_name))
+    return CopyComparison(tuple(differences))
+
+
+# Only the explicit English PokerStars forms below are certified. Other
+# settlement forms remain unverified until a room-specific adapter supports them.
+_AMOUNT = r"[$€£]?[0-9][0-9,]*(?:\.[0-9]+)?"
+_AWARD = re.compile(
+    rf"^(?P<name>.+?) collected (?P<amount>{_AMOUNT}) from (?P<pot>pot|main pot|side pot(?:[- #]\d+)?)\s*$"
+)
+_RETURN = re.compile(rf"^Uncalled bet \((?P<amount>{_AMOUNT})\) returned to (?P<name>.+?)\s*$")
+
+
+def _amount(text: str) -> Decimal:
+    return Decimal(text.lstrip("$€£").replace(",", ""))
+
+
+def _stars_summary(text: str, transforms: CopyTransforms) -> tuple[str, ...]:
+    # Only replace an observed name in the seat field. All other summary
+    # content, including pot totals and board cards, must remain identical.
+    names = sorted(transforms.names, key=len, reverse=True)
+    lines = []
+    for line in text.splitlines():
+        seat = re.match(r"^(Seat [0-9]+: )(.*)$", line)
+        if seat:
+            for name in names:
+                rest = seat[2]
+                if rest == name or rest.startswith(name + " "):
+                    line = seat[1] + transforms.names[name] + rest[len(name) :]
+                    break
+        lines.append(line)
+    return tuple(lines)
+
+
+def _native_lines(body: str, transforms: CopyTransforms) -> tuple[list, list] | None:
+    awards = []
+    returns = []
+    for line in body.splitlines():
+        award = _AWARD.fullmatch(line)
+        returned = _RETURN.fullmatch(line)
+        if award:
+            name = award["name"]
+            awards.append((transforms.names.get(name, name), _amount(award["amount"]), award["pot"]))
+        elif returned:
+            name = returned["name"]
+            returns.append((transforms.names.get(name, name), _amount(returned["amount"])))
+        elif " collected " in line or line.startswith("Uncalled bet "):
+            return None
+    return (awards, returns) if awards else None
+
+
+def _totals(entries: list) -> dict[str, Decimal]:
+    result: dict[str, Decimal] = {}
+    for name, amount, *_ in entries:
+        result[name] = result.get(name, Decimal(0)) + amount
+    return result
+
+
+def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, object, object] | None:
+    text = hand.handText
+    if not hand.sitename.startswith("PokerStars") or "*** SUMMARY ***" not in text or hand.gametype.get("split"):
+        return None
+    if hand.gametype.get("category") in {"omahahilo", "studhilo"} and re.search(
+        r"\*\*\* SHOW ?DOWN \*\*\*|: shows \[", text, re.IGNORECASE
+    ):
+        # The converter does not reliably distinguish high and low awards.
+        return None
+    if re.search(r"\*\*\* (?:FIRST|SECOND|THIRD|BOARD [0-9]|RUN [0-9])", text):
+        return None
+    body, summary = text.split("*** SUMMARY ***", 1)
+    records = _native_lines(body, transforms)
+    if records is None:
+        return None
+    awards, returns = records
+    # Native totals must agree with the converter, which may silently
+    # drop or misattribute a payout. Pot labels remain in the native ledger.
+    parsed_paid = {transforms.names.get(name, name): amount for name, amount in hand.collectees.items()}
+    if _totals(awards) != parsed_paid:
+        return None
+    if returns:
+        parsed_returned = {transforms.names.get(name, name): amount for name, amount in hand.pot.returned.items()}
+        if _totals(returns) != parsed_returned:
+            return None
+    return awards, returns, _stars_summary(summary, transforms)
+
+
+def compare_pokerstars_copies(
+    source: Sequence[Any], copy: Sequence[Any], transforms: CopyTransforms | None = None
+) -> CopyComparison:
+    """Require both parser-visible and explicit native settlement evidence.
+
+    An unsupported or ambiguous native settlement is unverified. This adapter
+    currently excludes split games and multiple boards.
+    """
+    transforms = transforms or CopyTransforms()
+    differences = list(compare_parsed_copies(source, copy, transforms).differences)
+    if not source or not copy:
+        differences.append(CopyDifference(-1, "native_settlement_unverified"))
+    for index, (original, copied) in enumerate(zip(source, copy, strict=False)):
+        try:
+            expected = _stars_settlement(original, transforms)
+            actual = _stars_settlement(copied, CopyTransforms())
+        except (AttributeError, TypeError, ValueError, ArithmeticError):
+            expected = actual = None
+        if expected is None or actual is None:
+            differences.append(CopyDifference(index, "native_settlement_unverified"))
+        else:
+            for field_name, before, after in zip(
+                ("native_awards", "native_returns", "native_summary"), expected, actual, strict=True
+            ):
+                if before != after:
+                    differences.append(CopyDifference(index, field_name))
+    return CopyComparison(tuple(differences))
+
+
+@dataclass(frozen=True)
+class BatchDifference:
+    """A redacted batch failure with zero-based file and hand ordinals."""
+
+    file_index: int
+    hand_index: int
+    field: str
+
+
+@dataclass(frozen=True)
+class BatchComparison:
+    differences: tuple[BatchDifference, ...]
+
+    @property
+    def matches(self) -> bool:
+        return not self.differences
+
+
+def compare_pokerstars_batch(
+    source: Sequence[Any], copy: Sequence[Any], transforms: CopyTransforms | None = None
+) -> BatchComparison:
+    """Validate ordered parsed files before a contributor batch can be released.
+
+    Summary-only files need a separate native summary adapter. Until one is
+    available they fail closed, as do partial parses and empty batches.
+    """
+    transforms = transforms or CopyTransforms()
+    differences = []
+    if not source or not copy:
+        differences.append(BatchDifference(-1, -1, "empty_batch"))
+    if len(source) != len(copy):
+        differences.append(BatchDifference(-1, -1, "file_count"))
+    for index, (original, copied) in enumerate(zip(source, copy, strict=False)):
+        if original.failed or copied.failed:
+            differences.append(BatchDifference(index, -1, "incomplete_parse"))
+            continue
+        if not original.hands or not copied.hands:
+            differences.append(BatchDifference(index, -1, "native_summary_unverified"))
+            continue
+        comparison = compare_pokerstars_copies(original.hands, copied.hands, transforms)
+        differences.extend(BatchDifference(index, item.hand_index, item.field) for item in comparison.differences)
+        expected_seats = [
+            [(seat, transforms.names.get(name, name)) for seat, name in hand] for hand in original.seat_evidence
+        ]
+        if expected_seats != copied.seat_evidence:
+            differences.append(BatchDifference(index, -1, "seat_evidence"))
+    return BatchComparison(tuple(differences))
