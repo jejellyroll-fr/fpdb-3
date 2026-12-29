@@ -8,7 +8,7 @@ import subprocess  # nosec B404  # fixed git argument vectors, never a shell
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fpdb_3_legacy.replay_skin_renderer import LAYER_FILES, SKIN_METADATA_FILE
+from fpdb_3_legacy.replay_skin_renderer import LAYER_FILES, LAYER_REFERENCE_SIZES, SKIN_METADATA_FILE
 
 BUILTIN = "built-in"
 SYNTHETIC = "synthetic"
@@ -67,12 +67,18 @@ def synthetic(into: Path) -> Look:
         return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}">{body}</svg>\n'
 
     table = 'x="{0}" y="{0}" width="{1}" height="{2}" rx="{3}" ry="{3}"'
+    felt_width, felt_height = LAYER_REFERENCE_SIZES["table_felt"]
+    frame_width, frame_height = LAYER_REFERENCE_SIZES["table_frame"]
     panel = '<rect x="2" y="2" width="364" height="96" rx="16" fill="#182430" stroke="{0}" stroke-width="{1}"/>'
     drawings = {
         "background.svg": svg(1920, 1080, '<rect width="1920" height="1080" fill="#26313c"/>'),
-        "table_felt.svg": svg(1200, 660, f'<rect {table.format(0, 1200, 660, 330)} fill="#1f6f4a"/>'),
+        "table_felt.svg": svg(
+            felt_width, felt_height, f'<rect {table.format(0, felt_width, felt_height, felt_height // 2)} fill="#1f6f4a"/>'
+        ),
         "table_frame.svg": svg(
-            1200, 660, f'<rect {table.format(8, 1184, 644, 322)} fill="none" stroke="#6b4a2b" stroke-width="16"/>'
+            frame_width, frame_height,
+            f'<rect {table.format(8, frame_width - 16, frame_height - 16, frame_height // 2 - 8)} '
+            'fill="none" stroke="#6b4a2b" stroke-width="16"/>'
         ),
         "player_frame.svg": svg(368, 100, panel.format("#c8d2dc", 4)),
         "player_active_frame.svg": svg(368, 100, panel.format("#ffd34d", 7)),
