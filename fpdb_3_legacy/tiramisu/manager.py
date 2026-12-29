@@ -54,6 +54,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     """
 
     add_root_requested = Signal()
+    install_archive_requested = Signal()
     rescan_requested = Signal()
     cancel_requested = Signal()
     assign_requested = Signal(str, str)
@@ -95,6 +96,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.details.setAccessibleName("Selected installation details")
 
         self.add_root_button = QPushButton("Add folder…")
+        self.install_archive_button = QPushButton("Install archive…")
         self.rescan_button = QPushButton("Rescan nearby and added folders")
         self.cancel_button = QPushButton("Cancel scan")
         self.cancel_button.setVisible(False)
@@ -114,7 +116,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         columns.addWidget(self._section("Packaged releases", self.packaged_list, self.packaged_empty), 1)
         search = QHBoxLayout()
         search.addWidget(self.filter, 1)
-        for button in (self.add_root_button, self.rescan_button, self.cancel_button):
+        for button in (self.add_root_button, self.install_archive_button, self.rescan_button, self.cancel_button):
             search.addWidget(button)
         actions = QHBoxLayout()
         for button in (self.use_a_button, self.use_b_button, self.open_button, self.relink_button):
@@ -147,6 +149,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.source_list.enter_pressed.connect(self._item_activated)
         self.packaged_list.enter_pressed.connect(self._item_activated)
         self.add_root_button.clicked.connect(self.add_root_requested)
+        self.install_archive_button.clicked.connect(self.install_archive_requested)
         self.rescan_button.clicked.connect(self.rescan_requested)
         self.cancel_button.clicked.connect(self.cancel_requested)
         self.use_a_button.clicked.connect(lambda: self._assign(RELEASE))
@@ -352,4 +355,5 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.status.setText(message)
         self.rescan_button.setEnabled(not scanning)
         self.add_root_button.setEnabled(not scanning)
+        self.install_archive_button.setEnabled(not scanning)
         self.cancel_button.setVisible(scanning)
