@@ -243,6 +243,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         decision_layout.addLayout(decision_body)
 
         self.format_combo.currentIndexChanged.connect(self._refresh_decision)
+        self.amounts_combo.currentIndexChanged.connect(self._refresh_decision)
         self.step_combo.currentIndexChanged.connect(self._refresh_decision)
         self.hero_cards_check.toggled.connect(self._refresh_decision)
         self.copy_decision_button.clicked.connect(self.copy_decision)
@@ -337,7 +338,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
                 cutoff,
                 # Render once at export resolution. The preview scales this
                 # same image down, while Save PNG keeps all of its pixels.
-                PngOptions(),
+                PngOptions(amounts=str(self.amounts_combo.currentData())),
                 export_options,
                 hero=self.hero,
             )
