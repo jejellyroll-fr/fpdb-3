@@ -28,6 +28,8 @@ class NativeSummary:
     declared: int | None = None
     charges: int | None = None
     scale: int = 100
+    winamax_awards: tuple[tuple[int, str, int], ...] | None = None
+    award_problem: str | None = None
 
 
 @dataclass(frozen=True)
@@ -198,7 +200,81 @@ def capture_native_summary(room: str, text: str) -> NativeSummary:
         rake = _cents(match["rake"] or "0")
     except (ValueError, ArithmeticError):
         return NativeSummary("conflicting", "invalid_amount", source, convention)
-    return NativeSummary("captured", "native_summary", source, convention, total, rake)
+    awards, problem = _winamax_awards(text) if room == "Winamax" else (None, None)
+    if awards is not None and sum(amount for _, _, amount in awards) != total:
+        problem = "native_award_total_mismatch"
+    return NativeSummary("captured", "native_summary", source, convention, total, rake,
+                         winamax_awards=awards, award_problem=problem)
+
+
+def _winamax_awards(text: str) -> tuple[tuple[tuple[int, str, int], ...] | None, str | None]:
+    """Capture gross collection lines without collapsing equal HI/LO payments.
+
+    Only the explicit seat-won summary form is supported. Both representations
+    must agree before these rows can be compared with the parsed ledger.
+    """
+    seats = re.findall(r"^Seat (\d+): (.+?) \([\d.]+€\)[ \t]*\r?$", text, re.MULTILINE)
+    collected = re.findall(r"^(.+?) collected ([\d.]+)€ from pot(?:\((?:HI|LO)\))?[ \t]*\r?$", text, re.MULTILINE)
+    summary = re.findall(r"^Seat (\d+): (.+?) won ([\d.]+)€[ \t]*\r?$", text, re.MULTILINE)
+    winning_lines = re.findall(r"^Seat \d+: .+?\bwon [\d.]+€.*$", text, re.MULTILINE)
+    if len(winning_lines) != len(summary):
+        # A partial seat summary cannot be compared with all collections.
+        return None, None
+    if not seats or not collected or not summary:
+        return None, None
+    names = {name: int(seat) for seat, name in seats}
+    if len(names) != len(seats) or len(set(names.values())) != len(seats):
+        return None, "ambiguous_seat"
+    try:
+        rows = tuple((names[name], name, _cents(amount)) for name, amount in collected)
+        by_seat = {seat: name for name, seat in names.items()}
+        summaries = []
+        for seat, label, amount in summary:
+            name = by_seat.get(int(seat))
+            if name is None or not re.fullmatch(re.escape(name) + r"(?: \([^()]*\))*", label):
+                return None, "invalid_award_rows"
+            summaries.append((int(seat), name, _cents(amount)))
+    except (KeyError, ValueError, ArithmeticError):
+        return None, "invalid_award_rows"
+    if sorted(rows) != sorted(summaries):
+        return None, "native_award_rows_mismatch"
+    return rows, None
+
+
+def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | None:
+    """Compare gross Winamax collections with awards plus returned excess.
+
+    The parser removes uncalled excess from collections. The comparison restores
+    that excess for seats appearing in the native collection lines.
+    """
+    if summary.award_problem:
+        status = "insufficient" if summary.award_problem == "ambiguous_seat" else "conflicting"
+        return SeatCheck(status, summary.award_problem, summary.source)
+    if summary.winamax_awards is None:
+        return None
+    players = {seat: name for seat, name, *_ in hand.players}
+    if len(players) != len(hand.players) or len(set(players.values())) != len(players):
+        return SeatCheck("insufficient", "ambiguous_seat", summary.source)
+    expected: dict[int, int] = {}
+    for seat, name, amount in summary.winamax_awards:
+        if players.get(seat) != name:
+            return SeatCheck("insufficient", "unresolved_seat", summary.source)
+        expected[seat] = expected.get(seat, 0) + amount
+    differences = []
+    try:
+        for seat, name in players.items():
+            award = Decimal(str(hand.collectees.get(name, 0)))
+            returned = Decimal(str(hand.pot.returned.get(name, 0))) if seat in expected else Decimal(0)
+            amount = (award + returned) * summary.scale
+            if not amount.is_finite() or amount < 0 or amount != amount.to_integral_value():
+                raise ValueError("invalid amount")
+            if expected.get(seat, 0) != int(amount):
+                differences.append((seat, expected.get(seat, 0), int(amount)))
+    except (ValueError, ArithmeticError):
+        return SeatCheck("conflicting", "invalid_parsed_amount", summary.source)
+    return SeatCheck("conflicting" if differences else "balanced", "seat_award_mismatch" if differences else "seat_awards_match",
+                     summary.source, sum(expected.values()), sum(expected.values()) + sum(a - e for _, e, a in differences),
+                     tuple(differences))
 
 
 def reconcile_native_summary(hand: Any, summary: NativeSummary) -> NativeCheck:
