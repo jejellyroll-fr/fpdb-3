@@ -10644,7 +10644,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 23:54+0100\n"
+"POT-Creation-Date: 2026-12-30 00:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -10841,11 +10841,15 @@ msgid "The visible board is incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em cash is supported"
+msgid "Select a pre-action frame for Hero"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Select a pre-action frame for Hero"
+msgid "The replay action sequence or betting cap could not be verified"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only heads-up No Limit Hold’em cash is supported"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
@@ -10858,6 +10862,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The effective call price is unknown or exceeds Hero’s stack"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "A reduced eligible pot requires a capped all-in call"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
