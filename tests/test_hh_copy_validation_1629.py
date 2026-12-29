@@ -3,6 +3,7 @@
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -57,6 +58,7 @@ def hand(a="Alpha", b="Beta"):
 {a} collected $60 from main pot
 {b} collected $40 from side pot-1
 *** SUMMARY ***
+Total pot $100 | Rake $0
 """,
     )
 
@@ -149,9 +151,16 @@ def test_native_evidence_from_real_stars_parser(tmp_path):
     assert compare_pokerstars_copies(parsed.hands, parsed.hands).matches
 
 
+def test_native_side_pot_summary_with_trailing_period(tmp_path):
+    fixture = Path(__file__).parent / "fixtures/hands/pokerstars/holdem/side_pot_returned.txt"
+    parsed = _parse(get_parser_class("PokerStars"), _temp_config(tmp_path), fixture)
+    assert len(parsed.hands) == 1
+    assert compare_pokerstars_copies(parsed.hands, parsed.hands).matches
+
+
 def test_native_summary_changes_are_detected():
     original = hand()
-    original.handText += "Total pot $100 | Rake $0\nSeat 1: Alpha collected ($60)\n"
+    original.handText += "Seat 1: Alpha collected ($60)\n"
     copied = deepcopy(original)
     copied.handText = copied.handText.replace("collected ($60)", "collected ($59)")
     assert compare_parsed_copies([original], [copied]).matches
@@ -189,6 +198,7 @@ Uncalled bet ($5) returned to Alpha
 Alpha collected $60 from main pot
 Beta collected $40 from side pot-1
 *** SUMMARY ***
+Total pot $100 | Rake $0
 """
     return result
 
@@ -218,5 +228,42 @@ def test_ambiguous_native_draws_cannot_certify_even_identical_copies(old, new):
 def test_missing_native_return_cannot_certify_parser_inference():
     original = hand()
     original.handText = original.handText.replace("Uncalled bet ($5) returned to Alpha\n", "")
+    findings = compare_pokerstars_copies([original], [original]).differences
+    assert "native_settlement_unverified" in {item.field for item in findings}
+
+
+@pytest.mark.parametrize("summary", ["", "Total pot $101 | Rake $0", "Total pot $100 | Rake $1",
+                                     "Total pot $100 | Rake $0\nTotal pot $100 | Rake $0"])
+def test_native_totals_must_be_explicit_and_conserved(summary):
+    original = hand()
+    original.handText = original.handText.replace("Total pot $100 | Rake $0", summary)
+    findings = compare_pokerstars_copies([original], [original]).differences
+    assert "native_settlement_unverified" in {item.field for item in findings}
+
+
+def test_native_rake_and_awards_must_conserve_even_when_both_copies_agree():
+    original = hand()
+    original.handText = original.handText.replace("$100 | Rake $0", "$102 | Rake $2")
+    original.totalpot, original.rake = D(102), D(2)
+    assert compare_pokerstars_copies([original], [original]).matches
+    original.collectees["Alpha"] = D(59)
+    original.handText = original.handText.replace("Alpha collected $60", "Alpha collected $59")
+    findings = compare_pokerstars_copies([original], [original]).differences
+    assert "native_settlement_unverified" in {item.field for item in findings}
+
+
+@pytest.mark.parametrize("separator", [" ", ". "])
+def test_native_pot_labels_with_or_without_periods_are_accepted(separator):
+    original = hand()
+    original.handText = original.handText.replace(
+        "Total pot $100 | Rake $0",
+        f"Total pot $100 Main pot $60{separator}Side pot-1 $40. | Rake $0",
+    )
+    assert compare_pokerstars_copies([original], [original]).matches
+
+
+def test_native_settlement_rejects_mixed_currency_even_if_copies_agree():
+    original = hand()
+    original.handText = original.handText.replace("Alpha collected $60", "Alpha collected €60")
     findings = compare_pokerstars_copies([original], [original]).differences
     assert "native_settlement_unverified" in {item.field for item in findings}

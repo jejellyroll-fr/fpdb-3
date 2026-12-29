@@ -1,5 +1,6 @@
 """Exercise the existing batch service with synthetic mixed-game transcripts."""
 
+from dataclasses import replace
 from datetime import timedelta
 
 from fpdb_3_legacy.hh_batch.contracts import BatchOptions
@@ -40,6 +41,23 @@ def test_unknown_metadata_prevents_release(tmp_path):
     assert not result.report.ready
     assert "PRIVATE_MARKER" not in repr(result.report)
     assert not list((tmp_path / "stage" / "out").iterdir())
+
+
+def test_changed_staged_rake_prevents_release(tmp_path, monkeypatch):
+    transform = PokerStarsPolicy.transform
+
+    def damaged(self, text, context, ordinal):
+        result = transform(self, text, context, ordinal)
+        assert result.text and "Total pot 60 | Rake 0" in result.text
+        return replace(result, text=result.text.replace("Total pot 60 | Rake 0", "Total pot 60 | Rake 1"))
+
+    monkeypatch.setattr(PokerStarsPolicy, "transform", damaged)
+    source = tmp_path / "private.txt"
+    source.write_text(HOLDEM_HAND, encoding="utf-8")
+    result = build_preview([source], BatchOptions(), tmp_path / "stage")
+    assert not result.report.ready
+    assert not list((tmp_path / "stage" / "out").iterdir())
+    assert "integrity.copy_mismatch" in repr(result.report)
 
 
 def test_transcript_titles_must_link_to_the_next_tournament(tmp_path):

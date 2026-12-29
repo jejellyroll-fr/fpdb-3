@@ -61,7 +61,7 @@ def test_private_parse_does_not_expose_converter_exception(tmp_path):
     while traceback and traceback.tb_frame.f_code.co_name != "_parse":
         traceback = traceback.tb_next
     assert traceback is not None
-    assert not {"path", "config", "converter", "record", "seated", "identities", "evidence"} & traceback.tb_frame.f_locals.keys()
+    assert not {"path", "config", "converter", "record", "seated", "identities", "evidence"}.intersection(traceback.tb_frame.f_locals)
 
 
 def test_private_parse_cancellation_releases_private_state(tmp_path):
@@ -79,7 +79,7 @@ def test_private_parse_cancellation_releases_private_state(tmp_path):
     while traceback and traceback.tb_frame.f_code.co_name != "_parse":
         traceback = traceback.tb_next
     assert traceback is not None
-    assert not {"path", "config", "converter", "record", "seated", "identities", "evidence"} & traceback.tb_frame.f_locals.keys()
+    assert not {"path", "config", "converter", "record", "seated", "identities", "evidence"}.intersection(traceback.tb_frame.f_locals)
 
 
 @pytest.mark.parametrize("stage", ["hands", "counts"])
@@ -113,4 +113,4 @@ def test_private_parse_redacts_result_accessor_failures(tmp_path, stage, cancell
     while traceback and traceback.tb_frame.f_code.co_name != "_parse":
         traceback = traceback.tb_next
     assert traceback is not None
-    assert not {"path", "config", "converter", "record", "seated", "identities", "evidence", "parser", "hands"} & traceback.tb_frame.f_locals.keys()
+    assert not {"path", "config", "converter", "record", "seated", "identities", "evidence", "parser", "hands"}.intersection(traceback.tb_frame.f_locals)
