@@ -1,5 +1,7 @@
 """Check native WPN and iPoker decisions in actual HUD reads."""
 
+from contextlib import closing
+
 import pytest
 from test_financial_native_decisions_1447 import IPOKER_ACTIONS, WPN, WPN_ACTIONS
 from test_ipoker_run_it_twice import RIT_FILE
@@ -67,29 +69,40 @@ def check_stats(stats, players, room, voluntary, raises):
                 assert displayed[1] == "-"
 
 
+def rows(db, query):
+    with closing(db.get_cursor()) as cursor:
+        cursor.execute(query)
+        return cursor.fetchall()
+
+
+def execute(db, query, params):
+    with closing(db.get_cursor()) as cursor:
+        cursor.execute(query.replace("?", db.sql.query["placeholder"]), params)
+
+
 def check_mutation(db, hand_id, players, room):
     # Move an opportunity between seats without changing the table total.
     if room == "WinningPoker":
         metric, first, second = "squeeze", "Player3", "Player2"
         query = (
             "UPDATE HandsPlayers SET street0_SqueezeChance=CASE "
-            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN 1 "
-            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN 0 "
+            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN TRUE "
+            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN FALSE "
             "ELSE street0_SqueezeChance END WHERE handId=?"
         )
-        db.connection.execute(query, (second, first, hand_id))
+        execute(db, query, (second, first, hand_id))
     else:
         metric, first, second = "rfi", "opp_seat1", "opp_seat3"
         query = (
             "UPDATE HandsPlayers SET raiseFirstInChance=CASE "
-            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN 1 "
-            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN 0 "
+            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN TRUE "
+            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN FALSE "
             "ELSE raiseFirstInChance END, raisedFirstIn=CASE "
-            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN 1 "
-            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN 0 "
+            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN TRUE "
+            "WHEN playerId=(SELECT id FROM Players WHERE name=?) THEN FALSE "
             "ELSE raisedFirstIn END WHERE handId=?"
         )
-        db.connection.execute(query, (second, first, second, first, hand_id))
+        execute(db, query, (second, first, second, first, hand_id))
     db.rebuild_cache(None, None, "HudCache")
     changed = db.get_stats_from_hand(hand_id)
     opp, done, _ = METRICS[metric]
@@ -123,24 +136,28 @@ def test_native_preflop_hud_before_and_after_rebuild(tmp_path, room):
     finally:
         importer.close()
 
+    db = Database(config)
+    try:
+        check_stored_hud(db, room, actions)
+    finally:
+        db.close_connection()
+
+
+def check_stored_hud(db, room, actions):
     # Each source actor has a legal opening opportunity in these fixtures.
     # Outcomes come from the ordered native action lines, not the HUD classifier.
     names = {name for name, *_ in actions}
     voluntary = {name for name, action, *_ in actions if action in {"calls", "raises"}}
     raises = {name for name, action, *_ in actions if action == "raises"}
-    db = Database(config)
-    try:
-        [(hand_id,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
-        players = dict(db.connection.execute("SELECT id, name FROM Players"))
-        assert set(players.values()) == names
-        for rebuilt in (False, True):
-            if rebuilt:
-                db.rebuild_cache(None, None, "HudCache")
-            single = db.get_stats_from_hand(hand_id)
-            grouped = db.get_stats_from_hands([hand_id])[hand_id]
-            assert set(single) == set(grouped) == set(players)
-            for stats in (single, grouped):
-                check_stats(stats, players, room, voluntary, raises)
-        check_mutation(db, hand_id, players, room)
-    finally:
-        db.close_connection()
+    [(hand_id,)] = rows(db, "SELECT id FROM Hands")
+    players = dict(rows(db, "SELECT id, name FROM Players"))
+    assert set(players.values()) == names
+    for rebuilt in (False, True):
+        if rebuilt:
+            db.rebuild_cache(None, None, "HudCache")
+        single = db.get_stats_from_hand(hand_id)
+        grouped = db.get_stats_from_hands([hand_id])[hand_id]
+        assert set(single) == set(grouped) == set(players)
+        for stats in (single, grouped):
+            check_stats(stats, players, room, voluntary, raises)
+    check_mutation(db, hand_id, players, room)
