@@ -70,9 +70,9 @@ def synthetic(into: Path) -> Look:
     panel = '<rect x="2" y="2" width="236" height="84" rx="12" fill="#182430" stroke="{0}" stroke-width="{1}"/>'
     drawings = {
         "background.svg": svg(1920, 1080, '<rect width="1920" height="1080" fill="#26313c"/>'),
-        "table_felt.svg": svg(1200, 620, f'<rect {table.format(0, 1200, 620, 310)} fill="#1f6f4a"/>'),
+        "table_felt.svg": svg(1200, 660, f'<rect {table.format(0, 1200, 660, 330)} fill="#1f6f4a"/>'),
         "table_frame.svg": svg(
-            1200, 620, f'<rect {table.format(8, 1184, 604, 302)} fill="none" stroke="#6b4a2b" stroke-width="16"/>'
+            1200, 660, f'<rect {table.format(8, 1184, 644, 322)} fill="none" stroke="#6b4a2b" stroke-width="16"/>'
         ),
         "player_frame.svg": svg(240, 88, panel.format("#c8d2dc", 3)),
         "player_active_frame.svg": svg(240, 88, panel.format("#ffd34d", 5)),
