@@ -11507,7 +11507,7 @@ msgstr "Une version du modèle et un nombre positif d’échantillons sont requi
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "A reduced eligible pot requires a capped all-in call"
-msgstr ""
+msgstr "Un pot admissible réduit exige un suivi à tapis limité au montant disponible"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Betting remains open"
@@ -11563,7 +11563,7 @@ msgstr "Le poids total de la range doit être strictement positif"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The replay action sequence or betting cap could not be verified"
-msgstr ""
+msgstr "La séquence des actions ou le plafond de mise du replay n’a pas pu être vérifié"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The visible board is incomplete"
