@@ -4348,7 +4348,7 @@
             <fav max="9" fav_seat="0"/>
             <fav max="10" fav_seat="0"/>
         </site>
-        <site site_name="GGPoker" enabled="True" screen_name="Hero" site_path="C:/AmericasCardroom/" HH_path="C:\Users\YOUR_OS_USER\Documents\GGpoker\85" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0" TS_path="0" network="GGPoker">
+        <site site_name="GGPoker" enabled="False" screen_name="Hero" site_path="C:/AmericasCardroom/" HH_path="C:\Users\YOUR_OS_USER\Documents\GGpoker\85" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" TS_path="0" network="GGPoker">
             <email fetchType="request-summary" host="YOUR_EMAIL_SERVER" username="YOUR_EMAIL_USERNAME" password="YOUR_EMAIL_PASSWORD" useSsl="True" folder="INBOX"/>
             <layout_set game_type="all" ls="GGPoker_default"/>
             <fav max="2" fav_seat="0"/>
