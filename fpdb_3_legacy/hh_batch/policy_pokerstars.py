@@ -146,6 +146,7 @@ class PokerStarsPolicy:
         hand_index = -1
         tournament = None
         pending_title = None
+        pending_number = False
         current_names: list[str] = []
 
         def identifier(kind: str, value: str) -> str:
@@ -173,6 +174,7 @@ class PokerStarsPolicy:
                 if pending_title is not None and pending_title != header["tournament"]:
                     reject()
                 pending_title = None
+                pending_number = False
                 hand_index += 1
                 seats.append([])
                 current_names = []
@@ -215,7 +217,11 @@ class PokerStarsPolicy:
                 emit(value, mark(len(value) - len(tour), len(value), "tournament_ids"))
                 continue
             if _NUMBER.fullmatch(line):
-                emit(line)
+                if pending_number:
+                    reject()
+                pending_number = True
+                value = f"*********** # {hand_index + 2} **************"
+                emit(value, mark(len("*********** # "), value.index(" ", len("*********** # ")), "hand_ids"))
                 continue
             if hand_index < 0:
                 reject()
@@ -291,7 +297,7 @@ class PokerStarsPolicy:
                         break
             if not handled:
                 reject()
-        if pending_title is not None:
+        if pending_title is not None or pending_number:
             reject()
         facts = SourceFacts(
             seats=tuple(tuple(group) for group in seats), names=tuple(names),
