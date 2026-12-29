@@ -205,13 +205,12 @@ def _replay_digest(replay: tuple) -> str:
 
 
 def _restart(root: Path, expected: tuple) -> None:
-    args = ["--reopened"]
     if getattr(sys, "frozen", False):
-        command = [sys.executable, "--run-module", "windows_candidate_recovery", *args]
+        module_args = ["--run-module", "windows_candidate_recovery", "--reopened"]
     else:
-        command = [sys.executable, "-m", "tools.windows_candidate_recovery", *args]
+        module_args = ["-m", "tools.windows_candidate_recovery", "--reopened"]
     env = {**os.environ, "FPDB_CANDIDATE_RECOVERY_ROOT": str(root.resolve())}
-    subprocess.run(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    subprocess.run([sys.executable, *module_args], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                    timeout=120, check=True)  # noqa: S603  # nosec B603  # nosemgrep
     if (root / "reopened-digest").read_text(encoding="utf-8") != _replay_digest(expected):
         raise AssertionError("restarted replay differs")
