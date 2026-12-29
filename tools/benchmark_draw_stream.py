@@ -403,7 +403,7 @@ class _TimedConnection:
         return _TimedCursor(self.connection.cursor(*args, **kwargs), self.stages)
 
 
-def measure_stages(db, filters=None):
+def measure_stages(db, filters=None, *, cold_cache=False):
     """Profile bounded execution separately from the paired timing samples."""
     from fpdb_3_legacy import Hand
     from fpdb_3_legacy import research_draw_advantage as research
@@ -411,6 +411,8 @@ def measure_stages(db, filters=None):
 
     stages = _ExclusiveStages()
     connection = db.connection
+    if cold_cache:
+        db._gameinfo_cache.clear()
     factory, decisions, pages = Hand.hand_factory, research._hand_decisions, stream._selection_pages
 
     def timed(name, function):
@@ -572,9 +574,7 @@ def run_benchmark(args, capacity):
                         if result["digest"] not in digests:
                             raise RuntimeError("traced evidence digest differs")
                         traced[f"{mode}/{loader}"] = result["peak_traced_bytes"]
-                if args.stages and args.cache == "cold":
-                    db._gameinfo_cache.clear()
-                stages = measure_stages(db, filters) if args.stages else None
+                stages = measure_stages(db, filters, cold_cache=args.cache == "cold") if args.stages else None
                 medians = {key: {metric: statistics.median(s[metric] for s in rows)
                                  for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}
                            for key, rows in samples.items()}
