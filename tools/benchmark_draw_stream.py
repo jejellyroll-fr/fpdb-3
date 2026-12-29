@@ -389,6 +389,20 @@ class _TimedCursor:
             return next(self.cursor)
 
 
+class _TimedConnection:
+    """Include direct connection cursors used by the individual hand loader."""
+
+    def __init__(self, connection, stages):
+        self.connection = connection
+        self.stages = stages
+
+    def __getattr__(self, name):
+        return getattr(self.connection, name)
+
+    def cursor(self, *args, **kwargs):
+        return _TimedCursor(self.connection.cursor(*args, **kwargs), self.stages)
+
+
 def measure_stages(db, filters=None):
     """Profile bounded execution separately from the paired timing samples."""
     from fpdb_3_legacy import Hand
@@ -396,7 +410,7 @@ def measure_stages(db, filters=None):
     from fpdb_3_legacy import research_draw_stream as stream
 
     stages = _ExclusiveStages()
-    get_cursor = db.get_cursor
+    connection = db.connection
     factory, decisions, pages = Hand.hand_factory, research._hand_decisions, stream._selection_pages
 
     def timed(name, function):
@@ -415,7 +429,7 @@ def measure_stages(db, filters=None):
                 return
             yield page
 
-    with (patch.object(db, "get_cursor", lambda *a, **kw: _TimedCursor(get_cursor(*a, **kw), stages)),
+    with (patch.object(db, "connection", _TimedConnection(connection, stages)),
           patch.object(Hand, "hand_factory", timed("hand_construction", factory)),
           patch.object(research, "_hand_decisions", timed("decision_context", decisions)),
           patch.object(stream, "_selection_pages", timed_pages)):

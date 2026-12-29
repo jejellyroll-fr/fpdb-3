@@ -53,19 +53,32 @@ def test_nested_stage_times_are_exclusive_even_on_failure():
     assert not stages.stack
 
 
-def test_stage_profile_measures_sql_without_changing_report(tmp_path):
-    from tools.benchmark_draw_stream import measure_stages
+def test_stage_profile_measures_sql_without_changing_report(tmp_path, monkeypatch):
+    from fpdb_3_legacy.database_queries import DatabaseQueriesMixin
+    from tools.benchmark_draw_stream import _TimedConnection, measure_stages
 
     db, _ = import_population(tmp_path / "stages", 3, 920)
     try:
         before = measure(db, "bounded", "automatic")["digest"]
+        db._gameinfo_cache.clear()
+        gameinfo = DatabaseQueriesMixin.get_gameinfo_from_hid
+        direct_reads = []
+
+        def checked_gameinfo(database, hand_id):
+            assert isinstance(database.connection, _TimedConnection)
+            direct_reads.append(hand_id)
+            return gameinfo(database, hand_id)
+
+        monkeypatch.setattr(DatabaseQueriesMixin, "get_gameinfo_from_hid", checked_gameinfo)
         stages = measure_stages(db)
+        assert direct_reads
         assert set(stages) == {
             "selection", "sql_and_transfer", "hand_construction", "decision_context",
             "aggregation_and_spooling", "enumeration_and_serialization",
         }
         assert all(value >= 0 for value in stages.values())
         assert stages["sql_and_transfer"] > 0 and stages["hand_construction"] > 0
+        monkeypatch.setattr(DatabaseQueriesMixin, "get_gameinfo_from_hid", gameinfo)
         assert measure(db, "bounded", "automatic")["digest"] == before
     finally:
         db.disconnect()
