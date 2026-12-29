@@ -26,10 +26,6 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.benchmark_draw_stream import reference_details, report_digest, validate_select_latency  # noqa: E402
-from tools.benchmark_wave9_draw_research import _individual_loader  # noqa: E402
-from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
-
 
 @contextlib.contextmanager
 def temporary_postgres(directory: Path):
@@ -46,7 +42,7 @@ def temporary_postgres(directory: Path):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     try:
-        subprocess.run([initdb, "-D", str(data), "-U", "fpdb", "--auth=scram-sha-256",
+        subprocess.run([initdb, "-D", str(data), "-U", "fpdb", "--auth=scram-sha-256",  # nosec B603
                         "--pwfile", str(password_file), "--encoding=UTF8", "--no-locale"],
                        check=True, capture_output=True)  # nosec B603
     finally:
@@ -54,7 +50,7 @@ def temporary_postgres(directory: Path):
     options = shlex.join(["-h", "127.0.0.1", "-p", str(port), "-k", str(directory)])
     control = [pg_ctl, "-D", str(data), "-w"]
     try:
-        subprocess.run([*control, "-l", str(directory / "postgres.log"), "-o", options, "start"],
+        subprocess.run([*control, "-l", str(directory / "postgres.log"), "-o", options, "start"],  # nosec B603
                        check=True, capture_output=True)  # nosec B603
         import psycopg
 
@@ -73,6 +69,7 @@ def import_population(directory: Path, count: int, seed: int, pg: dict):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
+    from tools.draw_benchmark_population import generate_population
 
     directory.mkdir()
     history = directory / "history.txt"
@@ -107,6 +104,8 @@ def import_population(directory: Path, count: int, seed: int, pg: dict):
 
 class CountedCursor:
     def __init__(self, cursor, statements, delay):
+        from tools.benchmark_draw_stream import validate_select_latency
+
         validate_select_latency(delay)
         self.cursor, self.statements, self.delay = cursor, statements, delay
 
@@ -150,6 +149,8 @@ def count_statements(db, delay):
 def measure(db, mode, loader, delay=0.0):
     from fpdb_3_legacy import research_draw_advantage as research
     from fpdb_3_legacy import research_draw_stream as stream
+    from tools.benchmark_draw_stream import reference_details, report_digest
+    from tools.benchmark_wave9_draw_research import _individual_loader
 
     selected = _individual_loader if loader == "individual" else research._default_hand_loader
     with (patch.object(research, "_default_hand_loader", selected),
@@ -210,6 +211,9 @@ def collect_samples(db, args, rng):
 
 
 def main():
+    from tools.benchmark_draw_stream import validate_select_latency
+    from tools.draw_benchmark_population import manifest_digest
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hands", type=int, default=40)
     parser.add_argument("--max-hands", type=int, default=1000)

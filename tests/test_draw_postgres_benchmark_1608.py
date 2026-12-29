@@ -41,7 +41,7 @@ def test_cursor_rejects_invalid_delays(delay):
 @pytest.mark.skipif(os.environ.get("FPDB_RUN_DRAW_POSTGRES_BENCHMARK") != "1",
                     reason="requires an explicitly requested local PostgreSQL cluster")
 def test_local_postgres_benchmark():
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603
         [sys.executable, "tools/benchmark_draw_postgres.py", "--hands", "8", "--runs", "1", "--warmups", "0"],
         cwd=ROOT, capture_output=True, text=True, check=True,  # nosec B603
     )
