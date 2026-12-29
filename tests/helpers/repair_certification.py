@@ -10,8 +10,10 @@ import pytest
 
 CLEAN = "tests/test_statistical_repair_clean_import.py::test_squeeze_repair_matches_clean_import_rows_and_caches"
 READONLY = "tests/test_wave3_repair_stream.py::test_server_assessment_transaction_is_read_only"
+PREVIEW = "tests/test_verified_preview_servers_1457.py::test_verified_preview_on_disposable_server"
 REQUIRED = {f"{CLEAN}[{engine}]" for engine in ("sqlite", "postgresql", "mysql84", "mariadb")}
 REQUIRED |= {f"{READONLY}[{engine}]" for engine in ("postgresql", "mysql84", "mariadb")}
+REQUIRED |= {f"{PREVIEW}[{engine}]" for engine in ("postgresql", "mysql84", "mariadb")}
 
 
 class Certification:
@@ -34,7 +36,7 @@ class Certification:
 
 def main():
     os.environ["FPDB_REQUIRE_REPAIR_SQL"] = "1"
-    return pytest.main(["-q", "-rs", "--tb=short", "--show-capture=no", "-p", "no:pytest-qt", CLEAN, READONLY, *sys.argv[1:]], plugins=[Certification()])
+    return pytest.main(["-q", "-rs", "--tb=short", "--show-capture=no", "-p", "no:pytest-qt", CLEAN, READONLY, PREVIEW, *sys.argv[1:]], plugins=[Certification()])
 
 
 if __name__ == "__main__":
