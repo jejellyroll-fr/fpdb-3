@@ -311,7 +311,7 @@ class DrawResearchSnapshot:
         self, kind: str, size: int = 127, *, selection: Mapping[str, Any] | None = None,
     ) -> Iterator[dict[str, Any]]:
         # A caller may change its selection while consuming the iterator.
-        selection = deepcopy(selection)
+        selection = deepcopy(dict(selection)) if selection is not None else None
         cursor = None
         while True:
             page = self.page(kind, size, cursor, selection=selection)

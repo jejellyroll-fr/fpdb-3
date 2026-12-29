@@ -120,9 +120,12 @@ def test_filters_are_frozen_before_loading_hands(draw_store, legacy_config):
 
 
 def test_detail_iteration_keeps_initial_selection(draw_store):
+    from types import MappingProxyType
+
     with open_draw_research(draw_store, {}) as snapshot:
         selection = {"metric": "fold_vs_pat"}
         expected = list(snapshot.iter_details("decisions", 1, selection=selection))
+        assert list(snapshot.iter_details("decisions", 1, selection=MappingProxyType(selection))) == expected
         rows = snapshot.iter_details("decisions", 1, selection=selection)
         first = next(rows)
         selection["metric"] = "bet_equal_draw"
