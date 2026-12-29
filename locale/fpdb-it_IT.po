@@ -3945,6 +3945,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Cerca"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
 msgstr ""
@@ -4037,8 +4042,18 @@ msgstr ""
 msgid "Open study"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Show details"
+msgstr "mostra come"
+
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -6055,11 +6070,6 @@ msgstr ""
 #, python-brace-format
 msgid "Saved '{name}'."
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Show details"
-msgstr "mostra come"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Show what the preset would change"
@@ -10570,11 +10580,6 @@ msgstr "Stats Giocatore Cash-Game "
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-msgid "Research"
-msgstr "Cerca"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 #| msgid "Session"
 msgid "Sessions"
 msgstr "Sessione"
@@ -11178,10 +11183,6 @@ msgstr "Passo 0 / 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Steps"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py

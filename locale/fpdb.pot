@@ -3313,6 +3313,10 @@ msgstr ""
 msgid "Any format"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+msgid "Research"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study filters"
 msgstr ""
@@ -3476,6 +3480,15 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+msgid "Show details"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -5176,10 +5189,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Help on filters"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-msgid "Show details"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
@@ -9059,10 +9068,6 @@ msgid "Study explorer"
 msgstr ""
 
 #: fpdb_3_legacy/nav_sidebar.py
-msgid "Research"
-msgstr ""
-
-#: fpdb_3_legacy/nav_sidebar.py
 msgid "Bulk import"
 msgstr ""
 
@@ -9460,10 +9465,6 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
