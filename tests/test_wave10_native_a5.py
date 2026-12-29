@@ -268,6 +268,23 @@ def test_native_a5_import_research_and_rebuild(
     assert all(
         r["database_hand_id"] == database_id and r["site_hand_id"] == external_id for r in initial.decision_ledger
     )
+    # Compare each persisted decision to the source oracle, including wager,
+    # draw count and eligibility. The database key is independent of the site ID.
+    from tools.wave10_statistical_diff import decision_diff
+
+    native = _hand(parser, path)
+    native_diff = decision_diff(native.sitename, analyze_draw_advantage_hands({1: native}), native)
+
+    def comparable_diff(result):
+        restored = hand_factory(database_id, legacy_config, fresh_db)
+        restored.stats.getStats(restored)
+        rows = decision_diff(native.sitename, result, restored)
+        assert all(row["analysis_key"] == database_id for row in rows)
+        return [{key: value for key, value in row.items() if key != "analysis_key"} for row in rows]
+
+    assert comparable_diff(initial) == [
+        {key: value for key, value in row.items() if key != "analysis_key"} for row in native_diff
+    ]
     for rate in initial.rates:
         details = initial.decision_ledger if rate.metric in DRAW_METRICS else initial.transition_details
         ledger = [
@@ -282,6 +299,7 @@ def test_native_a5_import_research_and_rebuild(
     importer.runImport()
     fresh_db.rebuild_cache(None, None, "HudCache")
     rebuilt = report()
+    assert comparable_diff(rebuilt) == comparable_diff(initial)
     assert rebuilt.rates == initial.rates
     assert rebuilt.decision_ledger == initial.decision_ledger
     assert rebuilt.transition_details == initial.transition_details
