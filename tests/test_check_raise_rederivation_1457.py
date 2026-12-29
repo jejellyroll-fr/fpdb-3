@@ -46,13 +46,16 @@ def test_native_fixture_and_unverified_source():
     root = Path(__file__).resolve().parents[1]
     fixture = root / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
     count = 0
+    last_hand = None
     for hand in _parse(fixture.read_text()):
         _assert_matches(hand)
+        last_hand = hand
         count += 1
     assert count == 78
-    hand._source_seats = ()
+    assert last_hand is not None
+    last_hand._source_seats = ()
     with pytest.raises(UnsupportedCheckRaiseEvidence, match="unverified_source_seats"):
-        rederive_nlhe_check_raise_v2(hand)
+        rederive_nlhe_check_raise_v2(last_hand)
 
 
 @pytest.mark.parametrize("fixture", ["check_raise_after_check.txt", "check_raise_normal_bet_after_check.txt"])
