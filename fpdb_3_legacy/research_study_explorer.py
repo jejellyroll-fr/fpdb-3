@@ -403,7 +403,7 @@ class StudyExplorerModel:
         studies = self.search(text, category_id, game, tournament)
         if question_id is not None:
             matching = {study.id for study in self.registry.question_studies(
-                question_id, game=game, tournament=tournament,
+                question_id, game=None if game in ("", "any") else game, tournament=tournament,
             )}
             studies = tuple(study for study in studies if study.id in matching)
         if collection == "favorites":

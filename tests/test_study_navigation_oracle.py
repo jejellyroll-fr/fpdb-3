@@ -206,3 +206,11 @@ def test_route_rejects_different_decisions_with_equal_hand_numbers(decision_fixt
             pass
         else:
             raise AssertionError("wrong decision accepted")
+
+
+def test_unknown_guided_question_is_rejected():
+    from fpdb_3_legacy.research_studies import StudyValidationError, builtin_studies
+
+    model = StudyExplorerModel(builtin_studies())
+    with pytest.raises(StudyValidationError, match="unknown question"):
+        model.browse_rows(question_id="missing-question")
