@@ -25,9 +25,10 @@ def _assert_batch_preview(db, sources, reconstruct, changes):
         return sources.get(hand_id)
 
     batch_assessor = verified_source_batch_assessor(resolve, reconstruct)
-    pages = list(preview_batches(db, ["squeeze", "direct_cbet"], sources, assess_batch=batch_assessor))
+    pages = list(preview_batches(db, ["squeeze", "opener_four_bet", "direct_cbet"], sources, assess_batch=batch_assessor))
     assert len(calls) == len(sources) == len(set(calls))
     assert {f.status for page in pages for f in page.findings if f.rule == "squeeze"} == {"unchanged"}
+    assert {f.status for page in pages for f in page.findings if f.rule == "opener_four_bet"} == {"unchanged"}
     assert {f.status for page in pages for f in page.findings if f.rule == "direct_cbet"} == {"unsupported"}
     assert db.connection.total_changes == changes
 
@@ -67,6 +68,9 @@ def _assert_rejected_sources(db, cursor, sources, reconstruct):
 
     unknown = verified_source_assessor(sources.get, unknown_rule)
     assert preview(db, ["squeeze"], [hand_id], assess=unknown).findings[0].status == "unsupported"
+    db.rollback()
+    cursor.execute("UPDATE HandsPlayers SET street0_4BChance = 1 - street0_4BChance WHERE handId = ?", (hand_id,))
+    assert preview(db, ["opener_four_bet"], [hand_id], assess=assessor).findings[0].status == "repairable"
     db.rollback()
 
     incomplete = verified_source_assessor(lambda _id: HistoricalSource(sources[hand_id].hand), reconstruct)
