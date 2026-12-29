@@ -9,7 +9,7 @@ not a hand-qualification rule.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from fpdb_3_legacy import Card
@@ -88,7 +88,21 @@ def razz_public_board_at_decision(
     responder list leaves the player-to-act population unknown, so no board is
     returned for a public frequency consumer.
     """
-    if str(context.variant).lower() != "razz" or context.exposed_upcards is None:
+    if str(context.variant).lower() != "razz":
+        return None
+    return _stud_public_board_at_decision(context, low_cutoff=low_cutoff)
+
+
+def stud8_public_board_at_decision(context: _RazzDecisionContext) -> RazzPublicBoard | None:
+    """Public Stud Hi/Lo ranks, using ace-to-eight for low potential only."""
+    if str(context.variant).lower() != "studhilo":
+        return None
+    board = _stud_public_board_at_decision(context, low_cutoff=8)
+    return replace(board, rule_version="stud8-public-ranks-v1") if board is not None else None
+
+
+def _stud_public_board_at_decision(context: _RazzDecisionContext, *, low_cutoff: int) -> RazzPublicBoard | None:
+    if context.exposed_upcards is None:
         return None
     if context.opponents_able_to_respond is None or context.street < 0:
         return None
