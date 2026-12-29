@@ -55,6 +55,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
 
     add_root_requested = Signal()
     install_archive_requested = Signal()
+    setup_requested = Signal(str)
     rescan_requested = Signal()
     cancel_requested = Signal()
     assign_requested = Signal(str, str)
@@ -70,6 +71,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self._assignments: dict[str, tuple[str, ...]] = {}
         self._items: dict[str, QListWidgetItem] = {}
         self._active_list: QListWidget | None = None
+        self._scanning = False
 
         self.toggle = QToolButton()
         self.toggle.setText("System Build Manager")
@@ -104,6 +106,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.use_b_button = QPushButton("Use for Copy B")
         self.open_button = QPushButton("Open folder")
         self.relink_button = QPushButton("Relink missing installation…")
+        self.setup_button = QPushButton("Set up Python…")
         self.status = QLabel("Scanning is read-only. It never runs a discovered copy.")
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
@@ -119,7 +122,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         for button in (self.add_root_button, self.install_archive_button, self.rescan_button, self.cancel_button):
             search.addWidget(button)
         actions = QHBoxLayout()
-        for button in (self.use_a_button, self.use_b_button, self.open_button, self.relink_button):
+        for button in (self.use_a_button, self.use_b_button, self.open_button, self.relink_button, self.setup_button):
             actions.addWidget(button)
         actions.addStretch(1)
         content_layout = QVBoxLayout(self.content)
@@ -150,6 +153,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.packaged_list.enter_pressed.connect(self._item_activated)
         self.add_root_button.clicked.connect(self.add_root_requested)
         self.install_archive_button.clicked.connect(self.install_archive_requested)
+        self.setup_button.clicked.connect(self._setup_selected)
         self.rescan_button.clicked.connect(self.rescan_requested)
         self.cancel_button.clicked.connect(self.cancel_requested)
         self.use_a_button.clicked.connect(lambda: self._assign(RELEASE))
@@ -314,6 +318,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.use_b_button.setEnabled(record is not None)
         self.open_button.setEnabled(status not in {"", "Unavailable"})
         self.relink_button.setEnabled(status in {"Unavailable", "Missing files"})
+        self.setup_button.setEnabled(record is not None and record.kind == installs.SOURCE and not self._scanning)
         if record is None:
             self.details.setText("Choose an installation to see its location and status.")
             return
@@ -336,6 +341,11 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         if identifier is not None:
             self.assign_requested.emit(slot, identifier)
 
+    def _setup_selected(self) -> None:
+        identifier = self.selected_identifier()
+        if identifier is not None:
+            self.setup_requested.emit(identifier)
+
     def _open_selected(self) -> None:
         identifier = self.selected_identifier()
         if identifier is not None:
@@ -352,8 +362,11 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             self.activated.emit(identifier)
 
     def set_scanning(self, scanning: bool, message: str) -> None:
+        self._scanning = scanning
         self.status.setText(message)
         self.rescan_button.setEnabled(not scanning)
         self.add_root_button.setEnabled(not scanning)
         self.install_archive_button.setEnabled(not scanning)
+        record = self._records.get(self.selected_identifier() or "")
+        self.setup_button.setEnabled(not scanning and record is not None and record.kind == installs.SOURCE)
         self.cancel_button.setVisible(scanning)
