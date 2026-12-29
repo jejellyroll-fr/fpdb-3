@@ -17,8 +17,8 @@ from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, reconcile_hand
 _PHENOM_HEADER = re.compile(r"^Phenom Poker Hand #[0-9a-f]{12}: 2-7 Triple Draw Limit \(\$[\d.]+/\$[\d.]+ USD\) - ")
 _PHENOM = re.compile(r"^Total pot \$(?P<total>[\d.,]+) \| Rake \$(?P<rake>[\d.,]+)[ \t]*\r?$", re.MULTILINE)
 _WINAMAX = re.compile(r"^Total pot (?P<total>[\d.]+)€ \| (?:No rake|Rake (?P<rake>[\d.]+)€)[ \t]*\r?$", re.MULTILINE)
-_WPN = re.compile(r"^Pot: (?P<total>[\d.]+)\. Rake (?P<rake>[\d.]+)\. JP fee (?P<jp>[\d.]+)[ \t]*\r?$", re.MULTILINE)
-_WPN_HEADER = re.compile(r"^Game started at: [^\r\n]+\r?\nGame ID: \d+ [\d.]+/[\d.]+ \(PRR\) [^\r\n]+ \(Omaha HiLow\)\r?$", re.MULTILINE)
+_WPN = re.compile(r"^Pot: (?P<total>[\d.,]+)\. Rake (?P<rake>[\d.,]+)\. JP fee (?P<jp>[\d.,]+)[ \t]*\r?$", re.MULTILINE)
+_WPN_HEADER = re.compile(r"^Game started at: [^\r\n]+\r?\nGame ID: \d+ [\d.,]+/[\d.,]+ \(PRR\) [^\r\n]+ \(Omaha HiLow\)\r?$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -223,7 +223,7 @@ def capture_native_summary(room: str, text: str) -> NativeSummary:
 
 def _wpn_seats(text: str) -> tuple[tuple[tuple[int, str, int, int], ...] | None, str | None]:
     """Read explicit WPN seat summaries. Bets are net of uncalled returns."""
-    seats = re.findall(r"^Seat (\d+): (.+?) \([\d.]+\)\.[ \t]*\r?$", text, re.MULTILINE)
+    seats = re.findall(r"^Seat (\d+): (.+?) \([\d.,]+\)\.[ \t]*\r?$", text, re.MULTILINE)
     names = {name: int(seat) for seat, name in seats}
     if not seats or len(names) != len(seats) or len(set(names.values())) != len(seats):
         return None, "ambiguous_seat"
@@ -233,7 +233,7 @@ def _wpn_seats(text: str) -> tuple[tuple[tuple[int, str, int, int], ...] | None,
     summary = sections[1]
     name_pattern = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
     pattern = re.compile(
-        rf"^\*?Player ({name_pattern}) .*?\.\s*Bets: ([\d.]+)\. Collects: ([\d.]+)\. (Wins|Loses): ([\d.]+)\.[ \t]*\r?$",
+        rf"^\*?Player ({name_pattern}) .*?\.\s*Bets: ([\d.,]+)\. Collects: ([\d.,]+)\. (Wins|Loses): ([\d.,]+)\.[ \t]*\r?$",
         re.MULTILINE,
     )
     rows = []

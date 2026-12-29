@@ -1,10 +1,13 @@
 """Check the WPN PRR Omaha HiLow native summary independently of parsing."""
 
+import re
 from decimal import Decimal
 
 from test_fpdb3_parser_regressions import Winning, parse
 from test_wpn_disconnect_1747 import SOURCE
 
+from fpdb_3_legacy.financial_diagnostic import diagnose_financial_hand
+from fpdb_3_legacy.native_money_evidence import capture_wpn_money
 from fpdb_3_legacy.native_settlement_evidence import (
     capture_native_summary,
     compare_wpn_seats,
@@ -42,3 +45,26 @@ def test_wpn_missing_conflicting_and_unsupported_evidence():
     assert capture_native_summary("WinningPoker", source.replace("(PRR)", "(Tournament)")).status == "unsupported"
     assert capture_native_summary("WinningPoker", source.replace(". JP fee 0.24", "")).reason == "missing_summary"
     assert capture_native_summary("WinningPoker", source.replace("\n", "\r\n")) == capture_native_summary("WinningPoker", source)
+
+
+def test_wpn_diagnostic_rejects_contradictory_outcome():
+    source = SOURCE.read_text(encoding="utf-8")
+    hand = parse(Winning, source)
+    contradictory = source.replace("Wins: 118.50.", "Wins: 118.49.", 1)
+    result = diagnose_financial_hand("WinningPoker", contradictory, hand)
+    assert result.parsed.native.status == "conflicting"
+    assert result.parsed.native.reason == "native_seat_net_mismatch"
+
+
+def test_wpn_grouped_amounts_are_accepted_by_the_diagnostic_capture():
+    source = SOURCE.read_text(encoding="utf-8")
+    prefix, summary = source.split("------ Summary ------", 1)
+    summary = re.sub(
+        r"(Pot: |Rake |JP fee |Bets: |Collects: |Wins: |Loses: )(\d+(?:\.\d+)?)",
+        lambda match: match[1] + f"{Decimal(match[2]) * 10:,.2f}", summary,
+    )
+    grouped = prefix.replace("Player0 (1017)", "Player0 (1,017)") + "------ Summary ------" + summary
+    native = capture_native_summary("WinningPoker", grouped)
+    assert native.status == "captured" and native.award_problem is None
+    money = capture_wpn_money(grouped)
+    assert money.status == "captured" and money.declared_awards == 477000

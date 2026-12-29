@@ -15,7 +15,7 @@ from typing import Any
 from defusedxml import ElementTree as ET
 from defusedxml.common import DefusedXmlException
 
-from fpdb_3_legacy.native_settlement_evidence import _cents
+from fpdb_3_legacy.native_settlement_evidence import _cents, capture_native_summary
 
 
 @dataclass(frozen=True)
@@ -61,11 +61,16 @@ def capture_wpn_money(text: str) -> NativeMoney:
     lines = text.splitlines()
     if len(lines) < 2 or not lines[0].startswith("Game started at:") or not lines[1].startswith("Game ID:"):
         return NativeMoney("unsupported", "unsupported_format", source)
+    summary = capture_native_summary("WinningPoker", text)
+    if summary.status == "conflicting" or summary.award_problem:
+        reason = summary.award_problem or summary.reason
+        status = "insufficient" if reason in {"missing_seat_summary", "ambiguous_seat"} else "conflicting"
+        return NativeMoney(status, reason, source)
     seats = re.findall(r"^Seat (\d+): (.+?) \([^\r\n]+\)\.?\r?$", text, re.M)
     rows = re.findall(
         r"^\*?Player (.+?) (?:shows|does not show cards).*?Bets: ([\d.,]+)\. Collects: ([\d.,]+)\.", text, re.M
     )
-    summaries = re.findall(r"^Pot: ([\d.,]+)\. Rake ([\d.,]+)\. JP fee (\d+(?:\.\d+)?)\.?\r?$", text, re.M)
+    summaries = re.findall(r"^Pot: ([\d.,]+)\. Rake ([\d.,]+)\. JP fee (\d[\d,]*(?:\.\d+)?)\.?\r?$", text, re.M)
     if not seats or len(rows) != len(seats) or len(summaries) != 1:
         return NativeMoney("insufficient", "missing_or_ambiguous_rows", source)
     try:
