@@ -103,7 +103,7 @@ class _Task(QRunnable):
         self.signals.done.emit(result)
 
 
-class ArchiveDialog(QDialog):
+class ArchiveDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """Review, install, then optionally register one local archive."""
 
     def __init__(
