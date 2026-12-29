@@ -1,0 +1,232 @@
+"""Profile Draw Research on a temporary, loopback-only PostgreSQL cluster (#1608)."""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import json
+import math
+import os
+import platform
+import random
+import secrets
+import shlex
+import shutil
+import socket
+import statistics
+import subprocess  # nosec B404
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools.benchmark_draw_stream import reference_details, report_digest  # noqa: E402
+from tools.benchmark_wave9_draw_research import _individual_loader  # noqa: E402
+from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
+
+
+@contextlib.contextmanager
+def temporary_postgres(directory: Path):
+    """Start only a newly initialized cluster. Never connect to an existing server."""
+    initdb, pg_ctl = shutil.which("initdb"), shutil.which("pg_ctl")
+    if not initdb or not pg_ctl:
+        raise RuntimeError("initdb and pg_ctl must be on PATH")
+    data = directory / "pgdata"
+    password = secrets.token_urlsafe(32)
+    password_file = directory / "password"
+    with os.fdopen(os.open(password_file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as stream:
+        stream.write(password + "\n")
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    try:
+        subprocess.run([initdb, "-D", str(data), "-U", "fpdb", "--auth=scram-sha-256",
+                        "--pwfile", str(password_file), "--encoding=UTF8", "--no-locale"],
+                       check=True, capture_output=True)  # nosec B603
+    finally:
+        password_file.unlink(missing_ok=True)
+    options = shlex.join(["-h", "127.0.0.1", "-p", str(port), "-k", str(directory)])
+    control = [pg_ctl, "-D", str(data), "-w"]
+    try:
+        subprocess.run([*control, "-l", str(directory / "postgres.log"), "-o", options, "start"],
+                       check=True, capture_output=True)  # nosec B603
+        import psycopg
+
+        with psycopg.connect(host="127.0.0.1", port=port, user="fpdb", password=password, dbname="postgres",
+                             autocommit=True) as connection:
+            connection.execute("CREATE DATABASE fpdb_draw_benchmark")
+            version = connection.info.server_version
+        yield {"host": "127.0.0.1", "port": port, "user": "fpdb", "database": "fpdb_draw_benchmark",
+               "password": password, "version": version}
+    finally:
+        if (data / "postmaster.pid").exists():
+            subprocess.run([*control, "-m", "fast", "stop"], check=True, capture_output=True)  # nosec B603
+
+
+def import_population(directory: Path, count: int, seed: int, pg: dict):
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    directory.mkdir()
+    history = directory / "history.txt"
+    manifest = generate_population(ROOT, history, count, seed)
+    config_path = directory / "HUD_config.xml"
+    shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
+    config = Config(file=str(config_path))
+    params = config.get_db_parameters()
+    params.update({"db-server": "postgresql", "db-backend": Database.PGSQL, "db-host": pg["host"],
+                   "db-port": pg["port"], "db-name": pg["database"], "db-databaseName": pg["database"],
+                   "db-user": pg["user"], "db-password": pg["password"], "db-path": ""})
+    config.get_db_parameters = lambda: params
+    db = Database(config)
+    try:
+        db.recreate_tables()
+        if count:
+            importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+            importer.database = db
+            importer.addImportFile(str(history), "PokerStars")
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    imported = importer.runImport()[0]
+            finally:
+                importer.database = None
+            if imported != count:
+                raise RuntimeError(f"expected {count} hands, imported {imported}")
+        return db, manifest
+    except BaseException:
+        db.disconnect()
+        raise
+
+
+class CountedCursor:
+    def __init__(self, cursor, statements, delay):
+        self.cursor, self.statements, self.delay = cursor, statements, delay
+
+    def execute(self, query, *args, **kwargs):
+        command = str(query).lstrip().split(None, 1)[0].upper()
+        self.statements[command] += 1
+        if command == "SELECT" and self.delay:
+            time.sleep(self.delay / 1000)
+        return self.cursor.execute(query, *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self.cursor, name)
+
+
+class CountedConnection:
+    def __init__(self, connection, statements, delay):
+        self.connection, self.statements, self.delay = connection, statements, delay
+
+    def cursor(self, *args, **kwargs):
+        return CountedCursor(self.connection.cursor(*args, **kwargs), self.statements, self.delay)
+
+    def __getattr__(self, name):
+        return getattr(self.connection, name)
+
+
+@contextlib.contextmanager
+def count_statements(db, delay):
+    statements = Counter()
+    cursor, connection = db.get_cursor, db.worker_connection
+
+    @contextlib.contextmanager
+    def worker_connection():
+        with connection() as conn:
+            yield CountedConnection(conn, statements, delay)
+
+    with (patch.object(db, "get_cursor", lambda: CountedCursor(cursor(), statements, delay)),
+          patch.object(db, "worker_connection", worker_connection)):
+        yield statements
+
+
+def measure(db, mode, loader, delay=0.0):
+    from fpdb_3_legacy import research_draw_advantage as research
+    from fpdb_3_legacy import research_draw_stream as stream
+
+    selected = _individual_loader if loader == "individual" else research._default_hand_loader
+    with (patch.object(research, "_default_hand_loader", selected),
+          patch.object(stream, "_default_hand_loader", selected), count_statements(db, delay) as statements):
+        start, cpu = time.perf_counter(), time.process_time()
+        if mode == "bounded":
+            # Server snapshots require the default loader. Individual loading
+            # is supplied inside the patched default loader on the worker.
+            with stream.open_draw_research(db, {}) as snapshot:
+                summary_ms = (time.perf_counter() - start) * 1000
+                snapshot.page("decisions", 127)
+                first_page_ms = (time.perf_counter() - start) * 1000
+                digest = report_digest(snapshot.summary, snapshot.iter_details)
+        else:
+            report = research.run_draw_advantage_research(db, {})
+            summary_ms = (time.perf_counter() - start) * 1000
+            first_page_ms = summary_ms
+            digest = report_digest(report, lambda kind: reference_details(report, kind))
+        return {"summary_ms": round(summary_ms, 3), "first_page_ms": round(first_page_ms, 3),
+                "enumeration_ms": round((time.perf_counter() - start) * 1000, 3),
+                "cpu_ms": round((time.process_time() - cpu) * 1000, 3),
+                "statements": dict(statements), "digest": digest}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hands", type=int, default=40)
+    parser.add_argument("--max-hands", type=int, default=1000)
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--warmups", type=int, default=1)
+    parser.add_argument("--seed", type=int, default=920)
+    parser.add_argument("--select-latency-ms", type=float, default=0.0)
+    parser.add_argument("--bounded-only", action="store_true", help="Measure only bounded automatic loading")
+    args = parser.parse_args()
+    if (not 0 <= args.hands <= args.max_hands or args.runs < 1 or args.warmups < 0
+            or not math.isfinite(args.select_latency_ms) or args.select_latency_ms < 0):
+        parser.error("invalid size, ceiling, runs, warmups or latency")
+    rng = random.Random(args.seed)  # nosec B311 - benchmark ordering
+    clean_env = {key: value for key, value in os.environ.items() if not key.startswith("PG")}
+    with TemporaryDirectory(prefix="fpdb-draw-pg-") as temp, patch.dict(os.environ, clean_env, clear=True):
+        directory = Path(temp)
+        with temporary_postgres(directory) as pg:
+            # Localhost connection shortcuts in Database must target this cluster.
+            env = {"PGHOST": pg["host"], "PGPORT": str(pg["port"]), "PGUSER": pg["user"],
+                   "PGDATABASE": pg["database"], "PGPASSWORD": pg["password"]}
+            with patch.dict(os.environ, env):
+                db, manifest = import_population(directory / "population", args.hands, args.seed, pg)
+                try:
+                    samples = {f"{mode}/{loader}": [] for mode in ("materialized", "bounded")
+                               for loader in ("individual", "automatic")}
+                    if args.bounded_only:
+                        samples = {"bounded/automatic": []}
+                    digests = set()
+                    for iteration in range(args.warmups + args.runs):
+                        order = list(samples)
+                        rng.shuffle(order)
+                        for key in order:
+                            mode, loader = key.split("/")
+                            result = measure(db, mode, loader, args.select_latency_ms)
+                            digests.add(result["digest"])
+                            if iteration >= args.warmups:
+                                samples[key].append(result)
+                    if len(digests) != 1:
+                        raise RuntimeError("paired evidence digests differ")
+                    revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True,
+                                              capture_output=True, text=True).stdout.strip()  # nosec B603 B607
+                    dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, check=True,
+                                                capture_output=True, text=True).stdout)  # nosec B603 B607
+                    print(json.dumps({"manifest": manifest, "manifest_sha256": manifest_digest(manifest),
+                                      "revision": revision, "dirty": dirty, "machine": platform.machine(),
+                                      "postgres_version": pg["version"], "python": platform.python_version(),
+                                      "platform": platform.platform(), "runs": args.runs, "warmups": args.warmups,
+                                      "select_latency_ms": args.select_latency_ms, "samples": samples,
+                                      "median_summary_ms": {key: statistics.median(row["summary_ms"] for row in rows)
+                                                           for key, rows in samples.items()}}, sort_keys=True))
+                finally:
+                    db.disconnect()
+
+
+if __name__ == "__main__":
+    main()
