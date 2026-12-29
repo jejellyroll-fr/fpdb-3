@@ -23,34 +23,36 @@ def _writer(path: Path, ready: Path) -> int:
     root = Path(os.environ["FPDB_CANDIDATE_RECOVERY_ROOT"]).resolve()
     if path.resolve() != root / "restored.sqlite3" or ready.resolve() != root / "writer-ready" or not path.is_file():
         raise ValueError("writer outside disposable profile")
-    with closing(sqlite3.connect(path)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
-        connection.execute("INSERT INTO acceptance_interrupt_probe VALUES (1)")
-        ready.write_text("ready", encoding="utf-8")
-        time.sleep(120)
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("INSERT INTO acceptance_interrupt_probe VALUES (1)")
+            ready.write_text("ready", encoding="utf-8")
+            time.sleep(120)
     return 0
 
 
 def _interrupt(path: Path, ready: Path) -> None:
-    with closing(sqlite3.connect(path)) as connection, connection:
-        connection.execute("CREATE TABLE acceptance_interrupt_probe (value INTEGER)")
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.execute("CREATE TABLE acceptance_interrupt_probe (value INTEGER)")
     args = [str(path), str(ready)]
     if getattr(sys, "frozen", False):
         command = [sys.executable, "--run-module", "windows_candidate_recovery", "--writer", *args]
     else:
         command = [sys.executable, "-m", "tools.windows_candidate_recovery", "--writer", *args]
     env = {**os.environ, "FPDB_CANDIDATE_RECOVERY_ROOT": str(path.parent.resolve())}
-    process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603  # nosec B603  # nosemgrep
-    try:
-        deadline = time.monotonic() + 30
-        while not ready.exists() and process.poll() is None and time.monotonic() < deadline:
-            time.sleep(0.05)
-        if not ready.exists():
-            raise AssertionError("writer did not reach transaction")
-    finally:
-        if process.poll() is None:
-            process.kill()
-        process.wait(timeout=15)
+    with subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:  # noqa: S603  # nosec B603  # nosemgrep
+        try:
+            deadline = time.monotonic() + 30
+            while not ready.exists() and process.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.05)
+            if not ready.exists():
+                raise AssertionError("writer did not reach transaction")
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=15)
 
 
 def _snapshot(path: Path) -> dict:

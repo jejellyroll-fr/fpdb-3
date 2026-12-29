@@ -34,12 +34,14 @@ def test_writer_refuses_other_database(tmp_path, monkeypatch):
 
 def test_interruption_and_restore_checks_detect_uncommitted_and_retained_rows(tmp_path):
     path = tmp_path / "probe.sqlite3"
-    with closing(sqlite3.connect(path)) as connection, connection:
-        connection.execute("CREATE TABLE acceptance_interrupt_probe (value INTEGER)")
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.execute("CREATE TABLE acceptance_interrupt_probe (value INTEGER)")
     _check_interrupt(path, restored=False)
     with pytest.raises(AssertionError, match="restore left"):
         _check_interrupt(path, restored=True)
-    with closing(sqlite3.connect(path)) as connection, connection:
-        connection.execute("INSERT INTO acceptance_interrupt_probe VALUES (1)")
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.execute("INSERT INTO acceptance_interrupt_probe VALUES (1)")
     with pytest.raises(AssertionError, match="not rolled back"):
         _check_interrupt(path, restored=False)
