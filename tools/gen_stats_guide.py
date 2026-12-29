@@ -116,10 +116,14 @@ def _solve(fn: Any, keys: list[str]) -> tuple[tuple[int, ...], tuple[int, ...], 
     if not keys or len(keys) > 6:
         return None
     rng = _Sequence(751)
+    # These opportunity counters lack the usual "opp" suffix.
+    opportunities = {"bbstolen", "sbstolen"}
+    if "suc_st" in keys:
+        opportunities.add("steal")
     trials = []
     for t in range(4):
         values = {
-            k: (1000 if ("face" in k or "opp" in k) else 1)
+            k: (1000 if ("face" in k or "opp" in k or k in opportunities) else 1)
             * rng.choice([3, 5, 7, 11, 13, 17, 19, 23, 29, 31])
             * rng.randint(1, 9)
             + t * 1000
