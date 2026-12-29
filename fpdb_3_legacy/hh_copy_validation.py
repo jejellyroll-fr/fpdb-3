@@ -126,6 +126,10 @@ _AWARD = re.compile(
     rf"^(?P<name>.+?) collected (?P<amount>{_AMOUNT}) from (?P<pot>pot|main pot|side pot(?:[- #]\d+)?)\s*$"
 )
 _RETURN = re.compile(rf"^Uncalled bet \((?P<amount>{_AMOUNT})\) returned to (?P<name>.+?)\s*$")
+_TOTAL = re.compile(
+    rf"Total pot (?P<total>{_AMOUNT})(?: Main pot {_AMOUNT})?"
+    rf"(?:\.? Side pot(?:-\d+)? {_AMOUNT})* \| Rake (?P<rake>{_AMOUNT})"
+)
 
 
 def _amount(text: str) -> Decimal:
@@ -211,6 +215,13 @@ def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, ob
     body, summary = text.split("*** SUMMARY ***", 1)
     records = _native_lines(body, transforms)
     if records is None:
+        return None
+    totals = [_TOTAL.fullmatch(line.strip()) for line in summary.splitlines() if line.strip().startswith("Total pot ")]
+    if len(totals) != 1 or totals[0] is None:
+        return None
+    total, rake = _amount(totals[0]["total"]), _amount(totals[0]["rake"])
+    if (total < rake or hand.totalpot != total or hand.rake != rake
+            or hand.totalcollected != total - rake or sum(_totals(records[0]).values(), Decimal(0)) != total - rake):
         return None
     if hand.gametype.get("category") in {"omahahilo", "studhilo"} and re.search(
         r"\*\*\* SHOW ?DOWN \*\*\*|: shows \[", body, re.IGNORECASE
