@@ -278,7 +278,7 @@ class DrawResearchSnapshot:
         offset = cursor.offset if cursor else 0
         # A fixed query keeps all selection values bound as parameters. The
         # initial key sorts before every generated detail key.
-        after = cursor.after if cursor else ("", "", -(2**63), -(2**63), -(2**63))
+        after = cursor.after if cursor and cursor.after is not None else ("", "", -(2**63), -(2**63), -(2**63))
         filters = tuple(value for key in ("variant", "rule_version", "draw_number", "position",
                                            "metric", "state", "numerator", "player_id")
                         for value in (int(key in selection), selection.get(key)))
