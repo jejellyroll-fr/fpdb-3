@@ -10828,7 +10828,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:34+0100\n"
+"POT-Creation-Date: 2026-12-29 18:31+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -14737,9 +14737,6 @@ msgstr ""
 #~ msgid "Enter the tourney number you want to display:"
 #~ msgstr "Entrer le numéro de tournoi que vous voulez afficher:"
 
-#~ msgid "Entire file"
-#~ msgstr "Fichier entier"
-
 #~ msgid "Error converting summary file '%s' (took %.3f seconds)"
 #~ msgstr ""
 #~ "Erreur de conversion du fichier de synthèse '%s' (durée %.3f secondes)"
@@ -14860,9 +14857,6 @@ msgstr ""
 
 #~ msgid "Fetch Type"
 #~ msgstr "Type d'acquisition"
-
-#~ msgid "File %d · provisional"
-#~ msgstr "Fichier %d · provisoire"
 
 #~ msgid "File name: %s"
 #~ msgstr "Nom de fichier: '%s'"
@@ -15165,13 +15159,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Indique que le programme a été redémarré avec un différent chemin "
 #~ "(autorisé une seule fois)"
-
-#~ msgid ""
-#~ "Individual hand preview is unavailable for this format. Review the full "
-#~ "file."
-#~ msgstr ""
-#~ "L’aperçu d’une seule main est indisponible pour ce format. Vérifiez le "
-#~ "fichier entier."
 
 #~ msgid "Input directory"
 #~ msgstr "répertoire d'entrée"
@@ -15499,9 +15486,6 @@ msgstr ""
 #~ msgid "PacificPokerToFpdb.readHandInfo: Failed to detect currency."
 #~ msgstr "Impossible de déterminer la devise."
 
-#~ msgid "Page %d · provisional"
-#~ msgstr "Page %d · provisoire"
-
 #~ msgid "Parsed finish position incoherent : %s / %s"
 #~ msgstr "Rang de fin parsé incohérent : %s / %s"
 
@@ -15641,12 +15625,6 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Appuyez sur ENTRÉE pour continuer."
 
-#~ msgid "Preview hand"
-#~ msgstr "Aperçu de la main"
-
-#~ msgid "Preview hand number"
-#~ msgstr "Numéro de la main à prévisualiser"
-
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Afficher Infos de Départ/Arrêt"
 
@@ -15658,12 +15636,6 @@ msgstr ""
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "Graphique des Gains en cash game "
-
-#~ msgid ""
-#~ "Provisional preview. Full batch validation is required before saving."
-#~ msgstr ""
-#~ "Aperçu provisoire. Une validation complète du lot est requise avant "
-#~ "l’enregistrement."
 
 #~ msgid "Quitting normally"
 #~ msgstr "Quitte normalement"
@@ -15811,13 +15783,6 @@ msgstr ""
 
 #~ msgid "See error log file."
 #~ msgstr "Voir le fichier d'erreurs."
-
-#~ msgid ""
-#~ "Select a hand from the validated snapshot. Changes to inputs or settings "
-#~ "require a new preview."
-#~ msgstr ""
-#~ "Sélectionnez une main de l’aperçu validé. Toute modification des fichiers "
-#~ "ou des paramètres nécessite un nouvel aperçu."
 
 #~ msgid "Session candlestick graph"
 #~ msgstr "Graphique de session en chandelle"
@@ -15979,10 +15944,6 @@ msgstr ""
 #~ msgid "The next action is not a decision this hand can describe."
 #~ msgstr ""
 #~ "L'action suivante n'est pas une décision que cette main peut décrire."
-
-#~ msgid "The provisional preview is unavailable. Wait for full validation."
-#~ msgstr ""
-#~ "L’aperçu provisoire est indisponible. Attendez la validation complète."
 
 #~ msgid ""
 #~ "This error is not necessarily fatal but it is strongly recommended that "
