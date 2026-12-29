@@ -587,6 +587,31 @@ def _prepare_range(
     return tuple(WeightedPocket(cards, weight) for cards, weight in sorted(merged.items()))
 
 
+@dataclass(frozen=True)
+class RangeInspection:
+    """Distinct legal and blocked holdings after combining duplicate pockets."""
+
+    legal: tuple[WeightedPocket, ...]
+    blocked_count: int
+    legal_weight: Decimal
+    total_weight: Decimal
+
+
+def inspect_weighted_range(game: str, entries: Sequence[WeightedPocket], known: Sequence[str]) -> RangeInspection:
+    """Validate a range and normalize its legal holdings against known cards."""
+    cards = _normalize_cards(known)
+    _validate_cards([], list(cards), [])
+    if "__" in cards:
+        raise ValueError("Known cards cannot be unknown")
+    combined = _prepare_range(game, entries, frozenset())
+    known_set = frozenset(cards)
+    legal = tuple(entry for entry in combined if known_set.isdisjoint(entry.cards))
+    legal_weight = sum((entry.weight for entry in legal), Decimal(0))
+    total_weight = sum((entry.weight for entry in combined), Decimal(0))
+    normalized = tuple(WeightedPocket(entry.cards, entry.weight / legal_weight) for entry in legal)
+    return RangeInspection(normalized, len(combined) - len(legal), legal_weight, total_weight)
+
+
 def _enumerate_legal_combinations(
     ranges: tuple[tuple[WeightedPocket, ...], ...],
     known_cards: frozenset[str],
