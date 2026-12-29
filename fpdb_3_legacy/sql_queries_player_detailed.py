@@ -152,6 +152,8 @@ def player_detailed_report_queries(db_server: str) -> dict[str, str]:
                          end                                                                    AS evcoverage
                         ,sum(hp.rake)/100.0                                                     AS rake
                         ,100.0*avg(hp.totalProfit/(gt.bigBlind+0.0))                            AS bbper100
+                        ,sum(case when gt.bigBlind > 0 and hp.totalProfit is not null then hp.totalProfit / (gt.bigBlind+0.0) else null end) AS dashboard_bb_sum
+                        ,count(case when gt.bigBlind > 0 and hp.totalProfit is not null then 1 end) AS dashboard_bb_hands
                         ,avg(hp.totalProfit)/100.0                                              AS profitperhand
                         ,100.0*avg((hp.totalProfit+hp.rake)/(gt.bigBlind+0.0))                  AS bb100xr
                         ,avg((hp.totalProfit+hp.rake)/100.0)                                    AS profhndxr
@@ -353,6 +355,8 @@ def player_detailed_report_queries(db_server: str) -> dict[str, str]:
                          end                                                                    AS evcoverage
                         ,sum(hp.rake)/100.0                                                     AS rake
                         ,100.0*avg(hp.totalProfit/(gt.bigBlind+0.0))                            AS bbper100
+                        ,sum(case when gt.bigBlind > 0 and hp.totalProfit is not null then hp.totalProfit / (gt.bigBlind+0.0) else null end) AS dashboard_bb_sum
+                        ,count(case when gt.bigBlind > 0 and hp.totalProfit is not null then 1 end) AS dashboard_bb_hands
                         ,avg(hp.totalProfit)/100.0                                              AS profitperhand
                         ,100.0*avg((hp.totalProfit+hp.rake)/(gt.bigBlind+0.0))                  AS bb100xr
                         ,avg((hp.totalProfit+hp.rake)/100.0)                                    AS profhndxr
@@ -545,6 +549,8 @@ def player_detailed_report_queries(db_server: str) -> dict[str, str]:
                          end                                                                    AS evcoverage
                         ,sum(hp.rake)/100.0                                                     AS rake
                         ,100.0*avg(hp.totalProfit/(gt.bigBlind+0.0))                            AS bbper100
+                        ,sum(case when gt.bigBlind > 0 and hp.totalProfit is not null then hp.totalProfit / (gt.bigBlind+0.0) else null end) AS dashboard_bb_sum
+                        ,count(case when gt.bigBlind > 0 and hp.totalProfit is not null then 1 end) AS dashboard_bb_hands
                         ,avg(hp.totalProfit)/100.0                                              AS profitperhand
                         ,100.0*avg((hp.totalProfit+hp.rake)/(gt.bigBlind+0.0))                  AS bb100xr
                         ,avg((hp.totalProfit+hp.rake)/100.0)                                    AS profhndxr
