@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Any
 
+from fpdb_3_legacy.raise_eligibility import _decision_source_context
+
 
 class UnsupportedCbetEvidence(ValueError):
     """The source cannot establish direct C-bet responses."""
@@ -65,8 +67,8 @@ def direct_cbet_decisions(hand: Any) -> tuple[DirectCbetDecision, ...]:
     ):
         raise UnsupportedCbetEvidence("unsupported_betting_structure")
     seats = getattr(hand, "_source_seats", ())
-    verified = getattr(hand, "_verified_source_seats", {})
-    if not seats or any(seat is None for seat in verified.values()):
+    source = _decision_source_context(hand)
+    if not seats or source is None or len(source[3]) != len(seats):
         raise UnsupportedCbetEvidence("unverified_source_seats")
     players = [player[1] for player in hand.players]
     if len(set(players)) != len(players):
@@ -102,8 +104,8 @@ def compare_direct_cbets(hand: Any, stored: dict[tuple[int, str], DirectCbetFlag
     """Compare complete identified rows after independent source verification."""
     if source_complete is not True:
         return "replay_required", {}
-    if any(not isinstance(flags, DirectCbetFlags) or type(flags.chance) is not bool
-           or type(flags.folded) is not bool or flags.response not in ("N", "F", "C", "R")
+    if any(not isinstance(flags, DirectCbetFlags) or not isinstance(flags.chance, bool)
+           or not isinstance(flags.folded, bool) or flags.response not in ("N", "F", "C", "R")
            or flags.chance != (flags.response != "N") or flags.folded != (flags.response == "F")
            for flags in stored.values()):
         return "reimport_required", {}

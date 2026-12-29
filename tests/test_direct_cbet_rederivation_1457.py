@@ -141,3 +141,10 @@ Seat 4: Big showed [4c 8h] and lost
     stats = DerivedStats()
     stats.getStats(hand)
     assert result == _stored(stats)
+
+
+def test_missing_verified_seat_map_is_rejected():
+    hand = next(_parse(_multiway_hand("raise")))
+    hand._verified_source_seats = {}
+    with pytest.raises(UnsupportedCbetEvidence, match="unverified_source_seats"):
+        rederive_nlhe_direct_cbets(hand)
