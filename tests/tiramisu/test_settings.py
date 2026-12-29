@@ -12,6 +12,14 @@ from fpdb_3_legacy.tiramisu import settings
 from tests.helpers.tiramisu_copies import make_packaged, make_source
 
 
+def test_dismissed_archives_survive_restart(tmp_path: Path) -> None:
+    key = (str(tmp_path / "download.zip"), 100, 123456)
+    chosen = settings.Settings(dismissed_archives=[key])
+    path = tmp_path / "launcher.json"
+    settings.save(chosen, path)
+    assert settings.load(path).dismissed_archives == [key]
+
+
 def test_legacy_settings_migrate_once_and_keep_choices(tmp_path: Path) -> None:
     release = make_packaged(tmp_path / "release", describe="v3.12.0")
     development = make_source(tmp_path / "development")
