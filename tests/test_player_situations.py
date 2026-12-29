@@ -616,6 +616,14 @@ def test_stud_native_deals_cannot_be_replaced_by_showdown_cards(variant) -> None
     assert model._exposed_upcards_at_prefix(hand, variant, 1, players, []) == (exposed, False)
 
 
+@pytest.mark.parametrize("deal", ["[2h 3d] 7s", "[2h 3d] [7s]", "[ 5d, Qs, 7s ].", "[X X 7s]"])
+def test_native_stud_deal_spellings_and_conflicts(deal):
+    hand = SimpleNamespace(streets={"THIRD": f"Dealt to Player1 {deal}\n"})
+    assert model._verified_public_cards(hand, "razz", "THIRD", "Player1", ("7s",)) == ("7s",)
+    hand.streets["THIRD"] += "Dealt to Player1 [9h]\n"
+    assert not model._verified_public_cards(hand, "razz", "THIRD", "Player1", ("7s",))
+
+
 def test_parsed_stud_uses_street_deals_as_public_evidence(legacy_config, tmp_path) -> None:
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
     from tests.helpers.hh_synthetic import STUD_HI_HAND

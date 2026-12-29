@@ -560,6 +560,17 @@ def _draw_context_facts(
     return mine, previous, opponent_counts, opponent_rounds, tuple(observations)
 
 
+def _last_stud_deal_card(deal: str) -> str | None:
+    """Read the final card from bracketed, cumulative or comma-separated deals."""
+    card = r"[2-9TJQKA][cdhs]"
+    match = re.fullmatch(rf"\[\s*([^\[\]]+?)\s*\](?:\s+(?:\[\s*([^\[\]]+?)\s*\]|({card})))?\.?", deal.strip())
+    if not match:
+        return None
+    tokens = re.split(r"[,\s]+", " ".join(part for part in match.groups() if part).strip())
+    valid = all(re.fullmatch(card, token) or token in {"X", "Xx", "0x", "Null", "null"} for token in tokens)
+    return tokens[-1] if tokens and valid and re.fullmatch(card, tokens[-1]) else None
+
+
 def _verified_public_cards(hand: Any, variant: str, street: str, player: str, cards: tuple[str, ...]) -> tuple[str, ...]:
     """Require a deal line on this street, excluding showdown reconstruction."""
     if not cards:
@@ -570,10 +581,9 @@ def _verified_public_cards(hand: Any, variant: str, street: str, player: str, ca
     if not any(streets.values()) and variant != "27_razz":
         return cards
     source = streets.get(street, "")
-    pattern = rf"(?m)^Dealt to {re.escape(str(player))}:? ((?:\[[^\]\n]+\] ?)+)$"
-    dealt_line = re.search(pattern, source or "")
-    groups = re.findall(r"\[([^\]]+)\]", dealt_line.group(1)) if dealt_line else []
-    return cards if groups and groups[-1].split()[-1:] == list(cards) else ()
+    pattern = rf"(?m)^Dealt to {re.escape(str(player))}:? ([^\r\n]*)\r?$"
+    deals = re.findall(pattern, source or "")
+    return cards if len(deals) == 1 and cards == (_last_stud_deal_card(deals[0]),) else ()
 
 
 def _exposed_upcards_at_prefix(
