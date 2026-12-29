@@ -41,9 +41,8 @@ def test_skin_resolution_rejects_short_room_prefix_and_accepts_regional_variants
     db = DummyPlayerDB()
     db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
     cursor = db.connection.cursor.return_value
-    cursor.fetchall.return_value = [(1, "Poker"), (2, "PokerStars.FR"), (3, "PokerStars"), (4, "Other"),
-                                    (5, "PokerStars on Betfair"), (6, "PokerStars on Sky")]
-    assert db._resolve_alias_skin_ids("PokerStars", "Alias") == {2, 3, 5, 6}
+    cursor.fetchall.return_value = [(1, "Poker"), (2, "PokerStars.FR"), (3, "PokerStars"), (4, "Other")]
+    assert db._resolve_alias_skin_ids("PokerStars", "Alias") == {2, 3}
     assert db._resolve_alias_skin_ids("PokerStars.FR", "Alias") == {2, 3}
 
 
@@ -58,3 +57,20 @@ def test_hud_hero_flag_fallback_and_legacy_alias_mapping():
 
     db.config.get_hero_aliases = lambda _site: ["HeroStars", "HeroAlias"]
     assert db.getHeroIds({"HeroStars": 101, "HeroAlias": 102, "Other": 103}, "PokerStars") == [101, 102]
+
+
+def test_named_pokerstars_skins_resolve_without_matching_unrelated_rooms():
+    db = DummyPlayerDB()
+    db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
+    cursor = db.connection.cursor.return_value
+    cursor.fetchall.return_value = [
+        (1, "Poker"),
+        (2, "PokerStars on Betfair"),
+        (3, "PokerStars on Sky"),
+        (4, "PokerStars on Paddy Power"),
+        (5, "PokerStars on Sisal"),
+        (6, "PokerStars on SNAI"),
+        (7, "Other"),
+    ]
+    assert db._resolve_alias_skin_ids("PokerStars", "Alias") == {2, 3, 4, 5, 6}
+    assert db._resolve_alias_skin_ids("PokerStars on Sky", "Alias") == {2, 3, 4, 5, 6}
