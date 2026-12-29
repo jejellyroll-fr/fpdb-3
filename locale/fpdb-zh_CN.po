@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 20:11+0100\n"
+"POT-Creation-Date: 2026-12-29 03:57+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -3133,6 +3133,16 @@ msgstr "问题适用的所有决策: 样本量。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "导出面板规则"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "导出面板规则"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB 回放器"
 
@@ -3151,6 +3161,11 @@ msgstr "对手池样本"
 #, fuzzy
 msgid "Filters"
 msgstr "筛选"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "换掉的牌"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3183,6 +3198,11 @@ msgid "How many of those decisions the metric counted."
 msgstr "这些决策中被指标计入的数量。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "手牌复盘 (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Low doors behind"
 msgstr ""
 
@@ -3208,6 +3228,11 @@ msgstr "多人底池"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "下一个行动"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "下一个行动"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py

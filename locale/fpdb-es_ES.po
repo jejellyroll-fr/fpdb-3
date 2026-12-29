@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 20:11+0100\n"
+"POT-Creation-Date: 2026-12-29 03:57+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -3096,6 +3096,16 @@ msgstr "Cada decisión a la que se aplica la pregunta: el tamaño de la muestra.
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "Exportar reglas de paneles"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "Exportar reglas de paneles"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "Reproductor FPDB"
 
@@ -3113,6 +3123,11 @@ msgstr "Muestra del field"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Filters"
 msgstr "Filtros"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "Cartas cambiadas"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3145,6 +3160,11 @@ msgid "How many of those decisions the metric counted."
 msgstr "Cuántas de esas decisiones contó la métrica."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "Revisión de mano (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Low doors behind"
 msgstr ""
 
@@ -3170,6 +3190,11 @@ msgstr "Multiway"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "Acción siguiente"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "Acción siguiente"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py

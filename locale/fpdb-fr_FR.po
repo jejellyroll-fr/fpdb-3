@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 20:11+0100\n"
+"POT-Creation-Date: 2026-12-29 03:57+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2819,6 +2819,14 @@ msgstr ""
 "Toutes les décisions auxquelles la question s'applique : la taille de "
 "l'échantillon."
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Export all pairs"
+msgstr "Exporter toutes les paires"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Export all rows"
+msgstr "Exporter toutes les lignes"
+
 # --- Vague 2: replayer, auto-notes workbench, HUD popups ---
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "FPDB Replayer"
@@ -2836,6 +2844,10 @@ msgstr "Échantillon du field"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Filters"
 msgstr "Filtres"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "First page"
+msgstr "Première page"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Folds"
@@ -2862,6 +2874,10 @@ msgid "How many of those decisions the metric counted."
 msgstr "Combien de ces décisions la mesure a comptées."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "JSON lines (*.jsonl)"
+msgstr "Lignes JSON (*.jsonl)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Low doors behind"
 msgstr "Cartes basses visibles derrière"
 
@@ -2884,6 +2900,10 @@ msgstr "Résultats multiway"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Next draw"
 msgstr "Échange suivant"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Next page"
+msgstr "Page suivante"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -3009,7 +3029,9 @@ msgstr "Décisions publiques de Razz"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Razz public decisions do not support group-by or population comparison."
-msgstr "Les décisions publiques de Razz ne prennent pas en charge le regroupement ou la comparaison de populations."
+msgstr ""
+"Les décisions publiques de Razz ne prennent pas en charge le regroupement ou "
+"la comparaison de populations."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
