@@ -107,9 +107,20 @@ def collect_isolated_rss(folder, combinations, filters, digests):
     return samples
 
 
-def rss_worker():
+def isolated_process_peak_rss():
+    """Linux VmHWM describes the current address space after exec."""
     from fpdb_3_legacy.research_draw_stream import _process_peak_rss
 
+    if sys.platform.startswith("linux"):
+        try:
+            status = Path("/proc/self/status").read_text(encoding="ascii")
+            return next(int(line.split()[1]) * 1024 for line in status.splitlines() if line.startswith("VmHWM:"))
+        except (OSError, ValueError, StopIteration, IndexError):
+            return None
+    return _process_peak_rss()
+
+
+def rss_worker():
     request = json.load(sys.stdin)
     if request["mode"] not in {"bounded", "materialized"} or request["loader"] not in {"automatic", "individual"}:
         raise ValueError("invalid RSS worker mode or loader")
@@ -117,7 +128,7 @@ def rss_worker():
         db = open_existing_population(Path(request["folder"]))
         try:
             result = measure(db, request["mode"], request["loader"], filters=request["filters"])
-            rss = _process_peak_rss()
+            rss = isolated_process_peak_rss()
         finally:
             db.disconnect()
     print(json.dumps({"peak_rss_bytes": rss, "digest": result["digest"]}))

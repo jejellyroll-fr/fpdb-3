@@ -42,6 +42,14 @@ def test_isolated_rss_rejects_different_evidence(tmp_path, monkeypatch):
         benchmark.collect_isolated_rss(tmp_path, [("bounded", "automatic")], {}, {"expected"})
 
 
+def test_linux_isolated_rss_uses_current_address_space(monkeypatch):
+    from tools import benchmark_draw_stream as benchmark
+
+    monkeypatch.setattr(benchmark.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "read_text", lambda *args, **kwargs: "VmHWM:\t123 kB\n")
+    assert benchmark.isolated_process_peak_rss() == 123 * 1024
+
+
 def test_disk_capacity_respects_free_space_and_budget():
     planned = disk_capacity([10000, 100000], 10 ** 12, 30000)
     assert planned["estimated_bytes"] == 64 * 1024 ** 2 + 110000 * 256 * 1024
