@@ -19,6 +19,9 @@ certified family reconstructor. The production rule dispatcher supports NLHE squ
 direct C-bet and Check-Raise V2 reconstruction. Check-Raise V2 requires
 known legal rights at the first response to the opening wager. Intervening
 raises and later back-raises do not become new check-raise opportunities. The integration test compares these independent reconstructions
-with saved rows on a disposable SQLite database, including corrupted flags and
-source actions. Other rules remain unsupported. Server certification and
-additional family integration remain necessary.
+with saved rows on disposable databases, including corrupted flags and
+source actions. The server test covers PostgreSQL, MySQL 8.4 and MariaDB using
+the existing disposable SQL configuration and safety checks. The strict
+`tests.helpers.repair_certification` runner requires all three server cases to
+pass without skips. Other rules remain unsupported and additional family
+integration remains necessary.
