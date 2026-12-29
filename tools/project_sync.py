@@ -163,6 +163,7 @@ def decide(item, facts):  # noqa: C901, PLR0912
         "En cours",
         "En revue",
         "À certifier",
+        "Terminé",
     ):
         return []
     changes = []
@@ -173,19 +174,19 @@ def decide(item, facts):  # noqa: C901, PLR0912
     if active:
         phase = "En cours" if any(p["draft"] or p["changes_requested"] for p in active) else "En revue"
         reason = "PR liées nativement encore actives"
-    elif delivery:
-        phase, reason = "À certifier", "Périmètre intégré vérifié"
     elif facts.get("partial"):
         phase, reason = "En cours", "Travail partiel vérifié, dépendances restantes"
+    elif delivery:
+        phase, reason = "À certifier", "Périmètre intégré vérifié"
     else:
         phase, reason = None, ""
     if phase and v.get("Phase") != phase:
         changes.append(("Phase", phase, reason))
     # Certification requires a separately verified check on the approved scope.
-    if delivery and delivery.get("certified") and not active:
+    if delivery and delivery.get("certified") and not active and not facts.get("partial"):
         if v.get("Certification") != "validée":
             changes.append(("Certification", "validée", "Preuve métier vérifiée sur le SHA approuvé"))
-        if not v.get("Clôture candidate"):
+        if not v.get("Clôture candidate") and facts.get("ci") == "verte":
             changes.append(("Clôture candidate", "À examiner", "Certification vérifiée, clôture à examiner"))
     return changes
 
@@ -280,7 +281,7 @@ def verified_delivery(number, item, config):  # noqa: C901
         )
         if certified:
             latest = check_runs(sha)
-            matching = [r for r in latest if r["name"] == check["name"] and r["app"]["id"] == check["app"]["id"]]
+            matching = [r for r in latest if r["name"] == check["name"] and r["app"]["id"] == check["app"]["id"] and r["head_sha"] == sha]
             certified = bool(matching) and max(r["id"] for r in matching) == check_id
     return {
         "sha": sha,
@@ -354,7 +355,8 @@ def ci_observation(sha, config, details=None):  # noqa: C901
 def confirmed_closed(item):
     c, values = item["content"], item["values"]
     return (
-        c["state"] == "CLOSED"
+        not protected(values)
+        and c["state"] == "CLOSED"
         and c.get("stateReason") == "COMPLETED"
         and values.get("Phase") in ("Backlog", "Prêt", "En cours", "En revue", "À certifier")
         and values.get("Nature") not in ("épic", "parent", "feuille de route")
@@ -427,6 +429,23 @@ def plan_changes(  # noqa: C901, PLR0912, PLR0915
             facts["partial"] = partial
         if str(number) in config["deliveries"] and c["state"] == "OPEN":
             facts["delivery"] = verified_delivery(number, item, config)
+        delivery = facts.get("delivery")
+        values = item["values"]
+        if c["state"] == "OPEN" and not protected(values):
+            if delivery:
+                facts["integrated_checks"] = []
+                facts["ci"] = ci_observation(delivery["sha"], config, facts["integrated_checks"])
+            if (facts.get("active") or facts.get("partial")) and (
+                values.get("Clôture candidate") or values.get("Certification") == "validée"
+            ):
+                reviews.append({"issue": number, "reason": "Candidature et preuves de périmètre périmées après reprise du travail ; origine automatique non démontrée, la vue peut encore afficher la candidature"})
+            if facts.get("partial") and delivery:
+                prs = ", ".join(str(n) for n in config["work"][str(number)]["prs"])
+                reviews.append({"issue": number, "reason": f"Conflit de travail partiel (PR {prs}) et livraison certifiée ; vérifier les dépendances restantes avant validation"})
+            if delivery and delivery.get("certified") and not facts.get("partial") and not facts.get("active") and facts.get("ci") != "verte":
+                reviews.append({"issue": number, "reason": f"CI {facts.get('ci') or 'sans preuve'} ; preuve métier distincte, nouvelle candidature suspendue"})
+        if protected(values) and c["state"] == "CLOSED" and c.get("stateReason") == "COMPLETED" and values.get("Phase") != "Terminé":
+            reviews.append({"issue": number, "reason": "Phase incohérente avec la fermeture, protection manuelle ou catégorie protégée à examiner"})
         proposals = decide(item, facts)
         if confirm_closed and targets and number in targets and confirmed_closed(item):
             proposals = [("Phase", "Terminé", "Fermeture terminée confirmée explicitement")]
@@ -438,18 +457,9 @@ def plan_changes(  # noqa: C901, PLR0912, PLR0915
             and not protected(item["values"])
         ):
             proposals.append(("Phase", "Backlog", "Initialisation d’une phase vide"))
-        if (
-            facts.get("delivery")
-            and not facts["active"]
-            and not item["values"].get("Blocage")
-            and not item["values"].get("Exception manuelle")
-            and item["values"].get("Certification") != "réserves"
-            and not protected(item["values"])
-            and item["values"].get("Phase") != "Terminé"
-        ):
-            facts["integrated_checks"] = []
-            ci = ci_observation(facts["delivery"]["sha"], config, facts["integrated_checks"])
-            if ci and item["values"].get("CI") != ci and not item["values"].get("Exception manuelle"):
+        if delivery and not facts["active"] and not facts.get("partial") and not protected(values):
+            ci = facts.get("ci")
+            if ci and values.get("CI") != ci:
                 proposals.append(("CI", ci, "Contrôles requis du SHA intégré"))
         for field, new, reason in proposals:
             validate_option(fields, field, new)
@@ -607,7 +617,10 @@ def revalidate_evidence(change, config):
         delivery = verified_delivery(number, before, config)
         if delivery != old.get("delivery"):
             raise Failure("Delivery evidence changed")
-        if change["field"] == "CI" and (not delivery or ci_observation(delivery["sha"], config) != change["new"]):
+        expected_ci = change["new"] if change["field"] == "CI" else "verte"
+        if change["field"] in ("CI", "Clôture candidate") and (
+            not delivery or ci_observation(delivery["sha"], config) != expected_ci
+        ):
             raise Failure("CI evidence changed")
 
 

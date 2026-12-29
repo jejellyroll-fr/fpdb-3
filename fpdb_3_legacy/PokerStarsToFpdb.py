@@ -1319,7 +1319,8 @@ class PokerStars(HandHistoryConverter):
                 "%Y/%m/%d %H:%M:%S",
             )  # timezone handled by changeTimezone below
         else:
-            zone = "ET"  # Historical exports without a zone use Eastern time.
+            # Select the last timestamp before interpreting or warning about its suffix.
+            stated_zone = None
             m1 = self.re_date_time1.finditer(datetime_str)
             for a in m1:
                 datetimestr = (
@@ -1327,19 +1328,33 @@ class PokerStars(HandHistoryConverter):
                 )
                 suffix = re.match(r"\s*\(?\s*([A-Za-z]{2,5})\b", datetime_str[a.end():])
                 stated_zone = suffix.group(1).upper() if suffix else None
-                known_zones = {"UTC", "GMT", "ET", "EST", "EDT", "CET", "CEST", "PT", "PST", "PDT"}
-                zone = stated_zone if stated_zone in known_zones else "ET"
-                if stated_zone and stated_zone not in known_zones:
-                    log.warning("Unknown PokerStars timestamp zone %s, using historical ET fallback", stated_zone)
+            known_zones = {
+                "UTC", "GMT", "GT", "ET", "EST", "EDT", "PT", "PST", "PDT", "CET", "CEST",
+                "MEZ", "MESZ", "HAEC", "BST", "WET", "HT", "HST", "HDT", "AKT", "MT", "MST", "MDT",
+                "CT", "CST", "CDT", "AT", "NT", "ART", "BRT", "BRST", "VET", "COT", "EET", "EEST",
+                "MSK", "MESZ", "MSKS", "MSD", "GST", "YEKT", "YEKST", "KRAT", "KRAST", "IST", "ICT",
+                "CCT", "JST", "AWST", "AWT", "ACST", "ACT", "AEST", "AET", "NZST", "NZT", "NZDT",
+            }
+            zone = stated_zone if stated_zone in known_zones else "ET"
+            if stated_zone and stated_zone not in known_zones:
+                log.warning("Unknown PokerStars timestamp zone %s, using historical ET fallback", stated_zone)
             hand.startTime = datetime.datetime.strptime(  # noqa: DTZ007
                 datetimestr,
                 "%Y/%m/%d %H:%M:%S",
             )  # timezone handled by changeTimezone below
-            hand.startTime = HandHistoryConverter.changeTimezone(
-                hand.startTime,
-                zone,
-                "UTC",
-            )
+            # Explicit abbreviations describe the offset printed in the hand.
+            # Honor that offset even if it disagrees with the regional calendar.
+            # Generic ET/PT and the historical fallback still use regional rules.
+            offsets = {
+                "EST": -5, "EDT": -4, "PST": -8, "PDT": -7, "MST": -7, "MDT": -6,
+                "CST": -6, "CDT": -5, "HST": -10, "HDT": -9, "CET": 1, "CEST": 2,
+                "EET": 2, "EEST": 3, "WET": 0, "BST": 1,
+            }
+            if zone in offsets:
+                fixed = datetime.timezone(datetime.timedelta(hours=offsets[zone]))
+                hand.startTime = hand.startTime.replace(tzinfo=fixed).astimezone(datetime.UTC)
+            else:
+                hand.startTime = HandHistoryConverter.changeTimezone(hand.startTime, zone, "UTC")
 
     def _setFreeBuyin(self, hand: Hand, currency: str) -> None:
         """Sets buyin and fee to zero for freeroll tournaments.
