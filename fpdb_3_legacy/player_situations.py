@@ -92,6 +92,7 @@ ENUM_RESPONSE_CHARS: dict[str, str] = {
 STREET_NAMES = ("preflop", "flop", "turn", "river")
 # The rounds that are the preflop round: the forced bets and the first one.
 FIRST_ACTION_STREETS = frozenset({"BLINDSANTES", "ANTES", "PREFLOP"})
+STUD_VARIANTS = frozenset({"studhi", "studhilo", "razz", "5_studhi", "27_razz"})
 # The street letters the postflop PT4 columns use: flop, turn, river.
 STREET_LETTERS = {1: "f", 2: "t", 3: "r"}
 # Where a round sits in the four-street vocabulary, by the name the hand gives
@@ -561,7 +562,7 @@ def _exposed_upcards_at_prefix(
     prefix: list[dict[str, Any]],
 ) -> tuple[tuple[tuple[str, str, tuple[str, ...]], ...] | None, bool | None]:
     holecards = getattr(hand, "holecards", None)
-    if not isinstance(holecards, dict) or variant not in {"studhi", "studhilo", "razz", "5_studhi"}:
+    if not isinstance(holecards, dict) or variant not in STUD_VARIANTS:
         return None, None
     action_streets = _action_streets(hand)
     first_street = "SECOND" if variant == "5_studhi" else "THIRD"
@@ -1815,7 +1816,7 @@ def _betting_prefix_rows(hand: Any, rows: list[dict[str, Any]]) -> list[dict[str
     Preserve action IDs and source rows while excluding impossible decisions
     by players whose recorded all-in already consumed their stack.
     """
-    if (getattr(hand, "gametype", {}) or {}).get("category") not in {"studhi", "studhilo", "razz", "5_studhi", "27_razz"}:
+    if (getattr(hand, "gametype", {}) or {}).get("category") not in STUD_VARIANTS:
         return rows
     all_in: set[str] = set()
     eligible = []
