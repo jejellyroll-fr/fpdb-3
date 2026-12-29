@@ -8,6 +8,7 @@ from typing import Any
 from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QGridLayout,
     QHBoxLayout,
@@ -112,15 +113,31 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             filters.addWidget(QLabel(label), index // 4 * 2, index % 4)
             filters.addWidget(widget, index // 4 * 2 + 1, index % 4)
         layout.addWidget(self.advanced_fields)
+        self.navigation_controls = QWidget()
+        navigation_controls_layout = QHBoxLayout(self.navigation_controls)
+        navigation_controls_layout.setContentsMargins(0, 0, 0, 0)
+        navigation_controls_layout.addWidget(QLabel(_("Browse by spot")))
         self.navigation_combo = QComboBox()
         self.navigation_combo.setAccessibleName(_("Study collection and spot"))
-        layout.addWidget(self.navigation_combo)
+        navigation_controls_layout.addWidget(self.navigation_combo, 1)
+        self.clear_spot_button = QPushButton(_("All studies"))
+        self.clear_spot_button.setAccessibleName(_("Clear spot or collection"))
+        self.clear_spot_button.clicked.connect(lambda: self._choose_navigation(("collection", "all")))
+        navigation_controls_layout.addWidget(self.clear_spot_button)
+        layout.addWidget(self.navigation_controls)
         self.splitter = ResponsiveSplitter()
+        self.navigation_pane = QWidget()
+        navigation_layout = QVBoxLayout(self.navigation_pane)
+        navigation_layout.setContentsMargins(0, 0, 0, 0)
+        navigation_heading = QLabel(_("Browse by spot"))
+        navigation_heading.setStyleSheet("font-weight: bold;")
+        navigation_layout.addWidget(navigation_heading)
         self.navigation = QListWidget()
         self.navigation.setAccessibleName(_("Study collection and spot"))
-        self.navigation.setMinimumWidth(140)
-        self.navigation.setMaximumWidth(210)
-        self.splitter.addWidget(self.navigation)
+        navigation_layout.addWidget(self.navigation, 1)
+        self.navigation_pane.setMinimumWidth(140)
+        self.navigation_pane.setMaximumWidth(210)
+        self.splitter.addWidget(self.navigation_pane)
         self.list_pane = QWidget()
         list_layout = QVBoxLayout(self.list_pane)
         list_layout.setContentsMargins(4, 4, 4, 4)
@@ -165,7 +182,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self._back_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
         self._back_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._back_shortcut.activated.connect(self._back_to_list)
-        self.search_edit.textChanged.connect(self._refresh_studies)
+        self.search_edit.textChanged.connect(self._search_changed)
         self.game_combo.currentIndexChanged.connect(self._scope_changed)
         self.format_combo.currentIndexChanged.connect(self._scope_changed)
         self.navigation.currentItemChanged.connect(self._navigation_changed)
@@ -199,13 +216,16 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         unit = max(1.0, self.fontMetrics().height() / 16)
         compact = self.width() < int(900 * unit) or self.height() < int(540 * unit)
         wide_navigation = self.width() >= int(1180 * unit) and not compact
-        self.navigation.setVisible(wide_navigation)
-        self.navigation_combo.setVisible(not wide_navigation)
+        self.navigation_pane.setVisible(wide_navigation)
+        self.navigation_controls.setVisible(not wide_navigation)
+        if compact and not self._compact:
+            focus = QApplication.focusWidget()
+            if focus is None or not self.detail_pane.isAncestorOf(focus):
+                self.pane_switcher.set_active(0)
         self._compact = compact
         self.back_button.setVisible(compact)
         self.pane_switcher.set_switching(compact)
         if not compact:
-            self.navigation.setVisible(wide_navigation)
             self.back_button.hide()
 
     def _game(self) -> str | None:
@@ -219,6 +239,17 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             self._category_id = None
         self._refresh_navigation()
         self._refresh_studies()
+        self._show_results_for_input()
+
+    def _search_changed(self) -> None:
+        self._refresh_studies()
+        self._show_results_for_input()
+
+    def _show_results_for_input(self) -> None:
+        # An explicit catalog edit returns to results without stealing focus
+        # from the search or filter control being edited.
+        if self._compact:
+            self.pane_switcher.set_active(0)
 
     def _refresh_navigation(self) -> None:
         scope = self.model.studies_for_scope(self._game(), self._tournament())
@@ -232,6 +263,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         entries.extend((category.label, ("category", category.id), category.study_count)
                        for category in self.model.categories(self._game(), self._tournament()) if category.study_count)
         active = ("category", self._category_id) if self._category_id else ("collection", self._collection)
+        self.clear_spot_button.setEnabled(active != ("collection", "all"))
+        self.navigation_combo.setToolTip(_("Counts reflect the selected game and format."))
+        self.navigation.setToolTip(_("Counts reflect the selected game and format."))
+        scroll = self.navigation.verticalScrollBar().value()
         with QSignalBlocker(self.navigation), QSignalBlocker(self.navigation_combo):
             self.navigation.clear()
             self.navigation_combo.clear()
@@ -244,6 +279,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
                 if key == active:
                     self.navigation.setCurrentItem(item)
                     self.navigation_combo.setCurrentIndex(self.navigation.count() - 1)
+            self.navigation.verticalScrollBar().setValue(scroll)
 
     def _navigation_changed(self, current: QListWidgetItem | None, _previous: QListWidgetItem | None) -> None:
         if current:
@@ -259,6 +295,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self._collection = value if kind == "collection" else "all"
         self._refresh_navigation()
         self._refresh_studies()
+        self._show_results_for_input()
 
     def _refresh_studies(self) -> None:
         previous = self._selected.id if self._selected else None
