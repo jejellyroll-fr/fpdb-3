@@ -210,7 +210,8 @@ def _sampled_equity(
     """
     budget = request.iterations
     if budget < len(legal) or len(legal) > MAX_REPLAY_HOLDING_EVALUATIONS:
-        rng = Random(request.seed)
+        # Reproducible simulation, with no security-sensitive use.
+        rng = Random(request.seed)  # nosec B311
         cumulative = []
         total = Decimal(0)
         for weight in weights:
