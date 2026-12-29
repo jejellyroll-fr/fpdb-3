@@ -46,7 +46,7 @@ _STREET = re.compile(
 _TOTAL = re.compile(rf"Total pot {_AMOUNT}(?: Main pot {_AMOUNT})?(?:\.? Side pot(?:-\d+)? {_AMOUNT})* \| Rake {_AMOUNT}")
 _BOARD = re.compile(rf"Board {_CARDS}")
 _SUMMARY_TAIL = re.compile(
-    rf"(?: \((?:button|small blind|big blind)\))?"
+    rf"(?: \((?:button|small blind|big blind)\)){{0,2}}"
     rf"(?: folded (?:before|on) (?:the )?(?:Flop|Turn|River|[3-7](?:rd|th) Street|[123](?:st|nd|rd) Draw)"
     rf"(?: \(didn't bet\))?| collected \({_AMOUNT}\)| won \({_AMOUNT}\))"
 )

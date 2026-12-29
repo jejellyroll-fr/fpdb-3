@@ -807,8 +807,7 @@ jobs:
           fi
       - name: Bundle HUD inside fpdb
         run: python tools/bundle_pyinstaller_hud.py dist
-      - name: Smoke-test the packaged batch worker on the anonymization PR
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1660 }}
+      - name: Smoke-test the packaged batch worker
         run: python tools/hh_wave3_frozen_smoke.py --bundle dist/fpdb
       - name: Smoke-test packaged PLO5 equity backend
         shell: bash
