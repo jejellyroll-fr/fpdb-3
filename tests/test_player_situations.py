@@ -523,7 +523,10 @@ def test_distinct_draw_rounds_are_valid_and_keep_per_round_observations() -> Non
     [
         ("discards", 0, None, False),
         ("discards", -1, None, False),
-        ("discards", 5, 5, False),  # consumer validates Badugi's four-card bound
+        ("discards", 4, 4, False),
+        ("discards", 5, None, False),  # Badugi has four cards.
+        ("discards", 6, None, False),
+        ("discards", True, None, False),
         ("stands pat", None, 0, True),
         ("stands pat", 2, None, True),  # explicit PAT plus contradictory count
     ],
@@ -563,6 +566,23 @@ def test_missing_draw_evidence_is_distinct_from_an_invalid_or_duplicate_observat
     assert context.cards_drawn is None
     assert context.opponent_cards_drawn == (("Villain", None),)
     assert context.draw_observations == ()
+
+
+@pytest.mark.parametrize(
+    ("variant", "count", "expected"),
+    [("27_3draw", 5, 5), ("a5_3draw", 5, 5), ("drawmaha", 5, 5), ("drawmaha", 6, None),
+     ("27_3draw", 6, None), ("badugi", 5, None)],
+)
+def test_draw_context_bounds_both_players_without_losing_source(variant, count, expected) -> None:
+    rows = [
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "discards", "numDiscarded": count},
+        {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "discards", "numDiscarded": count},
+        {"actionNo": 3, "street": 0, "player": "Hero", "actionType": "checks", "toCall": 0},
+    ]
+    context = next(c for c in _triple_draw_contexts(rows, variant=variant) if c.action_no == 3)
+    assert context.cards_drawn == expected
+    assert context.opponent_cards_drawn == (("Villain", expected),)
+    assert [event.reported_num_discarded for event in context.draw_observations] == [count, count]
 
 
 def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:

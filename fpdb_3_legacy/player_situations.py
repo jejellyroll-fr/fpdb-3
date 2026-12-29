@@ -44,7 +44,7 @@ from typing import Any
 
 from fpdb_3_legacy.cbet_responses import WagerSource, continuation_aggressor, wager_source
 
-from .draw_evidence import _same_source_copy
+from .draw_evidence import MAX_DRAW_BY_VARIANT, _same_source_copy
 
 # Action words as the parsers spell them (Hand.ACTION). Forced money is context,
 # never a decision: a blind is not something a player chose to do.
@@ -401,6 +401,7 @@ def decision_contexts(
             draw_number,
             draw_round_by_name,
             street_names,
+            variant,
         )
         raw_street = rows[decision_position].get("street")
         street_action_index = sum(
@@ -497,6 +498,7 @@ def _draw_context_facts(
     draw_number: int | None,
     draw_round_by_name: dict[str, int],
     street_names: tuple[str, ...],
+    variant: str,
 ) -> tuple[
     int | None,
     int | None,
@@ -542,7 +544,8 @@ def _draw_context_facts(
             reported = observation.reported_num_discarded
             return 0 if _valid_pat_report(reported) else None
         count = observation.cards_drawn
-        if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
+        maximum = MAX_DRAW_BY_VARIANT.get(variant)
+        if not isinstance(count, int) or isinstance(count, bool) or maximum is None or not 1 <= count <= maximum:
             return None
         return count
 

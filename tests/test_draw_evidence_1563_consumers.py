@@ -164,6 +164,16 @@ def test_badugi_limit_and_projection_disagreement():
     assert not classify("opening", ctx).eligible
 
 
+def test_drawmaha_preserves_five_card_draw_evidence():
+    ctx = context("opening")
+    ctx.variant = "drawmaha"
+    hero, villain = ctx.draw_observations
+    ctx.draw_observations = (hero, replace(villain, cards_drawn=5, reported_num_discarded=5))
+    ctx.opponent_cards_drawn = (("Villain", 5),)
+    assert resolve_hero_draw(ctx).count == 0
+    assert resolve_opponent_draw(ctx, "Villain").count == 5
+
+
 @pytest.mark.parametrize("reverse", [False, True])
 def test_conflicting_native_format_rows_survive_reload_and_rebuild(
     importer,
