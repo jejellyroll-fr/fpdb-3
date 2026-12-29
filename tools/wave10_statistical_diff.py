@@ -149,8 +149,8 @@ def reconcile_decisions(site, report):
                 int(row["draw_count"]) if row["draw_count"] else None,
                 row["facing_player"] or None,
             )
-        if native_site_hand_id(site, row["external_hand_id"]) != NORMALIZED_IDS[site]:
-            raise ValueError(f"Native site identifier mismatch for {site}")
+            if native_site_hand_id(site, row["external_hand_id"]) != NORMALIZED_IDS[site]:
+                raise ValueError(f"Native site identifier mismatch for {site}")
             if observed != annotated:
                 raise ValueError(f"Native decision metadata mismatch for {site} action {action_index}")
             state = result["state"]
