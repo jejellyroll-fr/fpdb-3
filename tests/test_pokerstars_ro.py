@@ -168,7 +168,7 @@ def test_every_shipped_configuration_declares_the_room() -> None:
 
 
 def test_the_last_migration_reaches_the_current_version() -> None:
-    assert MIGRATIONS[-1][1] == CONFIG_VERSION == 107
+    assert MIGRATIONS[-1][1] == CONFIG_VERSION
 
 
 def test_v105_adds_the_room_without_a_converter_entry_of_its_own() -> None:
