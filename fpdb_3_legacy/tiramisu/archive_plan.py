@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import stat
 import struct
-import tarfile
+import tarfile as tar_module
 import unicodedata
 import zipfile
 from collections.abc import Iterable
@@ -38,7 +38,9 @@ class ArchivePlan:
 
 def _parts(name: str) -> tuple[str, ...]:
     # Reject Windows separators and drive prefixes on every platform.
-    if not name or len(name) > 4096 or name.startswith("/") or "\\" in name or ":" in name or "\x00" in name:
+    if not name or len(name) > 4096:
+        raise ArchivePlanError("Unsafe archive path")
+    if name.startswith("/") or "\\" in name or ":" in name or "\x00" in name:
         raise ArchivePlanError("Unsafe archive path")
     parts = name.removesuffix("/").split("/")
     while parts and parts[0] == ".":
@@ -193,28 +195,29 @@ def _check_tar_extension(size: int, metadata: int, depth: int, records: int, max
 def _bounded_tarinfo(max_entries: int):
     metadata = records = depth = 0
 
-    class BoundedTarInfo(tarfile.TarInfo):
+    class BoundedTarInfo(tar_module.TarInfo):
         @classmethod
-        def fromtarfile(cls, archive):
-            block = archive.fileobj.read(tarfile.BLOCKSIZE)
-            if block == bytes(tarfile.BLOCKSIZE):
-                if archive.fileobj.read(tarfile.BLOCKSIZE) != bytes(tarfile.BLOCKSIZE):
+        def fromtarfile(cls, tarfile):
+            archive = tarfile
+            block = archive.fileobj.read(tar_module.BLOCKSIZE)
+            if block == bytes(tar_module.BLOCKSIZE):
+                if archive.fileobj.read(tar_module.BLOCKSIZE) != bytes(tar_module.BLOCKSIZE):
                     raise ArchivePlanError("Truncated tar end marker")
-                raise getattr(tarfile, "EOFHeaderError")("end of tar")
+                raise getattr(tar_module, "EOFHeaderError")("end of tar")
             try:
                 item = cls.frombuf(block, archive.encoding, archive.errors)
-            except tarfile.HeaderError as exc:
+            except tar_module.HeaderError as exc:
                 raise ArchivePlanError("Malformed or truncated tar header") from exc
-            item.offset = archive.fileobj.tell() - tarfile.BLOCKSIZE
+            item.offset = archive.fileobj.tell() - tar_module.BLOCKSIZE
             return getattr(item, "_proc_member")(archive)
 
-        def _proc_member(self, archive):
+        def _proc_member(self, tarfile):
             nonlocal metadata, records, depth
-            if self.type == tarfile.GNUTYPE_SPARSE:
+            if self.type == tar_module.GNUTYPE_SPARSE:
                 raise ArchivePlanError("Sparse tar entries are not supported")
             extension = self.type in (
-                tarfile.GNUTYPE_LONGNAME, tarfile.GNUTYPE_LONGLINK,
-                tarfile.XHDTYPE, tarfile.XGLTYPE, tarfile.SOLARIS_XHDTYPE,
+                tar_module.GNUTYPE_LONGNAME, tar_module.GNUTYPE_LONGLINK,
+                tar_module.XHDTYPE, tar_module.XGLTYPE, tar_module.SOLARIS_XHDTYPE,
             )
             if extension:
                 metadata += self.size
@@ -222,7 +225,7 @@ def _bounded_tarinfo(max_entries: int):
                 depth += 1
                 _check_tar_extension(self.size, metadata, depth, records, max_entries)
             try:
-                return getattr(super(), "_proc_member")(archive)
+                return getattr(super(), "_proc_member")(tarfile)
             finally:
                 if extension:
                     depth -= 1
@@ -236,7 +239,7 @@ def _bounded_tarinfo(max_entries: int):
     return BoundedTarInfo
 
 
-def _tar_entries(archive: tarfile.TarFile):
+def _tar_entries(archive: tar_module.TarFile):
     for item in archive:
         if not (item.isfile() or item.isdir()):
             raise ArchivePlanError("Links and special files are not supported")
@@ -256,8 +259,8 @@ def plan_archive(path: str | Path, *, max_entries: int = MAX_ENTRIES,
                 with zipfile.ZipFile(stream) as archive:
                     return _plan(_zip_entries(archive), max_entries, max_bytes)
         if path.name.lower().endswith((".tar.gz", ".tgz")):
-            with tarfile.open(path, "r:gz", tarinfo=_bounded_tarinfo(max_entries)) as archive:
+            with tar_module.open(path, "r:gz", tarinfo=_bounded_tarinfo(max_entries)) as archive:
                 return _plan(_tar_entries(archive), max_entries, max_bytes)
-    except (OSError, EOFError, tarfile.TarError, zipfile.BadZipFile, UnicodeError, NotImplementedError) as exc:
+    except (OSError, EOFError, tar_module.TarError, zipfile.BadZipFile, UnicodeError, NotImplementedError) as exc:
         raise ArchivePlanError("Unreadable or malformed archive") from exc
     raise ArchivePlanError("Expected a ZIP or tar.gz archive")
