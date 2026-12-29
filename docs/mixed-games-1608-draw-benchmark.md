@@ -78,6 +78,19 @@ The temporary spool occupied 1,207,431,168 bytes. The isolated worker's
 digest matched the timed sample. This single sample does not establish p95 or
 compare individual loading with materialized reporting at 10,000 hands.
 
+### Large imports
+
+Use `--import-batch-size 1000` to import the generated history in consecutive
+files into the same SQLite database. The report still reads one database
+containing the full population. The batch size affects setup time and importer
+memory, and is recorded in the result. The default of zero imports one file.
+
+An initial 100,000-hand single-file attempt on revision
+`8547fb881f340360f0587608fdc6f4cf58cd27f7` was stopped during import after
+macOS reported a 15.3 GiB physical footprint on a 16 GiB host. No report timing
+or digest was produced. The partitioned results below describe a different
+measurement and cannot substitute for a full-database result.
+
 ## Exploratory measurements
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).

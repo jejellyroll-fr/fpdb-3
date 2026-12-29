@@ -11,6 +11,7 @@ from tools.benchmark_draw_stream import (
     isolated_rss,
     measure,
     open_existing_population,
+    population_batches,
     reference_details,
     remove_draw_evidence,
     report_digest,
@@ -18,6 +19,30 @@ from tools.benchmark_draw_stream import (
 from tools.draw_benchmark_population import generate_population, manifest_digest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_batched_import_preserves_population_and_report(tmp_path):
+    full, manifest = import_population(tmp_path / "full", 7, 920)
+    batched, batched_manifest = import_population(tmp_path / "batched", 7, 920, import_batch_size=3)
+    try:
+        assert batched_manifest == manifest
+        assert measure(full, "bounded", "automatic")["digest"] == measure(batched, "bounded", "automatic")["digest"]
+        assert not list((tmp_path / "batched").glob("import-batch-*.txt"))
+    finally:
+        full.disconnect()
+        batched.disconnect()
+
+
+def test_population_batches_clean_up_on_early_close(tmp_path):
+    history = tmp_path / "history.txt"
+    generate_population(ROOT, history, 4, 920, start=10)
+    batches = population_batches(history, 2)
+    path, count = next(batches)
+    assert count == 2 and path.exists()
+    batches.close()
+    assert not path.exists()
+    with pytest.raises(ValueError, match="positive"):
+        next(population_batches(history, 0))
 
 
 def test_isolated_rss_reopens_the_same_population(tmp_path):

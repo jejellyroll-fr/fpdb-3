@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import platform
 import random
 import shutil
@@ -26,10 +27,38 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 MAX_SELECT_LATENCY_MS = 100.0
 
-from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
+from tools.draw_benchmark_population import HAND_HEADER, generate_population, manifest_digest  # noqa: E402
 
 
-def import_population(folder: Path, count: int, seed: int, *, start: int = 0, server_params=None):
+def population_batches(history: Path, batch_size: int):
+    """Split generated histories at hand headers, keeping at most one batch in memory."""
+    if batch_size < 1:
+        raise ValueError("import batch size must be positive")
+    lines, hands, index = [], 0, 0
+    with history.open(encoding="utf-8") as source:
+        for line in source:
+            if HAND_HEADER.match(line):
+                if hands == batch_size:
+                    path = history.with_name(f"import-batch-{index}.txt")
+                    try:
+                        path.write_text("".join(lines), encoding="utf-8")
+                        yield path, hands
+                    finally:
+                        path.unlink(missing_ok=True)
+                    lines, hands, index = [], 0, index + 1
+                hands += 1
+            lines.append(line)
+        if hands:
+            path = history.with_name(f"import-batch-{index}.txt")
+            try:
+                path.write_text("".join(lines), encoding="utf-8")
+                yield path, hands
+            finally:
+                path.unlink(missing_ok=True)
+
+
+def import_population(folder: Path, count: int, seed: int, *, start: int = 0, server_params=None,
+                      import_batch_size: int = 0):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
@@ -56,14 +85,19 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0, se
     try:
         db.recreate_tables()
         if count:
-            importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-            importer.database = db
-            importer.addImportFile(str(folder / "history.txt"), "PokerStars")
-            with contextlib.redirect_stdout(io.StringIO()):
-                imported = importer.runImport()[0]
-            setattr(importer, "database", None)
-            if imported != count:
-                raise RuntimeError(f"expected {count} hands, imported {imported}")
+            history = folder / "history.txt"
+            batches = population_batches(history, import_batch_size) if import_batch_size else [(history, count)]
+            with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
+                for path, expected in batches:
+                    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+                    importer.database = db
+                    try:
+                        importer.addImportFile(str(path), "PokerStars")
+                        imported = importer.runImport()[0]
+                        if imported != expected:
+                            raise RuntimeError(f"expected {expected} hands in batch, imported {imported}")
+                    finally:
+                        importer.database = None
         return db, manifest
     except Exception:
         db.disconnect()
@@ -327,6 +361,8 @@ def parse_args():
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--memory", action="store_true", help="Run separate traced-allocation samples")
     parser.add_argument("--isolated-rss", action="store_true", help="Measure RSS per mode in fresh processes")
+    parser.add_argument("--import-batch-size", type=int, default=0,
+                        help="Import setup in batches of this many hands (0 uses one file)")
     parser.add_argument("--rss-worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--bounded-only", action="store_true")
     parser.add_argument("--missing-evidence", action="store_true", help="Null draw evidence on every 11th hand key")
@@ -348,7 +384,7 @@ def parse_args():
         parser.error(str(exc))
     invalid_size = min(args.hands) < 0 or max(args.hands) > args.max_hands
     invalid_budget = args.estimated_disk_budget_mib is not None and args.estimated_disk_budget_mib < 1
-    if invalid_size or invalid_budget or args.runs < 1 or args.warmups < 0:
+    if invalid_size or invalid_budget or args.runs < 1 or args.warmups < 0 or args.import_batch_size < 0:
         parser.error("invalid size, ceiling, runs or warmups")
     return args
 
@@ -406,7 +442,8 @@ def run_benchmark(args, capacity):
     with TemporaryDirectory(prefix="fpdb-draw-benchmark-") as temp:
         for count in args.hands:
             setup = time.perf_counter()
-            db, manifest = import_population(Path(temp) / str(count), count, args.seed)
+            db, manifest = import_population(Path(temp) / str(count), count, args.seed,
+                                             import_batch_size=args.import_batch_size)
             injected = remove_draw_evidence(db) if args.missing_evidence else 0
             filters = selected_filters(args)
             setup_ms = (time.perf_counter() - setup) * 1000
@@ -446,6 +483,7 @@ def run_benchmark(args, capacity):
                     "python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
                     "platform": platform.platform(), "machine": platform.machine(), "revision": checkout_revision(),
                     "runs": args.runs, "warmups": args.warmups,
+                    "import_batch_size": args.import_batch_size,
                     "max_hands": args.max_hands, "samples": samples, "medians": medians,
                     "disk_capacity": capacity,
                     "traced_bytes": traced, "isolated_peak_rss_bytes": rss, "stages_ms": stages, "cache": args.cache,
