@@ -419,6 +419,15 @@ def _add_sites_106_to_107(doc, template) -> None:
     _add_sites(doc, template, SITES_ADDED_IN_107)
 
 
+def _preserve_107_to_108(doc, template) -> None:
+    """Keep user preferences when the shipped live HUD defaults change.
+
+    Room restrictions are enforced at runtime. Existing site paths and HUD
+    preferences remain owned by the user.
+    """
+    del doc, template
+
+
 def _repair_renamed_references(doc) -> None:
     aux_names = {cx.attr(n, "name") for n in cx.find_all(doc, "aw")}
     if "Classic_HUD" not in aux_names and "ClassicHud" in aux_names:
@@ -458,6 +467,7 @@ MIGRATIONS = (
     (104, 105, _add_sites_104_to_105),
     (105, 106, _add_sites_105_to_106),
     (106, 107, _add_sites_106_to_107),
+    (107, 108, _preserve_107_to_108),
 )
 
 

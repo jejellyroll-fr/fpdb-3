@@ -900,3 +900,29 @@ def test_v102_keeps_an_italian_entry_the_user_wrote():
     assert site.getAttribute("HH_path") == "/my/sisal"
     assert site.getAttribute("enabled") == "True"
     assert [n.getAttribute("site_name") for n in updated.getElementsByTagName("site")].count(SNAI) == 1
+
+
+def test_v108_preserves_existing_room_preferences():
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="107"/>
+      <supported_sites><site site_name="GGPoker" enabled="True" aux_enabled="True"
+      HH_path="/my/gg"/><site site_name="CoinPoker" enabled="True" HH_path="/my/coin"/>
+      </supported_sites></FreePokerToolsConfig>""")
+    before = old.toxml()
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+    assert old.toxml() == before
+    assert updated.getElementsByTagName("general")[0].getAttribute("version") == "108"
+    sites = {n.getAttribute("site_name"): n for n in updated.getElementsByTagName("site")}
+    assert sites["GGPoker"].getAttribute("enabled") == "True"
+    assert sites["GGPoker"].getAttribute("aux_enabled") == "True"
+    assert sites["GGPoker"].getAttribute("HH_path") == "/my/gg"
+    assert sites["CoinPoker"].getAttribute("HH_path") == "/my/coin"
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v108_shipped_live_hud_defaults():
+    shipped = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml"))
+    sites = {n.getAttribute("site_name"): n for n in shipped.getElementsByTagName("site")}
+    for name in ("GGPoker", "CoinPoker"):
+        assert sites[name].getAttribute("enabled") == "False"
+        assert sites[name].getAttribute("aux_enabled") == "False"

@@ -396,6 +396,32 @@ def test_output_names_differing_only_in_case_are_made_distinct(tmp_path: Path, s
     assert [file.output_name for file in result.report.files] == ["Same.txt", "same-2.txt"]
 
 
+def test_output_name_key_normalizes_after_casefold() -> None:
+    from fpdb_3_legacy.hh_batch.staging import output_name_key
+
+    assert output_name_key("ϊ\u0301.txt") == output_name_key("Ϊ\u0301.txt")
+
+
+def test_canonically_equivalent_output_names_are_made_distinct(tmp_path: Path, stages, monkeypatch) -> None:
+    write(tmp_path / "in" / "a.txt")
+    write(tmp_path / "in" / "b.txt", SECOND_TRANSCRIPT)
+    names = iter(["Café.txt", "Cafe\u0301.txt"])
+    transform = stages.policy.transform
+
+    def renaming(text, context, ordinal):
+        stages.policy.proposed_name = next(names)
+        return transform(text, context, ordinal)
+
+    monkeypatch.setattr(stages.policy, "transform", renaming)
+    result = preview(tmp_path)
+
+    assert result.report.ready
+    assert [file.output_name for file in result.report.files] == ["Café.txt", "Cafe\u0301-2.txt"]
+    from fpdb_3_legacy.hh_batch.staging import read_validated_outputs
+
+    assert len(read_validated_outputs(result)) == 2
+
+
 @pytest.mark.parametrize(
     "name", ["../escape.txt", "sub/dir.txt", "..\\escape.txt", ".hidden", "Alice.txt", f"T{TOURNAMENT_ID}.txt"]
 )

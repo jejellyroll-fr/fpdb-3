@@ -41,6 +41,7 @@ _CODES = frozenset(
         "worker.closed",
         "inventory.cancelled",
         "privacy.unknown_line",
+        "privacy.unsupported_options",
         "privacy.unsupported_encoding",
         "save.not_ready",
         "save.staging_invalid",
@@ -105,6 +106,7 @@ _ERROR_TYPES = frozenset(
 _ORDINAL_CODES = frozenset(
     {
         "privacy.unknown_line",
+        "privacy.unsupported_options",
         "save.source_changed",
         "save.unsafe_name",
         "save.name_collision",

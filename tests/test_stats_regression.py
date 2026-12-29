@@ -5,7 +5,6 @@ This module tests potential regressions introduced by the "no data" feature
 modifications to ensure compatibility with existing functionality.
 """
 
-
 import pytest
 
 from fpdb_3_legacy.Stats import (
@@ -270,12 +269,12 @@ class TestStatsRegression:
             },
         }
 
-        # Should return no data format when required keys are missing
+        # A known action count with an absent denominator is unavailable.
         result_vpip = vpip(stat_dict_partial, "player1")
-        assert result_vpip[1] == "-"
+        assert result_vpip[1] == "NA"
 
         result_pfr = pfr(stat_dict_partial, "player1")
-        assert result_pfr[1] == "-"
+        assert result_pfr[1] == "NA"
 
     def test_edge_case_zero_opportunities(self) -> None:
         """Test edge cases with zero opportunities."""
@@ -290,10 +289,10 @@ class TestStatsRegression:
             },
         }
 
-        # All should return "-" for no opportunities
-        assert vpip(stat_dict_edge, "player1")[1] == "-"
+        # Contradictory action counts are unavailable; a genuine zero is no data.
+        assert vpip(stat_dict_edge, "player1")[1] == "NA"
         assert pfr(stat_dict_edge, "player1")[1] == "-"
-        assert three_B(stat_dict_edge, "player1")[1] == "-"
+        assert three_B(stat_dict_edge, "player1")[1] == "NA"
 
     def test_stats_return_format_consistency(self) -> None:
         """Test that all stats return the expected 6-element tuple format."""

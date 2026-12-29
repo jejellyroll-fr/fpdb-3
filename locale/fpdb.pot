@@ -2911,7 +2911,7 @@ msgid ""
 "opening-bet unknown"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3366,7 +3366,19 @@ msgid "Max stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Browse by spot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study collection and spot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Clear spot or collection"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -3393,16 +3405,16 @@ msgstr ""
 msgid "Longitudinal Study"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "All studies"
-msgstr ""
-
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
 msgid "Favorites"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Counts reflect the selected game and format."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -6147,7 +6159,7 @@ msgstr ""
 msgid "Amounts"
 msgstr ""
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/hh_batch_dialog.py
 msgid "Include"
 msgstr ""
 
@@ -6365,6 +6377,22 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " weeks earlier"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Explain privacy fields…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "New output folder"
 msgstr ""
 
@@ -6409,6 +6437,10 @@ msgid "Privacy report"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review output names…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
 msgstr ""
 
@@ -6433,6 +6465,10 @@ msgid "Fixture room"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
 msgstr ""
 
@@ -6442,6 +6478,27 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a history folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Configurable"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Required"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Retained"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy fields"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6530,6 +6587,10 @@ msgstr ""
 msgid "Masked fields"
 msgstr ""
 
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Removed lines"
+msgstr ""
+
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/replay_range_dialog.py
 msgid "Cards"
 msgstr ""
@@ -6581,6 +6642,53 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Cancelling…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review output names"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all proposed names or review each file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Accept all"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review each"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output names accepted. Review the content before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Rebuild preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "All files skipped. Choose inputs to build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review output name"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Include file %s as %s?"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skip"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10131,7 +10239,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:48+0100\n"
+"POT-Creation-Date: 2026-12-29 14:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

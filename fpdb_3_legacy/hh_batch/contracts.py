@@ -21,6 +21,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from .policies import Category, PreviewSpan
+
 
 class Profile(StrEnum):
     CONTRIBUTOR = "contributor"
@@ -128,6 +130,8 @@ class TransformOutput:
     findings: tuple[Finding, ...] = ()
     masked: Mapping[str, int] = field(default_factory=dict)  # category -> count
     retained: tuple[str, ...] = ()  # categories kept on purpose
+    spans: tuple[PreviewSpan, ...] = field(default=(), repr=False)
+    removed_lines: tuple[tuple[Category, int], ...] = field(default=(), repr=False)
 
 
 class RoomPolicy(Protocol):
@@ -243,6 +247,9 @@ class PreviewResult:  # pylint: disable=too-many-instance-attributes
     # Fingerprint of each staged output, by file ordinal: publish only those bytes.
     output_sha256: Mapping[int, str] = field(default_factory=dict, repr=False)
     hands: tuple[HandEntry, ...] = ()
+    # Local preview only. Never include these in reports or exported metadata.
+    spans: Mapping[int, tuple[PreviewSpan, ...]] = field(default_factory=dict, repr=False)
+    removed_lines: Mapping[int, tuple[tuple[Category, int], ...]] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True)
@@ -275,6 +282,7 @@ class PackageResult:
     entries: tuple[str, ...] = ()  # archive member names, all neutral
     findings: tuple[Finding, ...] = ()
     offer_text: str = ""  # minimal, non-identifying, never sent anywhere
+    archive_sha256: str = field(default="", repr=False)  # binds publication to the verified ZIP
 
 
 class BatchError(Exception):

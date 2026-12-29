@@ -12,6 +12,7 @@ from datetime import datetime
 import pytz
 
 from .contracts import Finding, Severity, SourceFacts, TransformContext, TransformOutput
+from .policies import Category, ContributorPolicy, LocalPreview, PreviewWriter, Treatment
 
 _HEADER = re.compile(
     r"(?P<prefix>PokerStars (?:Hand|Game) #)(?P<hand>\d+)"
@@ -88,12 +89,16 @@ class PokerStarsPolicy:
         aliases = context.identities.aliases.values()
         if any(not re.fullmatch(r"Hero|Player[0-9]{4,}", alias) for alias in aliases):
             return TransformOutput(None, findings=(Finding("privacy.invalid_alias", Severity.BLOCKER, file_ordinal),))
-        facts, lines, counts = self._process(text, file_ordinal, context)
+        facts, lines, counts, annotations = self._process(text, file_ordinal, context)
         if facts.findings:
             return TransformOutput(None, findings=facts.findings)
         return TransformOutput(
             "\n".join(lines) + "\n", f"history-{file_ordinal:04d}.txt",
-            masked=dict(counts), retained=("cards", "actions", "stakes", "prizes"),
+            masked=dict(counts),
+            retained=tuple(rule.category.value for rule in ContributorPolicy("pokerstars_tournament_en").rules()
+                           if rule.treatment is Treatment.RETAINED),
+            spans=annotations.spans,
+            removed_lines=annotations.removed_lines,
         )
 
     def _id(self, kind: str, original: str, context: TransformContext | None) -> str:
@@ -113,13 +118,28 @@ class PokerStarsPolicy:
     # The ordered grammar dispatch is kept together to make the default rejection visible.
     def _process(  # noqa: C901, PLR0912, PLR0915
         self, text: str, ordinal: int, context: TransformContext | None
-    ) -> tuple[SourceFacts, list[str], Counter[str]]:
+    ) -> tuple[SourceFacts, list[str], Counter[str], LocalPreview]:
         names: list[str] = []
         ids: dict[str, list[str]] = {kind: [] for kind in self._reserved}
         seats: list[list[tuple[int, str]]] = []
         findings: list[Finding] = []
         lines: list[str] = []
         counts: Counter[str] = Counter()
+        writer = PreviewWriter()
+
+        def emit(value: str, marks: tuple = ()) -> None:
+            lines.append(value)
+            if context is not None:
+                previous = 0
+                for start, end, category in sorted(marks):
+                    writer.unchanged(value[previous:start])
+                    writer.masked(Category.TIME if category == "time_shift" else Category(category), value[start:end])
+                    previous = end
+                writer.unchanged(value[previous:] + "\n")
+
+        def mark(start: int, end: int, category: str) -> tuple:
+            return ((start, end, category),)
+
         summary = False
         hand_index = -1
         tournament = None
@@ -143,7 +163,7 @@ class PokerStarsPolicy:
         for raw in text.splitlines():
             line = raw.strip()
             if not line:
-                lines.append("")
+                emit("")
                 continue
             header = _HEADER.fullmatch(line)
             if header:
@@ -171,15 +191,19 @@ class PokerStarsPolicy:
                         counts["time"] += 1
                 except (ValueError, OverflowError):
                     reject()
-                lines.append(f'{header["prefix"]}{hand}{header["middle"]}{tour}{header["game"]}{date}{header["zone"]}')
+                value = f'{header["prefix"]}{hand}{header["middle"]}{tour}{header["game"]}{date}{header["zone"]}'
+                match = _HEADER.fullmatch(value)
+                emit(value, tuple((*match.span(group), category) for group, category in
+                                  (("hand", "hand_ids"), ("tournament", "tournament_ids"), ("date", "time_shift"))))
                 continue
             title = _TITLE.fullmatch(line)
             if title:
                 tour = identifier("tournament", title["tour"])
-                lines.append(f"Transcript for Tournament #{tour}")
+                value = f"Transcript for Tournament #{tour}"
+                emit(value, mark(len(value) - len(tour), len(value), "tournament_ids"))
                 continue
             if _NUMBER.fullmatch(line):
-                lines.append(line)
+                emit(line)
                 continue
             if hand_index < 0:
                 reject()
@@ -190,7 +214,9 @@ class PokerStarsPolicy:
                     reject()
                 tour = identifier("tournament", table["tour"])
                 number = identifier("table", table["table"])
-                lines.append(f"Table '{tour} {number}'{table['tail']}")
+                value = f"Table '{tour} {number}'{table['tail']}"
+                match = _TABLE.fullmatch(value)
+                emit(value, ((*match.span("tour"), "tournament_ids"), (*match.span("table"), "table_ids")))
                 continue
             seat = _SEAT.fullmatch(line) if not summary else None
             if seat:
@@ -201,39 +227,49 @@ class PokerStarsPolicy:
                 seats[-1].append((int(seat["seat"]), name))
                 if name not in names:
                     names.append(name)
-                lines.append(f"Seat {seat['seat']}: {alias(name)} ({seat['stack']} in chips){seat['tail'] or ''}")
+                prefix = f"Seat {seat['seat']}: "
+                replacement = alias(name)
+                value = f"{prefix}{replacement} ({seat['stack']} in chips){seat['tail'] or ''}"
+                emit(value, mark(len(prefix), len(prefix) + len(replacement), "names"))
                 continue
             if line == "*** SUMMARY ***":
                 summary = True
-                lines.append(line)
+                emit(line)
                 continue
             if _STREET.fullmatch(line) or _TOTAL.fullmatch(line) or _BOARD.fullmatch(line):
-                lines.append(line)
+                emit(line)
                 continue
             if _CHAT.fullmatch(line):
                 if context is not None:
                     counts["chat"] += 1
+                    writer.removed_line(Category.CHAT)
                 continue
             handled = False
             for pattern in (_RETURN, _AWARD, _DEALT):
                 match = pattern.fullmatch(line)
                 if match and match["name"] in current_names:
                     start, end = match.span("name")
-                    lines.append(line[:start] + alias(match["name"]) + line[end:])
+                    replacement = alias(match["name"])
+                    value = line[:start] + replacement + line[end:]
+                    emit(value, mark(start, start + len(replacement), "names"))
                     handled = True
                     break
             if handled:
                 continue
             for name in sorted(current_names, key=len, reverse=True):
                 if line.startswith(name + ": ") and _ACTION.fullmatch(line[len(name) + 2:]):
-                    lines.append(alias(name) + line[len(name):])
+                    replacement = alias(name)
+                    value = replacement + line[len(name):]
+                    emit(value, mark(0, len(replacement), "names"))
                     handled = True
                     break
                 prefix = re.match(r"Seat \d+: ", line) if summary else None
                 if prefix and line[prefix.end():].startswith(name):
                     tail = line[prefix.end() + len(name):]
                     if _SUMMARY_TAIL.fullmatch(tail):
-                        lines.append(prefix[0] + alias(name) + tail)
+                        replacement = alias(name)
+                        value = prefix[0] + replacement + tail
+                        emit(value, mark(len(prefix[0]), len(prefix[0]) + len(replacement), "names"))
                         handled = True
                         break
             if not handled:
@@ -243,4 +279,4 @@ class PokerStarsPolicy:
             ids={kind: tuple(values) for kind, values in ids.items()},
             hands=len(seats), findings=tuple(findings),
         )
-        return facts, lines, counts
+        return facts, lines, counts, writer.finish()

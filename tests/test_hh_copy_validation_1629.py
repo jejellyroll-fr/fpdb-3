@@ -173,3 +173,50 @@ def test_batch_blocks_partial_missing_and_reordered_files():
     assert compare_pokerstars_batch([first], [broken]).differences[0].field == "native_summary_unverified"
     assert not compare_pokerstars_batch([], []).matches
     assert not compare_pokerstars_batch([first], []).matches
+
+
+def draw_hand():
+    result = hand()
+    result.gametype["category"] = "27_3draw"
+    result.handText = """*** FIRST DRAW ***
+Alpha: discards 2 cards [2c 3d]
+Dealt to Alpha [As Ks Qs] [4h 5h]
+Beta: stands pat
+*** SECOND DRAW ***
+Alpha: stands pat
+Beta: discards 1 card [6s]
+Uncalled bet ($5) returned to Alpha
+Alpha collected $60 from main pot
+Beta collected $40 from side pot-1
+*** SUMMARY ***
+"""
+    return result
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("Alpha: discards 2 cards [2c 3d]", "Unknown: discards 2 cards [2c 3d]"),
+        ("[2c 3d]", "[2c]"),
+        ("[2c 3d]", "[2c 2c]"),
+        ("discards 2 cards [2c 3d]", "discards"),
+        ("stands pat", "stands pat invalid"),
+        ("Beta: stands pat", "Beta: stands pat\nBeta: stands pat"),
+        ("*** SECOND DRAW ***", "*** THIRD DRAW ***"),
+        ("*** FIRST DRAW ***", "*** DRAW ***"),
+        ("Dealt to Alpha", "Dealt to Unknown"),
+    ],
+)
+def test_ambiguous_native_draws_cannot_certify_even_identical_copies(old, new):
+    original = draw_hand()
+    assert compare_pokerstars_copies([original], [original]).matches
+    original.handText = original.handText.replace(old, new)
+    findings = compare_pokerstars_copies([original], [original]).differences
+    assert "native_draws" in {item.field for item in findings}
+
+
+def test_missing_native_return_cannot_certify_parser_inference():
+    original = hand()
+    original.handText = original.handText.replace("Uncalled bet ($5) returned to Alpha\n", "")
+    findings = compare_pokerstars_copies([original], [original]).differences
+    assert "native_settlement_unverified" in {item.field for item in findings}
