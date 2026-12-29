@@ -174,6 +174,24 @@ def _describe_range(
     return legal, tuple(entry.weight / total for entry in legal), blocked
 
 
+def _river_equity(
+    engine: EquityEngine, hero: tuple[str, ...], board: tuple[str, ...],
+    dead: tuple[str, ...], legal: tuple[WeightedPocket, ...], weights: tuple[Decimal, ...],
+) -> tuple[Decimal, int]:
+    """Evaluate every legal river holding using its exact relative weight.
+
+    Allocating an integer simulation budget to holdings can omit small weights
+    or distort their proportions even though the board is already complete.
+    """
+    equity = Decimal(0)
+    samples = 0
+    for pocket, weight in zip(legal, weights, strict=True):
+        result = engine.evaluate_exact("holdem", (hero, pocket.cards), board, dead=dead)
+        equity += result.players[0].equity * weight
+        samples += result.samples
+    return equity, samples
+
+
 def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> ReplayRangeResult:
     """Evaluate the explicit range without reading the actual opponent pocket or future streets."""
     try:
@@ -191,15 +209,20 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
                                  blocked=blocked, blocked_combinations=len(blocked),
                                  model=request.model, model_version=request.model_version)
     try:
-        estimate = engine.evaluate_weighted_range(
-            "holdem", hero, (legal,), board, dead=dead, iterations=request.iterations,
-            seed=request.seed, range_model=request.model, range_version=request.model_version,
-        )
+        if len(board) == 5:
+            equity, samples = _river_equity(engine, hero, board, dead, legal, weights)
+            exhaustive = True
+        else:
+            estimate = engine.evaluate_weighted_range(
+                "holdem", hero, (legal,), board, dead=dead, iterations=request.iterations,
+                seed=request.seed, range_model=request.model, range_version=request.model_version,
+            )
+            equity, samples, exhaustive = estimate.players[0].equity, estimate.samples, estimate.exhaustive
+
     except (ValueError, DecimalException, EquityUnavailableError) as exc:
         return ReplayRangeResult(reason=str(exc), legal=legal, normalized_weights=weights,
                                  blocked=blocked, blocked_combinations=len(blocked),
                                  model=request.model, model_version=request.model_version)
-    equity = estimate.players[0].equity
     pot, call, rake = request.eligible_pot_cents, request.call_cents, request.rake_cents
     if pot is None or call is None:
         return ReplayRangeResult(reason=N_("The pot or big blind is unknown"))
@@ -216,7 +239,7 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
     limitation = None if ev is not None else (N_("Rake is unknown") if rake is None else N_("Betting remains open"))
     return ReplayRangeResult(
         legal=legal, normalized_weights=weights, blocked=blocked, blocked_combinations=len(blocked), equity=equity,
-        samples=estimate.samples, exhaustive=estimate.exhaustive, model=request.model,
+        samples=samples, exhaustive=exhaustive, model=request.model,
         model_version=request.model_version, pot_cents=pot, call_cents=call,
         required_equity=required, call_ev_bb=ev, ev_unavailable=limitation,
     )

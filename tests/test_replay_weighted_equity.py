@@ -48,7 +48,7 @@ class KnownShares:
         pocket = frozenset(kwargs["pockets"][1])
         share = {frozenset(("Ad", "Jc")): 1000, frozenset(("As", "Qd")): 500,
                  frozenset(("7d", "7s")): 0}[pocket]
-        return {"info": [kwargs["iterations"]], "eval": [{"ev": share}, {"ev": 1000 - share}]}
+        return {"info": [kwargs.get("iterations", 1)], "eval": [{"ev": share}, {"ev": 1000 - share}]}
 
 
 class FixedShare:
@@ -57,6 +57,9 @@ class FixedShare:
 
     def evaluate_weighted_range(self, *_args, **_kwargs):
         return EquityResult((PlayerEquity(self.share, 0, 0, 0),), 100, False)
+
+    def evaluate_exact(self, *_args, **_kwargs):
+        return EquityResult((PlayerEquity(self.share, 0, 0, 0),), 1, True)
 
 
 @pytest.mark.parametrize(("share", "ev"), [("0.18", "-6"), ("0.30", "0"), ("0.45", "7.5")])
@@ -178,3 +181,12 @@ def test_real_pre_action_context_is_accepted(legacy_config):
             assert result.reason is None
             return
     pytest.fail("No suitable heads-up cash decision in the fixture")
+
+
+def test_river_uses_all_weights_even_with_one_requested_sample():
+    req = replace(request(), iterations=1)
+    result = evaluate_replay_range(req, EquityEngine(backend=KnownShares()))
+    assert result.equity == (Decimal(2) + Decimal("0.5")) / 4
+    assert result.exhaustive is True
+    assert result.samples == 3
+    assert result.call_ev_bb == (result.equity * 5000 - 1500) / 100

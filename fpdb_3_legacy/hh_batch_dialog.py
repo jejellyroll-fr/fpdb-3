@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -15,10 +17,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QSpinBox,
     QSplitter,
+    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -32,6 +37,7 @@ from fpdb_3_legacy.hh_batch.contracts import (
     PreviewResult,
     Profile,
 )
+from fpdb_3_legacy.hh_batch.policies import ContributorPolicy
 from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 from fpdb_3_legacy.i18n import gettext as _
 
@@ -54,6 +60,7 @@ class HandHistoryBatchDialog(QDialog):
         self._preview: PreviewResult | None = None
         self._closing = False
         self._page_offsets = [0]
+        self._page_units = [0]
         self._next_offset: int | None = None
 
         self.inputs = QListWidget()
@@ -69,6 +76,15 @@ class HandHistoryBatchDialog(QDialog):
         for room in ("PokerStars", "Unibet", "Winamax"):
             self.room.addItem(room)
         self.room.setEnabled(False)
+        self.custom_shift = QCheckBox(_("Choose a time shift"))
+        self.shift_weeks = QSpinBox()
+        self.shift_weeks.setRange(1, 5200)
+        self.shift_weeks.setValue(5)
+        self.shift_weeks.setSuffix(_(" weeks earlier"))
+        self.shift_weeks.setEnabled(False)
+        self.policy_details = QPushButton(_("Explain privacy fields…"))
+        self.highlight = QCheckBox(_("Highlight masked fields"))
+        self.highlight.setChecked(True)
         self.destination = QLineEdit()
         self.destination.setPlaceholderText(_("New output folder"))
         self.browse = QPushButton(_("Choose parent folder…"))
@@ -100,6 +116,7 @@ class HandHistoryBatchDialog(QDialog):
         self.report.setReadOnly(True)
         self.report.setMaximumHeight(115)
         self.report.setAccessibleName(_("Privacy report"))
+        self.names = QPushButton(_("Review output names…"))
         self.approve = QCheckBox(_("I reviewed this output and its retained information"))
         self.save = QPushButton(_("Save reviewed copies"))
         self.package = QPushButton(_("Create private package…"))
@@ -116,6 +133,11 @@ class HandHistoryBatchDialog(QDialog):
         form = QFormLayout()
         form.addRow(_("Profile"), self.profile)
         form.addRow(_("Fixture room"), self.room)
+        shift_row = QHBoxLayout()
+        shift_row.addWidget(self.custom_shift)
+        shift_row.addWidget(self.shift_weeks)
+        form.addRow(_("Time shift"), shift_row)
+        form.addRow(self.policy_details)
         destination_row = QHBoxLayout()
         destination_row.addWidget(self.destination)
         destination_row.addWidget(self.browse)
@@ -134,10 +156,12 @@ class HandHistoryBatchDialog(QDialog):
         layout.addWidget(self.progress)
         layout.addWidget(self.status)
         layout.addWidget(self.files)
+        layout.addWidget(self.highlight)
         layout.addWidget(self.reveal)
         layout.addWidget(panes, 2)
         layout.addLayout(pages)
         layout.addWidget(self.report)
+        layout.addWidget(self.names)
         layout.addWidget(self.approve)
         bottom = QHBoxLayout()
         bottom.addWidget(self.save)
@@ -151,6 +175,10 @@ class HandHistoryBatchDialog(QDialog):
         self.remove.clicked.connect(self._remove)
         self.try_sample.clicked.connect(self._try_sample)
         self.profile.currentIndexChanged.connect(self._profile_changed)
+        self.custom_shift.toggled.connect(self._shift_changed)
+        self.shift_weeks.valueChanged.connect(self._invalidate)
+        self.policy_details.clicked.connect(self._explain_policy)
+        self.highlight.toggled.connect(self._show_file)
         self.room.currentIndexChanged.connect(self._invalidate)
         self.destination.textChanged.connect(self._destination_changed)
         self.browse.clicked.connect(self._choose_destination)
@@ -160,6 +188,7 @@ class HandHistoryBatchDialog(QDialog):
         self.reveal.toggled.connect(self._show_file)
         self.previous_page.clicked.connect(self._previous_page)
         self.next_page.clicked.connect(self._next_page)
+        self.names.clicked.connect(self._review_names)
         self.approve.toggled.connect(self._update_controls)
         self.save.clicked.connect(self._save)
         self.package.clicked.connect(self._package)
@@ -198,7 +227,24 @@ class HandHistoryBatchDialog(QDialog):
 
     def _profile_changed(self) -> None:
         self.room.setEnabled(self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
+        self._shift_changed()
+
+    def _shift_changed(self, *_args) -> None:
+        contributor = self.profile.currentData() == Profile.CONTRIBUTOR
+        self.shift_weeks.setEnabled(contributor and self.custom_shift.isChecked())
         self._invalidate()
+
+    def _explain_policy(self) -> None:
+        if self.profile.currentData() != Profile.CONTRIBUTOR:
+            text = _("Developer fixtures retain original IDs and timestamps. Keep them private.")
+        else:
+            labels = {"required": _("Required"), "configurable": _("Configurable"),
+                      "retained": _("Retained"), "unsupported": _("Unsupported")}
+            text = "\n".join(
+                f"{rule.category.value} · {labels[rule.treatment.value]} — {_(rule.explanation)}"
+                for rule in ContributorPolicy("pokerstars_tournament_en").rules()
+            )
+        QMessageBox.information(self, _("Privacy fields"), text)
 
     def _choose_destination(self) -> None:
         parent = QFileDialog.getExistingDirectory(self, _("Choose an output parent folder"))
@@ -223,6 +269,7 @@ class HandHistoryBatchDialog(QDialog):
         self.offer_text.clear()
         self.offer_text.hide()
         self._page_offsets = [0]
+        self._page_units = [0]
         self._next_offset = None
         self.page_label.clear()
         if self._preview_job is not None:
@@ -245,12 +292,16 @@ class HandHistoryBatchDialog(QDialog):
         ):
             widget.setEnabled(not busy)
         self.room.setEnabled(not busy and self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
+        self.custom_shift.setEnabled(not busy and self.profile.currentData() == Profile.CONTRIBUTOR)
+        self.shift_weeks.setEnabled(not busy and self.profile.currentData() == Profile.CONTRIBUTOR
+                                    and self.custom_shift.isChecked())
         self.review.setEnabled(not busy and self.inputs.count() > 0)
         self.cancel.setEnabled(busy)
         self.files.setEnabled(not busy and self._preview is not None)
         self.previous_page.setEnabled(not busy and len(self._page_offsets) > 1)
         self.next_page.setEnabled(not busy and self._next_offset is not None)
         self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0)
+        self.names.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.approve.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.package.setEnabled(
             not busy
@@ -274,7 +325,9 @@ class HandHistoryBatchDialog(QDialog):
         paths = [Path(self.inputs.item(i).text()) for i in range(self.inputs.count())]
         profile = Profile(self.profile.currentData())
         options = BatchOptions(
-            profile=profile, room=self.room.currentText() if profile is Profile.DEVELOPER_FIXTURE else None
+            profile=profile, room=self.room.currentText() if profile is Profile.DEVELOPER_FIXTURE else None,
+            time_shift=-timedelta(weeks=self.shift_weeks.value())
+            if profile is Profile.CONTRIBUTOR and self.custom_shift.isChecked() else None,
         )
         try:
             job = QtBatchJob.start_preview(paths, options, parent=self)
@@ -388,6 +441,12 @@ class HandHistoryBatchDialog(QDialog):
         rows.extend(finding.code for finding in report.findings)
         if report.masked:
             rows.append(_("Masked fields") + " — " + ", ".join(f"{k}: {v}" for k, v in report.masked.items()))
+        removed = {}
+        for rows_removed in preview.removed_lines.values():
+            for category, count in rows_removed:
+                removed[category.value] = removed.get(category.value, 0) + count
+        if removed:
+            rows.append(_("Removed lines") + " — " + ", ".join(f"{key}: {value}" for key, value in removed.items()))
         if report.retained:
             retained = {
                 "cards": _("Cards"),
@@ -413,6 +472,7 @@ class HandHistoryBatchDialog(QDialog):
 
     def _file_changed(self, *_args) -> None:
         self._page_offsets = [0]
+        self._page_units = [0]
         self._next_offset = None
         self.reveal.setChecked(False)
         self._show_file()
@@ -420,12 +480,14 @@ class HandHistoryBatchDialog(QDialog):
     def _previous_page(self) -> None:
         if len(self._page_offsets) > 1:
             self._page_offsets.pop()
+            self._page_units.pop()
             self.reveal.setChecked(False)
             self._show_file()
 
     def _next_page(self) -> None:
         if self._next_offset is not None:
             self._page_offsets.append(self._next_offset)
+            self._page_units.append(self._page_units[-1] + len(self.masked.toPlainText().encode("utf-16-le")) // 2)
             self.reveal.setChecked(False)
             self._show_file()
 
@@ -445,6 +507,7 @@ class HandHistoryBatchDialog(QDialog):
                 self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1]
             )
             self.masked.setPlainText(content)
+            self._highlight_page(ordinal, content)
             self.page_label.setText(_("Page %d") % len(self._page_offsets))
             if self.reveal.isChecked() and item is not None:
                 original, _next = self._read_page(item.path, self._page_offsets[-1])
@@ -455,6 +518,26 @@ class HandHistoryBatchDialog(QDialog):
             self.status.setText(_("The local preview could not be read. Build a new preview."))
             self.approve.setChecked(False)
             self.approve.setEnabled(False)
+
+    def _highlight_page(self, ordinal: int, content: str) -> None:
+        selections = []
+        if self.highlight.isChecked() and self._preview is not None:
+            start = self._page_units[-1]
+            end = start + len(content.encode("utf-16-le")) // 2
+            for span in self._preview.spans.get(ordinal, ()):
+                left, right = max(start, span.start), min(end, span.end)
+                if left >= right:
+                    continue
+                selection = QTextEdit.ExtraSelection()
+                selection.cursor = self.masked.textCursor()
+                selection.cursor.setPosition(left - start)
+                selection.cursor.setPosition(right - start, QTextCursor.MoveMode.KeepAnchor)
+                selection.format = QTextCharFormat()
+                selection.format.setBackground(QColor("#ffe39a"))
+                selection.format.setForeground(QColor("#292219"))
+                selection.format.setToolTip(span.category.value)
+                selections.append(selection)
+        self.masked.setExtraSelections(selections)
 
     @staticmethod
     def _read_page(path: Path, offset: int) -> tuple[str, int | None]:
@@ -482,6 +565,63 @@ class HandHistoryBatchDialog(QDialog):
         if self._active is not None:
             self._active.cancel()
             self.status.setText(_("Cancelling…"))
+
+    def _review_names(self) -> None:
+        """Review the proposed names and rebuild the batch if any file is omitted."""
+        if self._active is not None or self._preview is None or not self._preview.report.ready:
+            return
+        files = [file for file in self._preview.report.files if file.state is FileState.VALIDATED]
+        choice = QMessageBox(self)
+        choice.setWindowTitle(_("Review output names"))
+        choice.setText(_("Accept all proposed names or review each file."))
+        all_button = choice.addButton(_("Accept all"), QMessageBox.ButtonRole.AcceptRole)
+        each_button = choice.addButton(_("Review each"), QMessageBox.ButtonRole.ActionRole)
+        choice.addButton(QMessageBox.StandardButton.Cancel)
+        choice.exec()
+        if choice.clickedButton() is all_button:
+            self.approve.setChecked(False)
+            self.status.setText(_("Output names accepted. Review the content before saving."))
+            return
+        if choice.clickedButton() is not each_button:
+            return
+        keep = self._review_each_name(files)
+        if keep is None:
+            return
+        if len(keep) == len(files):
+            self.approve.setChecked(False)
+            self.status.setText(_("Output names accepted. Review the content before saving."))
+            return
+        if QMessageBox.question(
+            self,
+            _("Rebuild preview"),
+            _("Skipping files changes the batch. Replace the input selection with the included files and build a new preview?"),
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        paths = [str(item.path) for item in self._preview.items if item.ordinal in keep]
+        self.inputs.clear()
+        for path in paths:
+            self.inputs.addItem(path)
+        self._invalidate()
+        if paths:
+            self._start_preview()
+        else:
+            self.status.setText(_("All files skipped. Choose inputs to build a new preview."))
+
+    def _review_each_name(self, files: list) -> set[int] | None:
+        keep = set()
+        for file in files:
+            answer = QMessageBox(self)
+            answer.setWindowTitle(_("Review output name"))
+            answer.setText(_("Include file %s as %s?") % (file.ordinal, file.output_name))
+            accept = answer.addButton(_("Include"), QMessageBox.ButtonRole.AcceptRole)
+            answer.addButton(_("Skip"), QMessageBox.ButtonRole.DestructiveRole)
+            answer.addButton(QMessageBox.StandardButton.Cancel)
+            answer.exec()
+            if answer.clickedButton() is accept:
+                keep.add(file.ordinal)
+            elif answer.standardButton(answer.clickedButton()) == QMessageBox.StandardButton.Cancel:
+                return None
+        return keep
 
     def _save(self) -> None:
         if (
