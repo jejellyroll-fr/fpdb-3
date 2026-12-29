@@ -7,7 +7,7 @@ _AMOUNT = r"[$€£]?[\d,]+(?:\.\d+)?"
 _WORDS = frozenset(
     "hi lo a an and with of high low card cards pair pairs two three four five six seven eight nine "
     "ten jack queen king ace aces kings queens jacks tens nines eights sevens sixes fives fours threes twos "
-    "kind full house straight flush royal wheel nothing qualifying kicker kickers to from".split()
+    "kind full house straight flush royal wheel nothing qualifying kicker kickers to from deuces".split()
 ) | frozenset("akqjt" + "23456789")
 _DESCRIPTION = re.compile(r"(?:HI: [^;]+(?:; LO: [^;]+)?|LO: [^;]+)", re.IGNORECASE)
 _SHOW = re.compile(rf"shows {_CARDS}(?: \((?P<description>.+)\))?")

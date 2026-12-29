@@ -6,8 +6,16 @@ from fpdb_3_legacy.anonymize_hh import _parse, _temp_config
 from fpdb_3_legacy.hh_batch.contracts import BatchOptions
 from fpdb_3_legacy.hh_batch.engine import build_preview
 from fpdb_3_legacy.hh_copy_validation import compare_pokerstars_copies
+from fpdb_3_legacy.hh_stars_showdown import safe_split_show_action, split_summary_amount
 from fpdb_3_legacy.parser_registry import get_parser_class
 from tests.helpers.hh_synthetic import OMAHA_HILO_HAND
+
+
+def test_native_deuces_showdown_description():
+    description = "HI: a full house, Sixes full of Deuces"
+    assert safe_split_show_action(f"shows [6h 5s 6c 2s 2h 9s 6d] ({description})")
+    assert split_summary_amount(f" showed [6h 5s 6c 2s 2h 9s 6d] and won (920) with {description}") == (True, "920")
+    assert not safe_split_show_action("shows [6h 5s] (HI: private Deuces)")
 
 
 def test_split_showdown_copy_preserves_native_awards_and_blocks_free_text(tmp_path):
