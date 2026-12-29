@@ -37,31 +37,41 @@ LABELS = {
 }
 
 METRICS = {
-    "rfi": ("rfi_opp_0", "rfi_0", hud_stats.rfi_total),
-    "steal": ("steal_opp", "steal", hud_stats.steal),
-    "three_bet": ("tb_opp_0", "tb_0", hud_stats.three_B),
-    "four_bet": ("fb_opp_0", "fb_0", hud_stats.four_B),
-    "squeeze": ("sqz_opp_0", "sqz_0", hud_stats.squeeze),
-    "open_limp": ("open_limp_opp", "open_limp", hud_stats.open_limp),
-    "gp_limp": ("gp_limp_opp", "gp_limp", hud_stats.gp_limp),
+    "rfi": ("rfi_opp_0", "rfi_0"),
+    "steal": ("steal_opp", "steal"),
+    "three_bet": ("tb_opp_0", "tb_0"),
+    "four_bet": ("fb_opp_0", "fb_0"),
+    "squeeze": ("sqz_opp_0", "sqz_0"),
+    "open_limp": ("open_limp_opp", "open_limp"),
+    "gp_limp": ("gp_limp_opp", "gp_limp"),
+}
+
+METRIC_FORMATTERS = {
+    "rfi": hud_stats.rfi_total,
+    "steal": hud_stats.steal,
+    "three_bet": hud_stats.three_B,
+    "four_bet": hud_stats.four_B,
+    "squeeze": hud_stats.squeeze,
+    "open_limp": hud_stats.open_limp,
+    "gp_limp": hud_stats.gp_limp,
 }
 
 
 def check_stats(stats, players, room, voluntary, raises):
     for player, name in players.items():
-        for metric, formatter, opp, done, expected in (
+        for metric, basic_formatter, opp, done, expected in (
             ("vpip", hud_stats.vpip, "vpip_opp", "vpip", name in voluntary),
             ("pfr", hud_stats.pfr, "pfr_opp", "pfr", name in raises),
         ):
             assert (stats[player][opp], stats[player][done]) == (1, int(expected)), (metric, name)
-            displayed = formatter(stats, player)
+            displayed = basic_formatter(stats, player)
             assert displayed[0] == float(expected)
             assert displayed[4] == f"({int(expected)}/1)"
-        for metric, (opp, done, formatter) in METRICS.items():
+        for metric, (opp, done) in METRICS.items():
             eligible, successes = LABELS[room][metric]
             expected = (int(name in eligible), int(name in successes))
             assert (stats[player][opp], stats[player][done]) == expected, (metric, name)
-            displayed = formatter(stats, player)
+            displayed = METRIC_FORMATTERS[metric](stats, player)
             if expected[0]:
                 assert displayed[0] == expected[1]
                 assert displayed[4] == f"({expected[1]}/1)"
@@ -105,7 +115,7 @@ def check_mutation(db, hand_id, players, room):
         execute(db, query, (second, first, second, first, hand_id))
     db.rebuild_cache(None, None, "HudCache")
     changed = db.get_stats_from_hand(hand_id)
-    opp, done, _ = METRICS[metric]
+    opp, done = METRICS[metric]
     eligible, successes = LABELS[room][metric]
     mismatches = {
         name
