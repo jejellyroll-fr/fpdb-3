@@ -120,6 +120,24 @@ Badugi copy to a 4,500-chip pot and 5,000-chip starting stacks. The original
 fixture remains unchanged. The sample above used the earlier policy and its
 manifest digest therefore differs from v2.
 
+### Corrected 100,000-hand sample
+
+The [v2 raw sample](benchmarks/draw-1608/sqlite-100000-v2-batched-isolated-rss.json)
+uses the command above on clean revision
+`631782a990c1b5bfedf3cc146a2cfade07f4d321`, on the same host and runtime.
+Setup took 822.0 s. The summary took 871.0 s, the first page 871.0 s and
+enumeration with hashing 1,030.4 s. The isolated worker peaked at 320,274,432
+bytes RSS. The parent high-water RSS including setup was 666,959,872 bytes.
+The spool occupied 12,060,405,760 bytes and the source issued 8,069 SELECTs.
+The isolated worker matched the timed digest
+`f46c8cdbe21fbd84aecfccfc7ab7d174b1a2623e50b1673468df2f6069617997`.
+The run log contained no auto-balancing warnings or tracebacks.
+
+This remains one bounded-only sample with a synthetic population. It does
+not establish p95, materialized parity at 100k or native settlement correctness.
+The v1 and v2 populations differ, so their timings are not a controlled
+performance comparison.
+
 ## Exploratory measurements
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).
