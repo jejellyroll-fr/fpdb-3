@@ -1097,7 +1097,7 @@ msgstr "笔记: 0"
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "文件名：%s"
@@ -1777,8 +1777,8 @@ msgstr "图表"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
 msgstr "手牌"
@@ -2961,7 +2961,8 @@ msgstr ""
 msgid "A gap is only as good as the smaller of the two samples beside it."
 msgstr "差距的可信度取决于两侧样本中较小的那个。"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "行动"
@@ -3066,6 +3067,7 @@ msgid "Decision summary"
 msgstr "决策"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Decisions"
 msgstr "决策"
@@ -3121,6 +3123,11 @@ msgstr "双击一行以并排查看你的手牌和对手池的手牌。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Double-click the rate to inspect its decisions."
+msgstr "双击该行以加载其手牌。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Double-click the row to load its hands."
 msgstr "双击该行以加载其手牌。"
 
@@ -3148,6 +3155,17 @@ msgstr ""
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "问题适用的所有决策: 样本量。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Excluded"
+msgstr "包含"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Explained opener rates do not support group-by, numerator or comparison."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3201,6 +3219,7 @@ msgid "Gap"
 msgstr "差距"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "手牌"
@@ -3244,11 +3263,20 @@ msgid "Multiway outcomes"
 msgstr "多人底池"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener 4-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener fold to 3-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
 msgstr "下一个行动"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "下一个行动"
@@ -3400,6 +3428,7 @@ msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3429,6 +3458,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB 版本"
@@ -3480,6 +3510,7 @@ msgid "Size faced"
 msgstr "面对的下注尺度"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "State"
 msgstr "统计"
@@ -3544,16 +3575,23 @@ msgstr ""
 "运行问题。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "This study is stale. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Try one of these:"
 msgstr "试试这些:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "更新预览"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "未知站点"
@@ -3564,6 +3602,7 @@ msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "未知的分组维度: {names}。已知: {known}。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -4207,8 +4246,9 @@ msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
 msgid "Question"
-msgstr ""
+msgstr "位置"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -7124,7 +7164,7 @@ msgstr "保存手牌复盘"
 msgid "Net: {amount} {currency}"
 msgstr ""
 
-#: fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/hand_preview.py fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Open in replayer"
 msgstr "打开数据库回放器"
@@ -7889,7 +7929,7 @@ msgstr ""
 msgid "Preview ready for review."
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Previous page"
 msgstr "上一个行动"
@@ -11968,7 +12008,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:42+0100\n"
+"POT-Creation-Date: 2026-12-29 22:12+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -12695,6 +12735,122 @@ msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Winning does not bust the opponent: there is no bounty to win."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can fold"
+msgstr "文件夹"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can raise"
+msgstr "加注"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "需要数据库名称。"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing action"
+msgstr "对手池行动"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing seat"
+msgstr "有效筹码"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Fold rights unknown"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "剪贴板不可用"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr "旧版统计应对"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Live price"
+msgstr "CoinPoker 实时捕获"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Raise rights unknown"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "更新预览"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "会话时长"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Responders"
+msgstr "应对"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Seat"
+msgstr "座位数"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Source action"
+msgstr "你的行动"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Unsupported betting structure"
+msgstr "公共牌花色结构"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unverified source action"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

@@ -1064,7 +1064,7 @@ msgstr "Jegyzetek: 0"
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "Játékos"
@@ -1747,8 +1747,8 @@ msgstr "Grafikonok"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Leosztások"
 
@@ -2917,7 +2917,8 @@ msgstr ""
 "Egy eltérés csak annyit ér, amennyit a mellette lévő két minta közül a "
 "kisebbik."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Action"
 msgstr "Lépés"
@@ -3022,6 +3023,7 @@ msgid "Decision summary"
 msgstr "Döntések"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Decisions"
 msgstr "Döntések"
@@ -3083,6 +3085,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Double-click the rate to inspect its decisions."
+msgstr "Kattintson duplán a sorra a leosztásai betöltéséhez."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Double-click the row to load its hands."
 msgstr "Kattintson duplán a sorra a leosztásai betöltéséhez."
 
@@ -3110,6 +3117,17 @@ msgstr ""
 #, fuzzy
 msgid "Every decision the question applies to: the sample size."
 msgstr "Minden döntés, amelyre a kérdés vonatkozik: a mintanagyság."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Excluded"
+msgstr "Belefoglalás"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Explained opener rates do not support group-by, numerator or comparison."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3162,6 +3180,7 @@ msgid "Gap"
 msgstr "Eltérés"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "Leosztások"
@@ -3205,11 +3224,20 @@ msgid "Multiway outcomes"
 msgstr "Többszereplős"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener 4-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "NLHE opener fold to 3-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
 msgstr "Következő lépés"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Következő lépés"
@@ -3363,6 +3391,7 @@ msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
 msgstr ""
 
@@ -3391,6 +3420,7 @@ msgid "Round"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB verzió"
@@ -3444,6 +3474,7 @@ msgid "Size faced"
 msgstr "Vele szembeni tétméret"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 #| msgid "Stat"
 msgid "State"
@@ -3512,16 +3543,23 @@ msgstr ""
 "kérdést."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "This study is stale. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Try one of these:"
 msgstr "Próbálja ki ezek egyikét:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Előnézet frissítése"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3533,6 +3571,7 @@ msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Ismeretlen csoportosítási dimenzió(k): {names}. Ismertek: {known}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -4179,8 +4218,10 @@ msgid "Player: {player}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Description"
 msgid "Question"
-msgstr ""
+msgstr "Leírás"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Recent"
@@ -7139,7 +7180,7 @@ msgstr "Leosztáselemzés mentése"
 msgid "Net: {amount} {currency}"
 msgstr ""
 
-#: fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/hand_preview.py fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Open in replayer"
 msgstr "Adatbázis-visszajátszó megnyitása"
@@ -7922,7 +7963,7 @@ msgstr ""
 msgid "Preview ready for review."
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Previous page"
 msgstr "Előző lépés"
@@ -12105,7 +12146,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:42+0100\n"
+"POT-Creation-Date: 2026-12-29 22:12+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -12836,6 +12877,126 @@ msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 msgid "Winning does not bust the opponent: there is no bounty to win."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can fold"
+msgstr "Mappa"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Can raise"
+msgstr "Emelt"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Decision identity is unavailable."
+msgstr "Adatbázisnév megadása kötelező."
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Eligible"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Facing action"
+msgstr "A field lépései"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "activesite set to %s"
+msgid "Facing seat"
+msgstr "aktív terem: %s"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Fold rights unknown"
+msgstr "Ismeretlen alias: '%s'"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Fold unavailable"
+msgstr "A vágólap nem érhető el"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Legal 4-bet opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Legal fold response"
+msgstr "Régi statisztikaválasz"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Live price"
+msgstr "CoinPoker élő rögzítés"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "No responsive opponent"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Observed action conflicts with the rules"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Raise rights unknown"
+msgstr "Ismeretlen alias: '%s'"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Raise unavailable"
+msgstr "Előnézet frissítése"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Remaining stack"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Research decision explanations"
+msgstr "A session időtartama"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Responders"
+msgstr "Válasz"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Seat"
+msgstr "Helyek"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Select a decision to inspect its pre-action facts."
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+msgid "Source action"
+msgstr "Az Ön lépései"
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "To call"
+msgstr ""
+
+#: fpdb_3_legacy/research_decision_dialog.py
+#, fuzzy
+#| msgid "Unsupported target timezone: "
+msgid "Unsupported betting structure"
+msgstr "Nem támogatott időzóna: "
+
+#: fpdb_3_legacy/research_decision_dialog.py
+msgid "Unverified source action"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

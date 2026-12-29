@@ -51,6 +51,7 @@ from .analytics_query import (
 from .Configuration import CONFIG_PATH
 from .db_rows import rows_by_alias
 from .loggingFpdb import get_logger
+from .research_decision_explanations import VERSIONS as EXPLAINED_METRICS
 from .research_labels import (
     BEGINNER_DIMENSIONS,
     Choice,
@@ -301,7 +302,7 @@ DRAW_ADVANTAGE_METRIC: Final = "draw_advantage"
 RAZZ_PUBLIC_METRIC: Final = "razz_public"
 
 
-def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:
+def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:  # noqa: C901
     """One preset to its canonical form, or ``ValueError`` with the reason.
 
     A preset is a metric name, optional filters, an optional numerator, and
@@ -314,7 +315,7 @@ def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:
     metric = payload.get("metric")
     is_draw_advantage = metric == DRAW_ADVANTAGE_METRIC
     is_razz_public = metric == RAZZ_PUBLIC_METRIC
-    if metric not in KNOWN_METRICS and not (is_draw_advantage or is_razz_public):
+    if metric not in KNOWN_METRICS and metric not in EXPLAINED_METRICS and not (is_draw_advantage or is_razz_public):
         raise ValueError(f"Unknown metric {metric!r}; known: {sorted(KNOWN_METRICS)}")
     filters = payload.get("filters", {})
     if not isinstance(filters, Mapping):
@@ -329,6 +330,8 @@ def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:
     if unknown:
         raise ValueError(f"Unknown numerator filters {sorted(unknown)}; known: {sorted(FILTERS)}")
     group_by = _group_by_dimensions(payload.get("group_by", ()))
+    if metric in EXPLAINED_METRICS and (numerator or group_by):
+        raise ValueError("Explained opener rates do not support numerator or group_by")
     if is_razz_public and (payload.get("numerator") or group_by):
         raise ValueError("Razz public presets do not support numerator or group_by")
     if is_draw_advantage and payload.get("numerator"):
@@ -374,6 +377,8 @@ def describe_preset(preset: Mapping[str, Any]) -> str:
     and "what that means in words": the summary is generated from the same
     filter metadata the controls are built from, never hand-written per preset.
     """
+    if preset.get("metric") in EXPLAINED_METRICS:
+        return f"{preset['metric']} · NLHE · {EXPLAINED_METRICS[preset['metric']]} · {preset.get('filters', {})}"
     return describe_query(preset, FILTER_SPECS)
 
 
@@ -456,6 +461,8 @@ def example_questions() -> tuple[ExampleQuestion, ...]:
 def preset_to_query(preset: Mapping[str, Any]) -> Query:
     """A validated preset to the engine's ``Query``."""
     clean = validate_preset(preset)
+    if clean["metric"] in EXPLAINED_METRICS:
+        raise ValueError("Explained opener rates run through the decision explanation adapter")
     if clean["metric"] == RAZZ_PUBLIC_METRIC:
         raise ValueError("Razz public presets run through the Razz Research adapter")
     if clean["metric"] == DRAW_ADVANTAGE_METRIC:

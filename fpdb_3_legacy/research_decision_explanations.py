@@ -1,0 +1,286 @@
+"""Read-only, source-bound explanations for two NLHE opener decisions."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import tempfile
+import uuid
+from collections import Counter
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass
+from decimal import Decimal
+from typing import Any
+
+from .draw_decision_reference import persisted_identities
+from .raise_eligibility import _decision_source_context, hand_decision_timeline
+from .research_draw_advantage import _DRAW_EVIDENCE_FILTERS
+from .research_draw_batch import BatchHandLoader
+from .research_draw_stream import _consistent_draw_read, _selection_pages
+
+OPENER_FOUR_BET = "explained_opener_four_bet"
+OPENER_FOLD_TO_THREE_BET = "explained_opener_fold_to_three_bet"
+VERSIONS = {
+    OPENER_FOUR_BET: "nlhe-opener-four-bet/1",
+    OPENER_FOLD_TO_THREE_BET: "nlhe-opener-fold-to-three-bet/1",
+}
+DEFINITION_VERSION = "research-opener-rates/1"
+STATES = ("eligible", "excluded", "unknown", "unsupported")
+_AGGRESSIVE = {"raises", "bets", "completes"}
+_ACTION_IDS = {"calls": 6, "raises": 7, "bets": 8, "folds": 10, "checks": 11}
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class DecisionReference:  # pylint: disable=too-many-instance-attributes
+    database_hand_id: int
+    room: str
+    site_hand: str
+    player: str
+    seat: int
+    street: str
+    action_no: int
+    street_index: int
+    source_prefix: str
+    metric: str
+    rule_version: str
+    snapshot: str
+
+
+@dataclass(frozen=True)
+class Explanation:  # pylint: disable=too-many-instance-attributes
+    reference: DecisionReference | None
+    database_hand_id: int
+    player: str
+    action_no: int
+    state: str
+    reason: str
+    observed: str | None
+    numerator: bool
+    facing_action: int | None = None
+    facing_seat: int | None = None
+    live_price: str | None = None
+    to_call: str | None = None
+    remaining_stack: str | None = None
+    responders: tuple[str, ...] | None = None
+    can_fold: bool | None = None
+    can_raise: bool | None = None
+    legality_version: str | None = None
+
+
+def _money(value):
+    return None if value is None else format(Decimal(str(value)).normalize(), "f")
+
+
+def source_prefix(hand: Any, action_no: int) -> str | None:
+    """Bind the saved action and every preceding source action to the seats and game."""
+    rows = persisted_identities(hand)
+    if action_no < 1 or any(n not in rows for n in range(1, action_no + 1)):
+        return None
+    game = getattr(hand, "gametype", {})
+    game_key = tuple(game.get(k) for k in ("base", "category", "limitType", "currency"))
+    blinds = tuple(_money(game.get(k)) for k in ("sb", "bb"))
+    seats = [(seat, name, _money(stack), sitout) for seat, name, stack, sitout
+             in getattr(hand, "_source_seats", ())]
+    actions = [(*rows[n][:6], _money(rows[n][6]), _money(rows[n][7]), *rows[n][8:])
+               for n in range(1, action_no + 1)]
+    return _digest((getattr(hand, "sitename", None), str(getattr(hand, "handid", "")),
+                    game_key, blinds, seats, actions))
+
+
+def verify_reference(hand: Any, ref: DecisionReference) -> bool:
+    """Reject missing, changed or ambiguous saved actions before seeking a replay."""
+    if getattr(hand, "handid_selected", None) != ref.database_hand_id:
+        return False
+    if ref.metric not in VERSIONS or ref.rule_version != VERSIONS[ref.metric]:
+        return False
+    if not ref.snapshot or ref.street != "PREFLOP" or ref.action_no < 1:
+        return False
+    if getattr(hand, "sitename", None) != ref.room or str(getattr(hand, "handid", "")) != ref.site_hand:
+        return False
+    if source_prefix(hand, ref.action_no) != ref.source_prefix:
+        return False
+    row = persisted_identities(hand).get(ref.action_no)
+    source = _decision_source_context(hand)
+    return bool(row and source and source[3].get(ref.player) == ref.seat
+                and row[:4] == (ref.action_no, ref.street_index + 1, 0, ref.player))
+
+
+def _four_bet_classification(decision, action_kind):
+    if action_kind in _AGGRESSIVE and decision.can_raise is not True:
+        return "unknown", "inconsistent_observed_action", False
+    if decision.can_raise is None:
+        return "unknown", "unknown_raise_rights", False
+    if not decision.responders:
+        return "excluded", "no_responsive_opponent", False
+    if not decision.can_raise or decision.remaining_stack <= decision.to_call:
+        return "excluded", "raise_unavailable", False
+    return "eligible", "legal_four_bet_opportunity", action_kind in _AGGRESSIVE
+
+
+def _classification(metric, decision, valid, action_kind, unsupported):
+    if unsupported == "unsupported_betting_structure":
+        return "unsupported", unsupported, False
+    if not valid or not decision or not decision.source_id:
+        return "unknown", unsupported or "unverified_source_action", False
+    if metric == OPENER_FOUR_BET:
+        return _four_bet_classification(decision, action_kind)
+    if decision.can_fold is None:
+        return "unknown", "unknown_fold_rights", False
+    if not decision.can_fold:
+        return "excluded", "fold_unavailable", False
+    return "eligible", "legal_fold_response", action_kind == "folds"
+
+
+def _explain_action(hand, hid, player, action_no, index, kind, metric, snapshot, source, rows, timeline):
+    row = rows.get(action_no)
+    prefix = source_prefix(hand, action_no)
+    seat = source[3].get(player) if source else None
+    valid = (row and row[:4] == (action_no, index + 1, 0, player)
+             and row[5] == _ACTION_IDS.get(kind) and prefix and seat)
+    street = hand.actionStreets[1]
+    ref = None
+    if valid and source is not None and seat is not None and prefix is not None:
+        ref = DecisionReference(hid, source[0], source[1], player, seat,
+                                street, action_no, index, prefix, metric, VERSIONS[metric], snapshot)
+    decision = (timeline.decisions or {}).get((street, index))
+    valid = bool(valid and decision and decision.source_id and decision.source_id.source_action == action_no
+                 and decision.source_id.seat == seat)
+    state, reason, event = _classification(metric, decision, valid, kind, timeline.unsupported_reason)
+    facts = {}
+    if decision and valid:
+        facts = dict(facing_action=decision.facing_source_action, facing_seat=decision.facing_seat,
+                     live_price=_money(decision.live_price), to_call=_money(decision.to_call),
+                     remaining_stack=_money(decision.remaining_stack), responders=decision.responders,
+                     can_fold=decision.can_fold, can_raise=decision.can_raise,
+                     legality_version=decision.rule_version)
+    return Explanation(ref, hid, player, action_no, state, reason, kind, event, **facts)
+
+
+def _validate_selected(rows, selected):
+    if any(action not in rows or rows[action][3] != player for player, action in selected):
+        raise ValueError("Selected decision identity could not be reconstructed; restart the study")
+
+
+def _validate_preflop(rows, selected, preflop, offset):
+    for player, number in selected:
+        row = rows[number]
+        if row[2] == 0:
+            index = row[1] - 1
+            if not 0 <= index < len(preflop) or preflop[index][0] != player or number != offset + index + 1:
+                raise ValueError("Selected preflop action could not be reconstructed; restart the study")
+
+
+def _nlhe_filters(filters):
+    if any(filters.get(key) is not None for key in _DRAW_EVIDENCE_FILTERS):
+        raise ValueError("Explained NLHE rates do not support draw filters")
+    effective = dict(filters)
+    for key, value in (("game", "holdem"), ("limit", "nl")):
+        supplied = effective.get(key)
+        if supplied and value not in (supplied if isinstance(supplied, (list, tuple, set)) else [supplied]):
+            raise ValueError("These explanations require NLHE")
+        effective[key] = [value]
+    return effective
+
+
+def explain_hand(hand: Any, database_hand_id: int, selected: set[tuple[str, int]],
+                 metric: str, snapshot: str) -> list[Explanation]:
+    """Explain only selected opener responses to the first preflop three-bet."""
+    if metric not in VERSIONS:
+        raise ValueError("Unknown explanation metric")
+    if hand is None:
+        raise ValueError("Selected hand could not be reconstructed; restart the study")
+    game = getattr(hand, "gametype", {})
+    if (game.get("base"), game.get("category"), game.get("limitType")) != ("hold", "holdem", "nl"):
+        raise ValueError("Selected hand is not NLHE; restart the study")
+    timeline = hand_decision_timeline(hand)
+    source = _decision_source_context(hand)
+    if source and len(source[3]) != len(getattr(hand, "_source_seats", ())):
+        source = None
+    rows = persisted_identities(hand)
+    _validate_selected(rows, selected)
+    street = hand.actionStreets[1]
+    action_no = len(hand.actions.get(hand.actionStreets[0], ()))
+    preflop = hand.actions.get(street, ())
+    _validate_preflop(rows, selected, preflop, action_no)
+    opener = None
+    raises = 0
+    results = []
+    for index, action in enumerate(preflop):
+        action_no += 1
+        player, kind = action[:2]
+        if raises == 2 and player == opener and (player, action_no) in selected:
+            results.append(_explain_action(hand, database_hand_id, player, action_no, index, kind,
+                                           metric, snapshot, source, rows, timeline))
+        if kind in _AGGRESSIVE:
+            if raises == 0:
+                opener = player
+            raises += 1
+            if raises >= 3:
+                break
+    return results
+
+
+class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
+    """Own a bounded, local decision ledger until the result is replaced."""
+    def __init__(self, db: Any, filters: Mapping[str, Any], metric: str, *,
+                 cancelled: Callable[[], bool] | None = None, batch_size: int = 128, min_sample: int = 1):
+        if metric not in VERSIONS or batch_size < 1:
+            raise ValueError("Invalid explanation request")
+        effective = _nlhe_filters(filters)
+        # The ledger remains available until close() releases the directory.
+        self.directory = tempfile.TemporaryDirectory(prefix="fpdb-explanations-")  # pylint: disable=consider-using-with
+        self.connection = sqlite3.connect(self.directory.name + "/ledger.sqlite", check_same_thread=False)
+        self.connection.execute("CREATE TABLE ledger (seq INTEGER PRIMARY KEY, hid INTEGER, player TEXT, "
+                                "action INTEGER, state TEXT, payload TEXT, UNIQUE(hid, player, action))")
+        self.metric = metric
+        self.filters = json.loads(json.dumps(dict(filters), default=str))
+        self.snapshot = _digest((DEFINITION_VERSION, metric, VERSIONS[metric], self.filters, uuid.uuid4().hex))
+        self.counts = Counter(dict.fromkeys(STATES, 0))
+        self.numerator = 0
+        self.min_sample = max(1, min_sample)
+        self.hands = 0
+        self.candidates = 0
+        self._closed = False
+        try:
+            with _consistent_draw_read(db, custom_loader=False) as pinned:
+                for selected in _selection_pages(pinned, effective, batch_size):
+                    if cancelled and cancelled():
+                        raise InterruptedError("Research cancelled")
+                    loader = BatchHandLoader(pinned, tuple(selected), batch_size)
+                    for hid, actions in selected.items():
+                        if cancelled and cancelled():
+                            raise InterruptedError("Research cancelled")
+                        records = explain_hand(loader(hid), hid, actions, metric, self.snapshot)
+                        self.hands += bool(records)
+                        for record in records:
+                            self.counts[record.state] += 1
+                            self.numerator += record.numerator
+                            self.candidates += 1
+                            self.connection.execute("INSERT INTO ledger(hid,player,action,state,payload) VALUES(?,?,?,?,?)",
+                                (hid, record.player, record.action_no, record.state, json.dumps(asdict(record))))
+            self.connection.commit()
+        except BaseException:
+            self.close()
+            raise
+
+    @property
+    def rate(self) -> float | None:
+        eligible = self.counts["eligible"]
+        return self.numerator / eligible if eligible >= self.min_sample else None
+
+    def page(self, offset: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+        if offset < 0 or not 1 <= limit <= 500:
+            raise ValueError("Invalid page")
+        rows = self.connection.execute("SELECT payload FROM ledger ORDER BY seq LIMIT ? OFFSET ?", (limit, offset))
+        return [json.loads(row[0]) for row in rows]
+
+    def close(self) -> None:
+        if not self._closed:
+            self._closed = True
+            self.connection.close()
+            self.directory.cleanup()

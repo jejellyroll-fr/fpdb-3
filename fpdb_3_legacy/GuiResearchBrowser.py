@@ -86,9 +86,18 @@ from fpdb_3_legacy.GuiDrillDown import (
     live_workers,
     style_signed_measure,
 )
+from fpdb_3_legacy.research_decision_dialog import ResearchExplanationDialog
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.research_decision_explanations import (
+    OPENER_FOLD_TO_THREE_BET,
+    OPENER_FOUR_BET,
+    VERSIONS,
+    DecisionReference,
+    ExplanationHandle,
+    verify_reference,
+)
 from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawAdvantageResearchReport
 from fpdb_3_legacy.research_draw_stream import DrawResearchHandle
 from fpdb_3_legacy.research_razz_report import RazzResearchReport, razz_rate_key, run_razz_research
@@ -328,7 +337,7 @@ _worker_database = worker_database
 
 def _close_draw_result(result: Any) -> None:
     """Release a discarded worker result, including the scoped result tuple."""
-    if isinstance(result, DrawResearchHandle):
+    if isinstance(result, (DrawResearchHandle, ExplanationHandle)):
         result.close()
     elif isinstance(result, tuple) and result:
         _close_draw_result(result[0])
@@ -833,6 +842,9 @@ class GuiResearchBrowser(QWidget):
         self._retired_workers: list[QThread] = []
         self._last_result: Any = None
         self._draw_handle: DrawResearchHandle | None = None
+        self._explanation_handle: ExplanationHandle | None = None
+        self._explanation_dialog: ResearchExplanationDialog | None = None
+        self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
         self._current_query: Any = None
@@ -1075,7 +1087,7 @@ class GuiResearchBrowser(QWidget):
         self.metric_combo = QComboBox()
         self._fill_metric_combo()
         self.set_metric("fold_frequency")
-        self.metric_combo.currentIndexChanged.connect(lambda _index: self._forget_preset_numerator())
+        self.metric_combo.currentIndexChanged.connect(lambda _index: self._metric_changed())
         self.metric_combo.currentTextChanged.connect(lambda _: self._update_summary())
         self.metric_combo.currentTextChanged.connect(lambda _: self._update_comparison_availability())
         filters_layout.addWidget(QLabel(_("Metric")))
@@ -1474,6 +1486,7 @@ class GuiResearchBrowser(QWidget):
             self._filter_rows.remove(row)
             row.setParent(None)
             row.deleteLater()
+            self._on_filters_changed()
 
     def _fill_metric_combo(self) -> None:
         """The metric, in the same vocabulary as everything beside it (#357).
@@ -1492,6 +1505,8 @@ texture*. The label already existed; nothing called it. Technical names
                 self.metric_combo.addItem(name if self._expert else rlabels.metric_label(name), name)
             self.metric_combo.addItem(_("Draw Advantage (rule coverage)"), _DRAW_ADVANTAGE_METRIC)
             self.metric_combo.addItem(_("Razz public decisions"), _RAZZ_PUBLIC_METRIC)
+            self.metric_combo.addItem(_("NLHE opener 4-bet (explained)"), OPENER_FOUR_BET)
+            self.metric_combo.addItem(_("NLHE opener fold to 3-bet (explained)"), OPENER_FOLD_TO_THREE_BET)
             if current is not None:
                 self.set_metric(current)
         finally:
@@ -1521,16 +1536,30 @@ texture*. The label already existed; nothing called it. Technical names
         """
         self._numerator = {}
 
-    def _on_filters_changed(self) -> None:
-        """Filters changed: the next run uses them, and the summary says so.
+    def _invalidate_explanation(self):
+        if self._worker is not None and self._explained_running_serial == self._query_serial:
+            self._cancel_query()
+        self._explained_running_serial = None
+        self._discard_explanation_result()
 
-        A preset's numerator does not survive this: the question is the
-        reader's own once they have changed it (#357).
+    def _discard_explanation_result(self):
+        if self._explanation_dialog is not None:
+            self._explanation_dialog.close()
+            self._explanation_dialog = None
+        if self._explanation_handle is not None:
+            self._explanation_handle.close()
+            self._explanation_handle = None
+        if isinstance(self._last_result, ExplanationHandle):
+            self._last_result = None
 
-        Live queries are not re-run automatically -- the sample size is the
-        user's call -- but the question is restated immediately.
-        """
+    def _metric_changed(self):
         self._forget_preset_numerator()
+        self._invalidate_explanation()
+
+    def _on_filters_changed(self):
+        """Cancel an obsolete explanation when its population changes."""
+        self._forget_preset_numerator()
+        self._invalidate_explanation()
         self._update_summary()
 
     # -- the breakdown -------------------------------------------------------
@@ -1538,6 +1567,7 @@ texture*. The label already existed; nothing called it. Technical names
     def _on_group_text_changed(self) -> None:
         """The expert text field is the source; the picker mirrors it."""
         self._forget_preset_numerator()
+        self._invalidate_explanation()
         parsed = [part.strip() for part in self.group_edit.text().split(",") if part.strip()]
         self._syncing_breakdown = True
         try:
@@ -1584,6 +1614,7 @@ texture*. The label already existed; nothing called it. Technical names
         preset = self.current_preset()
         is_draw_advantage = preset["metric"] == _DRAW_ADVANTAGE_METRIC
         is_razz_public = preset["metric"] == _RAZZ_PUBLIC_METRIC
+        is_explained = preset["metric"] in VERSIONS
         group_by = preset["group_by"]
         unknown = [name for name in group_by if name not in DIMENSIONS]
         if unknown:
@@ -1597,8 +1628,10 @@ texture*. The label already existed; nothing called it. Technical names
             return
         try:
             rb.validate_preset(
-                {**preset, "metric": "opportunities", "numerator": {}} if (is_draw_advantage or is_razz_public) else preset
+                {**preset, "metric": "opportunities", "numerator": {}} if (is_draw_advantage or is_razz_public or is_explained) else preset
             )
+            if is_explained and (group_by or self.compare_check.isChecked() or preset.get("numerator")):
+                raise ValueError(_("Explained opener rates do not support group-by, numerator or comparison."))
             if is_razz_public and (group_by or self.compare_check.isChecked()):
                 raise ValueError(_("Razz public decisions do not support group-by or population comparison."))
             if is_draw_advantage and group_by:
@@ -1613,7 +1646,7 @@ texture*. The label already existed; nothing called it. Technical names
         # decide the population they run over. Remembering the population here
         # -- once, off the event loop's critical path -- is what lets a grid
         # cell or a result row drill into the same hands the answer counted.
-        if is_draw_advantage or is_razz_public:
+        if is_draw_advantage or is_razz_public or is_explained:
             self._current_query = rb.preset_to_query(
                 {**preset, "metric": "opportunities", "group_by": (), "numerator": {}}
             )
@@ -1630,12 +1663,17 @@ texture*. The label already existed; nothing called it. Technical names
             # into is the preset's own -- the query ``run_comparison`` runs
             # twice -- and not the shaped view's.
             self._current_query = rb.preset_to_query(preset)
+        self._explained_running_serial = self._query_serial + 1 if is_explained else None
         self._start_task(self._task_for(preset))
 
     def _task_for(self, preset: dict[str, Any]) -> Any:
         """The work the active view needs, as one callable for the worker."""
         spec = self._active_view
         filters = dict(preset["filters"])
+        if preset["metric"] in VERSIONS:
+            return lambda db: ExplanationHandle(
+                db, filters, preset["metric"], cancelled=lambda: QThread.currentThread().isInterruptionRequested()
+            )
         if preset["metric"] == _DRAW_ADVANTAGE_METRIC:
             return lambda db: DrawResearchHandle(
                 db, filters, cancelled=lambda: QThread.currentThread().isInterruptionRequested()
@@ -1669,6 +1707,7 @@ texture*. The label already existed; nothing called it. Technical names
         # Replacing a query invalidates its serial and requests cooperative
         # cancellation. The worker owns its DB call and may only stop after
         # that call returns, so keep it alive until then.
+        self._discard_explanation_result()
         if self._worker is not None:
             self._retire_worker(self._worker)
             self._worker = None
@@ -1741,7 +1780,16 @@ texture*. The label already existed; nothing called it. Technical names
         self.pane_switcher.set_active(1)
         self.cancel_button.setVisible(False)
         self._worker = None
+        self._explained_running_serial = None
         payload, self._scope = result
+        if self._explanation_dialog is not None:
+            self._explanation_dialog.close()
+            self._explanation_dialog = None
+        if self._explanation_handle is not None:
+            self._explanation_handle.close()
+            self._explanation_handle = None
+        if isinstance(payload, ExplanationHandle):
+            self._explanation_handle = payload
         if self._draw_handle is not None:
             self._draw_handle.close()
             self._draw_handle = None
@@ -1809,6 +1857,9 @@ texture*. The label already existed; nothing called it. Technical names
     def _render(self, result: Any) -> None:
         """Draw a finished task in the presentation its view asks for."""
         self.sample_label.setToolTip("")
+        if isinstance(result, ExplanationHandle):
+            self._render_explanation(result)
+            return
         if isinstance(result, RazzResearchReport):
             self._render_razz_public(result)
             return
@@ -1834,6 +1885,32 @@ texture*. The label already existed; nothing called it. Technical names
             self._render_result(result)
             if spec is not None:
                 self._show_view_summary(spec)
+
+    def _render_explanation(self, handle):
+        self.result_stack.setCurrentIndex(0)
+        self.draw_result_tabs.setTabVisible(1, False)
+        self.draw_result_tabs.setCurrentIndex(0)
+        self._last_result = handle
+        self._has_run = True
+        self.empty_state.setVisible(False)
+        self.sample_label.setText(
+            f"{handle.hands} " + _("Hands") + f" · {handle.candidates} " + _("Decisions")
+        )
+        self.elapsed_label.setText("")
+        self.result_table.setRowCount(1)
+        self.result_table.setColumnCount(6)
+        self.result_table.setHorizontalHeaderLabels([
+            _("Measure"), _("Rate"), _("Events / opportunities"), _("Excluded"), _("Unknown"), _("Unsupported"),
+        ])
+        rate = "—" if handle.rate is None else f"{handle.rate:.2%}"
+        label = {OPENER_FOUR_BET: _("NLHE opener 4-bet (explained)"),
+                 OPENER_FOLD_TO_THREE_BET: _("NLHE opener fold to 3-bet (explained)")}[handle.metric]
+        for column, value in enumerate((label, rate, f"{handle.numerator} / {handle.counts['eligible']}",
+                                        handle.counts["excluded"], handle.counts["unknown"],
+                                        handle.counts["unsupported"])):
+            self.result_table.setItem(0, column, QTableWidgetItem(str(value)))
+        self.result_table.resizeColumnsToContents()
+        self.result_note.setText(_("Double-click the rate to inspect its decisions."))
 
     def _render_razz_public(self, report: RazzResearchReport) -> None:
         """Show public Razz observations and their unknown legal coverage."""
@@ -2474,6 +2551,19 @@ texture*. The label already existed; nothing called it. Technical names
     def _on_result_clicked(self, item: QTableWidgetItem) -> None:
         """Double-click a result row: load the hands behind it."""
         row = item.row()
+        if isinstance(self._last_result, ExplanationHandle):
+            if self._last_result._closed:
+                self.result_note.setText(_("This study is stale. Run the query again."))
+                return
+            if self._explanation_dialog is not None:
+                self._explanation_dialog.close()
+            self._explanation_dialog = ResearchExplanationDialog(self, self._last_result)
+            dialog = self._explanation_dialog
+            dialog.destroyed.connect(
+                lambda: setattr(self, "_explanation_dialog", None) if self._explanation_dialog is dialog else None
+            )
+            self._explanation_dialog.show()
+            return
         if isinstance(self._last_result, RazzResearchReport):
             self._open_razz_detail(item)
             return
@@ -2624,24 +2714,30 @@ texture*. The label already existed; nothing called it. Technical names
             return
         self._open_in_replayer([hand_id])
 
-    def _open_in_replayer(self, hand_ids: list[int], *, decision: DrawDecisionReference | None = None) -> bool:
+    def _open_in_replayer(self, hand_ids: list[int], *, decision: DrawDecisionReference | None = None,
+                          research_decision: DecisionReference | None = None) -> bool:
         replayer = None
         try:
             from fpdb_3_legacy import GuiReplayer
 
             replayer = GuiReplayer.GuiReplayer(
-                self.conf, self.sql, self.main_window, hand_ids, db=self.db, show_window=decision is None,
+                self.conf, self.sql, self.main_window, hand_ids, db=self.db, show_window=decision is None and research_decision is None,
             )
             replayer.play_hand(0)
             available = decision is None or (
                 len(hand_ids) == 1 and hand_ids[0] == decision.database_hand_id
                 and replayer.seek_draw_decision(decision)
             )
+            if available and research_decision is not None:
+                replayer.showCards.setChecked(True)
+                available = (hand_ids == [research_decision.database_hand_id]
+                             and verify_reference(replayer.shared_hand, research_decision)
+                             and replayer.seek_before_action(research_decision.action_no, research_decision.player))
             if not available:
                 replayer.close()
                 replayer.deleteLater()
                 return False
-            if decision is not None:
+            if decision is not None or research_decision is not None:
                 replayer.show()
             replayer.raise_()
             replayer.activateWindow()
@@ -2899,6 +2995,9 @@ texture*. The label already existed; nothing called it. Technical names
             if worker.isRunning() and not worker.wait(SourceHandsPane.SHUTDOWN_WAIT_MS):
                 worker.wait()
         self._retired_workers.clear()
+        if self._explanation_handle is not None:
+            self._explanation_handle.close()
+            self._explanation_handle = None
         if self._draw_handle is not None:
             self._draw_handle.close()
             self._draw_handle = None
