@@ -572,6 +572,8 @@ def run_benchmark(args, capacity):
                         if result["digest"] not in digests:
                             raise RuntimeError("traced evidence digest differs")
                         traced[f"{mode}/{loader}"] = result["peak_traced_bytes"]
+                if args.stages and args.cache == "cold":
+                    db._gameinfo_cache.clear()
                 stages = measure_stages(db, filters) if args.stages else None
                 medians = {key: {metric: statistics.median(s[metric] for s in rows)
                                  for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}
