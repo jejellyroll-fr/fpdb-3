@@ -8,13 +8,19 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import gettext
+import io
+import json
 import logging
+import os
+import platform
 import time
 from importlib import import_module
+from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMainWindow, QPushButton, QTabWidget
+from PySide6.QtCore import QLocale, Qt, qVersion
+from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton, QTabWidget
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
@@ -111,6 +117,8 @@ def _open_host(qtbot, tmp_path, monkeypatch, config, width, height):
 @pytest.mark.parametrize(("width", "height"), SIZES)
 def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_config, width, height):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, width, height)
+    if QApplication.platformName() != "offscreen" and (host.width(), host.height()) != (width, height):
+        pytest.skip(f"Window manager allocated {host.width()}x{host.height()} for {width}x{height}")
     assert (host.width(), host.height()) == (width, height)
     explorer = host.nb.currentWidget()
     assert isinstance(explorer, GuiStudyExplorer)
@@ -218,3 +226,55 @@ def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_confi
     host.nb.setCurrentWidget(explorer)
     assert explorer.study_list.currentItem().data(256) == study_id
     dashboard.close()
+
+
+@pytest.mark.parametrize("theme", ["light_blue.xml", "dark_teal.xml"])
+@pytest.mark.parametrize("language", ["en", "fr_FR"])
+def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_config, theme, language):
+    """Exercise real theme and catalogue changes and record actual geometry when requested."""
+    import builtins
+
+    from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    app = QApplication.instance()
+    old_style, old_palette = app.styleSheet(), app.palette()
+    translator = None
+    if language != "en":
+        catalogue = Path("locale") / f"fpdb-{language}.po"
+        translator = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(catalogue))))
+    monkeypatch.setattr(builtins, "_", translator.gettext if translator else lambda text: text, raising=False)
+    try:
+        assert ThemeManager()._apply_theme_to_application(theme)
+        host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+        explorer = host.nb.currentWidget()
+        explorer.search_edit.setText("First in")
+        qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
+        explorer.pane_switcher.set_active(2)
+        qtbot.wait(50)
+        assert explorer.open_button.isVisibleTo(host)
+        assert not explorer.open_button.visibleRegion().isEmpty()
+        if output := os.environ.get("FPDB_STUDY_QA_CAPTURE"):
+            directory = Path(output)
+            directory.mkdir(parents=True, exist_ok=True)
+            name = f"{QApplication.platformName()}-{theme[:-4]}-{language}-{app.devicePixelRatio():g}"
+            screen = host.screen()
+            manifest = {
+                "revision": os.environ.get("FPDB_STUDY_QA_REVISION", "unrecorded"),
+                "os": platform.platform(),
+                "qt": qVersion(),
+                "platform": app.platformName(),
+                "theme": theme,
+                "language": language,
+                "qt_locale": QLocale().name(),
+                "font": app.font().toString(),
+                "dpr": host.devicePixelRatioF(),
+                "requested": [1024, 768],
+                "client": [host.width(), host.height()],
+                "screen_available": [screen.availableGeometry().width(), screen.availableGeometry().height()],
+            }
+            assert host.grab().save(str(directory / f"{name}.png"))
+            (directory / f"{name}.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    finally:
+        app.setStyleSheet(old_style)
+        app.setPalette(old_palette)
