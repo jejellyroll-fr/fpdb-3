@@ -250,18 +250,16 @@ def test_reinked_labels_declare_theme_ink_that_clears_every_pane_ground(
     explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
     qtbot.addWidget(explorer)
     explorer.study_list.setCurrentRow(0)
-    explorer._render_selected()
-    assert explorer.availability_label.text(), "no study selected: the availability label never rendered"
-    monkeypatch.setattr(explorer, "_preview_selection", lambda: SimpleNamespace(available=True))
-    explorer._render_selected()
-    assert explorer.availability_label.text().startswith("Ready"), "the ready branch did not render"
-    sites.append(("explorer availability (ready state)", explorer.availability_label))
-    monkeypatch.setattr(
-        explorer, "_preview_selection", lambda: SimpleNamespace(available=False, unavailable_reason="no hands")
-    )
-    explorer._render_selected()
-    assert explorer.availability_label.text().startswith("Unavailable"), "the unavailable branch did not render"
-    sites.append(("explorer availability (unavailable state)", explorer.availability_label))
+    explorer._refresh_selection()
+    assert explorer.detail.reason.text(), "the sample explanation must render"
+    sites.append(("explorer sample explanation", explorer.detail.reason))
+    from dataclasses import replace
+    selection = explorer._preview_selection()
+    monkeypatch.setattr(explorer, "_preview_selection", lambda: replace(selection, unavailable_reason="Unavailable context"))
+    explorer._refresh_selection()
+    assert explorer.detail.reason.text() == "Unavailable context"
+    assert not explorer.open_button.isEnabled()
+    sites.append(("explorer unavailable state", explorer.detail.reason))
 
     model = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
     selection = model.open_study("srp_pfr_ip_flop", remember=False)
@@ -408,8 +406,8 @@ def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
     explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
     qtbot.addWidget(explorer)
     explorer.study_list.setCurrentRow(0)
-    explorer._render_selected()
-    sites.append(("explorer availability", explorer.availability_label))
+    explorer._refresh_selection()
+    sites.append(("explorer availability", explorer.detail.reason))
 
     model = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
     selection = model.open_study("srp_pfr_ip_flop", remember=False)
@@ -421,6 +419,7 @@ def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
         ("research browser", browser),
         ("breakdown picker", browser.breakdown_picker),
         ("study explorer", explorer),
+        ("study explorer detail", explorer.detail),
         ("study dashboard", dashboard),
     ]
     owners.extend((f"filter row {row.name_label.text()!r}", row) for row in browser.findChildren(_FilterRow))
@@ -437,19 +436,24 @@ def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
         browser.result_note,
         browser.drill_title,
         browser.drill_note,
-        explorer.breadcrumb_label,
-        explorer.study_meta,
+        explorer.detail.breadcrumb,
+        explorer.detail.context,
+        explorer.detail.minimum,
         dashboard.breadcrumb_label,
         dashboard.context_label,
     ]
     research_captures.extend(label for label in browser.findChildren(QLabel) if label.text() in {"View", "Filters"})
     missing = [label.text() for label in research_captures if id(label) not in registered_ids]
     assert not missing, f"theme-built labels are not registered for refresh: {missing}"
-    explorer_captions = [label.text() for label, _role, _extra, _derived in explorer._ink_sites]
-    assert all(
-        caption in explorer_captions
-        for caption in ("Game", "Format", "Table", "Subject", "Player", "Stake (BB)", "Dates")
-    )
+    assert explorer.game_combo.accessibleName() == "Game"
+    assert explorer.format_combo.accessibleName() == "Format"
+    assert all(widget.accessibleName() for widget in (
+        explorer.table_combo, explorer.subject_combo, explorer.player_edit,
+        explorer.stake_min_edit, explorer.stake_max_edit, explorer.date_from_edit, explorer.date_to_edit,
+    ))
+    assert {label for label, *_ in explorer.detail._ink_sites} >= {
+        explorer.detail.breadcrumb, explorer.detail.context, explorer.detail.minimum, explorer.detail.reason,
+    }
 
     # Chips and example links exist under the start theme; the switch must re-ink them.
     browser.breakdown_picker.set_dimensions(["position", "street"])
