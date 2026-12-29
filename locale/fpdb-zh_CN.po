@@ -11916,7 +11916,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:17+0100\n"
+"POT-Creation-Date: 2026-12-29 17:22+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -15480,6 +15480,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Finishing previous capture…"
 #~ msgstr "正在结束上一次捕获…"
+
+#, fuzzy
+#~ msgid "Grid Position:"
+#~ msgstr "网格位置:"
 
 #, fuzzy
 #~ msgid "Idle."

@@ -12055,7 +12055,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:17+0100\n"
+"POT-Creation-Date: 2026-12-29 17:22+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -17010,6 +17010,10 @@ msgstr ""
 
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Grafikon létrehozva %s mp alatt"
+
+#, fuzzy
+#~ msgid "Grid Position:"
+#~ msgstr "Pozíció"
 
 #~ msgid ""
 #~ "GuiBulkImport.load done: Stored: %d \tDuplicates: %d \tPartial: %d "

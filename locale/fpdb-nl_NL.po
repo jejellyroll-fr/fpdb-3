@@ -11999,7 +11999,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:17+0100\n"
+"POT-Creation-Date: 2026-12-29 17:22+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -15542,6 +15542,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Finishing previous capture…"
 #~ msgstr "Vorige opname wordt afgerond…"
+
+#, fuzzy
+#~ msgid "Grid Position:"
+#~ msgstr "Toon Positie Stats"
 
 #~ msgid "Host Computer"
 #~ msgstr "Host Computer"

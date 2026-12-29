@@ -11063,7 +11063,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:17+0100\n"
+"POT-Creation-Date: 2026-12-29 17:22+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -14563,6 +14563,9 @@ msgstr ""
 #~ msgid "BUYIN CURRENCY"
 #~ msgstr "DEVISE D'INSCRIPTION"
 
+#~ msgid "Bet / opportunities"
+#~ msgstr "Mises / occasions"
+
 #, fuzzy
 #~ msgid ""
 #~ "BetOnlineToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
@@ -15220,6 +15223,9 @@ msgstr ""
 
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Graphique généré en: %s"
+
+#~ msgid "Grid Position:"
+#~ msgstr "Position dans la grille :"
 
 #~ msgid ""
 #~ "GuiStove not found. If you want to use it please install pypoker-eval."
@@ -16169,6 +16175,9 @@ msgstr ""
 #~ msgid "The next action is not a decision this hand can describe."
 #~ msgstr ""
 #~ "L'action suivante n'est pas une décision que cette main peut décrire."
+
+#~ msgid "The sample is measured when the study opens."
+#~ msgstr "La taille de l’échantillon sera mesurée à l’ouverture de l’étude."
 
 #~ msgid ""
 #~ "This error is not necessarily fatal but it is strongly recommended that "

@@ -87,11 +87,18 @@ class _ReadOnlyCursor:
     def fetchone(self) -> Any:
         return self._cursor.fetchone()
 
+    @property
+    def description(self) -> Any:
+        return self._cursor.description
+
     def fetchall(self) -> Any:
         return self._cursor.fetchall()
 
     def fetchmany(self, size: int) -> Any:
         return self._cursor.fetchmany(size)
+
+    def close(self) -> None:
+        self._cursor.close()
 
 
 class _ReadOnlyDatabase:

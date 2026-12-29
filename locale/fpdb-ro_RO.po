@@ -12037,7 +12037,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:17+0100\n"
+"POT-Creation-Date: 2026-12-29 17:22+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -16662,6 +16662,10 @@ msgstr ""
 
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Grafic generat in: %s"
+
+#, fuzzy
+#~ msgid "Grid Position:"
+#~ msgstr "Pozitie"
 
 #~ msgid ""
 #~ "GuiStove not found. If you want to use it please install pypoker-eval."
