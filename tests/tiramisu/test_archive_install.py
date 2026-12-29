@@ -2,6 +2,7 @@
 
 import io
 import os
+import socket
 import tarfile
 import zipfile
 from pathlib import Path
@@ -136,3 +137,54 @@ def test_rejects_git_metadata_and_traversal(tmp_path):
     with pytest.raises(ValueError):
         plan_archive(archive)
     assert not (tmp_path / "escape").exists()
+
+
+def test_extracts_authenticated_snapshot_if_source_changes(tmp_path, monkeypatch):
+    archive = make_archive(tmp_path / "download.zip", SOURCE)
+    original = archive.read_bytes()
+    plan = plan_archive(archive)
+    stage = installer._stage
+
+    def replace_source(*args):
+        make_archive(archive, {**SOURCE, "wrapper/source/docs/guide.txt": b"modified"})
+        try:
+            return stage(*args)
+        finally:
+            archive.write_bytes(original)
+
+    monkeypatch.setattr(installer, "_stage", replace_source)
+    monkeypatch.setattr(socket, "create_connection", lambda *_a, **_kw: pytest.fail("Network used"))
+    dest = installer.install_archive(archive, tmp_path / "out", expected=plan)
+    assert (dest / "docs/guide.txt").read_bytes() == b"guide"
+    assert archive.read_bytes() == original
+
+
+def test_rejects_zip_directory_with_payload(tmp_path):
+    archive = make_archive(tmp_path / "bad.zip", {**SOURCE, "wrapper/source/hidden/": b"payload"})
+    with pytest.raises(ValueError):
+        plan_archive(archive)
+
+
+def test_denial_retry_and_distinct_destinations_preserve_state(tmp_path, monkeypatch):
+    archive = make_archive(tmp_path / "download.zip", SOURCE)
+    plan = plan_archive(archive)
+    first, second = tmp_path / "one" / "copy", tmp_path / "two" / "copy"
+    first.parent.mkdir()
+    second.parent.mkdir()
+    publish = installer._publish
+
+    def denied(*_args):
+        raise PermissionError("access denied")
+
+    monkeypatch.setattr(installer, "_publish", denied)
+    with pytest.raises(installer.ArchiveInstallError, match="access denied"):
+        installer.install_archive(archive, first, expected=plan)
+    assert list(first.parent.iterdir()) == []
+    monkeypatch.setattr(installer, "_publish", publish)
+    installer.install_archive(archive, first, expected=plan)
+    installer.install_archive(archive, second, expected=plan)
+    before = (first / "docs/guide.txt").read_bytes()
+    with pytest.raises(installer.ArchiveInstallError):
+        installer.install_archive(archive, first, expected=plan)
+    assert (first / "docs/guide.txt").read_bytes() == before
+    assert (second / "docs/guide.txt").read_bytes() == before

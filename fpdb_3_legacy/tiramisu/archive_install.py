@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ctypes
 import errno
+import hashlib
 import os
 import sys
 import tarfile
@@ -30,7 +31,6 @@ from fpdb_3_legacy.tiramisu.archive_plan import (
     _plan,
     _tar_entries,
     _zip_entries,
-    archive_digest,
 )
 
 _CHUNK = 1024 * 1024
@@ -47,6 +47,26 @@ class ArchiveInstallCancelled(ArchiveInstallError):
 def _check_cancel(cancelled: Callable[[], bool]) -> None:
     if cancelled():
         raise ArchiveInstallCancelled("Installation cancelled")
+
+
+def _snapshot(source: BinaryIO, snapshot: BinaryIO, expected: str,
+              cancelled: Callable[[], bool], limit: int) -> None:
+    """Authenticate the private copy that will actually be extracted."""
+    digest = hashlib.sha256()
+    size = 0
+    while True:
+        _check_cancel(cancelled)
+        chunk = source.read(_CHUNK)
+        if not chunk:
+            break
+        size += len(chunk)
+        if size > limit:
+            raise ArchiveInstallError("Archive exceeds the compressed size limit")
+        digest.update(chunk)
+        snapshot.write(chunk)
+    if digest.hexdigest() != expected:
+        raise ArchiveInstallError("Archive changed since review")
+    snapshot.seek(0)
 
 
 @contextmanager
@@ -175,10 +195,9 @@ def install_archive(
         raise ArchiveInstallError("A macOS application destination must end in .app")
     try:
         _check_cancel(cancelled)
-        with archive_path.open("rb") as stream:
-            if archive_digest(stream) != expected.sha256:
-                raise ArchiveInstallError("Archive changed since review")
-            # Reopen after hashing, then validate the exact metadata used for copying.
+        with archive_path.open("rb") as original, tempfile.TemporaryFile(dir=destination.parent) as stream:
+            # Include archive headers and compression overhead in the compressed limit.
+            _snapshot(original, stream, expected.sha256, cancelled, max_bytes + 32 * 1024**2 + max_entries * 1024)
             with _open_archive(stream, archive_path.name, max_entries) as checked:
                 entries = _zip_entries(checked) if isinstance(checked, zipfile.ZipFile) else _tar_entries(checked)
                 current = _plan(entries, max_entries, max_bytes)
@@ -190,8 +209,6 @@ def install_archive(
                     staged = Path(temporary) / (root_parts[-1] if root.endswith(".app") else "copy")
                     staged.mkdir(mode=0o700)
                     _stage(checked, root_parts, staged, cancelled)
-                    if archive_digest(stream) != expected.sha256:
-                        raise ArchiveInstallError("Archive changed during extraction")
                     if installs.layout_kind(staged) is None:
                         raise ArchiveInstallError("Extracted files do not form an FPDB installation")
                     _publish(staged, destination, cancelled)
