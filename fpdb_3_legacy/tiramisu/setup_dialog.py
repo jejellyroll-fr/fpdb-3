@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import shlex
-import subprocess
+import subprocess  # nosec B404 - formats the displayed argument list only
 from threading import Event
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
@@ -34,7 +34,7 @@ class _SetupTask(QRunnable):
         self.signals.done.emit(result)
 
 
-class SetupDialog(QDialog):
+class SetupDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """Review a plan before running any interpreter or package installer."""
 
     def __init__(self, plan: env_setup.SetupPlan, still_selected, parent=None) -> None:

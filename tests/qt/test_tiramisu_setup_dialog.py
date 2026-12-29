@@ -20,10 +20,10 @@ def test_setup_requires_trust_and_current_selection(qtbot, tmp_path, monkeypatch
     dialog.show()
     assert not dialog.start.isEnabled()
     dialog._start()
-    assert calls == []
+    assert not calls
     dialog.trust.setChecked(True)
     dialog._start()
-    assert calls == [] and "changed" in dialog.status.text()
+    assert not calls and "changed" in dialog.status.text()
     selected[0] = True
     dialog.trust.setChecked(False)
     dialog.trust.setChecked(True)
@@ -71,7 +71,7 @@ def test_manager_offers_setup_only_for_explicitly_selected_source(qtbot, tmp_pat
     assert not widget.setup_button.isEnabled()
 
 
-def test_setup_refresh_updates_only_assigned_panels(tmp_path, monkeypatch):
+def test_setup_refresh_updates_only_assigned_panels(tmp_path):
     root = tmp_path / "source"
     record = settings.RegisteredInstallation("source", str(root), kind=installs.SOURCE)
     result = installs.missing(root)
