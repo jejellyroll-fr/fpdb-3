@@ -184,6 +184,7 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
     used: set[int] = set()
     entries: list[tuple[str, bytes]] = []
     manifest_files = []
+    selected_hands = 0
     try:
         with tempfile.TemporaryDirectory(prefix="hh-review-") as temporary:
             directory = Path(temporary)
@@ -207,6 +208,7 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
                     selected, ordinals, games = _revalidate(data, selection, file.hands, directory, run, config)
                     name = f"history-{index:04d}.txt"
                     entries.append((name, selected))
+                    selected_hands += len(ordinals)
                     manifest_files.append(
                         {"file": name, "hands": len(ordinals), "case": selection.code, "games": list(games)}
                     )
@@ -229,7 +231,7 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
         "format": "fpdb-hh-private/1",
         "handoff": "private-review",
         "files": manifest_files,
-        "selected_hands": sum(item["hands"] for item in manifest_files),
+        "selected_hands": selected_hands,
         "masked_categories": sorted(masked),
         "retained": retained,
         "risks": [
