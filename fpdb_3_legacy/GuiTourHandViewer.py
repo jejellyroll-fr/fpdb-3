@@ -19,6 +19,7 @@ from __future__ import annotations
 # import L10n
 # _ = L10n.get_translation()
 import contextlib
+from decimal import Decimal
 from functools import partial
 from io import StringIO
 from typing import Any
@@ -63,6 +64,7 @@ from fpdb_3_legacy.hand_review_filter import FILTER_ALL, ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_annotations import AnnotationsColumn
 from fpdb_3_legacy.hand_viewer_selection import HandViewerSelectionDelegate, apply_hand_viewer_selection_style
+from fpdb_3_legacy.hand_viewer_sort import position_rank
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -633,7 +635,19 @@ class TourHandViewer(QSplitter):
             self.colnum["Rake"]: rake,
         }
 
-        sort_values = {self.colnum["HandId"]: int(handid), self.colnum["Players"]: nbplayers}
+        # Qt compares strings lexically. Encode numeric identifiers without
+        # narrowing large room IDs to a Qt integer.
+        site_id = str(sitehandid)
+        site_sort = f"0{int(site_id):040d}" if site_id.isdecimal() else f"1{site_id}"
+        small_blind = Decimal(str(getattr(hand, "sb", 0) or 0))
+        big_blind = Decimal(str(getattr(hand, "bb", 0) or 0))
+        sort_values = {
+            self.colnum["HandId"]: f"{int(handid):040d}",
+            self.colnum["SiteHandNo"]: site_sort,
+            self.colnum["Players"]: nbplayers,
+            self.colnum["Pos"]: position_rank(pos),
+            self.colnum["Stakes"]: f"{big_blind:030.10f}/{small_blind:030.10f}",
+        }
         modelrow = [QStandardItem(str(r)) for r in row]
         for index, item in enumerate(modelrow):
             item.setEditable(False)

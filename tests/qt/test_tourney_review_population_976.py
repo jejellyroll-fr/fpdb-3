@@ -94,13 +94,29 @@ def test_tournament_render_and_replay_order_after_sort(tournament_viewer, review
     replayer.play_hand.assert_called_once_with(len(displayed) - 1)
 
 
-def test_tournament_hand_ids_sort_numerically(tournament_viewer):
+@pytest.mark.parametrize(
+    ("column", "expected"),
+    [
+        ("HandId", [2, 10, 100]),
+        ("SiteHandNo", [10, 100, 2]),
+        ("Stakes", [100, 10, 2]),
+        ("Pos", [100, 2, 10]),
+        ("Players", [2, 10, 100]),
+    ],
+)
+def test_tournament_columns_sort_by_value(tournament_viewer, column, expected):
     from tests.qt.test_table_columns_and_export import _hand
 
     viewer, _module = tournament_viewer
     viewer.hands = {}
+    values = {2: ("100", 20, "B", 2), 10: ("9", 10, "3", 3), 100: ("10", 10, "S", 4)}
     for hand_id in (2, 100, 10):
-        viewer.hands[hand_id] = _hand()
+        site_id, blind, position, players = values[hand_id]
+        viewer.hands[hand_id] = _hand(
+            handid=site_id, sb=blind // 2, bb=blind,
+            get_player_position=lambda _hero, p=position: p,
+            players=[(n, str(n), 100) for n in range(players)],
+        )
         viewer.addHandRow(hand_id, viewer.hands[hand_id])
-    viewer.view.sortByColumn(viewer.colnum["HandId"], Qt.SortOrder.AscendingOrder)
-    assert viewer.displayed_hand_ids() == [2, 10, 100]
+    viewer.view.sortByColumn(viewer.colnum[column], Qt.SortOrder.AscendingOrder)
+    assert viewer.displayed_hand_ids() == expected
