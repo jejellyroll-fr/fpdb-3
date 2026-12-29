@@ -2204,8 +2204,6 @@ msgid "Cancel comparison selection edits"
 msgstr "Annuler les modifications de sélection de comparaison"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
-#, fuzzy
-#| msgid "Check the selected filter."
 msgid "Check the selection and try again."
 msgstr "Vérifiez la sélection et réessayez."
 

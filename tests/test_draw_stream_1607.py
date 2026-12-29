@@ -119,6 +119,32 @@ def test_filters_are_frozen_before_loading_hands(draw_store, legacy_config):
         assert snapshot.filters["draw_number"] == [1, 1]
 
 
+def test_missing_reconstructed_decision_is_reported_instead_of_silently_dropped(draw_store, monkeypatch):
+    from fpdb_3_legacy import player_situations
+
+    original = player_situations.decision_contexts
+    omitted = []
+
+    def missing_one(*args, **kwargs):
+        contexts = original(*args, **kwargs)
+        if not omitted:
+            target = next((c for c in contexts if c.draw_number is not None), None)
+            if target is not None:
+                omitted.append((target.player_id, target.action_no))
+                return tuple(c for c in contexts if (c.player_id, c.action_no) != omitted[0])
+        return contexts
+
+    monkeypatch.setattr(player_situations, "decision_contexts", missing_one)
+    with open_draw_research(draw_store, {}, batch_size=1) as snapshot:
+        rejected = list(snapshot.iter_details("coverage_unreconciled", 1))
+        assert omitted
+        assert any((row["player_id"], row["action_no"]) == omitted[0] for row in rejected)
+        assert snapshot.summary.coverage["unreconciled_selected_actions"] >= 1
+        assert all((row["player_id"], row["action_no"]) != omitted[0]
+                   for row in snapshot.iter_details("decisions", 2)
+                   if row["database_hand_id"] == rejected[0]["database_hand_id"])
+
+
 def test_detail_iteration_keeps_initial_selection(draw_store):
     from types import MappingProxyType
 
