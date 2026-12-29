@@ -328,3 +328,45 @@ def test_fixture_alias_conflict_warns_before_save_and_allows_retry(dialog, monke
     masked = target.read_text(encoding="utf-8")
     assert "Casey" not in masked
     assert "Dealt to Hero [" in masked
+
+
+def test_last_batch_is_separate_and_can_return_to_general_queue(dialog, tmp_path, monkeypatch):
+    from fpdb_3_legacy.import_review import ImportReviewBatch, file_digest, source_stamp
+
+    source = tmp_path / "synthetic.txt"
+    source.write_text("synthetic history", encoding="utf-8")
+    batch = ImportReviewBatch()
+    batch.add(
+        source, "iPoker", 1, "partial", "shared header\n\nsynthetic history", source_stamp(source), file_digest(source)
+    )
+    dialog.show_review_batch(batch)
+    assert dialog.tabs.currentWidget() is dialog._review_panel
+    monkeypatch.setattr(dialog, "run", lambda: None)
+    dialog._replay_batch_item(0)
+    assert dialog.input.toPlainText() == "shared header\n\nsynthetic history"
+    dialog.show_failed_hands()
+    assert dialog.tabs.currentWidget() is dialog.failed_hands_panel
+    dialog.clear_review_batch()
+    assert not dialog._review_items
+
+
+def test_fallback_keeps_filename_encoding_and_selected_hand(dialog, tmp_path, monkeypatch):
+    from fpdb_3_legacy.import_review import ImportReviewBatch, file_digest, source_stamp
+
+    source = tmp_path / "HH20160510 G9000123.txt"
+    source.write_bytes("first\nsecond".encode("utf-16"))
+    batch = ImportReviewBatch()
+    batch.add(source, "WinningPoker", 2, "partial", None, source_stamp(source), file_digest(source))
+    dialog.show_review_batch(batch)
+
+    def run():
+        dialog.hand_combo.clear()
+        dialog.hand_combo.addItem("first", 0)
+        dialog.hand_combo.addItem("second", 1)
+
+    monkeypatch.setattr(dialog, "run", run)
+    monkeypatch.setattr(dialog, "_show_hand", lambda *args: None)
+    dialog._replay_batch_item(0)
+    assert dialog.input.toPlainText() == "first\nsecond"
+    assert dialog._captured_name == source.name
+    assert dialog.hand_combo.currentData() == 1

@@ -27,7 +27,7 @@ import datetime
 import re
 from decimal import Decimal
 
-from fpdb_3_legacy.HandHistoryConverter import FpdbParseError, HandHistoryConverter, log
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter, log
 
 # Class for converting Everleaf HH format.
 
@@ -147,7 +147,9 @@ class Everleaf(HandHistoryConverter):
                 re.MULTILINE,
             )
             self.re_CollectPot = re.compile(
-                r"^{PLAYERS} wins ( (high|low) )?\(?\s?[{LS}]?\s?(?P<POT>[{NUM}]+)\s?(USD|EURO|EUR|chips|GEL)?\)?".format(**self.substitutions),
+                # ChazDazzle, fpdb-chaz #142. Horizontal whitespace cannot
+                # consume the next player's payout line.
+                r"^{PLAYERS} wins[ \t]+(?:(?:high|low)[ \t]+)?\(?[ \t]?[{LS}]?[ \t]?(?P<POT>[{NUM}]+)[ \t]?(USD|EURO|EUR|chips|GEL)?\)?".format(**self.substitutions),
                 re.MULTILINE,
             )
 
@@ -453,6 +455,9 @@ class Everleaf(HandHistoryConverter):
             hand.addShownCards(cards, shows.group("PNAME"))
 
     def readCollectPot(self, hand):
+        for line in hand.handText.splitlines():
+            if any(line.startswith(player[1] + " wins ") for player in hand.players) and not self.re_CollectPot.match(line):
+                raise FpdbHandPartial("Unrecognized payout")
         for m in self.re_CollectPot.finditer(hand.handText):
             hand.addCollectPot(player=m.group("PNAME"), pot=m.group("POT"))
 

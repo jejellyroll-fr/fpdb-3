@@ -494,6 +494,6 @@ requires = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["fpdb_3_legacy.research_study_availability"]
+module = ["fpdb_3_legacy.research_study_availability", "fpdb_3_legacy.research_study_context"]
 disallow_untyped_defs = true
 warn_return_any = true

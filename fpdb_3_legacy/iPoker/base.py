@@ -40,7 +40,6 @@ and convert them to FPDB format, including support for multiple skins.
 #   - Hand IDs are stored directly from the <game gamecode="..."> attribute.
 #
 # Known remaining limitations:
-#   - Run-it-twice tables are not supported (iPoker does not expose this).
 #   - Tournament game-type detection currently falls back to "ring" when
 #     _process_tournament_info() cannot extract the tournament fields; this path
 #     lacks end-to-end regression coverage - see the iPoker tournament fixtures
@@ -244,11 +243,7 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         r'gamecode="(?P<HID>[0-9]+)".*?<general>(.*?<startdate>(?P<DATETIME>[\.a-zA-Z-/: 0-9]+)</startdate>)?',
         re.MULTILINE | re.DOTALL,
     )
-    # A run-it-twice street carries one <cards board="boardN"> tag per board.
-    # search() returns the first, so such a hand is read as a single-board hand
-    # running out board 1; the second board is not modelled yet. Without board
-    # in the alternation the tag does not match at all and readCommunityCards
-    # rejects the whole hand.
+    # A run-it-twice street carries one <cards board="boardN"> tag per run.
     re_board = re.compile(
         r'<cards( (type="(?P<STREET>Flop|Turn|River)"|player=""|board="[^"]*"))+>(?P<CARDS>.+?)</cards>',
         re.MULTILINE,
