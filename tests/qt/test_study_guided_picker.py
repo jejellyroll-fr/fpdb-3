@@ -90,7 +90,8 @@ def test_question_labels_translate_without_changing_ids(qtbot, tmp_path, monkeyp
 
     from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
 
-    translate = lambda text: text  # noqa: E731
+    def translate(text):
+        return text
     if language == "fr_FR":
         catalogue = Path("locale/fpdb-fr_FR.po")
         translate = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(catalogue)))).gettext
