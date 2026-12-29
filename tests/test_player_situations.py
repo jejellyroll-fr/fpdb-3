@@ -592,6 +592,68 @@ def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None
     assert context.exposed_upcards_complete is True
 
 
+@pytest.mark.parametrize("variant", ["studhi", "studhilo", "razz", "27_razz", "5_studhi"])
+def test_stud_native_deals_cannot_be_replaced_by_showdown_cards(variant) -> None:
+    first = "SECOND" if variant == "5_studhi" else "THIRD"
+    second = "THIRD" if variant == "5_studhi" else "FOURTH"
+    hand = SimpleNamespace(
+        actionStreets=("BLINDSANTES", first, second),
+        holecards={
+            first: {"Hero": (["As"], ["2c", "3d"]), "Villain": (["Kh"], [])},
+            second: {"Hero": (["4h"], []), "Villain": (["8d"], [])},
+        },
+        streets={
+            first: "Dealt to Hero: [2c 3d As]\nDealt to Villain [Kh]\n",
+            second: "Dealt to Hero [2c 3d As] [4h]\n*** SHOW DOWN ***\nVillain: shows [8d]\n",
+        },
+    )
+    players = {"Hero": {}, "Villain": {}}
+    exposed, complete = model._exposed_upcards_at_prefix(hand, variant, 1, players, [])
+    assert exposed == (("Hero", first, ("As",)), ("Villain", first, ("Kh",)), ("Hero", second, ("4h",)))
+    assert complete is False
+    # A card assigned by the parser to the wrong street must also be withheld.
+    hand.streets[second] += "Dealt to Villain [Kh] [9d]\n"
+    assert model._exposed_upcards_at_prefix(hand, variant, 1, players, []) == (exposed, False)
+
+
+def test_parsed_stud_uses_street_deals_as_public_evidence(legacy_config, tmp_path) -> None:
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+    from tests.helpers.hh_synthetic import STUD_HI_HAND
+
+    path = tmp_path / "stud.txt"
+    path.write_text(STUD_HI_HAND, encoding="utf-8")
+    (hand,) = PokerStars(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
+    players = {player[1]: {} for player in hand.players}
+    exposed, complete = model._exposed_upcards_at_prefix(hand, "studhi", 0, players, [])
+    assert complete is True
+    assert {name: cards for name, street, cards in exposed if street == "THIRD"} == {
+        "Alice": ("Ad",), "Bob": ("Jh",), "Charlie": ("Kh",), "David": ("Qd",), "Emma": ("8d",),
+    }
+    hand.streets["THIRD"] = hand.streets["THIRD"].replace("Dealt to Bob [Jh]\n", "")
+    changed, complete = model._exposed_upcards_at_prefix(hand, "studhi", 0, players, [])
+    assert complete is False and all(name != "Bob" for name, _, _ in changed)
+
+
+def test_reconstructed_stud_keeps_persisted_street_cards(importer, fresh_db, legacy_config, tmp_path) -> None:
+    from fpdb_3_legacy.Hand import hand_factory
+    from tests.helpers.hh_synthetic import STUD_HI_HAND
+
+    path = tmp_path / "stud.txt"
+    path.write_text(STUD_HI_HAND, encoding="utf-8")
+    importer.addImportFile(str(path), "PokerStars")
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Hands")
+    ((hand_id,),) = cursor.fetchall()
+    restored = hand_factory(hand_id, legacy_config, fresh_db)
+    players = {player[1]: {} for player in restored.players}
+    exposed, complete = model._exposed_upcards_at_prefix(restored, "studhi", 0, players, [])
+    assert complete is True
+    assert {name: cards for name, street, cards in exposed if street == "THIRD"} == {
+        "Alice": ("Ad",), "Bob": ("Jh",), "Charlie": ("Kh",), "David": ("Qd",), "Emma": ("8d",),
+    }
+
+
 @pytest.mark.parametrize("category", ["studhi", "studhilo", "razz"])
 @pytest.mark.parametrize("seventh", [(["2h"], []), ([], ["2h"]), ([], [])])
 def test_seventh_street_downcard_is_never_an_upcard(category: str, seventh: tuple[list[str], list[str]]) -> None:

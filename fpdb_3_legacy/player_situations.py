@@ -562,12 +562,18 @@ def _draw_context_facts(
 
 def _verified_public_cards(hand: Any, variant: str, street: str, player: str, cards: tuple[str, ...]) -> tuple[str, ...]:
     """Require a deal line on this street, excluding showdown reconstruction."""
-    if variant != "27_razz" or not cards:
+    if not cards:
         return cards
-    source = (getattr(hand, "streets", {}) or {}).get(street, "")
-    pattern = rf"(?m)^Dealt to {re.escape(str(player))}: \[([^\]]+)\]"
+    streets = getattr(hand, "streets", {}) or {}
+    # Reconstructed hands have no native street text. Preserve their stored
+    # street-specific cards; Razz already requires native evidence.
+    if not any(streets.values()) and variant != "27_razz":
+        return cards
+    source = streets.get(street, "")
+    pattern = rf"(?m)^Dealt to {re.escape(str(player))}:? ((?:\[[^\]\n]+\] ?)+)$"
     dealt_line = re.search(pattern, source or "")
-    return cards if dealt_line and dealt_line.group(1).split()[-1:] == list(cards) else ()
+    groups = re.findall(r"\[([^\]]+)\]", dealt_line.group(1)) if dealt_line else []
+    return cards if groups and groups[-1].split()[-1:] == list(cards) else ()
 
 
 def _exposed_upcards_at_prefix(
