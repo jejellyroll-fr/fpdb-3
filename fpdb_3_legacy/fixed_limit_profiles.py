@@ -103,21 +103,41 @@ def _small_bet(game: dict[str, Any]) -> Decimal | None:
     return value if value.is_finite() and value > 0 else None
 
 
+def _candidate_may_apply(candidate: DrawRoomEvidence, hand: Any) -> bool:
+    """Exclude only versions proven to belong to another jurisdiction or period."""
+    jurisdiction = getattr(hand, "rule_jurisdiction", None)
+    candidate_jurisdiction = candidate.provenance.hand_jurisdiction
+    if jurisdiction and candidate_jurisdiction and jurisdiction != candidate_jurisdiction:
+        return False
+    try:
+        effective = date.fromisoformat(candidate.provenance.effective_date) if candidate.provenance.effective_date else None
+        until = date.fromisoformat(candidate.provenance.effective_until) if candidate.provenance.effective_until else None
+    except ValueError:
+        return True  # Invalid dates cannot establish that the versions are disjoint.
+    if effective and until and until <= effective:
+        return True
+    played = getattr(hand, "startTime", None)
+    if isinstance(played, datetime):
+        played = played.date()
+    if not isinstance(played, date):
+        return True
+    return (effective is None or played >= effective) and (until is None or played < until)
+
+
 def _candidate_applies(candidate: DrawRoomEvidence, hand: Any) -> bool:
-    """Require explicit hand jurisdiction and a date within the rule version."""
+    """Require an enabled version with explicit jurisdiction and start date."""
     if candidate.activation_blockers or candidate.scope.structure != "ring":
         return False
     if getattr(hand, "rule_jurisdiction", None) != candidate.provenance.hand_jurisdiction:
         return False
     try:
         effective = date.fromisoformat(candidate.provenance.effective_date or "")
-        until = date.fromisoformat(candidate.provenance.effective_until) if candidate.provenance.effective_until else None
+        if candidate.provenance.effective_until:
+            if date.fromisoformat(candidate.provenance.effective_until) <= effective:
+                return False
     except ValueError:
         return False
-    played = getattr(hand, "startTime", None)
-    if isinstance(played, datetime):
-        played = played.date()
-    return isinstance(played, date) and played >= effective and (until is None or played < until)
+    return isinstance(getattr(hand, "startTime", None), date) and _candidate_may_apply(candidate, hand)
 
 
 def _candidate_profile(candidate: DrawRoomEvidence, hand: Any, game: dict[str, Any]) -> FixedLimitProfile | None:
@@ -164,10 +184,10 @@ def resolve_fixed_limit_profile(hand: Any) -> FixedLimitProfile | None:
     gametype = getattr(hand, "gametype", None)
     candidates = matching_draw_room_evidence(hand)
     if candidates:
-        applicable = [candidate for candidate in candidates if _candidate_applies(candidate, hand)]
-        if len(applicable) != 1 or not isinstance(gametype, dict):
+        possible = [candidate for candidate in candidates if _candidate_may_apply(candidate, hand)]
+        if len(possible) != 1 or not isinstance(gametype, dict):
             return None
-        return _candidate_profile(applicable[0], hand, gametype)
+        return _candidate_profile(possible[0], hand, gametype)
     supported = (
         isinstance(gametype, dict)
         and room == "PokerStars.COM"
