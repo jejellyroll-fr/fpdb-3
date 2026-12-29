@@ -1,0 +1,58 @@
+"""Compare the published native A-5 decision oracle after SQLite reload."""
+
+import shutil
+
+import pytest
+from test_wave10_native_a5 import SOURCES, _hand
+
+from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.research_draw_advantage import analyze_draw_advantage_hands
+from tools.wave10_statistical_diff import decision_diff
+
+
+@pytest.mark.parametrize(("parser", "path", "external_id", "_digest"), SOURCES)
+def test_native_decision_oracle_survives_reload(
+    importer, fresh_db, legacy_config, tmp_path, parser, path, external_id, _digest
+):
+    native = _hand(parser, path)
+    native_report = analyze_draw_advantage_hands({1: native})
+    expected = decision_diff(native.sitename, native_report, native)
+    copy = tmp_path / path.name
+    shutil.copyfile(path, copy)
+    importer.addImportFile(str(copy), parser.__name__)
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id, siteHandNo FROM Hands")
+    ((database_id, site_id),) = cursor.fetchall()
+    assert int(site_id) == external_id
+    def normalized(rows):
+        return [{key: value for key, value in row.items() if key != "analysis_key"} for row in rows]
+
+    def check_restored():
+        restored = hand_factory(database_id, legacy_config, fresh_db)
+        restored.stats.getStats(restored)
+        actual = decision_diff(native.sitename, analyze_draw_advantage_hands({database_id: restored}), restored)
+        assert normalized(actual) == normalized(expected)
+
+    check_restored()
+    duplicate = tmp_path / ("duplicate-" + path.name)
+    shutil.copyfile(path, duplicate)
+    second = Importer(caller=None, settings={"testData": False, "threads": 1}, config=legacy_config, sql=None)
+    second.database.disconnect()
+    second.database = fresh_db
+    try:
+        second.addImportFile(str(duplicate), parser.__name__)
+        assert second.runImport()[:2] == (0, 1)
+    finally:
+        second.database = None
+        second.close()
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    check_restored()
+
+    # A changed wager must fail the source oracle even if metric totals agree.
+    action_no = 21 if parser.__name__ == "KingsClub" else 14
+    cursor.execute(f"UPDATE HandsActions SET amount = amount + 1 WHERE handId = {database_id} AND actionNo = {action_no}")
+    fresh_db.commit()
+    with pytest.raises(ValueError, match="wager or draw mismatch"):
+        check_restored()

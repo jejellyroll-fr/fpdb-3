@@ -87,3 +87,12 @@ Regenerate from the repository root with
 
 The tool stops at the first differing decision or metric. Compare the output
 with the published CSV. Room-specific legality remains unknown.
+
+## SQLite decision oracle after reload
+
+`tests/test_native_a5_sql_oracle_1557.py` checks the 140 decision/metric
+comparisons for the two pinned A-5 hands after fresh import, independent
+duplicate import and HUD cache rebuild. It compares each reconstructed result
+with the native oracle while excluding the local database key. A one-unit
+stored wager mutation must fail the source comparison. This test uses disposable
+SQLite only. Server parity remains covered by the separate opt-in backend suite.
