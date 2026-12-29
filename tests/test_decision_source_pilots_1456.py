@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from fpdb_3_legacy.decision_identity import canonical_variant
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.player_situations import decision_contexts
 from tools.corpus.wave2_reconciliation import DecisionKey, Evidence, first_difference, reconcile
@@ -43,6 +44,8 @@ STREETS = ("preflop", "flop", "turn", "river", "seventh")
 # Stored street indices use the shared vocabulary for these selected rounds.
 # Stud fourth street is index 1, represented as "flop" by DecisionContext.
 SOURCE_ACTIONS = {"NLHE": {17: "calls"}, "PLO4": {15: "checks", 17: "folds"}, "STUD": {8: "calls"}}
+SOURCE_ACTION_IDS = {"calls": 6, "checks": 11, "folds": 10}
+FIELDS = ("bettor", "price", "facing_action", "response")
 
 
 def key(pilot, seat, street, action):
@@ -50,16 +53,32 @@ def key(pilot, seat, street, action):
 
 
 def expected_rows(pilot):
-    return [Evidence(key(pilot, seat, street, action), {"bettor": bettor, "price": price})
+    return [Evidence(key(pilot, seat, street, action),
+                     {"bettor": bettor, "price": price, "facing_action": "bets" if bettor else None,
+                      "response": SOURCE_ACTIONS[pilot.variant][action]})
             for _actor, seat, street, action, bettor, price in pilot.decisions]
 
 
-def observed_rows(pilot, contexts):
-    actors = {actor: seat for actor, seat, *_ in pilot.decisions}
+def observed_rows(pilot, hand, contexts):
+    actors = {actor for actor, *_ in pilot.decisions}
     streets = {street for _, _, street, *_ in pilot.decisions}
-    return [Evidence(key(pilot, actors[c.player_id], STREETS[c.street], c.action_no),
-                     {"bettor": c.facing_player, "price": c.to_call})
-            for c in contexts if c.player_id in actors and STREETS[c.street] in streets]
+    seats = {player[1]: player[0] for player in hand.players}
+    actions = {row["actionNo"]: row for row in hand.stats.getHandsActions().values()}
+    room = {"PokerStars.COM": "PokerStars"}.get(hand.sitename, hand.sitename)
+    limit = hand.gametype["limitType"]
+    rows = []
+    for c in contexts:
+        if c.player_id not in actors or STREETS[c.street] not in streets:
+            continue
+        variant = canonical_variant(c.variant, limit)
+        if (c.variant, limit) == ("studhi", "fl"):
+            variant = "STUD"
+        identity = DecisionKey(room, str(hand.handid), variant or f"{c.variant}/{limit}", seats[c.player_id],
+                               STREETS[c.street], c.action_no, "facing_price", "source-v1")
+        rows.append(Evidence(identity, {"bettor": c.facing_player, "price": c.to_call,
+                                       "facing_action": c.facing_action,
+                                       "response": actions[c.action_no]["actionType"]}))
+    return rows
 
 
 @pytest.mark.parametrize("pilot", PILOTS, ids=lambda p: p.variant)
@@ -71,17 +90,13 @@ def test_source_prefix_survives_import_and_reload(pilot, importer, fresh_db, leg
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT id FROM Hands WHERE siteHandNo=?", (pilot.hand,))
     (hand_id,) = cursor.fetchone()
-    hand = hand_factory(hand_id, legacy_config, fresh_db)
-    hand.assembleHand()
-    contexts = decision_contexts(hand)
-    actual = observed_rows(pilot, contexts)
     expected = expected_rows(pilot)
     # Check the two persisted action projections directly, before using the
     # reconstructed Hand. Only the labelled decisions are in this pilot.
     for table in ("HandsActions", "HandsSituations"):
         if table == "HandsActions":
             cursor.execute(
-                "SELECT hp.seatNo,a.street,a.actionNo,a.actionType,a.facingActionType,a.facingAmount "
+                "SELECT hp.seatNo,a.street,a.actionNo,a.actionId,a.actionType,a.facingActionType,a.facingAmount "
                 "FROM HandsActions a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
                 "WHERE a.handId=? ORDER BY a.actionNo", (hand_id,),
             )
@@ -98,10 +113,15 @@ def test_source_prefix_survives_import_and_reload(pilot, importer, fresh_db, leg
             facts = stored[identity]
             facing_action = "bets" if bettor is not None else None
             if table == "HandsActions":
-                assert facts == (SOURCE_ACTIONS[pilot.variant][action], facing_action, price)
+                response = SOURCE_ACTIONS[pilot.variant][action]
+                assert facts == (SOURCE_ACTION_IDS[response], response, facing_action, price), (table, identity)
             else:
-                assert facts == (facing_action, price, price)
-    assert reconcile(expected, actual, fields=("bettor", "price"), layer="reloaded") == []
+                assert facts == (facing_action, price, price), (table, identity)
+    hand = hand_factory(hand_id, legacy_config, fresh_db)
+    hand.assembleHand()
+    contexts = decision_contexts(hand)
+    actual = observed_rows(pilot, hand, contexts)
+    assert reconcile(expected, actual, fields=FIELDS, layer="reloaded") == []
 
     # An equal-size substitution must be caught before any aggregation.
     changed = [replace(actual[0], facts={**actual[0].facts, "price": actual[0].facts["price"] + 1}), *actual[1:]]
@@ -111,3 +131,11 @@ def test_source_prefix_survives_import_and_reload(pilot, importer, fresh_db, leg
     assert missing.field == "decision"
     unknown = [replace(actual[0], facts={**actual[0].facts, "price": None}), *actual[1:]]
     assert first_difference(expected, unknown, fields=("price",)).field == "price"
+    wrong_response = [replace(actual[0], facts={**actual[0].facts, "response": "checks"}), *actual[1:]]
+    if expected[0].facts["response"] != "checks":
+        assert first_difference(expected, wrong_response, fields=FIELDS).field == "response"
+    wrong_variant = [replace(actual[0], key=replace(actual[0].key, variant="wrong")), *actual[1:]]
+    assert first_difference(expected, wrong_variant, fields=FIELDS).field == "decision"
+    if len(actual) > 1:
+        swapped = [replace(actual[0], facts=actual[1].facts), replace(actual[1], facts=actual[0].facts)]
+        assert reconcile(expected, swapped, fields=FIELDS, layer="swapped")
