@@ -455,7 +455,7 @@ def plan_changes(  # noqa: C901, PLR0912, PLR0915
             and not protected(item["values"])
         ):
             proposals.append(("Phase", "Backlog", "Initialisation d’une phase vide"))
-        if delivery and not facts["active"] and not facts.get("partial") and not protected(values) and values.get("Phase") != "Terminé":
+        if delivery and not facts["active"] and not facts.get("partial") and not protected(values):
             ci = facts.get("ci")
             if ci and values.get("CI") != ci:
                 proposals.append(("CI", ci, "Contrôles requis du SHA intégré"))

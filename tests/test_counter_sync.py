@@ -98,3 +98,10 @@ def test_failed_ci_needs_review_before_candidacy(plan):
     assert changes.get("Certification") == "validée"
     assert "Clôture candidate" not in changes
     assert any(r["issue"] == 42 and "CI" in r["reason"] and "échec" in r["reason"] for r in reviews)
+
+
+def test_reopened_completed_issue_refreshes_failed_ci(plan):
+    changes, _ = plan({"Phase": "Terminé", "CI": "verte"}, delivery=True, red=True)
+    assert changes["Phase"] == "À certifier"
+    assert changes["CI"] == "échec"
+    assert "Clôture candidate" not in changes
