@@ -9,6 +9,7 @@ from fpdb_3_legacy.hh_copy_validation import compare_pokerstars_copies
 from fpdb_3_legacy.parser_registry import get_parser_class
 from tests.helpers.hh_synthetic import OMAHA_HILO_HAND
 
+
 def test_split_showdown_copy_preserves_native_awards_and_blocks_free_text(tmp_path):
     prefix = OMAHA_HILO_HAND.split("*** FLOP ***", 1)[0]
     showdown = (
