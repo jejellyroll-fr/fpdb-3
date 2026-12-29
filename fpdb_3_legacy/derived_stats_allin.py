@@ -221,15 +221,23 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                             distinct = len(set(cards) | set(bcards)) == len(cards) + len(bcards)
                             postflop = base == "hold" and len(board["board"][n]) >= MIN_POSTFLOP_BOARD_SIZE
                             maxcards = base != "hold" and len(cards) >= MIN_MAXCARDS_SIZE
-                            if notnull and distinct and (postflop or maxcards):
+                            # best("hi") uses ordinary high rules. It cannot
+                            # represent deuce-to-seven, and best("low") only
+                            # exposes an eight-or-better low. The pinned
+                            # binding has no unrestricted low value API.
+                            supported_value = evalgame != "lowball27"
+                            if notnull and distinct and (postflop or maxcards) and supported_value:
                                 for hl, side in hi_lo_key[hilo]:
                                     try:
                                         value, rank = engine.best(side, cards, bcards)
+                                        if not rank or rank[0] == "Nothing":
+                                            self.handsstove.append(
+                                                [hand.dbid_hands, hand.playerIds[pname], street_id, board_id,
+                                                 "n", 1, 0, None, 0],
+                                            )
+                                            continue
                                         rank_id = Card.hands[rank[0]][0]
-                                        if rank is not None and rank[0] != "Nothing":
-                                            _cards = "".join([engine.card2string(i)[0] for i in rank[1:]])
-                                        else:
-                                            _cards = None
+                                        _cards = "".join([engine.card2string(i)[0] for i in rank[1:]])
                                         self.handsstove.append(
                                             [
                                                 hand.dbid_hands,

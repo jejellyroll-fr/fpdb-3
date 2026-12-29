@@ -103,7 +103,12 @@ The frame on the left was exported with its page at `60 60`. The drawing is the 
 
 ## Seeing it in fpdb
 
-Set `FPDB_REPLAY_SKIN` to the folder before fpdb starts. On Windows, in a Command Prompt opened where fpdb is:
+The simplest way needs no prompt. In the replayer, click **Table skin…**, then **Choose a folder…**, and pick your folder.
+The dialog previews it on the hand on screen and says which parts it draws; **OK** applies it. The folder is read again
+each time you click **OK**: after changing a file, open **Table skin…** and click **OK**. The choice is kept for the next
+time; **Reset** then **OK** brings back the built-in table. See [The look of the replayer's table](replayer-table-skins.md).
+
+To try a folder without changing your saved choice, set `FPDB_REPLAY_SKIN` to it before fpdb starts. On Windows, in a Command Prompt opened where fpdb is:
 
 ```bat
 set "FPDB_REPLAY_SKIN=C:\Art\my-skin"

@@ -482,7 +482,28 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         )
         self.copy_decision_button.setEnabled(True)
         self.save_png_button.setEnabled(True)
-        self.save_gif_button.setEnabled(True)
+        gif_message = self._gif_unavailable_message()
+        self.save_gif_button.setEnabled(not gif_message)
+        self.save_gif_button.setToolTip(gif_message)
+        if gif_message:
+            self.decision_status.setText(f"{self.decision_status.text()} {gif_message}")
+
+    @staticmethod
+    def _gif_unavailable_message() -> str:
+        # Import lazily because replay_gif imports the shared replay renderer.
+        from fpdb_3_legacy.replay_gif import GifEncoderUnavailable, _load_pillow
+
+        try:
+            _load_pillow()
+        except GifEncoderUnavailable as exc:
+            log.debug("GIF encoder unavailable (%s)", exc.kind, exc_info=True)
+            if exc.kind == "missing":
+                return _("GIF export requires Pillow. From a source checkout, install the replay-gif extra. "
+                         "For a packaged app, reinstall the matching distribution.")
+            if exc.kind == "plugin":
+                return _("The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged app.")
+            return _("The Pillow native image module could not be loaded. Reinstall Pillow or the packaged app.")
+        return ""
 
     def _set_preview_image(self, png: SpotPng) -> None:
         """Fit the same export pixels to the available preview space."""
@@ -529,10 +550,14 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
             return
         self.decision_status.setText(_("Saved the decision image to %s") % written)
 
-    def save_gif(self) -> None:
+    def save_gif(self) -> None:  # noqa: C901 - includes export preflight and cancellation handling
         """Export the selected decision's public prefix as a bounded GIF."""
         frame_index = self._selected_frame()
         if self._model is None or frame_index is None:
+            return
+        gif_message = self._gif_unavailable_message()
+        if gif_message:
+            QMessageBox.warning(self, _("Share hand"), gif_message)
             return
         path, _selected = QFileDialog.getSaveFileName(
             self,

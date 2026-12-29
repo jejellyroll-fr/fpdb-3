@@ -8,7 +8,7 @@ of the table, the seats and the background.
 In the replayer, click **Table skin…**. Each line of the list is shown on the hand you are looking at:
 
 - **Built-in table** is what fpdb draws when nothing is chosen.
-- The skins that come with fpdb, if this version has any, are listed under it.
+- The skins that come with fpdb, such as **Obsidian**, are listed under it.
 - **Choose a folder…** adds a skin you have on your computer.
 
 **OK** applies the choice and keeps it for the next time. The hand, the action on screen and your card deck do not change.
@@ -46,4 +46,11 @@ publish.
 ## Skins that come with fpdb
 
 A skin is added to `gfx/replay-skins` only when its author has agreed to it being distributed with fpdb. Each one carries a
-`README` with its author, its origin and its licence. None ships yet.
+`README` with its author, its origin and its licence.
+
+| Skin | Drawn by | Look |
+| --- | --- | --- |
+| **Obsidian** | Beezus Fuffoon | a piano-black rail with a purple line, a slate felt, steel seats and a circuit background. The table has straight sides, and the seats follow them |
+
+Obsidian draws every part a skin can draw, the tournament header included. Its files and its `README` are in
+`gfx/replay-skins/obsidian`.
