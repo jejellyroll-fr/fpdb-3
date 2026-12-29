@@ -102,11 +102,12 @@ class StudyDiscoveryPreferences:
         tournament = raw.get("tournament")
         mode = raw.get("mode", "browse")
         reasons = []
-        if game is not None and game not in self.games:
+        missing_game = game is not None and game not in self.games
+        if missing_game:
             game = None
             reasons.append("game-unavailable")
         if tournament is not None and (
-            tournament not in self.formats
+            missing_game or tournament not in self.formats
             or game in self.game_formats and tournament not in self.game_formats[game]
         ):
             tournament = None
