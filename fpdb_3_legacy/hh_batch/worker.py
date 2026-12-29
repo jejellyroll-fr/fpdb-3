@@ -202,6 +202,7 @@ def package_to_json(result: PackageResult) -> dict[str, Any]:
         "entries": list(result.entries),
         "findings": [_finding_to_json(finding) for finding in result.findings],
         "offer_text": result.offer_text,
+        "archive_sha256": result.archive_sha256,
     }
 
 
@@ -211,6 +212,7 @@ def package_from_json(data: Mapping[str, Any]) -> PackageResult:
         entries=tuple(data["entries"]),
         findings=_findings(data["findings"]),
         offer_text=data["offer_text"],
+        archive_sha256=data["archive_sha256"],
     )
 
 
