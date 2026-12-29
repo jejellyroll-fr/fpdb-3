@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import sqlite3
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -71,6 +72,66 @@ def _normalized(report):
         for r in report.decision_ledger
     )
     return rates, ledger
+
+
+def _native_decision_evidence(config, database, report):
+    """Check every persisted decision against the independently annotated source."""
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.research_draw_advantage import analyze_draw_advantage_hands
+    from tests.test_wave10_native_a5 import _hand
+    from tools.wave10_statistical_diff import NORMALIZED_IDS, decision_diff
+    from tools.wave10_statistical_diff import SOURCES as NATIVE_SOURCES
+
+    cursor = database.get_cursor()
+    cursor.execute("SELECT id, siteHandNo FROM Hands")
+    pairs = [(int(site_id), database_id) for database_id, site_id in cursor.fetchall()]
+    assert len(pairs) == len(dict(pairs)) == len({db_id for _, db_id in pairs}) == 2
+    ids = dict(pairs)
+    assert set(ids) == set(NORMALIZED_IDS.values())
+    assert {row["database_hand_id"] for row in report.decision_ledger} == set(ids.values())
+    evidence = []
+    exchanges = 0
+    for site, parser, path in NATIVE_SOURCES:
+        database_id = ids[NORMALIZED_IDS[site]]
+        native = _hand(parser, ROOT / path)
+        cursor.execute(
+            "SELECT A.actionNo, P.name, A.street, A.actionType, A.amount, A.raiseTo, A.numDiscarded "
+            "FROM HandsActions A JOIN Players P ON P.id = A.playerId "
+            f"WHERE A.handId = {database_id} ORDER BY A.actionNo"
+        )
+        stored_actions = list(cursor.fetchall())
+        native_actions = [
+            (number, a["player"], a["street"], a["actionType"], a["amount"], a["raiseTo"], a["numDiscarded"])
+            for number, a in sorted(native.stats.getHandsActions().items())
+        ]
+        assert stored_actions == native_actions, f"Stored action mismatch for {site}"
+        exchanges += sum(action[3] in {"discards", "stands pat"} for action in stored_actions)
+        native_report = analyze_draw_advantage_hands({1: native})
+        selected = replace(
+            report, decision_ledger=tuple(r for r in report.decision_ledger if r["database_hand_id"] == database_id)
+        )
+        restored = hand_factory(database_id, config, database)
+        restored.stats.getStats(restored)
+        actual = decision_diff(site, selected, restored)
+        expected = decision_diff(site, native_report, native)
+        assert all(row["analysis_key"] == database_id for row in actual)
+        def strip_key(rows):
+            return [{k: v for k, v in row.items() if k != "analysis_key"} for row in rows]
+
+        assert strip_key(actual) == strip_key(expected)
+        evidence.extend(strip_key(actual))
+    assert exchanges == 14
+    assert len(evidence) == 20 * 7
+    return evidence
+
+
+def _cardinalities(database):
+    cursor = database.get_cursor()
+    counts = []
+    for table in ("Hands", "HandsPlayers", "HandsActions"):
+        cursor.execute(f"SELECT COUNT(*) FROM {table}")
+        counts.append(cursor.fetchone()[0])
+    return tuple(counts)
 
 
 def _fixed_limit_evidence(database):
@@ -171,15 +232,18 @@ def _reimport_sources(config, tmp_path, database):
         duplicate_importer.close()
 
 
-def _exercise(config, tmp_path):
+def _exercise(config, tmp_path, sources=SOURCES):
     database = _open_scratch_database(config)
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database.disconnect()
     importer.database = database
     try:
-        for site, path in SOURCES:
+        for index, (site, path) in enumerate(sources):
             importer.addImportFile(str(path), site)
             assert importer.runImport()[0] == 1
+            cursor = database.get_cursor()
+            cursor.execute("SELECT COUNT(*) FROM Hands")
+            assert cursor.fetchone()[0] == index + 1
         initial = run_draw_advantage_research(database, {})
         assert initial.coverage["loaded_hands"] == 2
         assert len(initial.rates) == 21
@@ -188,6 +252,8 @@ def _exercise(config, tmp_path):
         ]
         assert observed == [(1, 1)]
         expected = _normalized(initial)
+        native_evidence = _native_decision_evidence(config, database, initial)
+        cardinalities = _cardinalities(database)
         with open_draw_research(database, {}, batch_size=1) as snapshot:
             assert snapshot.materialize() == initial
         policy_evidence = _fixed_limit_evidence(database)
@@ -198,26 +264,67 @@ def _exercise(config, tmp_path):
             assert ledger == [row for row in expected[1] if row[2] == draw_number]
         _check_draw_evidence_filters(database, initial)
         _reimport_sources(config, tmp_path, database)
+        assert _cardinalities(database) == cardinalities
+        assert _native_decision_evidence(config, database, run_draw_advantage_research(database, {})) == native_evidence
+        importer.close()
+        database.disconnect()
+        database = Database(config)
+        importer.database = database
+        assert _native_decision_evidence(config, database, run_draw_advantage_research(database, {})) == native_evidence
         database.rebuild_cache(None, None, "HudCache")
         database._run_feature_migrations()
         database._run_feature_migrations()
         rebuilt = run_draw_advantage_research(database, {})
         assert _normalized(rebuilt) == expected
+        assert _native_decision_evidence(config, database, rebuilt) == native_evidence
         with open_draw_research(database, {}, batch_size=2) as snapshot:
             assert snapshot.materialize() == rebuilt
         assert _fixed_limit_evidence(database) == policy_evidence
-        # These two A-5 hands normally select the individual path. Force the
-        # same data through a single batch on each disposable CI backend.
-        ids = sorted({row["database_hand_id"] for row in rebuilt.decision_ledger})
-        assert len(ids) == 2
-        loader = BatchHandLoader(database, ids)
-        assert run_draw_advantage_research(database, {}, load_hand=loader) == rebuilt
-        assert loader.batch is not None and not loader.batch.disabled
-        assert len(loader.batch._buffers) == 8
-        return expected, policy_evidence
+        _check_batch_fallback(database, rebuilt)
+        _check_action_mutation(config, database, rebuilt)
+        assert _native_decision_evidence(config, database, rebuilt) == native_evidence
+        return expected, policy_evidence, native_evidence
     finally:
         importer.close()
         database.disconnect()
+
+
+def _check_batch_fallback(database, rebuilt):
+    from unittest.mock import patch
+
+    from fpdb_3_legacy.research_draw_batch import _BatchDatabase
+
+    ids = sorted({row["database_hand_id"] for row in rebuilt.decision_ledger})
+    assert len(ids) == 2
+    loader = BatchHandLoader(database, ids)
+    assert run_draw_advantage_research(database, {}, load_hand=loader) == rebuilt
+    assert loader.batch is not None and not loader.batch.disabled
+    assert len(loader.batch._buffers) == 8
+    original_query = _BatchDatabase._query
+
+    def failing_query(batch, key):
+        if key == "handActions":
+            return "SELECT missing_wave10_column FROM HandsActions"
+        return original_query(batch, key)
+
+    fallback = BatchHandLoader(database, ids)
+    with patch.object(_BatchDatabase, "_query", failing_query):
+        assert run_draw_advantage_research(database, {}, load_hand=fallback) == rebuilt
+    assert fallback.batch is not None and fallback.batch.disabled == {"handActions"}
+
+
+def _check_action_mutation(config, database, rebuilt):
+    hand_id = min(row["database_hand_id"] for row in rebuilt.decision_ledger)
+    cursor = database.get_cursor()
+    cursor.execute("SAVEPOINT wave10_action_mutation")
+    try:
+        cursor.execute(f"UPDATE HandsActions SET street = 99 WHERE handId = {hand_id} AND actionNo = 10")
+        assert cursor.rowcount == 1
+        with pytest.raises(AssertionError, match="Stored action mismatch"):
+            _native_decision_evidence(config, database, rebuilt)
+    finally:
+        cursor.execute("ROLLBACK TO SAVEPOINT wave10_action_mutation")
+        cursor.execute("RELEASE SAVEPOINT wave10_action_mutation")
 
 
 def _check_draw_evidence_filters(database, initial):
@@ -243,6 +350,10 @@ def sqlite_reference(tmp_path_factory):
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql"])
 def test_native_a5_parity_after_reimport_and_rebuild(tmp_path, backend, sqlite_reference):
     assert _exercise(_config(tmp_path, backend), tmp_path) == sqlite_reference
+
+
+def test_native_a5_reversed_incremental_import(tmp_path, sqlite_reference):
+    assert _exercise(_config(tmp_path, "sqlite"), tmp_path, tuple(reversed(SOURCES))) == sqlite_reference
 
 
 def test_existing_sqlite_database_is_preserved(tmp_path):
