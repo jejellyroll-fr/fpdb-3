@@ -11,7 +11,7 @@ import tempfile
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
@@ -350,35 +350,26 @@ def _consistent_draw_read(db: Any, *, custom_loader: bool) -> Iterator[Any]:
     from .research_worker_db import WorkerDatabase, worker_database
 
     backend = _backend_name(db)
-    if backend != "sqlite" and not isinstance(db, WorkerDatabase):
-        if custom_loader:
-            raise ValueError("A server Draw Research loader requires a dedicated snapshot connection")
-        with worker_database(db) as worker:
-            if not isinstance(worker, WorkerDatabase):
+    with ExitStack() as stack:
+        if backend != "sqlite" and not isinstance(db, WorkerDatabase):
+            if custom_loader:
+                raise ValueError("A server Draw Research loader requires a dedicated snapshot connection")
+            db = stack.enter_context(worker_database(db))
+            if not isinstance(db, WorkerDatabase):
                 raise ValueError("A dedicated Draw Research connection is required")
-            with _consistent_draw_read(worker, custom_loader=False) as pinned:
-                yield pinned
-        return
-
-    cursor = db.get_cursor()
-    savepoint = "draw_" + uuid.uuid4().hex
-    try:
+        cursor = db.get_cursor()
+        stack.callback(cursor.close)
         if backend == "sqlite":
-            cursor.execute(f"SAVEPOINT {savepoint}")  # nosec B608 - generated identifier
-        elif backend == "postgresql":
-            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            cursor.execute("SAVEPOINT draw_research_snapshot")
+            stack.callback(cursor.execute, "RELEASE SAVEPOINT draw_research_snapshot")
         else:
-            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            cursor.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY")
-        try:
-            yield db
-        finally:
-            if backend == "sqlite":
-                cursor.execute(f"RELEASE SAVEPOINT {savepoint}")  # nosec B608 - generated identifier
+            stack.callback(db._connection.rollback)
+            if backend == "postgresql":
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             else:
-                db._connection.rollback()
-    finally:
-        cursor.close()
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                cursor.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY")
+        yield db
 
 
 @contextmanager
