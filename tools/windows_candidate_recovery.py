@@ -13,6 +13,7 @@ import sqlite3
 import subprocess  # nosec B404
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 
 EXPECTED_PROFIT = {"Hero": 0, "Player0": 11850, "Player1": 11850, "Player2": -8000, "Player3": -8000, "Player4": -8000}
@@ -22,7 +23,7 @@ def _writer(path: Path, ready: Path) -> int:
     root = Path(os.environ["FPDB_CANDIDATE_RECOVERY_ROOT"]).resolve()
     if path.resolve() != root / "restored.sqlite3" or ready.resolve() != root / "writer-ready" or not path.is_file():
         raise ValueError("writer outside disposable profile")
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
         connection.execute("INSERT INTO acceptance_interrupt_probe VALUES (1)")
         ready.write_text("ready", encoding="utf-8")
@@ -31,7 +32,7 @@ def _writer(path: Path, ready: Path) -> int:
 
 
 def _interrupt(path: Path, ready: Path) -> None:
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute("CREATE TABLE acceptance_interrupt_probe (value INTEGER)")
     args = [str(path), str(ready)]
     if getattr(sys, "frozen", False):
@@ -57,7 +58,7 @@ def _snapshot(path: Path) -> dict:
     tables = ("Hands", "HandsPlayers", "HandsActions", "HandsPots", "Players", "TourneyTypes",
               "Tourneys", "TourneysPlayers", "HudCache", "HandBookmarks", "HandTags", "HandBookmarkTags",
               "PlayerAutoNotes")
-    with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) as connection:
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as connection:
         if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise AssertionError("integrity check failed")
         present = {row[0].lower(): row[0] for row in connection.execute(
@@ -216,6 +217,11 @@ def main() -> int:
         evidence = {"status": "passed", **exercise(root, fixture, progress)}
     except Exception as error:
         evidence = {"status": "failed", "error_type": type(error).__name__, **progress}
+        cause = error.__cause__
+        if cause is not None:
+            evidence["cause_type"] = type(cause).__name__
+            evidence["sqlite_error"] = getattr(cause, "sqlite_errorname", None)
+            evidence["windows_error"] = getattr(cause, "winerror", None)
     result.write_text(json.dumps(evidence), encoding="utf-8")
     return 0 if evidence["status"] == "passed" else 1
 
