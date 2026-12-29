@@ -287,7 +287,7 @@ def _looks_stadium(image: QImage) -> bool | None:
     left, top, right, bottom = bounds
     width, height = right - left, bottom - top
     # 30 % of the width from the middle and 5.6 % of the height from the edge: inside a
-    # 1200 x 620 stadium, outside the ellipse in the same box.
+    # 1200 x 660 stadium, outside the ellipse in the same box.
     xs = (left + round(width * 0.2), right - round(width * 0.2))
     ys = (top + round(height * 0.056), bottom - round(height * 0.056))
     return all((image.pixel(x, y) >> 24) & 0xFF >= 128 for x in xs for y in ys)

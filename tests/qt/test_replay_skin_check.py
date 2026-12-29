@@ -8,21 +8,22 @@ import json
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QRectF
 from PySide6.QtGui import QImage
 
 from fpdb_3_legacy import replay_skin_check as check
 from fpdb_3_legacy import replay_skin_preview as preview
-from fpdb_3_legacy.GuiReplayer import PLAYER_PANEL_HEIGHT, PLAYER_PANEL_WIDTH
+from fpdb_3_legacy.GuiReplayer import PLAYER_PANEL_HEIGHT, PLAYER_PANEL_WIDTH, build_replay_layout
 from fpdb_3_legacy.replay_skin_renderer import LAYER_FILES, LAYER_REFERENCE_SIZES, load_skin_renderer
 
 pytestmark = [pytest.mark.qt, pytest.mark.usefixtures("qapp")]
 
-ELLIPSE_FELT = '<ellipse cx="600" cy="310" rx="590" ry="300" fill="#1f6f3a"/>'
-STADIUM_FELT = '<rect x="10" y="10" width="1180" height="600" rx="300" fill="#1f6f3a"/>'
-RING = '<ellipse cx="600" cy="310" rx="580" ry="290" fill="none" stroke="#aa7733" stroke-width="30"/>'
+ELLIPSE_FELT = '<ellipse cx="600" cy="330" rx="590" ry="320" fill="#1f6f3a"/>'
+STADIUM_FELT = '<rect x="10" y="10" width="1180" height="640" rx="320" fill="#1f6f3a"/>'
+RING = '<ellipse cx="600" cy="330" rx="580" ry="310" fill="none" stroke="#aa7733" stroke-width="30"/>'
 
 
-def _svg(body: str, box: str = "0 0 1200 620", attributes: str = "") -> str:
+def _svg(body: str, box: str = "0 0 1200 660", attributes: str = "") -> str:
     view_box = f'viewBox="{box}"' if box else ""
     return f'<svg xmlns="http://www.w3.org/2000/svg" {view_box} {attributes}>{body}</svg>'
 
@@ -109,7 +110,7 @@ def test_the_check_and_the_replayer_agree_on_what_is_usable(tmp_path: Path) -> N
 
 
 def test_mismatched_origins_and_sizes(tmp_path: Path) -> None:
-    folder = _skin(tmp_path, table_felt=_svg(ELLIPSE_FELT), table_frame=_svg(RING, box="-40 -20 1200 620"))
+    folder = _skin(tmp_path, table_felt=_svg(ELLIPSE_FELT), table_frame=_svg(RING, box="-40 -20 1200 660"))
 
     text = _messages(check.check_skin(folder), check.WARNING)
 
@@ -118,7 +119,7 @@ def test_mismatched_origins_and_sizes(tmp_path: Path) -> None:
 
 
 def test_another_size_with_the_same_proportions_is_accepted(tmp_path: Path) -> None:
-    scaled = _svg('<ellipse cx="300" cy="155" rx="295" ry="150" fill="#1f6f3a"/>', box="0 0 600 310")
+    scaled = _svg('<ellipse cx="300" cy="165" rx="295" ry="160" fill="#1f6f3a"/>', box="0 0 600 330")
 
     assert not list(check.check_skin(_skin(tmp_path, table_felt=scaled)).all_findings())
 
@@ -164,7 +165,7 @@ def test_an_unused_clip_path_is_not_reported(tmp_path: Path) -> None:
 
 def test_an_image_beside_the_layer_is_seen(tmp_path: Path, monkeypatch) -> None:
     """The replayer finds it from the layer's folder, wherever the check is run from."""
-    folder = _skin(tmp_path / "skin", table_felt=_svg('<image href="texture.png" width="1200" height="620"/>'))
+    folder = _skin(tmp_path / "skin", table_felt=_svg('<image href="texture.png" width="1200" height="660"/>'))
     texture = QImage(60, 31, QImage.Format.Format_RGB32)
     texture.fill(0xFF0A5C36)
     assert texture.save(str(folder / "texture.png"))
@@ -188,7 +189,7 @@ def test_an_external_file_is_not_named_in_the_report(tmp_path: Path) -> None:
 
 
 def test_a_frame_that_hides_the_felt(tmp_path: Path) -> None:
-    folder = _skin(tmp_path, table_frame=_svg('<rect width="1200" height="620" fill="#333333"/>'))
+    folder = _skin(tmp_path, table_frame=_svg('<rect width="1200" height="660" fill="#333333"/>'))
 
     assert "covers the middle" in _messages(check.check_skin(folder), check.WARNING)
 
@@ -322,12 +323,37 @@ def test_a_preview_saved_in_the_skin_keeps_its_metadata(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("frame_box", "reported"),
-    [("0 0 600 310", False), ("0 0 2400 1240", False), ("60 60 1200 620", True), ("0 0 1200 700", True)],
+    [("0 0 600 330", False), ("0 0 2400 1320", False), ("60 60 1200 660", True), ("0 0 1200 700", True)],
 )
 def test_one_page_at_two_scales_lines_up(tmp_path: Path, frame_box: str, reported: bool) -> None:
     folder = _skin(tmp_path, table_felt=_svg(ELLIPSE_FELT), table_frame=_svg(ELLIPSE_FELT, box=frame_box))
 
     assert ("line up" in _messages(check.check_skin(folder), check.WARNING)) is reported
+
+
+@pytest.mark.parametrize("canvas", [(1920, 1080), (1280, 800), (900, 620), (480, 300)])
+@pytest.mark.parametrize("layer", ["table_felt", "table_frame"])
+def test_the_table_reference_has_the_proportions_of_the_drawn_table(canvas: tuple[int, int], layer: str) -> None:
+    """The felt and the frame drawn on their reference page are not stretched into the table rectangle (#1110)."""
+    width, height = LAYER_REFERENCE_SIZES[layer]
+    table = build_replay_layout(*canvas, ["alice", "bob"], skin_felt=True).table_rect
+
+    assert width / height == pytest.approx(table.width() / table.height())
+
+
+def test_a_table_on_the_former_page_is_reported_as_stretched(tmp_path: Path) -> None:
+    felt = '<ellipse cx="600" cy="310" rx="590" ry="300" fill="#1f6f3a"/>'
+    report = check.check_skin(_skin(tmp_path, table_felt=_svg(felt, box="0 0 1200 620")))
+
+    assert "not the proportions of 1200 x 660" in _messages(report, check.WARNING)
+
+
+@pytest.mark.parametrize("layer", ["table_felt", "table_frame"])
+def test_table_viewbox_tolerance_uses_the_same_reference_for_both_layers(layer: str) -> None:
+    width, height = LAYER_REFERENCE_SIZES[layer]
+    assert not check._view_box_findings(layer, QRectF(0, 0, width * 1.01, height), True)
+    findings = check._view_box_findings(layer, QRectF(0, 0, width * 1.03, height), True)
+    assert len(findings) == 1 and findings[0].severity == check.WARNING
 
 
 # -- the command line ----------------------------------------------------------------------------------------

@@ -22,7 +22,7 @@ pytestmark = [
 ]
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-FELT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620"><ellipse cx="600" cy="310" rx="600" ry="310" fill="{}"/></svg>'
+FELT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660"><ellipse cx="600" cy="330" rx="600" ry="330" fill="{}"/></svg>'
 
 #: Stands for the copy's tool: says what it was asked, and draws one pixel of the skin's colour.
 FAKE_TOOL = """
