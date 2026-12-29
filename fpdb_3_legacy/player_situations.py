@@ -1893,6 +1893,19 @@ def _ordered_rows(handsactions: Any) -> list[dict[str, Any]]:
             normalized.append({**row, "actionNo": action_no, "_sourceActionNo": None})
         else:
             normalized.append({**row, "actionNo": action_no, "_sourceActionNo": action_no if action_no > 0 else None})
+    # A repeated copy of the same identified draw is one observation. Keep
+    # conflicting copies and duplicate betting actions ambiguous.
+    draw_copies: dict[int, list[dict[str, Any]]] = {}
+    unique = []
+    for row in normalized:
+        source = row["_sourceActionNo"]
+        if source is not None and _word(row) in {"discards", "stands pat"}:
+            copies = draw_copies.setdefault(source, [])
+            if any(row == prior and all(type(row[key]) is type(prior[key]) for key in row) for prior in copies):
+                continue
+            copies.append(row)
+        unique.append(row)
+    normalized = unique
     counts = Counter(row["_sourceActionNo"] for row in normalized if row["_sourceActionNo"] is not None)
     for row in normalized:
         if counts.get(row["_sourceActionNo"], 0) > 1:
