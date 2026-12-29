@@ -843,8 +843,8 @@ class GuiResearchBrowser(QWidget):
         self._last_result: Any = None
         self._draw_handle: DrawResearchHandle | None = None
         self._explanation_handle: ExplanationHandle | None = None
-        self._explanation_dialog = None
-        self._explained_running_serial = None
+        self._explanation_dialog: ResearchExplanationDialog | None = None
+        self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
         self._current_query: Any = None
@@ -1486,6 +1486,7 @@ class GuiResearchBrowser(QWidget):
             self._filter_rows.remove(row)
             row.setParent(None)
             row.deleteLater()
+            self._on_filters_changed()
 
     def _fill_metric_combo(self) -> None:
         """The metric, in the same vocabulary as everything beside it (#357).
@@ -1539,12 +1540,17 @@ texture*. The label already existed; nothing called it. Technical names
         if self._worker is not None and self._explained_running_serial == self._query_serial:
             self._cancel_query()
         self._explained_running_serial = None
+        self._discard_explanation_result()
+
+    def _discard_explanation_result(self):
         if self._explanation_dialog is not None:
             self._explanation_dialog.close()
             self._explanation_dialog = None
         if self._explanation_handle is not None:
             self._explanation_handle.close()
             self._explanation_handle = None
+        if isinstance(self._last_result, ExplanationHandle):
+            self._last_result = None
 
     def _metric_changed(self):
         self._forget_preset_numerator()
@@ -1701,6 +1707,7 @@ texture*. The label already existed; nothing called it. Technical names
         # Replacing a query invalidates its serial and requests cooperative
         # cancellation. The worker owns its DB call and may only stop after
         # that call returns, so keep it alive until then.
+        self._discard_explanation_result()
         if self._worker is not None:
             self._retire_worker(self._worker)
             self._worker = None
@@ -1896,7 +1903,9 @@ texture*. The label already existed; nothing called it. Technical names
             _("Measure"), _("Rate"), _("Events / opportunities"), _("Excluded"), _("Unknown"), _("Unsupported"),
         ])
         rate = "—" if handle.rate is None else f"{handle.rate:.2%}"
-        for column, value in enumerate((handle.metric, rate, f"{handle.numerator} / {handle.counts['eligible']}",
+        label = {OPENER_FOUR_BET: _("NLHE opener 4-bet (explained)"),
+                 OPENER_FOLD_TO_THREE_BET: _("NLHE opener fold to 3-bet (explained)")}[handle.metric]
+        for column, value in enumerate((label, rate, f"{handle.numerator} / {handle.counts['eligible']}",
                                         handle.counts["excluded"], handle.counts["unknown"],
                                         handle.counts["unsupported"])):
             self.result_table.setItem(0, column, QTableWidgetItem(str(value)))
