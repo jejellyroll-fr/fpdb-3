@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from fpdb_3_legacy.check_raise_rederivation import UnsupportedCheckRaiseEvidence, rederive_nlhe_check_raise_v2
 from fpdb_3_legacy.direct_cbet_rederivation import UnsupportedCbetEvidence, rederive_nlhe_direct_cbets
 from fpdb_3_legacy.opener_four_bet_rederivation import UnsupportedFourBetEvidence, rederive_nlhe_four_bets
 from fpdb_3_legacy.squeeze_rederivation import UnsupportedSqueezeEvidence, rederive_nlhe_squeeze
@@ -16,6 +17,8 @@ def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bo
     reconstructors are certified against saved rows and clean imports.
     """
     try:
+        if rule == RULES["check_raise_v2"]:
+            return rederive_nlhe_check_raise_v2(hand)
         if rule == RULES["direct_cbet"]:
             flags = rederive_nlhe_direct_cbets(hand)
             result = {player[1]: {} for player in hand.players}
@@ -35,6 +38,7 @@ def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bo
             fields = ("street0_4BChance", "street0_4BDone")
         else:
             raise UnsupportedHistoricalRule("unsupported_rule")
-    except (UnsupportedSqueezeEvidence, UnsupportedFourBetEvidence, UnsupportedCbetEvidence) as error:
+    except (UnsupportedSqueezeEvidence, UnsupportedFourBetEvidence, UnsupportedCbetEvidence,
+            UnsupportedCheckRaiseEvidence) as error:
         raise UnsupportedHistoricalRule(str(error)) from error
     return {player: dict(zip(fields, (value.chance, value.done), strict=True)) for player, value in flags.items()}
