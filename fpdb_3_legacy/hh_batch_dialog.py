@@ -136,6 +136,7 @@ class HandHistoryBatchDialog(QDialog):
         self.report.setReadOnly(True)
         self.report.setMaximumHeight(115)
         self.report.setAccessibleName(_("Privacy report"))
+        self.names = QPushButton(_("Review output names…"))
         self.approve = QCheckBox(_("I reviewed this output and its retained information"))
         self.save = QPushButton(_("Save reviewed copies"))
         self.package = QPushButton(_("Create private package…"))
@@ -184,6 +185,7 @@ class HandHistoryBatchDialog(QDialog):
         layout.addWidget(panes, 2)
         layout.addLayout(pages)
         layout.addWidget(self.report)
+        layout.addWidget(self.names)
         layout.addWidget(self.approve)
         bottom = QHBoxLayout()
         bottom.addWidget(self.save)
@@ -212,6 +214,7 @@ class HandHistoryBatchDialog(QDialog):
         self.reveal.toggled.connect(self._show_file)
         self.previous_page.clicked.connect(self._previous_page)
         self.next_page.clicked.connect(self._next_page)
+        self.names.clicked.connect(self._review_names)
         self.approve.toggled.connect(self._update_controls)
         self.save.clicked.connect(self._save)
         self.package.clicked.connect(self._package)
@@ -348,6 +351,7 @@ class HandHistoryBatchDialog(QDialog):
                              and self.hand.maximum() > 0)
         self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0
                                and self.hand.value() == 0)
+        self.names.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.approve.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.package.setEnabled(
             not busy
@@ -723,6 +727,63 @@ class HandHistoryBatchDialog(QDialog):
         if self._active is not None:
             self._active.cancel()
             self.status.setText(_("Cancelling…"))
+
+    def _review_names(self) -> None:
+        """Review the proposed names and rebuild the batch if any file is omitted."""
+        if self._active is not None or self._preview is None or not self._preview.report.ready:
+            return
+        files = [file for file in self._preview.report.files if file.state is FileState.VALIDATED]
+        choice = QMessageBox(self)
+        choice.setWindowTitle(_("Review output names"))
+        choice.setText(_("Accept all proposed names or review each file."))
+        all_button = choice.addButton(_("Accept all"), QMessageBox.ButtonRole.AcceptRole)
+        each_button = choice.addButton(_("Review each"), QMessageBox.ButtonRole.ActionRole)
+        choice.addButton(QMessageBox.StandardButton.Cancel)
+        choice.exec()
+        if choice.clickedButton() is all_button:
+            self.approve.setChecked(False)
+            self.status.setText(_("Output names accepted. Review the content before saving."))
+            return
+        if choice.clickedButton() is not each_button:
+            return
+        keep = self._review_each_name(files)
+        if keep is None:
+            return
+        if len(keep) == len(files):
+            self.approve.setChecked(False)
+            self.status.setText(_("Output names accepted. Review the content before saving."))
+            return
+        if QMessageBox.question(
+            self,
+            _("Rebuild preview"),
+            _("Skipping files changes the batch. Replace the input selection with the included files and build a new preview?"),
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        paths = [str(item.path) for item in self._preview.items if item.ordinal in keep]
+        self.inputs.clear()
+        for path in paths:
+            self.inputs.addItem(path)
+        self._invalidate()
+        if paths:
+            self._start_preview()
+        else:
+            self.status.setText(_("All files skipped. Choose inputs to build a new preview."))
+
+    def _review_each_name(self, files: list) -> set[int] | None:
+        keep = set()
+        for file in files:
+            answer = QMessageBox(self)
+            answer.setWindowTitle(_("Review output name"))
+            answer.setText(_("Include file %s as %s?") % (file.ordinal, file.output_name))
+            accept = answer.addButton(_("Include"), QMessageBox.ButtonRole.AcceptRole)
+            answer.addButton(_("Skip"), QMessageBox.ButtonRole.DestructiveRole)
+            answer.addButton(QMessageBox.StandardButton.Cancel)
+            answer.exec()
+            if answer.clickedButton() is accept:
+                keep.add(file.ordinal)
+            elif answer.standardButton(answer.clickedButton()) == QMessageBox.StandardButton.Cancel:
+                return None
+        return keep
 
     def _save(self) -> None:
         if (
