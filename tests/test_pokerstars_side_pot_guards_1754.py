@@ -71,3 +71,18 @@ def test_layer_guard(defect):
         parts.reverse()
     with pytest.raises(FpdbHandPartial):
         PokerStars._validate_side_pot_layers(_converter(), hand, amounts, winners, Decimal(0), parts)
+
+
+@pytest.mark.parametrize("collected", ["279", "281"])
+def test_collection_source_must_match_seat_summary(collected):
+    hand = _hand()
+    with pytest.raises(FpdbHandPartial):
+        PokerStars._validate_side_pot_awards(
+            _converter(), hand, f"Carol collected ${collected}\n", "$", Decimal(0), [Decimal(240), Decimal(40)]
+        )
+
+
+def test_matching_collection_source_is_accepted():
+    PokerStars._validate_side_pot_awards(
+        _converter(), _hand(), "Carol collected $280\n", "$", Decimal(0), [Decimal(240), Decimal(40)]
+    )
