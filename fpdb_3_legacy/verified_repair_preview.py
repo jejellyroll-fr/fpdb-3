@@ -1,6 +1,7 @@
 """Connect independently verified source histories to read-only repair previews."""
 
 from collections.abc import Callable, Mapping
+from contextlib import closing
 from dataclasses import dataclass
 from typing import Any
 
@@ -27,28 +28,28 @@ RuleReconstructor = Callable[[Any, Rule], Mapping[str, Mapping[str, bool | str |
 def _stored_fields(db: Any, hand_id: int, rule: Rule) -> dict[str, tuple]:
     if RULES.get(rule.name) != rule:
         raise ValueError("Unknown statistical rule")
-    fields = ", ".join("hp." + field for field in rule.fields)
-    cursor = db.get_cursor()
     placeholder = db.sql.query["placeholder"]
-    if placeholder not in {"?", "%s"}:
+    if placeholder == "?":
+        query = "SELECT p.name, hp.* FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId WHERE hp.handId = ?"
+    elif placeholder == "%s":
+        query = "SELECT p.name, hp.* FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId WHERE hp.handId = %s"
+    else:
         raise ValueError("Unsupported database placeholder")
-    query = (
-        "SELECT p.name, " + fields + " FROM HandsPlayers hp "
-        "JOIN Players p ON p.id = hp.playerId WHERE hp.handId = " + placeholder
-    )
-    cursor.execute(query, (hand_id,))  # nosec B608  # nosemgrep
-    rows = cursor.fetchall()
+    with closing(db.get_cursor()) as cursor:
+        cursor.execute(query, (hand_id,))
+        columns = {column[0].casefold(): index for index, column in enumerate(cursor.description)}
+        rows = cursor.fetchall()
     if len({row[0] for row in rows}) != len(rows):
         raise ValueError("Duplicate saved player")
-    return {row[0]: tuple(row[1:]) for row in rows}
+    return {row[0]: tuple(row[columns[field.casefold()]] for field in rule.fields) for row in rows}
 
 
 def _matches(expected: tuple, actual: tuple) -> bool:
     matches = True
     for wanted, saved in zip(expected, actual, strict=True):
-        if type(wanted) is bool:
+        if isinstance(wanted, bool):
             matches &= saved in (False, True) and saved == wanted
-        elif type(wanted) is str and wanted in {"N", "F", "C", "R"}:
+        elif isinstance(wanted, str) and wanted in {"N", "F", "C", "R"}:
             matches &= saved == wanted
         else:
             raise UnsupportedHistoricalRule("Unknown reconstructed value")
@@ -76,7 +77,12 @@ def _verified_hand(db: Any, hand_id: int, resolve: SourceResolver) -> tuple[Any,
     source = resolve(hand_id)
     if source is None or source.complete is not True:
         return None, "replay_required"
-    if not compare_saved_nlhe_source(db, hand_id, source.hand).matched:
+    comparison = compare_saved_nlhe_source(db, hand_id, source.hand)
+    if not comparison.matched:
+        if comparison.reason == "unsupported_betting_structure":
+            return None, "unsupported"
+        if comparison.reason in {"unverified_source_seats", "missing_source_actions"}:
+            return None, "insufficient_evidence"
         return None, "reimport_required"
     return source.hand, None
 
