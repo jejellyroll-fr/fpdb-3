@@ -26,6 +26,7 @@ def test_native_decision_oracle_survives_reload(
     cursor.execute("SELECT id, siteHandNo FROM Hands")
     ((database_id, site_id),) = cursor.fetchall()
     assert int(site_id) == external_id
+
     def normalized(rows):
         return [{key: value for key, value in row.items() if key != "analysis_key"} for row in rows]
 
@@ -52,7 +53,8 @@ def test_native_decision_oracle_survives_reload(
 
     # A changed wager must fail the source oracle even if metric totals agree.
     action_no = 21 if parser.__name__ == "KingsClub" else 14
-    cursor.execute(f"UPDATE HandsActions SET amount = amount + 1 WHERE handId = {database_id} AND actionNo = {action_no}")
+    cursor.execute("UPDATE HandsActions SET amount = amount + 1 WHERE handId = ? AND actionNo = ?",
+                   (database_id, action_no))
     fresh_db.commit()
     with pytest.raises(ValueError, match="wager or draw mismatch"):
         check_restored()
