@@ -5,6 +5,7 @@ import shutil
 from decimal import Decimal
 from pathlib import Path
 
+from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.financial_diagnostic import diagnose_financial_hand
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.native_settlement_evidence import capture_native_summary, compare_winamax_awards
@@ -21,6 +22,7 @@ def test_native_split_awards_and_uncalled_return_survive_reload(importer, fresh_
     source = raw.decode("utf-8")
     evidence = capture_native_summary("Winamax", source)
     assert evidence.winamax_awards == ((2, "Player0", 11400), (2, "Player0", 11400))
+    assert evidence.winamax_return == (2, "Player0", 5000)
     path = tmp_path / SOURCE.name
     shutil.copyfile(SOURCE, path)
     (parsed,) = Winamax(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
@@ -34,6 +36,20 @@ def test_native_split_awards_and_uncalled_return_survive_reload(importer, fresh_
     [(hid,)] = fresh_db.connection.execute("SELECT id FROM Hands").fetchall()
     restored = hand_factory(hid, legacy_config, fresh_db)
     assert compare_winamax_awards(restored, evidence).status == "balanced"
+    reopened = Database(legacy_config)
+    try:
+        restored = hand_factory(hid, legacy_config, reopened)
+        assert compare_winamax_awards(restored, evidence).status == "balanced"
+        assert restored.pot.returned["Player0"] == Decimal(50)
+    finally:
+        reopened.disconnect()
+    # Moving money between a refund and an award preserves the gross total.
+    restored.collectees["Player0"] += Decimal(1)
+    restored.pot.returned["Player0"] -= Decimal(1)
+    mismatch = compare_winamax_awards(restored, evidence)
+    assert (mismatch.reason, mismatch.differences) == ("native_return_mismatch", ((2, 5000, 4900),))
+    restored.collectees["Player0"] -= Decimal(1)
+    restored.pot.returned["Player0"] += Decimal(1)
     diagnostic = diagnose_financial_hand("Winamax", source, parsed, stored=restored)
     assert diagnostic.stored is not None and diagnostic.stored.native.status == "totals_balanced"
     fresh_db.rebuild_cache(None, None, "HudCache")
@@ -71,3 +87,11 @@ def test_mixed_showdown_summary_uses_totals_only():
     assert changed != source
     evidence = capture_native_summary("Winamax", changed)
     assert evidence.winamax_awards is None and evidence.award_problem is None
+
+
+def test_terminal_stud_return_requires_complete_source_actions():
+    source = SOURCE.read_text(encoding="utf-8")
+    assert capture_native_summary("Winamax", source.replace("Hero folds", "Hero calls 50€")).winamax_return is None
+    assert capture_native_summary("Winamax", source.replace("Player0 bets 50€", "Player0 raises 50€")).winamax_return is None
+    assert capture_native_summary("Winamax", source.replace("Player0 checks", "Player0 folds", 1)).winamax_return is None
+    assert capture_native_summary("Winamax", source.replace("\n", "\r\n")).winamax_return == (2, "Player0", 5000)
