@@ -68,10 +68,9 @@ every possible betting line.
 
 ## Remaining coverage
 
-The measurements below cover partitioned SQLite and local server runs.
-Full-scale unpartitioned enumeration, separate SQL transfer timing and
-full-scale traced allocations remain unmeasured. No required CI or PT4
-configuration is changed.
+Partitioned SQLite and local server results are described below. The 100k
+unpartitioned run, remote network performance, MySQL and full-scale traced
+allocations remain unmeasured. No required CI or PT4 configuration is changed.
 
 ## Controlled SELECT delay
 
