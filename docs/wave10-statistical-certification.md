@@ -88,6 +88,15 @@ Le [rapport de mutation](wave10-mutation-report.md) recense 25 mutants ciblés t
 - [KingsClub](https://github.com/jejellyroll-fr/fpdb-3/blob/cf9428df4512e3860cba08c2899e3c8b802a8355/regression-test-files/cash/KingsClub/Draw/A5-3-Draw-Limit-USD-44-88-202010.txt)
 - [Merge](https://github.com/jejellyroll-fr/fpdb-3/blob/cf9428df4512e3860cba08c2899e3c8b802a8355/regression-test-files/cash/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt)
 
+## Contrôle Full Tilt sans échange · #1557
+
+La main `29885220000` se termine avant le premier tirage. Le fichier UTF-16
+du dépôt a pour SHA-256 `00e6562bc7dd9c9c54fd199d0e8eaa446ec5ed108547785f25ce3a29e2ee0346`.
+Le [test](../tests/test_fulltilt_a5_no_draw_1557.py) vérifie le parsing,
+l’import, le doublon, la reconstruction après régénération du cache et l’absence de
+décision de tirage dans Research et Replayer. Ce contrôle ne fournit aucun
+échange pour D18. Une main indépendante atteignant le tirage reste à trouver.
+
 ## Dépendances et limites
 
 Les contrats synthétiques atteignent L2. Les observations natives couvrent les
