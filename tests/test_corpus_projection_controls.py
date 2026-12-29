@@ -88,3 +88,23 @@ def test_compensating_player_errors_do_not_pass_aggregate_attribution() -> None:
     findings = compare_attribution(detail, cache, (("event", "event", "eligible", "event", "eligible"),))
 
     assert [finding.reason for finding in findings] == ["missing_attribution", "duplicate_attribution"]
+
+
+def test_unknown_attribution_is_not_a_measured_zero_or_a_partial_sum():
+    detail = [{"group": 1, "done": 1, "eligible": 2}, {"group": 1, "done": None, "eligible": 1},
+              {"group": 2, "done": None, "eligible": 0}]
+    cache = [{"group": 1, "done": 0, "eligible": 3}, {"group": 2, "done": None, "eligible": 0}]
+    findings = compare_attribution(detail, cache, (("event", "done", "eligible"),))
+    assert [(f.row_id, f.invariant, f.reason) for f in findings] == [
+        ("1", "event", "unavailable_detail_counter"),
+        ("2", "event", "unavailable_detail_counter"),
+        ("2", "event", "unavailable_cache_counter"),
+    ]
+
+
+def test_attribution_reuses_one_shot_inputs_for_all_metrics():
+    detail = [{"group": 1, "a": 1, "b": 1, "c": 2}]
+    cache = [{"group": 1, "a": 1, "b": 0, "c": 2}]
+    mappings = (("first", "a", "c"), ("second", "b", "c"))
+    findings = compare_attribution(iter(detail), iter(cache), iter(mappings))
+    assert [(f.invariant, f.reason) for f in findings] == [("second", "missing_attribution")]

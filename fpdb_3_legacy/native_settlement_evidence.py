@@ -17,6 +17,8 @@ from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, reconcile_hand
 _PHENOM_HEADER = re.compile(r"^Phenom Poker Hand #[0-9a-f]{12}: 2-7 Triple Draw Limit \(\$[\d.]+/\$[\d.]+ USD\) - ")
 _PHENOM = re.compile(r"^Total pot \$(?P<total>[\d.,]+) \| Rake \$(?P<rake>[\d.,]+)[ \t]*\r?$", re.MULTILINE)
 _WINAMAX = re.compile(r"^Total pot (?P<total>[\d.]+)€ \| (?:No rake|Rake (?P<rake>[\d.]+)€)[ \t]*\r?$", re.MULTILINE)
+_WPN = re.compile(r"^Pot: (?P<total>[\d.,]+)\. Rake (?P<rake>[\d.,]+)\. JP fee (?P<jp>[\d.,]+)[ \t]*\r?$", re.MULTILINE)
+_WPN_HEADER = re.compile(r"^Game started at: [^\r\n]+\r?\nGame ID: \d+ [\d.,]+/[\d.,]+ \(PRR\) [^\r\n]+ \(Omaha HiLow\)\r?$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,9 @@ class NativeSummary:
     declared: int | None = None
     charges: int | None = None
     scale: int = 100
+    winamax_awards: tuple[tuple[int, str, int], ...] | None = None
+    award_problem: str | None = None
+    wpn_seats: tuple[tuple[int, str, int, int], ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -45,6 +50,8 @@ class SeatCheck:
     observed_total: int | None = None
     differences: tuple[tuple[int, int, int], ...] = ()
     component_differences: tuple[tuple[int, int, int, int, int], ...] = ()
+    # Seat, expected/observed net bets, expected/observed collections.
+    ledger_differences: tuple[tuple[int, int, int, int, int], ...] = ()
 
     @property
     def residual(self) -> int | None:
@@ -180,11 +187,13 @@ def capture_native_summary(room: str, text: str) -> NativeSummary:
     formats = {
         "Phenom": ("Phenom 2-7 FL cash", "gross", "Phenom Poker Hand #", _PHENOM),
         "Winamax": ("Winamax cash EUR", "gross_after_charges", "Winamax Poker - CashGame", _WINAMAX),
+        "WinningPoker": ("WPN PRR Omaha HiLow cash", "net_after_charges", "Game started at:", _WPN),
     }
     if room not in formats:
         return NativeSummary("unsupported", "unsupported_source")
     source, convention, header, pattern = formats[room]
-    if not text.startswith(header) or (room == "Phenom" and not _PHENOM_HEADER.match(text)):
+    if (not text.startswith(header) or (room == "Phenom" and not _PHENOM_HEADER.match(text))
+            or (room == "WinningPoker" and not _WPN_HEADER.match(text))):
         return NativeSummary("unsupported", "unsupported_format", source)
     matches = list(pattern.finditer(text))
     if not matches:
@@ -196,9 +205,157 @@ def capture_native_summary(room: str, text: str) -> NativeSummary:
         # "No rake" is an explicit zero; an absent summary never implies zero.
         total = _cents(match["total"])
         rake = _cents(match["rake"] or "0")
+        if room == "WinningPoker":
+            rake += _cents(match["jp"])
     except (ValueError, ArithmeticError):
         return NativeSummary("conflicting", "invalid_amount", source, convention)
-    return NativeSummary("captured", "native_summary", source, convention, total, rake)
+    awards, problem = _winamax_awards(text) if room == "Winamax" else (None, None)
+    if awards is not None and sum(amount for _, _, amount in awards) != total:
+        problem = "native_award_total_mismatch"
+    wpn_seats = None
+    if room == "WinningPoker":
+        wpn_seats, problem = _wpn_seats(text)
+        if wpn_seats is not None and sum(row[3] for row in wpn_seats) != total:
+            problem = "native_award_total_mismatch"
+    return NativeSummary("captured", "native_summary", source, convention, total, rake,
+                         winamax_awards=awards, award_problem=problem, wpn_seats=wpn_seats)
+
+
+def _wpn_seats(text: str) -> tuple[tuple[tuple[int, str, int, int], ...] | None, str | None]:
+    """Read explicit WPN seat summaries. Bets are net of uncalled returns."""
+    seats = re.findall(r"^Seat (\d+): (.+?) \([\d.,]+\)\.[ \t]*\r?$", text, re.MULTILINE)
+    names = {name: int(seat) for seat, name in seats}
+    if not seats or len(names) != len(seats) or len(set(names.values())) != len(seats):
+        return None, "ambiguous_seat"
+    sections = re.split(r"^------ Summary ------[ \t]*\r?$", text, flags=re.MULTILINE)
+    if len(sections) != 2:
+        return None, "missing_seat_summary"
+    summary = sections[1]
+    name_pattern = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
+    pattern = re.compile(
+        rf"^\*?Player ({name_pattern}) .*?\.\s*Bets: ([\d.,]+)\. Collects: ([\d.,]+)\. (Wins|Loses): ([\d.,]+)\.[ \t]*\r?$",
+        re.MULTILINE,
+    )
+    rows, problem = _wpn_summary_rows(pattern.findall(summary), names)
+    if not problem and len({row[0] for row in rows}) != len(rows):
+        problem = "duplicate_seat_summary"
+    if not problem and len(re.findall(r"^.*\bBets:", summary, re.MULTILINE)) != len(rows):
+        problem = "invalid_seat_summary"
+    if not problem and len(rows) != len(seats):
+        problem = "missing_seat_summary"
+    return (None, problem) if problem else (tuple(rows), None)
+
+
+def _wpn_summary_rows(matches: list[tuple[str, ...]], names: dict[str, int]) -> tuple[list[tuple[int, str, int, int]], str | None]:
+    rows = []
+    try:
+        for name, bets, collects, outcome, amount in matches:
+            bet, collected, reported = _cents(bets), _cents(collects), _cents(amount)
+            if (collected - bet if outcome == "Wins" else bet - collected) != reported:
+                return [], "native_seat_net_mismatch"
+            rows.append((names[name], name, bet, collected))
+    except (ValueError, ArithmeticError):
+        return [], "invalid_amount"
+    return rows, None
+
+
+def compare_wpn_seats(hand: Any, summary: NativeSummary) -> SeatCheck | None:
+    """Compare net commitments and collections against WPN's recorded seat rows."""
+    if summary.wpn_seats is None:
+        problem = summary.award_problem if summary.convention == "net_after_charges" else None
+        status = "insufficient" if problem in {"missing_seat_summary", "ambiguous_seat"} else "conflicting"
+        return SeatCheck(status, problem, summary.source) if problem else None
+    if summary.award_problem:
+        return SeatCheck("conflicting", summary.award_problem, summary.source)
+    observed = _source_components(hand, summary.scale, summary.source or "")
+    if isinstance(observed, SeatCheck):
+        return observed
+    expected = {seat: (name, bets, collects) for seat, name, bets, collects in summary.wpn_seats}
+    players = {seat: name for seat, name, *_ in hand.players}
+    if (len(players) != len(hand.players) or len(set(players.values())) != len(players)
+            or set(expected) != set(observed) or any(players.get(seat) != row[0] for seat, row in expected.items())):
+        return SeatCheck("insufficient", "unresolved_seat", summary.source)
+    differences = []
+    try:
+        for seat, (name, bets, collects) in sorted(expected.items()):
+            actual_bet = sum(observed[seat])
+            paid = Decimal(str(hand.collectees.get(name, 0))) * summary.scale
+            if not paid.is_finite() or paid < 0 or paid != paid.to_integral_value():
+                raise ValueError("invalid amount")
+            if (bets, collects) != (actual_bet, int(paid)):
+                differences.append((seat, bets, actual_bet, collects, int(paid)))
+    except (ValueError, ArithmeticError):
+        return SeatCheck("conflicting", "invalid_parsed_amount", summary.source)
+    return SeatCheck("conflicting" if differences else "balanced", "seat_ledger_mismatch" if differences else "seat_ledger_match",
+                     summary.source, ledger_differences=tuple(differences))
+
+
+def _winamax_awards(text: str) -> tuple[tuple[tuple[int, str, int], ...] | None, str | None]:
+    """Capture gross collection lines without collapsing equal HI/LO payments.
+
+    Only the explicit seat-won summary form is supported. Both representations
+    must agree before these rows can be compared with the parsed ledger.
+    """
+    seats = re.findall(r"^Seat (\d+): (.+?) \([\d.]+€\)[ \t]*\r?$", text, re.MULTILINE)
+    collected = re.findall(r"^(.+?) collected ([\d.]+)€ from pot(?:\((?:HI|LO)\))?[ \t]*\r?$", text, re.MULTILINE)
+    summary = re.findall(r"^Seat (\d+): (.+?) won ([\d.]+)€[ \t]*\r?$", text, re.MULTILINE)
+    winning_lines = re.findall(r"^Seat \d+: .+?\bwon [\d.]+€.*$", text, re.MULTILINE)
+    if len(winning_lines) != len(summary) or not seats or not collected or not summary:
+        # A partial seat summary cannot be compared with all collections.
+        return None, None
+    names = {name: int(seat) for seat, name in seats}
+    if len(names) != len(seats) or len(set(names.values())) != len(seats):
+        return None, "ambiguous_seat"
+    try:
+        rows = tuple((names[name], name, _cents(amount)) for name, amount in collected)
+        by_seat = {seat: name for name, seat in names.items()}
+        summaries = []
+        for seat, label, amount in summary:
+            name = by_seat.get(int(seat))
+            if name is None or not re.fullmatch(re.escape(name) + r"(?: \([^()]*\))*", label):
+                return None, "invalid_award_rows"
+            summaries.append((int(seat), name, _cents(amount)))
+    except (KeyError, ValueError, ArithmeticError):
+        return None, "invalid_award_rows"
+    if sorted(rows) != sorted(summaries):
+        return None, "native_award_rows_mismatch"
+    return rows, None
+
+
+def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | None:
+    """Compare gross Winamax collections with awards plus returned excess.
+
+    The parser removes uncalled excess from collections. The comparison restores
+    that excess for seats appearing in the native collection lines.
+    """
+    if summary.award_problem:
+        status = "insufficient" if summary.award_problem == "ambiguous_seat" else "conflicting"
+        return SeatCheck(status, summary.award_problem, summary.source)
+    if summary.winamax_awards is None:
+        return None
+    players = {seat: name for seat, name, *_ in hand.players}
+    if len(players) != len(hand.players) or len(set(players.values())) != len(players):
+        return SeatCheck("insufficient", "ambiguous_seat", summary.source)
+    expected: dict[int, int] = {}
+    for seat, name, amount in summary.winamax_awards:
+        if players.get(seat) != name:
+            return SeatCheck("insufficient", "unresolved_seat", summary.source)
+        expected[seat] = expected.get(seat, 0) + amount
+    differences = []
+    try:
+        for seat, name in players.items():
+            award = Decimal(str(hand.collectees.get(name, 0)))
+            returned = Decimal(str(hand.pot.returned.get(name, 0))) if seat in expected else Decimal(0)
+            parsed_amount = (award + returned) * summary.scale
+            if not parsed_amount.is_finite() or parsed_amount < 0 or parsed_amount != parsed_amount.to_integral_value():
+                raise ValueError("invalid amount")
+            if expected.get(seat, 0) != int(parsed_amount):
+                differences.append((seat, expected.get(seat, 0), int(parsed_amount)))
+    except (ValueError, ArithmeticError):
+        return SeatCheck("conflicting", "invalid_parsed_amount", summary.source)
+    return SeatCheck("conflicting" if differences else "balanced", "seat_award_mismatch" if differences else "seat_awards_match",
+                     summary.source, sum(expected.values()), sum(expected.values()) + sum(a - e for _, e, a in differences),
+                     tuple(differences))
 
 
 def reconcile_native_summary(hand: Any, summary: NativeSummary) -> NativeCheck:
@@ -206,6 +363,11 @@ def reconcile_native_summary(hand: Any, summary: NativeSummary) -> NativeCheck:
     if summary.status != "captured":
         return NativeCheck(summary, None)
     declared, convention = summary.declared, summary.convention
+    if convention == "net_after_charges":
+        if declared is None or summary.charges is None:
+            return NativeCheck(NativeSummary("insufficient", "missing_summary"), None)
+        declared += summary.charges
+        convention = "net"
     if convention == "gross_after_charges":
         # These Winamax summaries include the uncalled excess and exclude
         # the separately reported rake. Keep the original value in summary.

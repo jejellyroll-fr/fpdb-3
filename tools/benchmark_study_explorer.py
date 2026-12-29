@@ -29,6 +29,11 @@ from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 
+# Direct invocation from a checkout must also resolve the catalogue when the
+# parent process validates worker results.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 SCENARIOS = (
     ("cash_cbet_ip", "srp_pfr_ip_flop", {"game": "holdem", "tournament": False}),
     ("mtt_open_depth", "mtt_preflop_rfi", {"game": "holdem", "tournament": True}),
