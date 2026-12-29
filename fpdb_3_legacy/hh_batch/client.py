@@ -27,7 +27,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from fpdb_3_legacy.hh_batch import protocol, staging, worker
+from fpdb_3_legacy.hh_batch import protocol, provisional, staging, worker
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -94,14 +94,15 @@ class Session:  # pylint: disable=too-many-instance-attributes
     # -- preparing --------------------------------------------------------
 
     @classmethod
-    def preview(cls, paths: Iterable[Path], options: BatchOptions) -> Session:
+    def preview(cls, paths: Iterable[Path], options: BatchOptions, *, reuse: provisional.Reuse | None = None) -> Session:
         """Scan and rewrite ``paths`` into private staging."""
         selected = [Path(path).absolute() for path in paths]
         session = cls(staging.create_job())
         with session._preparing():
             staging.record_inputs(session.job.stage, selected)
             session._ask(
-                kind="preview", paths=[str(path) for path in selected], options=worker.options_to_json(options)
+                kind="preview", paths=[str(path) for path in selected], options=worker.options_to_json(options),
+                reuse=provisional.to_json(reuse) if reuse is not None else None,
             )
         return session
 
