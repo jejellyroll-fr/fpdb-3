@@ -195,3 +195,39 @@ An attempted 1,000-hand, 20-sample cold run stopped with SQLite's
 `database or disk is full` during spooling. It produced no complete sample
 set and is excluded from the table. The successful 128-hand measurements
 cannot establish 1,000-hand or larger p95 values.
+
+### Local server measurements · 128 hands
+
+PostgreSQL 16.16 used a local Unix socket. MariaDB 13.1.2 used loopback TCP. Each run used a fresh database and seed 920 on revision `6ad0b24244715b1f5fb6b94aa34624405a7f2f3a`. Each mode has 20 samples in shuffled order. The application cache was cleared before each sample. Server and OS caches were retained.
+
+The 1 ms delay was injected per execute or transaction call. Driver time includes execution and fetching. The reference pass compared complete logical reports with SQLite, replacing only the database local player ID within source identities. Player names and all other source fields remain compared. All four runs matched logical digest `0f6ecefa617f56f3ab67809ced900b33be8b2ed4b33fa84671ff48c605e914f5`.
+
+| Backend | Delay ms | Report / loader | Median summary ms | p95 summary ms |
+| --- | ---: | --- | ---: | ---: |
+| postgresql | 0 | bounded/automatic | 1179.5 | 1249.5 |
+| postgresql | 0 | bounded/individual | 1252.3 | 1326.8 |
+| postgresql | 0 | materialized/automatic | 967.2 | 1023.3 |
+| postgresql | 0 | materialized/individual | 1069.6 | 1131.6 |
+| postgresql | 1 | bounded/automatic | 569.9 | 1572.5 |
+| postgresql | 1 | bounded/individual | 1896.0 | 1964.8 |
+| postgresql | 1 | materialized/automatic | 477.6 | 1224.2 |
+| postgresql | 1 | materialized/individual | 1952.6 | 2044.8 |
+| mariadb | 0 | bounded/automatic | 549.7 | 631.6 |
+| mariadb | 0 | bounded/individual | 687.8 | 739.2 |
+| mariadb | 0 | materialized/automatic | 462.0 | 488.7 |
+| mariadb | 0 | materialized/individual | 603.1 | 644.0 |
+| mariadb | 1 | bounded/automatic | 627.2 | 945.3 |
+| mariadb | 1 | bounded/individual | 2048.3 | 2576.7 |
+| mariadb | 1 | materialized/automatic | 543.6 | 800.8 |
+| mariadb | 1 | materialized/individual | 2131.5 | 2405.3 |
+
+Raw samples and SHA-256 values
+
+* [postgresql-128-delay-0.json](benchmarks/draw-1608/postgresql-128-delay-0.json) `bb1e308c7b03154efa50eef0e86976a543297c44ce826286681c578be9ed71c1`
+* [postgresql-128-delay-1.json](benchmarks/draw-1608/postgresql-128-delay-1.json) `0039240e887ae2e5e2841bb7ad93895c6ce9d7158d74f1a9de044c76c7ac90ef`
+* [mariadb-128-delay-0.json](benchmarks/draw-1608/mariadb-128-delay-0.json) `d92e988a28120114d2a493a5200ebbd54152c9525188c4b43e2ec3df8b857997`
+* [mariadb-128-delay-1.json](benchmarks/draw-1608/mariadb-128-delay-1.json) `8445a2ee75cc4e80719bab90ef5310c77db16084b971ef0ad904228d8d779546`
+
+Run `python tools/benchmark_draw_server.py --backend postgresql --host SOCKET_DIRECTORY --port PORT --user USER --hands 128 --runs 20 --latency-ms 0`. Use `--backend mariadb --host 127.0.0.1` for MariaDB. Set `FPDB_BENCH_PASSWORD` if needed. The account must create and drop databases. Repeat with `--latency-ms 1` for the injected delay.
+
+MySQL itself and larger server populations remain unmeasured. These local timings do not establish remote network performance.
