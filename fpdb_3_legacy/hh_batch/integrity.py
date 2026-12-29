@@ -49,6 +49,15 @@ def verify_file(
     """Compare parser-visible data and the native settlement of every hand."""
     if not before or not after:
         return (Finding("integrity.native_summary_unverified", Severity.BLOCKER, file_ordinal),)
+    # Bind the parsed hands to the actual text, even when both parses make
+    # the same omission or return the same incorrect identifier.
+    source_ids = _HEADER.findall(before_text)
+    output_ids = _HEADER.findall(after_text)
+    parsed_source_ids = [str(hand.handid) for hand in before]
+    parsed_output_ids = [str(hand.handid) for hand in after]
+    expected_output_ids = [context.ids.tables.get("hand", {}).get(value, value) for value in source_ids]
+    if source_ids != parsed_source_ids or output_ids != parsed_output_ids or output_ids != expected_output_ids:
+        return (Finding("integrity.hand_id_mismatch", Severity.BLOCKER, file_ordinal),)
     comparison = compare_pokerstars_copies(before, after, _transforms(context, before))
     return tuple(
         Finding(
