@@ -1,24 +1,3 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR ORGANIZATION
-#
-# Translators:
-#   <hdps.een@gmail.com>, 2011.
-msgid ""
-msgstr ""
-"Project-Id-Version: Free Poker Database\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 20:12+0100\n"
-"PO-Revision-Date: 2011-12-03 21:57+0000\n"
-"Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
-"Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
-"team/nl_NL/)\n"
-"Language: nl_NL\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Generated-By: pygettext.py 1.5\n"
-"Plural-Forms: nplurals=2; plural=(n != 1)\n"
-
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, fuzzy, python-format
 msgid "%s cannot read all stud/razz hands yet."
@@ -78,8 +57,10 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
-#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "Sluiten"
@@ -429,7 +410,7 @@ msgid "Between:"
 msgstr "Tussen:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Buy-in"
 msgstr ""
 
@@ -483,7 +464,8 @@ msgid "Euro"
 msgstr "Euro"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -699,7 +681,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1065,7 +1048,7 @@ msgstr "Bestand"
 msgid "Folder"
 msgstr "Map"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Van"
@@ -1103,9 +1086,11 @@ msgid "Notes: 0"
 msgstr "Notities: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "Speler"
@@ -1155,7 +1140,7 @@ msgstr "Zoeken"
 msgid "Site"
 msgstr "Site"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "To"
 msgstr "Tot"
@@ -1784,7 +1769,8 @@ msgstr "Grafieken"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
 msgstr "Handen"
@@ -2065,7 +2051,8 @@ msgstr ""
 msgid "Folded"
 msgstr "Gefold"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -2455,7 +2442,8 @@ msgid "Log Viewer"
 msgstr "Logweergave"
 
 #: fpdb_3_legacy/GuiLogView.py fpdb_3_legacy/GuiOpponentsReport.py
-#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Refresh"
 msgstr "Ververs"
 
@@ -2515,7 +2503,7 @@ msgid "Hand History Converters"
 msgstr "Handgeschiedenisconverters"
 
 #: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Import"
 msgstr "Importeren"
@@ -2733,7 +2721,7 @@ msgstr ""
 msgid "More options…"
 msgstr "Sites zoeken..."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Next"
 msgstr "Volgende"
@@ -2759,7 +2747,7 @@ msgstr "Dit spel heeft geen big blind om in te tellen."
 msgid "Odds for all players"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr ""
 
@@ -2767,7 +2755,7 @@ msgstr ""
 msgid "Payouts..."
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Play"
 msgstr "Afspelen"
@@ -2893,6 +2881,16 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Drie of meer spelers zagen de beslissing."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
+"call on one board with one eligible pot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range equity"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 
@@ -3012,6 +3010,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Bring-in rank"
+msgstr "Range van starthanden"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Kies een dimensie om het resultaat op te splitsen."
 
@@ -3052,6 +3055,15 @@ msgid "Decisions"
 msgstr "Beslissingen"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Door relation"
+msgstr "Uw populatie"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "Dubbelklik op een cel om de handen erachter te laden."
@@ -3067,6 +3079,12 @@ msgstr ""
 #, fuzzy
 msgid "Double-click a result row to load its hands."
 msgstr "Dubbelklik op een resultaatrij om de handen ervan te laden."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3122,11 +3140,21 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "Paneelregels exporteren"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "Paneelregels exporteren"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB-replayer"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyDashboard.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Field"
 msgstr "Field"
@@ -3140,6 +3168,11 @@ msgstr "Steekproef van het field"
 #, fuzzy
 msgid "Filters"
 msgstr "Filters"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "Getrokken kaarten"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3173,6 +3206,15 @@ msgstr "Hoeveel van die beslissingen de maatstaf telde."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "Handreview (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Matching hands"
 msgstr "Overeenkomende handen"
 
@@ -3193,6 +3235,11 @@ msgstr "Multiway"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "Volgende actie"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "Volgende actie"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3301,6 +3348,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Pot"
+msgstr "Poort:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "Query geannuleerd."
 
@@ -3315,6 +3367,25 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz decision detail"
+msgstr "Sessieduur"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz public decisions"
+msgstr "Beslissingen"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -3337,6 +3408,7 @@ msgid "Research browser"
 msgstr "Research Browser"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Results"
 msgstr "Resultaten"
@@ -3389,6 +3461,11 @@ msgstr "Technische querybediening tonen"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "De filternamen van de engine en vrije-tekstwaarden tonen."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3473,7 +3550,7 @@ msgstr "Probeer er een van:"
 msgid "Unavailable"
 msgstr "Voorbeeld bijwerken"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "Onbekende site"
@@ -3487,7 +3564,7 @@ msgstr "Onbekende groeperingsdimensie(s): {names}. Bekend: {known}."
 msgid "Unsupported"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Variant"
 msgstr ""
 
@@ -3738,7 +3815,8 @@ msgstr ""
 msgid "0 matching actions in {count} decisions."
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
@@ -3765,6 +3843,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching hands for this context."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Panel unavailable: {message}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3805,6 +3888,234 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{side}: {message}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "6-max"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any format"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any game"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Any table size"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Back to studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Biggest Differences vs Field"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Custom / Advanced Research"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Detail"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
+#, fuzzy
+msgid "Favorites"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "From YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Longitudinal Study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Max BB"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Max stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Min BB"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Min stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No matching studies. Change the search or spot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No studies in this view. Change the search or choose All studies."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Player: {player}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Recent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Research · Study Explorer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Search studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "Studies · {count}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study collection and spot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study default"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study filters"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Subject"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "All table sizes"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Cash"
+msgstr "Cash"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Field only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Hero vs Field"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Inside this study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Minimum decisions: {count}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No compatible panels. Change the study context to continue."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No declared minimum"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "No matching studies"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Open study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "Table size {size}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "The sample is measured when the study opens."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+msgid "Tournament"
+msgstr "Toernooi"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Try another search or clear the spot filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Unavailable panels"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, python-brace-format
+msgid "{panel} — {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Click the star or press Space to toggle favorite."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py fpdb_3_legacy/annotation_cell.py
+#, fuzzy
+msgid "Favorite"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid "Not a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerList.py
+msgid ""
+"Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
@@ -4170,7 +4481,8 @@ msgstr "Toernooi"
 msgid "Tournament results"
 msgstr "Toernooi of cash"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Tournaments"
 msgstr "Toernooi"
@@ -4359,7 +4671,7 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -4935,7 +5247,7 @@ msgstr ""
 "De pakketstatus is niet gewijzigd:\n"
 "%s"
 
-#: fpdb_3_legacy/active_filter_bar.py
+#: fpdb_3_legacy/active_filter_bar.py fpdb_3_legacy/quick_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "Reviewfilters toepassen"
@@ -4963,11 +5275,6 @@ msgstr ""
 #: fpdb_3_legacy/active_filter_bar.py
 msgid "The filters changed since the results were loaded."
 msgstr ""
-
-#: fpdb_3_legacy/annotation_cell.py
-#, fuzzy
-msgid "Favorite"
-msgstr "Hand opslaan"
 
 #: fpdb_3_legacy/annotation_cell.py
 msgid "No note"
@@ -5512,7 +5819,7 @@ msgid "Number of players"
 msgstr "Spelersaantal:"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/results_calendar.py
 msgid "Period"
 msgstr ""
 
@@ -6497,7 +6804,8 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Study"
 msgstr ""
 
@@ -6506,6 +6814,55 @@ msgstr ""
 #| msgid "All Players"
 msgid "Well played"
 msgstr "Alle spelers"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Collected: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Hide hand preview"
+msgstr "Handreview opslaan"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Mark to review"
+msgstr "Handreview opslaan"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Net: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "DB-replayer openen"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Previous"
+msgstr "◀ Vorige"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Select a hand to preview it."
+msgstr "Handgeschiedenis kopiëren"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Show hand preview"
+msgstr "Handreview opslaan"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Table preview unavailable"
+msgstr "Een databasenaam is vereist."
+
+#: fpdb_3_legacy/hand_preview.py
+msgid "Table preview unavailable. Hand history follows."
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -6857,6 +7214,11 @@ msgstr "Opslaan..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
+msgid "Saved %d of %d animation frames to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
 msgid "Saved the decision animation to %s"
 msgstr ""
 
@@ -6918,6 +7280,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Terug"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -6925,6 +7291,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "FPDB-replayer"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Vooruit"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Startpagina"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"
@@ -6959,6 +7333,31 @@ msgstr ""
 #: fpdb_3_legacy/help_reader.py
 msgid "This guide is not installed in this build"
 msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Diagrams"
+msgstr "Diagrammen"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr "Diagram vergroten"
+
+#: fpdb_3_legacy/help_reader_zoom.py fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Reset zoom"
+msgstr "Herstellen"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom in (+25%)"
+msgstr "Inzoomen (+25%)"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom out (-25%)"
+msgstr "Uitzoomen (-25%)"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -7004,7 +7403,7 @@ msgstr ""
 msgid "Last n days"
 msgstr ""
 
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Opponents"
 msgstr "Tegenstandersrapport"
@@ -7182,11 +7581,6 @@ msgid "Bring your hands over from PokerTracker 4 or Holdem Manager 3"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
-#, fuzzy
-msgid "Cash"
-msgstr "Cash"
-
-#: fpdb_3_legacy/menu_layout.py
 msgid "Cash results per day, week and month, with their profit curves"
 msgstr ""
 
@@ -7270,7 +7664,7 @@ msgstr ""
 msgid "Get packs"
 msgstr "Statpakketten"
 
-#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Graphs"
 msgstr "Grafieken"
@@ -7366,6 +7760,10 @@ msgstr "Ontwikkelaarstool voor logs"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Navigation layout…"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -7513,12 +7911,6 @@ msgstr "Thema's"
 #, fuzzy
 msgid "Tools"
 msgstr "Gereedschap"
-
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-msgid "Tournament"
-msgstr "Toernooi"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -9285,16 +9677,6 @@ msgid "Reset to 100% natural size"
 msgstr "Terug naar 100% natuurlijke grootte"
 
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom in (+25%)"
-msgstr "Inzoomen (+25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom out (-25%)"
-msgstr "Uitzoomen (-25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy, python-brace-format
 msgid "🔍 Popup Preview — {name} (Real Size)"
 msgstr "🔍 Pop-upvoorbeeld — {name} (werkelijke grootte)"
@@ -9479,6 +9861,86 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Auto import and HUD"
+msgstr "Automatisch importeren gereed.\n"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Bulk import"
+msgstr "Bulkimport"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Calendar"
+msgstr "Resultaten"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Cash   ·   Study   ·   Tournaments   ·   Import"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Choose how to navigate between screens."
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Classic tabs"
+msgstr "Klasse:"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Every menu: preferences, database, tools, look and help"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Menus  ·  Statistics  |  Hands  |  Calendar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Navigation layout"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Player stats"
+msgstr "Cash-spelersstatistieken"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Zoeken"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Sessions"
+msgstr "Sessie"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Settings and more"
+msgstr "Range van starthanden"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show navigation"
+msgstr "aantal acties"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show or hide navigation"
+msgstr "Tonen in positiestatistieken"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Sidebar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Study explorer"
+msgstr "Study Explorer"
+
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
 msgid "%d listed pack(s) are not shown because their entry is invalid."
@@ -9548,7 +10010,7 @@ msgid "Stats:"
 msgstr "Statistieken:"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 msgid "Status"
 msgstr "Status"
 
@@ -10264,6 +10726,11 @@ msgid ""
 "equivalent and are not in it:"
 msgstr ""
 
+#: fpdb_3_legacy/quick_filter_bar.py
+#, fuzzy
+msgid "More filters"
+msgstr "Importfilters"
+
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
 msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
@@ -10318,11 +10785,6 @@ msgstr ""
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Pin on top"
 msgstr ""
-
-#: fpdb_3_legacy/replay_chip_graph.py
-#, fuzzy
-msgid "Reset zoom"
-msgstr "Herstellen"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
@@ -10483,6 +10945,10 @@ msgid "Click an action to go back to it"
 msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
+msgid "Explore weighted range…"
+msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
 msgid "Hide or show the inspector"
 msgstr ""
 
@@ -10640,6 +11106,150 @@ msgstr "Geen small blind"
 msgid "stands pat"
 msgstr "Handen na"
 
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR ORGANIZATION
+#
+# Translators:
+#   <hdps.een@gmail.com>, 2011.
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+msgstr ""
+"Project-Id-Version: Free Poker Database\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 04:00+0100\n"
+"PO-Revision-Date: 2011-12-03 21:57+0000\n"
+"Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
+"Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
+"team/nl_NL/)\n"
+"Language: nl_NL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: pygettext.py 1.5\n"
+"Plural-Forms: nplurals=2; plural=(n != 1)\n"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "A known card cannot occur more than once"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · two cards and weight per line"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Blocked (input weight)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculate equity"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculating…"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Call EV vs fold: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Cards"
+msgstr "Kaarten:"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each range pocket must contain two cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Enter an explicit range to calculate equity."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter two cards and a positive weight per line. Rake must be a nonnegative "
+"integer."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Exhaustive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Hero: %(hero)s · Board: %(board)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Legal (normalized)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Legal: %(legal)s · Blocked: %(blocked)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Rake in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Range weights must be finite and positive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Required equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The equity worker is unavailable. Try again."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "The poker equity engine is unavailable"
+msgstr "Een databasenaam is vereist."
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The pot or big blind is unknown"
+msgstr "Dit spel heeft geen big blind om in te tellen."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weight"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range pockets must be concrete"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Weighted simulation"
+msgstr "Populatie van het field"
+
 #: fpdb_3_legacy/replay_scene.py
 #, fuzzy, python-format
 msgid "%s all-in"
@@ -10788,6 +11398,66 @@ msgstr "Toernooi"
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "A model revision and positive sample count are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Betting remains open"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Hero and public cards must be fully known"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "One eligible pot and one opponent are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only heads-up No Limit Hold’em cash is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only one community board is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "Rake is unknown"
+msgstr "Onbekende site"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Select a pre-action frame for Hero"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The amount cannot be expressed in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The cash No Limit Hold’em decision could not be verified"
+msgstr ""
+"Deze hand kon niet worden weergegeven:\n"
+"%s"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The effective call price is unknown or exceeds Hero’s stack"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The rake is invalid for this pot"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board is incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12467,6 +13137,34 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I defend my blinds?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play MTT all-ins?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play the Omaha river?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a raise?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I open?"
+msgstr ""
+
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
 msgid ""
@@ -12477,6 +13175,10 @@ msgstr ""
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "6-kaarts PLO"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Cash games"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"
@@ -12653,11 +13355,6 @@ msgstr ""
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have not reviewed yet"
 msgstr ""
-
-#: fpdb_3_legacy/review_filter_bar.py
-#, fuzzy
-msgid "Favorites"
-msgstr "Hand opslaan"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Only the hands you marked as favorites"
@@ -13042,12 +13739,21 @@ msgstr "Preflopprofiel (VPIP vs PFR)"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 #, fuzzy
+msgid "Profit graph unavailable."
+msgstr "Klembord niet beschikbaar"
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+#, fuzzy
 msgid "Profit over time"
 msgstr "Winst per hand"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid ""
 "Results in several currencies are shown side by side, never added together."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+msgid "Select one currency to display the profit graph."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py

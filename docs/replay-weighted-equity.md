@@ -1,0 +1,35 @@
+# Weighted equity for replay decisions
+
+The read-only calculation in `replay_weighted_equity.py` accepts a
+`ReplayContext`, Hero's known cards and an explicit list of weighted concrete
+opponent pockets. It uses the existing equity engine and its range validation.
+It never reads the opponent's recorded pocket or a later board.
+
+The caller supplies the effective call price and the eligible pot in cents.
+The call price is checked against the pre-action decision and Hero's stack.
+The caller must establish that one eligible pot exists. Unverified economics,
+multiway decisions, tournaments and other games are refused. Rake can be
+unknown. In that case the result contains equity without call EV or a
+rake-adjusted threshold.
+
+For a closing decision, incremental call EV in big blinds is
+`(equity × (eligible pot + call − rake) − call) / big blind`. Earlier streets
+with betting left show equity only. An all-in can close betting before the
+river. The result retains normalized legal weights, blocked combination count,
+model revision and engine sample information.
+
+`AsyncReplayRange` uses the existing equity worker. Invalidate its generation
+on a seek or range edit and close it with the dialog. A UI must check the
+generation again on the main thread after dispatching a result. The worker's
+persistence callback performs no writes.
+
+In the Replayer, select a frame where Hero faces a call and choose **Explore
+weighted range…** in the Action inspector. Enter one concrete pocket and its
+relative weight per line, such as `As Kd 1` or `Qh Qc 0.5`. Cards use ranks
+`23456789TJQKA` and suits `cdhs`. The input is an assumption and is never
+prefilled from the opponent's recorded cards. Enter rake in cents when known.
+Calculate to see legal and blocked combinations, equity, the required equity,
+and the call EV when betting is closed and rake is known.
+
+The dialog closes on a frame or hand change. Unsupported calls explain the
+scope when the control is selected. The existing showdown view stays unchanged.

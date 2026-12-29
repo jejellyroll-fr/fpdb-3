@@ -43,7 +43,10 @@ result. Closing a tab waits until every owned worker has finished.
 from __future__ import annotations
 
 import contextlib
+import os
+import tempfile
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any, Final
 
 from PySide6.QtCore import Qt, QThread, Signal
@@ -53,11 +56,13 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
+    QFileDialog,
     QHBoxLayout,
     QInputDialog,
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPushButton,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -84,7 +89,9 @@ from fpdb_3_legacy.GuiDrillDown import (
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawAdvantageResearchReport, run_draw_advantage_research
+from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawAdvantageResearchReport
+from fpdb_3_legacy.research_draw_stream import DrawResearchHandle
+from fpdb_3_legacy.research_razz_report import RazzResearchReport, razz_rate_key, run_razz_research
 from fpdb_3_legacy.research_worker_db import WorkerDatabase, worker_database
 from fpdb_3_legacy.responsive_layout import (
     PaneSwitcher,
@@ -99,6 +106,7 @@ from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_research_browser")
 _DRAW_ADVANTAGE_METRIC = "draw_advantage"
+_RAZZ_PUBLIC_METRIC = "razz_public"
 
 # The three values a boolean filter can hold. ``None`` is *Any* -- the value the
 # engine skips -- and it is the default, which is the whole point of #329.
@@ -152,10 +160,33 @@ def _comparison_gap_text(value: float | None, unit: str, frequency: bool) -> str
     return _comparison_measure_text(value, unit, frequency)
 
 
+def _export_draw_snapshot(parent, handle, kind, selection=None):
+    if handle._closed:
+        QMessageBox.warning(parent, _("Research browser"), _("Unavailable"))
+        return
+    filename, _filter = QFileDialog.getSaveFileName(parent, _("Export all rows"), "draw-research.jsonl",
+                                                    _("JSON lines (*.jsonl)"))
+    if not filename:
+        return
+    temporary = None
+    try:
+        destination = Path(filename)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent,
+                                         delete=False) as output:
+            temporary = Path(output.name)
+            handle.snapshot.export_jsonl(kind, output, selection=selection)
+        os.replace(temporary, destination)
+    except (OSError, ValueError) as exc:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+        QMessageBox.warning(parent, _("Research browser"), str(exc))
+
+
 class _DrawDecisionLedgerDialog(QDialog):
     """Auditable decision rows behind one Draw Advantage rate cell."""
 
-    def __init__(self, parent: QWidget, rate: Any, rows: Sequence[Mapping[str, Any]]) -> None:
+    def __init__(self, parent: QWidget, rate: Any, rows: Sequence[Mapping[str, Any]],
+                 page_loader=None, export_all=None) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Draw Advantage decision detail"))
         self.resize(1040, 420)
@@ -172,13 +203,16 @@ class _DrawDecisionLedgerDialog(QDialog):
         )
         heading.setWordWrap(True)
         layout.addWidget(heading)
-        transition_detail = any("transition_kind" in row for row in rows)
+        self._transition_detail = (page_loader is not None and rate.metric not in DRAW_METRICS
+                                   or any("transition_kind" in row for row in rows))
+        self._page_loader = page_loader
+        self._cursor = None
         headers = [
             _("Hand ID"), _("Decision ID"), _("Round"), _("Player ID"),
             _("Opponent ID"), _("Action"), _("Hero drew"), _("Opponent drew"),
             _("State"), _("Numerator"), _("Reason"), _("Street"),
         ]
-        if transition_detail:
+        if self._transition_detail:
             headers.extend([_("Next action"), _("Next draw"), _("Outcome"), _("Raise exposures")])
         self.table = QTableWidget(len(rows), len(headers), self)
         self.table.setHorizontalHeaderLabels(headers)
@@ -186,6 +220,44 @@ class _DrawDecisionLedgerDialog(QDialog):
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSortingEnabled(False)
         self.table.itemDoubleClicked.connect(self._open_source_hand)
+        self._fill_rows(rows)
+        layout.addWidget(self.table)
+        self.navigation_status = QLabel(_("Double-click a row to open its source hand in the replayer."))
+        layout.addWidget(self.navigation_status)
+        if page_loader is not None:
+            navigation = QHBoxLayout()
+            self.first_page = QPushButton(_("First page"))
+            self.next_page = QPushButton(_("Next page"))
+            self.first_page.clicked.connect(lambda: self._load_page(None))
+            self.next_page.clicked.connect(lambda: self._load_page(self._cursor))
+            navigation.addWidget(self.first_page)
+            navigation.addWidget(self.next_page)
+            if export_all is not None:
+                export_button = QPushButton(_("Export all rows"))
+                export_button.clicked.connect(export_all)
+                navigation.addWidget(export_button)
+            navigation.addStretch()
+            layout.addLayout(navigation)
+            self._load_page(None)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        buttons.rejected.connect(self.reject)
+        buttons.accepted.connect(self.accept)
+        layout.addWidget(buttons)
+
+    def _load_page(self, cursor) -> None:
+        page = self._page_loader(cursor)
+        if page is None:
+            self.next_page.setEnabled(False)
+            self.first_page.setEnabled(False)
+            self.navigation_status.setText(_("Unavailable"))
+            return
+        self._cursor = page.next_cursor
+        self.first_page.setEnabled(cursor is not None)
+        self.next_page.setEnabled(self._cursor is not None)
+        self._fill_rows(page.rows)
+
+    def _fill_rows(self, rows: Sequence[Mapping[str, Any]]) -> None:
+        self.table.setRowCount(len(rows))
         for row_index, detail in enumerate(rows):
             values = [
                 detail.get("hand_id"), detail.get("decision_id"), detail.get("draw_number"),
@@ -195,7 +267,7 @@ class _DrawDecisionLedgerDialog(QDialog):
                 detail.get("state"), detail.get("numerator"), detail.get("reason"),
                 detail.get("street"),
             ]
-            if transition_detail:
+            if self._transition_detail:
                 pressure = ", ".join(
                     f"{exposure['kind']} {exposure['aggressor']} #{exposure['aggression_action_no']}"
                     for exposure in detail.get("pressure_exposures", ())
@@ -210,13 +282,6 @@ class _DrawDecisionLedgerDialog(QDialog):
                     item.setData(_DRAW_SOURCE_ROLE, dict(detail))
                 self.table.setItem(row_index, column, item)
         self.table.resizeColumnsToContents()
-        layout.addWidget(self.table)
-        self.navigation_status = QLabel(_("Double-click a row to open its source hand in the replayer."))
-        layout.addWidget(self.navigation_status)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
-        buttons.rejected.connect(self.reject)
-        buttons.accepted.connect(self.accept)
-        layout.addWidget(buttons)
 
     def _open_source_hand(self, item: QTableWidgetItem) -> None:
         source_item = self.table.item(item.row(), 0)
@@ -261,6 +326,14 @@ _WorkerDatabase = WorkerDatabase
 _worker_database = worker_database
 
 
+def _close_draw_result(result: Any) -> None:
+    """Release a discarded worker result, including the scoped result tuple."""
+    if isinstance(result, DrawResearchHandle):
+        result.close()
+    elif isinstance(result, tuple) and result:
+        _close_draw_result(result[0])
+
+
 class _QueryWorker(QThread):
     """One analytics task on its own thread; the UI stays responsive.
 
@@ -302,6 +375,7 @@ class _QueryWorker(QThread):
         # result before it can queue a UI callback.
         if self.isInterruptionRequested():
             log.debug("Research query cancelled after worker returned: serial=%d", self.serial)
+            _close_draw_result(result)
             return
         self.finished_ok.emit(result, self.serial)
 
@@ -758,6 +832,8 @@ class GuiResearchBrowser(QWidget):
         # during fixture/tab teardown and abort the process (#393).
         self._retired_workers: list[QThread] = []
         self._last_result: Any = None
+        self._draw_handle: DrawResearchHandle | None = None
+        self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
         self._current_query: Any = None
         self._current_group: dict[str, Any] = {}
@@ -1155,6 +1231,7 @@ class GuiResearchBrowser(QWidget):
         self.draw_matrix_table.verticalHeader().hide()
         install_table_export(self.draw_matrix_table)
         pair_layout.addWidget(self.draw_matrix_table)
+        pair_layout.addLayout(self._draw_pair_navigation())
         self.draw_matrix_detail_tabs.addTab(pair_page, _("Pairwise cells"))
         summary_page = QWidget()
         summary_layout = QVBoxLayout(summary_page)
@@ -1179,6 +1256,22 @@ class GuiResearchBrowser(QWidget):
         tabs.setTabVisible(1, False)
         tabs.currentChanged.connect(self._on_draw_result_tab_changed)
         return tabs
+
+    def _draw_pair_navigation(self) -> QHBoxLayout:
+        pair_nav = QHBoxLayout()
+        self.draw_pair_first = QPushButton(_("First page"))
+        self.draw_pair_next = QPushButton(_("Next page"))
+        self.draw_pair_first.clicked.connect(lambda: self._render_draw_matrix(self._last_result))
+        self.draw_pair_next.clicked.connect(lambda: self._render_draw_matrix(self._last_result, advance=True))
+        pair_nav.addWidget(self.draw_pair_first)
+        pair_nav.addWidget(self.draw_pair_next)
+        self.draw_pair_export = QPushButton(_("Export all pairs"))
+        self.draw_pair_export.clicked.connect(
+            lambda: self._draw_handle and _export_draw_snapshot(self, self._draw_handle, "pairs")
+        )
+        pair_nav.addWidget(self.draw_pair_export)
+        pair_nav.addStretch()
+        return pair_nav
 
     def _build_empty_state(self, muted: str) -> QWidget:
         """The first-open screen: what this is, and what to do next (#329)."""
@@ -1398,6 +1491,7 @@ texture*. The label already existed; nothing called it. Technical names
             for name in KNOWN_METRICS:
                 self.metric_combo.addItem(name if self._expert else rlabels.metric_label(name), name)
             self.metric_combo.addItem(_("Draw Advantage (rule coverage)"), _DRAW_ADVANTAGE_METRIC)
+            self.metric_combo.addItem(_("Razz public decisions"), _RAZZ_PUBLIC_METRIC)
             if current is not None:
                 self.set_metric(current)
         finally:
@@ -1489,6 +1583,7 @@ texture*. The label already existed; nothing called it. Technical names
     def run_query(self) -> None:
         preset = self.current_preset()
         is_draw_advantage = preset["metric"] == _DRAW_ADVANTAGE_METRIC
+        is_razz_public = preset["metric"] == _RAZZ_PUBLIC_METRIC
         group_by = preset["group_by"]
         unknown = [name for name in group_by if name not in DIMENSIONS]
         if unknown:
@@ -1502,8 +1597,10 @@ texture*. The label already existed; nothing called it. Technical names
             return
         try:
             rb.validate_preset(
-                {**preset, "metric": "opportunities", "numerator": {}} if is_draw_advantage else preset
+                {**preset, "metric": "opportunities", "numerator": {}} if (is_draw_advantage or is_razz_public) else preset
             )
+            if is_razz_public and (group_by or self.compare_check.isChecked()):
+                raise ValueError(_("Razz public decisions do not support group-by or population comparison."))
             if is_draw_advantage and group_by:
                 raise ValueError(_("Draw Advantage uses per-variant rows; clear group-by."))
             if is_draw_advantage and self.compare_check.isChecked():
@@ -1516,7 +1613,7 @@ texture*. The label already existed; nothing called it. Technical names
         # decide the population they run over. Remembering the population here
         # -- once, off the event loop's critical path -- is what lets a grid
         # cell or a result row drill into the same hands the answer counted.
-        if is_draw_advantage:
+        if is_draw_advantage or is_razz_public:
             self._current_query = rb.preset_to_query(
                 {**preset, "metric": "opportunities", "group_by": (), "numerator": {}}
             )
@@ -1540,7 +1637,11 @@ texture*. The label already existed; nothing called it. Technical names
         spec = self._active_view
         filters = dict(preset["filters"])
         if preset["metric"] == _DRAW_ADVANTAGE_METRIC:
-            return lambda db: run_draw_advantage_research(db, filters)
+            return lambda db: DrawResearchHandle(
+                db, filters, cancelled=lambda: QThread.currentThread().isInterruptionRequested()
+            )
+        if preset["metric"] == _RAZZ_PUBLIC_METRIC:
+            return lambda db: run_razz_research(db, filters)
         if self.compare_check.isChecked():
             # A comparison is the same question asked of two populations, so it
             # replaces the view rather than decorating one: the grid, the
@@ -1597,7 +1698,12 @@ texture*. The label already existed; nothing called it. Technical names
         query = self._current_query
 
         def _run(db: Any) -> tuple[Any, Any]:
-            return task(db), rb.population_scope(db, query)
+            result = task(db)
+            try:
+                return result, rb.population_scope(db, query)
+            except Exception:
+                _close_draw_result(result)
+                raise
 
         return _run
 
@@ -1627,13 +1733,21 @@ texture*. The label already existed; nothing called it. Technical names
         which cannot drift, and falls back to the delivered one.
         """
         if serial != self._query_serial:
+            _close_draw_result(result)
             return  # A stale result never replaces a newer query.
         if self._worker is None or self._worker.serial != serial:
+            _close_draw_result(result)
             return
         self.pane_switcher.set_active(1)
         self.cancel_button.setVisible(False)
         self._worker = None
         payload, self._scope = result
+        if self._draw_handle is not None:
+            self._draw_handle.close()
+            self._draw_handle = None
+        if isinstance(payload, DrawResearchHandle):
+            self._draw_handle = payload
+            payload = payload.snapshot.summary
         self._render(payload)
         self._append_scope_note()
 
@@ -1694,6 +1808,10 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _render(self, result: Any) -> None:
         """Draw a finished task in the presentation its view asks for."""
+        self.sample_label.setToolTip("")
+        if isinstance(result, RazzResearchReport):
+            self._render_razz_public(result)
+            return
         if isinstance(result, DrawAdvantageResearchReport):
             self._render_draw_advantage(result)
             return
@@ -1716,6 +1834,64 @@ texture*. The label already existed; nothing called it. Technical names
             self._render_result(result)
             if spec is not None:
                 self._show_view_summary(spec)
+
+    def _render_razz_public(self, report: RazzResearchReport) -> None:
+        """Show public Razz observations and their unknown legal coverage."""
+        self.result_stack.setCurrentIndex(0)
+        self.draw_result_tabs.setTabVisible(1, False)
+        self.draw_result_tabs.setCurrentIndex(0)
+        self._last_result = report
+        self._has_run = True
+        self.empty_state.setVisible(False)
+        self.sample_label.setText(
+            _("Razz: {hands} candidate hands, {missing} unavailable").format(
+                hands=report.candidate_hands, missing=report.unavailable_hands
+            )
+        )
+        self.sample_label.setToolTip(
+            ", ".join(f"{reason}: {count}" for reason, count in sorted(report.exclusions.items()))
+        )
+        self.elapsed_label.setText("")
+        headers = (_("Measure"), _("Pot"), _("Door rank"), _("Door relation"), _("Low doors behind"),
+                   _("Bring-in rank"), _("Rate"), _("Events / opportunities"), _("Unknown"))
+        self.result_table.setRowCount(len(report.rates))
+        self.result_table.setColumnCount(len(headers))
+        self.result_table.setHorizontalHeaderLabels(headers)
+        sorting = self.result_table.isSortingEnabled()
+        self.result_table.setSortingEnabled(False)
+        for index, (key, rate) in enumerate(report.rates.items()):
+            metric, pot, door, relation, behind, bring_in = key
+            cells = (metric, pot, str(door or "—"), relation or "—",
+                     "3+" if behind == 3 else str(behind) if behind is not None else "—",
+                     str(bring_in or "—"), "—" if rate.value is None else f"{rate.value:.1%}",
+                     f"{rate.numerator} / {rate.denominator}", str(rate.unknown))
+            for col, value in enumerate(cells):
+                item = QTableWidgetItem(value)
+                if col == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, key)
+                self.result_table.setItem(index, col, item)
+        self.result_table.setSortingEnabled(sorting)
+        self.result_table.resizeColumnsToContents()
+        self.result_note.setText(
+            _("Double-click a row to inspect its decisions. Rates require verified room rules. Unknown rights do not count as zero.")
+        )
+
+    def _open_razz_detail(self, item: QTableWidgetItem) -> None:
+        report = self._last_result
+        first = self.result_table.item(item.row(), 0)
+        if not isinstance(report, RazzResearchReport) or first is None:
+            return
+        key = first.data(Qt.ItemDataRole.UserRole)
+        rows = [row for row in report.ledger if razz_rate_key(row) == key]
+        lines = [
+            f"{row.site or 'Unknown site'} {row.hand_id} · DB {row.database_hand_id} · "
+            f"{row.player} · #{row.action_no} · {row.action} · "
+            f"{row.reason or ('eligible' if row.eligible else 'excluded')}"
+            for row in rows[:100]
+        ]
+        if len(rows) > 100:
+            lines.append(_("Showing the first 100 of {count} decisions.").format(count=len(rows)))
+        QMessageBox.information(self, _("Razz decision detail"), "\n".join(lines))
 
     def _render_draw_advantage(self, report: DrawAdvantageResearchReport) -> None:
         """Render draw rates with their eligibility and evidence coverage."""
@@ -1774,7 +1950,22 @@ texture*. The label already existed; nothing called it. Technical names
             else _("Double-click a rate for its decision ledger. Rates require proven legal opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not 0%.")
         )
 
-    def _render_draw_matrix(self, report: DrawAdvantageResearchReport) -> None:
+    def _draw_pair_cells(self, matrix_rows, advance):
+        handle = getattr(self, "_draw_handle", None)
+        if handle is not None:
+            page = handle.snapshot.page("pairs", 127, self._draw_pair_cursor if advance else None)
+            self._draw_pair_cursor = page.next_cursor
+            self.draw_pair_first.setEnabled(advance)
+            self.draw_pair_next.setEnabled(page.next_cursor is not None)
+            self.draw_pair_export.setEnabled(True)
+            return [(cell, cell) for cell in page.rows]
+        if hasattr(self, "draw_pair_first"):
+            self.draw_pair_first.setEnabled(False)
+            self.draw_pair_next.setEnabled(False)
+            self.draw_pair_export.setEnabled(False)
+        return [(row, cell) for row in matrix_rows for cell in row.get("pairwise_cells", ())]
+
+    def _render_draw_matrix(self, report: DrawAdvantageResearchReport, *, advance: bool = False) -> None:
         """Render exact pair cells and one-per-decision multiway summaries."""
         sorting_enabled = self.draw_matrix_table.isSortingEnabled()
         self.draw_matrix_table.setSortingEnabled(False)
@@ -1784,11 +1975,7 @@ texture*. The label already existed; nothing called it. Technical names
             _("Pair outcome"),
         )
         matrix_rows = tuple(getattr(report, "draw_matrix", ()))
-        pair_cells = [
-            (matrix_row, cell)
-            for matrix_row in matrix_rows
-            for cell in matrix_row.get("pairwise_cells", ())
-        ]
+        pair_cells = GuiResearchBrowser._draw_pair_cells(self, matrix_rows, advance)
         self.draw_matrix_table.setColumnCount(len(columns))
         self.draw_matrix_table.setHorizontalHeaderLabels(columns)
         self.draw_matrix_table.setRowCount(len(pair_cells))
@@ -1912,6 +2099,26 @@ texture*. The label already existed; nothing called it. Technical names
             return
         rule_version = getattr(rate, "rule_version", "unknown")
         draw_number = getattr(rate, "draw_number", None)
+        handle = getattr(self, "_draw_handle", None)
+        if handle is not None:
+            kind = "decisions" if rate.metric in DRAW_METRICS else "transition_details"
+            selection = {"variant": rate.variant, "rule_version": rule_version,
+                         "draw_number": draw_number, "metric": rate.metric}
+            if self.drill_mode_combo.currentIndex() == 1:
+                selection["numerator"] = True
+
+            def load_page(cursor):
+                if handle._closed:
+                    return None
+                return handle.snapshot.page(kind, 127, cursor, selection=selection)
+
+            dialog = _DrawDecisionLedgerDialog(
+                self, rate, (), page_loader=load_page,
+                export_all=lambda: _export_draw_snapshot(self, handle, kind, selection),
+            )
+            dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            dialog.show()
+            return
         ledger = report.decision_ledger if rate.metric in DRAW_METRICS else report.transition_details
         rows = [
             detail for detail in ledger
@@ -2267,6 +2474,9 @@ texture*. The label already existed; nothing called it. Technical names
     def _on_result_clicked(self, item: QTableWidgetItem) -> None:
         """Double-click a result row: load the hands behind it."""
         row = item.row()
+        if isinstance(self._last_result, RazzResearchReport):
+            self._open_razz_detail(item)
+            return
         if isinstance(self._last_result, DrawAdvantageResearchReport):
             rate_item = self.result_table.item(row, 0)
             rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
@@ -2313,6 +2523,8 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _show_row_group(self, row: int, _column: int) -> None:
         """Single click: say which slice the row stands for, before the drill."""
+        if isinstance(self._last_result, RazzResearchReport):
+            return
         if isinstance(self._last_result, DrawAdvantageResearchReport):
             rate_item = self.result_table.item(row, 0)
             rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
@@ -2687,6 +2899,9 @@ texture*. The label already existed; nothing called it. Technical names
             if worker.isRunning() and not worker.wait(SourceHandsPane.SHUTDOWN_WAIT_MS):
                 worker.wait()
         self._retired_workers.clear()
+        if self._draw_handle is not None:
+            self._draw_handle.close()
+            self._draw_handle = None
         self._worker = None
         self._drill_worker = None
         self.source_hands.stop()
