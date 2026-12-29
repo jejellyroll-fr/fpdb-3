@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QRect, QSignalBlocker, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter
+from PySide6.QtCore import QPoint, QRect, QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter, QTextLayout, QTextOption
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -31,12 +31,46 @@ _CONTEXT = int(_ID) + 1
 _FAVORITE = int(_ID) + 2
 
 
+def _wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
+    """Wrap catalog text at word boundaries, including long unbroken words."""
+    if not text:
+        return []
+    layout = QTextLayout(text, font)
+    option = QTextOption()
+    option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+    layout.setTextOption(option)
+    encoded = text.encode("utf-16-le")
+    lines = []
+    layout.beginLayout()
+    while True:
+        line = layout.createLine()
+        if not line.isValid():
+            break
+        line.setLineWidth(max(1, width))
+        start = line.textStart() * 2
+        end = start + line.textLength() * 2
+        lines.append(encoded[start:end].decode("utf-16-le").rstrip())
+    layout.endLayout()
+    return lines
+
+
 class _StudyRowDelegate(QStyledItemDelegate):
     """Use the native item background and palette for both theme modes."""
 
     def sizeHint(self, option: QStyleOptionViewItem, _index) -> QSize:  # noqa: ANN001, N802
         metrics = option.fontMetrics
-        return QSize(1, metrics.height() * 2 + 14)
+        view = self.parent()
+        width = view.viewport().width() if isinstance(view, QListWidget) else option.rect.width()
+        text_width = self._text_width(width, metrics)
+        bold = QFont(option.font)
+        bold.setBold(True)
+        title = _wrapped_lines(str(_index.data() or ""), bold, text_width)
+        context = _wrapped_lines(str(_index.data(_CONTEXT) or ""), option.font, text_width)
+        return QSize(1, (len(title) + len(context)) * metrics.height() + 14)
+
+    @classmethod
+    def _text_width(cls, width: int, metrics: QFontMetrics) -> int:
+        return max(1, width - cls.star_rect(QRect(), metrics).width() - 11)
 
     @staticmethod
     def star_rect(rect: QRect, metrics: QFontMetrics) -> QRect:
@@ -63,27 +97,39 @@ class _StudyRowDelegate(QStyledItemDelegate):
         text_rect = opt.rect.adjusted(8, 5, -(star.width() + 3), -5)
         bold = QFont(opt.font)
         bold.setBold(True)
-        bold_metrics = QFontMetrics(bold)
         painter.setFont(bold)
-        first = QRect(text_rect.left(), text_rect.top(), max(0, text_rect.width()), bold_metrics.height())
-        painter.drawText(
-            first,
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            bold_metrics.elidedText(title, Qt.TextElideMode.ElideRight, first.width()),
-        )
+        y = text_rect.top()
+        for line in _wrapped_lines(title, bold, text_rect.width()):
+            painter.drawText(QRect(text_rect.left(), y, text_rect.width(), metrics.height()),
+                             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
+            y += metrics.height()
         painter.setFont(opt.font)
-        second = QRect(text_rect.left(), first.bottom() + 1, max(0, text_rect.width()), metrics.height())
-        painter.drawText(
-            second,
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            metrics.elidedText(context, Qt.TextElideMode.ElideRight, second.width()),
-        )
+        for line in _wrapped_lines(context, opt.font, text_rect.width()):
+            painter.drawText(QRect(text_rect.left(), y, text_rect.width(), metrics.height()),
+                             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
+            y += metrics.height()
         painter.drawText(star, Qt.AlignmentFlag.AlignCenter, "★" if favorite else "☆")
         painter.restore()
 
 
 class _StudyRowsWidget(QListWidget):
     favorite_requested = Signal(str)
+
+    def resizeEvent(self, event) -> None:  # noqa: ANN001, N802
+        top = self.itemAt(QPoint(1, 1))
+        top_id = top.data(_ID) if top else None
+        offset = self.visualItemRect(top).top() if top else 0
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.doItemsLayout()
+            if top_id is not None:
+                for index in range(self.count()):
+                    item = self.item(index)
+                    if item.data(_ID) == top_id:
+                        self.scrollToItem(item, QAbstractItemView.ScrollHint.PositionAtTop)
+                        scrollbar = self.verticalScrollBar()
+                        scrollbar.setValue(scrollbar.value() - offset)
+                        break
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         item = self.itemAt(event.position().toPoint())
@@ -119,7 +165,8 @@ class GuiStudyExplorerList(QWidget):
         self.list_widget = _StudyRowsWidget(self)
         self.list_widget.setItemDelegate(_StudyRowDelegate(self.list_widget))
         self.list_widget.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.list_widget.setUniformItemSizes(True)
+        self.list_widget.setUniformItemSizes(False)
+        self.list_widget.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list_widget.setAccessibleName(_("Studies"))
         self.list_widget.setAccessibleDescription(

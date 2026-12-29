@@ -3903,6 +3903,21 @@ msgid "Biggest Differences vs Field"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Browse by spot"
+msgstr "浏览"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Clear spot or collection"
+msgstr "测试连接"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Counts reflect the selected game and format."
+msgstr "没有玩家匹配所选站点和主角。"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Custom / Advanced Research"
 msgstr ""
 
@@ -11504,7 +11519,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:48+0100\n"
+"POT-Creation-Date: 2026-12-29 10:04+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"

@@ -1125,8 +1125,8 @@ msgid ""
 msgstr ""
 "GGPoker interdit l’importation ou la conversion par des tiers depuis les "
 "tables ou PokerCraft. Fermer le client ne donne pas cette autorisation. "
-"CoinPoker autorise l’étude personnelle sous réserve de ses règles. Le HUD "
-"et l’importation automatique de fpdb sont désactivés pour ces deux salles."
+"CoinPoker autorise l’étude personnelle sous réserve de ses règles. Le HUD et "
+"l’importation automatique de fpdb sont désactivés pour ces deux salles."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format
@@ -3538,6 +3538,18 @@ msgstr "Retour aux études"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Biggest Differences vs Field"
 msgstr "Plus grands écarts avec le field"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Browse by spot"
+msgstr "Parcourir par situation"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Clear spot or collection"
+msgstr "Effacer la situation ou la collection"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Counts reflect the selected game and format."
+msgstr "Les nombres correspondent au jeu et au format sélectionnés."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Custom / Advanced Research"
@@ -10666,7 +10678,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:48+0100\n"
+"POT-Creation-Date: 2026-12-29 10:04+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

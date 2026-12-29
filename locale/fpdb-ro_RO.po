@@ -3891,6 +3891,21 @@ msgid "Biggest Differences vs Field"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Browse by spot"
+msgstr "Răsfoiește"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Clear spot or collection"
+msgstr "Testează conexiunea"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Counts reflect the selected game and format."
+msgstr "readPlayerStacks: Nu s-au detectat jucatori (mina #%s)"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Custom / Advanced Research"
 msgstr ""
 
@@ -11623,7 +11638,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:48+0100\n"
+"POT-Creation-Date: 2026-12-29 10:04+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
