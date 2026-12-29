@@ -7516,6 +7516,61 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'applies': {'games': ['Cash games',
                                   'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
                         'variants': {'hold': '', 'stud': '', 'draw': 'yes'}}},
+           {'name': 'stud5_final_street_call_showdown_coverage_v1',
+            'origin': 'analytics',
+            'abbr': 'Fifth-street call showdown coverage',
+            'detail_label': 'Fifth-street call showdown coverage',
+            'description': 'Distinct fifth-street call player-hands with a recorded showdown divided by all distinct '
+                           'fifth-street call player-hands. This measures source coverage.',
+            'formula': "distinct player-hands matching the numerator {'showdown_seen': True} / distinct player-hands "
+                       'matching the filters × 100',
+            'formula_words': 'Distinct player-hands with a fifth-street call and recorded showdown / All distinct '
+                             'player-hands with a fifth-street call × 100',
+            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': "
+                   "['5_studhi'], 'street_index': [3, 3], 'action_taken': ['calls']}; grouped by site, game, player",
+            'note': 'Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes '
+                    'the editor writes.',
+            'status': 'active',
+            'xml_titles': [],
+            'category': 'other',
+            'title': 'Distinct fifth-street call player-hands with a recorded showdown divided by all distinct '
+                     'fifth-street call player-hands. This measures source coverage.',
+            'detail': 'Distinct fifth-street call player-hands with a recorded showdown divided by all distinct '
+                      'fifth-street call player-hands. This measures source coverage.',
+            'alias_of': '',
+            'pt4': {},
+            'pt4_tests': [],
+            'applies': {'games': ['Cash games',
+                                  'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
+                        'variants': {'hold': '', 'stud': 'yes, on 5th street: Five Card Stud', 'draw': ''}}},
+           {'name': 'stud5_final_street_call_win_frequency_v1',
+            'origin': 'analytics',
+            'abbr': 'Five-card Stud final-street call win frequency',
+            'detail_label': 'Five-card Stud final-street call win frequency',
+            'description': 'Share of distinct Five Card Stud player-hands with a fifth-street call and a positive '
+                           'showdown share. Only recorded showdowns are included. Monetary efficiency is not measured.',
+            'formula': "distinct player-hands matching the numerator {'showdown_win': True} / distinct player-hands "
+                       'matching the filters × 100',
+            'formula_words': 'Distinct player-hands with a fifth-street call and positive showdown share / Distinct '
+                             'player-hands with a fifth-street call and a recorded showdown × 100',
+            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': "
+                   "['5_studhi'], 'street_index': [3, 3], 'action_taken': ['calls'], 'showdown_seen': True}; grouped "
+                   'by site, game, player',
+            'note': 'Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes '
+                    'the editor writes.',
+            'status': 'active',
+            'xml_titles': [],
+            'category': 'other',
+            'title': 'Share of distinct Five Card Stud player-hands with a fifth-street call and a positive showdown '
+                     'share. Only recorded showdowns are included. Monetary efficiency is not measured.',
+            'detail': 'Share of distinct Five Card Stud player-hands with a fifth-street call and a positive showdown '
+                      'share. Only recorded showdowns are included. Monetary efficiency is not measured.',
+            'alias_of': '',
+            'pt4': {},
+            'pt4_tests': [],
+            'applies': {'games': ['Cash games',
+                                  'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
+                        'variants': {'hold': '', 'stud': 'yes, on 5th street: Five Card Stud', 'draw': ''}}},
            {'name': 'stud7_final_street_call_showdown_coverage_v1',
             'origin': 'analytics',
             'abbr': 'Seventh-street call showdown coverage',
@@ -7882,7 +7937,7 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
                    'sql': 'sqrt(variance(totalProfit/100.0))',
                    'description': '',
                    'hud_stat': ''}],
- 'corpus': {'hands': {'ring:draw': 178,
+ 'corpus': {'hands': {'ring:draw': 179,
                       'ring:hold': 2698,
                       'ring:stud': 171,
                       'tour:draw': 257,
