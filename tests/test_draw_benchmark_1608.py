@@ -6,8 +6,11 @@ from pathlib import Path
 import pytest
 
 from tools.benchmark_draw_stream import (
+    disk_capacity,
     import_population,
+    isolated_rss,
     measure,
+    open_existing_population,
     reference_details,
     remove_draw_evidence,
     report_digest,
@@ -15,6 +18,44 @@ from tools.benchmark_draw_stream import (
 from tools.draw_benchmark_population import generate_population, manifest_digest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_isolated_rss_reopens_the_same_population(tmp_path):
+    folder = tmp_path / "db"
+    db, _ = import_population(folder, 3, 920)
+    try:
+        expected = measure(db, "bounded", "automatic", filters={"draw_number": [1, 1]})["digest"]
+        sample = isolated_rss(folder, "bounded", "automatic", {"draw_number": [1, 1]})
+        assert sample["digest"] == expected
+        assert sample["peak_rss_bytes"] is None or sample["peak_rss_bytes"] > 0
+        with pytest.raises(ValueError, match="missing"):
+            open_existing_population(tmp_path / "missing")
+    finally:
+        db.disconnect()
+
+
+def test_isolated_rss_rejects_different_evidence(tmp_path, monkeypatch):
+    from tools import benchmark_draw_stream as benchmark
+
+    monkeypatch.setattr(benchmark, "isolated_rss", lambda *_: {"digest": "changed", "peak_rss_bytes": 1})
+    with pytest.raises(RuntimeError, match="digest differs"):
+        benchmark.collect_isolated_rss(tmp_path, [("bounded", "automatic")], {}, {"expected"})
+
+
+def test_linux_isolated_rss_uses_current_address_space(monkeypatch):
+    from tools import benchmark_draw_stream as benchmark
+
+    monkeypatch.setattr(benchmark.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "read_text", lambda *args, **kwargs: "VmHWM:\t123 kB\n")
+    assert benchmark.isolated_process_peak_rss() == 123 * 1024
+
+
+def test_disk_capacity_respects_free_space_and_budget():
+    planned = disk_capacity([10000, 100000], 10 ** 12, 30000)
+    assert planned["estimated_bytes"] == 64 * 1024 ** 2 + 110000 * 256 * 1024
+    assert planned["within_free_space"] and planned["within_budget"]
+    assert not disk_capacity([100000], 1)["within_free_space"]
+    assert not disk_capacity([100000], 10 ** 12, 100)["within_budget"]
 
 
 def test_population_is_reproducible_and_diverse(tmp_path):
