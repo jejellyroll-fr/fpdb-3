@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, DecimalException
+from random import Random
 from threading import Lock
 
 from fpdb_3_legacy.equity import (
@@ -192,6 +194,43 @@ def _river_equity(
     return equity, samples
 
 
+def _sampled_equity(
+    engine: EquityEngine, request: ReplayRangeRequest, hero: tuple[str, ...], board: tuple[str, ...],
+    dead: tuple[str, ...], legal: tuple[WeightedPocket, ...], weights: tuple[Decimal, ...],
+) -> tuple[Decimal, int, bool]:
+    """Stratify board samples by holding and retain the original range weights.
+
+    Integer allocation alone can distort a weighted range even when every
+    holding is visited. When the budget is smaller than the range, sample
+    holdings from the distribution and use their observed frequencies.
+    """
+    budget = request.iterations
+    if budget < len(legal):
+        rng = Random(request.seed)
+        draws = rng.choices(range(len(legal)), weights=[float(w) for w in weights], k=budget)
+        counts = Counter(draws)
+        proportions = {index: Decimal(count) / budget for index, count in counts.items()}
+    else:
+        remaining = budget - len(legal)
+        quotas = [weight * remaining for weight in weights]
+        counts = Counter({index: 1 + int(quota) for index, quota in enumerate(quotas)})
+        remainder = budget - sum(counts.values())
+        order = sorted(range(len(legal)), key=lambda index: (quotas[index] % 1, -index), reverse=True)
+        for index in order[:remainder]:
+            counts[index] += 1
+        proportions = dict(enumerate(weights))
+    equity, samples, exhaustive = Decimal(0), 0, len(counts) == len(legal)
+    for index in sorted(counts):
+        estimate = engine.evaluate_weighted_range(
+            "holdem", hero, ((legal[index],),), board, dead=dead, iterations=counts[index],
+            seed=request.seed + index, range_model=request.model, range_version=request.model_version,
+        )
+        equity += estimate.players[0].equity * proportions[index]
+        samples += estimate.samples
+        exhaustive = exhaustive and estimate.exhaustive
+    return equity, samples, exhaustive
+
+
 def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> ReplayRangeResult:
     """Evaluate the explicit range without reading the actual opponent pocket or future streets."""
     try:
@@ -213,11 +252,7 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
             equity, samples = _river_equity(engine, hero, board, dead, legal, weights)
             exhaustive = True
         else:
-            estimate = engine.evaluate_weighted_range(
-                "holdem", hero, (legal,), board, dead=dead, iterations=request.iterations,
-                seed=request.seed, range_model=request.model, range_version=request.model_version,
-            )
-            equity, samples, exhaustive = estimate.players[0].equity, estimate.samples, estimate.exhaustive
+            equity, samples, exhaustive = _sampled_equity(engine, request, hero, board, dead, legal, weights)
 
     except (ValueError, DecimalException, EquityUnavailableError) as exc:
         return ReplayRangeResult(reason=str(exc), legal=legal, normalized_weights=weights,

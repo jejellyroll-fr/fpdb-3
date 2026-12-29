@@ -190,3 +190,41 @@ def test_river_uses_all_weights_even_with_one_requested_sample():
     assert result.exhaustive is True
     assert result.samples == 3
     assert result.call_ev_bb == (result.equity * 5000 - 1500) / 100
+
+
+class StratifiedShares:
+    def __init__(self):
+        self.calls = []
+
+    def evaluate_weighted_range(self, _game, _hero, ranges, _board, **kwargs):
+        (pocket,) = ranges[0]
+        cards = frozenset(pocket.cards)
+        self.calls.append((cards, kwargs["iterations"]))
+        share = {frozenset(("Ad", "Jc")): Decimal(1), frozenset(("As", "Qd")): Decimal("0.5"),
+                 frozenset(("7d", "7s")): Decimal(0)}[cards]
+        return EquityResult((PlayerEquity(share, 0, 0, 0),), kwargs["iterations"], False)
+
+
+def test_flop_preserves_weights_when_integer_sample_allocation_is_uneven():
+    req = request()
+    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    engine = StratifiedShares()
+    result = evaluate_replay_range(replace(req, context=flop, iterations=3), engine)
+    assert result.equity == (Decimal(2) + Decimal("0.5")) / 4
+    assert result.samples == 3 and result.exhaustive is False
+    assert [count for _, count in engine.calls] == [1, 1, 1]
+    assert result.call_ev_bb is None
+    scaled = tuple(replace(p, weight=p.weight * 10) for p in req.opponent_range)
+    assert evaluate_replay_range(replace(req, context=flop, opponent_range=scaled, iterations=3),
+                                 StratifiedShares()).equity == result.equity
+
+
+def test_small_flop_budget_samples_holdings_reproducibly():
+    req = request()
+    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    first, second = StratifiedShares(), StratifiedShares()
+    a = evaluate_replay_range(replace(req, context=flop, iterations=2, seed=9), first)
+    b = evaluate_replay_range(replace(req, context=flop, iterations=2, seed=9), second)
+    assert a == b and first.calls == second.calls
+    assert a.samples == 2 and a.exhaustive is False
+    assert sum(count for _, count in first.calls) == 2
