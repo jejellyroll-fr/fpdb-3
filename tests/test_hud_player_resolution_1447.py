@@ -30,11 +30,20 @@ def test_hud_profile_resolves_each_alias_without_crossing_rooms():
     db = DummyPlayerDB()
     db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
     cursor = db.connection.cursor.return_value
-    cursor.fetchall.side_effect = [[(101,)], [(101,)], [], [(102, "PokerStars.FR"), (103, "Other")]]
+    cursor.fetchall.side_effect = [[(101,)], [(101,)], [], [(102, "PokerStars.FR"), (103, "Other"), (104, "Poker")]]
     profile = SimpleNamespace(aliases_by_site=lambda: {"PokerStars": ["HeroStars", "HeroAlias"]})
 
     assert db.get_hero_player_ids_by_site(profile) == {"PokerStars": [101, 102]}
     assert cursor.execute.call_args_list[-1] == call("players_and_sites_by_name", ("HeroAlias",))
+
+
+def test_skin_resolution_rejects_short_room_prefix_and_accepts_regional_variants():
+    db = DummyPlayerDB()
+    db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
+    cursor = db.connection.cursor.return_value
+    cursor.fetchall.return_value = [(1, "Poker"), (2, "PokerStars.FR"), (3, "PokerStars"), (4, "Other")]
+    assert db._resolve_alias_skin_ids("PokerStars", "Alias") == {2, 3}
+    assert db._resolve_alias_skin_ids("PokerStars.FR", "Alias") == {2, 3}
 
 
 def test_hud_hero_flag_fallback_and_legacy_alias_mapping():
