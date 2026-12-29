@@ -380,6 +380,18 @@ def _exercise(tmp_path: Path, backend: str, monkeypatch, settings=None):
     assert _import(config, third) == (1, 0)
     incremental = _snapshot(config)
     _check_fixture(incremental, 3)
+    # The streaming adapter borrows a separate read-only worker connection on
+    # servers. Compare its complete report with the established direct reader.
+    from fpdb_3_legacy.research_draw_stream import open_draw_research
+
+    db = Database(config)
+    try:
+        filters = {"game": ["27_3draw", "fivedraw"]}
+        expected = run_draw_advantage_research(db, filters)
+        with open_draw_research(db, filters, batch_size=1) as snapshot:
+            assert snapshot.materialize() == expected
+    finally:
+        db.disconnect()
     assert _import(config, first) == (0, 1)
     assert _snapshot(config) == incremental
     rebuilt = _check_rebuilds(config, incremental)

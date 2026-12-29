@@ -43,12 +43,14 @@ from fpdb_3_legacy.hh_batch.contracts import (
     InputStatus,
     PackageResult,
     PreviewResult,
+    PreviewSpan,
     Profile,
     Progress,
     Selection,
     Severity,
     SourceItem,
 )
+from fpdb_3_legacy.hh_batch.policies import Category
 from fpdb_3_legacy.subprocess_launch import python_module_command
 
 MODULE = "fpdb_3_legacy.hh_batch.worker"
@@ -74,6 +76,8 @@ def options_to_json(options: BatchOptions) -> dict[str, Any]:
 
 
 def options_from_json(data: Mapping[str, Any]) -> BatchOptions:
+    if set(data) != {"profile", "hero", "mapping_path", "time_shift", "room"}:
+        raise BatchError("privacy.unsupported_options")
     shift, mapping = data["time_shift"], data["mapping_path"]
     return BatchOptions(
         profile=Profile(data["profile"]),
@@ -156,6 +160,8 @@ def preview_to_json(preview: PreviewResult) -> dict[str, Any]:
         "time_shift": preview.time_shift.total_seconds(),
         "output_sha256": {str(ordinal): digest for ordinal, digest in preview.output_sha256.items()},
         "hands": [asdict(hand) for hand in preview.hands],
+        "spans": {str(ordinal): [asdict(span) for span in spans] for ordinal, spans in preview.spans.items()},
+        "removed_lines": {str(ordinal): list(rows) for ordinal, rows in preview.removed_lines.items()},
     }
 
 
@@ -174,6 +180,10 @@ def preview_from_json(data: Mapping[str, Any], staging_dir: Path) -> PreviewResu
         time_shift=timedelta(seconds=data["time_shift"]),
         output_sha256={int(ordinal): digest for ordinal, digest in data["output_sha256"].items()},
         hands=tuple(HandEntry(**hand) for hand in data["hands"]),
+        spans={int(ordinal): tuple(PreviewSpan(Category(span["category"]), span["start"], span["end"]) for span in spans)
+               for ordinal, spans in data.get("spans", {}).items()},
+        removed_lines={int(ordinal): tuple((Category(category), count) for category, count in rows)
+                       for ordinal, rows in data.get("removed_lines", {}).items()},
     )
 
 
@@ -192,6 +202,7 @@ def package_to_json(result: PackageResult) -> dict[str, Any]:
         "entries": list(result.entries),
         "findings": [_finding_to_json(finding) for finding in result.findings],
         "offer_text": result.offer_text,
+        "archive_sha256": result.archive_sha256,
     }
 
 
@@ -201,6 +212,7 @@ def package_from_json(data: Mapping[str, Any]) -> PackageResult:
         entries=tuple(data["entries"]),
         findings=_findings(data["findings"]),
         offer_text=data["offer_text"],
+        archive_sha256=data["archive_sha256"],
     )
 
 

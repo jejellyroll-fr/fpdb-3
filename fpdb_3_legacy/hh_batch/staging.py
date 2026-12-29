@@ -503,6 +503,11 @@ def safe_output_name(name: str) -> bool:
     )
 
 
+def output_name_key(name: str) -> str:
+    """Compare output names consistently across case and Unicode normalization."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", name).casefold())
+
+
 def _inside(path: Path, root: Path) -> bool:
     """``path`` is ``root`` or lies below it, through links and case-insensitive names."""
     resolved = path.resolve()
@@ -592,7 +597,7 @@ def read_validated_outputs(
         _check_cancel(should_cancel)
         if not safe_output_name(result.output_name):
             raise BatchError("save.unsafe_name", file_ordinal=result.ordinal)
-        key = unicodedata.normalize("NFC", result.output_name).casefold()
+        key = output_name_key(result.output_name)
         if key in taken:
             raise BatchError("save.name_collision", file_ordinal=result.ordinal)
         taken.add(key)
