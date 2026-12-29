@@ -53,6 +53,29 @@ def test_snapshot_survives_rebuild_and_rejects_other_snapshot(draw_store):
         assert first.materialize() == original
 
 
+def test_materialized_matrix_scans_use_order_index(draw_store):
+    with open_draw_research(draw_store, {}) as snapshot:
+        queries = []
+        snapshot.connection.set_trace_callback(queries.append)
+        snapshot.materialize()
+        snapshot.connection.set_trace_callback(None)
+        matrix_scans = [query for query in queries if query.startswith("SELECT variant, version, draw, position, payload")]
+        assert len(matrix_scans) == 2
+        plans = {
+            "SELECT variant, version, draw, position, payload FROM details WHERE kind = 'pairs' "
+            "ORDER BY variant, version, draw, sort_position, seq":
+                "EXPLAIN QUERY PLAN SELECT variant, version, draw, position, payload FROM details WHERE kind = 'pairs' "
+                "ORDER BY variant, version, draw, sort_position, seq",
+            "SELECT variant, version, draw, position, payload FROM details WHERE kind = 'multiway_opening' "
+            "ORDER BY variant, version, draw, sort_position, seq":
+                "EXPLAIN QUERY PLAN SELECT variant, version, draw, position, payload FROM details "
+                "WHERE kind = 'multiway_opening' ORDER BY variant, version, draw, sort_position, seq",
+        }
+        for query in matrix_scans:
+            plan = snapshot.connection.execute(plans[query]).fetchall()
+            assert not any("TEMP B-TREE" in row[3] for row in plan)
+
+
 @pytest.mark.parametrize("filters", [
     {"player": ["Player1"]}, {"player": ["no-such-player"]}, {"draw_number": [1, 1]},
     {"game": ["27_3draw"], "draw_number": [2, 3]},
@@ -81,6 +104,34 @@ def test_transition_selection_matches_reference(draw_store):
         ]
 
 
+def test_filters_are_frozen_before_loading_hands(draw_store, legacy_config):
+    from fpdb_3_legacy.Hand import hand_factory
+
+    filters = {"draw_number": [1, 1]}
+    expected = run_draw_advantage_research(draw_store, {"draw_number": [1, 1]})
+
+    def load(hand_id):
+        filters["draw_number"][:] = [3, 3]
+        return hand_factory(hand_id, legacy_config, draw_store)
+
+    with open_draw_research(draw_store, filters, batch_size=1, load_hand=load) as snapshot:
+        assert snapshot.materialize() == expected
+        assert snapshot.filters["draw_number"] == [1, 1]
+
+
+def test_detail_iteration_keeps_initial_selection(draw_store):
+    from types import MappingProxyType
+
+    with open_draw_research(draw_store, {}) as snapshot:
+        selection = {"metric": "fold_vs_pat"}
+        expected = list(snapshot.iter_details("decisions", 1, selection=selection))
+        assert list(snapshot.iter_details("decisions", 1, selection=MappingProxyType(selection))) == expected
+        rows = snapshot.iter_details("decisions", 1, selection=selection)
+        first = next(rows)
+        selection["metric"] = "bet_equal_draw"
+        assert [first, *rows] == expected
+
+
 def test_export_contains_every_page(draw_store):
     import io
     import json
@@ -92,6 +143,30 @@ def test_export_contains_every_page(draw_store):
         expected = list(snapshot.iter_details("decisions", 1, selection=selection))
         assert count == len(expected) > 1
         assert [json.loads(line) for line in output.getvalue().splitlines()] == json.loads(json.dumps(expected, default=str))
+
+
+def test_detail_pages_seek_without_scanning_prior_rows(tmp_path):
+    from fpdb_3_legacy.research_draw_stream import DrawResearchSnapshot
+
+    snapshot = DrawResearchSnapshot(tmp_path / "details.sqlite3", {}, 1)
+    try:
+        for i in range(20000):
+            snapshot._append("pairs", {"index": i}, ("variant", "v1", 1, None if i < 10000 else 0))
+        snapshot.connection.commit()
+        first = snapshot.page("pairs", 10000)
+        assert first.next_cursor is not None
+        assert first.rows[-1]["index"] == 9999
+        steps = []
+        snapshot.connection.set_progress_handler(lambda: steps.append(1) or 0, 100)
+        second = snapshot.page("pairs", 2, first.next_cursor)
+        snapshot.connection.set_progress_handler(None, 0)
+        assert [row["index"] for row in second.rows] == [10000, 10001]
+        assert second.rows[0]["position"] == 0
+        # A late page should use the ordering index instead of walking 10k rows.
+        assert len(steps) < 30
+        assert first.rows[0]["position"] is None
+    finally:
+        snapshot.connection.close()
 
 
 def test_cancel_removes_spool(draw_store, tmp_path, monkeypatch):

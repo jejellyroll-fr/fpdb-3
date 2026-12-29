@@ -192,3 +192,34 @@ def test_capabilities_declare_contributor_support_for_pokerstars_only() -> None:
 
 def test_the_configuration_template_ships_inside_the_package() -> None:
     assert inventory.config_template().is_file()
+
+
+def test_a_file_growing_after_open_is_rejected_without_an_unbounded_read(tmp_path, monkeypatch):
+    source = write(tmp_path / "source.txt", b"1234")
+    original_fstat = os.fstat
+
+    def grow_after_stat(fd):
+        info = original_fstat(fd)
+        with source.open("ab") as stream:
+            stream.write(b"567890")
+        return info
+
+    monkeypatch.setattr(inventory, "MAX_FILE_SIZE", 8)
+    monkeypatch.setattr(os, "fstat", grow_after_stat)
+    item = inventory._classify(source, None)  # pylint: disable=protected-access
+    assert (item.status, item.reason) == (InputStatus.UNREADABLE, "inventory.source_changed")
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX FIFOs")
+def test_a_file_replaced_by_a_fifo_does_not_block_scan(tmp_path, monkeypatch):
+    source = write(tmp_path / "source.txt", b"1234")
+    original_open = os.open
+
+    def replace_before_open(path, flags, *args, **kwargs):
+        source.unlink()
+        os.mkfifo(source)
+        return original_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", replace_before_open)
+    item = inventory._classify(source, None)  # pylint: disable=protected-access
+    assert (item.status, item.reason) == (InputStatus.UNREADABLE, "inventory.not_regular_file")

@@ -6,8 +6,12 @@ from pathlib import Path
 import pytest
 
 from tools.benchmark_draw_stream import (
+    disk_capacity,
     import_population,
+    isolated_rss,
     measure,
+    open_existing_population,
+    population_batches,
     reference_details,
     remove_draw_evidence,
     report_digest,
@@ -15,6 +19,93 @@ from tools.benchmark_draw_stream import (
 from tools.draw_benchmark_population import generate_population, manifest_digest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_batched_import_preserves_population_and_report(tmp_path):
+    full, manifest = import_population(tmp_path / "full", 7, 920)
+    batched, batched_manifest = import_population(tmp_path / "batched", 7, 920, import_batch_size=3)
+    try:
+        assert batched_manifest == manifest
+        assert measure(full, "bounded", "automatic")["digest"] == measure(batched, "bounded", "automatic")["digest"]
+        assert not list((tmp_path / "batched").glob("import-batch-*.txt"))
+    finally:
+        full.disconnect()
+        batched.disconnect()
+
+
+def test_population_batches_clean_up_on_early_close(tmp_path):
+    history = tmp_path / "history.txt"
+    generate_population(ROOT, history, 4, 920, start=10)
+    batches = population_batches(history, 2)
+    path, count = next(batches)
+    assert count == 2 and path.exists()
+    batches.close()
+    assert not path.exists()
+    with pytest.raises(ValueError, match="positive"):
+        next(population_batches(history, 0))
+
+
+def test_batch_import_closes_constructor_connections(tmp_path, monkeypatch):
+    import fpdb_3_legacy.Importer as importer_module
+
+    original = importer_module.Importer
+    closed = []
+
+    class TrackedImporter(original):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            connection = self.database.close_connection
+
+            def close_connection():
+                closed.append(True)
+                connection()
+
+            self.database.close_connection = close_connection
+
+    monkeypatch.setattr(importer_module, "Importer", TrackedImporter)
+    db, _ = import_population(tmp_path / "batched", 5, 920, import_batch_size=2)
+    try:
+        assert len(closed) == 3
+    finally:
+        db.disconnect()
+
+
+def test_isolated_rss_reopens_the_same_population(tmp_path):
+    folder = tmp_path / "db"
+    db, _ = import_population(folder, 3, 920)
+    try:
+        expected = measure(db, "bounded", "automatic", filters={"draw_number": [1, 1]})["digest"]
+        sample = isolated_rss(folder, "bounded", "automatic", {"draw_number": [1, 1]})
+        assert sample["digest"] == expected
+        assert sample["peak_rss_bytes"] is None or sample["peak_rss_bytes"] > 0
+        with pytest.raises(ValueError, match="missing"):
+            open_existing_population(tmp_path / "missing")
+    finally:
+        db.disconnect()
+
+
+def test_isolated_rss_rejects_different_evidence(tmp_path, monkeypatch):
+    from tools import benchmark_draw_stream as benchmark
+
+    monkeypatch.setattr(benchmark, "isolated_rss", lambda *_: {"digest": "changed", "peak_rss_bytes": 1})
+    with pytest.raises(RuntimeError, match="digest differs"):
+        benchmark.collect_isolated_rss(tmp_path, [("bounded", "automatic")], {}, {"expected"})
+
+
+def test_linux_isolated_rss_uses_current_address_space(monkeypatch):
+    from tools import benchmark_draw_stream as benchmark
+
+    monkeypatch.setattr(benchmark.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "read_text", lambda *args, **kwargs: "VmHWM:\t123 kB\n")
+    assert benchmark.isolated_process_peak_rss() == 123 * 1024
+
+
+def test_disk_capacity_respects_free_space_and_budget():
+    planned = disk_capacity([10000, 100000], 10 ** 12, 30000)
+    assert planned["estimated_bytes"] == 64 * 1024 ** 2 + 110000 * 256 * 1024
+    assert planned["within_free_space"] and planned["within_budget"]
+    assert not disk_capacity([100000], 1)["within_free_space"]
+    assert not disk_capacity([100000], 10 ** 12, 100)["within_budget"]
 
 
 def test_population_is_reproducible_and_diverse(tmp_path):
@@ -26,6 +117,26 @@ def test_population_is_reproducible_and_diverse(tmp_path):
     assert a["sha256"] != other["sha256"]
     assert set(a["distribution"]["variant"]) == {"fivedraw", "badugi", "27_3draw"}
     assert len(a["distribution"]["seats"]) == 3 and a["all_in_hands"] > 0
+
+
+def test_synthetic_badugi_has_conserved_pot_and_sufficient_stacks(tmp_path, legacy_config):
+    import re
+    from decimal import Decimal
+
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    history = tmp_path / "population.txt"
+    manifest = generate_population(ROOT, history, 40, 920)
+    blocks = re.split(r"(?m)(?=^PokerStars (?:Hand|Game) #)", history.read_text())
+    badugi = next(block for block in blocks if "Badugi Limit" in block)
+    path = tmp_path / "badugi.txt"
+    path.write_text(badugi)
+    (hand,) = PokerStars(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
+    assert manifest["distribution"]["variant"]["badugi"] > 0
+    assert hand.totalpot == hand.totalcollected == Decimal(4500)
+    assert sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) == Decimal(4500)
+    assert badugi.count("(5000 in chips)") == 4
+    assert all(stack >= 0 for stack in hand.stacks.values())
 
 
 def test_persisted_modes_and_digest_mutations(tmp_path):
