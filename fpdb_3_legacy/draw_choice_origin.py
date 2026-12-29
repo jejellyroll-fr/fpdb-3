@@ -202,6 +202,8 @@ def _resolve_observation(
         return _unknown_choice(identity, "round_reach_unknown")
     if error or observation is None:
         return _unknown_choice(identity, error)
+    if observation.source_action_no is None:
+        return _unknown_choice(identity, "invalid_observation")
     count = _observed_count(observation, MAX_EXCHANGE_BY_VARIANT[identity.variant])
     if count is None:
         return _unknown_choice(identity, "invalid_observation", observation.source_action_no)

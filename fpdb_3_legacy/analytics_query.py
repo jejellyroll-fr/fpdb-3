@@ -421,10 +421,10 @@ _DRAW_CARDS_DRAWN_CASE: Final = (
 )
 _DRAW_COUNT_KNOWN_CASE: Final = (
     "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' "
-    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN 1 "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN TRUE "
     "WHEN G.base = 'draw' AND A.actionType = 'discards' "
     f"AND {_DRAW_LEGAL_ROUND_PREDICATE} AND {_DRAW_LEGAL_EXCHANGE_PREDICATE} "
-    "THEN 1 ELSE 0 END"
+    "THEN TRUE ELSE FALSE END"
 )
 _DRAW_COUNT_KNOWN_PREDICATE: Final = (
     "(G.base = 'draw' AND A.actionType = 'stands pat' "

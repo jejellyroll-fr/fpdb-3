@@ -1,0 +1,131 @@
+"""Compare bounded Draw Research with the existing complete report."""
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+from fpdb_3_legacy.research_draw_stream import open_draw_research
+from tests.test_research_draw_advantage import FIXTURE, STARS_TRIPLE_DRAW
+
+
+@pytest.fixture
+def draw_store(importer, fresh_db, tmp_path):
+    for source in (FIXTURE, STARS_TRIPLE_DRAW):
+        copy = tmp_path / source.name
+        shutil.copyfile(source, copy)
+        importer.addImportFile(str(copy), "PokerStars")
+        assert importer.runImport()[0] > 0
+    return fresh_db
+
+
+@pytest.mark.parametrize("batch_size", [1, 2, 127])
+def test_stream_matches_complete_report(draw_store, batch_size):
+    expected = run_draw_advantage_research(draw_store, {}, min_sample=3)
+    with open_draw_research(draw_store, {}, batch_size=batch_size, min_sample=3) as snapshot:
+        actual = snapshot.materialize()
+        assert actual == expected
+        assert snapshot.instrumentation["peak_buffered_hands"] <= batch_size
+        for size in (1, 2, 127):
+            assert tuple(snapshot.iter_details("decisions", size)) == expected.decision_ledger
+            assert tuple(snapshot.iter_details("transitions", size)) == expected.transition_ledger
+            assert tuple(snapshot.iter_details("transition_details", size)) == expected.transition_details
+        page = snapshot.page("decisions", 1)
+        assert page.next_cursor
+        with pytest.raises(ValueError, match="mismatched"):
+            snapshot.page("pairs", 1, page.next_cursor)
+        path = snapshot.path
+    assert not path.exists()
+
+
+def test_snapshot_survives_rebuild_and_rejects_other_snapshot(draw_store):
+    with open_draw_research(draw_store, {}, batch_size=2) as first:
+        page = first.page("decisions", 2)
+        assert page.next_cursor
+        original = first.materialize()
+        draw_store.rebuild_cache(None, None, "HudCache")
+        with open_draw_research(draw_store, {}, batch_size=1) as second:
+            assert second.materialize() == original
+            assert second.source_revision == first.source_revision
+            with pytest.raises(ValueError, match="stale"):
+                second.page("decisions", 2, page.next_cursor)
+        assert first.materialize() == original
+
+
+@pytest.mark.parametrize("filters", [
+    {"player": ["Player1"]}, {"player": ["no-such-player"]}, {"draw_number": [1, 1]},
+    {"game": ["27_3draw"], "draw_number": [2, 3]},
+])
+def test_filtered_summary_and_details_match_reference(draw_store, filters):
+    expected = run_draw_advantage_research(draw_store, filters)
+    with open_draw_research(draw_store, filters, batch_size=2) as snapshot:
+        assert snapshot.materialize() == expected
+        selection = {"metric": "fold_vs_pat", "numerator": True}
+        rows = list(snapshot.iter_details("decisions", 2, selection=selection))
+        assert rows == [r for r in expected.decision_ledger if r["metric"] == "fold_vs_pat"
+                        and r["numerator"] is True]
+        page = snapshot.page("decisions", 1, selection={"metric": "fold_vs_pat"})
+        if page.next_cursor:
+            with pytest.raises(ValueError, match="mismatched"):
+                snapshot.page("decisions", 1, page.next_cursor, selection={"metric": "bet_equal_draw"})
+
+
+def test_transition_selection_matches_reference(draw_store):
+    expected = run_draw_advantage_research(draw_store, {})
+    with open_draw_research(draw_store, {}) as snapshot:
+        selection = {"variant": "27_3draw", "draw_number": 1}
+        assert list(snapshot.iter_details("transitions", 2, selection=selection)) == [
+            row for row in expected.transition_ledger
+            if row["variant"] == "27_3draw" and row["draw_number"] == 1
+        ]
+
+
+def test_export_contains_every_page(draw_store):
+    import io
+    import json
+
+    with open_draw_research(draw_store, {}, batch_size=2) as snapshot:
+        output = io.StringIO()
+        selection = {"metric": "fold_vs_pat"}
+        count = snapshot.export_jsonl("decisions", output, selection=selection)
+        expected = list(snapshot.iter_details("decisions", 1, selection=selection))
+        assert count == len(expected) > 1
+        assert [json.loads(line) for line in output.getvalue().splitlines()] == json.loads(json.dumps(expected, default=str))
+
+
+def test_cancel_removes_spool(draw_store, tmp_path, monkeypatch):
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    with pytest.raises(InterruptedError, match="cancelled"), open_draw_research(
+        draw_store, {}, cancelled=lambda: True
+    ):
+        pytest.fail("cancelled snapshot was exposed")
+    assert not list(Path(tmp_path).glob("fpdb-draw-*"))
+
+
+def test_previous_hands_are_not_retained(importer, fresh_db, legacy_config, tmp_path):
+    import gc
+    import weakref
+
+    from fpdb_3_legacy.Hand import hand_factory
+    from tests.test_phenom_converter import HISTORY
+
+    path = tmp_path / "synthetic.txt"
+    path.write_text("\n".join(HISTORY.replace("0000000000ab", f"{i:012x}") for i in range(1, 9)))
+    importer.addImportFile(str(path), "Phenom")
+    assert importer.runImport()[0] == 8
+    refs = []
+
+    def load(hid):
+        gc.collect()
+        assert not any(ref() is not None for ref in refs)
+        hand = hand_factory(hid, legacy_config, fresh_db)
+        refs.append(weakref.ref(hand))
+        return hand
+
+    with open_draw_research(fresh_db, {}, batch_size=2, load_hand=load) as snapshot:
+        assert snapshot.summary.coverage["selected_hands"] == 8
+        assert snapshot.instrumentation["peak_buffered_hands"] == 2
+        assert len(refs) == 8

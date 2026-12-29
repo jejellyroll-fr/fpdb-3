@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QFont, QImage, QPainter
+from PySide6.QtGui import QFont, QFontMetrics, QImage, QPainter
 
 from fpdb_3_legacy import Card, Deck
 from fpdb_3_legacy.GuiReplayer import (
@@ -542,12 +542,40 @@ def _build_header(
 ) -> list:
     """The header draw commands for an offscreen frame (no list/tourney chrome)."""
     info = info_override if info_override is not None else format_hand_info(hand, blind)
-    lines = [(info, QRectF(28, 18, width - 56, 28), QFont("Helvetica", 14, QFont.Weight.Bold), text_color)]
+    title_font = QFont("Helvetica", 14, QFont.Weight.Bold)
+    title_width = max(1, width - 56)
+    metrics = QFontMetrics(title_font)
+    if info_override is not None and metrics.horizontalAdvance(info) > title_width:
+        # A shared spot can be viewed on a narrow screen. Keep the public
+        # title and actor visible in the existing header area above the table.
+        parts = info.split(" · ")
+        split = 0
+        while split < len(parts) and metrics.horizontalAdvance(" · ".join(parts[: split + 1])) <= title_width:
+            split += 1
+        if split:
+            first = " · ".join(parts[:split])
+            rest = " · ".join(parts[split:])
+        else:
+            words = info.split()
+            split = 1
+            while split < len(words) and metrics.horizontalAdvance(" ".join(words[: split + 1])) <= title_width:
+                split += 1
+            first = metrics.elidedText(" ".join(words[:split]), Qt.TextElideMode.ElideRight, title_width)
+            rest = " ".join(words[split:]).lstrip(" ·")
+        second = metrics.elidedText(rest, Qt.TextElideMode.ElideRight, title_width)
+        lines = [
+            (first, QRectF(28, 8, title_width, 26), title_font, text_color),
+            (second, QRectF(28, 33, title_width, 26), title_font, text_color),
+        ]
+        step_top = 60
+    else:
+        lines = [(info, QRectF(28, 18, title_width, 28), title_font, text_color)]
+        step_top = 48
     sub_font = QFont("Helvetica", 10, QFont.Weight.DemiBold)
     lines.append(
         (
             step_heading(getattr(state, "street", None), index, frame_count),
-            QRectF(28, 48, width - 56, 24),
+            QRectF(28, step_top, title_width, 24),
             sub_font,
             "#9aa5ad",
         )
