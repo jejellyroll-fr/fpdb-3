@@ -21,11 +21,13 @@ def _transforms(context: TransformContext, hands: Sequence[Any]) -> CopyTransfor
     table_names = {}
     for hand in hands:
         # PokerStars tournament tables are named "<tournament> <table>".
-        match = re.fullmatch(r"(\d+) (\d+)", str(hand.tablename))
-        if match:
-            table_names[hand.tablename] = (
-                f"{tournaments.get(match[1], match[1])} {table_ids.get(match[2], match[2])}"
-            )
+        parts = str(hand.tablename).split(" ")
+        if len(parts) in (2, 3) and all(part.isdecimal() for part in parts):
+            if all(part == str(hand.tourNo) for part in parts[:-1]):
+                table_names[hand.tablename] = " ".join(
+                    [tournaments.get(part, part) for part in parts[:-1]]
+                    + [table_ids.get(parts[-1], parts[-1])]
+                )
     return CopyTransforms(
         names=context.identities.aliases,
         hand_ids=tables.get("hand", {}),
