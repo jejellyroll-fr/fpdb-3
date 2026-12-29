@@ -161,9 +161,11 @@ def _zip_entries(archive: zipfile.ZipFile):
             raise ArchivePlanError("Unsafe archive path")
         mode = item.external_attr >> 16
         kind = stat.S_IFMT(mode)
-        if (kind not in (0, stat.S_IFDIR, stat.S_IFREG)
-                or (kind == stat.S_IFDIR and not item.is_dir())
-                or (item.is_dir() and (kind == stat.S_IFREG or item.file_size != 0))):
+        invalid_kind = kind not in (0, stat.S_IFDIR, stat.S_IFREG)
+        invalid_directory = (kind == stat.S_IFDIR and not item.is_dir()) or (
+            item.is_dir() and (kind == stat.S_IFREG or item.file_size != 0)
+        )
+        if invalid_kind or invalid_directory:
             raise ArchivePlanError("Links and special files are not supported")
         yield item.filename, item.is_dir(), item.file_size
 
