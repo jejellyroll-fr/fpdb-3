@@ -4,11 +4,14 @@ from datetime import timedelta
 
 from fpdb_3_legacy.hh_batch.contracts import BatchOptions
 from fpdb_3_legacy.hh_batch.engine import build_preview
+from fpdb_3_legacy.hh_batch.policy_pokerstars import PokerStarsPolicy
 from tests.helpers.hh_synthetic import (
     HOLDEM_HAND,
     OMAHA_HILO_HAND,
     PLAYERS,
     STUD_HI_HAND,
+    TOURNAMENT_ID,
+    TRANSCRIPT_TITLE,
     archived,
 )
 
@@ -37,3 +40,25 @@ def test_unknown_metadata_prevents_release(tmp_path):
     assert not result.report.ready
     assert "PRIVATE_MARKER" not in repr(result.report)
     assert not list((tmp_path / "stage" / "out").iterdir())
+
+
+def test_transcript_titles_must_link_to_the_next_tournament(tmp_path):
+    other = "9900000002"
+    second = HOLDEM_HAND.replace(TOURNAMENT_ID, other)
+    valid = TRANSCRIPT_TITLE + "\n" + STUD_HI_HAND + "\n" + TRANSCRIPT_TITLE.replace(TOURNAMENT_ID, other) + "\n" + second
+    assert not PokerStarsPolicy().scan(valid, 0).findings
+    source = tmp_path / "private.txt"
+    source.write_text(valid, encoding="utf-8")
+    preview = build_preview([source], BatchOptions(), tmp_path / "valid-stage")
+    assert preview.report.ready
+    for text in (
+        valid.replace(TRANSCRIPT_TITLE, TRANSCRIPT_TITLE.replace(TOURNAMENT_ID, other), 1),
+        valid + "\n" + TRANSCRIPT_TITLE,
+        TRANSCRIPT_TITLE + "\n" + valid,
+    ):
+        source = tmp_path / "private.txt"
+        source.write_text(text, encoding="utf-8")
+        result = build_preview([source], BatchOptions(), tmp_path / "stage")
+        assert not result.report.ready
+        assert not list((tmp_path / "stage" / "out").iterdir())
+        assert TOURNAMENT_ID not in repr(result.report)
