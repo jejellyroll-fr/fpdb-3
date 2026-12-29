@@ -631,7 +631,7 @@ msgstr "Razz"
 msgid "Refresh Filters"
 msgstr "Reîmprospătează filtrele"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "Reset filters"
 msgstr "Resetează alertele"
@@ -3783,6 +3783,15 @@ msgstr ""
 msgid "0 matching actions in {count} decisions."
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Below the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Decision threshold not applied to hand counts."
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
@@ -3796,6 +3805,11 @@ msgid "Hero: {hero} · Field: {field}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Loading sample…"
+msgstr "Miini"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Low sample: {count} decision (recommended minimum {minimum})."
 msgstr ""
@@ -3803,6 +3817,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Low sample: {count} decisions (recommended minimum {minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "Meets the declared minimum ({minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3814,8 +3833,25 @@ msgid "No matching hands for this context."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No minimum declared."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "No opportunities."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Panel unavailable: {message}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Sample and coverage"
+msgstr "Joc și miză"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample is out of date. Refresh to measure it again."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3827,10 +3863,32 @@ msgid "Sample size unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Sample unavailable. Refresh to retry."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Selected population"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy, python-brace-format
+msgid "{actions} matching actions"
+msgstr "câte acțiuni"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid ""
 "{classified}/{total} classified decisions ({coverage}% coverage; "
 "{unclassified} without hand state)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{classified}/{total} classified · {unknown} unclassified"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3845,12 +3903,42 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
+msgid "{count} distinct hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} distinct hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{count} hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
 msgid "{count} matching hand"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "{count} matching hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: sample size unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, python-brace-format
+msgid "{side}: {details}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3883,6 +3971,11 @@ msgid "Any table size"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Apply filters"
+msgstr "Aplică filtrele de analiză"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Back to studies"
 msgstr ""
 
@@ -3894,6 +3987,22 @@ msgstr ""
 #, fuzzy
 msgid "Browse by spot"
 msgstr "Răsfoiește"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Cancel"
+msgstr "Anulează"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Check the selected filter."
+msgstr "Nicio mână nu corespunde filtrelor selectate."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -3913,13 +4022,62 @@ msgstr ""
 msgid "Detail"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences are invalid and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be read."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences use a newer version and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a finite, non-negative number."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
 #, fuzzy
 msgid "Favorites"
 msgstr "Salvează mâna"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by format."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by game."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Filter validation"
+msgstr "Familie de situații"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -3959,6 +4117,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Remove criterion"
+msgstr "Elimină condiția"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Research"
@@ -3969,11 +4132,19 @@ msgid "Research · Study Explorer"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Reset discovery preferences"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
@@ -3998,6 +4169,15 @@ msgid "Study filters"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "Study requires table size: {size}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study-defined constraints remain in effect."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Subject"
 msgstr ""
 
@@ -4006,7 +4186,46 @@ msgid "Table"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "The end of the range must be on or after the start."
+msgstr "Partea din range pe care o bate mâna."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The player and subject selection are incompatible."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved format is unavailable for this game."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved game is no longer available."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This game and format combination cannot be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This table size is fixed by the study."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Unapplied changes"
+msgstr "Modificări nesalvate"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Use an unambiguous decimal number."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "{size}-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -4018,6 +4237,15 @@ msgstr ""
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#, fuzzy
+msgid "Change the study filters to continue."
+msgstr "Nicio mână nu corespunde filtrelor selectate."
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+msgid "Compatible. The sample is measured when the study opens."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Field only"
@@ -4073,10 +4301,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
 msgid "Table size {size}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
-msgid "The sample is measured when the study opens."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
@@ -4944,17 +5168,6 @@ msgstr "<b>Selecție vizuală</b>"
 #, fuzzy
 msgid "Auto-save changes"
 msgstr "hud_main: Joc schimbat."
-
-#: fpdb_3_legacy/ModernSeatPreferences.py
-#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Cancel"
-msgstr "Anulează"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #, fuzzy
@@ -11789,7 +12002,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:34+0100\n"
+"POT-Creation-Date: 2026-12-29 19:11+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -14947,10 +15160,9 @@ msgid "Good"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
 #| msgid "Description"
 msgid "Question"
-msgstr "Descriere"
+msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Quick"

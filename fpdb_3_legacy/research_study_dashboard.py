@@ -130,6 +130,7 @@ class StudyDashboardModel:
         if not selection.available:
             raise ValueError(selection.unavailable_reason or "study is unavailable")
         self.selection = selection
+        self._minimum_override = min_sample
         filters = dict(selection.effective_filters)
         side = filters.pop("hero", None)
         self._study = replace(selection.study, base_filters=filters)
@@ -380,7 +381,14 @@ class StudyDashboardModel:
     def set_min_sample(self, min_sample: int) -> None:
         if min_sample < 0:
             raise ValueError("minimum sample must not be negative")
+        self._minimum_override = min_sample
         self._state = replace(self._state, min_sample=min_sample)
+
+    def panel_minimum(self, panel_id: str | None = None) -> int:
+        """Use the declared panel threshold unless the caller overrides it."""
+        if self._minimum_override is not None:
+            return self._minimum_override
+        return self.panel(panel_id or self._state.active_panel).min_sample
 
     def set_panel_dimension(self, panel_id: str, dimension: str) -> None:
         """Switch a hand-strength composition without rebuilding the study."""
@@ -459,6 +467,7 @@ class StudyDashboardModel:
             "comparison": self._state.comparison,
             "cross_filters": [item.__dict__ for item in self._state.cross_filters],
             "min_sample": self._state.min_sample,
+            "minimum_override": self._minimum_override,
             "dimension_overrides": dict(self._state.dimension_overrides),
         }
         return json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
@@ -483,13 +492,14 @@ class StudyDashboardModel:
         """Execute one panel, or both sides when the study is in comparison mode."""
         chosen = panel_id or self._state.active_panel
         compiled = self.panel(chosen)
+        minimum = self.panel_minimum(chosen)
         if self._state.comparison == COMPARISON_HERO_VS_FIELD:
             return DashboardComparison(
-                hero=self._execute_side(db, compiled, True, self._state.min_sample),
-                field=self._execute_side(db, compiled, False, self._state.min_sample),
+                hero=self._execute_side(db, compiled, True, minimum),
+                field=self._execute_side(db, compiled, False, minimum),
             )
         hero = self._state.comparison == COMPARISON_HERO
-        return self._execute_side(db, compiled, hero, self._state.min_sample)
+        return self._execute_side(db, compiled, hero, minimum)
 
     def execute_cached(self, db: Any, panel_id: str | None = None) -> Any:
         key = self.fingerprint(panel_id)

@@ -555,6 +555,9 @@ def test_study_explorer_keeps_its_search_selection_and_filters_when_resized(qtbo
     assert explorer.search_edit.text() == "c-bet"
     assert explorer.subject_combo.currentData() is True
     assert explorer.player_edit.text() == "Hero"
+    assert "Unapplied changes" in explorer.advanced_fields.summary()
+    assert not explorer.open_button.isEnabled()
+    explorer.apply_filters_button.click()
     assert "Hero" in explorer.advanced_fields.summary()
     assert explorer.search_edit.hasFocus()
 

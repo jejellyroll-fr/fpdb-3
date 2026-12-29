@@ -4,13 +4,12 @@ from copy import copy
 from pathlib import Path
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.DerivedStats import DerivedStats
+from fpdb_3_legacy.historical_rule_reconstruction import reconstruct_historical_rule
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.statistical_repair import preview, preview_batches
 from fpdb_3_legacy.verified_repair_preview import (
     HistoricalSource,
-    UnsupportedHistoricalRule,
     verified_source_assessor,
     verified_source_batch_assessor,
 )
@@ -99,15 +98,7 @@ def test_verified_preview_compares_saved_rows_without_writing(tmp_path):
         cursor.execute("SELECT id, siteHandNo FROM Hands")
         sources = {hand_id: HistoricalSource(hands[str(number)], complete=True) for hand_id, number in cursor.fetchall()}
 
-        # Test oracle uses only the parsed original, never the saved database flags.
-        def reconstruct(hand, rule):
-            if rule.name != "squeeze":
-                raise UnsupportedHistoricalRule()
-            stats = DerivedStats()
-            stats.getStats(hand)
-            return {player: {field: row[field] for field in rule.fields}
-                    for player, row in stats.handsplayers.items()}
-
+        reconstruct = reconstruct_historical_rule
         assessor = verified_source_assessor(sources.get, reconstruct)
         changes = db.connection.total_changes
         plan = preview(db, ["squeeze"], sources, assess=assessor)
