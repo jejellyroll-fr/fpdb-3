@@ -555,6 +555,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_wpn_dead_pt4_1748.py`
 
 ### Open Shove — `gp_os`
 
@@ -594,7 +595,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`, `test_wpn_dead_pt4_1748.py`
 
 ### Open Limp — `open_limp`
 
@@ -608,6 +609,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+- **PT4 derivation tests**: `test_wpn_dead_pt4_1748.py`
 - **Note**: HandsPlayers stores `street0OpenLimpChance` separately from `raiseFirstInChance`. Existing databases add it as NULL, preserving unknown history. The first schema upgrade invalidates the affected HudCache aggregates once; rebuilds include only rows with a known opportunity so legacy numerators are not paired with a partial denominator. Existing NULL rows need reimport or a separately approved historical repair (see #1457).
 
 ### Price of Preflop Raise Faced — `p_2bet_facing`
@@ -1123,7 +1125,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: VPIP — `(street0VPI / (street0VPIChance)) * 100` (same formula)
 - **PT4 difference**: PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot, a hand sat out and a player all-in from posting.
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_wpn_dead_pt4_1748.py`
 - **XML titles**: `VPIP`
 - **Note**: Gives the same value as `aof_allin` (same counters, same formula). The HUD abbreviation `v` is shared with: `bbstack`.
 
@@ -1140,7 +1142,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_pt4_wave18_native_capture.py`, `test_wave21_fold4bet_recovery.py`, `test_wpn_dead_pt4_1748.py`
 - **Note**: A plain ratio of the two percentages (not multiplied by 100); shows infinity when PFR is 0.
 
 ## Steal and blinds
@@ -3833,7 +3835,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 436 Draw test hands)
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_wpn_dead_pt4_1748.py`
 - **Note**: Gives the same value as `vpip` (same counters, same formula).
 
 ### All-ins with at least thirteen straight outs — `aof_big_wrap13`
@@ -3891,7 +3893,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 436 Draw test hands)
-- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`
+- **PT4 derivation tests**: `test_pt4_adapter.py`, `test_pt4_differential_audit.py`, `test_pt4_fresh_export.py`, `test_pt4_top20_live.py`, `test_wpn_dead_pt4_1748.py`
 
 ### All-ins with a full house — `aof_full_house`
 
