@@ -19,6 +19,8 @@ $evidence = [ordered]@{
     recovery_checks = $null
     multi_table_endurance = "unverified"
     endurance_checks = $null
+    tournament_restore = "unverified"
+    tournament_checks = $null
     display_scaling = "unverified"
 }
 function Assert-CandidateHash([string]$Path, [string]$Expected) {
@@ -89,10 +91,29 @@ try {
     }
     if ($process.ExitCode -ne 0 -or $evidence.endurance_checks.status -ne "passed") { throw "Frozen endurance failed" }
     $evidence.multi_table_endurance = "passed"
+    $fixtures = Join-Path $PSScriptRoot "../tests/fixtures/hands/pokerstars/holdem"
+    foreach ($name in @("tournament_ko.txt", "tournament_pko.txt")) {
+        $expected = $candidate.tournament_fixture_sha256.PSObject.Properties[$name].Value
+        $null = Assert-CandidateHash (Join-Path $fixtures $name) $expected
+    }
+    $destination = Join-Path $bundle "_internal/windows_candidate_tournaments.py"
+    if (Test-Path $destination) { throw "Unexpected tournament module in candidate" }
+    Copy-Item (Join-Path $PSScriptRoot "windows_candidate_tournaments.py") $destination
+    $env:FPDB_CANDIDATE_TOURNAMENT_ROOT = Join-Path $WorkDirectory "tournaments"
+    $env:FPDB_CANDIDATE_TOURNAMENT_FIXTURES = $fixtures
+    $env:FPDB_CANDIDATE_TOURNAMENT_RESULT = Join-Path $WorkDirectory "tournament-result.json"
+    $process = Start-Process -FilePath $exe -ArgumentList "--run-module", "windows_candidate_tournaments" -WorkingDirectory $WorkDirectory -RedirectStandardOutput (Join-Path $WorkDirectory "tournament-stdout.log") -RedirectStandardError (Join-Path $WorkDirectory "tournament-stderr.log") -Wait -PassThru
+    if (Test-Path -LiteralPath $env:FPDB_CANDIDATE_TOURNAMENT_RESULT) {
+        $evidence.tournament_checks = Get-Content -LiteralPath $env:FPDB_CANDIDATE_TOURNAMENT_RESULT | ConvertFrom-Json
+        Write-Output ($evidence.tournament_checks | ConvertTo-Json -Compress)
+    }
+    if ($process.ExitCode -ne 0 -or $evidence.tournament_checks.status -ne "passed") { throw "Frozen tournament restore failed" }
+    $evidence.tournament_restore = "passed"
 } catch {
     if ($evidence.smoke -ne "passed") { $evidence.smoke = "failed" }
     elseif ($evidence.recovery_and_replay -ne "passed") { $evidence.recovery_and_replay = "failed" }
     elseif ($evidence.multi_table_endurance -ne "passed") { $evidence.multi_table_endurance = "failed" }
+    elseif ($evidence.tournament_restore -ne "passed") { $evidence.tournament_restore = "failed" }
     throw
 } finally {
     $evidence | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath $EvidencePath
