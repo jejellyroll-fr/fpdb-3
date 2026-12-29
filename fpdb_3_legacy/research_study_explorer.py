@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import stat
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -178,14 +181,29 @@ class StudyHistory:
         self.favorites: list[str] = []
         self.load()
 
-    def load(self) -> None:
-        if not self.path.exists():
-            return
+    def _read(self) -> Mapping[str, Any] | None:
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except FileNotFoundError:
+            return None
+        if (not isinstance(raw, Mapping) or not isinstance(raw.get("version"), int)
+                or isinstance(raw.get("version"), bool)
+                or raw["version"] != HISTORY_VERSION):
+            raise ValueError("Unsupported study history")
+        recent, favorites = raw.get("recent", []), raw.get("favorites", [])
+        if (not isinstance(recent, list) or not isinstance(favorites, list)
+                or any(not isinstance(item, Mapping) or not isinstance(item.get("study_id"), str)
+                       or not isinstance(item.get("variables", {}), Mapping) for item in recent)
+                or any(not isinstance(item, str) for item in favorites)):
+            raise ValueError("Invalid study history")
+        return raw
+
+    def load(self) -> None:
+        try:
+            raw = self._read()
+        except (OSError, ValueError, UnicodeError):
             return
-        if not isinstance(raw, Mapping) or raw.get("version") != HISTORY_VERSION:
+        if raw is None:
             return
         recent = raw.get("recent", [])
         favorites = raw.get("favorites", [])
@@ -198,12 +216,33 @@ class StudyHistory:
         if isinstance(favorites, list):
             self.favorites = [str(study_id) for study_id in favorites if study_id]
 
-    def save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+    def save(self) -> bool:
+        """Preserve unreadable or newer histories and tolerate read-only profiles."""
         payload = {"version": HISTORY_VERSION, "recent": self.recent[:MAX_RECENT], "favorites": self.favorites}
-        temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        temporary.replace(self.path)
+        temporary = None
+        try:
+            self._read()
+            writable = stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH
+            for candidate in (self.path, self.path.parent):
+                if candidate.exists() and (not candidate.stat().st_mode & writable or not os.access(candidate, os.W_OK)):
+                    return False
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.path.parent,
+                                             prefix=self.path.name + ".", delete=False) as output:
+                temporary = Path(output.name)
+                json.dump(payload, output, indent=2)
+                output.flush()
+                os.fsync(output.fileno())
+            temporary.replace(self.path)
+        except (OSError, ValueError, UnicodeError):
+            return False
+        finally:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        return True
 
     def remember(self, study_id: str, variables: Mapping[str, Any]) -> None:
         entry = {"study_id": study_id, "variables": dict(variables)}
