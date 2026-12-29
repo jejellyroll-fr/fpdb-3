@@ -1,7 +1,12 @@
 """Source-prefix pilots on pinned repository fixtures, using disposable SQLite.
 
 Expected actions and prices were transcribed from the text before parsing.
-These synthetic controls do not certify native room rules or historical repair.
+These synthetic controls have no independent rule reviewer and do not certify
+native room rules or historical repair. Only source actions and reloaded
+contexts are compared. HUD, cache, replay and Research projections remain
+untested. No statistic is calculated here, so no denominator is certified.
+An unavailable price remains None and is distinct from a measured zero.
+Run with python -m pytest -m "" tests/test_decision_source_pilots_1456.py.
 """
 
 from copy import copy
