@@ -1,0 +1,21 @@
+# Deck overlap checks
+
+Run the local Qt checks with
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m pytest -m qt tests/unit_legacy/test_deck_overlap_1190.py --junitxml=/tmp/fpdb-deck-overlap.xml
+```
+
+The test renders synthetic PLO6 rows using the replay scene at 0.52 card
+spacing, with simple four-colour, Orbit, Prism and Pop! assets. It checks
+30×42, 41×52 and 70×90 at DPR 1, 1.5, 2 and 3. Each exposed strip is compared
+with a separately painted prefix, including any earlier artwork visible
+through transparent areas. Additional checks cover two rows, unknown backs
+and a deliberately substituted face. The existing `test_deck_pixmaps.py`
+checks individual faces against their SVG sources.
+
+The JUnit properties record the OS, Qt version, platform plugin and font.
+Record the Git revision and the command alongside results from each machine.
+These checks do not certify rank readability, native window placement, HUD
+or viewer integration. Native Windows and Linux runs and visual review
+remain separate. Keep local captures outside Git.
