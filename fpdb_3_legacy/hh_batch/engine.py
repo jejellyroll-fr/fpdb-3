@@ -27,7 +27,7 @@ from typing import Any
 
 from fpdb_3_legacy.parse_logging import private_parse_logging
 
-from . import inventory, staging
+from . import inventory, provisional, staging
 from .contracts import (
     BatchError,
     BatchOptions,
@@ -143,6 +143,7 @@ class _Run:  # pylint: disable=too-many-instance-attributes
     hero: str | None = None
     time_shift: timedelta = timedelta(0)
     cancelled: bool = False
+    reuse: provisional.Reuse | None = field(default=None, repr=False)
 
     def checkpoint(self) -> None:
         if self.should_cancel is not None and self.should_cancel():
@@ -445,13 +446,51 @@ def _validate(run: _Run, policy: Any, integrity: Any, config: Any, context: Tran
     _accept(run, file, after)
 
 
+_STARS_PREVIEW_BOUNDARY = re.compile(
+    rb"^(?:PokerStars (?:Hand|Game) #\d+:|Transcript for Tournament #\d+|\*{5,} # \d+ \*{5,})",
+    re.MULTILINE | re.IGNORECASE,
+)
+_STARS_PREVIEW_HEADER = re.compile(rb"PokerStars (?:Hand|Game) #\d+:", re.IGNORECASE)
+
+
+def _hand_ranges(data: bytes, count: int) -> list[tuple[int, int]]:
+    """Index room headers in the exact staged bytes, without parsing hands again."""
+    ranges = []
+    start = None
+    for boundary in _STARS_PREVIEW_BOUNDARY.finditer(data):
+        if start is not None:
+            ranges.append((start, boundary.start()))
+            start = None
+        if _STARS_PREVIEW_HEADER.match(boundary[0]):
+            start = boundary.start()
+    if start is not None:
+        ranges.append((start, len(data)))
+    return ranges if len(ranges) == count else []
+
+
+def _preview_entries(ordinal: int, hands: list[Any], data: bytes, ranges: list[tuple[int, int]]) -> list[HandEntry]:
+    entries = []
+    previous = units = 0
+    for number, hand in enumerate(hands, start=1):
+        if not ranges:
+            entries.append(HandEntry(ordinal, number, _game(hand)))
+            continue
+        start, end = ranges[number - 1]
+        units += len(data[previous:start].decode("utf-8").encode("utf-16-le")) // 2
+        entries.append(HandEntry(ordinal, number, _game(hand), start, end, units))
+        previous = start
+    return entries
+
+
 def _accept(run: _Run, file: _File, after: list[Any]) -> None:
     target = run.out / file.output_name
     (run.work / "output" / file.output_name).replace(target)
-    file.output_sha = _digest(target.read_bytes())
+    data = target.read_bytes()
+    file.output_sha = _digest(data)
     file.hands = len(after)
     file.games = tuple(sorted({_game(hand) for hand in after}))
-    file.entries = [HandEntry(file.ordinal, number, _game(hand)) for number, hand in enumerate(after, start=1)]
+    ranges = _hand_ranges(data, len(after)) if file.item.room == "PokerStars" else []
+    file.entries = _preview_entries(file.ordinal, after, data, ranges)
     file.state = FileState.VALIDATED
 
 
@@ -511,6 +550,15 @@ def _identities(run: _Run, identity: Any, policy: Any, files: list[_File]) -> An
     return None if blocks(run.findings) else plan
 
 
+def _provisional_file(run: _Run, file: _File, index: int, total: int, revision: bytes) -> None:
+    if not file.open or not file.output or file.item.room != "PokerStars":
+        return
+    data = (run.work / "output" / file.output_name).read_bytes()
+    ranges = _hand_ranges(data, file.hands)
+    if provisional.publish(run.work.parent / "provisional", file.ordinal, data, ranges, file.item.sha256, revision):
+        run.tell("preview", index, total, file.ordinal)
+
+
 def _contributor(run: _Run) -> None:
     stages = _contributor_stages(run)
     if stages is None:
@@ -536,8 +584,10 @@ def _contributor(run: _Run) -> None:
         return
     ids = IdRegistry({kind: dict(run.mapping.get(kind, {})) for kind in ID_KINDS})
     context = TransformContext(plan, ids, run.time_shift)
-    for file in run.each("transform", files):
+    revision = provisional.policy_revision(dict(plan.aliases), int(run.time_shift.total_seconds()))
+    for index, file in enumerate(run.each("transform", files), start=1):
         _rewrite(run, policies, policy, context, file)
+        _provisional_file(run, file, index, len(files), revision)
     for file in run.each("validate", run.open_files()):
         _validate(run, policy, integrity, config, context, file)
     _cross_check(run, integrity, context)
@@ -786,6 +836,8 @@ def _process(run: _Run) -> None:
         return
     items = inventory.collect_inputs(run.paths, exclude=run.work.parent)
     run.files = [_File(item) for item in items]
+    if run.reuse is not None:
+        run.mapping = provisional.restore(run.reuse, run.options, tuple(items))
     if run.options.mapping_path is not None:
         try:
             # The same rules as the publication, so a preview never reuses a file that a save would refuse.
@@ -839,6 +891,7 @@ def build_preview(
     *,
     progress: Callable[[Progress], None] | None = None,
     should_cancel: Callable[[], bool] | None = None,
+    reuse: provisional.Reuse | None = None,
 ) -> PreviewResult:
     """Anonymize ``paths`` into ``staging_dir/"out"`` and report what can be published.
 
@@ -847,11 +900,11 @@ def build_preview(
     """
     staging_dir = Path(staging_dir)
     work, out = staging_dir / "work", staging_dir / "out"
-    if work.exists() or (out.exists() and any(out.iterdir())):
+    if work.exists() or (staging_dir / "provisional").exists() or (out.exists() and any(out.iterdir())):
         raise BatchError("worker.staging_not_empty")
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     work.mkdir(mode=0o700)
-    run = _Run(options, tuple(Path(path) for path in paths), work, out, progress, should_cancel)
+    run = _Run(options, tuple(Path(path) for path in paths), work, out, progress, should_cancel, reuse=reuse)
     completed = False
     try:
         with _silenced_logs():
@@ -866,6 +919,7 @@ def build_preview(
         raise BatchError("worker.engine_failed") from None
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(staging_dir / "provisional", ignore_errors=True)
         if not completed:
             _clear(out)
             for file in run.files:
