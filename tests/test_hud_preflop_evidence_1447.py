@@ -45,3 +45,15 @@ def test_preflop_display_distinguishes_missing_zero_and_measured_frequency(forma
 )
 def test_decimal_override_preserves_unavailable_display(counters, expected):
     assert do_stat({1: counters}, player=1, stat="vpip_2")[1] == expected
+
+
+@pytest.mark.parametrize(
+    ("formatter", "opportunity", "done"),
+    [(hud.vpip, "vpip_opp", "vpip"), (hud.three_B, "tb_opp_0", "tb_0")],
+)
+@pytest.mark.parametrize(
+    ("opportunities", "actions"),
+    [(1, 2), (2, -1), (-1, 0), (1.5, 1), (2, 0.5), (float("inf"), 1), (1, float("nan"))],
+)
+def test_impossible_counts_are_unavailable(formatter, opportunity, done, opportunities, actions):
+    assert formatter({1: {opportunity: opportunities, done: actions}}, 1)[1] == "NA"
