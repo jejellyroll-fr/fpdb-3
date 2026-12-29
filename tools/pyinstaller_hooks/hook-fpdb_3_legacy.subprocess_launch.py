@@ -17,7 +17,8 @@ hiddenimports = (
 
 # The bulk anonymizer starts its worker by name (#1626). Include the
 # desktop adapter and client for the installed smoke test and Qt API as well.
-# Some engine stages are declared here ahead of their separate implementation.
+# The converter is loaded through the room registry by name.
+hiddenimports += ["fpdb_3_legacy.PokerStarsToFpdb"]
 hiddenimports += [
     f"fpdb_3_legacy.hh_batch.{name}"
     for name in (
@@ -31,6 +32,5 @@ hiddenimports += [
         "policy_pokerstars",
         "integrity",
         "package",
-        "report",
     )
 ]

@@ -2,14 +2,12 @@
 
 Run with `python tools/hh_wave3_frozen_smoke.py --bundle dist/fpdb` after
 the normal PyInstaller build. The copied module is removed after the run.
-This step checks the stages available in the batch-service PR. A blocked
-contributor preview is expected until the remaining policy stages land.
+Requires the complete contributor pipeline to validate and save a copy.
 """
 
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import shutil
@@ -83,40 +81,26 @@ def _preview(folder, source):
 
     job = QtBatchJob.start_preview([source], BatchOptions())
     private = job._session.job.path
-    stages = ("identity", "policies", "policy_pokerstars", "integrity")
-    present = {name: bool(importlib.util.find_spec(f"fpdb_3_legacy.hh_batch.{name}")) for name in stages}
     try:
         _wait(job)
         preview = job.result()
         if not preview.items or preview.items[0].status is not InputStatus.SUPPORTED:
             raise AssertionError("synthetic input was not recognised")
-        if all(present.values()):
-            if not preview.report.ready or preview.staging_dir is None:
-                raise AssertionError("complete pipeline did not validate")
-            published = folder / "published"
-            job.save(published)
-            copies = list(published.iterdir())
-            if len(copies) != 1 or "SmokeAlice" in copies[0].read_text(encoding="utf-8"):
-                raise AssertionError("published copy was not masked")
-            outcome = "validated_and_saved"
-        else:
-            # A missing policy must refuse publication at this first series step.
-            codes = {finding.code for finding in preview.report.findings}
-            expected = set()
-            if not present["policies"] or not present["policy_pokerstars"]:
-                expected.add("privacy.module_unavailable")
-            if not present["identity"]:
-                expected.add("identity.module_unavailable")
-            if not present["integrity"]:
-                expected.add("integrity.module_unavailable")
-            if preview.report.ready or not expected <= codes:
-                raise AssertionError("missing stages did not block publication")
-            outcome = "blocked_as_expected"
+        if not preview.report.ready or preview.staging_dir is None:
+            raise AssertionError("complete pipeline did not validate")
+        published = folder / "published"
+        job.save(published)
+        copies = list(published.iterdir())
+        if len(copies) != 1:
+            raise AssertionError("unexpected published files")
+        output = copies[0].read_text(encoding="utf-8")
+        if any(value in output for value in ("SmokeAlice", "SmokeBob", "900000000901", "9900000009")):
+            raise AssertionError("published copy was not masked")
     finally:
         job.close()
     if private.exists():
         raise AssertionError("preview cleanup failed")
-    return outcome
+    return "validated_and_saved"
 
 
 def _cancel(source):

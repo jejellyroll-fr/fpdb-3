@@ -1036,8 +1036,9 @@ def test_pyinstaller_is_told_about_the_worker(monkeypatch: pytest.MonkeyPatch, p
 
     hook = runpy.run_path(str(REPO / "tools" / "pyinstaller_hooks" / "hook-fpdb_3_legacy.subprocess_launch.py"))
 
-    stages = "worker engine inventory identity policies policy_pokerstars integrity package report"
+    stages = "worker engine inventory identity policies policy_pokerstars integrity package"
     assert {f"fpdb_3_legacy.hh_batch.{name}" for name in stages.split()} <= set(hook["hiddenimports"])
+    assert "fpdb_3_legacy.PokerStarsToFpdb" in hook["hiddenimports"]
     assert importlib.util.find_spec(worker.MODULE) is not None
     for name in ("client", "qt_job"):
         module = f"fpdb_3_legacy.hh_batch.{name}"
