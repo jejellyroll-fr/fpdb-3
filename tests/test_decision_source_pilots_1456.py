@@ -4,6 +4,7 @@ Expected actions and prices were transcribed from the text before parsing.
 These synthetic controls do not certify native room rules or historical repair.
 """
 
+from copy import copy
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
@@ -81,8 +82,13 @@ def observed_rows(pilot, hand, contexts):
     return rows
 
 
+@pytest.mark.parametrize("attempt", (1, 2), ids=("first-import", "independent-reimport"))
 @pytest.mark.parametrize("pilot", PILOTS, ids=lambda p: p.variant)
-def test_source_prefix_survives_import_and_reload(pilot, importer, fresh_db, legacy_config):
+def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fresh_db, legacy_config, record_property):
+    record_property("backend", "SQLite")
+    record_property("PostgreSQL", "untested")
+    record_property("MySQL", "untested")
+    record_property("projection", "source actions and reloaded contexts only")
     source = ROOT / pilot.path
     assert sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == pilot.digest
     assert importer.addImportFile(str(source), "PokerStars")
@@ -122,6 +128,10 @@ def test_source_prefix_survives_import_and_reload(pilot, importer, fresh_db, leg
     contexts = decision_contexts(hand)
     actual = observed_rows(pilot, hand, contexts)
     assert reconcile(expected, actual, fields=FIELDS, layer="reloaded") == []
+    if pilot.variant == "STUD":
+        future = copy(hand)
+        future.holecards = {**hand.holecards, "SEVENTH": {}}
+        assert [c for c in decision_contexts(future) if c.action_no == 8] == [c for c in contexts if c.action_no == 8]
 
     # An equal-size substitution must be caught before any aggregation.
     changed = [replace(actual[0], facts={**actual[0].facts, "price": actual[0].facts["price"] + 1}), *actual[1:]]
