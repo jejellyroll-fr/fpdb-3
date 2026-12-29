@@ -52,8 +52,9 @@ def test_import_without_stored_hands_does_not_invalidate_hand_viewers() -> None:
 
 def test_activating_a_tab_retries_its_stale_refresh() -> None:
     viewer = SimpleNamespace(refresh_if_stale=MagicMock())
-    window = SimpleNamespace(nb=SimpleNamespace(widget=lambda _index: viewer))
+    window = SimpleNamespace(nb=SimpleNamespace(widget=lambda _index: viewer), _sync_navigation=MagicMock())
 
     _method("_tab_activated")(window, 2)
 
+    window._sync_navigation.assert_called_once_with(2)
     viewer.refresh_if_stale.assert_called_once_with()

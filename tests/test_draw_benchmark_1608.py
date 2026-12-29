@@ -49,8 +49,15 @@ def test_persisted_modes_and_digest_mutations(tmp_path):
                 if kind == "pairs" and index == 0:
                     yield row
 
+        def dropped_opening(kind):
+            rows = reference_details(report, kind)
+            if kind == "multiway_opening":
+                assert next(rows, None) is not None
+            yield from rows
+
         assert report_digest(report, dropped) != original
         assert report_digest(report, duplicated) != original
+        assert report_digest(report, dropped_opening) != original
         changed = replace(report, coverage=dict(report.coverage) | {"synthetic_mutation": 1})
         assert report_digest(changed, lambda kind: reference_details(report, kind)) != original
     finally:

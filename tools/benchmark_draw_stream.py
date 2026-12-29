@@ -91,10 +91,13 @@ def report_digest(summary, details):
     for field in ("unreconciled_decisions", "transition_unreconciled_hands",
                   "coverage_unreconciled_count", "transition_errors_count"):
         coverage.pop(field, None)
-    matrices = [{k: v for k, v in row.items() if k != "pairwise_cells"} for row in summary.draw_matrix]
+    matrices = [
+        {k: v for k, v in row.items() if k not in ("pairwise_cells", "multiway_opening_decisions")}
+        for row in summary.draw_matrix
+    ]
     _hash_item(digest, ([r.as_dict() for r in summary.rates], coverage, matrices,
                         summary.transition_rates, summary.transition_breakdown))
-    for kind in ("decisions", "pairs", "transitions", "transition_details",
+    for kind in ("decisions", "pairs", "multiway_opening", "transitions", "transition_details",
                  "coverage_unreconciled", "transition_errors"):
         _hash_item(digest, kind)
         for row in details(kind):
@@ -108,6 +111,9 @@ def reference_details(report, kind):
             keys = {k: group[k] for k in ("variant", "rule_version", "draw_number", "position")}
             for cell in group["pairwise_cells"]:
                 yield dict(cell) | keys
+    elif kind == "multiway_opening":
+        for group in report.draw_matrix:
+            yield from group["multiway_opening_decisions"]
     else:
         yield from {
             "decisions": report.decision_ledger, "transitions": report.transition_ledger,
