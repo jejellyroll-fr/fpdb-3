@@ -7,14 +7,17 @@ provenance by itself. Verify the run's head SHA and artifact name in GitHub
 Actions before using the archive.
 
 Download `fpdb-pyinstaller-windows-x64` from the chosen run. Check out the
-run's full head SHA in a clean checkout. Obtain the executable version from
+run's full head SHA in a separate clean checkout. Obtain the executable version from
 the extracted executable's Windows file properties. Record the original
 archive without repacking it. If the executable has no version resource,
 record `unavailable` and note the missing resource in the audit.
 
 ```powershell
-python tools/windows_candidate_evidence.py --archive candidate.tar.gz --source-sha <full-sha> --run-url <run-url> --executable-version <version> --output candidate.json
+python tools/windows_candidate_evidence.py --checkout C:\candidate-source --archive candidate.tar.gz --source-sha FULL_SHA --run-url RUN_URL --executable-version VERSION --output candidate.json
 ```
+
+Run the tool from the checkout containing this script. Replace the example
+values with the candidate's checkout path and recorded metadata.
 
 The script records the Windows build when run on Windows. A null build means
 the record was captured elsewhere. The output must be a new file.
