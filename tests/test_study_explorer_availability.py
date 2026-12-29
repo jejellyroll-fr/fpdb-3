@@ -109,6 +109,18 @@ def test_late_generation_cannot_supply_evidence():
     assert current.sides[0].sample.state == "available"
 
 
+def test_french_coverage_translation_accepts_current_fields():
+    import gettext
+    import io
+    from pathlib import Path
+
+    from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
+
+    catalog = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(Path("locale/fpdb-fr_FR.po")))))
+    message = "{classified}/{total} classified · {unknown} unclassified"
+    assert catalog.gettext(message).format(classified=2, total=3, unknown=1)
+
+
 def test_invalid_comparison_or_threshold_fails_closed():
     with pytest.raises(ValueError):
         panel_coverage(frequency(10), -1)
