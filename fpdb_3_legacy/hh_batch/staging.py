@@ -505,7 +505,7 @@ def safe_output_name(name: str) -> bool:
 
 def output_name_key(name: str) -> str:
     """Compare output names consistently across case and Unicode normalization."""
-    return unicodedata.normalize("NFC", name).casefold()
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", name).casefold())
 
 
 def _inside(path: Path, root: Path) -> bool:
