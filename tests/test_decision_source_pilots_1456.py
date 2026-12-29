@@ -87,14 +87,18 @@ def observed_rows(pilot, hand, contexts):
     return rows
 
 
-@pytest.mark.parametrize("attempt", (1, 2), ids=("first-import", "independent-reimport"))
-@pytest.mark.parametrize("pilot", PILOTS, ids=lambda p: p.variant)
-def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fresh_db, legacy_config, record_property):
+def record_pilot_properties(record_property, attempt):
     record_property("import_attempt", attempt)
     record_property("backend", "SQLite")
     record_property("PostgreSQL", "untested")
     record_property("MySQL", "untested")
     record_property("projection", "source actions and reloaded contexts only")
+
+
+@pytest.mark.parametrize("attempt", (1, 2), ids=("first-import", "independent-reimport"))
+@pytest.mark.parametrize("pilot", PILOTS, ids=lambda p: p.variant)
+def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fresh_db, legacy_config, record_property):
+    record_pilot_properties(record_property, attempt)
     source = ROOT / pilot.path
     assert sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == pilot.digest
     assert importer.addImportFile(str(source), "PokerStars")
