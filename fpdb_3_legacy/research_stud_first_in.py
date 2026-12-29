@@ -298,8 +298,8 @@ def summarize_stud8_bring_in_splits(
 ) -> dict[tuple[int | None, int | None], dict[str, StudRate]]:
     """Break responses to low-door completions down by poster and opener rank.
 
-    Unknown opener ranks get an unresolved bucket. The raise rate here measures
-    observed choices among defence opportunities, not legal raise opportunities.
+    Unknown opener ranks get an unresolved bucket. Raises use the separate
+    re-raise right, including the betting cap.
     """
     groups: dict[tuple[int | None, int | None], list[StudDefenceRow]] = {}
     for ledger in ledgers:
@@ -313,14 +313,18 @@ def summarize_stud8_bring_in_splits(
     return {
         key: {
             action: _rate(
-                (False if row.can_defend is False else None if key[1] is None else row.can_defend,
-                 row.action in actions)
+                (_stud8_split_right(row, action, key[1]), row.action in actions)
                 for row in rows
             )
             for action, actions in (("fold", _FOLDS), ("call", _CALLS), ("raise", _RAISES))
         }
         for key, rows in groups.items()
     }
+
+
+def _stud8_split_right(row: StudDefenceRow, action: str, opener: int | None) -> bool | None:
+    right = row.can_reraise if action == "raise" else row.can_defend
+    return False if right is False else None if opener is None else right
 
 
 def summarize_stud_first_in(

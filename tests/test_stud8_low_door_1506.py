@@ -54,6 +54,16 @@ def test_bring_in_response_splits_use_both_visible_doors():
     assert splits[(8, None)]["fold"] == StudRate(0, 0, 1)
 
 
+def test_raise_share_excludes_capped_defence():
+    from dataclasses import replace
+
+    ledger = stud_first_in_for_hand(source("Ah", response="raises"), rules_by_street=RULES)
+    capped = replace(ledger, defence=tuple(replace(row, can_defend=True, can_reraise=False) for row in ledger.defence))
+    splits = summarize_stud8_bring_in_splits([capped])
+    assert splits[(8, 1)]["raise"] == StudRate(0, 0, 0)
+    assert splits[(8, 1)]["call"] == StudRate(0, 1, 0)
+
+
 @pytest.mark.parametrize("door", ["Ah", "8d", "9c", None])
 def test_private_and_future_cards_do_not_change_public_classification(door):
     item = source(door)

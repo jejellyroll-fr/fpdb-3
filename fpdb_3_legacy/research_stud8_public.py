@@ -184,5 +184,10 @@ def stud8_research_decisions(
         rows.append(decision)
         # These are observed response shares in the same defence population.
         for label, actions in (("fold", _FOLDS), ("call", _CALLS), ("raise", _RAISES)):
-            rows.append(replace(decision, metric=f"stud8_bi_{label}_vs_low", occurred=row.action in actions))
+            right = row.can_reraise if label == "raise" else eligible
+            if opener is None and right is not False:
+                right = None
+            rows.append(replace(decision, metric=f"stud8_bi_{label}_vs_low", eligible=right,
+                                reason="public_or_rights_unknown" if right is None else None,
+                                occurred=row.action in actions))
     return tuple(sorted(rows, key=lambda row: (row.action_no, row.metric)))
