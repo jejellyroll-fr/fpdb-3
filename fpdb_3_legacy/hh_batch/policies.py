@@ -189,7 +189,6 @@ class PreviewWriter:
             position += len(normalized.encode("utf-16-le")) // 2
             positions[boundary] = position
             previous = boundary
-        spans = tuple(PreviewSpan(category, positions[start], positions[end]) for category, start, end in self._spans)
         text = raw.replace("\r\n", "\n").replace("\r", "\n")
         spans = tuple(PreviewSpan(category, positions[start], positions[end]) for category, start, end in self._spans)
         return LocalPreview(text, spans, tuple(sorted(self._counts.items())), tuple(sorted(self._removed.items())))
