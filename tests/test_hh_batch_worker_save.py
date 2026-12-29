@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -53,6 +54,50 @@ def reviewed(tmp_path, monkeypatch):
     )
     yield preview, source, output, mapping
     owner.release()
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX FIFOs")
+def test_source_replaced_by_fifo_is_rejected_without_blocking(reviewed):
+    preview, source, _output, _mapping = reviewed
+    source.unlink()
+    os.mkfifo(source)
+    with pytest.raises(BatchError, match="save.source_changed") as error:
+        staging.check_sources(preview)
+    assert error.value.params == {"file_ordinal": 0}
+
+
+@pytest.mark.parametrize("change", ["grow", "replace"])
+def test_source_changed_during_hash_is_rejected(reviewed, monkeypatch, change):
+    preview, source, _output, _mapping = reviewed
+    read = os.read
+    changed = False
+
+    def mutate_after_read(fd, size):
+        nonlocal changed
+        data = read(fd, size)
+        if not changed:
+            changed = True
+            if change == "grow":
+                with source.open("ab") as stream:
+                    stream.write(b"extra")
+            else:
+                replacement = source.with_suffix(".replacement")
+                replacement.write_bytes(data)
+                replacement.replace(source)
+        return data
+
+    monkeypatch.setattr(os, "read", mutate_after_read)
+    with pytest.raises(BatchError, match="save.source_changed"):
+        staging.check_sources(preview)
+
+
+def test_source_hash_respects_size_limit(reviewed, monkeypatch):
+    from fpdb_3_legacy.hh_batch import inventory
+
+    preview, _source, _output, _mapping = reviewed
+    monkeypatch.setattr(inventory, "MAX_FILE_SIZE", 2)
+    with pytest.raises(BatchError, match="save.source_changed"):
+        staging.check_sources(preview)
 
 
 def test_save_checks_sources_only_in_worker(tmp_path, reviewed, monkeypatch):

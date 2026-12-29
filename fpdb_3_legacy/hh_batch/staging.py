@@ -561,21 +561,48 @@ def _check_cancel(should_cancel: Callable[[], bool] | None) -> None:
         raise BatchError("worker.cancelled")
 
 
+def _source_digest(path: Path, should_cancel: Callable[[], bool] | None) -> str:
+    """Hash a bounded regular file without blocking on a substituted FIFO."""
+    from fpdb_3_legacy.hh_batch.inventory import MAX_FILE_SIZE
+
+    def identity(info: os.stat_result) -> tuple[int, ...]:
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(path, flags)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_FILE_SIZE:
+            raise OSError("invalid source")
+        digest = hashlib.sha256()
+        remaining = before.st_size
+        while remaining:
+            _check_cancel(should_cancel)
+            block = os.read(fd, min(1 << 20, remaining))
+            if not block:
+                raise OSError("source truncated")
+            digest.update(block)
+            remaining -= len(block)
+        if os.read(fd, 1) or identity(before) != identity(os.fstat(fd)):
+            raise OSError("source changed")
+        if identity(before) != identity(path.stat()):
+            raise OSError("source replaced")
+    finally:
+        os.close(fd)
+    return digest.hexdigest()
+
+
 def check_sources(preview: PreviewResult, *, should_cancel: Callable[[], bool] | None = None) -> None:
     """Every source must still hold the bytes that were reviewed."""
     for item in preview.items:
         _check_cancel(should_cancel)
         if item.status is not InputStatus.SUPPORTED:
             continue
-        digest = hashlib.sha256()
         try:
-            with item.path.open("rb") as handle:
-                while block := handle.read(1 << 20):
-                    _check_cancel(should_cancel)
-                    digest.update(block)
+            digest = _source_digest(item.path, should_cancel)
         except OSError:
             raise BatchError("save.source_changed", file_ordinal=item.ordinal) from None
-        if digest.hexdigest() != item.sha256:
+        if digest != item.sha256:
             raise BatchError("save.source_changed", file_ordinal=item.ordinal)
 
 
