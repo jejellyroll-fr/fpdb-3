@@ -93,7 +93,7 @@ close the client before opening these.
 
 ## Rooms
 
-What each room's own page says, as we read it on **31 October 2026**. It is a
+What each room's own page says, with GG and CoinPoker checked on **29 December 2026**. It is a
 pointer, not advice: follow the link and read the current version.
 
 | Room | Its rules | What concerns fpdb |
@@ -101,12 +101,28 @@ pointer, not advice: follow the link and read the current version.
 | PokerStars | [Prohibited programs, tools and services](https://www.pokerstars.com/poker/room/prohibited/) | Statistics shown in game may come only from hands you played, and may not change automatically with the game state: fpdb never shows dynamic or position-bound panels at its tables. Equity, ICM and range tools, reference material and GTO solutions are prohibited while PokerStars runs, even with no table open. |
 | Winamax | [Règlement poker](https://www.winamax.fr/cgu-poker?LICENSE=FR), "Aide extérieure au jeu" | Trackers that store your own statistics and the opponent statistics you gathered while playing are listed as allowed. Dynamic range software, equity and ICM calculators, solvers and "certain dynamic features of Hand2Note" are listed as prohibited. Anything not listed needs their prior approval: fpdb keeps dynamic and position-bound panels off at Winamax tables until its integrity team approves them. |
 | iPoker (Betclic Poker, PMU Poker, FDJ Poker, Bet365.fr Poker, Barrière Poker, Unibet Poker, Win2day Poker, ChampionPoker and the other skins) | No official network page reviewed yet | Third-party HUD documentation reports positional and dynamic HUDs as not allowed on the network: fpdb keeps them off under every skin's name. |
-| GGPoker | No official page found; [reported 18 October 2026](https://www.pokernews.com/news/2026/10/ggpoker-bans-huds-52622.htm) | Reported to prohibit all third-party poker software, HUDs included, while its client runs. Importing hand histories after the session is a separate question: check with GGPoker. |
+| GGPoker | [Security and Ecology Policy](https://ggpoker.com/network/security-ecology-policy/), version 20261029, §§2 and 7.2–7.3, read 29 December 2026 | The policy limits importing to tracking one's own results and expressly prohibits third-party import or conversion from tables or PokerCraft. It also prohibits sharing one's histories with another party. Closing the client does not remove these restrictions. fpdb recognises GG formats for technical compatibility, but this does not establish permission to import them. No HUD, Auto Import or live capture runs for GG. |
 | Unibet.fr | [Règlement poker Unibet.fr](https://xauth.unibet.fr/fr/document/4/poker/pdf?operateur=34), article on fair play (read 13 November 2026) | Prohibits real-time assistance (advice, actions, optimal-strategy calculators), "software compiling and analysing opponents' game data (data mining…)" and seating scripts. It does not name trackers or HUDs, and the client itself offers an optional opponent-tendency service. Whether an HUD that shows statistics from your own hands counts as data mining is **not stated: ask Unibet's support before relying on it**. Keep your database to hands you played. fpdb keeps dynamic and position-bound panels off at Unibet tables until Unibet confirms what it may do. Unibet may scan for running software. |
-| CoinPoker | No official page found; [reported June 2026](https://www.pokerlistings.com/news/hud-is-done-coinpoker-updated-policies-for-third-party-tools-software) | Reported to prohibit HUD and tracking software while its client runs. fpdb imports CoinPoker's exported hand histories after the session only: no HUD, Auto Import or live capture runs for it. Accounts were reported closed and balances withheld in mid-2026, with poor communication from the room: fpdb's support for the file import is not a recommendation to play there. |
+| CoinPoker | [Third-party tools policy](https://coinpoker.com/third-party-tools/), read 29 December 2026 | The policy prohibits third-party HUDs and tracking in connection with gameplay, and strategic assistance while the client is open. It permits personal study subject to those restrictions and prohibits mass data analysis. fpdb supports manual import of exported cash text after the session, with no HUD, Auto Import or live capture. Confirm any uncertain use with CoinPoker support. |
 | BetRivers | No official page found; PokerTracker support (2026-02-27) reports that it does not permit third-party HUDs | fpdb imports BetRivers' exported hand histories after the session only: no HUD or Auto Import runs for it. |
 | ACR Poker / WPN (Americas Cardroom, BlackChipPoker, TruePoker, Ya Poker, WinningPoker) | [Security & Game Integrity Policies](https://www.acrpoker.eu/security/), read 6 November 2026 | Numeric HUD statistics are allowed only from hands you played, with nothing from the hand in play (§4.1.3). fpdb shows only the static HUD at these tables, and only hands one of your configured screen names played feed it. See [ACR / WPN in detail](#acr--wpn-in-detail). |
 | Any other room | Its terms of service, often a "third-party tools" or "fair play" page | Check before using the HUD or a live capture. Until a room is reviewed, fpdb shows only the static HUD at its tables. |
+
+### GG and CoinPoker compatibility checks
+
+The [GG summary implementation in PR 148](https://github.com/PokeitCo/fpdb-chaz/pull/148)
+interprets the unlabelled start time as Eastern time. fpdb uses the computer's
+local time zone, as it does for GG hands. Confirm the machine's zone before
+interpreting timestamps. Both implementations count the bounty in the buy-in.
+fpdb also accepts either order of the fee and bounty by treating the smaller
+amount as the fee. This is ambiguous for unusual entries, so verify those
+amounts against the source. Multiple summaries retain their source order,
+including repeated tournament IDs, for the importer to resolve.
+
+CoinPoker's manual folder import recognises exported cash text and configured
+hero aliases without enabling the HUD. A recognised format or a successful
+test does not establish operator approval. GG's policy in particular applies
+to third-party import and conversion even after closing the client.
 
 ### ACR / WPN in detail
 

@@ -90,7 +90,7 @@ class GGPokerSummary(TourneySummary):  # pylint: disable=too-many-instance-attri
     # Split between summaries only: a file of one summary (what the client
     # writes) stays whole, so the importer's header/footer trimming never sees
     # a short leading or trailing piece it would mistake for one.
-    re_split_tourneys = re.compile(r"\n\s*\n(?=\ufeff?Tournament\s\#\d+,\s)")
+    re_split_tourneys = re.compile(r"\n\s*(?=\ufeff?Tournament\s\#\d+,\s)")
 
     re_tourney_info = re.compile(
         rf"""

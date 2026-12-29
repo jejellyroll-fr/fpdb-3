@@ -79,17 +79,25 @@ def _fixed_limit_evidence(database):
     def profile(hand):
         small = Decimal(str(hand.gametype["bb"]))
         return FixedLimitProfile(
-            "synthetic", hand.gametype["category"], "ring", "1634-sql-v1",
+            "synthetic",
+            hand.gametype["category"],
+            "ring",
+            "1634-sql-v1",
             tuple((street, small * multiplier) for street, multiplier in enumerate((1, 1, 2, 2))),
-            FixedLimitProfileRules(4, False, Decimal(".75"), heads_up_timing="never",
-                                  cumulative_short_all_ins=True),
+            FixedLimitProfileRules(4, False, Decimal(".75"), heads_up_timing="never", cumulative_short_all_ins=True),
             "synthetic SQL certification",
         )
 
     report = run_draw_advantage_research(database, {}, rule_profile_for_hand=profile)
     rows = sorted(
-        (str(row["site_hand_id"]), row["player_id"], row["action_no"], row["metric"],
-         row["rule_version"], json.dumps(row["fixed_limit_facts"], sort_keys=True))
+        (
+            str(row["site_hand_id"]),
+            row["player_id"],
+            row["action_no"],
+            row["metric"],
+            row["rule_version"],
+            json.dumps(row["fixed_limit_facts"], sort_keys=True),
+        )
         for row in report.decision_ledger
     )
     assert rows and all(row[4] == "1634-sql-v1" for row in rows)
@@ -144,6 +152,25 @@ def _open_scratch_database(config):
     return Database(config)
 
 
+def _reimport_sources(config, tmp_path, database):
+    # A new importer and new filenames force a full second parse. Reusing
+    # the importer would retain file offsets and could skip the hands.
+    duplicate_importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    duplicate_importer.database.disconnect()
+    duplicate_importer.database = database
+    try:
+        for index, (site, path) in enumerate(SOURCES):
+            copy = tmp_path / f"reimport-{index}.txt"
+            shutil.copyfile(path, copy)
+            assert duplicate_importer.addImportFile(str(copy), site)
+            result = duplicate_importer.runImport()
+            assert result[:5] == (0, 1, 0, 0, 0)
+    finally:
+        # The test owns the shared database until the rebuild finishes.
+        duplicate_importer.database = None
+        duplicate_importer.close()
+
+
 def _exercise(config, tmp_path):
     database = _open_scratch_database(config)
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
@@ -170,22 +197,7 @@ def _exercise(config, tmp_path):
             assert rates == [row for row in expected[0] if row[1] == draw_number]
             assert ledger == [row for row in expected[1] if row[2] == draw_number]
         _check_draw_evidence_filters(database, initial)
-        # A new importer and new filenames force a full second parse. Reusing
-        # the importer would retain file offsets and could skip the hands.
-        duplicate_importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-        duplicate_importer.database.disconnect()
-        duplicate_importer.database = database
-        try:
-            for index, (site, path) in enumerate(SOURCES):
-                copy = tmp_path / f"reimport-{index}.txt"
-                shutil.copyfile(path, copy)
-                assert duplicate_importer.addImportFile(str(copy), site)
-                result = duplicate_importer.runImport()
-                assert result[:5] == (0, 1, 0, 0, 0)
-        finally:
-            # The test owns the shared database until the rebuild finishes.
-            duplicate_importer.database = None
-            duplicate_importer.close()
+        _reimport_sources(config, tmp_path, database)
         database.rebuild_cache(None, None, "HudCache")
         database._run_feature_migrations()
         database._run_feature_migrations()

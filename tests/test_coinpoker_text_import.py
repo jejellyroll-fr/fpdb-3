@@ -305,6 +305,42 @@ def test_a_hand_already_captured_live_is_a_duplicate(importer) -> None:
     assert cursor.fetchone()[0] == 1
 
 
+def test_synthetic_coin_cash_folder_import_without_hud(importer, tmp_path) -> None:
+    # Bulk folder import remains available with a configured hero alias.
+    from fpdb_3_legacy.hud_room_policy import user_names
+
+    site = importer.config.supported_sites["CoinPoker"]
+    site.screen_name = "OldHero"
+    site.hero_aliases = ["OldHero", "NewHero"]
+    assert user_names(importer.config, "CoinPoker") == {"OldHero", "NewHero"}
+    folder = tmp_path / "export"
+    folder.mkdir()
+    (folder / "cash.txt").write_text(
+        "CoinPoker Hand #80000000001: NLH (₮0.01/₮0.02) 2026/07/17 22:15:58 UTC\n"
+        "Table '100001' 6-max Seat #1 is the button\n"
+        "Seat 1: NewHero (₮2 in chips)\n"
+        "Seat 2: SyntheticVillain (₮2 in chips)\n"
+        "NewHero: posts small blind ₮0.01\n"
+        "SyntheticVillain: posts big blind ₮0.02\n"
+        "*** HOLE CARDS ***\n"
+        "Dealt to NewHero [As Kd]\n"
+        "SyntheticVillain: folds\n"
+        "NewHero collected ₮0.02 from pot\n"
+        "*** SUMMARY ***\n"
+        "Total pot ₮0.02 | Rake ₮0\n"
+        "Seat 1: NewHero collected (₮0.02)\n"
+        "Seat 2: SyntheticVillain folded before Flop\n",
+        encoding="utf-8",
+    )
+    importer.addImportDirectory(str(folder), monitor=True, site=("CoinPoker", "hh"))
+    assert ("CoinPoker", "hh") not in importer.dirlist
+    importer.addImportDirectory(str(folder), live=True)
+    assert not importer.filelist
+    importer.addImportDirectory(str(folder), monitor=False)
+    stored, _duplicates, _partial, _skipped, errors, _elapsed = importer.runImport()
+    assert (stored, errors) == (1, 0)
+
+
 @pytest.mark.parametrize(
     ("zone", "utc"),
     [
