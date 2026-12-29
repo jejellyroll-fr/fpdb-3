@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.razz_room_rules import razz_cash_rules
 from fpdb_3_legacy.research_browser import RAZZ_PUBLIC_METRIC, preset_to_query, validate_preset
 from fpdb_3_legacy.research_razz_report import _selected_razz_ledger, run_razz_research
 
@@ -23,7 +24,7 @@ def test_research_selects_actions_and_preserves_unknown_rights(importer, fresh_d
             i: FixedLimitRules(Decimal(size), 4, rule_provenance="synthetic control", stud_bring_in=Decimal(".02"))
             for i, size in enumerate((".04", ".04", ".08"))
         }
-    unknown = run_razz_research(fresh_db, {"player": ["Player1"]}, load_hand=load)
+    unknown = run_razz_research(fresh_db, {"player": ["Player1"]}, load_hand=load, rules_for_hand=lambda _: None)
     known = run_razz_research(fresh_db, {"player": ["Player1"]}, load_hand=load, rules_for_hand=rules)
     assert unknown.candidate_hands > 0
     assert unknown.ledger and all(row.player == "Player1" for row in unknown.ledger)
@@ -33,7 +34,9 @@ def test_research_selects_actions_and_preserves_unknown_rights(importer, fresh_d
     empty = run_razz_research(fresh_db, {"player": ["missing"]}, load_hand=load)
     assert empty.ledger == () and empty.candidate_hands == 0
     default = run_razz_research(fresh_db, {"player": ["Player1"]})
-    assert default.ledger == unknown.ledger
+    resolved = run_razz_research(fresh_db, {"player": ["Player1"]}, load_hand=load, rules_for_hand=razz_cash_rules)
+    assert default.ledger == resolved.ledger
+    assert any(rate.denominator for rate in default.rates.values())
 
     def corrupted(hand_id):
         hand = load(hand_id)
