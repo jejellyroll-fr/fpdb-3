@@ -581,7 +581,7 @@ msgstr "Razz"
 msgid "Refresh Filters"
 msgstr "Rafraîchir les filtres"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Reset filters"
 msgstr "Réinitialiser les filtres"
 
@@ -3532,6 +3532,10 @@ msgid "Any table size"
 msgstr "Toutes les tailles de table"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Apply filters"
+msgstr "Appliquer les filtres"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Back to studies"
 msgstr "Retour aux études"
 
@@ -3542,6 +3546,20 @@ msgstr "Plus grands écarts avec le field"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Browse by spot"
 msgstr "Parcourir par situation"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Cancel"
+msgstr "Annuler"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Check the selected filter."
+msgstr "Vérifiez le filtre sélectionné."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear spot or collection"
@@ -3559,9 +3577,29 @@ msgstr "Recherche avancée / personnalisée"
 msgid "Detail"
 msgstr "Détail"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a finite, non-negative number."
+msgstr "Saisissez un nombre fini et positif ou nul."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr "Saisissez une date valide au format AAAA-MM-JJ."
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
 msgid "Favorites"
 msgstr "Favoris"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by format."
+msgstr "Filtrer le catalogue des études par format."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by game."
+msgstr "Filtrer le catalogue des études par jeu."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter validation"
+msgstr "Validation des filtres"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
@@ -3606,6 +3644,10 @@ msgstr "Joueur : {player}"
 msgid "Recent"
 msgstr "Récentes"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Remove criterion"
+msgstr "Retirer un critère"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 msgid "Research"
 msgstr "Recherche"
@@ -3621,6 +3663,10 @@ msgstr "Rechercher des études"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr "Rechercher une étude, ex. c-bet, 3-bet, défense BB…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Stake"
+msgstr "Mise"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
 msgid "Studies"
@@ -3644,6 +3690,15 @@ msgid "Study filters"
 msgstr "Filtres de l’étude"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "Study requires table size: {size}"
+msgstr "Taille de table requise par l’étude : {size}"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study-defined constraints remain in effect."
+msgstr "Les contraintes définies par l’étude restent en vigueur."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Subject"
 msgstr "Population"
 
@@ -3652,8 +3707,33 @@ msgid "Table"
 msgstr "Table"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The end of the range must be on or after the start."
+msgstr "La fin de la plage doit être égale ou postérieure au début."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The player and subject selection are incompatible."
+msgstr "Le joueur et le sujet sélectionnés sont incompatibles."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This table size is fixed by the study."
+msgstr "Cette taille de table est fixée par l’étude."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
 msgstr "Au AAAA-MM-JJ"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Unapplied changes"
+msgstr "Modifications non appliquées"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Use an unambiguous decimal number."
+msgstr "Utilisez un nombre décimal sans ambiguïté."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "{size}-max"
+msgstr "{size} joueurs maximum"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "All table sizes"
@@ -4552,16 +4632,6 @@ msgstr "<b>Sélection visuelle</b>"
 #: fpdb_3_legacy/ModernSeatPreferences.py
 msgid "Auto-save changes"
 msgstr "Enregistrer automatiquement les modifications"
-
-#: fpdb_3_legacy/ModernSeatPreferences.py
-#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/replay_skin_picker.py
-msgid "Cancel"
-msgstr "Annuler"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 msgid "Configure your favorite seats for each table size"
@@ -10828,7 +10898,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 18:24+0100\n"
+"POT-Creation-Date: 2026-12-29 18:50+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
