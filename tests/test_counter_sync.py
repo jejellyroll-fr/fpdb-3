@@ -110,3 +110,29 @@ def test_reopened_completed_issue_refreshes_failed_ci(plan):
     changes, reviews = plan({"Phase": "Terminé", "CI": "verte"}, delivery=True, red=True)
     assert changes == {"Phase": "À certifier", "Certification": "validée", "CI": "échec"}
     assert any(r["issue"] == 42 and "CI échec" in r["reason"] for r in reviews)
+
+
+@pytest.mark.parametrize(
+    ("runs", "expected"),
+    [
+        ([], "en attente"),
+        ([{"id": 1, "app": {"id": 2}}], "en attente"),
+        ([{"id": 1, "head_sha": "b" * 40}], "en attente"),
+        ([{"id": 1, "conclusion": "cancelled"}], "annulée"),
+        ([{"id": 1, "status": "in_progress", "conclusion": None}], "en cours"),
+        ([{"id": 1, "conclusion": "success"}, {"id": 2, "conclusion": "failure"}], "échec"),
+        ([{"id": 1, "conclusion": "failure"}, {"id": 2, "conclusion": "success"}], "verte"),
+    ],
+)
+def test_required_checks_need_exact_sha_application_and_latest_run(monkeypatch, runs, expected):
+    base = {"name": "CI", "head_sha": SHA, "app": {"id": 1}, "status": "completed", "conclusion": "success"}
+    monkeypatch.setattr(sync, "check_runs", lambda sha: [{**base, **run} for run in runs])
+    assert sync.ci_observation(SHA, {"required_checks": [{"name": "CI", "app_id": 1}]}) == expected
+    assert sync.ci_observation(SHA, {"required_checks": []}) is None
+
+
+def test_reconciliation_is_idempotent_after_verified_delivery(plan):
+    changes, _ = plan({"Phase": "En cours"}, delivery=True)
+    assert changes == {"Phase": "À certifier", "Certification": "validée", "CI": "verte",
+                       "Clôture candidate": "À examiner"}
+    assert plan(changes, delivery=True) == ({}, [])
