@@ -94,6 +94,30 @@ def test_export_contains_every_page(draw_store):
         assert [json.loads(line) for line in output.getvalue().splitlines()] == json.loads(json.dumps(expected, default=str))
 
 
+def test_detail_pages_seek_without_scanning_prior_rows(tmp_path):
+    from fpdb_3_legacy.research_draw_stream import DrawResearchSnapshot
+
+    snapshot = DrawResearchSnapshot(tmp_path / "details.sqlite3", {}, 1)
+    try:
+        for i in range(20000):
+            snapshot._append("pairs", {"index": i}, ("variant", "v1", 1, None if i < 10000 else 0))
+        snapshot.connection.commit()
+        first = snapshot.page("pairs", 10000)
+        assert first.next_cursor is not None
+        assert first.rows[-1]["index"] == 9999
+        steps = []
+        snapshot.connection.set_progress_handler(lambda: steps.append(1) or 0, 100)
+        second = snapshot.page("pairs", 2, first.next_cursor)
+        snapshot.connection.set_progress_handler(None, 0)
+        assert [row["index"] for row in second.rows] == [10000, 10001]
+        assert second.rows[0]["position"] == 0
+        # A late page should use the ordering index instead of walking 10k rows.
+        assert len(steps) < 30
+        assert first.rows[0]["position"] is None
+    finally:
+        snapshot.connection.close()
+
+
 def test_cancel_removes_spool(draw_store, tmp_path, monkeypatch):
     import tempfile
 

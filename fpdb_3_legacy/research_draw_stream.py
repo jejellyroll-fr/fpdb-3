@@ -77,6 +77,7 @@ class DrawPageCursor:
     kind: str
     offset: int
     selection: str = ""
+    after: tuple[str, str, int, int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -93,12 +94,17 @@ class DrawResearchSnapshot:
         self.filters = deepcopy(dict(filters))
         self.min_sample = max(1, min_sample)
         self.connection = sqlite3.connect(path, check_same_thread=False)
+        # A regular sequence column lets SQLite seek through the entire
+        # composite index, including ties. An INTEGER PRIMARY KEY is a rowid
+        # alias and SQLite may omit it from the row-value range search.
         self.connection.execute(
-            "CREATE TABLE details (seq INTEGER PRIMARY KEY, kind TEXT, variant TEXT, version TEXT, "
+            "CREATE TABLE details (seq INTEGER NOT NULL, kind TEXT, variant TEXT, version TEXT, "
             "draw INTEGER, position INTEGER, metric TEXT, state TEXT, numerator INTEGER, player TEXT, "
-            "filter_variant TEXT, filter_version TEXT, filter_draw INTEGER, filter_position INTEGER, payload BLOB)"
+            "filter_variant TEXT, filter_version TEXT, filter_draw INTEGER, filter_position INTEGER, "
+            "sort_position INTEGER NOT NULL, payload BLOB)"
         )
-        self.connection.execute("CREATE INDEX detail_order ON details(kind, variant, version, draw, position, seq)")
+        self.connection.execute("CREATE INDEX detail_order ON details(kind, variant, version, draw, sort_position, seq)")
+        self._sequence = 0
         self.identity = uuid.uuid4().hex
         self.source_revision: str | None = None
         self.digest = hashlib.sha256(json.dumps(self.filters, sort_keys=True, default=str).encode())
@@ -121,14 +127,18 @@ class DrawResearchSnapshot:
     def _append(self, kind: str, row: Mapping[str, Any], group: tuple[Any, ...] = ("", "", 0, -1)) -> None:
         # Only locally produced values enter this private, temporary database.
         payload = pickle.dumps(dict(row), protocol=5)
+        self._sequence += 1
         self.digest.update(kind.encode() + len(payload).to_bytes(8, "big") + payload)
         self.connection.execute(
-            "INSERT INTO details(kind, variant, version, draw, position, metric, state, numerator, player, "
-            "filter_variant, filter_version, filter_draw, filter_position, payload) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (kind, *group, row.get("metric"), row.get("state"), row.get("numerator"), row.get("player_id"),
+            "INSERT INTO details(seq, kind, variant, version, draw, position, metric, state, numerator, player, "
+            "filter_variant, filter_version, filter_draw, filter_position, sort_position, payload) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (self._sequence, kind, *group, row.get("metric"), row.get("state"), row.get("numerator"), row.get("player_id"),
              row.get("variant", group[0]), row.get("rule_version", group[1]),
-             row.get("draw_number", group[2]), row.get("position", group[3]), payload),
+             row.get("draw_number", group[2]), row.get("position", group[3]),
+             # Match SQLite's ascending NULL-first ordering without nullable
+             # components in the keyset comparison.
+             group[3] if group[3] is not None else -(2**63), payload),
         )
 
     def _merge_coverage(self, report: DrawAdvantageResearchReport) -> None:
@@ -264,23 +274,30 @@ class DrawResearchSnapshot:
             raise ValueError("unsupported detail selection")
         selection_key = json.dumps(selection, sort_keys=True)
         if cursor and (cursor.snapshot != self.identity or cursor.kind != kind or cursor.offset < 0
-                       or cursor.selection != selection_key):
+                       or cursor.selection != selection_key or cursor.after is None):
             raise ValueError("stale or mismatched Draw Research cursor")
         offset = cursor.offset if cursor else 0
         conditions = "".join(f" AND {columns[key]} IS ?" for key in selection)
+        if cursor:
+            conditions += " AND (variant, version, draw, sort_position, seq) > (?, ?, ?, ?, ?)"
         rows = self.connection.execute(
-            "SELECT payload, variant, version, draw, position FROM details WHERE kind = ?" + conditions
-            + " ORDER BY variant, version, draw, position, seq LIMIT ? OFFSET ?",
-            (kind, *selection.values(), size + 1, offset),
+            "SELECT payload, variant, version, draw, position, sort_position, seq FROM details WHERE kind = ?" + conditions
+            + " ORDER BY variant, version, draw, sort_position, seq LIMIT ?",
+            (kind, *selection.values(), *(cursor.after if cursor else ()), size + 1),
         ).fetchall()
         more = len(rows) > size
         result = []
-        for payload, variant, version, draw, position in rows[:size]:
+        for payload, variant, version, draw, position, _sort_position, _seq in rows[:size]:
             row = pickle.loads(payload)  # nosec B301 - private local spool
             if kind == "pairs":
                 row.update(variant=variant, rule_version=version, draw_number=draw, position=position)
             result.append(row)
-        return DrawDetailPage(tuple(result), DrawPageCursor(self.identity, kind, offset + size, selection_key) if more else None)
+        next_cursor = None
+        if more:
+            _, variant, version, draw, _, sort_position, seq = rows[size - 1]
+            next_cursor = DrawPageCursor(self.identity, kind, offset + size, selection_key,
+                                         (variant, version, draw, sort_position, seq))
+        return DrawDetailPage(tuple(result), next_cursor)
 
     def iter_details(
         self, kind: str, size: int = 127, *, selection: Mapping[str, Any] | None = None,
