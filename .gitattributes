@@ -29,3 +29,6 @@ docs/decks/proofs/*_4c-review.svg -text
 
 # The published PLO observations are hashed as bytes, including line endings.
 docs/examples/plo4-checkthrough-observations-v1.json -text
+
+# The Windows candidate recovery manifest pins this fixture's original bytes.
+"regression-test-files/cash/Winning/Flop/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt" -text
