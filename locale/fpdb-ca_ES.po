@@ -3976,6 +3976,37 @@ msgid "Detail"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Discovery preferences"
+msgstr "Editeu les vostres preferències"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences are invalid and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Discovery preferences could not be read."
+msgstr ""
+"No s'ha pogut mostrar aquesta mà:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Discovery preferences could not be saved."
+msgstr ""
+"No s'ha pogut mostrar aquesta mà:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences use a newer version and were left unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Enter a finite, non-negative number."
 msgstr ""
 
@@ -4003,6 +4034,10 @@ msgstr "Família de situacions"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -4042,19 +4077,24 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Remove criterion"
+msgstr "Elimina la condició"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Research"
 msgstr "Cerca"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-msgid "Remove criterion"
-msgstr "Elimina la condició"
-
-#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Reset discovery preferences"
+msgstr "Editeu les vostres preferències"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
@@ -4113,6 +4153,20 @@ msgstr "La part del rang que la mà supera."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "The player and subject selection are incompatible."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "The saved format is unavailable for this game."
+msgstr "Cal un nom de base de dades."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "The saved game is no longer available."
+msgstr "Cal un nom de base de dades."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This game and format combination cannot be saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -11842,7 +11896,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:54+0100\n"
+"POT-Creation-Date: 2026-12-29 17:03+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"

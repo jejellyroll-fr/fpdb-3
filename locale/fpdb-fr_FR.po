@@ -3578,6 +3578,30 @@ msgid "Detail"
 msgstr "Détail"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery"
+msgstr "Découverte"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences"
+msgstr "Préférences de découverte"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences are invalid and were left unchanged."
+msgstr "Les préférences de découverte sont invalides et ont été conservées."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be read."
+msgstr "Les préférences de découverte sont illisibles."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences could not be saved."
+msgstr "Impossible d’enregistrer les préférences de découverte."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Discovery preferences use a newer version and were left unchanged."
+msgstr "Les préférences de découverte utilisent une version plus récente et ont été conservées."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Enter a finite, non-negative number."
 msgstr "Saisissez un nombre fini et positif ou nul."
 
@@ -3604,6 +3628,10 @@ msgstr "Validation des filtres"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
 msgstr "Du AAAA-MM-JJ"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided discovery is unavailable. Browsing was restored."
+msgstr "La découverte guidée est indisponible. Le mode navigation a été restauré."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
@@ -3644,17 +3672,21 @@ msgstr "Joueur : {player}"
 msgid "Recent"
 msgstr "Récentes"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Remove criterion"
+msgstr "Retirer un critère"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 msgid "Research"
 msgstr "Recherche"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "Remove criterion"
-msgstr "Retirer un critère"
-
-#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
 msgstr "Recherche · Explorateur d’études"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Reset discovery preferences"
+msgstr "Réinitialiser les préférences de découverte"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
@@ -3713,6 +3745,18 @@ msgstr "La fin de la plage doit être égale ou postérieure au début."
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "The player and subject selection are incompatible."
 msgstr "Le joueur et le sujet sélectionnés sont incompatibles."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved format is unavailable for this game."
+msgstr "Le format enregistré est indisponible pour ce jeu."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The saved game is no longer available."
+msgstr "Le jeu enregistré n’est plus disponible."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This game and format combination cannot be saved."
+msgstr "Cette combinaison de jeu et de format ne peut pas être enregistrée."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "This table size is fixed by the study."
@@ -10898,7 +10942,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:54+0100\n"
+"POT-Creation-Date: 2026-12-29 17:03+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
