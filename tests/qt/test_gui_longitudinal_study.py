@@ -389,6 +389,27 @@ def test_paired_edits_and_withdrawal_leave_independent_window_available(qtbot, s
     _assert_window_cleared(panel)
 
 
+def test_cancel_paired_selection_restores_player_without_regranting_consent(qtbot, study_db):
+    panel = _panel(study_db, qtbot)
+    panel.player_edit.setText("Hero")
+    _set_window(panel.before_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+    _set_window(panel.after_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    assert "Delta" in panel.paired_result_label.text()
+
+    panel.player_edit.setText("Nobody")
+    panel.consent_checkbox.setChecked(False)
+    assert panel.paired_result_label.text() == "—"
+    assert panel.cancel_paired_button.isEnabled()
+    panel.cancel_paired_button.click()
+    assert panel.player_edit.text() == "Hero"
+    assert not panel.consent_checkbox.isChecked()
+    assert panel.paired_result_label.text() == "—"
+    panel.compare_button.click()
+    assert "PairedConsent" in panel.paired_status_label.text()
+
+
 def test_late_compute_cannot_replace_newer_result_or_repaint_closed_panel(qtbot, study_db, monkeypatch):
     import fpdb_3_legacy.GuiLongitudinalStudy as gui
 
