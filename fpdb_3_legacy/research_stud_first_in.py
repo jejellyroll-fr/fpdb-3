@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from .fixed_limit_eligibility import FixedLimitDecision, FixedLimitRules, fixed_limit_timeline
+from .razz_public_context import public_rank
 from .stud_cfi import (
     StudDoorComparison,
     stud_bring_in_responses,
@@ -42,6 +43,7 @@ class StudFirstInRow:
     rule_provenance: str | None
     doors: StudDoorComparison | None
     immediate_success: bool | None
+    door_card: str | None = None
 
 
 @dataclass(frozen=True)
@@ -214,6 +216,7 @@ def stud_first_in_for_hand(
                 right.completion_reason or "completion_unknown" if right else "legality_unknown",
                 right.rule_provenance if right else None, comparison,
                 _steal_result(third, index, right) if decision.completed else None,
+                doors.get(decision.player),
             )
         )
     defence = []
@@ -255,6 +258,75 @@ def _door_opportunity(row: StudFirstInRow, *, unique: bool) -> bool | None:
     return row.can_complete
 
 
+def _stud8_door_opportunity(row: StudFirstInRow, ranks: range) -> bool | None:
+    if row.can_complete is False:
+        return False
+    rank = public_rank(row.door_card)
+    if rank is None:
+        return None
+    return row.can_complete if rank in ranks else False
+
+
+def summarize_stud8_doors(ledgers: Iterable[StudFirstInLedger]) -> dict[str, StudRate]:
+    """Stud8 first-in and bring-in rates using only the visible third-street door.
+
+    An ace is included in the low-door population and also reported separately.
+    A low door does not establish a qualifying low hand. Unknown doors or
+    unproven rights remain unresolved, and other Stud variants are excluded.
+    """
+    ledgers = tuple(ledgers)
+    first = [row for ledger in ledgers for row in ledger.first_in if row.variant == "studhilo"]
+    defence = [row for ledger in ledgers for row in ledger.defence if row.variant == "studhilo"]
+    result = {
+        "stud8_low_complete": _rate((_stud8_door_opportunity(row, range(1, 9)), row.completed) for row in first),
+        "stud8_high_complete": _rate((_stud8_door_opportunity(row, range(9, 14)), row.completed) for row in first),
+        "stud8_ace_complete": _rate((_stud8_door_opportunity(row, range(1, 2)), row.completed) for row in first),
+    }
+    choices = []
+    for row in defence:
+        rank = public_rank(row.opener_door)
+        eligible = row.can_defend if rank is not None and rank <= 8 else None if rank is None else False
+        if row.can_defend is False:
+            eligible = False
+        choices.append((eligible, row.action in _CALLS | _RAISES))
+    result["stud8_bi_vs_low"] = _rate(choices)
+    return result
+
+
+def summarize_stud8_bring_in_splits(
+    ledgers: Iterable[StudFirstInLedger],
+) -> dict[tuple[int | None, int | None], dict[str, StudRate]]:
+    """Break responses to low-door completions down by poster and opener rank.
+
+    Unknown opener ranks get an unresolved bucket. Raises use the separate
+    re-raise right, including the betting cap.
+    """
+    groups: dict[tuple[int | None, int | None], list[StudDefenceRow]] = {}
+    for ledger in ledgers:
+        for row in ledger.defence:
+            if row.variant != "studhilo":
+                continue
+            opener = public_rank(row.opener_door)
+            if opener is not None and opener > 8:
+                continue
+            groups.setdefault((public_rank(row.poster_door), opener), []).append(row)
+    return {
+        key: {
+            action: _rate(
+                (_stud8_split_right(row, action, key[1]), row.action in actions)
+                for row in rows
+            )
+            for action, actions in (("fold", _FOLDS), ("call", _CALLS), ("raise", _RAISES))
+        }
+        for key, rows in groups.items()
+    }
+
+
+def _stud8_split_right(row: StudDefenceRow, action: str, opener: int | None) -> bool | None:
+    right = row.can_reraise if action == "raise" else row.can_defend
+    return False if right is False else None if opener is None else right
+
+
 def summarize_stud_first_in(
     hands: Iterable[Any], *, rules_for_hand: Callable[[Any], Mapping[int, FixedLimitRules] | None] | None = None
 ) -> dict[str, dict[str, StudRate]]:
@@ -286,6 +358,8 @@ def summarize_stud_first_in(
             ),
             "bring_in_reraise": _rate((row.can_reraise, row.action in _RAISES) for row in defence),
         }
+        if variant == "studhilo":
+            result[variant].update(summarize_stud8_doors(group))
     return result
 
 

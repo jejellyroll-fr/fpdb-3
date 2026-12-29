@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import platform
 import random
 import shutil
@@ -22,14 +23,46 @@ from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# The standalone script needs the repository root on sys.path first.
+# pylint: disable=wrong-import-position
+from tools.draw_benchmark_population import HAND_HEADER, generate_population, manifest_digest  # noqa: E402
+
+# pylint: enable=wrong-import-position
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 MAX_SELECT_LATENCY_MS = 100.0
 
-from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
+
+def population_batches(history: Path, batch_size: int):
+    """Split generated histories at hand headers, keeping at most one batch in memory."""
+    if batch_size < 1:
+        raise ValueError("import batch size must be positive")
+    lines, hands, index = [], 0, 0
+    with history.open(encoding="utf-8") as source:
+        for line in source:
+            if HAND_HEADER.match(line):
+                if hands == batch_size:
+                    path = history.with_name(f"import-batch-{index}.txt")
+                    try:
+                        path.write_text("".join(lines), encoding="utf-8")
+                        yield path, hands
+                    finally:
+                        path.unlink(missing_ok=True)
+                    lines, hands, index = [], 0, index + 1
+                hands += 1
+            lines.append(line)
+        if hands:
+            path = history.with_name(f"import-batch-{index}.txt")
+            try:
+                path.write_text("".join(lines), encoding="utf-8")
+                yield path, hands
+            finally:
+                path.unlink(missing_ok=True)
 
 
-def import_population(folder: Path, count: int, seed: int, *, start: int = 0, server_params=None):
+def import_population(folder: Path, count: int, seed: int, *, start: int = 0, server_params=None,
+                      import_batch_size: int = 0):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
@@ -56,18 +89,91 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0, se
     try:
         db.recreate_tables()
         if count:
-            importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-            importer.database = db
-            importer.addImportFile(str(folder / "history.txt"), "PokerStars")
-            with contextlib.redirect_stdout(io.StringIO()):
-                imported = importer.runImport()[0]
-            setattr(importer, "database", None)
-            if imported != count:
-                raise RuntimeError(f"expected {count} hands, imported {imported}")
+            history = folder / "history.txt"
+            batches = population_batches(history, import_batch_size) if import_batch_size else [(history, count)]
+            with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
+                for path, expected in batches:
+                    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+                    # The constructor opens its own connection. Release it before
+                    # handing the importer the benchmark's shared database.
+                    importer.database.close_connection()
+                    importer.database = db
+                    try:
+                        importer.addImportFile(str(path), "PokerStars")
+                        imported = importer.runImport()[0]
+                        if imported != expected:
+                            raise RuntimeError(f"expected {expected} hands in batch, imported {imported}")
+                    finally:
+                        importer.database = None
+                        importer.close()
         return db, manifest
     except Exception:
         db.disconnect()
         raise
+
+
+def open_existing_population(folder: Path):
+    """Open a previously imported benchmark database without initializing it."""
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+
+    db_file = folder / "benchmark.sqlite3"
+    if not db_file.is_file() or not (folder / "HUD_config.xml").is_file():
+        raise ValueError("missing benchmark database or configuration")
+    config = Config(file=str(folder / "HUD_config.xml"))
+    params = config.get_db_parameters()
+    params.update({"db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
+                   "db-name": str(db_file), "db-user": "draw-benchmark", "db-password": "unused",
+                   "db-backend": 4, "db-databaseName": str(db_file), "db-path": ""})
+    setattr(config, "get_db_parameters", lambda: params)
+    return Database(config)
+
+
+def isolated_rss(folder, mode, loader, filters):
+    """Measure one report in a fresh process, excluding population import."""
+    request = {"folder": str(folder.resolve()), "mode": mode, "loader": loader, "filters": filters}
+    result = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--rss-worker"],
+                            input=json.dumps(request), capture_output=True, text=True, check=False)  # noqa: S603
+    if result.returncode:
+        raise RuntimeError(f"RSS worker failed: {result.stderr[-2000:]}")
+    return json.loads(result.stdout)
+
+
+def collect_isolated_rss(folder, combinations, filters, digests):
+    samples = {}
+    for mode, loader in combinations:
+        sample = isolated_rss(folder, mode, loader, filters)
+        if sample["digest"] not in digests:
+            raise RuntimeError("isolated RSS evidence digest differs")
+        samples[f"{mode}/{loader}"] = sample["peak_rss_bytes"]
+    return samples
+
+
+def isolated_process_peak_rss():
+    """Linux VmHWM describes the current address space after exec."""
+    from fpdb_3_legacy.research_draw_stream import _process_peak_rss
+
+    if sys.platform.startswith("linux"):
+        try:
+            status = Path("/proc/self/status").read_text(encoding="ascii")
+            return next(int(line.split()[1]) * 1024 for line in status.splitlines() if line.startswith("VmHWM:"))
+        except (OSError, ValueError, StopIteration, IndexError):
+            return None
+    return _process_peak_rss()
+
+
+def rss_worker():
+    request = json.load(sys.stdin)
+    if request["mode"] not in {"bounded", "materialized"} or request["loader"] not in {"automatic", "individual"}:
+        raise ValueError("invalid RSS worker mode or loader")
+    with contextlib.redirect_stdout(io.StringIO()):
+        db = open_existing_population(Path(request["folder"]))
+        try:
+            result = measure(db, request["mode"], request["loader"], filters=request["filters"])
+            rss = isolated_process_peak_rss()
+        finally:
+            db.disconnect()
+    print(json.dumps({"peak_rss_bytes": rss, "digest": result["digest"]}))
 
 
 def remove_draw_evidence(db):
@@ -262,6 +368,10 @@ def parse_args():
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--memory", action="store_true", help="Run separate traced-allocation samples")
+    parser.add_argument("--isolated-rss", action="store_true", help="Measure RSS per mode in fresh processes")
+    parser.add_argument("--import-batch-size", type=int, default=0,
+                        help="Import setup in batches of this many hands (0 uses one file)")
+    parser.add_argument("--rss-worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--bounded-only", action="store_true")
     parser.add_argument("--missing-evidence", action="store_true", help="Null draw evidence on every 11th hand key")
     parser.add_argument("--player", help="Select a synthetic player, for example Draw0")
@@ -282,7 +392,7 @@ def parse_args():
         parser.error(str(exc))
     invalid_size = min(args.hands) < 0 or max(args.hands) > args.max_hands
     invalid_budget = args.estimated_disk_budget_mib is not None and args.estimated_disk_budget_mib < 1
-    if invalid_size or invalid_budget or args.runs < 1 or args.warmups < 0:
+    if invalid_size or invalid_budget or args.runs < 1 or args.warmups < 0 or args.import_batch_size < 0:
         parser.error("invalid size, ceiling, runs or warmups")
     return args
 
@@ -327,6 +437,9 @@ def preflight(args):
 
 def main():
     args = parse_args()
+    if args.rss_worker:
+        rss_worker()
+        return
     capacity = preflight(args)
     if not args.check_capacity:
         run_benchmark(args, capacity)
@@ -337,7 +450,8 @@ def run_benchmark(args, capacity):
     with TemporaryDirectory(prefix="fpdb-draw-benchmark-") as temp:
         for count in args.hands:
             setup = time.perf_counter()
-            db, manifest = import_population(Path(temp) / str(count), count, args.seed)
+            db, manifest = import_population(Path(temp) / str(count), count, args.seed,
+                                             import_batch_size=args.import_batch_size)
             injected = remove_draw_evidence(db) if args.missing_evidence else 0
             filters = selected_filters(args)
             setup_ms = (time.perf_counter() - setup) * 1000
@@ -360,6 +474,7 @@ def run_benchmark(args, capacity):
                 if len(digests) != 1:
                     raise RuntimeError("paired evidence digests differ")
                 traced = {}
+                rss = collect_isolated_rss(Path(temp) / str(count), combinations, filters, digests) if args.isolated_rss else {}
                 if args.memory:
                     for mode, loader in combinations:
                         result = measure(db, mode, loader, trace_memory=True, filters=filters,
@@ -376,9 +491,10 @@ def run_benchmark(args, capacity):
                     "python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
                     "platform": platform.platform(), "machine": platform.machine(), "revision": checkout_revision(),
                     "runs": args.runs, "warmups": args.warmups,
+                    "import_batch_size": args.import_batch_size,
                     "max_hands": args.max_hands, "samples": samples, "medians": medians,
                     "disk_capacity": capacity,
-                    "traced_bytes": traced, "stages_ms": stages, "cache": args.cache,
+                    "traced_bytes": traced, "isolated_peak_rss_bytes": rss, "stages_ms": stages, "cache": args.cache,
                     "select_latency_ms": args.select_latency_ms,
                     "filters": filters, "injected_missing_actions": injected,
                     "p95_ms": {key: {metric: sorted(row[metric] for row in rows)[(95 * len(rows) + 99) // 100 - 1]

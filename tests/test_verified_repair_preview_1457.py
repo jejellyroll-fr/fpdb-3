@@ -4,13 +4,12 @@ from copy import copy
 from pathlib import Path
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.DerivedStats import DerivedStats
+from fpdb_3_legacy.historical_rule_reconstruction import reconstruct_historical_rule
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.statistical_repair import preview, preview_batches
 from fpdb_3_legacy.verified_repair_preview import (
     HistoricalSource,
-    UnsupportedHistoricalRule,
     verified_source_assessor,
     verified_source_batch_assessor,
 )
@@ -26,9 +25,10 @@ def _assert_batch_preview(db, sources, reconstruct, changes):
         return sources.get(hand_id)
 
     batch_assessor = verified_source_batch_assessor(resolve, reconstruct)
-    pages = list(preview_batches(db, ["squeeze", "direct_cbet"], sources, assess_batch=batch_assessor))
+    pages = list(preview_batches(db, ["squeeze", "opener_four_bet", "direct_cbet"], sources, assess_batch=batch_assessor))
     assert len(calls) == len(sources) == len(set(calls))
     assert {f.status for page in pages for f in page.findings if f.rule == "squeeze"} == {"unchanged"}
+    assert {f.status for page in pages for f in page.findings if f.rule == "opener_four_bet"} == {"unchanged"}
     assert {f.status for page in pages for f in page.findings if f.rule == "direct_cbet"} == {"unsupported"}
     assert db.connection.total_changes == changes
 
@@ -69,6 +69,9 @@ def _assert_rejected_sources(db, cursor, sources, reconstruct):
     unknown = verified_source_assessor(sources.get, unknown_rule)
     assert preview(db, ["squeeze"], [hand_id], assess=unknown).findings[0].status == "unsupported"
     db.rollback()
+    cursor.execute("UPDATE HandsPlayers SET street0_4BChance = 1 - street0_4BChance WHERE handId = ?", (hand_id,))
+    assert preview(db, ["opener_four_bet"], [hand_id], assess=assessor).findings[0].status == "repairable"
+    db.rollback()
 
     incomplete = verified_source_assessor(lambda _id: HistoricalSource(sources[hand_id].hand), reconstruct)
     assert preview(db, ["squeeze"], [hand_id], assess=incomplete).findings[0].status == "replay_required"
@@ -91,7 +94,7 @@ def test_verified_preview_compares_saved_rows_without_writing(tmp_path):
         importer.addImportFile(str(fixture), "PokerStars")
         assert importer.runImport()[0] == 78
         parser = PokerStars(config=_Config())
-        parser.obs = fixture.read_text()
+        parser.obs = fixture.read_text(encoding="utf-8")
         parser.index = 0
         parser.readFile = lambda: True
         hands = {str(hand.handid): hand for raw in parser.allHandsAsList() if (hand := parser.processHand(raw))}
@@ -99,15 +102,7 @@ def test_verified_preview_compares_saved_rows_without_writing(tmp_path):
         cursor.execute("SELECT id, siteHandNo FROM Hands")
         sources = {hand_id: HistoricalSource(hands[str(number)], complete=True) for hand_id, number in cursor.fetchall()}
 
-        # Test oracle uses only the parsed original, never the saved database flags.
-        def reconstruct(hand, rule):
-            if rule.name != "squeeze":
-                raise UnsupportedHistoricalRule()
-            stats = DerivedStats()
-            stats.getStats(hand)
-            return {player: {field: row[field] for field in rule.fields}
-                    for player, row in stats.handsplayers.items()}
-
+        reconstruct = reconstruct_historical_rule
         assessor = verified_source_assessor(sources.get, reconstruct)
         changes = db.connection.total_changes
         plan = preview(db, ["squeeze"], sources, assess=assessor)

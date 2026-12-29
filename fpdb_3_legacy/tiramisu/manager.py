@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.tiramisu import installs
+from fpdb_3_legacy.tiramisu.inventory import InventoryDialog
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, RegisteredInstallation
 
 _IDENTIFIER_ROLE = Qt.ItemDataRole.UserRole
@@ -54,6 +55,9 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     """
 
     add_root_requested = Signal()
+    install_archive_requested = Signal()
+    setup_requested = Signal(str)
+    inventory_preferences_changed = Signal(object)
     rescan_requested = Signal()
     cancel_requested = Signal()
     assign_requested = Signal(str, str)
@@ -62,13 +66,16 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     activated = Signal(str)
     visibility_changed = Signal(bool)
 
-    def __init__(self, visible: bool = False, parent: QWidget | None = None) -> None:
+    def __init__(self, visible: bool = False, parent: QWidget | None = None, *, preferences: dict | None = None) -> None:
         super().__init__(parent)
         self._records: dict[str, RegisteredInstallation] = {}
         self._inspections: dict[str, installs.Installation] = {}
         self._assignments: dict[str, tuple[str, ...]] = {}
         self._items: dict[str, QListWidgetItem] = {}
         self._active_list: QListWidget | None = None
+        self._scanning = False
+        self._inventory_preferences = preferences or {}
+        self._inventory: InventoryDialog | None = None
 
         self.toggle = QToolButton()
         self.toggle.setText("System Build Manager")
@@ -95,6 +102,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.details.setAccessibleName("Selected installation details")
 
         self.add_root_button = QPushButton("Add folder…")
+        self.install_archive_button = QPushButton("Install archive…")
+        self.inventory_button = QPushButton("Inventory table…")
         self.rescan_button = QPushButton("Rescan nearby and added folders")
         self.cancel_button = QPushButton("Cancel scan")
         self.cancel_button.setVisible(False)
@@ -102,6 +111,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.use_b_button = QPushButton("Use for Copy B")
         self.open_button = QPushButton("Open folder")
         self.relink_button = QPushButton("Relink missing installation…")
+        self.setup_button = QPushButton("Set up Python…")
         self.status = QLabel("Scanning is read-only. It never runs a discovered copy.")
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
@@ -114,10 +124,11 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         columns.addWidget(self._section("Packaged releases", self.packaged_list, self.packaged_empty), 1)
         search = QHBoxLayout()
         search.addWidget(self.filter, 1)
-        for button in (self.add_root_button, self.rescan_button, self.cancel_button):
+        for button in (self.add_root_button, self.install_archive_button, self.inventory_button,
+                       self.rescan_button, self.cancel_button):
             search.addWidget(button)
         actions = QHBoxLayout()
-        for button in (self.use_a_button, self.use_b_button, self.open_button, self.relink_button):
+        for button in (self.use_a_button, self.use_b_button, self.open_button, self.relink_button, self.setup_button):
             actions.addWidget(button)
         actions.addStretch(1)
         content_layout = QVBoxLayout(self.content)
@@ -147,6 +158,9 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.source_list.enter_pressed.connect(self._item_activated)
         self.packaged_list.enter_pressed.connect(self._item_activated)
         self.add_root_button.clicked.connect(self.add_root_requested)
+        self.install_archive_button.clicked.connect(self.install_archive_requested)
+        self.inventory_button.clicked.connect(self._show_inventory)
+        self.setup_button.clicked.connect(self._setup_selected)
         self.rescan_button.clicked.connect(self.rescan_requested)
         self.cancel_button.clicked.connect(self.cancel_requested)
         self.use_a_button.clicked.connect(lambda: self._assign(RELEASE))
@@ -227,6 +241,49 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             self._items[previous].listWidget().setCurrentItem(self._items[previous])
         self._apply_filter(self.filter.text())
         self._selection_changed()
+        self._refresh_inventory()
+
+    def _refresh_inventory(self) -> None:
+        if self._inventory is not None:
+            statuses = {identifier: self._status(record) for identifier, record in self._records.items()}
+            self._inventory.set_records(self._records, statuses, self._assignments)
+
+    def _show_inventory(self) -> None:
+        if self._inventory is None:
+            self._inventory = InventoryDialog(self._inventory_preferences, self)
+            self._inventory.preferences_changed.connect(self._inventory_changed)
+            self._inventory.action_requested.connect(self._inventory_action)
+        self._inventory.set_scanning(self._scanning)
+        self._refresh_inventory()
+        self._inventory.show()
+        self._inventory.raise_()
+        self._inventory.activateWindow()
+
+    def _inventory_changed(self, preferences: dict) -> None:
+        self._inventory_preferences = preferences
+        self.inventory_preferences_changed.emit(preferences)
+
+    def _inventory_action(self, action: str, identifier: str) -> None:
+        if identifier not in self._records:
+            return
+        item = self._items.get(identifier)
+        if item is None:
+            return
+        if item.isHidden():
+            self.filter.clear()
+        widget = item.listWidget()
+        if widget is None:
+            return
+        widget.setCurrentItem(item)
+        self._list_selection_changed(widget, item)
+        if action in (RELEASE, DEVELOPMENT):
+            self.assign_requested.emit(action, identifier)
+        elif action == "open":
+            self.open_requested.emit(identifier)
+        elif action == "relink":
+            self.relink_requested.emit(identifier)
+        elif action == "setup" and not self._scanning:
+            self.setup_requested.emit(identifier)
 
     @staticmethod
     def _name(record: RegisteredInstallation) -> str:
@@ -245,6 +302,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         if found.kind == installs.UNKNOWN:
             message = " ".join(check.message for check in found.problems).casefold()
             return "Unavailable" if "folder is not there" in message or "cannot be read" in message else "Missing files"
+        if any(check.code == "unsupported_platform" for check in found.checks):
+            return "Unsupported platform"
         if not found.launchable:
             return "Broken environment" if found.kind == installs.SOURCE else "Needs attention"
         return "Ready"
@@ -309,8 +368,9 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         status = self._status(record) if record is not None else ""
         self.use_a_button.setEnabled(record is not None)
         self.use_b_button.setEnabled(record is not None)
-        self.open_button.setEnabled(status not in {"", "Unavailable"})
+        self.open_button.setEnabled(status not in {"", "Unavailable", "Unsupported platform"})
         self.relink_button.setEnabled(status in {"Unavailable", "Missing files"})
+        self.setup_button.setEnabled(record is not None and record.kind == installs.SOURCE and not self._scanning)
         if record is None:
             self.details.setText("Choose an installation to see its location and status.")
             return
@@ -323,6 +383,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             "Unavailable": "The folder is unavailable. Use Relink missing installation… to find its new location.",
             "Not checked": "Rescan nearby and added folders to inspect this installation.",
             "Broken environment": "Create or repair its Python environment, or choose another Python.",
+            "Unsupported platform": "Download a build for this operating system from the releases.",
             "Missing files": "No FPDB application files were found here. Relink it or choose another folder.",
             "Needs attention": "Review the checks below and follow the repair instruction shown there.",
         }.get(status, "Review the checks below.")
@@ -332,6 +393,11 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         identifier = self.selected_identifier()
         if identifier is not None:
             self.assign_requested.emit(slot, identifier)
+
+    def _setup_selected(self) -> None:
+        identifier = self.selected_identifier()
+        if identifier is not None:
+            self.setup_requested.emit(identifier)
 
     def _open_selected(self) -> None:
         identifier = self.selected_identifier()
@@ -349,7 +415,13 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             self.activated.emit(identifier)
 
     def set_scanning(self, scanning: bool, message: str) -> None:
+        self._scanning = scanning
+        if self._inventory is not None:
+            self._inventory.set_scanning(scanning)
         self.status.setText(message)
         self.rescan_button.setEnabled(not scanning)
         self.add_root_button.setEnabled(not scanning)
+        self.install_archive_button.setEnabled(not scanning)
+        record = self._records.get(self.selected_identifier() or "")
+        self.setup_button.setEnabled(not scanning and record is not None and record.kind == installs.SOURCE)
         self.cancel_button.setVisible(scanning)
