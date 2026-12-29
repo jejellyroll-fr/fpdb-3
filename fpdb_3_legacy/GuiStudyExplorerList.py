@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from functools import lru_cache
 
 from PySide6.QtCore import QPoint, QRect, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter, QTextLayout, QTextOption
@@ -54,6 +55,12 @@ def _wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
     return lines
 
 
+@lru_cache(maxsize=16384)
+def _wrapped_line_count(text: str, font: QFont, width: int, _font_height: int) -> int:
+    """Reuse row measurements across catalog refreshes and keyboard searches."""
+    return len(_wrapped_lines(text, font, width))
+
+
 class _StudyRowDelegate(QStyledItemDelegate):
     """Use the native item background and palette for both theme modes."""
 
@@ -64,9 +71,10 @@ class _StudyRowDelegate(QStyledItemDelegate):
         text_width = self._text_width(width, metrics)
         bold = QFont(option.font)
         bold.setBold(True)
-        title = _wrapped_lines(str(_index.data() or ""), bold, text_width)
-        context = _wrapped_lines(str(_index.data(_CONTEXT) or ""), option.font, text_width)
-        return QSize(1, (len(title) + len(context)) * metrics.height() + 14)
+        height = metrics.height()
+        title = _wrapped_line_count(str(_index.data() or ""), bold, text_width, height)
+        context = _wrapped_line_count(str(_index.data(_CONTEXT) or ""), QFont(option.font), text_width, height)
+        return QSize(1, (title + context) * height + 14)
 
     @classmethod
     def _text_width(cls, width: int, metrics: QFontMetrics) -> int:

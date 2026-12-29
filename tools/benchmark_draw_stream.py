@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import io
 import json
+import math
 import platform
 import random
 import shutil
@@ -23,27 +24,33 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+MAX_SELECT_LATENCY_MS = 100.0
 
 from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
 
 
-def import_population(folder: Path, count: int, seed: int):
+def import_population(folder: Path, count: int, seed: int, *, start: int = 0, server_params=None):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
 
     folder.mkdir()
-    manifest = generate_population(ROOT, folder / "history.txt", count, seed)
+    manifest = generate_population(ROOT, folder / "history.txt", count, seed, start=start)
     config_path = folder / "HUD_config.xml"
     shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
     config = Config(file=str(config_path))
     db_file = str(folder / "benchmark.sqlite3")
     params = config.get_db_parameters()
-    params.update({
-        "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
-        "db-name": db_file, "db-user": "draw-benchmark", "db-password": "unused",
-        "db-backend": 4, "db-databaseName": db_file, "db-path": "",
-    })
+    if server_params is None:
+        params.update({
+            "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
+            "db-name": db_file, "db-user": "draw-benchmark", "db-password": "unused",
+            "db-backend": 4, "db-databaseName": db_file, "db-path": "",
+        })
+    else:
+        # The server runner creates a fresh, uniquely named database before this
+        # destructive schema initialization. Never pass an existing database.
+        params.update(server_params)
     setattr(config, "get_db_parameters", lambda: params)
     db = Database(config)
     try:
@@ -78,13 +85,31 @@ def remove_draw_evidence(db):
         cursor.close()
 
 
-def _hash_item(digest, value):
+def _portable_evidence(value):
+    """Replace only the database-local player ID in a persisted source identity."""
+    if isinstance(value, dict):
+        return {
+            key: (
+                [*item[:4], None, *item[5:]]
+                if key == "source_identity" and isinstance(item, (list, tuple)) and len(item) == 10
+                else _portable_evidence(item)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_portable_evidence(item) for item in value]
+    return value
+
+
+def _hash_item(digest, value, *, portable=False):
+    if portable:
+        value = _portable_evidence(value)
     data = json.dumps(value, sort_keys=True, default=str, separators=(",", ":")).encode()
     digest.update(len(data).to_bytes(8, "big"))
     digest.update(data)
 
 
-def report_digest(summary, details):
+def report_digest(summary, details, *, portable=False):
     """Hash ordered evidence separately from aggregates without collecting the bounded rows."""
     digest = hashlib.sha256()
     coverage = dict(summary.coverage)
@@ -96,12 +121,12 @@ def report_digest(summary, details):
         for row in summary.draw_matrix
     ]
     _hash_item(digest, ([r.as_dict() for r in summary.rates], coverage, matrices,
-                        summary.transition_rates, summary.transition_breakdown))
+                        summary.transition_rates, summary.transition_breakdown), portable=portable)
     for kind in ("decisions", "pairs", "multiway_opening", "transitions", "transition_details",
                  "coverage_unreconciled", "transition_errors"):
         _hash_item(digest, kind)
         for row in details(kind):
-            _hash_item(digest, row)
+            _hash_item(digest, row, portable=portable)
     return digest.hexdigest()
 
 
@@ -123,7 +148,8 @@ def reference_details(report, kind):
         }[kind]
 
 
-def measure(db, mode, loader, trace_memory=False, filters=None):
+def measure(db, mode, loader, trace_memory=False, filters=None, select_latency_ms=0.0):
+    validate_select_latency(select_latency_ms)
     from fpdb_3_legacy import research_draw_advantage as research
     from fpdb_3_legacy import research_draw_stream as stream
     from tools.benchmark_wave9_draw_research import _individual_loader
@@ -133,7 +159,12 @@ def measure(db, mode, loader, trace_memory=False, filters=None):
     def trace(sql):
         words = sql.lstrip().split(None, 1)
         if words:
-            statements[words[0].upper()] += 1
+            command = words[0].upper()
+            statements[command] += 1
+            if command == "SELECT" and select_latency_ms:
+                # Model one fixed round trip per source SELECT. The private
+                # detail spool uses a separate connection and is unaffected.
+                time.sleep(select_latency_ms / 1000)
 
     selected = _individual_loader if loader == "individual" else research._default_hand_loader
     with patch.object(research, "_default_hand_loader", selected), patch.object(stream, "_default_hand_loader", selected):
@@ -168,6 +199,8 @@ def measure(db, mode, loader, trace_memory=False, filters=None):
         "summary_ms": round(summary_ms, 3), "first_page_ms": round(first_page_ms, 3),
         "enumeration_ms": round(enumeration_ms, 3), "cpu_ms": round(elapsed_cpu, 3),
         "statements": dict(statements), "peak_traced_bytes": peak,
+        "select_latency_ms": select_latency_ms,
+        "injected_delay_ms": round(statements["SELECT"] * select_latency_ms, 3),
         "instrumentation": instrumentation, "digest": digest,
     }
 
@@ -217,6 +250,11 @@ def measure_stages(db, filters=None):
     return {key: round(value * 1000, 3) for key, value in elapsed.items()}
 
 
+def validate_select_latency(value):
+    if not math.isfinite(value) or not 0 <= value <= MAX_SELECT_LATENCY_MS:
+        raise ValueError(f"SELECT latency must be between 0 and {MAX_SELECT_LATENCY_MS} ms")
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hands", type=int, nargs="+", default=[0, 1, 39, 40, 127, 128, 129, 1000])
@@ -231,11 +269,17 @@ def parse_args():
     parser.add_argument("--stages", action="store_true", help="Run separate bounded stage instrumentation")
     parser.add_argument("--cache", choices=("warm", "cold"), default="warm",
                         help="Cold clears the application game-info cache, not the OS cache")
+    parser.add_argument("--select-latency-ms", type=float, default=0.0,
+                        help="Simulate a fixed delay per source SELECT on SQLite")
     parser.add_argument("--max-hands", type=int, default=1000, help="Explicit resource ceiling")
     parser.add_argument("--check-capacity", action="store_true", help="Print a disk estimate without importing")
     parser.add_argument("--estimated-disk-budget-mib", type=int,
                         help="Reject runs whose estimated temporary disk use exceeds this budget")
     args = parser.parse_args()
+    try:
+        validate_select_latency(args.select_latency_ms)
+    except ValueError as exc:
+        parser.error(str(exc))
     invalid_size = min(args.hands) < 0 or max(args.hands) > args.max_hands
     invalid_budget = args.estimated_disk_budget_mib is not None and args.estimated_disk_budget_mib < 1
     if invalid_size or invalid_budget or args.runs < 1 or args.warmups < 0:
@@ -309,7 +353,7 @@ def run_benchmark(args, capacity):
                     for mode, loader in order:
                         if args.cache == "cold":
                             db._gameinfo_cache.clear()
-                        result = measure(db, mode, loader, filters=filters)
+                        result = measure(db, mode, loader, filters=filters, select_latency_ms=args.select_latency_ms)
                         digests.add(result["digest"])
                         if iteration >= args.warmups:
                             samples[f"{mode}/{loader}"].append(result)
@@ -318,7 +362,8 @@ def run_benchmark(args, capacity):
                 traced = {}
                 if args.memory:
                     for mode, loader in combinations:
-                        result = measure(db, mode, loader, trace_memory=True, filters=filters)
+                        result = measure(db, mode, loader, trace_memory=True, filters=filters,
+                                         select_latency_ms=args.select_latency_ms)
                         if result["digest"] not in digests:
                             raise RuntimeError("traced evidence digest differs")
                         traced[f"{mode}/{loader}"] = result["peak_traced_bytes"]
@@ -334,6 +379,7 @@ def run_benchmark(args, capacity):
                     "max_hands": args.max_hands, "samples": samples, "medians": medians,
                     "disk_capacity": capacity,
                     "traced_bytes": traced, "stages_ms": stages, "cache": args.cache,
+                    "select_latency_ms": args.select_latency_ms,
                     "filters": filters, "injected_missing_actions": injected,
                     "p95_ms": {key: {metric: sorted(row[metric] for row in rows)[(95 * len(rows) + 99) // 100 - 1]
                                      for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}

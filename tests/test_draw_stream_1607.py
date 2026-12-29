@@ -129,3 +129,40 @@ def test_previous_hands_are_not_retained(importer, fresh_db, legacy_config, tmp_
         assert snapshot.summary.coverage["selected_hands"] == 8
         assert snapshot.instrumentation["peak_buffered_hands"] == 2
         assert len(refs) == 8
+
+
+def test_reimport_during_build_reads_one_sqlite_snapshot(draw_store, legacy_config):
+    import sqlite3
+
+    from fpdb_3_legacy.Hand import hand_factory
+
+    draw_store.connection.commit()
+    with open_draw_research(draw_store, {}, batch_size=1) as baseline:
+        before = baseline.materialize()
+        revision = baseline.source_revision
+
+    writer = sqlite3.connect(draw_store.db_path, timeout=5)
+    changed = False
+
+    def load(hand_id):
+        nonlocal changed
+        if not changed:
+            cursor = writer.execute(
+                "UPDATE HandsActions SET numDiscarded = CASE WHEN numDiscarded = 1 THEN 2 ELSE 1 END "
+                "WHERE actionType = 'discards' AND handId = "
+                "(SELECT MAX(handId) FROM HandsActions WHERE actionType = 'discards')"
+            )
+            assert cursor.rowcount > 0
+            writer.commit()
+            changed = True
+        return hand_factory(hand_id, legacy_config, draw_store)
+
+    try:
+        with open_draw_research(draw_store, {}, batch_size=1, load_hand=load) as during:
+            assert during.materialize() == before
+            assert during.source_revision == revision
+        assert changed
+        with open_draw_research(draw_store, {}, batch_size=1) as after:
+            assert after.source_revision != revision
+    finally:
+        writer.close()
