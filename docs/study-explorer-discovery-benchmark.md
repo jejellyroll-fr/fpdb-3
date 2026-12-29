@@ -29,3 +29,34 @@ Each cell is median / nearest-rank p95 in milliseconds. These runs cover navigat
 | favorite/favorites | 94.8 / 113.5 | 11.1 / 14.4 | 7.0 / 10.7 | 2.5 / 5.5 |
 
 Reproduce with the commands in [the quick start](study-explorer-quick-start.md#reproducing-the-discovery-benchmark). Native rendering and human task completion remain unmeasured.
+
+## Database-backed warm comparison
+
+The seed-42 2,000-hand demo plus the eleven PLO fixture hands passed the
+reference identity and count checks in both revisions. R0 was
+`b2ffee758a3c92d81ef950611f50193ca445c0d5` and R1 was
+`146e57a441b615003c07cac5bff9d69370adc0a8`. The latter precedes the
+final navigation benchmark and documentation changes.
+
+The run used macOS ARM64, Python 3.13.13, Qt 6.12.1, offscreen, Fusion,
+fr_FR and a 1440 × 1000 viewport at DPR 1. Each version had 20 warm
+observations per route. Machine load was high (1-minute load average
+41.5–49.6 on 10 logical CPUs), and OS caches were uncontrolled. Treat the
+timings as observations under load.
+
+Cells show median / nearest-rank p95 in milliseconds.
+
+| Route | Version | Search | Preview | First panel |
+| --- | --- | ---: | ---: | ---: |
+| cash_cbet_ip | R0 | 9.1 / 50.6 | 5.1 / 39.5 | 320.4 / 2501.4 |
+| cash_cbet_ip | R1 | 9.8 / 22.2 | 8.0 / 33.5 | 339.8 / 1311.0 |
+| mtt_open_depth | R0 | 5.1 / 16.4 | 6.4 / 13.2 | 339.5 / 595.9 |
+| mtt_open_depth | R1 | 5.4 / 8.5 | 11.1 / 15.3 | 332.4 / 708.6 |
+| plo4_river | R0 | 12.1 / 19.1 | 9.2 / 11.5 | 307.2 / 515.8 |
+| plo4_river | R1 | 11.9 / 25.2 | 17.3 / 26.2 | 289.9 / 515.2 |
+| favorite_search | R0 | 10.2 / 19.0 | 6.2 / 31.0 | 385.7 / 714.2 |
+| favorite_search | R1 | 12.0 / 19.4 | 7.9 / 13.1 | 357.0 / 631.1 |
+
+Both versions recorded 22 SELECTs per panel and no comparison errors.
+Cold database runs remain unmeasured. Use the quick-start commands with
+`--mode cold` for fresh-process measurements.
