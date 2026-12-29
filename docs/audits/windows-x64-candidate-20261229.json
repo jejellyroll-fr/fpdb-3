@@ -1,0 +1,11 @@
+{
+  "source_sha": "0e33552df89494896f0544ca2bc91a08e571303c",
+  "run_id": "52478959003",
+  "artifact_id": "18127531952",
+  "artifact_name": "fpdb-pyinstaller-windows-x64",
+  "artifact_zip_sha256": "588af03126fa8b941ac5733b992114c225303c1b99283bc46c93f0c67da1bffe",
+  "archive_sha256": "a9bb0cbce7711b804cb4075adb02a05031c9452192b4b0ad0f284d03dfdbc88a",
+  "uv_lock_sha256": "15bed920c32092497c9576d5a9a1575bd5f596de2c143760a134f808e577dd77",
+  "fpdb_exe_sha256": "3a14a4128a35eb070a0f95d2c7f8b707d71079cb8494c1a40fa184b3c4225537",
+  "hud_exe_sha256": "ad630d5c4f46eba8515f142403ae8cb444bc8095bc911a525126238ac4f057b1"
+}
