@@ -1,0 +1,33 @@
+# Windows x64 candidate evidence
+
+For #1751, use one PyInstaller onedir archive for every Windows test. The
+candidate record identifies the source checkout, workflow run, archive and
+dependency lock. It does not certify the executable or establish archive
+provenance by itself. Verify the run's head SHA and artifact name in GitHub
+Actions before using the archive.
+
+Download `fpdb-pyinstaller-windows-x64` from the chosen run. Check out the
+run's full head SHA in a clean checkout. Obtain the executable version from
+the extracted executable's Windows file properties. Record the original
+archive without repacking it. If the executable has no version resource,
+record `unavailable` and note the missing resource in the audit.
+
+```powershell
+python tools/windows_candidate_evidence.py --archive candidate.tar.gz --source-sha <full-sha> --run-url <run-url> --executable-version <version> --output candidate.json
+```
+
+The script records the Windows build when run on Windows. A null build means
+the record was captured elsewhere. The output must be a new file.
+
+Use a disposable Windows profile and database with no live poker client.
+Follow the [SQLite recovery guide](../sqlite-backup-and-recovery.md) and
+[endurance guide](../sqlite-endurance.md). Keep a verified source backup,
+interrupt only a sacrificial copy, restore twice and compare integrity,
+counts, annotations, tournaments and caches. Record recovery time.
+
+Using the same extracted archive, check clean and restored profile launches,
+import and duplicate import, reports, hand review, replay and restart.
+Compare pots, rake, winners, boards and actions against the #1447 controls.
+Check #1380 at 100%, 125% and 150% and the separate offline single-board
+control in #1339. Record pass, fail or unverified for each step. Keep #1695
+usability timings separate and share only sanitized evidence.
