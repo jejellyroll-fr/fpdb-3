@@ -127,3 +127,27 @@ def test_missing_source_event_is_reported_at_its_global_action_number():
     assert findings[0]["action"] == 4
     assert findings[0]["reason"] == "source_action_attribution_mismatch"
     assert findings[0]["observed"] is None
+
+
+def test_missing_or_invalid_counters_cannot_pass_as_zero():
+    source = history(
+        [("First", "10"), ("Second", "10"), ("Small", "10"), ("Big", "10")],
+        "First: raises $0.20 to $0.30\nSecond: folds\nSmall: folds\nBig: calls $0.20",
+    )
+    expected = decisions(source)
+    observed = {
+        name: {column: values[i] for metric, values in flags.items() for i, column in enumerate(COLUMNS[metric])}
+        for name, flags in expected["flags"].items()
+    }
+    assert compare_decisions(source, observed)["status"] == "pass"
+    # Big never has a four-bet opportunity. Missing evidence cannot certify that zero.
+    del observed["Big"]["street0_4BChance"]
+    observed["Big"]["street0_4BDone"] = None
+    observed["Second"]["stealChance"] = "0"
+    observed["Small"]["street0_3BChance"] = 2
+    findings = compare_decisions(source, observed)["findings"]
+    assert {(f["seat"], f["metric"], f["reason"]) for f in findings} == {
+        (4, "four_bet", "decision_counter_unavailable"),
+        (2, "steal", "decision_counter_invalid"),
+        (3, "three_bet", "decision_counter_invalid"),
+    }
