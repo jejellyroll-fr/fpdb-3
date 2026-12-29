@@ -52,13 +52,36 @@ def _read_choices(db, config):
         assert context.cards_drawn == (0 if index < 3 else 2)
         scope = DrawObservationScope(hand_id, context.variant, context.draw_observations, round_reached=True)
         observation = next(o for o in scope.observations if o.player_id == player and o.draw_number == 1)
-        inputs.append((hand_id, player, scope, observation.source_action_no))
+        # The fixture posts twice, then raises and calls before Player1's draw.
+        assert observation.source_action_no == 5
+        inputs.append((hand_id, player, scope, 5))
     return inputs
+
+
+def _assert_research_population(report):
+    site_ids = range(992000000001, 992000000005)
+    decisions = {(r["site_hand_id"], r["player_id"], r["draw_number"], r["action_no"], r["action_type"])
+                 for r in report.decision_ledger}
+    assert decisions == {(hand, player, 1, action, kind) for hand in site_ids
+                         for player, action, kind in (("Player2", 7, "checks"), ("Player1", 8, "bets"),
+                                                    ("Player2", 9, "calls"))}
+    assert {r["rule_version"] for r in report.decision_ledger} == {"UNKNOWN"}
+    fold = next(r for r in report.rates if r.metric == "fold_vs_pat")
+    assert (fold.rule_version, fold.numerator, fold.denominator) == ("UNKNOWN", 0, 3)
+    assert {(r["position"], r["decision_count"], r["pairwise_cell_counts"]["hero_fewer"],
+             r["pairwise_cell_counts"]["hero_more"]) for r in report.draw_matrix} == {(-2, 8, 2, 6), (-1, 4, 3, 1)}
+    # Five-card draw has no next round, so none of these PATs can be broken.
+    assert {(r["site_hand_id"], r["player_id"], r["source_action_no"], r["outcome"])
+            for r in report.transition_ledger} == {
+        *((hand, "Player1", 5, "terminal") for hand in list(site_ids)[:3]),
+        (992000000004, "Player2", 6, "terminal"),
+    }
 
 
 def _check(db, config):
     inputs = _read_choices(db, config)
     original = run_draw_advantage_research(db, {})
+    _assert_research_population(original)
     with open_draw_research(db, {}, batch_size=1) as snapshot:
         assert snapshot.materialize() == original
 
@@ -106,6 +129,7 @@ def _check(db, config):
     hud = provider.compute(db, AnalyticsStatBinding("pat_1", "pat_1"), PlayerScope(alias="Player1"))
     assert hud.available and (hud.numerator, hud.sample) == (3, 4)
     counts = summarize_voluntary_pat(manual)
+    assert counts.version == "voluntary-pat-v1"
     assert (counts.numerator, counts.denominator, counts.automatic, counts.unknown) == (1, 2, 1, 1)
     changed = summarize_voluntary_pat(automatic)
     assert (changed.numerator, changed.denominator, changed.automatic, changed.unknown) == (0, 1, 2, 1)
@@ -117,6 +141,12 @@ def _check(db, config):
         hand_id=hand_id, player_id=player, draw_number=1, variant="fivedraw", observations=scope, evidence=(wrong,)
     )
     assert rejected.reason == "unknown_origin" and rejected.cards_drawn == 0
+    wrong_action = replace(wrong, hand_id=hand_id, source_action_no=action_no + 1)
+    rejected_action = resolve_draw_choice(
+        hand_id=hand_id, player_id=player, draw_number=1, variant="fivedraw", observations=scope,
+        evidence=(wrong_action,),
+    )
+    assert rejected_action.reason == "conflicting_evidence" and rejected_action.cards_drawn == 0
     missing = replace(scope, observations=tuple(o for o in scope.observations if o.player_id != player))
     absent = resolve_draw_choice(
         hand_id=hand_id, player_id=player, draw_number=1, variant="fivedraw", observations=missing, evidence=(wrong,)
