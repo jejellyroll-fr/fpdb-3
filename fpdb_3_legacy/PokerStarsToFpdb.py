@@ -2032,16 +2032,19 @@ class PokerStars(HandHistoryConverter):
                 next_draw = 0
                 seen_initial = False
                 for found in m:
-                    hand.hero = found.group("PNAME")
+                    player = found.group("PNAME")
                     if "cards" in found.group("NEWCARDS"):
                         continue
                     newcards = found.group("NEWCARDS").split(" ")
                     oldcards = found.group("OLDCARDS")
-                    if oldcards is None and not seen_initial:
-                        # Genuine initial deal.
+                    if oldcards is None:
+                        # Each initial private deal is evidence. Multiple players
+                        # must remain visible to the identity conflict check.
+                        if not seen_initial:
+                            hand.hero = player
                         hand.addHoleCards(
                             street,
-                            hand.hero,
+                            player,
                             closed=newcards,
                             shown=False,
                             mucked=False,
@@ -2055,7 +2058,7 @@ class PokerStars(HandHistoryConverter):
                         next_draw += 1
                         hand.addHoleCards(
                             target,
-                            hand.hero,
+                            player,
                             open=newcards,
                             closed=oldcards.split(" ") if oldcards else [],
                             shown=False,
@@ -2063,14 +2066,15 @@ class PokerStars(HandHistoryConverter):
                             dealt=False,
                         )
                     else:
-                        # No draw street available (e.g. hold'em): keep prior behaviour.
+                        # No draw street is available for this replacement.
+                        # It cannot establish or change the initial Hero.
                         hand.addHoleCards(
                             street,
-                            hand.hero,
+                            player,
                             closed=newcards,
                             shown=False,
                             mucked=False,
-                            dealt=True,
+                            dealt=False,
                         )
 
         for street, text in list(hand.streets.items()):
