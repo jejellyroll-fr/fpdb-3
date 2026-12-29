@@ -98,13 +98,15 @@ def test_the_chart_paints_offscreen_and_handles_empty(qtbot) -> None:
 
     empty = chart.grab().toImage()
     assert not empty.isNull()
-    assert empty.width() == 640
+    assert empty.deviceIndependentSize().width() == 640
+    assert empty.deviceIndependentSize().height() == 320
     assert not chart.candle_geometry()
 
     chart.set_quotes([_quote(1, 0.0, 5.0, 5.0, 0.0), _quote(2, 5.0, 3.5, 5.0, 3.0)])
     painted = chart.grab().toImage()
     assert not painted.isNull()
-    assert painted.width() == 640 and painted.height() == 320
+    assert painted.deviceIndependentSize().width() == 640
+    assert painted.deviceIndependentSize().height() == 320
 
     chart.clear()
     assert not chart.candle_geometry()
