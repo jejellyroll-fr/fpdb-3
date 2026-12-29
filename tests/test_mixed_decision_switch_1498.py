@@ -9,7 +9,7 @@ from test_phenom_converter import HISTORY
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.KingsClubToFpdb import KingsClub
 from fpdb_3_legacy.PhenomToFpdb import Phenom
-from fpdb_3_legacy.player_situations import decision_contexts
+from fpdb_3_legacy.player_situations import decision_contexts, enumerate_situations
 from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
 
 
@@ -63,3 +63,16 @@ def test_mixed_import_and_reload_preserve_stud_draw_stud_boundaries(importer, fr
     assert all(c.variant == "27_razz" and c.draw_number is None for c in first_contexts)
     assert all(c.variant == "27_3draw" and c.exposed_upcards is None for c in draw_contexts)
     assert any(c.draw_number is not None for c in draw_contexts)
+
+
+def test_ambiguous_names_and_seats_do_not_join_decisions(legacy_config):
+    (hand,) = KingsClub(config=legacy_config, in_path=str(STUD_SOURCE), autostart=True).getProcessedHands()
+    assert _snapshot(hand)
+    original = list(hand.players)
+    seat, name, stack, *_ = original[0]
+    for duplicate in ((99, name, stack), (seat, "another actor", stack)):
+        hand.players = [*original, duplicate]
+        assert not enumerate_situations(hand)
+        assert not decision_contexts(hand)
+    hand.players = original
+    assert decision_contexts(hand)

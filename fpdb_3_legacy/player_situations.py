@@ -1811,6 +1811,19 @@ def enumerate_situations(
     hand needs to pass nothing. Rows without event context (a database written
     before #293) yield no situations rather than a guess.
     """
+    # Event rows identify actors by name. A duplicate name or seat makes that
+    # join ambiguous, even if the derived player dictionary has already
+    # collapsed the duplicate. Do not attach one seat's actions to another.
+    seats: set[Any] = set()
+    names: set[str] = set()
+    for player in getattr(hand, "players", ()) or ():
+        if len(player) < 2:
+            return ()
+        seat, name = player[0], str(player[1])
+        if seat in seats or name in names:
+            return ()
+        seats.add(seat)
+        names.add(name)
     stats = getattr(hand, "stats", None)
     if handsplayers is None:
         handsplayers = stats.getHandsPlayers() if stats is not None else {}
