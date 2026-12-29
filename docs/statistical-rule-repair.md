@@ -107,3 +107,25 @@ maintenance lock. Production writes remain disabled.
 Enabling them requires a separate change with certified family rederivers,
 backup restoration bound to the locked snapshot, native maintenance locks,
 crash recovery and Research version handling.
+
+
+## NLHE squeeze reconstruction
+
+`squeeze_rederivation.rederive_nlhe_squeeze` reconstructs squeeze chance and
+completion from the pre-action timeline of a parsed NLHE hand. It requires
+verified source seats and rejects unknown reopening decisions. The comparison
+helper requires independent confirmation that the saved source is complete
+and that player identities match. Without that confirmation it reports
+`replay_required`. Missing or inconsistent player rows require reimport.
+
+The regression test compares all 78 hands of the repository PokerStars
+fixture with the existing parser statistics and checks nonzero opportunities
+and completions. Additional fixtures cover short stacks and absent responders.
+The comparison also checks a deliberately changed flag and missing rows.
+
+This is a read-only building block. Historical databases may lack verified
+source seats or complete action evidence. A valid action sequence alone
+cannot prove completeness. No historical database is automatically assessed
+as repairable, and production writes remain disabled. Certification against
+saved rows and clean imports on each supported backend, source verification,
+and the maintenance and backup safeguards remain necessary before release.
