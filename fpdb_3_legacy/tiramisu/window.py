@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Callable, Iterable
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event
@@ -38,6 +39,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.tiramisu import installs, launch, profiles, report, updates
 from fpdb_3_legacy.tiramisu import settings as store
+from fpdb_3_legacy.tiramisu.archive_dialog import ArchiveDialog, ArchiveKey
 from fpdb_3_legacy.tiramisu.installs import short
 from fpdb_3_legacy.tiramisu.manager import BuildManager
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
@@ -283,6 +285,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._manager_cancel: Event | None = None
         self._manager_relink_cancel: Event | None = None
         self._manager_inspections: dict[str, installs.Installation] = {}
+        self._dismissed_archives: set[ArchiveKey] = set(self.settings.dismissed_archives)
         self._preparing: set[str] = set()  # the slots whose launch is being checked on the worker thread
         self._data_notice = ""
 
@@ -401,6 +404,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.quit_button.clicked.connect(self.close)
         self.manager.visibility_changed.connect(self._manager_visibility_changed)
         self.manager.add_root_requested.connect(self._add_manager_root)
+        self.manager.install_archive_requested.connect(self._install_manager_archive)
         self.manager.rescan_requested.connect(self._rescan_manager)
         self.manager.cancel_requested.connect(self._cancel_manager_scan)
         self.manager.assign_requested.connect(self._assign_manager_installation)
@@ -623,6 +627,32 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             return
         self._remember(manager_roots=[*self.settings.manager_roots, path])
         self._rescan_manager()
+
+    def _install_manager_archive(self) -> None:
+        dialog = ArchiveDialog(self._register_archive, self._dismissed_archives, self, self._dismiss_archive)
+        dialog.exec()
+
+    def _dismiss_archive(self, key: ArchiveKey) -> None:
+        recent = [item for item in self.settings.dismissed_archives if item != key]
+        self._remember(dismissed_archives=[*recent[-1999:], key])
+        self._dismissed_archives.clear()
+        self._dismissed_archives.update(self.settings.dismissed_archives)
+
+    def _register_archive(self, path: Path, kind: str) -> None:
+        """Save exactly the verified installation without changing either launch slot."""
+        draft = deepcopy(self.settings)
+        record = draft.register(path, kind=kind)
+        store.save(draft)
+        self.settings.installations = draft.installations
+        self._refresh_manager()
+        self.manager.status.setText(f"Registered {path}. No copy was selected or launched.")
+
+        def inspected(result: Any) -> None:
+            if isinstance(result, installs.Installation) and record.identifier in self.settings.installations:
+                self._manager_inspections[record.identifier] = result
+                self._refresh_manager()
+
+        self._run(lambda: installs.inspect(path), inspected)
 
     def _rescan_manager(self) -> None:
         if self._manager_cancel is not None or self._manager_relink_cancel is not None:

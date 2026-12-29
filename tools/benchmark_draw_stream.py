@@ -70,6 +70,70 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0, se
         raise
 
 
+def open_existing_population(folder: Path):
+    """Open a previously imported benchmark database without initializing it."""
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+
+    db_file = folder / "benchmark.sqlite3"
+    if not db_file.is_file() or not (folder / "HUD_config.xml").is_file():
+        raise ValueError("missing benchmark database or configuration")
+    config = Config(file=str(folder / "HUD_config.xml"))
+    params = config.get_db_parameters()
+    params.update({"db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
+                   "db-name": str(db_file), "db-user": "draw-benchmark", "db-password": "unused",
+                   "db-backend": 4, "db-databaseName": str(db_file), "db-path": ""})
+    setattr(config, "get_db_parameters", lambda: params)
+    return Database(config)
+
+
+def isolated_rss(folder, mode, loader, filters):
+    """Measure one report in a fresh process, excluding population import."""
+    request = {"folder": str(folder.resolve()), "mode": mode, "loader": loader, "filters": filters}
+    result = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--rss-worker"],
+                            input=json.dumps(request), capture_output=True, text=True, check=False)  # noqa: S603
+    if result.returncode:
+        raise RuntimeError(f"RSS worker failed: {result.stderr[-2000:]}")
+    return json.loads(result.stdout)
+
+
+def collect_isolated_rss(folder, combinations, filters, digests):
+    samples = {}
+    for mode, loader in combinations:
+        sample = isolated_rss(folder, mode, loader, filters)
+        if sample["digest"] not in digests:
+            raise RuntimeError("isolated RSS evidence digest differs")
+        samples[f"{mode}/{loader}"] = sample["peak_rss_bytes"]
+    return samples
+
+
+def isolated_process_peak_rss():
+    """Linux VmHWM describes the current address space after exec."""
+    from fpdb_3_legacy.research_draw_stream import _process_peak_rss
+
+    if sys.platform.startswith("linux"):
+        try:
+            status = Path("/proc/self/status").read_text(encoding="ascii")
+            return next(int(line.split()[1]) * 1024 for line in status.splitlines() if line.startswith("VmHWM:"))
+        except (OSError, ValueError, StopIteration, IndexError):
+            return None
+    return _process_peak_rss()
+
+
+def rss_worker():
+    request = json.load(sys.stdin)
+    if request["mode"] not in {"bounded", "materialized"} or request["loader"] not in {"automatic", "individual"}:
+        raise ValueError("invalid RSS worker mode or loader")
+    with contextlib.redirect_stdout(io.StringIO()):
+        db = open_existing_population(Path(request["folder"]))
+        try:
+            result = measure(db, request["mode"], request["loader"], filters=request["filters"])
+            rss = isolated_process_peak_rss()
+        finally:
+            db.disconnect()
+    print(json.dumps({"peak_rss_bytes": rss, "digest": result["digest"]}))
+
+
 def remove_draw_evidence(db):
     """Inject missing evidence in a labelled subset of the disposable database."""
     cursor = db.get_cursor()
@@ -262,6 +326,8 @@ def parse_args():
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--memory", action="store_true", help="Run separate traced-allocation samples")
+    parser.add_argument("--isolated-rss", action="store_true", help="Measure RSS per mode in fresh processes")
+    parser.add_argument("--rss-worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--bounded-only", action="store_true")
     parser.add_argument("--missing-evidence", action="store_true", help="Null draw evidence on every 11th hand key")
     parser.add_argument("--player", help="Select a synthetic player, for example Draw0")
@@ -327,6 +393,9 @@ def preflight(args):
 
 def main():
     args = parse_args()
+    if args.rss_worker:
+        rss_worker()
+        return
     capacity = preflight(args)
     if not args.check_capacity:
         run_benchmark(args, capacity)
@@ -360,6 +429,7 @@ def run_benchmark(args, capacity):
                 if len(digests) != 1:
                     raise RuntimeError("paired evidence digests differ")
                 traced = {}
+                rss = collect_isolated_rss(Path(temp) / str(count), combinations, filters, digests) if args.isolated_rss else {}
                 if args.memory:
                     for mode, loader in combinations:
                         result = measure(db, mode, loader, trace_memory=True, filters=filters,
@@ -378,7 +448,7 @@ def run_benchmark(args, capacity):
                     "runs": args.runs, "warmups": args.warmups,
                     "max_hands": args.max_hands, "samples": samples, "medians": medians,
                     "disk_capacity": capacity,
-                    "traced_bytes": traced, "stages_ms": stages, "cache": args.cache,
+                    "traced_bytes": traced, "isolated_peak_rss_bytes": rss, "stages_ms": stages, "cache": args.cache,
                     "select_latency_ms": args.select_latency_ms,
                     "filters": filters, "injected_missing_actions": injected,
                     "p95_ms": {key: {metric: sorted(row[metric] for row in rows)[(95 * len(rows) + 99) // 100 - 1]

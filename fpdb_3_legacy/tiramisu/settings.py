@@ -51,6 +51,7 @@ class Settings:
     updates_on_start: bool = False
     manager_visible: bool = False
     manager_roots: list[str] = field(default_factory=list)
+    dismissed_archives: list[tuple[str, int, int]] = field(default_factory=list)
     installations: dict[str, RegisteredInstallation] = field(default_factory=dict)
     selections: dict[str, str] = field(default_factory=dict)
     schema_version: int = SCHEMA_VERSION
@@ -358,7 +359,15 @@ def _from_v2(saved: dict[str, Any]) -> Settings | None:
         for name in ("test_profiles", "skin", "check_on_start", "updates_on_start", "manager_visible", "manager_roots")
     ):
         return None
-    return Settings(installations=normalized.installations, selections=selections, **scalar)
+    dismissed = saved.get("dismissed_archives", [])
+    if not isinstance(dismissed, list) or len(dismissed) > 2000 or any(
+        not isinstance(item, list) or len(item) != 3 or not isinstance(item[0], str)
+        or not isinstance(item[1], int) or isinstance(item[1], bool)
+        or not isinstance(item[2], int) or isinstance(item[2], bool) for item in dismissed
+    ):
+        return None
+    return Settings(installations=normalized.installations, selections=selections,
+                    dismissed_archives=[tuple(item) for item in dismissed], **scalar)
 
 
 def _migrate_legacy(saved: dict[str, Any], target: Path) -> Settings:
@@ -484,6 +493,7 @@ def save(settings: Settings, path: Path | None = None) -> None:
         "updates_on_start": settings.updates_on_start,
         "manager_visible": settings.manager_visible,
         "manager_roots": list(settings.manager_roots),
+        "dismissed_archives": settings.dismissed_archives,
     }
     draft = target.with_name(f"{target.name}.{uuid.uuid4().hex}")
     try:

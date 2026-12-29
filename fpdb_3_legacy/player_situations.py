@@ -35,6 +35,7 @@ Units, the fact-by-fact vocabulary and the rule table: ``docs/situation-model.md
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
@@ -92,6 +93,7 @@ ENUM_RESPONSE_CHARS: dict[str, str] = {
 STREET_NAMES = ("preflop", "flop", "turn", "river")
 # The rounds that are the preflop round: the forced bets and the first one.
 FIRST_ACTION_STREETS = frozenset({"BLINDSANTES", "ANTES", "PREFLOP"})
+STUD_VARIANTS = frozenset({"studhi", "studhilo", "razz", "5_studhi", "27_razz"})
 # The street letters the postflop PT4 columns use: flop, turn, river.
 STREET_LETTERS = {1: "f", 2: "t", 3: "r"}
 # Where a round sits in the four-street vocabulary, by the name the hand gives
@@ -553,6 +555,16 @@ def _draw_context_facts(
     return mine, previous, opponent_counts, opponent_rounds, tuple(observations)
 
 
+def _verified_public_cards(hand: Any, variant: str, street: str, player: str, cards: tuple[str, ...]) -> tuple[str, ...]:
+    """Require a deal line on this street, excluding showdown reconstruction."""
+    if variant != "27_razz" or not cards:
+        return cards
+    source = (getattr(hand, "streets", {}) or {}).get(street, "")
+    pattern = rf"(?m)^Dealt to {re.escape(str(player))}: \[([^\]]+)\]"
+    dealt_line = re.search(pattern, source or "")
+    return cards if dealt_line and dealt_line.group(1).split()[-1:] == list(cards) else ()
+
+
 def _exposed_upcards_at_prefix(
     hand: Any,
     variant: str,
@@ -561,7 +573,7 @@ def _exposed_upcards_at_prefix(
     prefix: list[dict[str, Any]],
 ) -> tuple[tuple[tuple[str, str, tuple[str, ...]], ...] | None, bool | None]:
     holecards = getattr(hand, "holecards", None)
-    if not isinstance(holecards, dict) or variant not in {"studhi", "studhilo", "razz", "5_studhi"}:
+    if not isinstance(holecards, dict) or variant not in STUD_VARIANTS:
         return None, None
     action_streets = _action_streets(hand)
     first_street = "SECOND" if variant == "5_studhi" else "THIRD"
@@ -589,6 +601,7 @@ def _exposed_upcards_at_prefix(
             dealt = per_player.get(name)
             exposed = dealt[0] if isinstance(dealt, (tuple, list)) and dealt else None
             cards = tuple(card for card in exposed if isinstance(card, str) and card and card != "0x") if isinstance(exposed, (tuple, list)) else ()
+            cards = _verified_public_cards(hand, variant, street_name, name, cards)
             if not cards:
                 complete = False
             if cards:
@@ -1815,7 +1828,7 @@ def _betting_prefix_rows(hand: Any, rows: list[dict[str, Any]]) -> list[dict[str
     Preserve action IDs and source rows while excluding impossible decisions
     by players whose recorded all-in already consumed their stack.
     """
-    if (getattr(hand, "gametype", {}) or {}).get("category") not in {"studhi", "studhilo", "razz", "5_studhi", "27_razz"}:
+    if (getattr(hand, "gametype", {}) or {}).get("category") not in STUD_VARIANTS:
         return rows
     all_in: set[str] = set()
     eligible = []
