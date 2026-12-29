@@ -87,9 +87,15 @@ def test_native_decisions_survive_storage_and_detect_actor_swap(
             ).fetchall()
             names = {name for name, *_ in expected}
             voluntary = {name for name, verb, *_ in expected if verb in {"calls", "raises"}}
-            assert {name: (vpip, pfr) for name, vpip, pfr in counters} == {
+            expected_counters = {
                 name: (int(name in voluntary), int(name in raised)) for name in names
             }
+            assert {name: (vpip, pfr) for name, vpip, pfr in counters} == expected_counters
+            cached = db.connection.execute(
+                "SELECT p.name, SUM(hc.street0VPI), SUM(hc.street0Aggr) "
+                "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
+            ).fetchall()
+            assert {name: (vpip, pfr) for name, vpip, pfr in cached} == expected_counters
 
         first, second = swap
         db.connection.execute(
