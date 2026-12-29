@@ -6555,6 +6555,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 "Cette étape n'attend aucune action : il n'y a pas de décision à exporter."
 
+#: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Retour"
+
 # --- Help Center: le lecteur de guides (#1127) ---
 #: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
@@ -6563,6 +6567,14 @@ msgstr "Fermer le guide et revenir à l'écran qu'il explique"
 #: fpdb_3_legacy/help_reader.py
 msgid "FPDB Help"
 msgstr "Aide FPDB"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Avancer"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Accueil"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"

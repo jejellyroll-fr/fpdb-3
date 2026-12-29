@@ -7187,6 +7187,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Atgal"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -7194,6 +7198,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "FPDB rankų grotuvas"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Pirmyn"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Pradžia"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"

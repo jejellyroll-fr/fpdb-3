@@ -7181,6 +7181,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Назад"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -7188,6 +7192,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "Проигрыватель FPDB"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Вперёд"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Главная"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"
