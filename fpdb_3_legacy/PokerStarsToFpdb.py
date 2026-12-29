@@ -1023,7 +1023,8 @@ class PokerStars(HandHistoryConverter):
             if not rake and declared_parts[index] != layer:
                 self._reject_side_pot_evidence()
             if key in by_pot and (
-                (not rake and by_pot[key] != layer)
+                by_pot[key] > layer
+                or by_pot[key] < layer - (rake or Decimal(0))
                 or any(hand.pot.committed.get(name, Decimal(0)) < level for name in winners[key])
             ):
                 self._reject_side_pot_evidence()

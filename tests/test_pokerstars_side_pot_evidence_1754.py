@@ -106,6 +106,26 @@ def test_missing_rake_with_balanced_evidence(tmp_path):
     assert len(actions) == 7
 
 
+def test_rake_cannot_transfer_main_pot_money_to_side_pot(tmp_path):
+    source = SOURCE.read_text(encoding="utf-8")
+    healthy = (
+        source.replace("Rake $0", "Rake $1")
+        .replace("Carol collected $240 from main pot", "Carol collected $239 from main pot")
+        .replace("won ($280)", "won ($279)")
+    )
+    invalid = (
+        healthy.replace("Carol collected $40 from side pot", "Bob collected $239 from side pot")
+        .replace("Carol collected $239 from main pot", "Carol collected $40 from main pot")
+        .replace("showed [Kh Kd] and lost with a pair of Kings", "showed [Kh Kd] and won ($239) with a pair of Kings")
+        .replace("won ($279)", "won ($40)")
+    )
+    config = _database(tmp_path)
+    assert _import(config, tmp_path, invalid) == (0, 0)
+    assert _rows(config) == ([], [], [], [])
+    assert _import(config, tmp_path, healthy) == (1, 0)
+    assert len(_rows(config)[0]) == 1
+
+
 def test_valid_invalid_valid_then_corrected(tmp_path):
     source = SOURCE.read_text(encoding="utf-8")
     first = source.replace("949000000001", "949000000011")
