@@ -41,6 +41,7 @@ from .contracts import (
     IdRegistry,
     InputStatus,
     PreviewResult,
+    PreviewSpan,
     Profile,
     Progress,
     Severity,
@@ -49,6 +50,7 @@ from .contracts import (
     TransformContext,
     blocks,
 )
+from .policies import PolicyError, contributor_policy
 
 ID_KINDS = ("hand", "tournament", "table")
 #: Where the private mapping keeps the date shift, so a later run can reuse it.
@@ -92,6 +94,8 @@ class _File:  # pylint: disable=too-many-instance-attributes
     output_name: str = ""
     output_sha: str = ""
     entries: list[HandEntry] = field(default_factory=list)
+    spans: tuple[PreviewSpan, ...] = field(default=(), repr=False)
+    removed_lines: tuple = field(default=(), repr=False)
 
     @property
     def ordinal(self) -> int:
@@ -395,6 +399,8 @@ def _rewrite(run: _Run, policies: Any, policy: Any, context: TransformContext, f
         file.reject("privacy.unsafe_output_name")
         return
     file.output = output.text
+    file.spans = output.spans
+    file.removed_lines = output.removed_lines
     target = run.work / "output" / file.output_name
     target.parent.mkdir(exist_ok=True)
     target.write_bytes(policies.encode_output(output.text))
@@ -461,6 +467,20 @@ def _hand_ranges(data: bytes, count: int) -> list[tuple[int, int]]:
     return ranges if len(ranges) == count else []
 
 
+def _preview_entries(ordinal: int, hands: list[Any], data: bytes, ranges: list[tuple[int, int]]) -> list[HandEntry]:
+    entries = []
+    previous = units = 0
+    for number, hand in enumerate(hands, start=1):
+        if not ranges:
+            entries.append(HandEntry(ordinal, number, _game(hand)))
+            continue
+        start, end = ranges[number - 1]
+        units += len(data[previous:start].decode("utf-8").encode("utf-16-le")) // 2
+        entries.append(HandEntry(ordinal, number, _game(hand), start, end, units))
+        previous = start
+    return entries
+
+
 def _accept(run: _Run, file: _File, after: list[Any]) -> None:
     target = run.out / file.output_name
     (run.work / "output" / file.output_name).replace(target)
@@ -469,10 +489,7 @@ def _accept(run: _Run, file: _File, after: list[Any]) -> None:
     file.hands = len(after)
     file.games = tuple(sorted({_game(hand) for hand in after}))
     ranges = _hand_ranges(data, len(after)) if file.item.room == "PokerStars" else []
-    file.entries = [
-        HandEntry(file.ordinal, number, _game(hand), *(ranges[number - 1] if ranges else (None, None)))
-        for number, hand in enumerate(after, start=1)
-    ]
+    file.entries = _preview_entries(file.ordinal, after, data, ranges)
     file.state = FileState.VALIDATED
 
 
@@ -552,6 +569,9 @@ def _contributor(run: _Run) -> None:
 
     run.hero = plan.hero
     run.time_shift = _time_shift(run)
+    if not run.time_shift:
+        run.block("privacy.unsupported_options")
+        return
     ids = IdRegistry({kind: dict(run.mapping.get(kind, {})) for kind in ID_KINDS})
     context = TransformContext(plan, ids, run.time_shift)
     for file in run.each("transform", files):
@@ -790,6 +810,18 @@ def _clear(directory: Path) -> None:
 
 def _process(run: _Run) -> None:
     run.checkpoint()
+    if run.options.profile is Profile.CONTRIBUTOR:
+        try:
+            shift = run.options.time_shift
+            if shift is not None and (not shift or shift.microseconds):
+                raise PolicyError("invalid shift")
+            contributor_policy("pokerstars_tournament_en", time_shift_seconds=None if shift is None else int(shift.total_seconds()))
+        except PolicyError:
+            run.block("privacy.unsupported_options")
+            return
+    elif run.options.time_shift is not None:
+        run.block("privacy.unsupported_options")
+        return
     items = inventory.collect_inputs(run.paths, exclude=run.work.parent)
     run.files = [_File(item) for item in items]
     if run.options.mapping_path is not None:
@@ -833,6 +865,8 @@ def _result(run: _Run, staging_dir: Path) -> PreviewResult:
         time_shift=run.time_shift,
         output_sha256={file.ordinal: file.output_sha for file in validated},
         hands=tuple(entry for file in validated for entry in file.entries),
+        spans={file.ordinal: file.spans for file in validated if file.spans},
+        removed_lines={file.ordinal: file.removed_lines for file in validated if file.removed_lines},
     )
 
 

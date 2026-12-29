@@ -178,14 +178,17 @@ class PreviewWriter:
         raw = "".join(self._parts)
         # QTextDocument normalizes CRLF and CR. Map source character boundaries
         # to UTF-16 positions in that normalized local preview.
-        positions = [0] * (len(raw) + 1)
-        position = 0
-        for index, character in enumerate(raw):
-            if character == "\n" and index and raw[index - 1] == "\r":
-                positions[index + 1] = position
-                continue
-            position += 2 if ord(character) > 0xFFFF else 1
-            positions[index + 1] = position
+        boundaries = sorted({point for _, start, end in self._spans for point in (start, end)})
+        positions = {}
+        previous = position = 0
+        for boundary in boundaries:
+            segment = raw[previous:boundary]
+            if previous and raw[previous - 1] == "\r" and segment.startswith("\n"):
+                segment = segment[1:]
+            normalized = segment.replace("\r\n", "\n").replace("\r", "\n")
+            position += len(normalized.encode("utf-16-le")) // 2
+            positions[boundary] = position
+            previous = boundary
         text = raw.replace("\r\n", "\n").replace("\r", "\n")
         spans = tuple(PreviewSpan(category, positions[start], positions[end]) for category, start, end in self._spans)
         return LocalPreview(text, spans, tuple(sorted(self._counts.items())), tuple(sorted(self._removed.items())))

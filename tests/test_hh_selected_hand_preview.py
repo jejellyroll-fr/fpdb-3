@@ -64,6 +64,8 @@ def test_desktop_selects_one_hand_without_starting_worker(qtbot, tmp_path, monke
     assert dialog.hand.isEnabled()
     assert dialog.masked.toPlainText().count("PokerStars Hand #") == 1
     assert not dialog.reveal.isEnabled()
+    assert dialog.masked.extraSelections()
+    assert all(selection.cursor.selectedText() for selection in dialog.masked.extraSelections())
     dialog.hand.setValue(1)
     assert dialog.masked.toPlainText().count("PokerStars Hand #") == 1
     dialog._invalidate()
