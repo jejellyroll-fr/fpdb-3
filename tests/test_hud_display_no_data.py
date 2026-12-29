@@ -782,8 +782,8 @@ class TestHUDErrorHandling:
         # Should handle missing keys gracefully
         stat.update(1, stat_dict)
 
-        # Should show "-" for missing key (treated as 0)
-        assert stat.lab.text() == "-"
+        # A missing opportunity count cannot establish a zero denominator.
+        assert stat.lab.text() == "NA"
 
 
 if __name__ == "__main__":
