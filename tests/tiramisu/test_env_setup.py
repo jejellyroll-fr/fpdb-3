@@ -191,6 +191,22 @@ def test_recovery_rejects_live_lock_and_invalid_backup(plan, monkeypatch):
     assert (plan.root / setup._JOURNAL).exists()
 
 
+def test_recovery_preserves_environment_while_setup_child_is_alive(plan):
+    backup = plan.root / (setup._BACKUP + "b" * 32)
+    backup.mkdir()
+    (backup / "original").write_text("preserve")
+    fake_environment(plan.root)
+    (plan.root / setup._JOURNAL).write_text(json.dumps({
+        "backup": backup.name, "had_environment": True, "phase": "syncing",
+    }))
+    (plan.root / setup._LOCK).write_text(json.dumps({"owner": 123456789, "child": os.getpid()}))
+    with pytest.raises(setup.SetupError, match="running"):
+        setup.recover_setup(plan.root, confirmed=True, running=lambda _: False)
+    assert backup.exists()
+    assert (plan.root / ".venv").exists()
+    assert (plan.root / setup._LOCK).exists()
+
+
 def test_real_uv_locked_sync_in_path_with_spaces(tmp_path):
     uv = shutil.which("uv")
     if not uv:

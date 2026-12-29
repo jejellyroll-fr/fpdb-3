@@ -724,8 +724,15 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if record and Path(record.location) == root and isinstance(result, installs.Installation):
                 self._manager_inspections[identifier] = result
                 self._refresh_manager()
+                for slot, panel in self.panels.items():
+                    if self.settings.selections.get(slot) == identifier:
+                        self._selection_generation[slot] += 1
+                        panel.show_installation(result)
+                self.refresh_states()
 
-        self._run(lambda: installs.inspect(root), refreshed)
+        record = self.settings.installations.get(identifier)
+        interpreter = record.interpreter if record else None
+        self._run(lambda: _registered_inspection(installs.inspect(root) or installs.missing(root), interpreter), refreshed)
 
     def _rescan_manager(self) -> None:
         if self._manager_cancel is not None or self._manager_relink_cancel is not None:
