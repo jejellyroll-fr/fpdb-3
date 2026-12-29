@@ -34,10 +34,12 @@ from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
     BatchReport,
+    FileResult,
     FileState,
     PackageResult,
     PreviewResult,
     Profile,
+    SourceItem,
 )
 from fpdb_3_legacy.hh_batch.policies import ContributorPolicy
 from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
@@ -60,8 +62,8 @@ class HandHistoryBatchDialog(QDialog):
         self._retired: list[QtBatchJob] = []
         self._preview_job: QtBatchJob | None = None
         self._preview: PreviewResult | None = None
-        self._file_index = {}
-        self._item_index = {}
+        self._file_index: dict[int, FileResult] = {}
+        self._item_index: dict[int, SourceItem] = {}
         self._provisional_dir: Path | None = None
         self._provisional_files: set[int] = set()
         self._reuse: provisional.Reuse | None = None
@@ -537,7 +539,7 @@ class HandHistoryBatchDialog(QDialog):
         rows.extend(finding.code for finding in report.findings)
         if report.masked:
             rows.append(_("Masked fields") + " — " + ", ".join(f"{k}: {v}" for k, v in report.masked.items()))
-        removed = {}
+        removed: dict[str, int] = {}
         for rows_removed in preview.removed_lines.values():
             for category, count in rows_removed:
                 removed[category.value] = removed.get(category.value, 0) + count
