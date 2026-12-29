@@ -269,13 +269,13 @@ class PokerStarsPolicy:
                     emit(value, mark(0, len(replacement), "names"))
                     handled = True
                     break
-                prefix_match = re.match(r"Seat \d+: ", line) if summary else None
-                if prefix_match and line[prefix_match.end():].startswith(name):
-                    tail = line[prefix_match.end() + len(name):]
+                summary_prefix = re.match(r"Seat \d+: ", line) if summary else None
+                if summary_prefix and line[summary_prefix.end():].startswith(name):
+                    tail = line[summary_prefix.end() + len(name):]
                     if _SUMMARY_TAIL.fullmatch(tail):
                         replacement = alias(name)
-                        value = prefix_match[0] + replacement + tail
-                        emit(value, mark(len(prefix_match[0]), len(prefix_match[0]) + len(replacement), "names"))
+                        value = summary_prefix[0] + replacement + tail
+                        emit(value, mark(len(summary_prefix[0]), len(summary_prefix[0]) + len(replacement), "names"))
                         handled = True
                         break
             if not handled:
