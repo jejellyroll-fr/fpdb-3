@@ -58,7 +58,7 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
@@ -664,8 +664,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1271,7 +1271,7 @@ msgid "+ New Rule"
 msgstr "+ Új szabály"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
 msgid "Actions"
@@ -3183,7 +3183,7 @@ msgstr "Többszereplős"
 msgid "Next draw"
 msgstr "Következő lépés"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Következő lépés"
@@ -7339,6 +7339,285 @@ msgstr "Nagyítás (+25%)"
 msgid "Zoom out (-25%)"
 msgstr "Kicsinyítés (-25%)"
 
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A new preview is required after changing inputs or profile."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add files…"
+msgstr "Minden fájl"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add folder…"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Anonymize Hand Histories"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Build preview"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Hand processing starting."
+msgid "Cancel processing"
+msgstr "Leosztás feldolgozása indul."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Cancelling…"
+msgstr "Mégse"
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Cards"
+msgstr "Lapok:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose a history folder"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose an output parent folder"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose history files"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose parent folder…"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Contributor — masked identifiers"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start saving."
+msgstr ""
+"A leosztás mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start the preview."
+msgstr ""
+"A leosztáselemzés mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixture — identifiers retained"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Fixture room"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Hand IDs"
+msgstr "Leosztások"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked output"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masking"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "New output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "invalid source in %s"
+msgid "Original source"
+msgstr "érvénytelen forrás ebben: %s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Original timestamps"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Input file"
+msgid "Output folder"
+msgstr "Bemeneti fájl"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Page %d"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Permission denied. Choose another output folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview has blocking checks."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview ready for review."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Előző lépés"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy report"
+msgstr "Jelentés másolása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Prizes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processed file"
+msgstr "Forrásleosztások"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled or incomplete."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processing cancelled."
+msgstr "Lekérdezés megszakítva."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing locally…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Profile"
+msgstr "HUD-profil"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Rejected"
+msgstr "{} osztály kiválasztva"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove selected"
+msgstr "Kijelölt frissítése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Retained information"
+msgstr "Beállítások újratöltése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Save reviewed copies"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy, python-format
+#| msgid "Save HUD Layout"
+msgid "Saved locally to %s"
+msgstr "HUD elrendezés mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Saving"
+msgstr "Újratöltés..."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Warning:"
+msgid "Scanning"
+msgstr "Figyelmeztetés:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Selected files and folders"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Table IDs"
+msgstr "Játékváltás."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The local preview could not be read. Build a new preview."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The operation failed. Check the selection and destination, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Tournament IDs"
+msgstr "Versenyek"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validating"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
 msgstr ""
@@ -7532,6 +7811,11 @@ msgid ""
 msgstr ""
 "Figyelmeztetések a futó sessionhöz: veszteség, nyereség, időtartam, "
 "leosztások, visszaesés"
+
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Anonymize Hand Histories…"
+msgstr "A leosztástörténetek útvonala"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Ask GitHub whether a newer fpdb release is out"
@@ -7818,6 +8102,10 @@ msgstr "Research Browser Omahához"
 #| msgid "% went to showdown"
 msgid "Results Calendar"
 msgstr "terítésig megy %"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Review and save masked copies of hand histories"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Run a read-only SQLite integrity check and export a diagnostics report"
@@ -11157,7 +11445,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 04:00+0100\n"
+"POT-Creation-Date: 2026-12-29 04:01+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -11196,11 +11484,6 @@ msgstr ""
 #, python-format
 msgid "Call EV vs fold: %(value)s"
 msgstr ""
-
-#: fpdb_3_legacy/replay_range_dialog.py
-#, fuzzy
-msgid "Cards"
-msgstr "Lapok:"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
@@ -16222,9 +16505,6 @@ msgstr ""
 #~ msgid "Hand processed but empty"
 #~ msgstr "A leosztás feldolgozva, de üres volt"
 
-#~ msgid "Hand processing starting."
-#~ msgstr "Leosztás feldolgozása indul."
-
 #, fuzzy
 #~ msgid "Hand.%s: '%s' unknown player seat from position: '%s'"
 #~ msgstr "Kezdőkéz hozzáadása ismeretlen játékoshoz: '%s'"
@@ -16404,9 +16684,6 @@ msgstr ""
 
 #~ msgid "Input directory"
 #~ msgstr "Bemeneti könyvtár"
-
-#~ msgid "Input file"
-#~ msgstr "Bemeneti fájl"
 
 #~ msgid "Input file in quiet mode"
 #~ msgstr "Fájl feldolgozása csendes módban"
@@ -18006,9 +18283,6 @@ msgstr ""
 
 #~ msgid "invalid entry in tourney number - must enter numbers only"
 #~ msgstr "érvénytelen érték a versenyazonosítónál - csak számok használhatóak"
-
-#~ msgid "invalid source in %s"
-#~ msgstr "érvénytelen forrás ebben: %s"
 
 #~ msgid "invalid source in Database.createOrUpdateTourney"
 #~ msgstr "érvénytelen forrás a Database.createOrUpdateTourney-ban"

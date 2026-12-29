@@ -1,0 +1,108 @@
+"""Desktop review of synthetic histories, using the real isolated worker."""
+
+import pytest
+
+from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
+from fpdb_3_legacy.menu_layout import menu_layout
+from tests.helpers.hh_synthetic import HORSE_TRANSCRIPT
+
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+
+def test_tools_menu_contains_dialog():
+    tools = next(menu for menu in menu_layout() if menu.title == "Tools")
+    assert any(item.handler == "show_hand_history_batch" for item in tools.items)
+
+
+def test_preview_reveal_invalidate_and_save(qtbot, tmp_path):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(source)])
+    dialog.destination.setText(str(tmp_path / "published"))
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and dialog._preview.report.ready, dialog.report.toPlainText()
+    assert "Alice" not in dialog.masked.toPlainText()
+    assert not dialog.original.isVisible()
+    dialog.reveal.setChecked(True)
+    assert "Alice" in dialog.original.toPlainText()
+    dialog.approve.setChecked(True)
+    assert dialog.save.isEnabled()
+    dialog.destination.setText(str(tmp_path / "published-again"))
+    assert not dialog.save.isEnabled()
+    dialog.approve.setChecked(True)
+    dialog.save.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert list((tmp_path / "published-again").glob("*.txt"))
+    assert source.read_text(encoding="utf-8") == HORSE_TRANSCRIPT
+    dialog.profile.setCurrentIndex(1)
+    assert dialog._preview is None and not dialog.reveal.isChecked()
+    assert not dialog.save.isEnabled()
+
+
+def test_source_changed_after_approval_cannot_publish(qtbot, tmp_path):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(source)])
+    dialog.destination.setText(str(tmp_path / "output"))
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and dialog._preview.report.ready
+    dialog.approve.setChecked(True)
+    source.write_text(HORSE_TRANSCRIPT + "private change\n", encoding="utf-8")
+    dialog.save.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert not (tmp_path / "output").exists()
+    dialog.close()
+
+
+def test_preview_pages_do_not_drop_unicode(tmp_path):
+    path = tmp_path / "large.txt"
+    content = "é🙂\n" * 100000
+    path.write_text(content, encoding="utf-8")
+    offset = 0
+    pieces = []
+    while True:
+        page, following = HandHistoryBatchDialog._read_page(path, offset)
+        pieces.append(page)
+        if following is None:
+            break
+        assert following > offset
+        offset = following
+    assert "".join(pieces) == content
+
+
+def test_close_during_processing_cancels_without_publishing(qtbot, tmp_path):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT * 100, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(source)])
+    dialog.review.click()
+    assert dialog._active is not None
+    dialog.close()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    from shiboken6 import isValid
+
+    assert not isValid(dialog) or not dialog.isVisible()
+    assert not (tmp_path / "output").exists()
+
+
+def test_unsupported_input_cannot_be_approved(qtbot, tmp_path):
+    source = tmp_path / "unknown.txt"
+    source.write_text("unrecognised synthetic history", encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(source)])
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert not dialog.approve.isEnabled()
+    assert not dialog.save.isEnabled()

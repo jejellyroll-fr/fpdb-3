@@ -58,7 +58,7 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
@@ -678,8 +678,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1296,7 +1296,7 @@ msgid "+ New Rule"
 msgstr "+ Nova regra"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
 msgid "Actions"
@@ -3224,7 +3224,7 @@ msgstr "Multiway"
 msgid "Next draw"
 msgstr "Próxima ação"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Próxima ação"
@@ -7343,6 +7343,275 @@ msgstr "Aumentar zoom (+25%)"
 msgid "Zoom out (-25%)"
 msgstr "Diminuir zoom (-25%)"
 
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A new preview is required after changing inputs or profile."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add files…"
+msgstr "  De Sempre"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add folder…"
+msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Anonymize Hand Histories"
+msgstr "Caminho dos históricos de mãos"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Build preview"
+msgstr "Salvar revisão de mão"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Cancel processing"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Cancelling…"
+msgstr "Cancelar"
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Cards"
+msgstr "Cartas Escondidas"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose a history folder"
+msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose an output parent folder"
+msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose history files"
+msgstr "Caminho dos históricos de mãos"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose parent folder…"
+msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Contributor — masked identifiers"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start saving."
+msgstr "Arquivo não encontrado %s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start the preview."
+msgstr "Arquivo não encontrado %s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixture — identifiers retained"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Fixture room"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Hand IDs"
+msgstr "Mãos"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked output"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masking"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "New output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Original source"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Original timestamps"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Input file"
+msgid "Output folder"
+msgstr "Arquivo de input"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Page %d"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Permission denied. Choose another output folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview has blocking checks."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview ready for review."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Ação anterior"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy report"
+msgstr "Copiar relatório"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Prizes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processed file"
+msgstr "Mãos de origem"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled or incomplete."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processing cancelled."
+msgstr "Consulta cancelada."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing locally…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Profile"
+msgstr "Perfil de HUD"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Rejected"
+msgstr "{} classes selecionadas"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove selected"
+msgstr "Atualizar selecionada"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Retained information"
+msgstr "Recarregar configuração"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Save reviewed copies"
+msgstr "Salvar revisão de mão"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy, python-format
+#| msgid "Save HUD Layout"
+msgid "Saved locally to %s"
+msgstr "Salvar Layout do HUD"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Saving"
+msgstr "Recarregando..."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Scanning"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Selected files and folders"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Table IDs"
+msgstr "Tamanho da mesa"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The local preview could not be read. Build a new preview."
+msgstr ""
+"Não foi possível exibir esta mão:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The operation failed. Check the selection and destination, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Tournament IDs"
+msgstr "Torneios"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validating"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
 msgstr ""
@@ -7535,6 +7804,11 @@ msgid ""
 "Alerts for the session being played: loss, win, duration, hands, drawdown"
 msgstr ""
 "Alertas para a sessão em andamento: perda, ganho, duração, mãos, drawdown"
+
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Anonymize Hand Histories…"
+msgstr "Caminho dos históricos de mãos"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Ask GitHub whether a newer fpdb release is out"
@@ -7824,6 +8098,10 @@ msgstr "Research Browser para Omaha"
 #, fuzzy
 msgid "Results Calendar"
 msgstr "Resultados"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Review and save masked copies of hand histories"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Run a read-only SQLite integrity check and export a diagnostics report"
@@ -11117,7 +11395,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 04:00+0100\n"
+"POT-Creation-Date: 2026-12-29 04:01+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -11157,11 +11435,6 @@ msgstr ""
 #, python-format
 msgid "Call EV vs fold: %(value)s"
 msgstr ""
-
-#: fpdb_3_legacy/replay_range_dialog.py
-#, fuzzy
-msgid "Cards"
-msgstr "Cartas Escondidas"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
@@ -15212,9 +15485,6 @@ msgstr ""
 
 #~ msgid "Input directory"
 #~ msgstr "Diretório de input"
-
-#~ msgid "Input file"
-#~ msgstr "Arquivo de input"
 
 #, fuzzy
 #~ msgid "Interface:"

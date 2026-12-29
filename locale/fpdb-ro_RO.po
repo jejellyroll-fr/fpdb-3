@@ -58,7 +58,7 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
@@ -675,8 +675,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/quick_filter_bar.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1284,7 +1284,7 @@ msgid "+ New Rule"
 msgstr "+ Regulă nouă"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
 msgid "Actions"
@@ -3196,7 +3196,7 @@ msgstr "Multiway"
 msgid "Next draw"
 msgstr "Acțiunea următoare"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Acțiunea următoare"
@@ -7344,6 +7344,282 @@ msgstr "Mărește (+25%)"
 msgid "Zoom out (-25%)"
 msgstr "Micșorează (-25%)"
 
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A new preview is required after changing inputs or profile."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add files…"
+msgstr "  De oricind"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add folder…"
+msgstr "Alege mâinile…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Anonymize Hand Histories"
+msgstr "Calea către istoricele de mâini"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Build preview"
+msgstr "Salvează analiza de mână"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Cancel processing"
+msgstr "HUD_main.read_stdin: incepe procesarea miinii..."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Cancelling…"
+msgstr "Anulează"
+
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Cards"
+msgstr "Masa:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose a history folder"
+msgstr "Alege mâinile…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose an output parent folder"
+msgstr "Alege mâinile…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose history files"
+msgstr "Calea către istoricele de mâini"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Choose parent folder…"
+msgstr "Alege mâinile…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Contributor — masked identifiers"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start saving."
+msgstr ""
+"Mâna nu a putut fi salvată:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Could not start the preview."
+msgstr "Nu se gaseste fisierul %s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixture — identifiers retained"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Fixture room"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Hand IDs"
+msgstr "Miini"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "I reviewed this output and its retained information"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masked output"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Masking"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "New output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "invalid source in %s"
+msgid "Original source"
+msgstr "sursa invalida in %s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Original timestamps"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Input file"
+msgid "Output folder"
+msgstr "Fisierul sursa"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "Page %d"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Permission denied. Choose another output folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview has blocking checks."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview ready for review."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous page"
+msgstr "Acțiunea anterioară"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy report"
+msgstr "Copiază raportul"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Prizes"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processed file"
+msgstr "Mâini sursă"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled or incomplete."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processing cancelled."
+msgstr "Interogare anulată."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing locally…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Profile"
+msgstr "Profil HUD"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Rejected"
+msgstr "{} clase selectate"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove selected"
+msgstr "Actualizează selecția"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Resolving identities"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Retained information"
+msgstr "Reîncarcă configurația"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Save reviewed copies"
+msgstr "Salvează analiza de mână"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy, python-format
+#| msgid "Save HUD Layout"
+msgid "Saved locally to %s"
+msgstr "Salveaza amplasarea HUD"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Saving"
+msgstr "Se reîncarcă..."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Warning:"
+msgid "Scanning"
+msgstr "Atentie:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Selected files and folders"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Table IDs"
+msgstr "hud_main: Joc schimbat."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "The local preview could not be read. Build a new preview."
+msgstr ""
+"Această mână nu a putut fi afișată:\n"
+"%s"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The operation failed. Check the selection and destination, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The output folder already exists. Choose a new folder."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Tournament IDs"
+msgstr "Turnee"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Validating"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
 msgstr ""
@@ -7536,6 +7812,11 @@ msgid ""
 "Alerts for the session being played: loss, win, duration, hands, drawdown"
 msgstr ""
 "Alerte pentru sesiunea în curs: pierdere, câștig, durată, mâini, drawdown"
+
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Anonymize Hand Histories…"
+msgstr "Calea către istoricele de mâini"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Ask GitHub whether a newer fpdb release is out"
@@ -7821,6 +8102,10 @@ msgstr "Research Browser pentru Omaha"
 #| msgid "Results"
 msgid "Results Calendar"
 msgstr "Rezultate"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Review and save masked copies of hand histories"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Run a read-only SQLite integrity check and export a diagnostics report"
@@ -11144,7 +11429,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 04:00+0100\n"
+"POT-Creation-Date: 2026-12-29 04:01+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -11185,11 +11470,6 @@ msgstr ""
 #, python-format
 msgid "Call EV vs fold: %(value)s"
 msgstr ""
-
-#: fpdb_3_legacy/replay_range_dialog.py
-#, fuzzy
-msgid "Cards"
-msgstr "Masa:"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
@@ -15853,10 +16133,6 @@ msgstr ""
 #~ msgstr "Mina jurnalizata in hand-errors.txt"
 
 #, fuzzy
-#~ msgid "Hand processing starting."
-#~ msgstr "HUD_main.read_stdin: incepe procesarea miinii..."
-
-#, fuzzy
 #~ msgid "Hand.%s: '%s' unknown player seat from position: '%s'"
 #~ msgstr ""
 #~ "[EROARE] S-a incercat adaugarea cartilor proprii pentru un jucator "
@@ -16005,9 +16281,6 @@ msgstr ""
 
 #~ msgid "Input directory"
 #~ msgstr "Directorul intrare"
-
-#~ msgid "Input file"
-#~ msgstr "Fisierul sursa"
 
 #~ msgid "Input:"
 #~ msgstr "Intrare:"
@@ -17286,9 +17559,6 @@ msgstr ""
 #~ msgid "invalid entry in tourney number - must enter numbers only"
 #~ msgstr ""
 #~ "intrare invalida la numarul turneului - trebuie introduse doar numere"
-
-#~ msgid "invalid source in %s"
-#~ msgstr "sursa invalida in %s"
 
 #~ msgid "join_holcards: holecards(%s): %s"
 #~ msgstr "join_holcards: holecards(%s): %s"

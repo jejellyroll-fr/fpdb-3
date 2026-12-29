@@ -1,0 +1,481 @@
+"""Tools dialog for the isolated hand-history batch service (#1630)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
+
+from fpdb_3_legacy.hh_batch.contracts import BatchError, BatchOptions, BatchReport, FileState, PreviewResult, Profile
+from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+from fpdb_3_legacy.i18n import gettext as _
+
+_PREVIEW_LIMIT = 256 * 1024
+
+
+class HandHistoryBatchDialog(QDialog):
+    """Review staged copies before explicitly publishing them to a new folder."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:  # noqa: PLR0915
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        self.setWindowTitle(_("Anonymize Hand Histories"))
+        self.resize(800, 680)
+        self._active: QtBatchJob | None = None
+        self._kind = ""
+        # Keep closed Qt objects parent-owned until the dialog is destroyed.
+        self._retired: list[QtBatchJob] = []
+        self._preview_job: QtBatchJob | None = None
+        self._preview: PreviewResult | None = None
+        self._closing = False
+        self._page_offsets = [0]
+        self._next_offset: int | None = None
+
+        self.inputs = QListWidget()
+        self.inputs.setAccessibleName(_("Selected files and folders"))
+        self.add_files = QPushButton(_("Add files…"))
+        self.add_folder = QPushButton(_("Add folder…"))
+        self.remove = QPushButton(_("Remove selected"))
+        self.profile = QComboBox()
+        self.profile.addItem(_("Contributor — masked identifiers"), Profile.CONTRIBUTOR)
+        self.profile.addItem(_("Developer fixture — identifiers retained"), Profile.DEVELOPER_FIXTURE)
+        self.room = QComboBox()
+        for room in ("PokerStars", "Unibet", "Winamax"):
+            self.room.addItem(room)
+        self.room.setEnabled(False)
+        self.destination = QLineEdit()
+        self.destination.setPlaceholderText(_("New output folder"))
+        self.browse = QPushButton(_("Choose parent folder…"))
+        self.review = QPushButton(_("Build preview"))
+        self.cancel = QPushButton(_("Cancel processing"))
+        self.cancel.setEnabled(False)
+        self.progress = QProgressBar()
+        self.status = QLabel(_("Choose files or folders to begin."))
+        self.status.setWordWrap(True)
+        self.files = QComboBox()
+        self.files.setAccessibleName(_("Processed file"))
+        self.masked = QPlainTextEdit()
+        self.masked.setReadOnly(True)
+        self.masked.setAccessibleName(_("Masked output"))
+        self.original = QPlainTextEdit()
+        self.original.setReadOnly(True)
+        self.original.setAccessibleName(_("Original source"))
+        self.original.hide()
+        self.previous_page = QPushButton(_("Previous page"))
+        self.next_page = QPushButton(_("Next page"))
+        self.page_label = QLabel()
+        pages = QHBoxLayout()
+        pages.addWidget(self.previous_page)
+        pages.addWidget(self.page_label)
+        pages.addWidget(self.next_page)
+        self.reveal = QCheckBox(_("Reveal original locally"))
+        self.reveal.setEnabled(False)
+        self.report = QPlainTextEdit()
+        self.report.setReadOnly(True)
+        self.report.setMaximumHeight(115)
+        self.report.setAccessibleName(_("Privacy report"))
+        self.approve = QCheckBox(_("I reviewed this output and its retained information"))
+        self.save = QPushButton(_("Save reviewed copies"))
+        self.close_button = QPushButton(_("Close"))
+
+        source_buttons = QHBoxLayout()
+        for button in (self.add_files, self.add_folder, self.remove):
+            source_buttons.addWidget(button)
+        form = QFormLayout()
+        form.addRow(_("Profile"), self.profile)
+        form.addRow(_("Fixture room"), self.room)
+        destination_row = QHBoxLayout()
+        destination_row.addWidget(self.destination)
+        destination_row.addWidget(self.browse)
+        form.addRow(_("Output folder"), destination_row)
+        actions = QHBoxLayout()
+        actions.addWidget(self.review)
+        actions.addWidget(self.cancel)
+        panes = QSplitter(Qt.Orientation.Horizontal)
+        panes.addWidget(self.masked)
+        panes.addWidget(self.original)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.inputs)
+        layout.addLayout(source_buttons)
+        layout.addLayout(form)
+        layout.addLayout(actions)
+        layout.addWidget(self.progress)
+        layout.addWidget(self.status)
+        layout.addWidget(self.files)
+        layout.addWidget(self.reveal)
+        layout.addWidget(panes, 2)
+        layout.addLayout(pages)
+        layout.addWidget(self.report)
+        layout.addWidget(self.approve)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.save)
+        bottom.addWidget(self.close_button)
+        layout.addLayout(bottom)
+
+        self.add_files.clicked.connect(self._add_files)
+        self.add_folder.clicked.connect(self._add_folder)
+        self.remove.clicked.connect(self._remove)
+        self.profile.currentIndexChanged.connect(self._profile_changed)
+        self.room.currentIndexChanged.connect(self._invalidate)
+        self.destination.textChanged.connect(self._destination_changed)
+        self.browse.clicked.connect(self._choose_destination)
+        self.review.clicked.connect(self._start_preview)
+        self.cancel.clicked.connect(self._cancel)
+        self.files.currentIndexChanged.connect(self._file_changed)
+        self.reveal.toggled.connect(self._show_file)
+        self.previous_page.clicked.connect(self._previous_page)
+        self.next_page.clicked.connect(self._next_page)
+        self.approve.toggled.connect(self._update_controls)
+        self.save.clicked.connect(self._save)
+        self.close_button.clicked.connect(self.close)
+        self._update_controls()
+
+    def _add_files(self) -> None:
+        paths, _selected = QFileDialog.getOpenFileNames(self, _("Choose history files"))
+        self._add(paths)
+
+    def _add_folder(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, _("Choose a history folder"))
+        if path:
+            self._add([path])
+
+    def _add(self, paths: list[str]) -> None:
+        existing = {self.inputs.item(i).text() for i in range(self.inputs.count())}
+        for path in paths:
+            if path and path not in existing:
+                self.inputs.addItem(path)
+                existing.add(path)
+        self._invalidate()
+
+    def _remove(self) -> None:
+        row = self.inputs.currentRow()
+        if row >= 0:
+            self.inputs.takeItem(row)
+            self._invalidate()
+
+    def _profile_changed(self) -> None:
+        self.room.setEnabled(self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
+        self._invalidate()
+
+    def _choose_destination(self) -> None:
+        parent = QFileDialog.getExistingDirectory(self, _("Choose an output parent folder"))
+        if parent:
+            self.destination.setText(str(Path(parent) / "anonymized-histories"))
+
+    def _destination_changed(self) -> None:
+        self.approve.setChecked(False)
+        self._update_controls()
+
+    def _invalidate(self) -> None:
+        self.approve.setChecked(False)
+        self.reveal.setChecked(False)
+        self.original.hide()
+        self.masked.clear()
+        self.original.clear()
+        self.report.clear()
+        self.files.blockSignals(True)
+        self.files.clear()
+        self.files.blockSignals(False)
+        self._preview = None
+        self._page_offsets = [0]
+        self._next_offset = None
+        self.page_label.clear()
+        if self._preview_job is not None:
+            self._retire(self._preview_job)
+            self._preview_job = None
+        self.status.setText(_("A new preview is required after changing inputs or profile."))
+        self._update_controls()
+
+    def _update_controls(self, *_args) -> None:
+        busy = self._active is not None
+        for widget in (
+            self.inputs,
+            self.add_files,
+            self.add_folder,
+            self.remove,
+            self.profile,
+            self.destination,
+            self.browse,
+        ):
+            widget.setEnabled(not busy)
+        self.room.setEnabled(not busy and self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
+        self.review.setEnabled(not busy and self.inputs.count() > 0)
+        self.cancel.setEnabled(busy)
+        self.files.setEnabled(not busy and self._preview is not None)
+        self.previous_page.setEnabled(not busy and len(self._page_offsets) > 1)
+        self.next_page.setEnabled(not busy and self._next_offset is not None)
+        self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0)
+        self.approve.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
+        self.save.setEnabled(
+            not busy
+            and self._preview is not None
+            and self._preview.report.ready
+            and self.approve.isChecked()
+            and bool(self.destination.text().strip())
+        )
+
+    def _start_preview(self) -> None:
+        if self._active is not None or not self.inputs.count():
+            return
+        self._invalidate()
+        paths = [Path(self.inputs.item(i).text()) for i in range(self.inputs.count())]
+        profile = Profile(self.profile.currentData())
+        options = BatchOptions(
+            profile=profile, room=self.room.currentText() if profile is Profile.DEVELOPER_FIXTURE else None
+        )
+        try:
+            job = QtBatchJob.start_preview(paths, options, parent=self)
+        except BatchError:
+            self.status.setText(_("Could not start the preview."))
+            return
+        self._watch(job, "preview")
+
+    def _watch(self, job: QtBatchJob, kind: str) -> None:
+        self._active = job
+        self._kind = kind
+        job.progressed.connect(lambda: self._progress(job))
+        job.finished.connect(lambda: self._finished(job, kind))
+        job.failed.connect(lambda code: self._failed(job, code))
+        self.progress.setRange(0, 0)
+        self.status.setText(_("Processing locally…"))
+        self._update_controls()
+
+    def _progress(self, job: QtBatchJob) -> None:
+        if job is not self._active:
+            return
+        events = job.poll()
+        if events:
+            event = events[-1]
+            self.progress.setRange(0, max(1, event.total))
+            self.progress.setValue(event.done)
+            stages = {
+                "scan": _("Scanning"),
+                "identity": _("Resolving identities"),
+                "transform": _("Masking"),
+                "validate": _("Validating"),
+                "save": _("Saving"),
+            }
+            self.status.setText(stages.get(event.stage, _("Processing locally…")))
+
+    def _finished(self, job: QtBatchJob, kind: str) -> None:
+        if job is not self._active:
+            return
+        try:
+            result = job.result()
+        except BatchError:
+            self._failed(job)
+            return
+        self._active = None
+        self.progress.setRange(0, 1)
+        self.progress.setValue(1)
+        if kind == "preview" and isinstance(result, PreviewResult) and not result.report.cancelled:
+            self._preview_job, self._preview = job, result
+            self._display_report(result)
+        else:
+            self._retire(job)
+            if isinstance(result, BatchReport) and result.cancelled:
+                self.status.setText(_("Processing cancelled."))
+            elif kind == "save" and isinstance(result, BatchReport):
+                self.status.setText(_("Saved locally to %s") % self.destination.text())
+                self.approve.setChecked(False)
+            else:
+                self.status.setText(_("Processing cancelled or incomplete."))
+        self._update_controls()
+        if self._closing:
+            self.close()
+
+    def _retire(self, job: QtBatchJob) -> None:
+        job.progressed.disconnect()
+        job.finished.disconnect()
+        job.failed.disconnect()
+        job.close()
+        self._retired.append(job)
+
+    def _failed(self, job: QtBatchJob, code: str = "") -> None:
+        if job is not self._active:
+            return
+        self._active = None
+        self._retire(job)
+        if self._kind == "save":
+            self._invalidate()
+        self.progress.setRange(0, 1)
+        self.progress.setValue(0)
+        messages = {
+            "worker.cancelled": _("Processing cancelled."),
+            "save.source_changed": _("A source changed. Build a new preview."),
+            "save.destination_exists": _("The output folder already exists. Choose a new folder."),
+            "save.permission_denied": _("Permission denied. Choose another output folder."),
+        }
+        self.status.setText(
+            messages.get(code, _("The operation failed. Check the selection and destination, then retry."))
+        )
+        self._update_controls()
+        if self._closing:
+            self.close()
+
+    def _display_report(self, preview: PreviewResult) -> None:
+        report = preview.report
+        rows = []
+        states = {
+            "validated": _("Validated"),
+            "rejected": _("Rejected"),
+            "skipped": _("Skipped"),
+        }
+        paths = {item.ordinal: item.path.name for item in preview.items}
+        for file in report.files:
+            codes = ", ".join(finding.code for finding in file.findings)
+            state = states.get(file.state.value, file.state.value)
+            rows.append(
+                f"{file.ordinal}. {paths.get(file.ordinal, '—')} · {file.room or '—'} · {state} · {file.hands} — {codes}"
+            )
+        rows.extend(finding.code for finding in report.findings)
+        if report.masked:
+            rows.append(_("Masked fields") + " — " + ", ".join(f"{k}: {v}" for k, v in report.masked.items()))
+        if report.retained:
+            retained = {
+                "cards": _("Cards"),
+                "actions": _("Actions"),
+                "stakes": _("Stakes"),
+                "prizes": _("Prizes"),
+                "hand_ids": _("Hand IDs"),
+                "tournament_ids": _("Tournament IDs"),
+                "table_ids": _("Table IDs"),
+                "source_timestamps": _("Original timestamps"),
+            }
+            rows.append(_("Retained information") + " — " + ", ".join(retained.get(k, k) for k in report.retained))
+            rows.append(_("Distinctive play and retained details can still identify a hand."))
+        self.report.setPlainText("\n".join(rows))
+        self.files.blockSignals(True)
+        self.files.clear()
+        for file in report.files:
+            if file.state is FileState.VALIDATED:
+                self.files.addItem(file.output_name, file.ordinal)
+        self.files.blockSignals(False)
+        self._show_file()
+        self.status.setText(_("Preview ready for review.") if report.ready else _("Preview has blocking checks."))
+
+    def _file_changed(self, *_args) -> None:
+        self._page_offsets = [0]
+        self._next_offset = None
+        self.reveal.setChecked(False)
+        self._show_file()
+
+    def _previous_page(self) -> None:
+        if len(self._page_offsets) > 1:
+            self._page_offsets.pop()
+            self.reveal.setChecked(False)
+            self._show_file()
+
+    def _next_page(self) -> None:
+        if self._next_offset is not None:
+            self._page_offsets.append(self._next_offset)
+            self.reveal.setChecked(False)
+            self._show_file()
+
+    def _show_file(self, *_args) -> None:
+        self.masked.clear()
+        self.original.clear()
+        self.original.hide()
+        if self._preview is None or self.files.currentIndex() < 0:
+            return
+        ordinal = self.files.currentData()
+        file = next((f for f in self._preview.report.files if f.ordinal == ordinal), None)
+        item = next((i for i in self._preview.items if i.ordinal == ordinal), None)
+        if file is None or self._preview.staging_dir is None:
+            return
+        try:
+            content, self._next_offset = self._read_page(
+                self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1]
+            )
+            self.masked.setPlainText(content)
+            self.page_label.setText(_("Page %d") % len(self._page_offsets))
+            if self.reveal.isChecked() and item is not None:
+                original, _next = self._read_page(item.path, self._page_offsets[-1])
+                self.original.setPlainText(original)
+                self.original.show()
+            self._update_controls()
+        except OSError:
+            self.status.setText(_("The local preview could not be read. Build a new preview."))
+            self.approve.setChecked(False)
+            self.approve.setEnabled(False)
+
+    @staticmethod
+    def _read_page(path: Path, offset: int) -> tuple[str, int | None]:
+        with path.open("rb") as stream:
+            stream.seek(offset)
+            data = stream.read(_PREVIEW_LIMIT)
+            more = bool(stream.read(1))
+        if more:
+            boundary = data.rfind(b"\n")
+            if boundary >= 0:
+                data = data[: boundary + 1]
+            else:
+                # Do not split a UTF-8 character at the page boundary.
+                for trim in range(4):
+                    try:
+                        data.decode("utf-8")
+                        break
+                    except UnicodeDecodeError as error:
+                        if error.reason != "unexpected end of data":
+                            break
+                        data = data[:-1]
+        return data.decode("utf-8-sig", errors="replace"), offset + len(data) if more else None
+
+    def _cancel(self) -> None:
+        if self._active is not None:
+            self._active.cancel()
+            self.status.setText(_("Cancelling…"))
+
+    def _save(self) -> None:
+        if (
+            self._active is not None
+            or self._preview is None
+            or not self.approve.isChecked()
+            or not self.destination.text().strip()
+        ):
+            return
+        try:
+            job = QtBatchJob.start_save(self._preview, Path(self.destination.text().strip()), parent=self)
+        except BatchError:
+            self.status.setText(_("Could not start saving."))
+            return
+        self._watch(job, "save")
+
+    def reject(self) -> None:
+        self.close()
+
+    def closeEvent(self, event) -> None:
+        if self._active is not None:
+            self._closing = True
+            self._cancel()
+            event.ignore()
+            return
+        if self._preview_job is not None:
+            self._retire(self._preview_job)
+            self._preview_job = None
+        self._preview = None
+        self.original.clear()
+        event.accept()
+
+
+def open_hand_history_batch(parent: QWidget | None = None) -> HandHistoryBatchDialog:
+    dialog = HandHistoryBatchDialog(parent)
+    dialog.show()
+    return dialog
