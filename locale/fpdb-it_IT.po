@@ -7491,6 +7491,12 @@ msgid "GIF export cancelled."
 msgstr "Query annullata."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"GIF export requires Pillow. From a source checkout, install the replay-gif "
+"extra. For a packaged app, reinstall the matching distribution."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Hand number"
 msgstr "Numero della mano"
@@ -7611,6 +7617,18 @@ msgstr ""
 #, fuzzy
 msgid "Table name"
 msgstr "Nome del tavolo"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged "
+"app."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid ""
+"The Pillow native image module could not be loaded. Reinstall Pillow or the "
+"packaged app."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -12151,7 +12169,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 23:32+0100\n"
+"POT-Creation-Date: 2026-12-29 23:44+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"

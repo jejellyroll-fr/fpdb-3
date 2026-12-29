@@ -83,7 +83,11 @@ class GifExportError(ValueError):
 
 
 class GifEncoderUnavailable(GifExportError):
-    """The optional GIF encoder (Pillow) is not installed."""
+    """The optional GIF encoder is missing or cannot be loaded."""
+
+    def __init__(self, reasons: list[str], *, kind: str = "missing") -> None:
+        super().__init__(reasons)
+        self.kind = kind
 
 
 class GifCancelled(GifExportError):
@@ -149,13 +153,26 @@ class GifResult:
 
 
 def _load_pillow() -> Any:
-    """Import the optional GIF encoder lazily; raise if it is unavailable."""
+    """Check the image core and GIF encoder before offering an export."""
     try:
-        from PIL import Image
-    except ImportError as error:
+        from PIL import (
+            Image,
+            _imaging,  # noqa: F401 - verify the native extension loads
+        )
+    except (ImportError, OSError) as error:
+        missing = isinstance(error, ModuleNotFoundError) and error.name == "PIL"
+        # A None entry in sys.modules also raises ModuleNotFoundError for PIL.
         raise GifEncoderUnavailable(
-            ["the GIF encoder (Pillow) is not installed, so GIF export is unavailable"]
+            ["Pillow is not installed" if missing else "the Pillow native image module could not be loaded"],
+            kind="missing" if missing else "native",
         ) from error
+    try:
+        from PIL import GifImagePlugin  # noqa: F401 - registers the GIF encoder
+
+        if not callable(Image.SAVE_ALL.get("GIF")):
+            raise ImportError("GIF encoder was not registered")
+    except (ImportError, OSError) as error:
+        raise GifEncoderUnavailable(["the Pillow GIF plugin could not be loaded"], kind="plugin") from error
     return Image
 
 
@@ -248,10 +265,8 @@ def _write_gif(
     failure is reported as :class:`GifExportError` and a cancellation as
     :class:`GifCancelled`; in both cases the temporary file is removed.
     """
-    try:
-        from PIL import GifImagePlugin
-    except ImportError as error:
-        raise GifEncoderUnavailable(["the GIF encoder (Pillow) is not installed"]) from error
+    _load_pillow()
+    from PIL import GifImagePlugin
 
     try:
         fd, tmp_name = tempfile.mkstemp(dir=target_dir, prefix=".fpdb-gif-", suffix=".part")
