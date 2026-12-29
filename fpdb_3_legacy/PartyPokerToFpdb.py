@@ -1762,6 +1762,7 @@ class PartyPoker(HandHistoryConverter):
         hand.ranks = {}
         hand.playersIn = []
         hand.isProgressive = False
+        amount: Decimal | None
 
         log.debug(
             "Initialized tournament data structures method: PartyPoker:readTourneyResults, is_progressive: False",
