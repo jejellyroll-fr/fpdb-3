@@ -80,6 +80,8 @@ def build_pinned_wheel(ref: str, directory: Path) -> Path:
         if len(built) != 1:
             raise ValueError("expected exactly one wheel from the pinned poker-eval source")
         destination = directory / built[0].name
+        if any(path != destination for path in directory.glob("pypoker_eval-*.whl")):
+            raise ValueError("wheel directory contains another poker-eval wheel")
         shutil.copyfile(built[0], destination)
         return destination
 

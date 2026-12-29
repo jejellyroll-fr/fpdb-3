@@ -159,6 +159,11 @@ def test_pinned_wheel_rejects_a_mismatched_checkout(monkeypatch, tmp_path) -> No
     assert not list(tmp_path.glob("*.whl"))
 
 
+def test_pyoxidizer_uses_the_prepared_local_wheel() -> None:
+    config = (install_ci_dependencies.ROOT / "pyoxidizer.bzl").read_text(encoding="utf-8")
+    assert '["--no-index", "--find-links", poker_eval_wheel_dir, "--no-deps", "pypoker-eval"]' in config
+
+
 def test_ci_and_corpus_workflows_use_the_wheel_installer() -> None:
     root = install_ci_dependencies.ROOT
     workflows = [

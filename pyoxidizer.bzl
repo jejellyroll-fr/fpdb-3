@@ -83,16 +83,7 @@ def keep_pip_resource(resource):
     return True
 
 def make_exe(dist):
-    poker_eval_wheel_platforms = {
-        "aarch64-apple-darwin": "macosx_11_0_arm64",
-        "x86_64-unknown-linux-gnu": "manylinux_2_17_x86_64.manylinux2014_x86_64",
-    }
-    poker_eval_wheel = (
-        CWD
-        + "/build/poker-eval-wheel/pypoker_eval-1.3.6-cp311-cp311-"
-        + poker_eval_wheel_platforms[BUILD_TARGET_TRIPLE]
-        + ".whl"
-    )
+    poker_eval_wheel_dir = CWD + "/build/poker-eval-wheel"
     policy = dist.make_python_packaging_policy()
     # Classify Python files/resources so PyOxidizer can embed what it supports,
     # while falling back to filesystem resources for the legacy .pyw launcher.
@@ -176,7 +167,7 @@ def make_exe(dist):
     pip_install_commands = [
         [["-r", CWD + "/pyoxidizer-requirements.txt"], {}],
         [
-            ["--no-deps", poker_eval_wheel],
+            ["--no-index", "--find-links", poker_eval_wheel_dir, "--no-deps", "pypoker-eval"],
             {},
         ],
     ]
