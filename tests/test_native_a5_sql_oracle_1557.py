@@ -1,9 +1,11 @@
 """Compare the published native A-5 decision oracle after SQLite reload."""
 
+import csv
 import shutil
+from pathlib import Path
 
 import pytest
-from test_wave10_native_a5 import SOURCES, _hand
+from test_wave10_native_a5 import SOURCES
 
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
@@ -15,9 +17,12 @@ from tools.wave10_statistical_diff import decision_diff
 def test_native_decision_oracle_survives_reload(
     importer, fresh_db, legacy_config, tmp_path, parser, path, external_id, _digest
 ):
-    native = _hand(parser, path)
-    native_report = analyze_draw_advantage_hands({1: native})
-    expected = decision_diff(native.sitename, native_report, native)
+    oracle = Path(__file__).resolve().parents[1] / "docs/wave10-a5-decision-diff.csv"
+    with oracle.open(newline="", encoding="utf-8") as source:
+        published = list(csv.DictReader(source))
+    assert len(published) == 140
+    expected = [row for row in published if row["site"] == parser.__name__]
+    assert len(expected) == (84 if parser.__name__ == "KingsClub" else 56)
     copy = tmp_path / path.name
     shutil.copyfile(path, copy)
     importer.addImportFile(str(copy), parser.__name__)
@@ -28,12 +33,14 @@ def test_native_decision_oracle_survives_reload(
     assert int(site_id) == external_id
 
     def normalized(rows):
-        return [{key: value for key, value in row.items() if key != "analysis_key"} for row in rows]
+        return [{key: "" if value is None else str(value) for key, value in row.items() if key != "analysis_key"}
+                for row in rows]
 
     def check_restored():
         restored = hand_factory(database_id, legacy_config, fresh_db)
         restored.stats.getStats(restored)
-        actual = decision_diff(native.sitename, analyze_draw_advantage_hands({database_id: restored}), restored)
+        actual = decision_diff(parser.__name__, analyze_draw_advantage_hands({database_id: restored}), restored)
+        assert len(actual) == len(expected)
         assert normalized(actual) == normalized(expected)
 
     check_restored()

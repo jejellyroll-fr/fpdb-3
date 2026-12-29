@@ -93,6 +93,10 @@ with the published CSV. Room-specific legality remains unknown.
 `tests/test_native_a5_sql_oracle_1557.py` checks the 140 decision/metric
 comparisons for the two pinned A-5 hands after fresh import, independent
 duplicate import and HUD cache rebuild. It compares each reconstructed result
-with the native oracle while excluding the local database key. A one-unit
-stored wager mutation must fail the source comparison. This test uses disposable
-SQLite only. Server parity remains covered by the separate opt-in backend suite.
+with the published, independently annotated CSV while excluding the local
+database key. It checks 84 KingsClub and 56 Merge rows, and a one-unit stored
+wager mutation must fail the source comparison. This test covers the decision
+ledger after reload. Research matrices and replay timelines have separate
+integration tests and are not compared to the CSV here. This test uses
+disposable SQLite only. Server parity remains covered by the separate opt-in
+backend suite.
