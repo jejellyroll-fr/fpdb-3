@@ -48,10 +48,10 @@ def _check(db, config):
             ChoiceEvidence(1, draw_player, round_no, draw_action, ChoiceKind.MANUAL, "synthetic-v1"),
         )
 
-        def choices(proof):
-            return tuple(resolve_draw_choice(hand_id=1, player_id=player, draw_number=round_no,
+        def choices(proof, draw_number=round_no, round_rows=rows):
+            return tuple(resolve_draw_choice(hand_id=1, player_id=player, draw_number=draw_number,
                                              variant="27_3draw", observations=scope, evidence=proof)
-                         for player, _, _ in rows)
+                         for player, _, _ in round_rows)
 
         manual = choices(evidence)
         counts = summarize_voluntary_pat(manual)
