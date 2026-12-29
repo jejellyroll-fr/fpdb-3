@@ -3226,6 +3226,10 @@ msgid "Open the Research Browser quick start"
 msgstr "Abrir la guía rápida del Research Browser"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Opening bets / choices"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Opponent"
 msgstr "Informe de rivales"
@@ -11140,7 +11144,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 03:59+0100\n"
+"POT-Creation-Date: 2026-12-29 04:00+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"

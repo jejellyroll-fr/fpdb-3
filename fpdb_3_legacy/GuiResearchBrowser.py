@@ -1237,9 +1237,10 @@ class GuiResearchBrowser(QWidget):
         summary_layout = QVBoxLayout(summary_page)
         summary_layout.setContentsMargins(0, 0, 0, 0)
         self.draw_matrix_summary = QTableWidget()
-        self.draw_matrix_summary.setColumnCount(6)
+        self.draw_matrix_summary.setColumnCount(7)
         self.draw_matrix_summary.setHorizontalHeaderLabels(
-            [_("Variant"), _("Rule version"), _("Round"), _("Position"), _("Decisions"), _("Multiway outcomes")]
+            [_("Variant"), _("Rule version"), _("Round"), _("Position"), _("Decisions"), _("Multiway outcomes"),
+             _("Opening bets / choices")]
         )
         self.draw_matrix_summary.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.draw_matrix_summary.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -2032,6 +2033,11 @@ texture*. The label already existed; nothing called it. Technical names
                 f"{category_labels.get(name, name)}: {count}"
                 for name, count in sorted(categories.items())
             ) or _("no opponents")
+            opening_rates = matrix_row.get("multiway_opening_rates", {})
+            opening_counts = ", ".join(
+                f"{category_labels.get(name, name)}: {rate['numerator']}/{rate['denominator']}"
+                for name, rate in sorted(opening_rates.items()) if rate["denominator"]
+            ) or "—"
             rule_version = matrix_row.get("rule_version", "unknown")
             short_rule_version = (
                 f"PokerStars {matrix_row.get('variant', '')} FL ring {rule_version.rsplit('-', 1)[-1]}"
@@ -2049,13 +2055,23 @@ texture*. The label already existed; nothing called it. Technical names
                 ),
                 str(matrix_row.get("decision_count", 0)),
                 counts,
+                opening_counts,
             )
+            exclusions = matrix_row.get("multiway_opening_exclusions", {})
+            unknown_label = _("unknown")
+            tooltips = {
+                1: rule_version,
+                5: ", ".join(f"{name}: {count}" for name, count in sorted(categories.items())),
+                6: "\n".join(
+                    [f"{name}: {rate['numerator']}/{rate['denominator']}, "
+                     f"{unknown_label}: {rate['unknown']}" for name, rate in sorted(opening_rates.items())]
+                    + [f"{name}: {count}" for name, count in sorted(exclusions.items())]
+                ),
+            }
             for column_index, value in enumerate(summary_values):
                 item = QTableWidgetItem(str(value))
-                if column_index == 1:
-                    item.setToolTip(rule_version)
-                elif column_index == 5:
-                    item.setToolTip(", ".join(f"{name}: {count}" for name, count in sorted(categories.items())))
+                if column_index in tooltips:
+                    item.setToolTip(tooltips[column_index])
                 self.draw_matrix_summary.setItem(row_index, column_index, item)
         # Size translated headers and rule names after populating the table.
         self.draw_matrix_summary.resizeColumnsToContents()
