@@ -19,3 +19,9 @@ font and synthetic background. Record the command alongside results from each ma
 These checks do not certify rank readability, native window placement, HUD
 or viewer integration. Native Windows and Linux runs and visual review
 remain separate. Keep local captures outside Git.
+
+## Scenes outside this check
+
+Hold’em, PLO4, PLO5, Stud up and down cards, and Draw are not covered.
+Light and dark felt, enlarged sizes, and other spacing settings still need
+visual checks on the target platforms.
