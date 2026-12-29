@@ -51,3 +51,12 @@ the extracted executable. Its evidence records the runner build and file
 versions. This smoke covers bundled assets, deck preferences and HUD loading.
 Recovery, import, reports, replay and display scaling still require the
 acceptance checks above.
+
+### Native smoke result
+
+The [Windows candidate smoke run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52487519475)
+passed on Windows Server 2025, build 10.0.26100.0, using the pinned archive
+and executable hashes above. The evidence artifact reported no file version
+for either executable. This verifies the bundled asset, deck preference and
+HUD-loading smoke only. Recovery, import/report/replay and display scaling
+remain unverified on this candidate.
