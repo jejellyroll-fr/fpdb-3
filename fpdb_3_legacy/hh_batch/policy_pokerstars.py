@@ -193,6 +193,9 @@ class PokerStarsPolicy:
                     reject()
                 value = f'{header["prefix"]}{hand}{header["middle"]}{tour}{header["game"]}{date}{header["zone"]}'
                 match = _HEADER.fullmatch(value)
+                if match is None:
+                    reject()
+                    continue
                 emit(value, tuple((*match.span(group), category) for group, category in
                                   (("hand", "hand_ids"), ("tournament", "tournament_ids"), ("date", "time_shift"))))
                 continue
@@ -216,6 +219,9 @@ class PokerStarsPolicy:
                 number = identifier("table", table["table"])
                 value = f"Table '{tour} {number}'{table['tail']}"
                 match = _TABLE.fullmatch(value)
+                if match is None:
+                    reject()
+                    continue
                 emit(value, ((*match.span("tour"), "tournament_ids"), (*match.span("table"), "table_ids")))
                 continue
             seat = _SEAT.fullmatch(line) if not summary else None
@@ -263,13 +269,13 @@ class PokerStarsPolicy:
                     emit(value, mark(0, len(replacement), "names"))
                     handled = True
                     break
-                prefix = re.match(r"Seat \d+: ", line) if summary else None
-                if prefix and line[prefix.end():].startswith(name):
-                    tail = line[prefix.end() + len(name):]
+                summary_prefix = re.match(r"Seat \d+: ", line) if summary else None
+                if summary_prefix and line[summary_prefix.end():].startswith(name):
+                    tail = line[summary_prefix.end() + len(name):]
                     if _SUMMARY_TAIL.fullmatch(tail):
                         replacement = alias(name)
-                        value = prefix[0] + replacement + tail
-                        emit(value, mark(len(prefix[0]), len(prefix[0]) + len(replacement), "names"))
+                        value = summary_prefix[0] + replacement + tail
+                        emit(value, mark(len(summary_prefix[0]), len(summary_prefix[0]) + len(replacement), "names"))
                         handled = True
                         break
             if not handled:

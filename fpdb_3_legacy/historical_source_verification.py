@@ -4,6 +4,7 @@ Matching rows do not prove that the supplied source itself is complete.
 The caller must establish that separately before planning a repair.
 """
 
+from contextlib import closing
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -22,20 +23,21 @@ def _query(db: Any, sql: str, params: tuple = ()):
     placeholder = db.sql.query["placeholder"]
     if placeholder not in {"?", "%s"}:
         raise ValueError("Unsupported database placeholder")
-    cursor = db.get_cursor()
-    cursor.execute(sql.replace("?", placeholder), params)  # nosemgrep
-    return cursor.fetchall()
+    with closing(db.get_cursor()) as cursor:
+        cursor.execute(sql.replace("?", placeholder), params)  # nosemgrep
+        return cursor.fetchall()
 
 
 def _source_players(hand: Any) -> set[str] | None:
     seats = getattr(hand, "_source_seats", ())
     verified = getattr(hand, "_verified_source_seats", {})
-    if not seats or not verified or any(type(seat) is not int or seat <= 0 for seat in verified.values()):
+    if not seats or not verified or any(not isinstance(seat, int) or isinstance(seat, bool) or seat <= 0
+                                       for seat in verified.values()):
         return None
     if len(set(verified.values())) != len(verified):
         return None
     names = [str(player[1]) for player in hand.players]
-    if len(set(names)) != len(names) or not set(names).issubset(verified):
+    if len(set(names)) != len(names) or any(verified.get(str(player[1])) != player[0] for player in hand.players):
         return None
     return set(names)
 
@@ -43,15 +45,18 @@ def _source_players(hand: Any) -> set[str] | None:
 def _cents(value: Any) -> int | None:
     try:
         amount = Decimal(str(value))
-        return int(amount * 100) if amount.is_finite() and amount >= 0 else None
+        cents = amount * 100
+        return int(cents) if cents.is_finite() and cents >= 0 and cents == cents.to_integral_value() else None
     except (InvalidOperation, ValueError, TypeError):
         return None
 
 
 def _same_game(game: dict, saved: tuple) -> bool:
-    base, category, limit, small_blind, big_blind, currency = saved
+    game_type, base, category, limit, small_blind, big_blind, currency = saved
     return (
-        (base, category, limit, currency) == (game.get("base"), game.get("category"), game.get("limitType"), game.get("currency"))
+        (game_type, base, category, limit, currency) == (
+            game.get("type"), game.get("base"), game.get("category"), game.get("limitType"), game.get("currency")
+        )
         and _cents(game.get("sb")) is not None and _cents(game.get("bb")) is not None
         and (small_blind, big_blind) == (_cents(game["sb"]), _cents(game["bb"]))
     )
@@ -73,7 +78,7 @@ def compare_saved_nlhe_source(db: Any, hand_id: int, hand: Any) -> SourceCompari
     if not names:
         return SourceComparison(False, "unverified_source_seats")
     identity = _query(db, """
-        SELECT h.siteHandNo, s.name, g.siteId, g.base, g.category, g.limitType,
+        SELECT h.siteHandNo, s.name, g.siteId, g.type, g.base, g.category, g.limitType,
                g.smallBlind, g.bigBlind, g.currency FROM Hands h
         JOIN Gametypes g ON g.id = h.gametypeId JOIN Sites s ON s.id = g.siteId
         WHERE h.id = ?
