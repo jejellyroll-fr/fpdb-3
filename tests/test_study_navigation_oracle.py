@@ -88,9 +88,44 @@ def decision_fixture():
         db.execute("INSERT INTO HandsSituations VALUES (?,?,?,?,?,?,?,?)",
                    (hand, 0, "preflop", hero, 0, response, "unopened", "[]"))
         identities[hand, "seat2", 0] = SourceDecisionId("A", str(hand), "NLHE", 2, "preflop", 0)
+    db.executescript("""
+        CREATE TABLE HandBookmarks(id INTEGER PRIMARY KEY, handId INTEGER, siteId INTEGER, siteHandNo TEXT);
+        CREATE TABLE HandBookmarkTags(bookmarkId INTEGER, tagId INTEGER);
+        INSERT INTO HandBookmarks VALUES (1,101,1,'42'),(2,105,1,'45'),(3,102,1,'42');
+        INSERT INTO HandBookmarkTags VALUES (1,7),(2,7),(3,7);
+    """)
     db.execute("PRAGMA query_only=ON")
     yield db, identities
     db.close()
+
+
+@pytest.mark.parametrize("study,expected_hand", [("srp_pfr_ip_flop", 101), ("plo_srp_pfr_ip_flop", 105)])
+def test_manual_review_fork_keeps_exact_source_actions(decision_fixture, study, expected_hand):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.study_navigation import Destination, Side, StudyRoute, resolve_route
+    from fpdb_3_legacy.study_review_provider import ManualTagProvider, review_dashboard
+
+    db, identities = decision_fixture
+    selection = StudyExplorerModel().open_study(study, context_filters={"hero": True}, remember=False)
+    original = StudyDashboardModel(selection)
+    panel = original.state.active_panel
+    repo = SimpleNamespace(list_tags=lambda: [SimpleNamespace(id=7, name="Study")])
+    provider = ManualTagProvider(repo, "profile")
+    choice = provider.choices()[0]
+    route = StudyRoute(Destination.MANUAL_COHORT, study, panel, Side.HERO,
+                       original.panel(panel).query.filters, "profile", 0, choice.id, choice.version)
+    target = resolve_route(route, {Destination.MANUAL_COHORT: provider}, profile="profile", generation=0)
+    fork = review_dashboard(original, route, target, choice.name)
+
+    def keys(model):
+        compiled = compile_decision_ids(model.side_query(panel, True), "?", "sqlite")
+        return [identities[tuple(row)] for row in db.execute(compiled.sql, compiled.params)]
+
+    expected_keys = {identity for (hand, _player, _action), identity in identities.items() if hand == expected_hand}
+    expected = [key for key in keys(original) if key in expected_keys]
+    assert expected and keys(fork) == expected
+    assert any(key.source_action == 0 for key in expected)
 
 
 @pytest.mark.parametrize("question,study,panel", [

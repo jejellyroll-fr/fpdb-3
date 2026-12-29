@@ -3784,8 +3784,20 @@ msgid "0 matching actions in {count} decisions."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Back to original study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Below the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Choose Hero only to open a manually selected review cohort."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Choose a manual tag"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3825,6 +3837,11 @@ msgid "Meets the declared minimum ({minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No manual review tags are available."
+msgstr "Este necesar un nume de bază de date."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching decisions for this context."
 msgstr ""
 
@@ -3842,9 +3859,32 @@ msgid "No opportunities."
 msgstr "Top N adversari:"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Open review tag…"
+msgstr "Previzualizare HUD"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Open selected manual review tag"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Open this cohort?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Panel unavailable: {message}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Review tag"
+msgstr "Salvează mâna"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Review tags"
+msgstr "Salvează mâna"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy
@@ -3876,6 +3916,14 @@ msgstr ""
 #, fuzzy
 msgid "Selected population"
 msgstr "Populația field-ului"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "This manually selected cohort may be biased by how it was chosen."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Unable to open the review cohort."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy, python-brace-format
@@ -12037,7 +12085,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:22+0100\n"
+"POT-Creation-Date: 2026-12-29 17:26+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"

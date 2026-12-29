@@ -3768,8 +3768,20 @@ msgid "0 matching actions in {count} decisions."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Back to original study"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Below the declared minimum ({minimum})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Choose Hero only to open a manually selected review cohort."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Choose a manual tag"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3809,6 +3821,11 @@ msgid "Meets the declared minimum ({minimum})."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "No manual review tags are available."
+msgstr "Adatbázisnév megadása kötelező."
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "No matching decisions for this context."
 msgstr ""
 
@@ -3826,9 +3843,32 @@ msgid "No opportunities."
 msgstr "Top N ellenfél:"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Open review tag…"
+msgstr "HUD előnézet"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Open selected manual review tag"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Open this cohort?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Panel unavailable: {message}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Review tag"
+msgstr "Leosztás mentése"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Review tags"
+msgstr "Leosztás mentése"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy
@@ -3860,6 +3900,14 @@ msgstr ""
 #, fuzzy
 msgid "Selected population"
 msgstr "A field populációja"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "This manually selected cohort may be biased by how it was chosen."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Unable to open the review cohort."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, fuzzy, python-brace-format
@@ -12055,7 +12103,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:22+0100\n"
+"POT-Creation-Date: 2026-12-29 17:26+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
