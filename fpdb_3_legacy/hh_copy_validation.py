@@ -13,8 +13,6 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
-from fpdb_3_legacy.hh_stars_showdown import split_summary_amount
-
 
 @dataclass(frozen=True)
 class CopyTransforms:
@@ -173,48 +171,20 @@ def _totals(entries: list) -> dict[str, Decimal]:
     return result
 
 
-def _split_summary_matches(hand: Any, summary: str, transforms: CopyTransforms, native_awards: list) -> bool:
-    """Check explicit split showdown summaries against native seat awards."""
-    names = {seat: name for seat, name, *_ in hand.players}
-    awards: dict[str, Decimal] = {}
-    seen: set[int] = set()
-    shown = False
-    for line in summary.splitlines():
-        match = re.fullmatch(r"Seat (\d+): (.*)", line)
-        if not match:
-            continue
-        seat = int(match[1])
-        name = names.get(seat)
-        if not name or seat in seen or not match[2].startswith(name + " "):
-            return False
-        seen.add(seat)
-        tail = match[2][len(name):]
-        valid, amount = split_summary_amount(tail)
-        if " showed " in tail and not valid:
-            return False
-        if valid:
-            shown = True
-        else:
-            simple = re.fullmatch(rf"(?: \((?:button|small blind|big blind)\))? (?:collected|won) \(({_AMOUNT})\)", tail)
-            amount = simple[1] if simple else None
-        if amount is not None:
-            awards[transforms.names.get(name, name)] = _amount(amount)
-    return shown and seen == set(names) and awards == _totals(native_awards)
-
-
 def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, object, object] | None:
     text = hand.handText
     if not hand.sitename.startswith("PokerStars") or "*** SUMMARY ***" not in text or hand.gametype.get("split"):
+        return None
+    if hand.gametype.get("category") in {"omahahilo", "studhilo"} and re.search(
+        r"\*\*\* SHOW ?DOWN \*\*\*|: shows \[", text, re.IGNORECASE
+    ):
+        # The converter does not reliably distinguish high and low awards.
         return None
     if re.search(r"\*\*\* (?:(?:FIRST|SECOND|THIRD) (?:FLOP|TURN|RIVER|BOARD)|BOARD [0-9]|RUN [0-9])", text):
         return None
     body, summary = text.split("*** SUMMARY ***", 1)
     records = _native_lines(body, transforms)
     if records is None:
-        return None
-    if hand.gametype.get("category") in {"omahahilo", "studhilo"} and re.search(
-        r"\*\*\* SHOW ?DOWN \*\*\*|: shows \[", body, re.IGNORECASE
-    ) and not _split_summary_matches(hand, summary, transforms, records[0]):
         return None
     awards, returns = records
     # Native totals must agree with the converter, which may silently
@@ -296,10 +266,8 @@ def compare_pokerstars_copies(
 ) -> CopyComparison:
     """Require both parser-visible and explicit native settlement evidence.
 
-    An unsupported or ambiguous native settlement is unverified. Split games
-    require explicit structured showdown summaries matching the seat awards.
-    Multiple boards remain unsupported. Unlabelled payments retain their order
-    and pot labels without inferring which payment represents the high or low.
+    An unsupported or ambiguous native settlement is unverified. This adapter
+    currently excludes split games and multiple boards.
     """
     transforms = transforms or CopyTransforms()
     differences = list(compare_parsed_copies(source, copy, transforms).differences)
