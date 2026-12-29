@@ -431,7 +431,9 @@ class PartyPoker(HandHistoryConverter):
             # Longest name first, then alphabetical: the alternation must not
             # depend on set iteration order (PYTHONHASHSEED), and a short name
             # that prefixes a longer one (Player1 vs Player10) must not shadow it.
-            player_re = "(?P<PNAME>" + "|".join(map(re.escape, sorted(players, key=lambda name: (-len(name), name)))) + ")"
+            player_re = (
+                "(?P<PNAME>" + "|".join(map(re.escape, sorted(players, key=lambda name: (-len(name), name)))) + ")"
+            )
 
             subst = {
                 "PLYR": player_re,
@@ -1073,9 +1075,10 @@ class PartyPoker(HandHistoryConverter):
 
         # Only explicit status lines before the deal describe pre-action seats.
         predeal, marker, _ = hand.handText.partition("** Dealing down cards **")
-        sitout_names = {m.group(1).strip() for m in re.finditer(
-            r"^(.+?) is sitting out\s*$", predeal if marker else "", re.MULTILINE | re.IGNORECASE
-        )}
+        sitout_names = {
+            m.group(1).strip()
+            for m in re.finditer(r"^(.+?) is sitting out\s*$", predeal if marker else "", re.MULTILINE | re.IGNORECASE)
+        }
 
         # Collect seat information and identify placeholders
         for match in self.re_PlayerInfo.finditer(hand.handText):
@@ -1779,12 +1782,10 @@ class PartyPoker(HandHistoryConverter):
                         f"Processed tournament winner method: PartyPoker:readTourneyResults, player: {winner}, amount: {amount}",
                     )
                 except PARTYPOKER_DECIMAL_ERRORS as e:
-                    hand.winnings[winner] = Decimal(0)
                     log.exception(
                         f"Error processing winner amount method: PartyPoker:readTourneyResults, player: {winner}, amount_string: {amt_str}, error: {e!s}",
                     )
             else:
-                hand.winnings[winner] = Decimal(0)
                 log.debug(
                     f"Winner found without amount method: PartyPoker:readTourneyResults, player: {winner}",
                 )
@@ -1801,16 +1802,17 @@ class PartyPoker(HandHistoryConverter):
             try:
                 amount = Decimal(amt_str)
             except PARTYPOKER_DECIMAL_ERRORS as e:
-                amount = Decimal(0)
                 log.exception(
                     f"Error processing player amount method: PartyPoker:readTourneyResults, player: {pname}, amount_string: {amt_str}, error: {e!s}",
                 )
+                amount = None
 
             # currency_symbol = match.group("CURRENCY_SYMBOL")
             currency_code = match.group("CURRENCY_CODE")
 
             hand.ranks[pname] = rank
-            hand.winnings[pname] = amount
+            if amount is not None:
+                hand.winnings[pname] = amount
             hand.buyinCurrency = currency_code
             hand.currency = currency_code
 
