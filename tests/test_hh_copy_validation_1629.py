@@ -198,6 +198,9 @@ Beta collected $40 from side pot-1
     [
         ("Alpha: discards 2 cards [2c 3d]", "Unknown: discards 2 cards [2c 3d]"),
         ("[2c 3d]", "[2c]"),
+        ("[2c 3d]", "[2c 2c]"),
+        ("discards 2 cards [2c 3d]", "discards"),
+        ("stands pat", "stands pat invalid"),
         ("Beta: stands pat", "Beta: stands pat\nBeta: stands pat"),
         ("*** SECOND DRAW ***", "*** THIRD DRAW ***"),
         ("*** FIRST DRAW ***", "*** DRAW ***"),

@@ -198,7 +198,7 @@ def _stars_settlement(hand: Any, transforms: CopyTransforms) -> tuple[object, ob
     return awards, returns, _stars_summary(summary, transforms)
 
 
-_DRAW_ACTION = re.compile(r"^(?P<name>.+?): (?P<action>stands pat|discards .*)$")
+_DRAW_ACTION = re.compile(r"^(?P<name>.+?): (?P<action>stands pat\b.*|discards\b.*)$")
 _DISCARD = re.compile(r"discards ([1-5]) cards?(?: \[([^\]]+)\])?")
 _CARD = re.compile(r"[2-9TJQKA][cdhs]")
 
@@ -223,7 +223,7 @@ def _valid_draw_action(value: str) -> bool:
     if discard[2] is None:
         return True
     cards = discard[2].split()
-    return len(cards) == int(discard[1]) and all(_CARD.fullmatch(card) for card in cards)
+    return len(cards) == len(set(cards)) == int(discard[1]) and all(_CARD.fullmatch(card) for card in cards)
 
 
 def _stars_draw_ledger(hand: Any, transforms: CopyTransforms) -> tuple | None:
