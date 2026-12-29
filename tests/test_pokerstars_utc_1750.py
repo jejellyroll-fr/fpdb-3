@@ -34,6 +34,36 @@ def test_timestamp_zone_is_bound_to_selected_date(header, expected):
     assert hand.startTime.utcoffset() == datetime.timedelta(0)
 
 
+@pytest.mark.parametrize(
+    ("zone", "expected"),
+    [("HDT", "2026-07-16T06:00:00+00:00"), ("HST", "2026-07-16T07:00:00+00:00"),
+     ("CST", "2026-07-16T03:00:00+00:00"), ("CDT", "2026-07-16T02:00:00+00:00"),
+     ("ACST", "2026-07-15T11:30:00+00:00")],
+)
+def test_explicit_abbreviations_keep_the_stated_offset(zone, expected):
+    parser = SimpleNamespace(siteId=32, re_date_time1=PokerStars.re_date_time1)
+    hand = SimpleNamespace()
+    PokerStars._processDateTime(parser, f"2026/07/15 21:00:00 {zone}", hand)
+    assert hand.startTime == datetime.datetime.fromisoformat(expected)
+
+
+def test_missing_timestamp_and_unselected_unknown_zone(caplog):
+    parser = SimpleNamespace(siteId=32, re_date_time1=PokerStars.re_date_time1)
+    hand = SimpleNamespace()
+    PokerStars._processDateTime(parser, "no timestamp", hand)
+    assert hand.startTime == datetime.datetime(2000, 1, 1, 5, tzinfo=datetime.UTC)
+    PokerStars._processDateTime(parser, "2026/01/15 21:00:00 XYZ [2026/01/15 21:00:00 UTC]", hand)
+    assert hand.startTime == datetime.datetime(2026, 1, 15, 21, tzinfo=datetime.UTC)
+    assert "Unknown PokerStars timestamp zone" not in caplog.text
+
+
+def test_generic_eastern_spring_gap_uses_standard_offset():
+    parser = SimpleNamespace(siteId=32, re_date_time1=PokerStars.re_date_time1)
+    hand = SimpleNamespace()
+    PokerStars._processDateTime(parser, "2026/03/08 02:30:00 ET", hand)
+    assert hand.startTime == datetime.datetime(2026, 3, 8, 7, 30, tzinfo=datetime.UTC)
+
+
 @pytest.mark.skipif(not hasattr(time, "tzset"), reason="tzset is unavailable")
 def test_timestamp_is_independent_of_machine_zone(monkeypatch):
     parser = SimpleNamespace(siteId=32, re_date_time1=PokerStars.re_date_time1)
