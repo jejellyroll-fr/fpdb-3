@@ -286,3 +286,19 @@ def test_native_a5_import_research_and_rebuild(
     assert rebuilt.decision_ledger == initial.decision_ledger
     assert rebuilt.transition_details == initial.transition_details
     assert rebuilt.draw_matrix == initial.draw_matrix
+
+
+def test_published_decision_diff_matches_native_reports():
+    import csv
+
+    from tools.wave10_statistical_diff import decision_diff
+
+    with (ROOT / "docs/wave10-a5-decision-diff.csv").open(newline="", encoding="utf-8") as source:
+        published = list(csv.DictReader(source))
+    actual = []
+    for parser, path, *_ in SOURCES:
+        hand = _hand(parser, path)
+        report = analyze_draw_advantage_hands({1: hand})
+        actual.extend(decision_diff(hand.sitename, report))
+    assert len(actual) == len(published) == 140
+    assert [{key: str(value) for key, value in row.items()} for row in actual] == published

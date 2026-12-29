@@ -61,3 +61,20 @@ observation and a source action beyond the decision boundary.
 Run `uv run --frozen --extra test pytest -q tests/test_wave10_native_a5.py tests/test_wave10_replay_bounty.py`.
 The historical examples provide native decision evidence, not proof of
 current room caps, reopen policies, or production certification.
+
+## Decision-level comparison
+
+[The long-form diff](wave10-a5-decision-diff.csv) contains 140 rows,
+one for each of the 20 source decisions and seven metrics. Expected states
+and contributions come from the independently annotated
+[wide ledger](wave10-decision-ledger.csv). Actual reasons are reported
+separately. The report uses local key 1 in an in-memory analysis of each
+fixture. The disposable database integration test independently checks the
+real assigned key against the normalized site ID.
+
+Regenerate from the repository root with
+
+`uv run --frozen --extra test python -m tools.wave10_statistical_diff --output /tmp/wave10-rates.csv --decision-diff-output /tmp/wave10-a5-decision-diff.csv`
+
+The tool stops at the first differing decision or metric. Compare the output
+with the published CSV. Room-specific legality remains unknown.

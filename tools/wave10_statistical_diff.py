@@ -78,7 +78,10 @@ def reconcile_decisions(site, report):
     actual = {(row["action_no"], row["metric"]): row for row in report.decision_ledger}
     expected_keys = {(int(row["action_index"]), metric) for row in rows for metric in METRICS}
     if set(actual) != expected_keys or len(actual) != len(report.decision_ledger):
-        raise ValueError(f"Native decision identities differ for {site}")
+        missing = sorted(expected_keys - set(actual))
+        extra = sorted(set(actual) - expected_keys)
+        raise ValueError(f"Native decision identities differ for {site}: missing={missing[:1]}, extra={extra[:1]}, "
+                         f"rows={len(report.decision_ledger)}, unique={len(actual)}")
     for row in rows:
         action_index = int(row["action_index"])
         for metric in METRICS:
@@ -128,23 +131,65 @@ def reconcile_decisions(site, report):
                 row[metric + "_actual_numerator"],
                 row[metric + "_actual_denominator"],
             ) != (expected_state, expected_numerator, int(row[metric + "_denominator"])):
-                raise ValueError(f"Native decision mismatch for {site} action {row['action_index']} {metric}")
+                raise ValueError(
+                    f"Native decision mismatch for {site} action {row['action_index']} {metric}: "
+                    f"expected={(expected_state, expected_numerator, row[metric + '_denominator'])}, "
+                    f"actual={(state, numerator, int(state == 'eligible'))}, reason={result['reason']}"
+                )
     return rows
+
+
+def decision_diff(site, report):
+    """Expand the independently annotated ledger to one row per decision and metric."""
+    annotations = reconcile_decisions(site, report)
+    actual = {(row["action_no"], row["metric"]): row for row in report.decision_ledger}
+    result = []
+    for annotation in annotations:
+        action = int(annotation["action_index"])
+        for metric in METRICS:
+            row = actual[action, metric]
+            state = annotation[metric + "_state"]
+            numerator = int(annotation[metric + "_numerator"])
+            result.append({
+                "fixture_id": annotation["fixture_id"],
+                "source_hash": annotation["source_hash"],
+                "external_hand_id": annotation["external_hand_id"],
+                "normalized_site_hand_id": native_site_hand_id(site, annotation["external_hand_id"]),
+                "report_database_hand_id": row["database_hand_id"],
+                "site": site,
+                "action_index": action,
+                "player": annotation["player"],
+                "round": annotation["round"],
+                "metric": metric,
+                "expected_state": state,
+                "expected_numerator": numerator if state == "eligible" else "",
+                "expected_denominator": annotation[metric + "_denominator"],
+                "actual_state": row["state"],
+                "actual_numerator": int(row["numerator"]) if row["state"] == "eligible" else "",
+                "actual_denominator": int(row["state"] == "eligible"),
+                "actual_reason": row["reason"] or "",
+                "result": "PASS",
+            })
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--ledger-output", type=Path)
+    parser.add_argument("--decision-diff-output", type=Path)
     args = parser.parse_args()
     fields = ("numerator", "denominator", "unknown", "unsupported")
     rows = []
     decisions = []
+    diffs = []
     for site, hand_parser, source in SOURCES:
         config = Configuration.Config(file=str(ROOT / "HUD_config.xml.example"))
         (hand,) = hand_parser(config=config, in_path=str(ROOT / source), autostart=True).getProcessedHands()
         report = analyze_draw_advantage_hands({1: hand})
         decisions.extend(reconcile_decisions(site, report))
+        if args.decision_diff_output:
+            diffs.extend(decision_diff(site, report))
         actual = {(rate.draw_number, rate.metric): rate for rate in report.rates}
         for draw in (1, 2, 3):
             for metric in METRICS:
@@ -177,6 +222,11 @@ def main():
             writer = csv.DictWriter(out, fieldnames=decisions[0].keys(), lineterminator="\n")
             writer.writeheader()
             writer.writerows(decisions)
+    if args.decision_diff_output:
+        with args.decision_diff_output.open("w", newline="", encoding="utf-8") as out:
+            writer = csv.DictWriter(out, fieldnames=diffs[0].keys(), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(diffs)
     return int(any(row["result"] != "PASS" for row in rows))
 
 
