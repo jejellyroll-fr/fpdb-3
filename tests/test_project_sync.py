@@ -1,0 +1,201 @@
+import datetime as dt
+import importlib.util
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+spec = importlib.util.spec_from_file_location(
+    "project_sync", os.environ.get("PROJECT_SYNC_MODULE", Path(__file__).parents[1] / "tools/project_sync.py")
+)
+sync = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sync)
+
+
+def item(state="OPEN", reason=None, **values):
+    return {
+        "id": "item",
+        "archived": False,
+        "values": values,
+        "content": {
+            "__typename": "Issue",
+            "number": 42,
+            "state": state,
+            "stateReason": reason,
+            "closedAt": "2026-12-29T01:00:00Z",
+            "repository": {"nameWithOwner": sync.REPO},
+        },
+    }
+
+
+def active(draft=False, changes=False):
+    return {"draft": draft, "changes_requested": changes, "number": 7}
+
+
+def test_mentions_do_not_trigger_writes():
+    assert sync.decide(item(Phase="Backlog"), {"mentions": [7]}) == []
+
+
+def test_intermediate_or_stale_delivery_cannot_certify():
+    assert sync.decide(item(Phase="En cours"), {"intermediate": True, "stale_sha": True}) == []
+    assert sync.decide(item(Phase="En cours"), {"delivery": {"certified": False}})[0][1] == "À certifier"
+
+
+def test_multiple_prs_and_reviews():
+    assert sync.decide(item(Phase="Backlog"), {"active": [active(), active(draft=True)]})[0][1] == "En cours"
+    assert sync.decide(item(Phase="En cours"), {"active": [active(changes=True)]}) == []
+    assert sync.decide(item(Phase="En cours"), {"active": [active()]})[0][1] == "En revue"
+    assert sync.decide(item(Phase="En cours"), {"active": [active()], "delivery": {"certified": True}})[0][0] == "Phase"
+
+
+def test_certification_requires_separate_proof():
+    changes = sync.decide(item(Phase="À certifier"), {"delivery": {"certified": True}})
+    assert {c[0] for c in changes} == {"Certification", "Clôture candidate"}
+    assert not sync.decide(item(Phase="À certifier"), {"delivery": {"certified": False}})
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"Nature": "épic"},
+        {"Nature": "parent"},
+        {"Exception manuelle": "Oui"},
+        {"Blocage": "hold"},
+        {"Certification": "réserves"},
+        {"Phase": "unknown"},
+    ],
+)
+def test_manual_and_parent_protection(values):
+    assert sync.decide(item(**values), {"active": [active()], "delivery": {"certified": True}}) == []
+
+
+def test_closed_reason_and_no_issue_closure():
+    assert sync.decide(item("CLOSED", "COMPLETED", Phase="Backlog"), {})[0][:2] == ("Phase", "Terminé")
+    assert not sync.decide(item("CLOSED", "NOT_PLANNED", Phase="Backlog"), {})
+    assert not sync.decide(item("CLOSED", "COMPLETED", Phase="Terminé"), {})
+    assert all(c[0] in sync.FIELDS and c[0] != "Status" for c in sync.decide(item(), {"delivery": {"certified": True}}))
+
+
+@pytest.mark.parametrize(
+    "day,hours", [(dt.date(2026, 3, 29), 23), (dt.date(2026, 10, 25), 25), (dt.date(2026, 12, 29), 24)]
+)
+def test_paris_day(day, hours):
+    a, b = sync.paris_window(day)
+    assert (b - a).total_seconds() == hours * 3600
+
+
+def test_cancelled_and_rerun(monkeypatch):
+    config = {"required_checks": [{"name": "test", "app_id": 1}]}
+    runs = [
+        {"id": 1, "name": "test", "app": {"id": 1}, "head_sha": "abc", "status": "completed", "conclusion": "cancelled"}
+    ]
+    monkeypatch.setattr(sync, "command", lambda *a: {"check_runs": runs})
+    assert sync.ci_observation("abc", config) == "annulée"
+    runs.append({**runs[0], "id": 2, "conclusion": "success"})
+    assert sync.ci_observation("abc", config) == "verte"
+    assert sync.ci_observation("other", config) == "en attente"
+
+
+def test_delivery_rejects_stale_sha_and_scope(monkeypatch):
+    config = {
+        "deliveries": {"42": {"approved_by": "reviewer", "scope": "scope", "sha": "a" * 40, "prs": [7]}},
+        "target_branch": "development",
+        "certification_checks": [],
+    }
+    monkeypatch.setattr(
+        sync,
+        "command",
+        lambda path: (
+            {"merged_at": "date", "merge_commit_sha": "b" * 40} if "/pulls/" in path else {"status": "diverged"}
+        ),
+    )
+    assert sync.verified_delivery(42, item(**{"Périmètre suivi": "scope"}), config) is None
+    assert sync.verified_delivery(42, item(**{"Périmètre suivi": "other"}), config) is None
+
+
+def test_old_integrated_sha_cannot_certify(monkeypatch):
+    config = {
+        "deliveries": {"42": {"approved_by": "reviewer", "scope": "scope", "sha": "a" * 40, "prs": [7]}},
+        "target_branch": "development",
+        "certification_checks": [],
+    }
+    monkeypatch.setattr(
+        sync,
+        "command",
+        lambda path: {"merged_at": "date", "merge_commit_sha": "b" * 40} if "/pulls/" in path else {"status": "ahead"},
+    )
+    assert sync.verified_delivery(42, item(**{"Périmètre suivi": "scope"}), config) is None
+
+
+def test_pagination_and_incomplete(monkeypatch):
+    pages = [
+        {"x": {"nodes": [1], "pageInfo": {"hasNextPage": True, "endCursor": "a"}}},
+        {"x": {"nodes": [2], "pageInfo": {"hasNextPage": False}}},
+    ]
+    monkeypatch.setattr(sync, "graphql", lambda *a, **k: pages.pop(0))
+    assert list(sync.connection("query", ["x"])) == [1, 2]
+    with pytest.raises(sync.Failure):
+        sync.normalize_item({"fieldValues": {"pageInfo": {"hasNextPage": True}}})
+
+
+def test_graphql_errors_even_on_success(monkeypatch):
+    monkeypatch.setattr(
+        sync.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(returncode=0, stdout='{"errors":[{"message":"denied"}]}', stderr=""),
+    )
+    with pytest.raises(sync.Failure):
+        sync.command("graphql")
+
+
+def test_concurrent_edit_never_overwritten(monkeypatch, tmp_path):
+    before = item(Phase="Backlog")
+    monkeypatch.setattr(sync, "read_item", lambda _: item(Phase="Backlog", Blocage="human"))
+    monkeypatch.setattr(sync, "mutate", lambda *a, **k: pytest.fail("unexpected write"))
+    with pytest.raises(sync.Failure):
+        sync.apply_changes(
+            [
+                {
+                    "kind": "field",
+                    "issue": 42,
+                    "item_id": "item",
+                    "before": before,
+                    "field": "Phase",
+                    "old": "Backlog",
+                    "new": "Terminé",
+                }
+            ],
+            {"Phase": {"id": "field", "options": [{"name": "Terminé", "id": "t"}]}},
+            tmp_path / "journal",
+            10,
+        )
+
+
+def test_idempotence_and_historical_add_guard():
+    config = {
+        "excluded_issues": [],
+        "deliveries": {},
+        "work": {},
+        "new_issues_since": "2026-12-29T14:00:00Z",
+        "reconcile_closed_since": "2026-12-28T23:00:00Z",
+    }
+    fields = {"Phase": {"options": [{"name": "Terminé", "id": "done"}]}}
+    closed = item("CLOSED", "COMPLETED", Phase="Terminé")
+    assert sync.plan_changes([closed], {}, {}, config, fields)[0] == []
+    issue = {"state": "open", "created_at": "2020", "node_id": "id", "updated_at": "2020"}
+    changes, reviews = sync.plan_changes([], {42: issue}, {}, config, fields)
+    assert not changes and reviews
+    closed["archived"] = True
+    closed["values"]["Phase"] = "Backlog"
+    assert sync.plan_changes([closed], {}, {}, config, fields)[0] == []
+
+
+def test_restore_never_overwrites_human_change(monkeypatch, tmp_path):
+    journal = tmp_path / "journal"
+    sync.journal_write(
+        journal, {"event": "verified", "item_id": "item", "field": "Phase", "old": "Backlog", "new": "Terminé"}
+    )
+    monkeypatch.setattr(sync, "read_item", lambda _: item(Phase="Prêt"))
+    with pytest.raises(sync.Failure):
+        sync.restore(journal, {"Phase": {"id": "field", "options": [{"name": "Backlog", "id": "b"}]}}, "item", "Phase")

@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Run targeted offline mutation checks against the project sync tests."""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = (ROOT / "tools/project_sync.py").read_text()
+MUTANTS = {
+    "mention": (
+        'c, v = item["content"], item["values"]',
+        'c, v = item["content"], item["values"]\n    if facts.get("mentions"): return [("Phase", "En cours", "mention")]',
+    ),
+    "intermediate": (
+        'if comparison["status"] != "identical":',
+        'if comparison["status"] not in ("ahead", "identical"):',
+    ),
+    "cancelled": ('return "annulée"', 'return "verte"'),
+    "parent": ('if v.get("Nature") in ("épic", "parent", "feuille de route"):', "if False:"),
+    "manual": ("if digest(current) != digest(baseline):", "if False:"),
+    "idempotence": ('v.get("Phase") != "Terminé"', "True"),
+    "status": (
+        'return [("Phase", "Terminé", "Issue fermée comme terminée")]',
+        'return [("Status", "Done", "Issue fermée comme terminée")]',
+    ),
+}
+
+
+def main():
+    pytest = shutil.which("pytest")
+    if not pytest:
+        raise SystemExit("pytest unavailable")
+    survivors = []
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "project_sync.py"
+        for name, (old, new) in MUTANTS.items():
+            if old not in SOURCE:
+                raise SystemExit(f"Mutation anchor missing: {name}")
+            path.write_text(SOURCE.replace(old, new))
+            result = subprocess.run(
+                [pytest, "-o", "addopts=", "-q", str(ROOT / "tests/test_project_sync.py")],
+                env={**os.environ, "PROJECT_SYNC_MODULE": str(path)},
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode not in (0, 1):
+                raise SystemExit(result.stdout + result.stderr)
+            print(name, "survived" if result.returncode == 0 else "killed")
+            if result.returncode == 0:
+                survivors.append(name)
+    return bool(survivors)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

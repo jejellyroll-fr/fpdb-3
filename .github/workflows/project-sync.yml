@@ -1,0 +1,93 @@
+name: FPDB project reconciliation
+on:
+  issues:
+    types: [opened, closed, reopened, edited, transferred]
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed, edited]
+  push:
+    branches: [development]
+  workflow_run:
+    workflows: [CI, CodeQL, Corpus regression, Hand Review latency certification, Project review signal]
+    types: [completed]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the current plan
+        type: boolean
+        default: false
+      issues:
+        description: Space-separated issue numbers, empty for all
+        type: string
+        default: ''
+      historical:
+        description: Include historical corrections for explicit issues
+        type: boolean
+        default: false
+      allow_add:
+        description: Add explicitly reviewed historical issues
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  checks: read
+  actions: read
+concurrency:
+  group: fpdb-personal-project-2
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' || vars.PROJECT_SYNC_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Fetch only the current default branch. Never check out a PR or use its artifacts.
+      - name: Fetch approved code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          gh auth setup-git
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "$DEFAULT_BRANCH"
+          git checkout --detach FETCH_HEAD
+          git rev-parse HEAD
+      - name: Reconcile
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_SYNC_TOKEN }}
+          APPLY: ${{ inputs.apply }}
+          ISSUES: ${{ inputs.issues }}
+          HISTORICAL: ${{ inputs.historical }}
+          ALLOW_ADD: ${{ inputs.allow_add }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "PROJECT_SYNC_TOKEN missing"; exit 1; }
+          python3 - <<'PY'
+          import os, subprocess
+          args = ["python3", "tools/project_sync.py"]
+          numbers = os.environ.get("ISSUES", "").split()
+          if numbers:
+              if not all(n.isdecimal() and int(n) > 0 for n in numbers):
+                  raise SystemExit("Invalid issue numbers")
+              args += ["--issues", *numbers]
+          manual = os.environ["EVENT"] == "workflow_dispatch"
+          if manual and os.environ.get("HISTORICAL") == "true":
+              args.append("--historical")
+          if manual and os.environ.get("ALLOW_ADD") == "true":
+              args.append("--allow-add")
+          if not manual or os.environ.get("APPLY") == "true":
+              args += ["--apply", "--journal", os.path.join(os.environ["RUNNER_TEMP"], "project-journal.jsonl")]
+          subprocess.run(args, check=True)
+          PY
+      - name: Retain limited write journal
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: project-journal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/project-journal.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
