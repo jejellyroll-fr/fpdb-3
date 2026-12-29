@@ -266,24 +266,32 @@ class DrawResearchSnapshot:
         if kind not in {"decisions", "pairs", "multiway_opening", "transitions", "transition_details",
                         "coverage_unreconciled", "transition_errors"} or size < 1:
             raise ValueError("invalid detail kind or page size")
-        columns = {"variant": "filter_variant", "rule_version": "filter_version", "draw_number": "filter_draw",
-                   "position": "filter_position",
-                   "metric": "metric", "state": "state", "numerator": "numerator", "player_id": "player"}
+        columns = {"variant", "rule_version", "draw_number", "position",
+                   "metric", "state", "numerator", "player_id"}
         selection = dict(selection or {})
-        if not selection.keys() <= columns.keys():
+        if not selection.keys() <= columns:
             raise ValueError("unsupported detail selection")
         selection_key = json.dumps(selection, sort_keys=True)
         if cursor and (cursor.snapshot != self.identity or cursor.kind != kind or cursor.offset < 0
                        or cursor.selection != selection_key or cursor.after is None):
             raise ValueError("stale or mismatched Draw Research cursor")
         offset = cursor.offset if cursor else 0
-        conditions = "".join(f" AND {columns[key]} IS ?" for key in selection)
-        if cursor:
-            conditions += " AND (variant, version, draw, sort_position, seq) > (?, ?, ?, ?, ?)"
+        # A fixed query keeps all selection values bound as parameters. The
+        # initial key sorts before every generated detail key.
+        after = cursor.after if cursor else ("", "", -(2**63), -(2**63), -(2**63))
+        filters = tuple(value for key in ("variant", "rule_version", "draw_number", "position",
+                                           "metric", "state", "numerator", "player_id")
+                        for value in (int(key in selection), selection.get(key)))
         rows = self.connection.execute(
-            "SELECT payload, variant, version, draw, position, sort_position, seq FROM details WHERE kind = ?" + conditions
-            + " ORDER BY variant, version, draw, sort_position, seq LIMIT ?",
-            (kind, *selection.values(), *(cursor.after if cursor else ()), size + 1),
+            """SELECT payload, variant, version, draw, position, sort_position, seq
+               FROM details WHERE kind = ?
+               AND (variant, version, draw, sort_position, seq) > (?, ?, ?, ?, ?)
+               AND (? = 0 OR filter_variant IS ?) AND (? = 0 OR filter_version IS ?)
+               AND (? = 0 OR filter_draw IS ?) AND (? = 0 OR filter_position IS ?)
+               AND (? = 0 OR metric IS ?) AND (? = 0 OR state IS ?)
+               AND (? = 0 OR numerator IS ?) AND (? = 0 OR player IS ?)
+               ORDER BY variant, version, draw, sort_position, seq LIMIT ?""",
+            (kind, *after, *filters, size + 1),
         ).fetchall()
         more = len(rows) > size
         result = []
