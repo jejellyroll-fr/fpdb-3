@@ -43,7 +43,7 @@ def config_template() -> Path:
 
 
 # Supported only for the conservative transcript grammar and verified settlements.
-CONTRIBUTOR_GAMES = ("holdem", "omahahilo", "razz", "studhi", "studhilo")
+CONTRIBUTOR_GAMES = ("27_3draw", "holdem", "omahahilo", "razz", "studhi", "studhilo")
 
 
 def room_capabilities() -> dict[str, dict[str, dict[str, Any]]]:

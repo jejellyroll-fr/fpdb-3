@@ -61,6 +61,7 @@ class HandHistoryBatchDialog(QDialog):
         self.add_files = QPushButton(_("Add files…"))
         self.add_folder = QPushButton(_("Add folder…"))
         self.remove = QPushButton(_("Remove selected"))
+        self.try_sample = QPushButton(_("Try a sample…"))
         self.profile = QComboBox()
         self.profile.addItem(_("Contributor — masked identifiers"), Profile.CONTRIBUTOR)
         self.profile.addItem(_("Developer fixture — identifiers retained"), Profile.DEVELOPER_FIXTURE)
@@ -110,7 +111,7 @@ class HandHistoryBatchDialog(QDialog):
         self.close_button = QPushButton(_("Close"))
 
         source_buttons = QHBoxLayout()
-        for button in (self.add_files, self.add_folder, self.remove):
+        for button in (self.add_files, self.add_folder, self.remove, self.try_sample):
             source_buttons.addWidget(button)
         form = QFormLayout()
         form.addRow(_("Profile"), self.profile)
@@ -148,6 +149,7 @@ class HandHistoryBatchDialog(QDialog):
         self.add_files.clicked.connect(self._add_files)
         self.add_folder.clicked.connect(self._add_folder)
         self.remove.clicked.connect(self._remove)
+        self.try_sample.clicked.connect(self._try_sample)
         self.profile.currentIndexChanged.connect(self._profile_changed)
         self.room.currentIndexChanged.connect(self._invalidate)
         self.destination.textChanged.connect(self._destination_changed)
@@ -163,6 +165,13 @@ class HandHistoryBatchDialog(QDialog):
         self.package.clicked.connect(self._package)
         self.close_button.clicked.connect(self.close)
         self._update_controls()
+
+    def _try_sample(self) -> None:
+        from fpdb_3_legacy.hh_sample_dialog import SampleDialog
+
+        dialog = SampleDialog(self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def _add_files(self) -> None:
         paths, _selected = QFileDialog.getOpenFileNames(self, _("Choose history files"))
@@ -229,6 +238,7 @@ class HandHistoryBatchDialog(QDialog):
             self.add_files,
             self.add_folder,
             self.remove,
+            self.try_sample,
             self.profile,
             self.destination,
             self.browse,

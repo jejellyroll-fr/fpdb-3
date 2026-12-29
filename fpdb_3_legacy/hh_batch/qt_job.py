@@ -173,6 +173,16 @@ class QtBatchJob(QObject):
         """Synchronous compatibility API. Desktop callers should use start_save()."""
         return self._session.save(destination)
 
+    def discard(self) -> None:
+        """Close a disposable job and forget its private request and result."""
+        self.close()
+        self._session.request = b""
+        self._session._result = None
+        self._session._final = None
+        self._session._package_preview = None
+        self._session._save_report = None
+        self._session.poll()
+
     def close(self) -> None:
         """Kill the worker if it still runs and remove everything private."""
         if self._session.closed:
