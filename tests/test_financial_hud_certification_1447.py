@@ -16,17 +16,28 @@ FIXTURE = (
     Path(__file__).resolve().parents[1] / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
 )
 
-# Opportunity, done, and the actual HUD formatter for each metric.
+# Opportunity and done fields for each metric.
 METRICS = {
-    "vpip": ("vpip_opp", "vpip", hud_stats.vpip),
-    "pfr": ("pfr_opp", "pfr", hud_stats.pfr),
-    "rfi": ("rfi_opp_0", "rfi_0", hud_stats.rfi_total),
-    "steal": ("steal_opp", "steal", hud_stats.steal),
-    "three_bet": ("tb_opp_0", "tb_0", hud_stats.three_B),
-    "four_bet": ("fb_opp_0", "fb_0", hud_stats.four_B),
-    "squeeze": ("sqz_opp_0", "sqz_0", hud_stats.squeeze),
-    "open_limp": ("open_limp_opp", "open_limp", hud_stats.open_limp),
-    "gp_limp": ("gp_limp_opp", "gp_limp", hud_stats.gp_limp),
+    "vpip": ("vpip_opp", "vpip"),
+    "pfr": ("pfr_opp", "pfr"),
+    "rfi": ("rfi_opp_0", "rfi_0"),
+    "steal": ("steal_opp", "steal"),
+    "three_bet": ("tb_opp_0", "tb_0"),
+    "four_bet": ("fb_opp_0", "fb_0"),
+    "squeeze": ("sqz_opp_0", "sqz_0"),
+    "open_limp": ("open_limp_opp", "open_limp"),
+    "gp_limp": ("gp_limp_opp", "gp_limp"),
+}
+FORMATTERS = {
+    "vpip": hud_stats.vpip,
+    "pfr": hud_stats.pfr,
+    "rfi": hud_stats.rfi_total,
+    "steal": hud_stats.steal,
+    "three_bet": hud_stats.three_B,
+    "four_bet": hud_stats.four_B,
+    "squeeze": hud_stats.squeeze,
+    "open_limp": hud_stats.open_limp,
+    "gp_limp": hud_stats.gp_limp,
 }
 
 
@@ -55,10 +66,10 @@ def source_counts():
 
 
 def check_hud(stats, player, expected):
-    for metric, (opportunity, done, formatter) in METRICS.items():
+    for metric, (opportunity, done) in METRICS.items():
         eligible, successes = expected[metric, 0], expected[metric, 1]
         assert (stats[player][opportunity], stats[player][done]) == (eligible, successes), metric
-        displayed = formatter(stats, player)
+        displayed = FORMATTERS[metric](stats, player)
         if eligible:
             assert displayed[0] == pytest.approx(successes / eligible), metric
             assert displayed[4] == f"({successes}/{eligible})", metric
