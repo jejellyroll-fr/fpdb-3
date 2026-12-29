@@ -283,3 +283,19 @@ def test_side_pot_run_awards_survive_import_and_reload(tmp_path):
         assert db.connection.execute("SELECT SUM(rake) FROM HandsPots WHERE handId=?", (hid,)).fetchone() == (250,)
     finally:
         db.close_connection()
+
+def test_blinds_only_partial_export_has_no_invented_award():
+    from fpdb_3_legacy.iPoker.accounting import validate_reported_settlement
+
+    hand = SimpleNamespace(
+        handid="partial", cashedOut=False, totalcollected=Decimal(0),
+        pot=SimpleNamespace(committed={"A": Decimal(1)}, common={}, stp=Decimal(0)),
+        actions={"BLINDSANTES": [("A", "big blind", Decimal(1), False)], "PREFLOP": []},
+        board={"FLOP": [], "TURN": [], "RIVER": []},
+        communityStreets=("FLOP", "TURN", "RIVER"),
+    )
+    validate_reported_settlement(hand)
+    assert hand.totalcollected == 0
+    hand.actions["PREFLOP"].append(("B", "fold", 0, False))
+    with pytest.raises(FpdbParseError, match="missing pot awards"):
+        validate_reported_settlement(hand)

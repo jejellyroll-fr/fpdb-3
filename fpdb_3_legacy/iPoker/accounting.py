@@ -145,9 +145,15 @@ def validate_reported_settlement(hand) -> None:
     if hand.cashedOut:
         return
     pot = sum(hand.pot.committed.values(), Decimal(0)) + sum(hand.pot.common.values(), Decimal(0)) + hand.pot.stp
-    if pot > 0 and hand.totalcollected <= 0:
-        raise FpdbParseError(f"iPoker missing pot awards in hand {hand.handid}")
     reported = getattr(hand, "ipokerReportedRake", None)
+    if pot > 0 and hand.totalcollected <= 0:
+        # Some partial exports contain only forced blinds and no result.
+        # Preserve these incomplete records without inventing a settlement.
+        blinds_only = not any(actions for street, actions in hand.actions.items() if street != "BLINDSANTES")
+        no_board = not any(hand.board.get(street) for street in hand.communityStreets)
+        if blinds_only and no_board and reported is None:
+            return
+        raise FpdbParseError(f"iPoker missing pot awards in hand {hand.handid}")
     if reported is not None and pot - hand.totalcollected != reported:
         raise FpdbParseError(f"iPoker rake mismatch in hand {hand.handid}")
     if hand.runItTimes >= 2:
