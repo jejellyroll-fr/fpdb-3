@@ -80,7 +80,7 @@ class _Group(QTreeWidgetItem):
         return left < right
 
 
-class InventoryDialog(QDialog):
+class InventoryDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """A read-only inventory until an explicit action is chosen."""
 
     action_requested = Signal(str, str)
@@ -180,8 +180,9 @@ class InventoryDialog(QDialog):
         column = prefs.get("sort_column", 0)
         order = prefs.get("sort_order", 0)
         expanded = prefs.get("expanded", GROUPS)
-        return {"columns": columns, "sort_column": column if type(column) is int and 0 <= column < len(COLUMNS) else 0,
-                "sort_order": order if type(order) is int and order in (0, 1) else 0,
+        return {"columns": columns, "sort_column": column if isinstance(column, int) and not isinstance(column, bool)
+                and 0 <= column < len(COLUMNS) else 0,
+                "sort_order": order if isinstance(order, int) and not isinstance(order, bool) and order in (0, 1) else 0,
                 "expanded": [group for group in GROUPS if isinstance(expanded, (list, tuple)) and group in expanded]}
 
     def set_records(self, records: dict[str, RegisteredInstallation], statuses: dict[str, str],
@@ -217,7 +218,10 @@ class InventoryDialog(QDialog):
         if group not in GROUPS:
             return
         groups = set(self._preferences["expanded"])
-        groups.add(group) if expanded else groups.discard(group)
+        if expanded:
+            groups.add(group)
+        else:
+            groups.discard(group)
         self._preferences["expanded"] = [name for name in GROUPS if name in groups]
         self._save()
         self._selection_changed()
