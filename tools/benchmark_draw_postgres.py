@@ -44,15 +44,15 @@ def temporary_postgres(directory: Path):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     try:
-        subprocess.run([initdb, "-D", str(data), "-U", "fpdb", "--auth=scram-sha-256",  # nosec B603
+        subprocess.run(["initdb", "-D", str(data), "-U", "fpdb", "--auth=scram-sha-256",  # nosec B603 B607
                         "--pwfile", str(password_file), "--encoding=UTF8", "--no-locale"],
-                       executable=initdb, check=True, capture_output=True)  # nosec B603
+                       executable=initdb, check=True, capture_output=True)  # nosec B603 B607
     finally:
         password_file.unlink(missing_ok=True)
     options = shlex.join(["-h", "127.0.0.1", "-p", str(port), "-k", str(directory)])
     try:
-        subprocess.run([pg_ctl, "-D", str(data), "-w", "-l", str(directory / "postgres.log"), "-o", options, "start"],  # nosec B603
-                       executable=pg_ctl, check=True, capture_output=True)  # nosec B603
+        subprocess.run(["pg_ctl", "-D", str(data), "-w", "-l", str(directory / "postgres.log"), "-o", options, "start"],  # nosec B603 B607
+                       executable=pg_ctl, check=True, capture_output=True)  # nosec B603 B607
         import psycopg
 
         with psycopg.connect(host="127.0.0.1", port=port, user="fpdb", password=password, dbname="postgres",
@@ -63,8 +63,8 @@ def temporary_postgres(directory: Path):
                "password": password, "version": version}
     finally:
         if (data / "postmaster.pid").exists():
-            subprocess.run([pg_ctl, "-D", str(data), "-w", "-m", "fast", "stop"], executable=pg_ctl,
-                           check=True, capture_output=True)  # nosec B603
+            subprocess.run(["pg_ctl", "-D", str(data), "-w", "-m", "fast", "stop"], executable=pg_ctl,
+                           check=True, capture_output=True)  # nosec B603 B607
 
 
 def import_population(directory: Path, count: int, seed: int, pg: dict):
