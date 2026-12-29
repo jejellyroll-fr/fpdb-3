@@ -707,7 +707,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         # A short posted big blind still sets the nominal price for callers.
         if decisions is not None:
             positive_call_decisions = [
-                decisions[(preflop_street, index)].can_call
+                decision.can_call if (decision := decisions.get((preflop_street, index))) is not None else False
                 for index in range(len(preflop_actions))
             ]
         else:
