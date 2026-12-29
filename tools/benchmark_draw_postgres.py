@@ -18,6 +18,7 @@ import statistics
 import subprocess  # nosec B404
 import sys
 import time
+import tracemalloc
 from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -162,15 +163,18 @@ def measure(db, mode, loader, delay=0.0):
                 snapshot.page("decisions", 127)
                 first_page_ms = (time.perf_counter() - start) * 1000
                 digest = report_digest(snapshot.summary, snapshot.iter_details)
+                instrumentation = dict(snapshot.instrumentation)
         else:
             report = research.run_draw_advantage_research(db, {})
             summary_ms = (time.perf_counter() - start) * 1000
             first_page_ms = summary_ms
             digest = report_digest(report, lambda kind: reference_details(report, kind))
+            instrumentation = {}
         return {"summary_ms": round(summary_ms, 3), "first_page_ms": round(first_page_ms, 3),
                 "enumeration_ms": round((time.perf_counter() - start) * 1000, 3),
                 "cpu_ms": round((time.process_time() - cpu) * 1000, 3),
-                "statements": dict(statements), "digest": digest}
+                "statements": dict(statements), "digest": digest, "instrumentation": instrumentation,
+                "process_peak_rss_bytes": stream._process_peak_rss()}
 
 
 def main():
@@ -182,6 +186,7 @@ def main():
     parser.add_argument("--seed", type=int, default=920)
     parser.add_argument("--select-latency-ms", type=float, default=0.0)
     parser.add_argument("--bounded-only", action="store_true", help="Measure only bounded automatic loading")
+    parser.add_argument("--memory", action="store_true", help="Run separate traced-allocation samples")
     args = parser.parse_args()
     if (not 0 <= args.hands <= args.max_hands or args.runs < 1 or args.warmups < 0
             or not math.isfinite(args.select_latency_ms) or args.select_latency_ms < 0):
@@ -195,7 +200,9 @@ def main():
             env = {"PGHOST": pg["host"], "PGPORT": str(pg["port"]), "PGUSER": pg["user"],
                    "PGDATABASE": pg["database"], "PGPASSWORD": pg["password"]}
             with patch.dict(os.environ, env):
+                setup = time.perf_counter()
                 db, manifest = import_population(directory / "population", args.hands, args.seed, pg)
+                setup_ms = round((time.perf_counter() - setup) * 1000, 3)
                 try:
                     samples = {f"{mode}/{loader}": [] for mode in ("materialized", "bounded")
                                for loader in ("individual", "automatic")}
@@ -213,6 +220,18 @@ def main():
                                 samples[key].append(result)
                     if len(digests) != 1:
                         raise RuntimeError("paired evidence digests differ")
+                    traced = {}
+                    if args.memory:
+                        for key in samples:
+                            mode, loader = key.split("/")
+                            tracemalloc.start()
+                            try:
+                                result = measure(db, mode, loader, args.select_latency_ms)
+                                traced[key] = tracemalloc.get_traced_memory()[1]
+                            finally:
+                                tracemalloc.stop()
+                            if result["digest"] not in digests:
+                                raise RuntimeError("traced evidence digest differs")
                     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True,
                                               capture_output=True, text=True).stdout.strip()  # nosec B603 B607
                     dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, check=True,
@@ -220,6 +239,7 @@ def main():
                     print(json.dumps({"manifest": manifest, "manifest_sha256": manifest_digest(manifest),
                                       "revision": revision, "dirty": dirty, "machine": platform.machine(),
                                       "postgres_version": pg["version"], "python": platform.python_version(),
+                                      "setup_ms": setup_ms, "traced_bytes": traced,
                                       "platform": platform.platform(), "runs": args.runs, "warmups": args.warmups,
                                       "select_latency_ms": args.select_latency_ms, "samples": samples,
                                       "median_summary_ms": {key: statistics.median(row["summary_ms"] for row in rows)
