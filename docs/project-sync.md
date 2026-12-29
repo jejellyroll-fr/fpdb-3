@@ -16,6 +16,7 @@ du projet personnel exige un accès Projects. L’application exige le scope
 python tools/project_sync.py --plan /chemin/prive/plan.json
 python tools/project_sync.py --issues 1495 1497 1749 --plan /chemin/prive/lot.json
 python tools/project_sync.py --issues 1495 1497 1749 --apply --journal /chemin/prive/journal.jsonl
+python tools/project_sync.py --issues 1495 1497 1749 --confirm-closed --apply --journal /chemin/prive/journal.jsonl
 python tools/project_sync.py --issues 42 --historical --plan /chemin/prive/historique.json
 python tools/project_sync.py --issues 42 --historical --allow-add --apply --journal /chemin/prive/journal.jsonl
 python tools/project_sync.py --apply --journal /chemin/prive/journal.jsonl --restore-item ITEM_ID --restore-field Phase
@@ -34,6 +35,10 @@ de la mutation, une modification simultanée dans la fenêtre entre lecture et
 écriture reste possible.
 
 ## Politique
+
+Une correction explicitement autorisée de Phase sur une issue fermée comme
+terminée exige `--confirm-closed` et des numéros précis. Les autres champs,
+notamment les exceptions et blocages, restent inchangés.
 
 Le fichier `tools/project_sync.json` fixe le dépôt, le projet, la branche,
 les bornes historiques et le plafond d’écritures. Les éléments archivés et

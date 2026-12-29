@@ -225,6 +225,23 @@ def test_limit_prevents_all_writes(monkeypatch, tmp_path):
         sync.apply_changes([{"kind": "add"}], {}, tmp_path / "journal", 1)
 
 
+def test_explicit_closed_confirmation_preserves_other_fields():
+    config = {
+        "excluded_issues": [],
+        "work": {},
+        "deliveries": {},
+        "new_issues_since": "2026-12-29T14:00:00Z",
+        "reconcile_closed_since": "2026-12-28T23:00:00Z",
+    }
+    fields = {"Phase": {"options": [{"name": "Terminé", "id": "done"}]}}
+    protected = item("CLOSED", "COMPLETED", Phase="Backlog", **{"Exception manuelle": "Oui", "Blocage": "hold"})
+    assert not sync.plan_changes([protected], {}, {}, config, fields, {42})[0]
+    changes, _ = sync.plan_changes([protected], {}, {}, config, fields, {42}, confirm_closed=True)
+    assert [(c["field"], c["new"]) for c in changes] == [("Phase", "Terminé")]
+    protected["content"]["state"] = "OPEN"
+    assert not sync.plan_changes([protected], {}, {}, config, fields, {42}, confirm_closed=True)[0]
+
+
 def test_restore_never_overwrites_human_change(monkeypatch, tmp_path):
     journal = tmp_path / "journal"
     sync.journal_write(

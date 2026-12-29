@@ -29,6 +29,10 @@ on:
         description: Add explicitly reviewed historical issues
         type: boolean
         default: false
+      confirm_closed:
+        description: Confirm Phase corrections on explicitly named completed issues
+        type: boolean
+        default: false
 permissions:
   contents: read
   issues: read
@@ -63,6 +67,7 @@ jobs:
           ISSUES: ${{ inputs.issues }}
           HISTORICAL: ${{ inputs.historical }}
           ALLOW_ADD: ${{ inputs.allow_add }}
+          CONFIRM_CLOSED: ${{ inputs.confirm_closed }}
           EVENT: ${{ github.event_name }}
         run: |
           test -n "$GH_TOKEN" || { echo "PROJECT_SYNC_TOKEN missing"; exit 1; }
@@ -84,6 +89,8 @@ jobs:
               args.append("--historical")
           if manual and os.environ.get("ALLOW_ADD") == "true":
               args.append("--allow-add")
+          if manual and os.environ.get("CONFIRM_CLOSED") == "true":
+              args.append("--confirm-closed")
           if not manual or os.environ.get("APPLY") == "true":
               args += ["--apply", "--journal", os.path.join(os.environ["RUNNER_TEMP"], "project-journal.jsonl")]
           subprocess.run(args, check=True)

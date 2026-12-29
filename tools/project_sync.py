@@ -351,8 +351,27 @@ def ci_observation(sha, config, details=None):  # noqa: C901
     return "verte" if all(r["conclusion"] == "success" for r in selected) else "indéterminée"
 
 
-def plan_changes(  # noqa: C901, PLR0912
-    items, issues, links, config, fields, targets=None, historical=False, allow_add=False, opened_issue=None
+def confirmed_closed(item):
+    c, values = item["content"], item["values"]
+    return (
+        c["state"] == "CLOSED"
+        and c.get("stateReason") == "COMPLETED"
+        and values.get("Phase") in ("Backlog", "Prêt", "En cours", "En revue", "À certifier")
+        and values.get("Nature") not in ("épic", "parent", "feuille de route")
+    )
+
+
+def plan_changes(  # noqa: C901, PLR0912, PLR0915
+    items,
+    issues,
+    links,
+    config,
+    fields,
+    targets=None,
+    historical=False,
+    allow_add=False,
+    opened_issue=None,
+    confirm_closed=False,
 ):
     """Build a reproducible plan from a complete snapshot."""
     existing = {}
@@ -409,6 +428,8 @@ def plan_changes(  # noqa: C901, PLR0912
         if str(number) in config["deliveries"] and c["state"] == "OPEN":
             facts["delivery"] = verified_delivery(number, item, config)
         proposals = decide(item, facts)
+        if confirm_closed and targets and number in targets and confirmed_closed(item):
+            proposals = [("Phase", "Terminé", "Fermeture terminée confirmée explicitement")]
         if (
             not proposals
             and c["state"] == "OPEN"
@@ -616,6 +637,9 @@ def main(argv=None):
     parser.add_argument("--historical", action="store_true")
     parser.add_argument("--allow-add", action="store_true")
     parser.add_argument("--opened-issue", type=int, help="Issue from a GitHub issues.opened event")
+    parser.add_argument(
+        "--confirm-closed", action="store_true", help="Confirm Phase corrections on explicitly named closed issues"
+    )
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--restore-item")
@@ -627,6 +651,8 @@ def main(argv=None):
         parser.error("Restore requires --apply, --restore-item and --restore-field")
     if args.historical and not args.issues or args.allow_add and not args.historical:
         parser.error("Historical additions require explicit issues")
+    if args.confirm_closed and not args.issues:
+        parser.error("--confirm-closed requires explicit issues")
     try:
         config = json.loads(args.config.read_text())
         if config["repository"] != REPO or config["project_id"] != PROJECT or config["target_branch"] != "development":
@@ -648,6 +674,7 @@ def main(argv=None):
             args.historical,
             args.allow_add,
             args.opened_issue,
+            args.confirm_closed,
         )
         plan = {"at": dt.datetime.now(dt.UTC).isoformat(), "project": PROJECT, "changes": changes, "reviews": reviews}
         plan["fingerprint"] = digest(plan)
