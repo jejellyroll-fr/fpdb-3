@@ -6884,7 +6884,7 @@ msgstr "Export GIF annulé."
 msgid ""
 "GIF export requires Pillow. From a source checkout, install the replay-gif "
 "extra. For a packaged app, reinstall the matching distribution."
-msgstr ""
+msgstr "L’export GIF nécessite Pillow. Depuis les sources, installez l’option replay-gif. Pour une application empaquetée, réinstallez la distribution correspondante."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Hand number"
@@ -6993,13 +6993,13 @@ msgstr "Nom de la table"
 msgid ""
 "The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged "
 "app."
-msgstr ""
+msgstr "Impossible de charger le module GIF de Pillow. Réinstallez Pillow ou l’application empaquetée."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid ""
 "The Pillow native image module could not be loaded. Reinstall Pillow or the "
 "packaged app."
-msgstr ""
+msgstr "Impossible de charger le module d’image natif de Pillow. Réinstallez Pillow ou l’application empaquetée."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "This game has no big blind to count in."
