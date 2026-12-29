@@ -243,8 +243,9 @@ def parse_args():
                         help="Simulate a fixed delay per source SELECT on SQLite")
     parser.add_argument("--max-hands", type=int, default=1000, help="Explicit resource ceiling")
     args = parser.parse_args()
-    if (min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0
-            or not math.isfinite(args.select_latency_ms) or args.select_latency_ms < 0):
+    if not math.isfinite(args.select_latency_ms) or args.select_latency_ms < 0:
+        parser.error("invalid SELECT latency")
+    if min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0:
         parser.error("invalid size, ceiling, runs or warmups")
     return args
 
