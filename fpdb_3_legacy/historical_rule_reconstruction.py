@@ -18,7 +18,7 @@ def reconstruct_historical_rule(hand: Any, rule: Rule) -> dict[str, dict[str, bo
     """
     try:
         if rule == RULES["check_raise_v2"]:
-            return rederive_nlhe_check_raise_v2(hand)
+            return {player: dict(fields) for player, fields in rederive_nlhe_check_raise_v2(hand).items()}
         if rule == RULES["direct_cbet"]:
             flags = rederive_nlhe_direct_cbets(hand)
             result: dict[str, dict[str, bool | str | None]] = {player[1]: {} for player in hand.players}
