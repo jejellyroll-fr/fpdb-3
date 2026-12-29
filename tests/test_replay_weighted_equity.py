@@ -156,6 +156,50 @@ def test_rapid_edits_seeks_and_close_discard_old_results():
     assert service.closed
 
 
+@pytest.mark.parametrize("street", ["RIVER", "FLOP"])
+@pytest.mark.parametrize("stop", ["invalidate", "close"])
+@pytest.mark.parametrize("single_pocket", [False, True])
+def test_in_flight_analysis_stops_between_holdings(street, stop, single_pocket):
+    service = QueuedService()
+    analysis = AsyncReplayRange(service)
+    req = request()
+    if street == "FLOP":
+        req = replace(req, context=replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),)))
+    if single_pocket:
+        req = replace(req, opponent_range=req.opponent_range[:1])
+    received = []
+    analysis.submit(req, lambda *args: received.append(args))
+
+    class CancellingEngine(FixedShare):
+        calls = 0
+
+        def cancel(self):
+            self.calls += 1
+            getattr(analysis, stop)()
+
+        def evaluate_exact(self, *args, **kwargs):
+            self.cancel()
+            return super().evaluate_exact(*args, **kwargs)
+
+        def evaluate_weighted_range(self, *args, **kwargs):
+            self.cancel()
+            return super().evaluate_weighted_range(*args, **kwargs)
+
+    engine = CancellingEngine("0.5")
+    job = service.jobs[0]
+    result = job.evaluate(engine)
+    assert result is None and engine.calls == 1
+    job.notify(result)
+    assert not received
+    if stop == "invalidate":
+        analysis.submit(req, lambda *args: received.append(args))
+        current = service.jobs[-1]
+        result = current.evaluate(FixedShare("0.5"))
+        current.notify(result)
+        assert len(received) == 1
+        analysis.close()
+
+
 def test_real_pre_action_context_is_accepted(legacy_config):
     from tests.test_replay_context import ALLIN_PREFLOP, _parse, contexts_of
 

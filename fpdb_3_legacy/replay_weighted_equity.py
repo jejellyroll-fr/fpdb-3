@@ -177,9 +177,19 @@ def _describe_range(
     return legal, tuple(entry.weight / total for entry in legal), blocked
 
 
+class _ReplayCancelled(Exception):
+    """The replay frame or its assumptions changed during evaluation."""
+
+
+def _check_cancelled(cancelled: Callable[[], bool] | None) -> None:
+    if cancelled is not None and cancelled():
+        raise _ReplayCancelled
+
+
 def _river_equity(
     engine: EquityEngine, hero: tuple[str, ...], board: tuple[str, ...],
     dead: tuple[str, ...], legal: tuple[WeightedPocket, ...], weights: tuple[Decimal, ...],
+    cancelled: Callable[[], bool] | None,
 ) -> tuple[Decimal, int]:
     """Evaluate every legal river holding using its exact relative weight.
 
@@ -189,6 +199,7 @@ def _river_equity(
     equity = Decimal(0)
     samples = 0
     for pocket, weight in zip(legal, weights, strict=True):
+        _check_cancelled(cancelled)
         result = engine.evaluate_exact("holdem", (hero, pocket.cards), board, dead=dead)
         equity += result.players[0].equity * weight
         samples += result.samples
@@ -201,6 +212,7 @@ MAX_REPLAY_HOLDING_EVALUATIONS = 32
 def _sampled_equity(
     engine: EquityEngine, request: ReplayRangeRequest, hero: tuple[str, ...], board: tuple[str, ...],
     dead: tuple[str, ...], legal: tuple[WeightedPocket, ...], weights: tuple[Decimal, ...],
+    cancelled: Callable[[], bool] | None,
 ) -> tuple[Decimal, int, bool]:
     """Stratify board samples by holding and retain the original range weights.
 
@@ -239,6 +251,7 @@ def _sampled_equity(
     exact_weights = budget >= len(legal) and len(legal) <= MAX_REPLAY_HOLDING_EVALUATIONS
     equity, samples, exhaustive = Decimal(0), 0, exact_weights
     for index in sorted(counts):
+        _check_cancelled(cancelled)
         estimate = engine.evaluate_weighted_range(
             "holdem", hero, ((legal[index],),), board, dead=dead, iterations=counts[index],
             seed=request.seed + index, range_model=request.model, range_version=request.model_version,
@@ -249,8 +262,11 @@ def _sampled_equity(
     return equity, samples, exhaustive
 
 
-def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> ReplayRangeResult:
+def evaluate_replay_range(
+    request: ReplayRangeRequest, engine: EquityEngine, *, cancelled: Callable[[], bool] | None = None,
+) -> ReplayRangeResult:
     """Evaluate the explicit range without reading the actual opponent pocket or future streets."""
+    _check_cancelled(cancelled)
     try:
         _validate_context(request)
         if not request.model or request.model_version < 1 or request.iterations < 1:
@@ -267,15 +283,16 @@ def evaluate_replay_range(request: ReplayRangeRequest, engine: EquityEngine) -> 
                                  model=request.model, model_version=request.model_version)
     try:
         if len(board) == 5:
-            equity, samples = _river_equity(engine, hero, board, dead, legal, weights)
+            equity, samples = _river_equity(engine, hero, board, dead, legal, weights, cancelled)
             exhaustive = True
         else:
-            equity, samples, exhaustive = _sampled_equity(engine, request, hero, board, dead, legal, weights)
+            equity, samples, exhaustive = _sampled_equity(engine, request, hero, board, dead, legal, weights, cancelled)
 
     except (ValueError, DecimalException, EquityUnavailableError) as exc:
         return ReplayRangeResult(reason=str(exc), legal=legal, normalized_weights=weights,
                                  blocked=blocked, blocked_combinations=len(blocked),
                                  model=request.model, model_version=request.model_version)
+    _check_cancelled(cancelled)
     pot, call, rake = request.eligible_pot_cents, request.call_cents, request.rake_cents
     if pot is None or call is None:
         return ReplayRangeResult(reason=N_("The pot or big blind is unknown"))
@@ -324,7 +341,10 @@ class AsyncReplayRange:
         generation = self.invalidate()
 
         def evaluate(engine: EquityEngine) -> ReplayRangeResult | None:
-            return evaluate_replay_range(request, engine) if self.is_current(generation) else None
+            try:
+                return evaluate_replay_range(request, engine, cancelled=lambda: not self.is_current(generation))
+            except _ReplayCancelled:
+                return None
 
         def deliver(result: ReplayRangeResult | None) -> None:
             if result is not None and self.is_current(generation):
