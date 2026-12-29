@@ -186,3 +186,15 @@ def test_missing_real_action_is_rejected_even_with_summary():
                       _without_summary(source.replace(action, ""))):
         with pytest.raises(FpdbHandPartial):
             _parse(candidate, "PokerStars", "missing action")
+
+
+def test_numbered_side_pots_reject_missing_contribution():
+    path = ROOT / "regression-test-files/cash/Stars/Flop/PLO-FR-USD-0.01-0.02-201006.sidepots.txt"
+    text = path.read_text(encoding="utf-8").split("PokerStars Game #60920749213:", 1)[1]
+    source = "PokerStars Game #60920749213:" + text.split("\n\n", 1)[0]
+    assert "Side pot-1 " in source
+    assert _parse(source, "PokerStars", "numbered").totalpot == Decimal("2.54")
+    action = "Player0: calls $0.60\n"
+    assert source.count(action) == 1
+    with pytest.raises(FpdbHandPartial):
+        _parse(source.replace(action, ""), "PokerStars", "missing numbered side-pot contribution")

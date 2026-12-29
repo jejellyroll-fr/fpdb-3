@@ -913,7 +913,7 @@ class PokerStars(HandHistoryConverter):
         ordinary = self.sitename.startswith("PokerStars") and hand.gametype.get("base") == "hold"
         declared = ordinary and getattr(hand, "rake_parsed", False) and hand.totalpot is not None
         single_board = declared and not getattr(hand, "cashedOut", False) and not hand.runItTimes and not hand.pot.stp
-        side_pot = re.search(r"(?m)^Total pot .+ Main pot .+ Side pot ", hand.handText)
+        side_pot = re.search(r"(?m)^Total pot .+ Main pot .+ Side pot(?:-\d+)? ", hand.handText)
         if single_board and side_pot and hand.totalpot is not None and hand.rake is not None:
             committed = sum(hand.pot.committed.values(), Decimal(0))
             common = sum(hand.pot.common.values(), Decimal(0))
