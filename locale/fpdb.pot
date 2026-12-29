@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 03:39+0100\n"
+"POT-Creation-Date: 2026-12-28 20:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2786,12 +2786,20 @@ msgid "Draw Advantage (rule coverage)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Research browser"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -2811,6 +2819,62 @@ msgid "Query cancelled."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door relation"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Measure"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Pot"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Bring-in rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Events / opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Rate"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unknown"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz decision detail"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid ""
 "No matching Triple Draw hands. Adjust the player, game, or date filters."
 msgstr ""
@@ -2820,22 +2884,6 @@ msgstr ""
 msgid ""
 "{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
 "opening-bet unknown"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Measure"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Rate"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Events / opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py

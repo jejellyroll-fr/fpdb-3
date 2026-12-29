@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 03:39+0100\n"
+"POT-Creation-Date: 2026-12-28 20:11+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2697,6 +2697,10 @@ msgid "Breakeven fold %"
 msgstr "Couches de rentabilité (%)"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Bring-in rank"
+msgstr "Rang du bring-in"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Choose a dimension to split the result by."
 msgstr "Choisissez une dimension pour ventiler le résultat."
 
@@ -2730,6 +2734,14 @@ msgid "Decisions"
 msgstr "Décisions"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr "Rang de la carte visible"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door relation"
+msgstr "Comparaison des cartes visibles"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Double-click a cell to load the hands behind it."
 msgstr ""
 "Double-cliquez sur une cellule pour charger les mains qui la composent."
@@ -2747,6 +2759,15 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Double-click a result row to load its hands."
 msgstr "Double-cliquez sur une ligne de résultat pour charger ses mains."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
+"Double-cliquez sur une ligne pour consulter ses décisions. Les taux "
+"nécessitent des règles de salle vérifiées. Les droits inconnus ne valent pas "
+"zéro."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid ""
@@ -2839,6 +2860,10 @@ msgstr "Échanges du héros"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "How many of those decisions the metric counted."
 msgstr "Combien de ces décisions la mesure a comptées."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr "Cartes basses visibles derrière"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Matching hands"
@@ -2955,6 +2980,10 @@ msgstr ""
 "Les noms techniques montrent les champs et valeurs du moteur d'analyse."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Pot"
+msgstr "Pot"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Query cancelled."
 msgstr "Requête annulée."
 
@@ -2969,6 +2998,23 @@ msgstr "Taux"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rates"
 msgstr "Taux"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz decision detail"
+msgstr "Détail des décisions de Razz"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions"
+msgstr "Décisions publiques de Razz"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
+msgstr "Les décisions publiques de Razz ne prennent pas en charge le regroupement ou la comparaison de populations."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
+msgstr "Razz : {hands} mains candidates, {missing} indisponibles"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Reason"
@@ -3031,6 +3077,11 @@ msgstr "Afficher les contrôles techniques de requête"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Afficher les noms de filtres du moteur et les valeurs en texte libre."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr "Affichage des 100 premières décisions sur {count}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Size faced"

@@ -85,6 +85,7 @@ from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, Range
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.research_draw_advantage import DRAW_METRICS, DrawAdvantageResearchReport, run_draw_advantage_research
+from fpdb_3_legacy.research_razz_report import RazzResearchReport, razz_rate_key, run_razz_research
 from fpdb_3_legacy.research_worker_db import WorkerDatabase, worker_database
 from fpdb_3_legacy.responsive_layout import (
     PaneSwitcher,
@@ -99,6 +100,7 @@ from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_research_browser")
 _DRAW_ADVANTAGE_METRIC = "draw_advantage"
+_RAZZ_PUBLIC_METRIC = "razz_public"
 
 # The three values a boolean filter can hold. ``None`` is *Any* -- the value the
 # engine skips -- and it is the default, which is the whole point of #329.
@@ -1397,6 +1399,7 @@ texture*. The label already existed; nothing called it. Technical names
             for name in KNOWN_METRICS:
                 self.metric_combo.addItem(name if self._expert else rlabels.metric_label(name), name)
             self.metric_combo.addItem(_("Draw Advantage (rule coverage)"), _DRAW_ADVANTAGE_METRIC)
+            self.metric_combo.addItem(_("Razz public decisions"), _RAZZ_PUBLIC_METRIC)
             if current is not None:
                 self.set_metric(current)
         finally:
@@ -1488,6 +1491,7 @@ texture*. The label already existed; nothing called it. Technical names
     def run_query(self) -> None:
         preset = self.current_preset()
         is_draw_advantage = preset["metric"] == _DRAW_ADVANTAGE_METRIC
+        is_razz_public = preset["metric"] == _RAZZ_PUBLIC_METRIC
         group_by = preset["group_by"]
         unknown = [name for name in group_by if name not in DIMENSIONS]
         if unknown:
@@ -1501,8 +1505,10 @@ texture*. The label already existed; nothing called it. Technical names
             return
         try:
             rb.validate_preset(
-                {**preset, "metric": "opportunities", "numerator": {}} if is_draw_advantage else preset
+                {**preset, "metric": "opportunities", "numerator": {}} if (is_draw_advantage or is_razz_public) else preset
             )
+            if is_razz_public and (group_by or self.compare_check.isChecked()):
+                raise ValueError(_("Razz public decisions do not support group-by or population comparison."))
             if is_draw_advantage and group_by:
                 raise ValueError(_("Draw Advantage uses per-variant rows; clear group-by."))
             if is_draw_advantage and self.compare_check.isChecked():
@@ -1515,7 +1521,7 @@ texture*. The label already existed; nothing called it. Technical names
         # decide the population they run over. Remembering the population here
         # -- once, off the event loop's critical path -- is what lets a grid
         # cell or a result row drill into the same hands the answer counted.
-        if is_draw_advantage:
+        if is_draw_advantage or is_razz_public:
             self._current_query = rb.preset_to_query(
                 {**preset, "metric": "opportunities", "group_by": (), "numerator": {}}
             )
@@ -1540,6 +1546,8 @@ texture*. The label already existed; nothing called it. Technical names
         filters = dict(preset["filters"])
         if preset["metric"] == _DRAW_ADVANTAGE_METRIC:
             return lambda db: run_draw_advantage_research(db, filters)
+        if preset["metric"] == _RAZZ_PUBLIC_METRIC:
+            return lambda db: run_razz_research(db, filters)
         if self.compare_check.isChecked():
             # A comparison is the same question asked of two populations, so it
             # replaces the view rather than decorating one: the grid, the
@@ -1693,6 +1701,10 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _render(self, result: Any) -> None:
         """Draw a finished task in the presentation its view asks for."""
+        self.sample_label.setToolTip("")
+        if isinstance(result, RazzResearchReport):
+            self._render_razz_public(result)
+            return
         if isinstance(result, DrawAdvantageResearchReport):
             self._render_draw_advantage(result)
             return
@@ -1715,6 +1727,64 @@ texture*. The label already existed; nothing called it. Technical names
             self._render_result(result)
             if spec is not None:
                 self._show_view_summary(spec)
+
+    def _render_razz_public(self, report: RazzResearchReport) -> None:
+        """Show public Razz observations and their unknown legal coverage."""
+        self.result_stack.setCurrentIndex(0)
+        self.draw_result_tabs.setTabVisible(1, False)
+        self.draw_result_tabs.setCurrentIndex(0)
+        self._last_result = report
+        self._has_run = True
+        self.empty_state.setVisible(False)
+        self.sample_label.setText(
+            _("Razz: {hands} candidate hands, {missing} unavailable").format(
+                hands=report.candidate_hands, missing=report.unavailable_hands
+            )
+        )
+        self.sample_label.setToolTip(
+            ", ".join(f"{reason}: {count}" for reason, count in sorted(report.exclusions.items()))
+        )
+        self.elapsed_label.setText("")
+        headers = (_("Measure"), _("Pot"), _("Door rank"), _("Door relation"), _("Low doors behind"),
+                   _("Bring-in rank"), _("Rate"), _("Events / opportunities"), _("Unknown"))
+        self.result_table.setRowCount(len(report.rates))
+        self.result_table.setColumnCount(len(headers))
+        self.result_table.setHorizontalHeaderLabels(headers)
+        sorting = self.result_table.isSortingEnabled()
+        self.result_table.setSortingEnabled(False)
+        for index, (key, rate) in enumerate(report.rates.items()):
+            metric, pot, door, relation, behind, bring_in = key
+            cells = (metric, pot, str(door or "—"), relation or "—",
+                     "3+" if behind == 3 else str(behind) if behind is not None else "—",
+                     str(bring_in or "—"), "—" if rate.value is None else f"{rate.value:.1%}",
+                     f"{rate.numerator} / {rate.denominator}", str(rate.unknown))
+            for col, value in enumerate(cells):
+                item = QTableWidgetItem(value)
+                if col == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, key)
+                self.result_table.setItem(index, col, item)
+        self.result_table.setSortingEnabled(sorting)
+        self.result_table.resizeColumnsToContents()
+        self.result_note.setText(
+            _("Double-click a row to inspect its decisions. Rates require verified room rules. Unknown rights do not count as zero.")
+        )
+
+    def _open_razz_detail(self, item: QTableWidgetItem) -> None:
+        report = self._last_result
+        first = self.result_table.item(item.row(), 0)
+        if not isinstance(report, RazzResearchReport) or first is None:
+            return
+        key = first.data(Qt.ItemDataRole.UserRole)
+        rows = [row for row in report.ledger if razz_rate_key(row) == key]
+        lines = [
+            f"{row.site or 'Unknown site'} {row.hand_id} · DB {row.database_hand_id} · "
+            f"{row.player} · #{row.action_no} · {row.action} · "
+            f"{row.reason or ('eligible' if row.eligible else 'excluded')}"
+            for row in rows[:100]
+        ]
+        if len(rows) > 100:
+            lines.append(_("Showing the first 100 of {count} decisions.").format(count=len(rows)))
+        QMessageBox.information(self, _("Razz decision detail"), "\n".join(lines))
 
     def _render_draw_advantage(self, report: DrawAdvantageResearchReport) -> None:
         """Render draw rates with their eligibility and evidence coverage."""
@@ -2251,6 +2321,9 @@ texture*. The label already existed; nothing called it. Technical names
     def _on_result_clicked(self, item: QTableWidgetItem) -> None:
         """Double-click a result row: load the hands behind it."""
         row = item.row()
+        if isinstance(self._last_result, RazzResearchReport):
+            self._open_razz_detail(item)
+            return
         if isinstance(self._last_result, DrawAdvantageResearchReport):
             rate_item = self.result_table.item(row, 0)
             rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
@@ -2297,6 +2370,8 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _show_row_group(self, row: int, _column: int) -> None:
         """Single click: say which slice the row stands for, before the drill."""
+        if isinstance(self._last_result, RazzResearchReport):
+            return
         if isinstance(self._last_result, DrawAdvantageResearchReport):
             rate_item = self.result_table.item(row, 0)
             rate = rate_item.data(_DRAW_RATE_ROLE) if rate_item is not None else None
