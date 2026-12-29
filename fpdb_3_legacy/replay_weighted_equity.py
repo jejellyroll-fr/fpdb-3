@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -194,22 +195,37 @@ def _river_equity(
     return equity, samples
 
 
+MAX_REPLAY_HOLDING_EVALUATIONS = 32
+
+
 def _sampled_equity(
     engine: EquityEngine, request: ReplayRangeRequest, hero: tuple[str, ...], board: tuple[str, ...],
     dead: tuple[str, ...], legal: tuple[WeightedPocket, ...], weights: tuple[Decimal, ...],
 ) -> tuple[Decimal, int, bool]:
     """Stratify board samples by holding and retain the original range weights.
 
-    Integer allocation alone can distort a weighted range even when every
-    holding is visited. When the budget is smaller than the range, sample
-    holdings from the distribution and use their observed frequencies.
+    Small ranges retain their exact weights. For larger ranges or smaller
+    budgets, sample one holding per equal-weight stratum. This bounds the
+    number of backend calls even when the range contains many tiny weights.
     """
     budget = request.iterations
-    if budget < len(legal):
+    if budget < len(legal) or len(legal) > MAX_REPLAY_HOLDING_EVALUATIONS:
         rng = Random(request.seed)
-        draws = rng.choices(range(len(legal)), weights=[float(w) for w in weights], k=budget)
-        counts = Counter(draws)
-        proportions = {index: Decimal(count) / budget for index, count in counts.items()}
+        cumulative = []
+        total = Decimal(0)
+        for weight in weights:
+            total += weight
+            cumulative.append(total)
+        strata = min(budget, MAX_REPLAY_HOLDING_EVALUATIONS)
+        base, remainder = divmod(budget, strata)
+        counts: Counter[int] = Counter()
+        visits: Counter[int] = Counter()
+        for stratum in range(strata):
+            point = total * (Decimal(stratum) + Decimal(str(rng.random()))) / strata
+            index = min(bisect_right(cumulative, point), len(legal) - 1)
+            visits[index] += 1
+            counts[index] += base + (stratum < remainder)
+        proportions = {index: Decimal(count) / strata for index, count in visits.items()}
     else:
         remaining = budget - len(legal)
         quotas = [weight * remaining for weight in weights]
@@ -219,7 +235,8 @@ def _sampled_equity(
         for index in order[:remainder]:
             counts[index] += 1
         proportions = dict(enumerate(weights))
-    equity, samples, exhaustive = Decimal(0), 0, len(counts) == len(legal)
+    exact_weights = budget >= len(legal) and len(legal) <= MAX_REPLAY_HOLDING_EVALUATIONS
+    equity, samples, exhaustive = Decimal(0), 0, exact_weights
     for index in sorted(counts):
         estimate = engine.evaluate_weighted_range(
             "holdem", hero, ((legal[index],),), board, dead=dead, iterations=counts[index],

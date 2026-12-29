@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from decimal import Decimal
+from itertools import combinations
 from types import SimpleNamespace
 
 import pytest
@@ -17,7 +18,12 @@ from fpdb_3_legacy.replay_context import (
     ReplayContext,
     SeatContext,
 )
-from fpdb_3_legacy.replay_weighted_equity import AsyncReplayRange, ReplayRangeRequest, evaluate_replay_range
+from fpdb_3_legacy.replay_weighted_equity import (
+    MAX_REPLAY_HOLDING_EVALUATIONS,
+    AsyncReplayRange,
+    ReplayRangeRequest,
+    evaluate_replay_range,
+)
 
 
 def request():
@@ -228,3 +234,24 @@ def test_small_flop_budget_samples_holdings_reproducibly():
     assert a == b and first.calls == second.calls
     assert a.samples == 2 and a.exhaustive is False
     assert sum(count for _, count in first.calls) == 2
+
+
+def test_large_skewed_range_bounds_backend_calls():
+    deck = [rank + suit for rank in "23456789TJQKA" for suit in "cdhs" if rank + suit not in {"Ac", "Qc", "Ah", "Kd", "7c"}]
+    pockets = tuple(WeightedPocket(cards, Decimal(1_000_000 if index == 0 else 1))
+                    for index, cards in enumerate(combinations(deck, 2)))
+    req = request()
+    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+
+    class CountingEngine:
+        def __init__(self):
+            self.calls = 0
+
+        def evaluate_weighted_range(self, _game, _hero, _ranges, _board, **kwargs):
+            self.calls += 1
+            return EquityResult((PlayerEquity(Decimal(1), 0, 0, 0),), kwargs["iterations"], False)
+
+    engine = CountingEngine()
+    result = evaluate_replay_range(replace(req, context=flop, opponent_range=pockets, iterations=20_000), engine)
+    assert 0 < engine.calls <= MAX_REPLAY_HOLDING_EVALUATIONS
+    assert result.samples == 20_000 and result.exhaustive is False
