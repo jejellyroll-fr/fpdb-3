@@ -36,6 +36,19 @@ All validated routes had zero wrong turns, stale selections and SQLite connectio
 
 Reproduce with the commands in [the quick start](study-explorer-quick-start.md#reproducing-the-discovery-benchmark).
 
+## Guide verification
+
+The guided question, study selection and compact return were replayed with
+Qt events in a disposable profile. The English and French captures in the
+quick start use the built-in catalogue and contain no player data. The
+French capture also shows the compact layout. These captures use the
+offscreen Qt platform. Native desktop placement and human task completion
+remain unverified.
+
+The navigation tests cover Browse and Guided panel parity, preference
+restoration, and compact selection. Run them with
+`QT_QPA_PLATFORM=offscreen python -m pytest -m qt tests/qt/test_study_guided_picker.py tests/qt/test_study_discovery_benchmark.py`.
+
 ## Database-backed warm comparison
 
 The seed-42 2,000-hand demo plus the eleven PLO fixture hands passed the
