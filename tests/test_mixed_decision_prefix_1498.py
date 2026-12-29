@@ -7,8 +7,7 @@ from fpdb_3_legacy.player_situations import decision_contexts
 from tests.test_mixed_intake_synthetic import _parse, _rotation
 
 
-def _decisions(hand):
-    hand.stats.getStats(hand)
+def _rules(hand):
     # These are explicit synthetic policies, not claims about room rules.
     # Distinct provenance makes accidental reuse between games observable.
     variant = hand.gametype["category"]
@@ -21,6 +20,12 @@ def _decisions(hand):
         )
         for street in range(len(hand.actionStreets) - 1)
     }
+    return rules
+
+
+def _decisions(hand):
+    hand.stats.getStats(hand)
+    rules = _rules(hand)
     stacks = {name: Decimal(str(stack)) for _seat, name, stack, *_ in hand.players}
     timeline = fixed_limit_timeline(
         hand.actions, hand.actionStreets, stacks,
@@ -56,24 +61,22 @@ def test_mixed_switches_match_standalone_decisions_and_strict_prefixes(tmp_path,
         # Truncate the action stream at each decision, retaining the action
         # itself. Later bets, folds and exchanges cannot change that decision.
         action_no = 0
+        checked = set()
+        rules = _rules(hand)
+        sizes = {i: rule.bet_size for i, rule in rules.items()}
+        stacks = {name: Decimal(str(stack)) for _seat, name, stack, *_ in hand.players}
         for street_index, street in enumerate(hand.actionStreets):
             for position, _action in enumerate(hand.actions.get(street, ())):
                 action_no += 1
                 key = (street_index - 1, action_no)
                 if key not in timeline:
                     continue
+                checked.add(key)
                 prefix = {
                     name: list(hand.actions.get(name, ())) if i < street_index else
                     list(hand.actions.get(name, ()))[:position + 1] if i == street_index else []
                     for i, name in enumerate(hand.actionStreets)
                 }
-                sizes = {i: Decimal("100" if i < 2 else "200") for i in range(len(hand.actionStreets) - 1)}
-                rules = {
-                    i: FixedLimitRules(
-                        size, 4, rule_provenance=f"synthetic-{variant}",
-                        stud_bring_in=Decimal("20") if variant in {"razz", "studhi", "studhilo"} else None,
-                    ) for i, size in sizes.items()
-                }
-                stacks = {name: Decimal(str(stack)) for _seat, name, stack, *_ in hand.players}
                 truncated = fixed_limit_timeline(prefix, hand.actionStreets, stacks, sizes, 4, rules_by_street=rules)
                 assert truncated[key] == timeline[key]
+        assert checked and checked == set(timeline)
