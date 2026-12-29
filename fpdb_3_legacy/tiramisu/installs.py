@@ -362,8 +362,15 @@ def _inspect_packaged(root: Path, executable: Path, package: Path | None) -> Ins
 # -- any folder ------------------------------------------------------------------------------------------------
 
 
-def _inspect_folder(root: Path, interpreter: Path | None = None) -> Installation | None:
+def layout_kind(root: Path) -> str | None:
+    """Identify a layout from files alone, without invoking Git or a bundled program."""
     if (root / PACKAGE / "fpdb.pyw").is_file() and (root / "pyproject.toml").is_file():
+        return SOURCE
+    return PACKAGED if _packaged_entry(root) is not None else None
+
+
+def _inspect_folder(root: Path, interpreter: Path | None = None) -> Installation | None:
+    if layout_kind(root) == SOURCE:
         return _inspect_source(root, interpreter)
     packaged = _packaged_entry(root)
     return _inspect_packaged(root, *packaged) if packaged is not None else None
