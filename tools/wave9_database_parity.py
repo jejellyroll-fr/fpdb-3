@@ -799,6 +799,7 @@ def run_workload(params: dict, directory: Path, *, boundaries: bool = False, str
         _require(_snapshot(db) == incremental, "Parity check failed: _snapshot(db) == incremental")
         if stream_parity:
             db = _reconnect_after_situations_rebuild(db, cfg)
+            importer.database = db
             _require(_snapshot(db) == incremental, "Reconnected rebuild differs from import")
             _require(_check_stream_parity(db) == incremental_stream, "Rebuild changed stream reports")
             _check_stream_fallback(db)
