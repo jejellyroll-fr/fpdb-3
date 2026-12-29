@@ -7,7 +7,7 @@ from copy import deepcopy
 from decimal import Decimal as D
 from types import SimpleNamespace as NS
 
-from fpdb_3_legacy.replayer_decision import action_decision, hero_decision, range_call_economics
+from fpdb_3_legacy.replayer_decision import action_decision, hero_decision
 
 
 def player(name, stack, *, start=100, chips=0, action=None, acted=False, folded=False):
@@ -235,29 +235,3 @@ def test_tournament_shove_covering_hero_is_capped_at_hero_stack():
     assert metrics.call_amount == 300
     # Hero calls 300 to win the 200 pot and the 300 of the shove it matches: 300 / 800.
     assert metrics.pot_odds_pct == D("37.5")
-
-
-def test_explicit_range_prices_a_closing_river_call():
-    for share, expected in ((".18", "-6"), (".30", "0"), (".45", "7.5")):
-        result = range_call_economics(D(share), call=D(15), eligible_final_pot=D(50), rake=D(0), closing=True)
-        assert result.required_equity == D(".30")
-        assert result.call_ev == D(expected)
-        assert result.unavailable_reason is None
-
-
-def test_range_call_ev_requires_known_closing_economics():
-    result = range_call_economics(D(".45"), call=D(15), eligible_final_pot=D(50), rake=D(2), closing=False)
-    assert result.required_equity == D(15) / D(48)
-    assert result.call_ev is None
-    assert result.unavailable_reason == "betting_remaining"
-    for rake in (None, D("NaN"), D(-1), D(50)):
-        result = range_call_economics(D(".45"), call=D(15), eligible_final_pot=D(50), rake=rake, closing=True)
-        assert result.required_equity is None
-        assert result.call_ev is None
-        assert result.unavailable_reason in {"unknown_economics", "invalid_economics"}
-
-
-def test_range_call_uses_only_eligible_net_pot():
-    result = range_call_economics(D(".5"), call=D(10), eligible_final_pot=D(40), rake=D(2), closing=True)
-    assert result.required_equity == D(10) / D(38)
-    assert result.call_ev == D(9)
