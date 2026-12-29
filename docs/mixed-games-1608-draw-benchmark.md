@@ -68,11 +68,9 @@ every possible betting line.
 
 ## Remaining coverage
 
-The 100k monolithic run and full-scale traced allocations remain unmeasured.
-Partitioned measurements and local server results are described below. Remote
-network performance and MySQL remain unmeasured.
-The benchmark currently supports SQLite only. No required CI or PT4
-configuration is changed.
+Partitioned SQLite and local server results are described below. The 100k
+unpartitioned run, remote network performance, MySQL and full-scale traced
+allocations remain unmeasured. No required CI or PT4 configuration is changed.
 
 ## Controlled SELECT delay
 
