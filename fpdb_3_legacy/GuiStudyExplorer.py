@@ -16,7 +16,9 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPushButton,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -62,7 +64,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def _build_ui(self) -> None:  # noqa: PLR0915 - assemble the page and connect its controls
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 10, 12, 10)
-        title = QLabel(_("Research · Study Explorer"))
+        self.title_label = title = QLabel(_("Research · Study Explorer"))
         title.setStyleSheet("font-size: 20px; font-weight: bold;")
         layout.addWidget(title)
         self.search_edit = QLineEdit()
@@ -82,6 +84,13 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         toolbar.addWidget(self.search_edit, 1)
         toolbar.addWidget(self.game_combo)
         toolbar.addWidget(self.format_combo)
+        self.research_menu_button = QToolButton()
+        self.research_menu_button.setText(_("Research"))
+        self.research_menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.research_menu = QMenu(self.research_menu_button)
+        self.research_menu_button.setMenu(self.research_menu)
+        self.research_menu_button.hide()
+        toolbar.addWidget(self.research_menu_button)
         layout.addLayout(toolbar)
         self.advanced_fields = CollapsibleSection(_("Study filters"), expanded=False)
         filters = QGridLayout(self.advanced_fields.body())
@@ -168,7 +177,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         )
         layout.addWidget(self.pane_switcher.bar)
         layout.addWidget(self.splitter, 1)
-        footer = QHBoxLayout()
+        self.footer_widget = QWidget()
+        footer = QHBoxLayout(self.footer_widget)
+        footer.setContentsMargins(0, 0, 0, 0)
         self.advanced_button = QPushButton(_("Custom / Advanced Research"))
         self.differences_button = QPushButton(_("Biggest Differences vs Field"))
         self.longitudinal_button = QPushButton(_("Longitudinal Study"))
@@ -177,8 +188,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.longitudinal_button.clicked.connect(self.longitudinal_requested)
         for button in (self.advanced_button, self.differences_button, self.longitudinal_button):
             footer.addWidget(button)
+            self.research_menu.addAction(button.text(), button.click)
         footer.addStretch(1)
-        layout.addLayout(footer)
+        layout.addWidget(self.footer_widget)
         self._back_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
         self._back_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._back_shortcut.activated.connect(self._back_to_list)
@@ -216,6 +228,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         unit = max(1.0, self.fontMetrics().height() / 16)
         compact = self.width() < int(900 * unit) or self.height() < int(540 * unit)
         wide_navigation = self.width() >= int(1180 * unit) and not compact
+        short = self.height() < int(500 * unit)
+        self.title_label.setVisible(not short)
+        self.footer_widget.setVisible(not short)
+        self.research_menu_button.setVisible(short)
         self.navigation_pane.setVisible(wide_navigation)
         self.navigation_controls.setVisible(not wide_navigation)
         if compact and not self._compact:
@@ -223,7 +239,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             if focus is None or not self.detail_pane.isAncestorOf(focus):
                 self.pane_switcher.set_active(0)
         self._compact = compact
-        self.back_button.setVisible(compact)
+        self.back_button.setVisible(compact and not short)
         self.pane_switcher.set_switching(compact)
         if not compact:
             self.back_button.hide()

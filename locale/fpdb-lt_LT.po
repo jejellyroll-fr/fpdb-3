@@ -3984,6 +3984,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Ieškoti"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
 msgstr ""
@@ -4076,8 +4081,18 @@ msgstr ""
 msgid "Open study"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Show details"
+msgstr "rodyti kaip"
+
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -6073,11 +6088,6 @@ msgstr ""
 #, python-brace-format
 msgid "Saved '{name}'."
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Show details"
-msgstr "rodyti kaip"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Show what the preset would change"
@@ -10540,11 +10550,6 @@ msgstr "Cash žaidėjų statistika"
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-msgid "Research"
-msgstr "Ieškoti"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 msgid "Sessions"
 msgstr "Sesijos"
 
@@ -11138,10 +11143,6 @@ msgstr "Žingsnis 0 / 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Steps"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11751,7 +11752,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 15:53+0100\n"
+"POT-Creation-Date: 2026-12-29 18:29+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"

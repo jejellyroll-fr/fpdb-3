@@ -3923,6 +3923,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "検索"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Research · Study Explorer"
 msgstr ""
@@ -4014,8 +4019,18 @@ msgstr ""
 msgid "Open study"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Show details"
+msgstr "表示色"
+
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -6030,11 +6045,6 @@ msgstr ""
 #, python-brace-format
 msgid "Saved '{name}'."
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Show details"
-msgstr "表示色"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Show what the preset would change"
@@ -10518,11 +10528,6 @@ msgstr "リングプレイヤー統計"
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-msgid "Research"
-msgstr "検索"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 #| msgid "Session"
 msgid "Sessions"
 msgstr "このセッション"
@@ -11128,10 +11133,6 @@ msgstr "ステップ 0 / 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Steps"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11752,7 +11753,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 15:53+0100\n"
+"POT-Creation-Date: 2026-12-29 18:29+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"

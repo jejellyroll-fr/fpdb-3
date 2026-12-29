@@ -20,7 +20,7 @@ python tools/project_sync.py --issues 1495 1497 1749 --confirm-closed --apply --
 python tools/project_sync.py --issues 42 --historical --plan /chemin/prive/historique.json
 python tools/project_sync.py --issues 42 --historical --allow-add --apply --journal /chemin/prive/journal.jsonl
 python tools/project_sync.py --apply --journal /chemin/prive/journal.jsonl --restore-item ITEM_ID --restore-field Phase
-python -m pytest -o addopts= tests/test_project_sync.py tests/test_campaign_coordination.py
+python -m pytest -o addopts= tests/test_project_sync.py tests/test_campaign_coordination.py tests/test_counter_sync.py
 python tools/project_sync_mutations.py
 ruff check tools/project_sync.py tools/project_sync_mutations.py tests/test_project_sync.py
 ```
@@ -37,8 +37,10 @@ de la mutation, une modification simultanée dans la fenêtre entre lecture et
 ## Politique
 
 Une correction explicitement autorisée de Phase sur une issue fermée comme
-terminée exige `--confirm-closed` et des numéros précis. Les autres champs,
-notamment les exceptions et blocages, restent inchangés.
+terminée peut être ciblée avec `--confirm-closed` et des numéros précis.
+Les exceptions, blocages, réserves et catégories protégées restent protégés,
+même avec cette option. Une exception sans autorisation explicite de modifier
+la phase doit être examinée par son responsable.
 
 Le fichier `tools/project_sync.json` fixe le dépôt, le projet, la branche,
 les bornes historiques et le plafond d’écritures. Les éléments archivés et
@@ -74,7 +76,11 @@ conservatrice exige une nouvelle validation lorsque la branche avance.
 contrôles métier explicitement approuvés. Une livraison peut préciser
 `certification_check_id`. Le contrôle doit réussir sur le SHA suivi et
 être le dernier de ce nom et de cette application. Une certification réussie
-permet de proposer Clôture candidate, sans fermer l’issue.
+permet de proposer Clôture candidate uniquement si les contrôles CI requis
+sont également verts. Une reprise du travail signale la candidature périmée
+sans effacer une décision dont l’origine automatique est inconnue. Une
+livraison contradictoire avec du travail partiel exige une revue. Une
+certification ne ferme jamais l’issue.
 
 `required_checks` contient les couples `name` et `app_id` des contrôles
 CI applicables au périmètre suivi. En leur absence, CI reste inchangée.
@@ -87,7 +93,9 @@ Les listes sont vides initialement pour éviter d’inventer une preuve.
 ## Actions et exploitation
 
 Le workflow lit exclusivement le code courant de la branche par défaut.
-Les événements de revue passent par un signal sans accès privilégié.
+Les événements de PR et de revue passent par un signal sans accès privilégié.
+Le signal ne récupère aucun code. La réconciliation relit les données GitHub
+avec le code de la branche par défaut, sans utiliser les artefacts du signal.
 Les événements de PR et de CI ne fournissent aucun code ni artefact exécuté.
 Les écritures sont sérialisées. GitHub peut remplacer une exécution en attente,
 et les événements peuvent être retardés. La réconciliation à la minute 17
