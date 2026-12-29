@@ -921,6 +921,120 @@ class PokerStars(HandHistoryConverter):
             if collected + hand.rake == hand.totalpot and committed + common < hand.totalpot:
                 msg = "PokerStars action contributions disagree with the declared pot"
                 raise FpdbHandPartial(msg)
+        if (
+            ordinary
+            and side_pot
+            and hand.gametype.get("type") == "ring"
+            and not getattr(hand, "cashedOut", False)
+            and not hand.runItTimes
+            and not hand.pot.stp
+            and not hand.gametype.get("split")
+        ):
+            self._validate_declared_side_pots(hand)
+
+    def _validate_declared_side_pots(self, hand: Hand) -> None:
+        """Check independent evidence in ordinary single-board cash exports."""
+        summary = hand.handText.split("*** SUMMARY ***", 1)
+        if len(summary) != 2:
+            return
+        before, after = summary
+        money = r"([$€£¥])([0-9][0-9,]*(?:\.[0-9]+)?)"
+        total_match = re.search(r"(?m)^Total pot " + money, after)
+        if not total_match:
+            return
+
+        def amount(value: str) -> Decimal:
+            return Decimal(value.replace(",", ""))
+
+        symbol = total_match[1]
+        total = amount(total_match[2])
+        declaration = total_match.string[total_match.start() :].splitlines()[0]
+        parts = re.findall(r"(?:Main pot|Side pot(?:-\d+)?) " + money, declaration)
+        if not parts or any(currency != symbol for currency, _ in parts):
+            self._reject_side_pot_evidence()
+        declared_parts = [amount(value) for _, value in parts]
+        rake_match = re.search(r"\|\s*Rake\s+" + money, declaration)
+        if "| Rake" in declaration and not rake_match:
+            self._reject_side_pot_evidence()
+        if rake_match and rake_match[1] != symbol:
+            self._reject_side_pot_evidence()
+        rake = amount(rake_match[2]) if rake_match else None
+        # A missing rake is acceptable only when the independent amounts balance.
+        contributions = sum(hand.pot.committed.values(), Decimal(0)) + sum(hand.pot.common.values(), Decimal(0))
+        payouts = sum(hand.collectees.values(), Decimal(0))
+        if contributions != total or payouts + (rake if rake is not None else Decimal(0)) != total or not hand.collectees:
+            self._reject_side_pot_evidence()
+        if sum(declared_parts, Decimal(0)) not in (total, total - (rake if rake is not None else Decimal(0))):
+            self._reject_side_pot_evidence()
+        if re.search(r"(?m)^(Uncalled bet .+)\n\1$", before):
+            self._reject_side_pot_evidence()
+
+        if any(symbol not in match.group() for match in self.re_collect_pot.finditer(after)):
+            self._reject_side_pot_evidence()
+        self._validate_side_pot_awards(hand, before, symbol, rake, declared_parts)
+
+    def _validate_side_pot_awards(
+        self, hand: Hand, before: str, symbol: str, rake: Decimal | None, declared_parts: list[Decimal]
+    ) -> None:
+        awards: dict[str, Decimal] = {}
+        by_pot: dict[str, Decimal] = {}
+        winners: dict[str, set[str]] = {}
+        for match in self.re_collect_pot2.finditer(before):
+            name = match["PNAME"].strip()
+            value = Decimal(match["POT"].replace(",", ""))
+            if symbol not in match.group():
+                self._reject_side_pot_evidence()
+            awards[name] = awards.get(name, Decimal(0)) + value
+            suffix = before[match.end():].split("\n", 1)[0]
+            pot = re.search(r"from (main|side) pot(?:-(\d+))?", suffix)
+            if pot:
+                key = "main" if pot[1] == "main" else "side" + (pot[2] or "1")
+                by_pot[key] = by_pot.get(key, Decimal(0)) + value
+                winners.setdefault(key, set()).add(name)
+        if awards and awards != hand.collectees:
+            self._reject_side_pot_evidence()
+        if any(name in hand.folded or name not in hand.pot.contenders for name in hand.collectees):
+            self._reject_side_pot_evidence()
+        if by_pot and not any(hand.pot.common.values()):
+            self._validate_side_pot_layers(hand, by_pot, winners, rake, declared_parts)
+
+    def _validate_side_pot_layers(
+        self,
+        hand: Hand,
+        by_pot: dict[str, Decimal],
+        winners: dict[str, set[str]],
+        rake: Decimal | None,
+        declared_parts: list[Decimal],
+    ) -> None:
+        # The ledger determines eligibility. Rake allocation is only known when zero.
+        eligible = hand.pot.contenders - hand.folded
+        levels = sorted({hand.pot.committed.get(name, Decimal(0)) for name in eligible} - {Decimal(0)})
+        if not rake and len(levels) != len(declared_parts):
+            self._reject_side_pot_evidence()
+        previous = Decimal(0)
+        seen = set()
+        for index, level in enumerate(levels):
+            key = "main" if index == 0 else f"side{index}"
+            layer = sum(
+                (min(value, level) - min(value, previous) for value in hand.pot.committed.values()),
+                Decimal(0),
+            )
+            seen.add(key)
+            if not rake and declared_parts[index] != layer:
+                self._reject_side_pot_evidence()
+            if key in by_pot and (
+                (not rake and by_pot[key] != layer)
+                or any(hand.pot.committed.get(name, Decimal(0)) < level for name in winners[key])
+            ):
+                self._reject_side_pot_evidence()
+            previous = level
+        if set(by_pot) - seen:
+            self._reject_side_pot_evidence()
+
+    @staticmethod
+    def _reject_side_pot_evidence() -> None:
+        msg = "PokerStars side-pot evidence is inconsistent"
+        raise FpdbHandPartial(msg)
 
     def allHandsAsList(self) -> list[str]:
         """Returns a cleaned list of all hand texts.
