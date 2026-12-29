@@ -43,13 +43,7 @@ def test_native_split_awards_and_uncalled_return_survive_reload(importer, fresh_
         assert restored.pot.returned["Player0"] == Decimal(50)
     finally:
         reopened.disconnect()
-    # Moving money between a refund and an award preserves the gross total.
-    restored.collectees["Player0"] += Decimal(1)
-    restored.pot.returned["Player0"] -= Decimal(1)
-    mismatch = compare_winamax_awards(restored, evidence)
-    assert (mismatch.reason, mismatch.differences) == ("native_return_mismatch", ((2, 5000, 4900),))
-    restored.collectees["Player0"] -= Decimal(1)
-    restored.pot.returned["Player0"] += Decimal(1)
+    _assert_refund_mismatch(restored, evidence, source, parsed)
     diagnostic = diagnose_financial_hand("Winamax", source, parsed, stored=restored)
     assert diagnostic.stored is not None and diagnostic.stored.native.status == "totals_balanced"
     fresh_db.rebuild_cache(None, None, "HudCache")
@@ -70,6 +64,20 @@ def test_native_split_awards_and_uncalled_return_survive_reload(importer, fresh_
     parsed.pot.returned["Player0"] = Decimal(50)
     parsed.collectees["Unknown seat"] = Decimal(1)
     assert compare_winamax_awards(parsed, evidence).reason == "unresolved_seat"
+
+
+def _assert_refund_mismatch(restored, evidence, source, parsed):
+    # Moving money between a refund and an award preserves the gross total.
+    restored.collectees["Player0"] += Decimal(1)
+    restored.pot.returned["Player0"] -= Decimal(1)
+    try:
+        mismatch = compare_winamax_awards(restored, evidence)
+        assert (mismatch.reason, mismatch.differences) == ("native_return_mismatch", ((2, 5000, 4900),))
+        diagnostic = diagnose_financial_hand("Winamax", source, parsed, stored=restored)
+        assert diagnostic.stored.native.differences == ((2, "refund", 5000, 4900),)
+    finally:
+        restored.collectees["Player0"] -= Decimal(1)
+        restored.pot.returned["Player0"] += Decimal(1)
 
 
 def test_native_summary_must_match_each_collection_line():

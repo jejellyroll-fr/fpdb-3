@@ -227,9 +227,10 @@ def _stage(
             )
             awards = compare_winamax_awards(hand, evidence)
             if awards is not None and awards.status != "balanced":
+                component = "refund" if awards.reason == "native_return_mismatch" else "award"
                 native = MoneyComparison(
                     awards.status, awards.reason,
-                    tuple((seat, "award", expected, actual) for seat, expected, actual in awards.differences),
+                    tuple((seat, component, expected, actual) for seat, expected, actual in awards.differences),
                 )
         except (ValueError, ArithmeticError):
             source_ledger = _invalid_ledger(
