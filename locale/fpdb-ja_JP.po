@@ -3932,6 +3932,10 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All questions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
 msgstr ""
 
@@ -3951,7 +3955,7 @@ msgstr ""
 msgid "Any table size"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
 msgid "Apply filters"
 msgstr "分析フィルターを適用"
@@ -3969,6 +3973,10 @@ msgstr ""
 msgid "Browse by spot"
 msgstr "参照"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Browse studies"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
@@ -3984,6 +3992,10 @@ msgstr "キャンセル"
 #, fuzzy
 msgid "Check the selected filter."
 msgstr "選択したフィルターに一致するハンドがありません。"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Clear question"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4062,6 +4074,14 @@ msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided question"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided questions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
 msgstr ""
 
@@ -4092,6 +4112,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
 msgid "Player: {player}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+msgid "Question"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -11983,7 +12007,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:16+0100\n"
+"POT-Creation-Date: 2026-12-29 20:42+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -15126,11 +15150,6 @@ msgstr "デフォルト"
 
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Good"
-msgstr ""
-
-#: fpdb_3_legacy/tag_presentation.py
-#| msgid "Description"
-msgid "Question"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py

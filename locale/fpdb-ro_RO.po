@@ -3968,6 +3968,10 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "All questions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All studies"
 msgstr ""
 
@@ -3987,7 +3991,7 @@ msgstr ""
 msgid "Any table size"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
 msgid "Apply filters"
 msgstr "Aplică filtrele de analiză"
@@ -4005,6 +4009,10 @@ msgstr ""
 msgid "Browse by spot"
 msgstr "Răsfoiește"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Browse studies"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
@@ -4020,6 +4028,10 @@ msgstr "Anulează"
 #, fuzzy
 msgid "Check the selected filter."
 msgstr "Nicio mână nu corespunde filtrelor selectate."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Clear question"
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -4098,6 +4110,14 @@ msgid "Guided discovery is unavailable. Browsing was restored."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided question"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Guided questions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Longitudinal Study"
 msgstr ""
 
@@ -4128,6 +4148,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
 msgid "Player: {player}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/tag_presentation.py
+msgid "Question"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -12019,7 +12043,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:16+0100\n"
+"POT-Creation-Date: 2026-12-29 20:42+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -15174,11 +15198,6 @@ msgstr "Implicit"
 
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Good"
-msgstr ""
-
-#: fpdb_3_legacy/tag_presentation.py
-#| msgid "Description"
-msgid "Question"
 msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
