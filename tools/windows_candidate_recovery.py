@@ -40,7 +40,7 @@ def _interrupt(path: Path, ready: Path) -> None:
     else:
         command = [sys.executable, "-m", "tools.windows_candidate_recovery", "--writer", *args]
     env = {**os.environ, "FPDB_CANDIDATE_RECOVERY_ROOT": str(path.parent.resolve())}
-    process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603  # nosec B603
+    process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603  # nosec B603  # nosemgrep
     try:
         deadline = time.monotonic() + 30
         while not ready.exists() and process.poll() is None and time.monotonic() < deadline:
@@ -55,9 +55,15 @@ def _interrupt(path: Path, ready: Path) -> None:
 
 def _snapshot(path: Path) -> dict:
     # Compare complete rows of the relevant tables without exporting their contents.
-    tables = ("Hands", "HandsPlayers", "HandsActions", "HandsPots", "Players", "TourneyTypes",
-              "Tourneys", "TourneysPlayers", "HudCache", "HandBookmarks", "HandTags", "HandBookmarkTags",
-              "PlayerAutoNotes")
+    tables = {
+        "Hands": "SELECT * FROM Hands", "HandsPlayers": "SELECT * FROM HandsPlayers",
+        "HandsActions": "SELECT * FROM HandsActions", "HandsPots": "SELECT * FROM HandsPots",
+        "Players": "SELECT * FROM Players", "TourneyTypes": "SELECT * FROM TourneyTypes",
+        "Tourneys": "SELECT * FROM Tourneys", "TourneysPlayers": "SELECT * FROM TourneysPlayers",
+        "HudCache": "SELECT * FROM HudCache", "HandBookmarks": "SELECT * FROM HandBookmarks",
+        "HandTags": "SELECT * FROM HandTags", "HandBookmarkTags": "SELECT * FROM HandBookmarkTags",
+        "PlayerAutoNotes": "SELECT * FROM PlayerAutoNotes",
+    }
     with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as connection:
         if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise AssertionError("integrity check failed")
@@ -65,16 +71,30 @@ def _snapshot(path: Path) -> dict:
             "SELECT name FROM sqlite_master WHERE type=?", ("table",)
         )}
         result = {}
-        for table in tables:
+        for table, query in tables.items():
             actual = present.get(table.lower())
             if actual:
-                # The table names come only from the fixed allowlist above.
-                rows = connection.execute(f"SELECT * FROM [{actual}]").fetchall()  # noqa: S608  # nosec B608
+                rows = connection.execute(query).fetchall()
                 result[table] = sorted(rows, key=repr)
         return result
 
 
-def _check_hand(config, path: Path) -> tuple:
+def _check_interrupt(path: Path, *, restored: bool) -> None:
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as connection:
+        if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise AssertionError("interrupted database integrity failed")
+        present = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='acceptance_interrupt_probe'"
+        ).fetchone()
+        if restored and present:
+            raise AssertionError("restore left the interruption table in place")
+        if not restored and (not present or connection.execute(
+            "SELECT COUNT(*) FROM acceptance_interrupt_probe"
+        ).fetchone() != (0,)):
+            raise AssertionError("interrupted transaction was not rolled back")
+
+
+def _check_hand(config) -> tuple:
     from fpdb_3_legacy.analytics_query import Query, run_query
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Hand import hand_factory
@@ -178,7 +198,7 @@ def exercise(root: Path, fixture: Path, progress: dict | None = None) -> dict:
     progress["stage"] = "annotations"
     _annotate(config)
     progress["stage"] = "report_replay"
-    original_replay = _check_hand(config, source_db)
+    original_replay = _check_hand(config)
     reference = _snapshot(source_db)
     if not reference.get("HandBookmarks"):
         raise AssertionError("bookmark missing")
@@ -191,14 +211,16 @@ def exercise(root: Path, fixture: Path, progress: dict | None = None) -> dict:
     restore_backup(backup.path, target)
     progress["stage"] = "interrupted_write"
     _interrupt(target, root / "writer-ready")
+    _check_interrupt(target, restored=False)
     progress["stage"] = "double_restore"
     for _ in range(2):
         restore_backup(backup.path, target)
+        _check_interrupt(target, restored=True)
         if _snapshot(target) != reference:
             raise AssertionError("restored database differs")
     params["db-databaseName"] = str(target)
     progress["stage"] = "restored_replay"
-    if _check_hand(config, target) != original_replay:
+    if _check_hand(config) != original_replay:
         raise AssertionError("restored replay differs")
     if _snapshot(source_db) != reference or verify_backup(backup.path).sha256 != backup.sha256:
         raise AssertionError("source or backup changed")
