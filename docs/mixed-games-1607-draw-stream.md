@@ -52,3 +52,9 @@ PostgreSQL and MySQL using disposable databases.
 The opt-in `tests/test_draw_snapshot_sql.py` checks concurrent committed
 updates and transaction release on the guarded PostgreSQL and MySQL backends.
 The SQLite test covers a write during hand reconstruction.
+
+The guarded `test_draw_research_disposable_sql_parity` also compares the
+streamed and direct reports after import on each enabled backend. The
+concurrent-read tests and this parity test passed locally on PostgreSQL 16
+and MariaDB 13, with disposable loopback databases. Oracle MySQL remains
+subject to its separate CI run.
