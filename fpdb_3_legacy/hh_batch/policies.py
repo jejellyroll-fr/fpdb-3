@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from .encoding import decode_source as decode_source
+
 
 class PolicyError(ValueError):
     """A redacted policy error safe for a status response."""
@@ -192,16 +194,6 @@ class PreviewWriter:
         text = raw.replace("\r\n", "\n").replace("\r", "\n")
         spans = tuple(PreviewSpan(category, positions[start], positions[end]) for category, start, end in self._spans)
         return LocalPreview(text, spans, tuple(sorted(self._counts.items())), tuple(sorted(self._removed.items())))
-
-
-def decode_source(raw: bytes) -> str:
-    """Accept UTF-8 histories, including an optional BOM."""
-    from .contracts import BatchError
-
-    try:
-        return raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
-    except UnicodeDecodeError:
-        raise BatchError("privacy.unsupported_encoding") from None
 
 
 def encode_output(text: str) -> bytes:

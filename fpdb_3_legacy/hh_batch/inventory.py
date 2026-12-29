@@ -216,7 +216,7 @@ def _read_source(path: Path) -> bytes | SourceItem:
     return raw
 
 
-def _classify(path: Path, detector: Any) -> SourceItem:  # pylint: disable=too-many-return-statements
+def _classify(path: Path, detector: Any, *, contributor: bool = False) -> SourceItem:  # pylint: disable=too-many-return-statements
     from fpdb_3_legacy.anonymize_hh import _decode
 
     raw = _read_source(path)
@@ -224,10 +224,21 @@ def _classify(path: Path, detector: Any) -> SourceItem:  # pylint: disable=too-m
         return raw
     digest = hashlib.sha256(raw).hexdigest()
     item = SourceItem(0, path, InputStatus.UNSUPPORTED, "inventory.unknown_format", sha256=digest, size=len(raw))
-    try:
-        text = _decode(raw)[1].replace("\r\n", "\n")
-    except ValueError:
-        return replace(item, status=InputStatus.UNREADABLE, reason="inventory.undecodable")
+    if contributor:
+        # The contributor policy accepts UTF-8 only. Use its decoder during
+        # inventory too, so the review never advertises an unprocessable file.
+        from .contracts import BatchError
+        from .encoding import decode_source
+
+        try:
+            text = decode_source(raw)
+        except BatchError as error:
+            return replace(item, status=InputStatus.UNSUPPORTED, reason=error.code)
+    else:
+        try:
+            text = _decode(raw)[1].replace("\r\n", "\n")
+        except ValueError:
+            return replace(item, status=InputStatus.UNREADABLE, reason="inventory.undecodable")
     if not text.strip():
         return replace(item, status=InputStatus.EMPTY, reason="inventory.empty")
     if "\0" in text:
@@ -241,7 +252,9 @@ def _classify(path: Path, detector: Any) -> SourceItem:  # pylint: disable=too-m
     return replace(item, room=room, status=InputStatus.SUPPORTED, reason=reason)
 
 
-def collect_inputs(paths: Iterable[Path], *, exclude: Path | None = None) -> list[SourceItem]:
+def collect_inputs(
+    paths: Iterable[Path], *, exclude: Path | None = None, contributor: bool = False
+) -> list[SourceItem]:
     """Every file of the selection, once, in path order.
 
     Nothing under ``exclude`` (the output or staging folder) is read, and a link
@@ -259,7 +272,7 @@ def collect_inputs(paths: Iterable[Path], *, exclude: Path | None = None) -> lis
         if reason:
             item = SourceItem(0, path, _STATUS_OF_REASON.get(reason, InputStatus.UNREADABLE), reason)
         else:
-            item = _classify(path, detector)
+            item = _classify(path, detector, contributor=contributor)
         if item.sha256 and item.status not in (InputStatus.EMPTY, InputStatus.UNREADABLE):
             if item.sha256 in contents:
                 item = replace(item, status=InputStatus.DUPLICATE, reason="inventory.duplicate_content")
