@@ -304,7 +304,8 @@ def _check_batch_fallback(database, rebuilt):
 
     def failing_query(batch, key):
         if key == "handActions":
-            return "SELECT missing_wave10_column FROM HandsActions"
+            markers = ",".join([batch.sql.query["placeholder"]] * len(batch.ordered_ids))
+            return f"SELECT missing_wave10_column FROM HandsActions WHERE handId IN ({markers})"
         return original_query(batch, key)
 
     fallback = BatchHandLoader(database, ids)
