@@ -218,10 +218,10 @@ class TourHandViewer(QSplitter):
         # A tag set while the list is open can change who matches the filter; the hands
         # are read again once the list closes, because a reload takes the list with it.
         self._population_due = False
-        self.report_layout.set_results(self.view)  # the stretch goes to the hands, not the bar (#1084)
         # The quick filters go under the results, as they do in the cash viewer, so the
         # results keep starting one layout spacing below the applied-filter bar (#1086).
-        self.handsVBox.addWidget(self._quick_filters())
+        quick_filters = self._quick_filters()
+        self.handsVBox.addWidget(quick_filters)
         self.model = QStandardItemModel(0, len(self.colnum), self.view)
         self.filterModel = QSortFilterProxyModel()
         self.filterModel.setSourceModel(self.model)
@@ -287,6 +287,12 @@ class TourHandViewer(QSplitter):
         self._columns.fit()
         install_copy_shortcut(self.view)
         self.view.setSortingEnabled(True)
+        from fpdb_3_legacy.hand_preview import HandListPane
+
+        self.hand_list_pane = HandListPane(self)
+        self.report_layout.set_results(self.hand_list_pane)
+        self.handsVBox.removeWidget(quick_filters)
+        self.handsVBox.addWidget(quick_filters)
 
     def close_owned_database(self) -> None:
         """Release the connection created for this tab."""

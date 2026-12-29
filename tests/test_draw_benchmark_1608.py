@@ -1,0 +1,69 @@
+"""Smoke and mutation controls for the isolated Draw benchmark."""
+
+from dataclasses import replace
+from pathlib import Path
+
+from tools.benchmark_draw_stream import (
+    import_population,
+    measure,
+    reference_details,
+    remove_draw_evidence,
+    report_digest,
+)
+from tools.draw_benchmark_population import generate_population, manifest_digest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_population_is_reproducible_and_diverse(tmp_path):
+    a = generate_population(ROOT, tmp_path / "a.txt", 40, 920)
+    b = generate_population(ROOT, tmp_path / "b.txt", 40, 920)
+    other = generate_population(ROOT, tmp_path / "c.txt", 40, 921)
+    assert a == b and manifest_digest(a) == manifest_digest(b)
+    assert (tmp_path / "a.txt").read_bytes() == (tmp_path / "b.txt").read_bytes()
+    assert a["sha256"] != other["sha256"]
+    assert set(a["distribution"]["variant"]) == {"fivedraw", "badugi", "27_3draw"}
+    assert len(a["distribution"]["seats"]) == 3 and a["all_in_hands"] > 0
+
+
+def test_persisted_modes_and_digest_mutations(tmp_path):
+    db, _ = import_population(tmp_path / "db", 8, 920)
+    try:
+        results = [measure(db, mode, loader) for mode in ("materialized", "bounded")
+                   for loader in ("individual", "automatic")]
+        assert len({result["digest"] for result in results}) == 1
+        from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+
+        report = run_draw_advantage_research(db, {})
+        original = report_digest(report, lambda kind: reference_details(report, kind))
+
+        def dropped(kind):
+            rows = reference_details(report, kind)
+            if kind == "pairs":
+                next(rows, None)
+            yield from rows
+
+        def duplicated(kind):
+            for index, row in enumerate(reference_details(report, kind)):
+                yield row
+                if kind == "pairs" and index == 0:
+                    yield row
+
+        assert report_digest(report, dropped) != original
+        assert report_digest(report, duplicated) != original
+        changed = replace(report, coverage=dict(report.coverage) | {"synthetic_mutation": 1})
+        assert report_digest(changed, lambda kind: reference_details(report, kind)) != original
+    finally:
+        db.disconnect()
+
+
+def test_missing_evidence_and_selective_filters(tmp_path):
+    db, _ = import_population(tmp_path / "db", 40, 920)
+    try:
+        assert remove_draw_evidence(db) > 0
+        filters = {"player": ["Draw0"], "draw_number": [1, 1]}
+        full = measure(db, "materialized", "automatic", filters=filters)
+        bounded = measure(db, "bounded", "automatic", filters=filters)
+        assert full["digest"] == bounded["digest"]
+    finally:
+        db.disconnect()

@@ -34,9 +34,9 @@ the lock.
 **Optional encoder, out of the default path.** GIF encoding uses Pillow,
 imported lazily inside :func:`export_gif`, so importing this module and the
 default playback path never import the encoder. If Pillow is unavailable a
-clear :class:`GifEncoderUnavailable` is raised. GIF encoding is pure Python and
-therefore cross-platform (Windows/macOS/Linux); the optional *video* codec
-packaging and licensing evaluation the issue calls for is out of scope here.
+clear :class:`GifEncoderUnavailable` is raised. Pillow includes native
+extensions that must be packaged for the target platform. Video encoding
+remains disabled for the reasons in the accompanying document.
 See ``docs/1121-replay-gif-export.md`` for packaging, size and performance.
 """
 
@@ -47,10 +47,11 @@ import os
 import tempfile
 import threading
 import time
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 from decimal import Decimal
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Final
 
 from PySide6.QtCore import QBuffer, QIODevice
@@ -58,6 +59,7 @@ from PySide6.QtGui import QImage
 
 from fpdb_3_legacy.replay_render import (
     RenderCancelled,
+    RenderError,
     RenderOptions,
     _resolve_colors,  # private import; precedent: replay_png imports _STREET_TITLES from replay_share
     build_replay_model,
@@ -69,6 +71,7 @@ from fpdb_3_legacy.replay_render import (
 #: process-global gettext builtin and format locale (see the module docstring).
 #: The lock is held across the whole multi-frame export, not per frame.
 _RENDER_LOCK: Final = threading.Lock()
+_RENDER_STATE: Final = threading.local()
 
 
 class GifExportError(ValueError):
@@ -85,6 +88,19 @@ class GifEncoderUnavailable(GifExportError):
 
 class GifCancelled(GifExportError):
     """The export was cancelled through the caller's ``cancel`` callback."""
+
+
+@contextmanager
+def _serial_render() -> Iterator[None]:
+    """Serialize exports and refuse re-entry from a progress or cancel callback."""
+    if getattr(_RENDER_STATE, "active", False):
+        raise GifExportError(["a GIF export is already running on this thread"])
+    with _RENDER_LOCK:
+        _RENDER_STATE.active = True
+        try:
+            yield
+        finally:
+            _RENDER_STATE.active = False
 
 
 @dataclass(frozen=True)
@@ -112,8 +128,10 @@ class GifOptions:  # pylint: disable=too-many-instance-attributes  # every expor
     open_streets: tuple[str, ...] = ()
     header_info: str | None = None  # explicit public header line; None derives it from the hand
     big_blind: Decimal | None = None
-    max_frames: int = 48  # memory bound on the number of frames held at once
-    max_total_pixels: int = 32_000_000  # memory bound: frames * width * height
+    max_frames: int = 48  # cap on encoded frames
+    max_total_pixels: int = 32_000_000  # work bound: frames * width * height
+    sample_to_fit: bool = False  # keep endpoints when a long sequence exceeds the bounds
+    final_header_info: str | None = None  # optional public header for the final decision only
 
 
 @dataclass(frozen=True)
@@ -127,6 +145,7 @@ class GifResult:
     height: int
     total_bytes: int
     elapsed_ms: float
+    source_frame_count: int
 
 
 def _load_pillow() -> Any:
@@ -177,13 +196,19 @@ def _resolve_range(options: GifOptions, frame_count: int) -> list[int]:
         reasons.append(f"the first frame {first} is after the last frame {last}")
     if reasons:
         raise GifExportError(reasons)
-    indices = list(range(first, last + 1))
-    if len(indices) > options.max_frames:
-        raise GifExportError([f"the {len(indices)} selected frames exceed the {options.max_frames}-frame memory bound"])
+    count = last - first + 1
     pixel_width, pixel_height = _render_pixel_size(options)
-    if len(indices) * pixel_width * pixel_height > options.max_total_pixels:
+    pixels_per_frame = pixel_width * pixel_height
+    capacity = min(options.max_frames, options.max_total_pixels // max(1, pixels_per_frame))
+    if options.sample_to_fit and count > capacity:
+        if capacity < 2:
+            raise GifExportError(["the memory bound cannot hold both ends of the selected sequence"])
+        return [first + round(i * (count - 1) / (capacity - 1)) for i in range(capacity)]
+    if count > options.max_frames:
+        raise GifExportError([f"the {count} selected frames exceed the {options.max_frames}-frame memory bound"])
+    if count * pixels_per_frame > options.max_total_pixels:
         raise GifExportError([f"the selected frames exceed the {options.max_total_pixels}-pixel memory bound"])
-    return indices
+    return list(range(first, last + 1))
 
 
 def _frame_to_rgb(image: QImage, background: str, image_module: Any) -> Any:
@@ -199,9 +224,9 @@ def _frame_to_rgb(image: QImage, background: str, image_module: Any) -> Any:
     buffer = QBuffer()
     buffer.open(QIODevice.OpenModeFlag.ReadWrite)
     try:
-        if not image.save(buffer, "PNG"):
+        if not image.save(buffer, "PNG"):  # type: ignore[call-overload]  # PySide accepts str at runtime
             raise GifExportError(["a rendered frame could not be encoded for the GIF"])
-        data = bytes(buffer.data())
+        data = bytes(buffer.data())  # type: ignore[call-overload]  # QByteArray supports the buffer protocol
     finally:
         buffer.close()
     rgba = image_module.open(io.BytesIO(data)).convert("RGBA")
@@ -211,8 +236,7 @@ def _frame_to_rgb(image: QImage, background: str, image_module: Any) -> Any:
 
 
 def _write_gif(
-    frames: list[Any],
-    durations: list[int],
+    frames: Iterator[tuple[Any, int]],
     target_dir: Path,
     filename: str,
     cancel: Callable[[], bool] | None,
@@ -224,30 +248,42 @@ def _write_gif(
     failure is reported as :class:`GifExportError` and a cancellation as
     :class:`GifCancelled`; in both cases the temporary file is removed.
     """
-    fd, tmp_name = tempfile.mkstemp(dir=target_dir, prefix=".fpdb-gif-", suffix=".part")
+    try:
+        from PIL import GifImagePlugin
+    except ImportError as error:
+        raise GifEncoderUnavailable(["the GIF encoder (Pillow) is not installed"]) from error
+
+    try:
+        fd, tmp_name = tempfile.mkstemp(dir=target_dir, prefix=".fpdb-gif-", suffix=".part")
+    except OSError as error:
+        raise GifExportError([f"the GIF could not be written: {error}"]) from error
     tmp = Path(tmp_name)
     try:
         with os.fdopen(fd, "wb") as handle:
-            frames[0].save(
-                handle,
-                format="GIF",
-                save_all=True,
-                append_images=frames[1:],
-                duration=durations,
-                loop=0,  # loop forever
-                optimize=False,  # predictable bytes for equal inputs
-            )
+            for index, (frame, duration) in enumerate(frames):
+                # Encode each complete frame immediately. Local palettes keep
+                # the cards and text legible without retaining earlier frames.
+                indexed = frame.quantize(colors=256)
+                if index == 0:
+                    header, _palette = GifImagePlugin.getheader(indexed, info={"loop": 0, "optimize": False})
+                    for block in header:
+                        handle.write(block)
+                for block in GifImagePlugin.getdata(
+                    indexed, duration=duration, disposal=2, include_color_table=index > 0
+                ):
+                    handle.write(block)
+            handle.write(b";")  # GIF trailer
             handle.flush()
             os.fsync(handle.fileno())
         if cancel is not None and bool(cancel()):
             raise GifCancelled(["the export was cancelled before the atomic rename"])
         os.replace(tmp, target_dir / filename)
-    except GifCancelled:
-        tmp.unlink(missing_ok=True)
+    except GifExportError:
         raise
-    except OSError as error:
-        tmp.unlink(missing_ok=True)
+    except (OSError, ValueError) as error:
         raise GifExportError([f"the GIF could not be written: {error}"]) from error
+    finally:
+        tmp.unlink(missing_ok=True)
     return target_dir / filename
 
 
@@ -283,6 +319,20 @@ def export_gif(
     target_dir = Path(directory)
     if not target_dir.is_dir():
         raise GifExportError([f"the target directory {target_dir} does not exist"])
+    if (
+        not filename
+        or filename in (".", "..")
+        or "/" in filename
+        or "\\" in filename
+        or PureWindowsPath(filename).drive
+    ):
+        raise GifExportError(["the GIF filename must be a plain filename"])
+    if "\0" in filename:
+        raise GifExportError(["the GIF filename contains a null character"])
+    if options.frame_ms < 10 or options.frame_ms % 10 or options.final_hold_ms < 0 or options.final_hold_ms % 10:
+        raise GifExportError(["GIF durations must be nonnegative multiples of 10 ms, with a frame of at least 10 ms"])
+    if options.frame_ms + options.final_hold_ms > 655350:
+        raise GifExportError(["the final GIF frame duration exceeds 655350 ms"])
     render_options = RenderOptions(
         logical_width=options.logical_width,
         logical_height=options.logical_height,
@@ -297,14 +347,14 @@ def export_gif(
     )
     background, _text = _resolve_colors(render_options)
     started = time.perf_counter()
-    with _RENDER_LOCK:
+    with _serial_render():
         model = build_replay_model(
             hand,
             info=options.header_info or format_hand_info(hand, options.big_blind),
             open_streets=options.open_streets,
         )
         indices = _resolve_range(options, len(model.states))
-        frames, durations = _render_sequence(
+        frames = _render_sequence(
             hand,
             indices,
             render_options,
@@ -315,9 +365,10 @@ def export_gif(
             progress,
             cancel,
             options.open_streets,
+            options.final_header_info,
         )
-        written = _write_gif(frames, durations, target_dir, filename, cancel)
-    width, height = frames[0].size
+        written = _write_gif(frames, target_dir, filename, cancel)
+    width, height = _render_pixel_size(options)
     return GifResult(
         path=written,
         filename=filename,
@@ -326,6 +377,9 @@ def export_gif(
         height=height,
         total_bytes=written.stat().st_size,
         elapsed_ms=(time.perf_counter() - started) * 1000.0,
+        source_frame_count=(options.last_frame if options.last_frame is not None else len(model.states) - 2)
+        - options.first_frame
+        + 1,
     )
 
 
@@ -340,26 +394,29 @@ def _render_sequence(
     progress: Callable[[int, int], None] | None,
     cancel: Callable[[], bool] | None,
     open_streets: tuple[str, ...] = (),
-) -> tuple[list[Any], list[int]]:
-    """Render each index in playback order; return the RGB frames and durations.
+    final_header_info: str | None = None,
+) -> Iterator[tuple[Any, int]]:
+    """Render each index in playback order, yielding one RGB frame and duration.
 
     Each frame's duration is ``frame_ms``, plus ``final_hold_ms`` on the final
     frame only -- the final-frame hold is defined here, never read from the
     desktop timer.
     """
-    frames: list[Any] = []
-    durations: list[int] = []
     total = len(indices)
     for position, index in enumerate(indices):
         if cancel is not None and bool(cancel()):
             raise GifCancelled(["the export was cancelled before a frame render"])
+        is_last = position == total - 1
+        frame_options = (
+            replace(render_options, header_info=final_header_info) if is_last and final_header_info else render_options
+        )
         try:
-            result = render_frame_image(hand, index, render_options, cancel=cancel, open_streets=open_streets)
+            result = render_frame_image(hand, index, frame_options, cancel=cancel, open_streets=open_streets)
         except RenderCancelled as error:
             raise GifCancelled(["the export was cancelled during a frame render"]) from error
-        frames.append(_frame_to_rgb(result.image, background, image_module))
-        is_last = position == total - 1
-        durations.append(frame_ms + (final_hold_ms if is_last else 0))
+        except RenderError as error:
+            raise GifExportError([f"a GIF frame could not be rendered: {error}"]) from error
+        frame = _frame_to_rgb(result.image, background, image_module)
+        yield frame, frame_ms + (final_hold_ms if is_last else 0)
         if progress is not None:
             progress(position + 1, total)
-    return frames, durations

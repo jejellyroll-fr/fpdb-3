@@ -22,7 +22,7 @@ from time import time
 from typing import Any
 
 import pyqtgraph as pg
-from PySide6.QtCore import QDate, QModelIndex, QSignalBlocker, QSortFilterProxyModel, Qt, Signal
+from PySide6.QtCore import QDate, QEvent, QModelIndex, QSignalBlocker, QSortFilterProxyModel, Qt, Signal
 from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -32,8 +32,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QPushButton,
-    QScrollArea,
-    QSizePolicy,
     QSplitter,
     QTableView,
     QTableWidget,
@@ -204,9 +202,35 @@ def period_tooltip(period: pr.PeriodResult) -> str:
     )
 
 
+class CalendarGrid(QTableWidget):
+    """Keep both lines of a day visible, scrolling when the splitter is too small."""
+
+    def __init__(self) -> None:
+        super().__init__(6, 8)
+        self.update_cell_geometry()
+
+    def update_cell_geometry(self) -> None:
+        metrics = self.fontMetrics()
+        # Include the grid line and room above and below the two text lines.
+        height = 2 * metrics.lineSpacing() + 2 * self.style().pixelMetric(
+            self.style().PixelMetric.PM_FocusFrameVMargin, None, self
+        ) + 5
+        # Styles can add padding beyond the font metrics used above.
+        height = max(height, max((self.sizeHintForRow(row) for row in range(self.rowCount())), default=0) + 2)
+        self.verticalHeader().setMinimumSectionSize(height)
+        # A long amount must remain readable even when the viewport is narrow.
+        width = max((self.sizeHintForColumn(col) for col in range(self.columnCount())), default=0)
+        self.horizontalHeader().setMinimumSectionSize(max(width, metrics.horizontalAdvance("0000") + 12))
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self.update_cell_geometry()
+
+
 def make_calendar() -> QTableWidget:
     """A month grid: seven days and the week's result."""
-    calendar = QTableWidget(6, 8)
+    calendar = CalendarGrid()
     install_cell_colors(calendar)
     locale = _locale_copy()
     weekdays = [locale.standaloneDayName(day, locale.FormatType.ShortFormat) for day in range(1, 8)]
@@ -215,6 +239,8 @@ def make_calendar() -> QTableWidget:
     calendar.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
     calendar.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
     calendar.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    calendar.setTextElideMode(Qt.TextElideMode.ElideNone)
+    calendar.setWordWrap(True)
     calendar.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
     return calendar
 
@@ -332,12 +358,16 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         self.graph_box = QVBoxLayout(self.graph_frame)
         self.plot_widget: Any = None
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-        scroll.setWidget(self.filters)
+        scroll = self.filters.build_sidebar()
+        self.active_filters = self.filters.create_active_bar(apply_button=1)
+        from fpdb_3_legacy.report_layout import ReportLayout
+
+        pane = QWidget()
+        QVBoxLayout(pane)
+        self.report_layout = ReportLayout(pane, self.active_filters)
+        self.report_layout.set_results(self._build_results_pane())
         self.addWidget(scroll)
-        self.addWidget(self._build_results_pane())
+        self.addWidget(pane)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 1)
         self._connect_signals()
@@ -386,7 +416,7 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         self.graph_frame.setObjectName("graphSurface")
         self.graph_frame.setStyleSheet(f"background-color: {self.colors['background']}")
         vertical.addWidget(self.graph_frame)
-        vertical.setStretchFactor(0, 1)
+        vertical.setStretchFactor(0, 3)
         vertical.setStretchFactor(1, 1)
         layout.addWidget(vertical, 1)
         return pane
@@ -447,6 +477,7 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
 
     def refresh(self, _checked: Any = None) -> None:
         """Load the hands of the filters' selection, off the GUI thread."""
+        self._request = self.filters.mark_applied()
         playerids = [pid for _site, pid in self.filters.get_selected_players()]
         missing = gui_empty_state.missing_filter_reason(
             sites=self.filters.getSites(),
@@ -458,6 +489,7 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         self._invalidate_loader()
         if missing is not None:
             self._show_nothing(missing)
+            self.filters.mark_displayed(self._request)
             self.db.rollback()
             return
 
@@ -480,6 +512,8 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         if generation != self._generation:
             return  # superseded by a newer Refresh
         self._loader = None
+        if getattr(self, "_request", None) is not None:
+            self.filters.mark_displayed(self._request)
         self.player_names = dict(names or {})
         self.status_label.clear()
         if results.hands:
@@ -491,6 +525,8 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
         if generation != self._generation:
             return
         self._loader = None
+        if getattr(self, "_request", None) is not None:
+            self.filters.mark_failed(self._request, message)
         self.status_label.clear()
         log.error(f"Results calendar: {message}")
         self._show_nothing()
@@ -640,6 +676,8 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
             font.setBold(True)
             item.setFont(font)
             self.calendar.setItem(row, 7, item)
+        if isinstance(self.calendar, CalendarGrid):
+            self.calendar.update_cell_geometry()
         blocker.unblock()
 
     def _fill_table(self) -> None:

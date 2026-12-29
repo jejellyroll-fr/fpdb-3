@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Final
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QTextCursor
+from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QColor, QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -85,6 +85,7 @@ class FindBar(QWidget):
         self.field.setAccessibleName(_("Search"))
         self.counter = QLabel("", self)
         self.counter.setObjectName("helpFindCounter")
+        self.counter.setAccessibleName(_("Results"))
         previous_button = QPushButton(_("◀ Previous"), self)
         previous_button.setObjectName("helpFindPrevious")
         previous_button.setAccessibleName(_("◀ Previous"))
@@ -122,6 +123,7 @@ class FindBar(QWidget):
         self._spans = []
         self._current = -1
         self._browser.setExtraSelections([])
+        self._set_counter("")
         self.hide()
         self._browser.setFocus(Qt.FocusReason.OtherFocusReason)
 
@@ -168,11 +170,22 @@ class FindBar(QWidget):
             self._browser.ensureCursorVisible()
         query = self.field.text().strip()
         if not query:
-            self.counter.setText("")
+            self._set_counter("")
         elif self._spans:
-            self.counter.setText(f"{self._current + 1} / {len(self._spans)}")
+            self._set_counter(f"{self._current + 1} / {len(self._spans)}")
         else:
-            self.counter.setText("0 / 0")
+            self._set_counter("0 / 0")
+
+    def _set_counter(self, text: str) -> None:
+        """Keep the accessible value in sync and politely announce changed results."""
+        if text == self.counter.text():
+            return
+        self.counter.setText(text)
+        label = _("Results")
+        description = f"{label}: {text}" if text else ""
+        self.counter.setAccessibleDescription(description)
+        if description and self.isVisible():
+            QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self.counter, description))
 
 
 class SearchDialog(QDialog):
@@ -209,16 +222,21 @@ class SearchDialog(QDialog):
         self.field.textChanged.connect(self._search)
         self.field.returnPressed.connect(self._activate_current)
         self.results.itemActivated.connect(self._activate)
+        # Some native styles only emit itemActivated on a double click.
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            shortcut = QShortcut(QKeySequence(key), self.results)
+            shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
+            shortcut.activated.connect(self._activate_current)
         self.resize(560, 420)
 
     def popup(self) -> None:
         """Show the dialog with the keyboard in the field and results refreshed."""
-        self.field.setFocus(Qt.FocusReason.OtherFocusReason)
-        self.field.selectAll()
         self._search()
         self.show()
         self.raise_()
         self.activateWindow()
+        self.field.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.field.selectAll()
 
     def _search(self) -> None:
         query = self.field.text()

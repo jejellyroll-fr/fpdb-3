@@ -120,6 +120,41 @@ def game_label(game: str | list[str] | tuple[str, ...]) -> str:
 
 
 @dataclass(frozen=True)
+class StudyListRow:
+    """A catalog row identified by registry ID, independent of its display text."""
+
+    study_id: str
+    title: str
+    context: str
+    accessible_name: str
+    favorite: bool
+
+
+def _list_row(study: StudySpec, favorite: bool, show_pack: bool = False) -> StudyListRow:
+    # Remove only a redundant format/game prefix from the display title.
+    # The full title and description remain available to assistive technology.
+    title = study.title
+    for prefix in ("MTT · ", "PLO · ", "PLO4 · ", "PLO5 · "):
+        if title.startswith(prefix):
+            title = title[len(prefix) :]
+            break
+    games = " + ".join(game_label(game) for game in study.games)
+    if len(study.games) > 1:
+        games = game_label(study.games)
+    parts = [games] if games else []
+    if study.tournament is not None:
+        parts.append(gettext(N_("Tournaments") if study.tournament else N_("Cash games")))
+    if study.table_size:
+        parts.append(f"{study.table_size}-max")
+    parts.extend(_segment_label(segment) for segment in study.path)
+    if show_pack and study.pack:
+        parts.append(study.pack)
+    context = " · ".join(parts)
+    accessible_name = " · ".join(part for part in (study.title, context, study.description) if part)
+    return StudyListRow(study.id, title, context, accessible_name, favorite)
+
+
+@dataclass(frozen=True)
 class StudySelection:
     """A study opened with the context the user chose on the landing page."""
 
@@ -248,8 +283,7 @@ class StudyExplorerModel:
             studies = tuple(study for study in studies if not study.games or game in study.games)
         if tournament is not None:
             studies = tuple(
-                study for study in studies
-                if study.tournament is None or study.tournament == bool(tournament)
+                study for study in studies if study.tournament is None or study.tournament == bool(tournament)
             )
         return studies
 
@@ -269,11 +303,11 @@ class StudyExplorerModel:
         return tuple(
             StudyCategory(
                 id=category_id,
-                label=_CATEGORY_LABELS[category_id],
-                description=_CATEGORY_DESCRIPTIONS[category_id],
+                label=_CATEGORY_LABELS.get(category_id, _segment_label(category_id)),
+                description=_CATEGORY_DESCRIPTIONS.get(category_id, _segment_label(category_id)),
                 study_count=counts.get(category_id, 0),
             )
-            for category_id in _CATEGORY_ORDER
+            for category_id in (*_CATEGORY_ORDER, *sorted(set(counts) - set(_CATEGORY_ORDER)))
         )
 
     def studies_for_category(
@@ -282,11 +316,7 @@ class StudyExplorerModel:
         game: str | None = None,
         tournament: bool | None = None,
     ) -> tuple[StudySpec, ...]:
-        return tuple(
-            study
-            for study in self.studies_for_scope(game, tournament)
-            if _category_id(study) == category_id
-        )
+        return tuple(study for study in self.studies_for_scope(game, tournament) if _category_id(study) == category_id)
 
     def search(
         self,
@@ -314,6 +344,36 @@ class StudyExplorerModel:
             if all(token in normalized for token in wanted):
                 matches.append(study)
         return tuple(matches)
+
+    def browse_rows(
+        self,
+        text: str = "",
+        category_id: str | None = None,
+        game: str | None = None,
+        tournament: bool | None = None,
+        collection: str = "all",
+    ) -> tuple[StudyListRow, ...]:
+        """Return searchable rows in registry order, or most-recent-first order.
+
+        History is intersected with the current catalog and scope. No analytics
+        query or history write occurs while browsing or filtering.
+        """
+        if collection not in ("all", "favorites", "recent"):
+            raise ValueError(f"Unknown study collection {collection!r}")
+        studies = self.search(text, category_id, game, tournament)
+        if collection == "favorites":
+            favorites = set(self.history.favorites)
+            studies = tuple(study for study in studies if study.id in favorites)
+        elif collection == "recent":
+            by_id = {study.id: study for study in studies}
+            recent_ids = dict.fromkeys(item["study_id"] for item in self.history.recent)
+            studies = tuple(by_id[study_id] for study_id in recent_ids if study_id in by_id)
+        title_counts: dict[str, int] = {}
+        for study in self.registry.studies:
+            title_counts[study.title.casefold()] = title_counts.get(study.title.casefold(), 0) + 1
+        return tuple(
+            _list_row(study, self.is_favorite(study.id), title_counts[study.title.casefold()] > 1) for study in studies
+        )
 
     def breadcrumbs(self, study: StudySpec) -> tuple[str, ...]:
         return tuple(_segment_label(segment) for segment in study.path) + (study.title,)
@@ -386,6 +446,7 @@ __all__ = [
     "StudyFormat",
     "StudyGame",
     "StudyHistory",
+    "StudyListRow",
     "StudySelection",
     "game_label",
 ]

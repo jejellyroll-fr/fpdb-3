@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+  <color name="primaryColor">#f5c84b</color>
+  <color name="primaryLightColor">#ffdc7a</color>
+  <color name="secondaryColor">#0c211b</color>
+  <color name="secondaryLightColor">#17473a</color>
+  <color name="secondaryDarkColor">#0c211b</color>
+  <color name="primaryTextColor">#f1f5ee</color>
+  <color name="secondaryTextColor">#f1f5ee</color>
+  <color name="base">#0c211b</color>
+  <color name="panel">#0f2a22</color>
+  <color name="muted_text">#a9c0b5</color>
+  <color name="accent_text">#f5c84b</color>
+  <color name="accent_indicator">#f5c84b</color>
+  <color name="table_header">#0c211b</color>
+  <color name="table_header_hover">#17473a</color>
+  <color name="table_header_text">#a9c0b5</color>
+  <color name="graph_up">#f5c84b</color>
+  <color name="graph_down">#ff9e85</color>
+  <color name="graph_ev">#f1f5ee</color>
+  <color name="graph_showdown">#7fc7ae</color>
+  <color name="graph_nonshowdown">#c98f7f</color>
+  <color name="graph_hands">#7fc7ae</color>
+  <color name="surface">#0c211b</color>
+  <color name="surface_panel">#0c211b</color>
+  <color name="sidebar">#0a1b16</color>
+  <color name="sidebar_panel">#0f2a22</color>
+  <color name="app_header">#0a1b16</color>
+  <color name="border">#24493d</color>
+  <color name="grid">#24493d</color>
+  <color name="selection">#17473a</color>
+  <color name="selection_text">#f1f5ee</color>
+  <color name="felt">#17473a</color>
+  <color name="felt_rim">#081511</color>
+</resources>
