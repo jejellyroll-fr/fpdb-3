@@ -339,7 +339,9 @@ def ci_observation(sha, config, details=None):  # noqa: C901
     return "verte" if all(r["conclusion"] == "success" for r in selected) else "indéterminée"
 
 
-def plan_changes(items, issues, links, config, fields, targets=None, historical=False, allow_add=False):  # noqa: C901, PLR0912
+def plan_changes(  # noqa: C901, PLR0912
+    items, issues, links, config, fields, targets=None, historical=False, allow_add=False, opened_issue=None
+):
     """Build a reproducible plan from a complete snapshot."""
     existing = {}
     for item in items:
@@ -361,8 +363,8 @@ def plan_changes(items, issues, links, config, fields, targets=None, historical=
             if not issue or issue["state"] != "open":
                 continue
             recent = issue["created_at"] >= config["new_issues_since"]
-            if not recent and not (historical and targets and allow_add):
-                reviews.append({"issue": number, "reason": "Absence historique à vérifier avant ajout"})
+            if not (recent and number == opened_issue) and not (historical and targets and allow_add):
+                reviews.append({"issue": number, "reason": "Absence à vérifier avant ajout"})
                 continue
             initial = (
                 "En cours"
@@ -451,13 +453,13 @@ def journal_write(path, record):
         os.fsync(f.fileno())
 
 
-def set_field(item_id, field, old, new, fields, journal):
+def set_field(item_id, field, old, new, fields, journal, expected=None):
     option = validate_option(fields, field, new) if new is not None else None
     if field not in FIELDS:
         raise Failure("Field not allowed")
     field_id = fields[field]["id"]
     current = read_item(item_id)
-    if current["archived"] or current["values"].get(field) != old:
+    if current["archived"] or current["values"].get(field) != old or (expected and digest(current) != digest(expected)):
         raise Failure("Concurrent field change")
     entry = {"item_id": item_id, "field": field, "old": old, "new": new}
     journal_write(journal, {"event": "intent", **entry})
@@ -484,12 +486,14 @@ def set_field(item_id, field, old, new, fields, journal):
     journal_write(journal, {"event": "verified", **entry})
 
 
-def apply_changes(changes, fields, journal, limit):
+def apply_changes(changes, fields, journal, limit, revalidate=None):
     cost = sum(2 if c["kind"] == "add" else 1 for c in changes)
     if cost > limit:
         raise Failure(f"Safety limit exceeded: {cost} > {limit}")
     expected = {}
     for change in changes:
+        if revalidate:
+            revalidate(change)
         if change["kind"] == "add":
             # Re-read membership and issue state immediately before adding.
             if any((i["content"] or {}).get("id") == change["content_id"] for i in project_items()):
@@ -518,17 +522,51 @@ def apply_changes(changes, fields, journal, limit):
                 and not current["values"].get("Blocage")
                 and current["content"]["state"] == "OPEN"
             ):
-                set_field(item_id, "Phase", None, change["initial"], fields, journal)
+                set_field(item_id, "Phase", None, change["initial"], fields, journal, expected=current)
             continue
         item_id = change["item_id"]
         current = read_item(item_id)
         baseline = expected.get(item_id, change["before"])
         if digest(current) != digest(baseline):
             raise Failure(f"Concurrent item change: {change['issue']}")
-        set_field(item_id, change["field"], change["old"], change["new"], fields, journal)
+        set_field(item_id, change["field"], change["old"], change["new"], fields, journal, expected=baseline)
         baseline = json.loads(json.dumps(baseline))
         baseline["values"][change["field"]] = change["new"]
         expected[item_id] = baseline
+
+
+def revalidate_evidence(change, config):
+    """Recheck mutable PR and certification evidence just before each write."""
+    if change["kind"] == "add":
+        links = linked_prs().get(change["issue"], [])
+        phase = (
+            "En cours"
+            if any(p["draft"] or p["changes_requested"] for p in links)
+            else ("En revue" if links else "Backlog")
+        )
+        if phase != change["initial"]:
+            raise Failure("PR links changed before addition")
+        return
+    before = change["before"]
+    if before["content"]["state"] != "OPEN":
+        return
+    number = change["issue"]
+    active = linked_prs().get(number, [])
+    partial = False
+    if str(number) in config["work"]:
+        extra, partial = reviewed_work(number, before, config)
+        active = list({p["number"]: p for p in [*active, *extra]}.values())
+    old = change["evidence"]
+    if sorted(active, key=lambda p: p["number"]) != sorted(old["active"], key=lambda p: p["number"]):
+        raise Failure("PR links changed")
+    if partial != old.get("partial", False):
+        raise Failure("Partial delivery changed")
+    if str(number) in config["deliveries"]:
+        delivery = verified_delivery(number, before, config)
+        if delivery != old.get("delivery"):
+            raise Failure("Delivery evidence changed")
+        if change["field"] == "CI" and (not delivery or ci_observation(delivery["sha"], config) != change["new"]):
+            raise Failure("CI evidence changed")
 
 
 def restore(journal, fields, item_id, field):
@@ -549,6 +587,7 @@ def main(argv=None):
     parser.add_argument("--issues", type=int, nargs="+")
     parser.add_argument("--historical", action="store_true")
     parser.add_argument("--allow-add", action="store_true")
+    parser.add_argument("--opened-issue", type=int, help="Issue from a GitHub issues.opened event")
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--restore-item")
@@ -580,6 +619,7 @@ def main(argv=None):
             set(args.issues) if args.issues else None,
             args.historical,
             args.allow_add,
+            args.opened_issue,
         )
         plan = {"at": dt.datetime.now(dt.UTC).isoformat(), "project": PROJECT, "changes": changes, "reviews": reviews}
         plan["fingerprint"] = digest(plan)
@@ -598,7 +638,13 @@ def main(argv=None):
             )
         )
         if args.apply:
-            apply_changes(changes, fields, args.journal, config["max_changes"])
+            apply_changes(
+                changes,
+                fields,
+                args.journal,
+                config["max_changes"],
+                revalidate=lambda change: revalidate_evidence(change, config),
+            )
         return 0
     except (Failure, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         print("Synchronisation interrompue : " + str(exc), file=sys.stderr)

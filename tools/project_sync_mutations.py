@@ -40,7 +40,11 @@ def main():
         for name, (old, new) in MUTANTS.items():
             if old not in SOURCE:
                 raise SystemExit(f"Mutation anchor missing: {name}")
-            path.write_text(SOURCE.replace(old, new))
+            mutated = SOURCE.replace(old, new)
+            if name == "manual":
+                # Remove both concurrency guards to simulate an unsafe writer.
+                mutated = mutated.replace(" or (expected and digest(current) != digest(expected))", "")
+            path.write_text(mutated)
             result = subprocess.run(
                 [pytest, "-o", "addopts=", "-q", str(ROOT / "tests/test_project_sync.py")],
                 env={**os.environ, "PROJECT_SYNC_MODULE": str(path)},

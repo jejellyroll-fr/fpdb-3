@@ -68,7 +68,12 @@ jobs:
           test -n "$GH_TOKEN" || { echo "PROJECT_SYNC_TOKEN missing"; exit 1; }
           python3 - <<'PY'
           import os, subprocess
+          import json
           args = ["python3", "tools/project_sync.py"]
+          if os.environ["EVENT"] == "issues":
+              event = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+              if event.get("action") == "opened":
+                  args += ["--opened-issue", str(int(event["issue"]["number"]))]
           numbers = os.environ.get("ISSUES", "").split()
           if numbers:
               if not all(n.isdecimal() and int(n) > 0 for n in numbers):

@@ -38,7 +38,9 @@ de la mutation, une modification simultanée dans la fenêtre entre lecture et
 Le fichier `tools/project_sync.json` fixe le dépôt, le projet, la branche,
 les bornes historiques et le plafond d’écritures. Les éléments archivés et
 les autres dépôts sont ignorés. Les absences antérieures à la borne restent
-à examiner. Un ajout historique exige des numéros explicites et
+à examiner. L’ajout automatique exige un événement de création récent.
+Une absence détectée après un événement manqué reste à vérifier afin de
+préserver les retraits volontaires. Un ajout après examen exige des numéros explicites et
 `--historical --allow-add` après vérification de leur retrait éventuel.
 Les corrections de fermeture antérieures à la journée de référence exigent
 `--historical` et des numéros explicites.

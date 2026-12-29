@@ -191,6 +191,36 @@ def test_idempotence_and_historical_add_guard():
     assert sync.plan_changes([closed], {}, {}, config, fields)[0] == []
 
 
+def test_add_requires_open_event_or_explicit_review():
+    config = {
+        "excluded_issues": [],
+        "work": {},
+        "deliveries": {},
+        "new_issues_since": "2026-12-29T14:00:00Z",
+        "reconcile_closed_since": "2026-12-28T23:00:00Z",
+    }
+    issue = {"state": "open", "created_at": "2026-12-29T15:00:00Z", "updated_at": "now", "node_id": "id"}
+    assert not sync.plan_changes([], {42: issue}, {}, config, {})[0]
+    changes, _ = sync.plan_changes([], {42: issue}, {}, config, {}, opened_issue=42)
+    assert changes[0]["kind"] == "add"
+    archived = item(Phase="Backlog")
+    archived["archived"] = True
+    assert not sync.plan_changes([archived], {42: issue}, {}, config, {}, opened_issue=42)[0]
+
+
+def test_revalidation_rejects_changed_pr(monkeypatch):
+    change = {"kind": "field", "issue": 42, "field": "Phase", "before": item(), "evidence": {"active": [active()]}}
+    monkeypatch.setattr(sync, "linked_prs", lambda: {42: [active(draft=True)]})
+    with pytest.raises(sync.Failure):
+        sync.revalidate_evidence(change, {"work": {}, "deliveries": {}})
+
+
+def test_limit_prevents_all_writes(monkeypatch, tmp_path):
+    monkeypatch.setattr(sync, "mutate", lambda *a, **k: pytest.fail("unexpected write"))
+    with pytest.raises(sync.Failure):
+        sync.apply_changes([{"kind": "add"}], {}, tmp_path / "journal", 1)
+
+
 def test_restore_never_overwrites_human_change(monkeypatch, tmp_path):
     journal = tmp_path / "journal"
     sync.journal_write(
