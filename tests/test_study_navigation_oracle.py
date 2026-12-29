@@ -103,7 +103,6 @@ def decision_fixture():
 def test_manual_review_fork_keeps_exact_source_actions(decision_fixture, study, expected_hand):
     from types import SimpleNamespace
 
-    from fpdb_3_legacy.study_navigation import Destination, Side, StudyRoute, resolve_route
     from fpdb_3_legacy.study_review_provider import ManualTagProvider, review_dashboard
 
     db, identities = decision_fixture

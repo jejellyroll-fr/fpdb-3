@@ -12,7 +12,12 @@ from fpdb_3_legacy.research_study_dashboard import COMPARISON_FIELD, COMPARISON_
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.study_navigation import Destination, NavigationUnavailable, Side, StudyRoute, resolve_route
 from fpdb_3_legacy.study_review_provider import ManualTagProvider, review_dashboard
-from tests.test_analytics_review_filters import db as golden_db  # noqa: F401 - register pytest fixture
+from tests import test_analytics_review_filters
+
+
+@pytest.fixture
+def golden_db(tmp_path):
+    yield from test_analytics_review_filters.db.__wrapped__(tmp_path)
 
 
 class Tags:
