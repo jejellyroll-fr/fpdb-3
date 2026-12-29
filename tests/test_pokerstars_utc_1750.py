@@ -228,3 +228,19 @@ def test_unselected_unknown_zone_does_not_warn(caplog):
     PokerStars._processDateTime(parser, "2026/01/15 21:00:00 XYZ [2026/01/15 15:00:00 ET]", hand)
     assert hand.startTime == datetime.datetime(2026, 1, 15, 20, tzinfo=datetime.UTC)
     assert not [r for r in caplog.records if "Unknown PokerStars timestamp zone" in r.message]
+
+
+@pytest.mark.parametrize(("header", "expected"), [
+    ("2026/01/15 21:00:00 UTC", "2026-01-15T21:00:00+00:00"),
+    ("2026/07/15 21:00:00 UTC", "2026-07-15T21:00:00+00:00"),
+    ("2026/07/15 21:00:00 CST", "2026-07-16T03:00:00+00:00"),
+    ("2026/07/15 21:00:00 HDT", "2026-07-16T06:00:00+00:00"),
+    ("2026/03/08 02:30:00 ET", "2026-03-08T07:30:00+00:00"),
+    ("2026/01/15 21:00:00", "2026-01-16T02:00:00+00:00"),
+    ("no timestamp", "2000-01-01T05:00:00+00:00"),
+])
+def test_explicit_and_fallback_offsets(header, expected):
+    parser = SimpleNamespace(siteId=32, re_date_time1=PokerStars.re_date_time1)
+    hand = SimpleNamespace()
+    PokerStars._processDateTime(parser, header, hand)
+    assert hand.startTime == datetime.datetime.fromisoformat(expected)

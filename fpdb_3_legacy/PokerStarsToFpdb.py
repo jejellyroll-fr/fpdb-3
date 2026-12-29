@@ -1345,7 +1345,11 @@ class PokerStars(HandHistoryConverter):
             # Explicit abbreviations describe the offset printed in the hand.
             # Honor that offset even if it disagrees with the regional calendar.
             # Generic ET/PT and the historical fallback still use regional rules.
-            offsets = {"EST": -5, "EDT": -4, "PST": -8, "PDT": -7, "CET": 1, "CEST": 2}
+            offsets = {
+                "EST": -5, "EDT": -4, "PST": -8, "PDT": -7, "MST": -7, "MDT": -6,
+                "CST": -6, "CDT": -5, "HST": -10, "HDT": -9, "CET": 1, "CEST": 2,
+                "EET": 2, "EEST": 3, "WET": 0, "BST": 1,
+            }
             if zone in offsets:
                 fixed = datetime.timezone(datetime.timedelta(hours=offsets[zone]))
                 hand.startTime = hand.startTime.replace(tzinfo=fixed).astimezone(datetime.UTC)
