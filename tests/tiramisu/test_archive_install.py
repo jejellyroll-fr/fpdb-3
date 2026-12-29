@@ -115,7 +115,7 @@ def test_destination_created_after_review_is_never_replaced(tmp_path, monkeypatc
     with pytest.raises(installer.ArchiveInstallError):
         installer.install_archive(archive, destination, expected=plan)
     assert os.path.samestat(destination.stat(), identities[0])
-    assert list(destination.iterdir()) == []
+    assert not list(destination.iterdir())
     assert not list(tmp_path.glob(".fpdb-stage-*"))
 
 
@@ -179,7 +179,7 @@ def test_denial_retry_and_distinct_destinations_preserve_state(tmp_path, monkeyp
     monkeypatch.setattr(installer, "_publish", denied)
     with pytest.raises(installer.ArchiveInstallError, match="access denied"):
         installer.install_archive(archive, first, expected=plan)
-    assert list(first.parent.iterdir()) == []
+    assert not list(first.parent.iterdir())
     monkeypatch.setattr(installer, "_publish", publish)
     installer.install_archive(archive, first, expected=plan)
     installer.install_archive(archive, second, expected=plan)
