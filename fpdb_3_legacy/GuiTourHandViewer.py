@@ -633,9 +633,13 @@ class TourHandViewer(QSplitter):
             self.colnum["Rake"]: rake,
         }
 
+        sort_values = {self.colnum["HandId"]: int(handid), self.colnum["Players"]: nbplayers}
         modelrow = [QStandardItem(str(r)) for r in row]
         for index, item in enumerate(modelrow):
             item.setEditable(False)
+            # The proxy sorts on UserRole. Supply a value for every ordinary
+            # cell, including numeric hand IDs, before overriding amounts.
+            item.setData(sort_values.get(index, str(row[index] or "")), Qt.ItemDataRole.UserRole)
             if index in (self.colnum["Street0"], self.colnum["Street1-4"]):
                 cards = item.data(Qt.ItemDataRole.DisplayRole)
                 item.setData(self.render_cards(cards), Qt.ItemDataRole.DecorationRole)
