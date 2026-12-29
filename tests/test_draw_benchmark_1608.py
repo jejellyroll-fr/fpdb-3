@@ -119,6 +119,26 @@ def test_population_is_reproducible_and_diverse(tmp_path):
     assert len(a["distribution"]["seats"]) == 3 and a["all_in_hands"] > 0
 
 
+def test_synthetic_badugi_has_conserved_pot_and_sufficient_stacks(tmp_path, legacy_config):
+    import re
+    from decimal import Decimal
+
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    history = tmp_path / "population.txt"
+    manifest = generate_population(ROOT, history, 40, 920)
+    blocks = re.split(r"(?m)(?=^PokerStars (?:Hand|Game) #)", history.read_text())
+    badugi = next(block for block in blocks if "Badugi Limit" in block)
+    path = tmp_path / "badugi.txt"
+    path.write_text(badugi)
+    (hand,) = PokerStars(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
+    assert manifest["distribution"]["variant"]["badugi"] > 0
+    assert hand.totalpot == hand.totalcollected == Decimal(4500)
+    assert sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) == Decimal(4500)
+    assert badugi.count("(5000 in chips)") == 4
+    assert all(stack >= 0 for stack in hand.stacks.values())
+
+
 def test_persisted_modes_and_digest_mutations(tmp_path):
     db, _ = import_population(tmp_path / "db", 8, 920)
     try:

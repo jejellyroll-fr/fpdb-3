@@ -115,6 +115,11 @@ checks reproducibility of the report, not monetary correctness of those
 hands. The fixture and parser need separate financial reconciliation before
 these results can certify settlement data.
 
+The current population generator uses policy v2. It corrects the synthetic
+Badugi copy to a 4,500-chip pot and 5,000-chip starting stacks. The original
+fixture remains unchanged. The sample above used the earlier policy and its
+manifest digest therefore differs from v2.
+
 ## Exploratory measurements
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).
