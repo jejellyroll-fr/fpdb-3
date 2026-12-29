@@ -18,7 +18,7 @@ import time
 import tracemalloc
 from collections import Counter
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -232,10 +232,25 @@ def parse_args():
     parser.add_argument("--cache", choices=("warm", "cold"), default="warm",
                         help="Cold clears the application game-info cache, not the OS cache")
     parser.add_argument("--max-hands", type=int, default=1000, help="Explicit resource ceiling")
+    parser.add_argument("--check-capacity", action="store_true", help="Print a disk estimate without importing")
+    parser.add_argument("--estimated-disk-budget-mib", type=int,
+                        help="Reject runs whose estimated temporary disk use exceeds this budget")
     args = parser.parse_args()
-    if min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0:
+    if (min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0
+            or (args.estimated_disk_budget_mib is not None and args.estimated_disk_budget_mib < 1)):
         parser.error("invalid size, ceiling, runs or warmups")
     return args
+
+
+def disk_capacity(counts, free_bytes, budget_mib=None):
+    """Plan conservatively from the measured 10k spool; this is not a disk quota."""
+    mib = 1024 ** 2
+    # 256 KiB/hand includes headroom above the observed ~119 KB/hand spool
+    # for the database and input history. Keep a fixed reserve for small runs.
+    estimated = 64 * mib + sum(counts) * 256 * 1024
+    return {"estimated_bytes": estimated, "free_bytes": free_bytes, "budget_mib": budget_mib,
+            "within_free_space": estimated <= free_bytes,
+            "within_budget": budget_mib is None or estimated <= budget_mib * mib}
 
 
 def checkout_revision():
@@ -253,8 +268,26 @@ def selected_filters(args):
     return filters
 
 
+def preflight(args):
+    if not args.check_capacity and args.estimated_disk_budget_mib is None:
+        return None
+    capacity = disk_capacity(args.hands, shutil.disk_usage(gettempdir()).free, args.estimated_disk_budget_mib)
+    allowed = capacity["within_free_space"] and capacity["within_budget"]
+    if args.check_capacity or not allowed:
+        print(json.dumps({"disk_capacity": capacity, "run_allowed": allowed}, sort_keys=True), flush=True)
+    if not allowed:
+        raise SystemExit(2)
+    return capacity
+
+
 def main():
     args = parse_args()
+    capacity = preflight(args)
+    if not args.check_capacity:
+        run_benchmark(args, capacity)
+
+
+def run_benchmark(args, capacity):
     rng = random.Random(args.seed)  # nosec B311 - paired ordering
     with TemporaryDirectory(prefix="fpdb-draw-benchmark-") as temp:
         for count in args.hands:
@@ -298,12 +331,13 @@ def main():
                     "platform": platform.platform(), "machine": platform.machine(), "revision": checkout_revision(),
                     "runs": args.runs, "warmups": args.warmups,
                     "max_hands": args.max_hands, "samples": samples, "medians": medians,
+                    "disk_capacity": capacity,
                     "traced_bytes": traced, "stages_ms": stages, "cache": args.cache,
                     "filters": filters, "injected_missing_actions": injected,
                     "p95_ms": {key: {metric: sorted(row[metric] for row in rows)[(95 * len(rows) + 99) // 100 - 1]
                                      for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}
                                for key, rows in samples.items()},
-                    "p95_label": "exploratory until at least 20 samples",
+                    "p95_label": "nearest-rank, 20 or more samples" if args.runs >= 20 else "exploratory until at least 20 samples",
                 }, sort_keys=True), flush=True)
             finally:
                 db.disconnect()

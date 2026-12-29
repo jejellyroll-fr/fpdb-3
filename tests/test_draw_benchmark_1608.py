@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from tools.benchmark_draw_stream import (
+    disk_capacity,
     import_population,
     measure,
     reference_details,
@@ -13,6 +14,14 @@ from tools.benchmark_draw_stream import (
 from tools.draw_benchmark_population import generate_population, manifest_digest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_disk_capacity_respects_free_space_and_budget():
+    planned = disk_capacity([10000, 100000], 10 ** 12, 30000)
+    assert planned["estimated_bytes"] == 64 * 1024 ** 2 + 110000 * 256 * 1024
+    assert planned["within_free_space"] and planned["within_budget"]
+    assert not disk_capacity([100000], 1)["within_free_space"]
+    assert not disk_capacity([100000], 10 ** 12, 100)["within_budget"]
 
 
 def test_population_is_reproducible_and_diverse(tmp_path):
