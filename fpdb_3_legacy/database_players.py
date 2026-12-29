@@ -46,17 +46,23 @@ _POKERSTARS_FAMILY = frozenset(
 )
 
 
+# Alternate names for the same room in the site configuration.
+_SITE_NAME_ALIASES = {
+    "cakepoker": "cake",
+    "everygamepoker": "everygame",
+    "juicystakespoker": "juicystakes",
+}
+
+
 def _same_site_family(first: str, second: str) -> bool:
     """Match a room and its regional skin without accepting arbitrary prefixes."""
     if not first or not second:
         return False
+    first = _SITE_NAME_ALIASES.get(first, first)
+    second = _SITE_NAME_ALIASES.get(second, second)
     if first == second:
         return True
     if first in _POKERSTARS_FAMILY and second in _POKERSTARS_FAMILY:
-        return True
-    if any(first in pair and second in pair for pair in (
-        {"cake", "cakepoker"}, {"everygame", "everygamepoker"}, {"juicystakes", "juicystakespoker"}
-    )):
         return True
     shorter, longer = sorted((first, second), key=len)
     if not longer.startswith(shorter):

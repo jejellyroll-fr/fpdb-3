@@ -76,12 +76,17 @@ def test_named_pokerstars_skins_resolve_without_matching_unrelated_rooms():
     assert db._resolve_alias_skin_ids("PokerStars on Sky", "Alias") == {2, 3, 4, 5, 6}
 
 
-def test_cake_room_variants_resolve_only_within_their_room():
+def test_cake_room_aliases_keep_distinct_rooms_separate():
     db = DummyPlayerDB()
     db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
-    db.connection.cursor.return_value.fetchall.return_value = [
-        (1, "Cake Poker"), (2, "Everygame Poker"), (3, "Juicy Stakes Poker"), (4, "Poker")
+    cursor = db.connection.cursor.return_value
+    cursor.fetchall.return_value = [
+        (1, "Cake Poker"),
+        (2, "Everygame Poker"),
+        (3, "Juicy Stakes Poker"),
+        (4, "Other"),
     ]
     assert db._resolve_alias_skin_ids("Cake", "Alias") == {1}
     assert db._resolve_alias_skin_ids("Everygame", "Alias") == {2}
     assert db._resolve_alias_skin_ids("Juicy Stakes", "Alias") == {3}
+    assert db._resolve_alias_skin_ids("Cake Poker", "Alias") == {1}
