@@ -25,7 +25,10 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.benchmark_draw_stream import checkout_revision, import_population, measure, measure_stages  # noqa: E402
+if __package__:
+    from tools.benchmark_draw_stream import checkout_revision, import_population, measure, measure_stages
+else:
+    from benchmark_draw_stream import checkout_revision, import_population, measure, measure_stages
 
 FIRST_HAND = 98000000000
 
@@ -96,7 +99,7 @@ def run_worker(start, count, seed, reference, stages):
         args.append("--bounded-only")
     if stages:
         args.append("--stages")
-    result = subprocess.run(args, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603
+    result = subprocess.run(args, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603  # nosemgrep
     if result.returncode:
         raise RuntimeError(f"partition {start} failed: {result.stderr[-2000:]}")
     return json.loads(result.stdout)

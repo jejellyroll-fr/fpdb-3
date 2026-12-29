@@ -29,7 +29,7 @@ def test_partition_identity_detects_duplicates_and_missing_rows():
     assert identity_digest([FIRST_HAND + 3, FIRST_HAND + 5]) != expected
 
 
-def test_partitioned_persisted_reference(tmp_path):
+def test_partitioned_persisted_reference():
     rows = []
     run_all(5, 3, 920, True, False, rows.append)
     assert [row["count"] for row in rows[:-1]] == [3, 2]
