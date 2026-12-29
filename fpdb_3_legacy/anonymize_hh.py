@@ -455,7 +455,7 @@ class Anonymizer:
         same_seats = again.seat_evidence == expected_seats
         same_players = again.seated == [self.mapping.names.get(name, name) for name in parsed.seated]
         if (again.failed and not is_summary) or not comparison.matches or not same_seats or not same_players:
-            msg = "the anonymised file no longer matches the parsed source"
+            msg = "the anonymised file no longer parses into the same hands as the source"
             raise ValueError(msg)
         return Result(source, target, len(again.hands))
 

@@ -1,0 +1,313 @@
+"""Profile diverse persisted Draw populations in disposable SQLite databases."""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import io
+import json
+import platform
+import random
+import shutil
+import sqlite3
+import statistics
+import subprocess
+import sys
+import time
+import tracemalloc
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
+
+
+def import_population(folder: Path, count: int, seed: int):
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    folder.mkdir()
+    manifest = generate_population(ROOT, folder / "history.txt", count, seed)
+    config_path = folder / "HUD_config.xml"
+    shutil.copyfile(ROOT / "HUD_config.xml.example", config_path)
+    config = Config(file=str(config_path))
+    db_file = str(folder / "benchmark.sqlite3")
+    params = config.get_db_parameters()
+    params.update({
+        "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
+        "db-name": db_file, "db-user": "draw-benchmark", "db-password": "unused",
+        "db-backend": 4, "db-databaseName": db_file, "db-path": "",
+    })
+    setattr(config, "get_db_parameters", lambda: params)
+    db = Database(config)
+    try:
+        db.recreate_tables()
+        if count:
+            importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+            importer.database = db
+            importer.addImportFile(str(folder / "history.txt"), "PokerStars")
+            with contextlib.redirect_stdout(io.StringIO()):
+                imported = importer.runImport()[0]
+            setattr(importer, "database", None)
+            if imported != count:
+                raise RuntimeError(f"expected {count} hands, imported {imported}")
+        return db, manifest
+    except Exception:
+        db.disconnect()
+        raise
+
+
+def remove_draw_evidence(db):
+    """Inject missing evidence in a labelled subset of the disposable database."""
+    cursor = db.get_cursor()
+    try:
+        cursor.execute(
+            "UPDATE HandsActions SET numDiscarded=NULL, cardsDiscarded=NULL "
+            "WHERE actionType=? AND handId % 11 = 0", ("discards",)
+        )
+        changed = cursor.rowcount
+        db.connection.commit()
+        return changed
+    finally:
+        cursor.close()
+
+
+def _hash_item(digest, value):
+    data = json.dumps(value, sort_keys=True, default=str, separators=(",", ":")).encode()
+    digest.update(len(data).to_bytes(8, "big"))
+    digest.update(data)
+
+
+def report_digest(summary, details):
+    """Hash ordered evidence separately from aggregates without collecting the bounded rows."""
+    digest = hashlib.sha256()
+    coverage = dict(summary.coverage)
+    for field in ("unreconciled_decisions", "transition_unreconciled_hands",
+                  "coverage_unreconciled_count", "transition_errors_count"):
+        coverage.pop(field, None)
+    matrices = [
+        {k: v for k, v in row.items() if k not in ("pairwise_cells", "multiway_opening_decisions")}
+        for row in summary.draw_matrix
+    ]
+    _hash_item(digest, ([r.as_dict() for r in summary.rates], coverage, matrices,
+                        summary.transition_rates, summary.transition_breakdown))
+    for kind in ("decisions", "pairs", "multiway_opening", "transitions", "transition_details",
+                 "coverage_unreconciled", "transition_errors"):
+        _hash_item(digest, kind)
+        for row in details(kind):
+            _hash_item(digest, row)
+    return digest.hexdigest()
+
+
+def reference_details(report, kind):
+    if kind == "pairs":
+        for group in report.draw_matrix:
+            keys = {k: group[k] for k in ("variant", "rule_version", "draw_number", "position")}
+            for cell in group["pairwise_cells"]:
+                yield dict(cell) | keys
+    elif kind == "multiway_opening":
+        for group in report.draw_matrix:
+            yield from group["multiway_opening_decisions"]
+    else:
+        yield from {
+            "decisions": report.decision_ledger, "transitions": report.transition_ledger,
+            "transition_details": report.transition_details,
+            "coverage_unreconciled": report.coverage.get("unreconciled_decisions", ()),
+            "transition_errors": report.coverage.get("transition_unreconciled_hands", ()),
+        }[kind]
+
+
+def measure(db, mode, loader, trace_memory=False, filters=None):
+    from fpdb_3_legacy import research_draw_advantage as research
+    from fpdb_3_legacy import research_draw_stream as stream
+    from tools.benchmark_wave9_draw_research import _individual_loader
+
+    statements = Counter()
+
+    def trace(sql):
+        words = sql.lstrip().split(None, 1)
+        if words:
+            statements[words[0].upper()] += 1
+
+    selected = _individual_loader if loader == "individual" else research._default_hand_loader
+    with patch.object(research, "_default_hand_loader", selected), patch.object(stream, "_default_hand_loader", selected):
+        if trace_memory:
+            tracemalloc.start()
+        db.connection.set_trace_callback(trace)
+        start, cpu = time.perf_counter(), time.process_time()
+        try:
+            if mode == "bounded":
+                with stream.open_draw_research(db, filters or {}) as snapshot:
+                    summary_ms = (time.perf_counter() - start) * 1000
+                    first = snapshot.page("decisions", 127)
+                    first_page_ms = (time.perf_counter() - start) * 1000
+                    del first
+                    digest = report_digest(snapshot.summary, snapshot.iter_details)
+                    instrumentation = dict(snapshot.instrumentation)
+                    enumeration_ms = (time.perf_counter() - start) * 1000
+            else:
+                report = research.run_draw_advantage_research(db, filters or {})
+                summary_ms = (time.perf_counter() - start) * 1000
+                first_page_ms = summary_ms
+                digest = report_digest(report, lambda kind: reference_details(report, kind))
+                instrumentation = {"peak_rss_bytes": stream._process_peak_rss()}
+                enumeration_ms = (time.perf_counter() - start) * 1000
+            elapsed_cpu = (time.process_time() - cpu) * 1000
+            peak = tracemalloc.get_traced_memory()[1] if trace_memory else None
+        finally:
+            db.connection.set_trace_callback(None)
+            if trace_memory:
+                tracemalloc.stop()
+    return {
+        "summary_ms": round(summary_ms, 3), "first_page_ms": round(first_page_ms, 3),
+        "enumeration_ms": round(enumeration_ms, 3), "cpu_ms": round(elapsed_cpu, 3),
+        "statements": dict(statements), "peak_traced_bytes": peak,
+        "instrumentation": instrumentation, "digest": digest,
+    }
+
+
+
+def measure_stages(db, filters=None):
+    """Profile bounded execution separately from the paired timing samples."""
+    from fpdb_3_legacy import Hand
+    from fpdb_3_legacy import research_draw_advantage as research
+    from fpdb_3_legacy import research_draw_stream as stream
+
+    elapsed = Counter()
+    factory, decisions, pages = Hand.hand_factory, research._hand_decisions, stream._selection_pages
+
+    def timed(name, function):
+        def call(*args, **kwargs):
+            start = time.perf_counter()
+            try:
+                return function(*args, **kwargs)
+            finally:
+                elapsed[name] += time.perf_counter() - start
+        return call
+
+    def timed_pages(*args, **kwargs):
+        iterator = iter(pages(*args, **kwargs))
+        while True:
+            start = time.perf_counter()
+            try:
+                page = next(iterator)
+            except StopIteration:
+                elapsed["selection"] += time.perf_counter() - start
+                return
+            elapsed["selection"] += time.perf_counter() - start
+            yield page
+
+    with (patch.object(Hand, "hand_factory", timed("hand_load_including_sql", factory)),
+          patch.object(research, "_hand_decisions", timed("decision_context", decisions)),
+          patch.object(stream, "_selection_pages", timed_pages)):
+        start = time.perf_counter()
+        with stream.open_draw_research(db, filters or {}) as snapshot:
+            summary = time.perf_counter() - start
+            start_hash = time.perf_counter()
+            report_digest(snapshot.summary, snapshot.iter_details)
+            serialization = time.perf_counter() - start_hash
+    elapsed["aggregation_and_spooling"] = summary - sum(elapsed.values())
+    elapsed["enumeration_and_serialization"] = serialization
+    return {key: round(value * 1000, 3) for key, value in elapsed.items()}
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hands", type=int, nargs="+", default=[0, 1, 39, 40, 127, 128, 129, 1000])
+    parser.add_argument("--seed", type=int, default=920)
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--warmups", type=int, default=1)
+    parser.add_argument("--memory", action="store_true", help="Run separate traced-allocation samples")
+    parser.add_argument("--bounded-only", action="store_true")
+    parser.add_argument("--missing-evidence", action="store_true", help="Null draw evidence on every 11th hand key")
+    parser.add_argument("--player", help="Select a synthetic player, for example Draw0")
+    parser.add_argument("--draw-number", type=int, help="Select a draw round")
+    parser.add_argument("--stages", action="store_true", help="Run separate bounded stage instrumentation")
+    parser.add_argument("--cache", choices=("warm", "cold"), default="warm",
+                        help="Cold clears the application game-info cache, not the OS cache")
+    parser.add_argument("--max-hands", type=int, default=1000, help="Explicit resource ceiling")
+    args = parser.parse_args()
+    if min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0:
+        parser.error("invalid size, ceiling, runs or warmups")
+    return args
+
+
+def checkout_revision():
+    """Identify the checkout and whether the benchmark was run with local edits."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    return {"sha": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
+
+
+def selected_filters(args):
+    filters = {"player": [args.player]} if args.player else {}
+    if args.draw_number is not None:
+        filters["draw_number"] = [args.draw_number, args.draw_number]
+    return filters
+
+
+def main():
+    args = parse_args()
+    rng = random.Random(args.seed)  # nosec B311 - paired ordering
+    with TemporaryDirectory(prefix="fpdb-draw-benchmark-") as temp:
+        for count in args.hands:
+            setup = time.perf_counter()
+            db, manifest = import_population(Path(temp) / str(count), count, args.seed)
+            injected = remove_draw_evidence(db) if args.missing_evidence else 0
+            filters = selected_filters(args)
+            setup_ms = (time.perf_counter() - setup) * 1000
+            try:
+                combinations = [("bounded", "automatic")] if args.bounded_only else [
+                    (mode, loader) for mode in ("materialized", "bounded") for loader in ("individual", "automatic")
+                ]
+                samples = {f"{mode}/{loader}": [] for mode, loader in combinations}
+                digests = set()
+                for iteration in range(args.warmups + args.runs):
+                    order = list(combinations)
+                    rng.shuffle(order)
+                    for mode, loader in order:
+                        if args.cache == "cold":
+                            db._gameinfo_cache.clear()
+                        result = measure(db, mode, loader, filters=filters)
+                        digests.add(result["digest"])
+                        if iteration >= args.warmups:
+                            samples[f"{mode}/{loader}"].append(result)
+                if len(digests) != 1:
+                    raise RuntimeError("paired evidence digests differ")
+                traced = {}
+                if args.memory:
+                    for mode, loader in combinations:
+                        result = measure(db, mode, loader, trace_memory=True, filters=filters)
+                        if result["digest"] not in digests:
+                            raise RuntimeError("traced evidence digest differs")
+                        traced[f"{mode}/{loader}"] = result["peak_traced_bytes"]
+                stages = measure_stages(db, filters) if args.stages else None
+                medians = {key: {metric: statistics.median(s[metric] for s in rows)
+                                 for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}
+                           for key, rows in samples.items()}
+                print(json.dumps({
+                    "manifest": manifest, "manifest_sha256": manifest_digest(manifest), "setup_ms": round(setup_ms, 3),
+                    "python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
+                    "platform": platform.platform(), "machine": platform.machine(), "revision": checkout_revision(),
+                    "runs": args.runs, "warmups": args.warmups,
+                    "max_hands": args.max_hands, "samples": samples, "medians": medians,
+                    "traced_bytes": traced, "stages_ms": stages, "cache": args.cache,
+                    "filters": filters, "injected_missing_actions": injected,
+                    "p95_ms": {key: {metric: sorted(row[metric] for row in rows)[(95 * len(rows) + 99) // 100 - 1]
+                                     for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}
+                               for key, rows in samples.items()},
+                    "p95_label": "exploratory until at least 20 samples",
+                }, sort_keys=True), flush=True)
+            finally:
+                db.disconnect()
+
+
+if __name__ == "__main__":
+    main()
