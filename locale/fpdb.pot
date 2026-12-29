@@ -3313,6 +3313,10 @@ msgstr ""
 msgid "Any format"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
+msgid "Research"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study filters"
 msgstr ""
@@ -3476,6 +3480,15 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Starting panel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Summary"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/filter_preset_bar.py
+msgid "Show details"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -5179,10 +5192,6 @@ msgid "Help on filters"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
-msgid "Show details"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Show what the preset would change"
 msgstr ""
 
@@ -6417,6 +6426,14 @@ msgid "Processed file"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand number"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Entire file"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Masked output"
 msgstr ""
 
@@ -6470,6 +6487,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6535,6 +6556,11 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Saving"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -6633,11 +6659,35 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
+msgid "Page %d · provisional"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The provisional preview is unavailable. Wait for full validation."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid "Page %d"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The local preview could not be read. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Provisional preview. Full batch validation is required before saving."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Select a hand from the validated snapshot. Changes to inputs or settings "
+"require a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Individual hand preview is unavailable for this format. Review the full file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -9018,10 +9068,6 @@ msgid "Study explorer"
 msgstr ""
 
 #: fpdb_3_legacy/nav_sidebar.py
-msgid "Research"
-msgstr ""
-
-#: fpdb_3_legacy/nav_sidebar.py
 msgid "Bulk import"
 msgstr ""
 
@@ -9419,10 +9465,6 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Summary"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py

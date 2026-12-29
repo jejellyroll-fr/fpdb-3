@@ -50,7 +50,7 @@ def test_multiple_prs_and_reviews():
 
 
 def test_certification_requires_separate_proof():
-    changes = sync.decide(item(Phase="À certifier"), {"delivery": {"certified": True}})
+    changes = sync.decide(item(Phase="À certifier"), {"delivery": {"certified": True}, "ci": "verte"})
     assert {c[0] for c in changes} == {"Certification", "Clôture candidate"}
     assert not sync.decide(item(Phase="À certifier"), {"delivery": {"certified": False}})
 
@@ -236,6 +236,8 @@ def test_explicit_closed_confirmation_preserves_other_fields():
     fields = {"Phase": {"options": [{"name": "Terminé", "id": "done"}]}}
     protected = item("CLOSED", "COMPLETED", Phase="Backlog", **{"Exception manuelle": "Oui", "Blocage": "hold"})
     assert not sync.plan_changes([protected], {}, {}, config, fields, {42})[0]
+    assert not sync.plan_changes([protected], {}, {}, config, fields, {42}, confirm_closed=True)[0]
+    protected["values"] = {"Phase": "Backlog"}
     changes, _ = sync.plan_changes([protected], {}, {}, config, fields, {42}, confirm_closed=True)
     assert [(c["field"], c["new"]) for c in changes] == [("Phase", "Terminé")]
     protected["content"]["state"] = "OPEN"
