@@ -61,8 +61,18 @@ def test_materialized_matrix_scans_use_order_index(draw_store):
         snapshot.connection.set_trace_callback(None)
         matrix_scans = [query for query in queries if query.startswith("SELECT variant, version, draw, position, payload")]
         assert len(matrix_scans) == 2
+        plans = {
+            "SELECT variant, version, draw, position, payload FROM details WHERE kind = 'pairs' "
+            "ORDER BY variant, version, draw, sort_position, seq":
+                "EXPLAIN QUERY PLAN SELECT variant, version, draw, position, payload FROM details WHERE kind = 'pairs' "
+                "ORDER BY variant, version, draw, sort_position, seq",
+            "SELECT variant, version, draw, position, payload FROM details WHERE kind = 'multiway_opening' "
+            "ORDER BY variant, version, draw, sort_position, seq":
+                "EXPLAIN QUERY PLAN SELECT variant, version, draw, position, payload FROM details "
+                "WHERE kind = 'multiway_opening' ORDER BY variant, version, draw, sort_position, seq",
+        }
         for query in matrix_scans:
-            plan = snapshot.connection.execute("EXPLAIN QUERY PLAN " + query).fetchall()
+            plan = snapshot.connection.execute(plans[query]).fetchall()
             assert not any("TEMP B-TREE" in row[3] for row in plan)
 
 
