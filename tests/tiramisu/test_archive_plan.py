@@ -46,7 +46,10 @@ def test_rejects_nonportable_or_conflicting_paths(tmp_path, names):
     archive = tmp_path / "unsafe.zip"
     with zipfile.ZipFile(archive, "w") as out:
         for name in names:
-            out.writestr(name, b"x")
+            # ZipFile normalizes backslashes on Windows before writing names.
+            out.writestr(name.replace("\\", "/"), b"x")
+    if names == ["dir\\escape"]:
+        archive.write_bytes(archive.read_bytes().replace(b"dir/escape", b"dir\\escape"))
     with pytest.raises(ArchivePlanError):
         plan_archive(archive)
 
