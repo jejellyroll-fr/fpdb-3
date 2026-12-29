@@ -417,6 +417,10 @@ def decision_contexts(
                 or legal_decisions.get((situation.street, situation.action_no))
                 or legal_decisions.get((situation.player, situation.action_no))
             )
+            # A legacy key may omit the actor. Never attach another seat's
+            # betting rights to this decision when the value identifies it.
+            if legal is not None and getattr(legal, "player", situation.player) != situation.player:
+                legal = None
         responders = getattr(legal, "responders", None) if legal is not None else None
         exposed_upcards, exposed_complete = _exposed_upcards_at_prefix(
             hand, variant, situation.street, players, prefix
