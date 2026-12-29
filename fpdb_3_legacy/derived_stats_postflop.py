@@ -32,7 +32,12 @@ from fpdb_3_legacy.derived_stats_base import (
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitDecision, fixed_limit_timeline
 from fpdb_3_legacy.fixed_limit_profiles import resolve_fixed_limit_profile
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.raise_eligibility import PotLimitPolicy, classify_raise_eligibility, hand_decision_timeline
+from fpdb_3_legacy.raise_eligibility import (
+    PotLimitPolicy,
+    _decision_source_context,
+    classify_raise_eligibility,
+    hand_decision_timeline,
+)
 
 log = get_logger("derived_stats")
 
@@ -242,7 +247,8 @@ def _bound_postflop_raise(hand, decision, prior_actions, player, players, minimu
         source = decision.source_id
         situation = situations.get(source.source_action) if source is not None else None
         wager = situation.facing_wager if situation is not None else None
-        seats = {row[1]: row[0] for row in getattr(hand, "_source_seats", ())}
+        context = _decision_source_context(hand)
+        seats = context[3] if context is not None else {}
         if (source is None or situation is None or situation.player != player or decision.player != player
                 or source.seat != seats.get(player) or source.room != getattr(hand, "sitename", None)
                 or source.hand != str(getattr(hand, "handid", "")) or source.street != situation.street_name.lower()
