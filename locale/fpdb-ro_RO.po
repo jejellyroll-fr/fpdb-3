@@ -2441,6 +2441,10 @@ msgid "Select Log File:"
 msgstr "Selectați fișierul jurnal:"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Cancel comparison selection edits"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 #, fuzzy
 msgid "Check the selection and try again."
 msgstr "Nicio mână nu corespunde filtrelor selectate."
@@ -12128,7 +12132,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 22:12+0100\n"
+"POT-Creation-Date: 2026-12-29 23:32+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -12185,8 +12189,8 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid ""
-"Enter two cards and a positive weight per line. Rake must be a nonnegative "
-"integer."
+"Enter two cards and a nonnegative weight per line. Rake must be a "
+"nonnegative integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12209,7 +12213,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
-msgid "Legal: %(legal)s · Blocked: %(blocked)s"
+msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12257,6 +12261,10 @@ msgstr ""
 #, fuzzy
 msgid "Weighted simulation"
 msgstr "Populația field-ului"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Zero weight (excluded)"
+msgstr ""
 
 #: fpdb_3_legacy/replay_scene.py
 #, fuzzy, python-format
@@ -12464,6 +12472,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The rake is invalid for this pot"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The range must have positive total weight"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
