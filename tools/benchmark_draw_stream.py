@@ -23,11 +23,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-MAX_SELECT_LATENCY_MS = 100.0
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.draw_benchmark_population import HAND_HEADER, generate_population, manifest_digest  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+MAX_SELECT_LATENCY_MS = 100.0
 
 
 def population_batches(history: Path, batch_size: int):
