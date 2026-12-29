@@ -23,7 +23,7 @@ from fpdb_3_legacy.equity import WeightedPocket
 from fpdb_3_legacy.equity_async import EquitySubmission
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
-from fpdb_3_legacy.replay_blockers import blocker_effects
+from fpdb_3_legacy.replay_blockers import BlockerEffects, blocker_effects
 from fpdb_3_legacy.replay_weighted_equity import (
     AsyncReplayRange,
     ReplayRangeRequest,
@@ -75,7 +75,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.request = request
         self.analysis = analysis or AsyncReplayRange()
         self._finished = False
-        self._blocker_effects = None
+        self._blocker_effects: BlockerEffects | None = None
         self.setWindowTitle(_("Weighted range equity"))
         self.resize(540, 520)
         layout = QVBoxLayout(self)
@@ -208,7 +208,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             ]
             self.summary.setText("\n".join(lines))
         rows = [(p, _("Legal (normalized)"), w) for p, w in zip(result.legal, result.normalized_weights, strict=True)]
-        removed = {r.pocket.cards: r.hero_cards for r in self._blocker_effects.removed} if self._blocker_effects else {}
+        removed: dict[tuple[str, ...], tuple[str, ...]] = {r.pocket.cards: r.hero_cards for r in self._blocker_effects.removed} if self._blocker_effects else {}
         for pocket in result.blocked:
             cards = removed.get(pocket.cards)
             status = (_("Blocked by Hero: %(cards)s") % {"cards": " ".join(cards)}
