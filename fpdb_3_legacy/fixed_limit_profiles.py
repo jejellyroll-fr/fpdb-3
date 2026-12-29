@@ -13,7 +13,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal, cast
 
-from fpdb_3_legacy.draw_room_evidence import DrawRoomEvidence, resolve_draw_room_evidence
+from fpdb_3_legacy.draw_room_evidence import DrawRoomEvidence, matching_draw_room_evidence
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules, HeadsUpPopulation, HeadsUpTiming
 
 
@@ -111,12 +111,13 @@ def _candidate_applies(candidate: DrawRoomEvidence, hand: Any) -> bool:
         return False
     try:
         effective = date.fromisoformat(candidate.provenance.effective_date or "")
+        until = date.fromisoformat(candidate.provenance.effective_until) if candidate.provenance.effective_until else None
     except ValueError:
         return False
     played = getattr(hand, "startTime", None)
     if isinstance(played, datetime):
         played = played.date()
-    return isinstance(played, date) and played >= effective
+    return isinstance(played, date) and played >= effective and (until is None or played < until)
 
 
 def _candidate_profile(candidate: DrawRoomEvidence, hand: Any, game: dict[str, Any]) -> FixedLimitProfile | None:
@@ -161,9 +162,12 @@ def resolve_fixed_limit_profile(hand: Any) -> FixedLimitProfile | None:
     """
     room = str(getattr(hand, "sitename", "") or "")
     gametype = getattr(hand, "gametype", None)
-    candidate = resolve_draw_room_evidence(hand)
-    if candidate is not None and isinstance(gametype, dict):
-        return _candidate_profile(candidate, hand, gametype)
+    candidates = matching_draw_room_evidence(hand)
+    if candidates:
+        applicable = [candidate for candidate in candidates if _candidate_applies(candidate, hand)]
+        if len(applicable) != 1 or not isinstance(gametype, dict):
+            return None
+        return _candidate_profile(applicable[0], hand, gametype)
     supported = (
         isinstance(gametype, dict)
         and room == "PokerStars.COM"

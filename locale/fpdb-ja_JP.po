@@ -1,28 +1,3 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR ORGANIZATION
-# TAKAHASHI Kaoru <kaoru@kaisei.org>, 2014.
-#
-# 提案などはひゃっほう掲示板 かgithubへ
-#  <http://jbbs.shitaraba.net/bbs/read.cgi/game/15823/1378036486/>
-#
-# 翻訳しないもの
-#   __str__ メソッドの中
-#
-msgid ""
-msgstr ""
-"Project-Id-Version: Free Poker Database\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
-"PO-Revision-Date: 2014-06-15 03:46+0900\n"
-"Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
-"Language-Team: Fpdb\n"
-"Language: ja\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
-"Generated-By: pygettext.py 1.5\n"
-
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, fuzzy, python-format
 msgid "%s cannot read all stud/razz hands yet."
@@ -84,8 +59,10 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
-#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Close"
 msgstr "閉じる"
 
@@ -432,7 +409,7 @@ msgid "Between:"
 msgstr " "
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Buy-in"
 msgstr ""
 
@@ -682,7 +659,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1079,7 +1057,8 @@ msgstr "ノート: 0"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "プレイヤー"
@@ -1753,7 +1732,8 @@ msgstr "グラフ"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "ハンド数"
 
@@ -2420,7 +2400,8 @@ msgid "Log Viewer"
 msgstr "ログビューア"
 
 #: fpdb_3_legacy/GuiLogView.py fpdb_3_legacy/GuiOpponentsReport.py
-#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Refresh"
 msgstr "再表示"
 
@@ -2473,7 +2454,7 @@ msgid "Hand History Converters"
 msgstr "ハンド履歴変換"
 
 #: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/tracker_notes_dialog.py
 msgid "Import"
 msgstr "インポート"
 
@@ -2681,7 +2662,7 @@ msgstr ""
 msgid "More options…"
 msgstr "サイトを検索..."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Next"
 msgstr "次"
@@ -2707,7 +2688,7 @@ msgstr "このゲームには基準となるビッグブラインドがありま
 msgid "Odds for all players"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr ""
 
@@ -2715,7 +2696,7 @@ msgstr ""
 msgid "Payouts..."
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Play"
 msgstr "再生"
@@ -2842,6 +2823,16 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "3 人以上のプレイヤーがその判断を見た。"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
+"call on one board with one eligible pot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range equity"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 
@@ -2959,6 +2950,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Bring-in rank"
+msgstr "スターティングハンドのレンジ"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "結果を分割するディメンションを選択します。"
 
@@ -2998,6 +2994,15 @@ msgid "Decisions"
 msgstr "判断"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Door relation"
+msgstr "あなたの母集団"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "セルをダブルクリックすると、その元になったハンドを読み込みます。"
@@ -3013,6 +3018,12 @@ msgstr ""
 #, fuzzy
 msgid "Double-click a result row to load its hands."
 msgstr "結果の行をダブルクリックすると、そのハンドを読み込みます。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3067,6 +3078,16 @@ msgstr "質問の対象となるすべての判断: サンプルサイズ。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "パネルのルールをエクスポート"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "パネルのルールをエクスポート"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB リプレイヤー"
 
@@ -3084,6 +3105,11 @@ msgstr "フィールドのサンプル"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Filters"
 msgstr "フィルタ"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "交換したカード"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3116,6 +3142,15 @@ msgstr "それらの判断のうち、指標がカウントした数。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "ハンドレビュー (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Matching hands"
 msgstr "一致するハンド"
 
@@ -3136,6 +3171,11 @@ msgstr "マルチウェイ"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "次のアクション"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "次のアクション"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3239,6 +3279,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Pot"
+msgstr "ポート:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "クエリをキャンセルしました。"
 
@@ -3253,6 +3298,25 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz decision detail"
+msgstr "セッション時間"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz public decisions"
+msgstr "判断"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -3275,6 +3339,7 @@ msgid "Research browser"
 msgstr "リサーチブラウザー"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/nav_sidebar.py
 msgid "Results"
 msgstr "結果"
 
@@ -3323,6 +3388,11 @@ msgstr "技術的なクエリのコントロールを表示"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "エンジン独自のフィルター名と自由入力の値を表示します。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3404,7 +3474,7 @@ msgstr "次のいずれかを試してください:"
 msgid "Unavailable"
 msgstr "プレビューを更新"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3419,7 +3489,7 @@ msgstr "不明なグループ化ディメンション: {names}。既知のもの
 msgid "Unsupported"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Variant"
 msgstr ""
 
@@ -3875,6 +3945,7 @@ msgid "All table sizes"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
 msgstr "リングゲーム"
 
@@ -4334,7 +4405,7 @@ msgstr "トーナメント"
 msgid "Tournament results"
 msgstr "トーナメント結果インポート"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
 #: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 #| msgid "Tournament"
@@ -4529,7 +4600,7 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -5108,7 +5179,7 @@ msgstr ""
 "パックの状態は変更されませんでした:\n"
 "%s"
 
-#: fpdb_3_legacy/active_filter_bar.py
+#: fpdb_3_legacy/active_filter_bar.py fpdb_3_legacy/quick_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "分析フィルターを適用"
@@ -5683,7 +5754,7 @@ msgid "Number of players"
 msgstr "プレイヤー数:"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/results_calendar.py
 msgid "Period"
 msgstr ""
 
@@ -6679,7 +6750,8 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 #| msgid "Stud"
 msgid "Study"
@@ -6690,6 +6762,55 @@ msgstr "スタッド"
 #| msgid "lock already held by:"
 msgid "Well played"
 msgstr "ロックは既に取得されています:"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Collected: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Hide hand preview"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Mark to review"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Net: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "DB リプレイヤーを開く"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Previous"
+msgstr "◀ 前へ"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Select a hand to preview it."
+msgstr "ハンド履歴をコピー"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Show hand preview"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Table preview unavailable"
+msgstr "データベース名が必要です。"
+
+#: fpdb_3_legacy/hand_preview.py
+msgid "Table preview unavailable. Hand history follows."
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -7049,6 +7170,11 @@ msgstr "保存..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
+msgid "Saved %d of %d animation frames to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
 msgid "Saved the decision animation to %s"
 msgstr ""
 
@@ -7110,6 +7236,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "戻る"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -7117,6 +7247,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "FPDB リプレイヤー"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "進む"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "ホーム"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"
@@ -7151,6 +7289,31 @@ msgstr ""
 #: fpdb_3_legacy/help_reader.py
 msgid "This guide is not installed in this build"
 msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Diagrams"
+msgstr "図"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr "図を拡大"
+
+#: fpdb_3_legacy/help_reader_zoom.py fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Reset zoom"
+msgstr "リセット"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom in (+25%)"
+msgstr "拡大 (+25%)"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom out (-25%)"
+msgstr "縮小 (-25%)"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -7197,7 +7360,7 @@ msgstr ""
 msgid "Last n days"
 msgstr ""
 
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Opponents"
 msgstr "対戦相手レポート"
@@ -7455,7 +7618,7 @@ msgstr ""
 msgid "Get packs"
 msgstr "統計パック"
 
-#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
 msgid "Graphs"
 msgstr "グラフ"
 
@@ -7543,6 +7706,10 @@ msgstr "ロガー開発ツール"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Navigation layout…"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -9453,16 +9620,6 @@ msgid "Reset to 100% natural size"
 msgstr "100% の原寸にリセット"
 
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom in (+25%)"
-msgstr "拡大 (+25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom out (-25%)"
-msgstr "縮小 (-25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy, python-brace-format
 msgid "🔍 Popup Preview — {name} (Real Size)"
 msgstr "🔍 ポップアップのプレビュー — {name} (実寸)"
@@ -9655,6 +9812,91 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Auto import and HUD"
+msgstr "自動インポートの準備ができました。\n"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Bulk Import"
+msgid "Bulk import"
+msgstr "一括インポート"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Results"
+msgid "Calendar"
+msgstr "結果"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Cash   ·   Study   ·   Tournaments   ·   Import"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Choose how to navigate between screens."
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Classic tabs"
+msgstr "クラス:"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Every menu: preferences, database, tools, look and help"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Menus  ·  Statistics  |  Hands  |  Calendar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Navigation layout"
+msgstr "HUD配置を保存する"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Ring Player Stats"
+msgid "Player stats"
+msgstr "リングプレイヤー統計"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "検索"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Session"
+msgid "Sessions"
+msgstr "このセッション"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Settings and more"
+msgstr "スターティングハンドのレンジ"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show navigation"
+msgstr "アクション数"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show or hide navigation"
+msgstr "ポジション別統計に表示"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Sidebar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Study explorer"
+msgstr "スタディエクスプローラー"
+
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
 msgid "%d listed pack(s) are not shown because their entry is invalid."
@@ -9724,7 +9966,7 @@ msgid "Stats:"
 msgstr "統計:"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
 msgid "Status"
 msgstr "状態"
@@ -10454,6 +10696,11 @@ msgid ""
 "equivalent and are not in it:"
 msgstr ""
 
+#: fpdb_3_legacy/quick_filter_bar.py
+#, fuzzy
+msgid "More filters"
+msgstr "インポートフィルター"
+
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
 msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
@@ -10508,11 +10755,6 @@ msgstr ""
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Pin on top"
 msgstr ""
-
-#: fpdb_3_legacy/replay_chip_graph.py
-#, fuzzy
-msgid "Reset zoom"
-msgstr "リセット"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
@@ -10669,6 +10911,10 @@ msgstr "アクション"
 
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Click an action to go back to it"
+msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
+msgid "Explore weighted range…"
 msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
@@ -10837,6 +11083,154 @@ msgstr "スモールブラインドなし"
 msgid "stands pat"
 msgstr "このハンド以降"
 
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR ORGANIZATION
+# TAKAHASHI Kaoru <kaoru@kaisei.org>, 2014.
+#
+# 提案などはひゃっほう掲示板 かgithubへ
+#  <http://jbbs.shitaraba.net/bbs/read.cgi/game/15823/1378036486/>
+#
+# 翻訳しないもの
+#   __str__ メソッドの中
+#
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+msgstr ""
+"Project-Id-Version: Free Poker Database\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 03:59+0100\n"
+"PO-Revision-Date: 2014-06-15 03:46+0900\n"
+"Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
+"Language-Team: Fpdb\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"Generated-By: pygettext.py 1.5\n"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "A known card cannot occur more than once"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · two cards and weight per line"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Blocked (input weight)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculate equity"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculating…"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Call EV vs fold: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Cards"
+msgstr "カード:"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each range pocket must contain two cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Enter an explicit range to calculate equity."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter two cards and a positive weight per line. Rake must be a nonnegative "
+"integer."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Exhaustive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Hero: %(hero)s · Board: %(board)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Legal (normalized)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Legal: %(legal)s · Blocked: %(blocked)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Rake in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Range weights must be finite and positive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Required equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The equity worker is unavailable. Try again."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "The poker equity engine is unavailable"
+msgstr "データベース名が必要です。"
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The pot or big blind is unknown"
+msgstr "このゲームには基準となるビッグブラインドがありません。"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weight"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range pockets must be concrete"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Weighted simulation"
+msgstr "フィールドの母集団"
+
 #: fpdb_3_legacy/replay_scene.py
 #, fuzzy, python-format
 msgid "%s all-in"
@@ -10988,6 +11382,67 @@ msgstr "トーナメント"
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "A model revision and positive sample count are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Betting remains open"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Hero and public cards must be fully known"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "One eligible pot and one opponent are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only heads-up No Limit Hold’em cash is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only one community board is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+#| msgid "Alias '%s' unknown"
+msgid "Rake is unknown"
+msgstr "ポーカーサイトの別名 '%s' は不明です"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Select a pre-action frame for Hero"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The amount cannot be expressed in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The cash No Limit Hold’em decision could not be verified"
+msgstr ""
+"このハンドを表示できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The effective call price is unknown or exceeds Hero’s stack"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The rake is invalid for this pot"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board is incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12668,6 +13123,34 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I defend my blinds?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play MTT all-ins?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play the Omaha river?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a raise?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I open?"
+msgstr ""
+
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
 msgid ""
@@ -13244,12 +13727,21 @@ msgstr "プリフロッププロフィール (VPIP 対 PFR)"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 #, fuzzy
+msgid "Profit graph unavailable."
+msgstr "クリップボードを利用できません"
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+#, fuzzy
 msgid "Profit over time"
 msgstr "ハンドあたりの利益"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid ""
 "Results in several currencies are shown side by side, never added together."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+msgid "Select one currency to display the profit graph."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py

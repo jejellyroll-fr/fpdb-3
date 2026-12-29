@@ -1,24 +1,3 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR ORGANIZATION
-#
-#   <OvidijusSv@gmail.com>, 2011.
-msgid ""
-msgstr ""
-"Project-Id-Version: Free Poker Database\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:07+0100\n"
-"PO-Revision-Date: 2011-07-09 14:23+0000\n"
-"Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
-"Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
-"fpdb/team/lt_LT/)\n"
-"Language: lt_LT\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Generated-By: pygettext.py 1.5\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"(n%100<10 || n%100>=20) ? 1 : 2)\n"
-
 #: fpdb_3_legacy/AbsoluteToFpdb.py fpdb_3_legacy/EverleafToFpdb.py
 #, fuzzy, python-format
 msgid "%s cannot read all stud/razz hands yet."
@@ -79,8 +58,10 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
-#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "Uždaryti"
@@ -431,7 +412,7 @@ msgid "Between:"
 msgstr "Tarp:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Buy-in"
 msgstr ""
 
@@ -698,7 +679,8 @@ msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1102,7 +1084,8 @@ msgstr "Pastabos: 0"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
 msgstr "Žaidėjas"
@@ -1780,7 +1763,8 @@ msgstr "Grafikai"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Rankos"
 
@@ -2451,7 +2435,8 @@ msgid "Log Viewer"
 msgstr "Rankų filtrai:"
 
 #: fpdb_3_legacy/GuiLogView.py fpdb_3_legacy/GuiOpponentsReport.py
-#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Refresh"
 msgstr "Atnaujinti"
 
@@ -2511,7 +2496,7 @@ msgid "Hand History Converters"
 msgstr "Rankų istorijų konverteriai"
 
 #: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Import"
 msgstr "Importas"
@@ -2729,7 +2714,7 @@ msgstr ""
 msgid "More options…"
 msgstr "Ieškoti svetainių..."
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Next"
 msgstr "Kitas"
@@ -2755,7 +2740,7 @@ msgstr "Šis žaidimas neturi didžiojo blindo, pagal kurį skaičiuoti."
 msgid "Odds for all players"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr ""
 
@@ -2763,7 +2748,7 @@ msgstr ""
 msgid "Payouts..."
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 #, fuzzy
 msgid "Play"
 msgstr "Groti"
@@ -2889,6 +2874,16 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Sprendimą matė trys ar daugiau žaidėjų."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
+"call on one board with one eligible pot."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range equity"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 
@@ -3007,6 +3002,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Bring-in rank"
+msgstr "Pradinių rankų intervalas"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Pasirinkite dimensiją, pagal kurią skaidyti rezultatą."
 
@@ -3046,6 +3046,15 @@ msgid "Decisions"
 msgstr "Sprendimai"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Door rank"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Door relation"
+msgstr "Jūsų populiacija"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a cell to load the hands behind it."
 msgstr "Dukart spustelėkite langelį, kad įkeltumėte už jo esančias rankas."
@@ -3061,6 +3070,12 @@ msgstr ""
 #, fuzzy
 msgid "Double-click a result row to load its hands."
 msgstr "Dukart spustelėkite rezultato eilutę, kad įkeltumėte jos rankas."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3117,6 +3132,16 @@ msgstr "Visi sprendimai, kuriems taikomas klausimas: imties dydis."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export all pairs"
+msgstr "Eksportuoti skydelių taisykles"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Export all rows"
+msgstr "Eksportuoti skydelių taisykles"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB rankų grotuvas"
 
@@ -3135,6 +3160,11 @@ msgstr "Lauko imtis"
 #, fuzzy
 msgid "Filters"
 msgstr "Filtrai"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "First page"
+msgstr "Pakeistos kortos"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3168,6 +3198,15 @@ msgstr "Kiek tų sprendimų metrika užskaitė."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "JSON lines (*.jsonl)"
+msgstr "Rankos peržiūra (*.json)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Low doors behind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Matching hands"
 msgstr "Atitinkančios rankos"
 
@@ -3188,6 +3227,11 @@ msgstr "Keli žaidėjai"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Next draw"
+msgstr "Kitas veiksmas"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Next page"
 msgstr "Kitas veiksmas"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3291,6 +3335,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Pot"
+msgstr "Prievadas:"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "Užklausa atšaukta."
 
@@ -3305,6 +3354,25 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Rates"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz decision detail"
+msgstr "Sesijos"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Razz public decisions"
+msgstr "Sprendimai"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Razz public decisions do not support group-by or population comparison."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Razz: {hands} candidate hands, {missing} unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -3327,6 +3395,7 @@ msgid "Research browser"
 msgstr "Tyrimų naršyklė"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Results"
 msgstr "Rezultatai"
@@ -3375,6 +3444,11 @@ msgstr "Rodyti techninius užklausos valdiklius"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Rodyti variklio filtrų pavadinimus ir laisvo teksto reikšmes."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Showing the first 100 of {count} decisions."
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3458,7 +3532,7 @@ msgstr "Išbandykite vieną iš šių:"
 msgid "Unavailable"
 msgstr "Atnaujinti peržiūrą"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "Nežinoma svetainė"
@@ -3472,7 +3546,7 @@ msgstr "Nežinoma (-os) grupavimo dimensija (-os): {names}. Žinomos: {known}."
 msgid "Unsupported"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Variant"
 msgstr ""
 
@@ -3932,6 +4006,7 @@ msgid "All table sizes"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
@@ -4386,7 +4461,7 @@ msgstr "Turnyrai"
 msgid "Tournament results"
 msgstr "Turnyrų Rezultatai"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
 #: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Tournaments"
@@ -4578,7 +4653,7 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -5153,7 +5228,7 @@ msgstr ""
 "Paketo būsena nepakeista:\n"
 "%s"
 
-#: fpdb_3_legacy/active_filter_bar.py
+#: fpdb_3_legacy/active_filter_bar.py fpdb_3_legacy/quick_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "Taikyti analizės filtrus"
@@ -5724,7 +5799,7 @@ msgid "Number of players"
 msgstr "Žaidėjų skaičius:"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/quick_filter_bar.py fpdb_3_legacy/results_calendar.py
 msgid "Period"
 msgstr ""
 
@@ -6709,7 +6784,8 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Study"
 msgstr ""
 
@@ -6718,6 +6794,55 @@ msgstr ""
 #| msgid "All Players"
 msgid "Well played"
 msgstr "Visi Žaidėjai"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Collected: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Hide hand preview"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Mark to review"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/hand_preview.py
+#, python-brace-format
+msgid "Net: {amount} {currency}"
+msgstr ""
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Open in replayer"
+msgstr "Atidaryti DB grotuvą"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Previous"
+msgstr "◀ Ankstesnė"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Select a hand to preview it."
+msgstr "Kopijuoti rankos istoriją"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Show hand preview"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Table preview unavailable"
+msgstr "Reikia duomenų bazės pavadinimo."
+
+#: fpdb_3_legacy/hand_preview.py
+msgid "Table preview unavailable. Hand history follows."
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -7069,6 +7194,11 @@ msgstr "Įrašyti..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
+msgid "Saved %d of %d animation frames to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
 msgid "Saved the decision animation to %s"
 msgstr ""
 
@@ -7130,6 +7260,10 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Atgal"
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -7137,6 +7271,14 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Help"
 msgstr "FPDB rankų grotuvas"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Forward"
+msgstr "Pirmyn"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Home"
+msgstr "Pradžia"
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Read the published guide"
@@ -7171,6 +7313,31 @@ msgstr ""
 #: fpdb_3_legacy/help_reader.py
 msgid "This guide is not installed in this build"
 msgstr ""
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Diagrams"
+msgstr "Diagramos"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+msgid "Enlarge diagram"
+msgstr "Didinti diagramą"
+
+#: fpdb_3_legacy/help_reader_zoom.py fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Reset zoom"
+msgstr "Atstatyti"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom in (+25%)"
+msgstr "Artinti (+25%)"
+
+#: fpdb_3_legacy/help_reader_zoom.py
+#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
+#, fuzzy
+msgid "Zoom out (-25%)"
+msgstr "Tolinti (-25%)"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -7217,7 +7384,7 @@ msgstr ""
 msgid "Last n days"
 msgstr ""
 
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Opponents"
 msgstr "Varžovų ataskaita"
@@ -7480,7 +7647,7 @@ msgstr ""
 msgid "Get packs"
 msgstr "Statistikos paketai"
 
-#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Graphs"
 msgstr "Grafikai"
@@ -7576,6 +7743,10 @@ msgstr "Žurnalo kūrėjo įrankis"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Navigation layout…"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -9497,16 +9668,6 @@ msgid "Reset to 100% natural size"
 msgstr "Atstatyti į 100% natūralų dydį"
 
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom in (+25%)"
-msgstr "Artinti (+25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#, fuzzy
-msgid "Zoom out (-25%)"
-msgstr "Tolinti (-25%)"
-
-#: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy, python-brace-format
 msgid "🔍 Popup Preview — {name} (Real Size)"
 msgstr "🔍 Iššokančio lango peržiūra — {name} (tikras dydis)"
@@ -9691,6 +9852,87 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Auto import and HUD"
+msgstr "Automatinis importas paruoštas.\n"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Bulk import"
+msgstr "Masinis importas"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Calendar"
+msgstr "Rezultatai"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Cash   ·   Study   ·   Tournaments   ·   Import"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Choose how to navigate between screens."
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Classic tabs"
+msgstr "Klasė:"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Every menu: preferences, database, tools, look and help"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Menus  ·  Statistics  |  Hands  |  Calendar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Navigation layout"
+msgstr "Išsaugoti HUD išdėstymą"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Player stats"
+msgstr "Cash žaidėjų statistika"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Research"
+msgstr "Ieškoti"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Sessions"
+msgstr "Sesijos"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Settings and more"
+msgstr "Pradinių rankų intervalas"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show navigation"
+msgstr "kiek veiksmų"
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Show or hide navigation"
+msgstr "Rodyti pozicijų statistikoje"
+
+#: fpdb_3_legacy/nav_sidebar.py
+msgid "Sidebar"
+msgstr ""
+
+#: fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Study explorer"
+msgstr "Studijų naršyklė"
+
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
 msgid "%d listed pack(s) are not shown because their entry is invalid."
@@ -9760,7 +10002,7 @@ msgid "Stats:"
 msgstr "Statistika:"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 msgid "Status"
 msgstr "Būsena"
 
@@ -10476,6 +10718,11 @@ msgid ""
 "equivalent and are not in it:"
 msgstr ""
 
+#: fpdb_3_legacy/quick_filter_bar.py
+#, fuzzy
+msgid "More filters"
+msgstr "Importo filtrai"
+
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
 msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
@@ -10530,11 +10777,6 @@ msgstr ""
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Pin on top"
 msgstr ""
-
-#: fpdb_3_legacy/replay_chip_graph.py
-#, fuzzy
-msgid "Reset zoom"
-msgstr "Atstatyti"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 #, python-format
@@ -10693,6 +10935,10 @@ msgstr "Veiksmai"
 
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Click an action to go back to it"
+msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
+msgid "Explore weighted range…"
 msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
@@ -10857,6 +11103,150 @@ msgstr "Nėra mažojo statymo"
 msgid "stands pat"
 msgstr "Rankos po"
 
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR ORGANIZATION
+#
+#   <OvidijusSv@gmail.com>, 2011.
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+msgstr ""
+"Project-Id-Version: Free Poker Database\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 03:59+0100\n"
+"PO-Revision-Date: 2011-07-09 14:23+0000\n"
+"Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
+"Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
+"fpdb/team/lt_LT/)\n"
+"Language: lt_LT\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: pygettext.py 1.5\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"(n%100<10 || n%100>=20) ? 1 : 2)\n"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "A known card cannot occur more than once"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · two cards and weight per line"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Blocked (input weight)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculate equity"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Calculating…"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Call EV vs fold: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Cards"
+msgstr "Turimos kortos"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each range pocket must contain two cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Enter an explicit range to calculate equity."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter two cards and a positive weight per line. Rake must be a nonnegative "
+"integer."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Exhaustive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Hero: %(hero)s · Board: %(board)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Legal (normalized)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Legal: %(legal)s · Blocked: %(blocked)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Rake in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Range weights must be finite and positive"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Required equity: %(value)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The equity worker is unavailable. Try again."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "The poker equity engine is unavailable"
+msgstr "Reikia duomenų bazės pavadinimo."
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The pot or big blind is unknown"
+msgstr "Šis žaidimas neturi didžiojo blindo, pagal kurį skaičiuoti."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weight"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Weighted range pockets must be concrete"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Weighted simulation"
+msgstr "Lauko populiacija"
+
 #: fpdb_3_legacy/replay_scene.py
 #, fuzzy, python-format
 msgid "%s all-in"
@@ -11005,6 +11395,66 @@ msgstr "Turnyrai"
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "A model revision and positive sample count are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Betting remains open"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Hero and public cards must be fully known"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "One eligible pot and one opponent are required"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only heads-up No Limit Hold’em cash is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Only one community board is supported"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "Rake is unknown"
+msgstr "Nežinoma svetainė"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Select a pre-action frame for Hero"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The amount cannot be expressed in cents"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+#, fuzzy
+msgid "The cash No Limit Hold’em decision could not be verified"
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The effective call price is unknown or exceeds Hero’s stack"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The rake is invalid for this pot"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board is incomplete"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12677,6 +13127,34 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I defend my blinds?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play MTT all-ins?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I play the Omaha river?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How should I respond to a raise?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I c-bet?"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "When should I open?"
+msgstr ""
+
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
 msgid ""
@@ -13248,12 +13726,21 @@ msgstr "Preflopo profilis (VPIP prieš PFR)"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 #, fuzzy
+msgid "Profit graph unavailable."
+msgstr "Iškarpinė nepasiekiama"
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+#, fuzzy
 msgid "Profit over time"
 msgstr "Pelnas per ranką"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid ""
 "Results in several currencies are shown side by side, never added together."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+msgid "Select one currency to display the profit graph."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py

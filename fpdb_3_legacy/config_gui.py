@@ -312,6 +312,22 @@ class ConfigGuiMixin(ConfigBase):
 
     HAND_VIEWER_PAGE_SIZES = HAND_VIEWER_PAGE_SIZES
 
+    def get_navigation_layout(self) -> str:
+        """Existing profiles retain their tab layout until explicitly changed."""
+        value = self.general.get("navigation_layout")
+        return "sidebar" if value == "sidebar" else "classic"
+
+    def set_navigation_layout(self, value: str) -> None:
+        """Save the layout independently of the theme, table skin and deck."""
+        if value not in {"classic", "sidebar"}:
+            raise ValueError(f"Unsupported navigation layout: {value}")
+        if self.get_navigation_layout() == value and "navigation_layout" in self.general:
+            return
+        self.general["navigation_layout"] = value
+        for node in cx.find_all(self.doc, "general"):
+            cx.set_attr(node, "navigation_layout", value)
+        self.save()
+
     def get_hand_viewer_preferences(self) -> tuple[int, set[str] | None]:
         """Return the saved Hand Viewer page size and visible column keys.
 

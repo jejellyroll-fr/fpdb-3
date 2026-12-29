@@ -1,0 +1,68 @@
+"""Deterministic, labelled synthetic populations derived from repository Draw fixtures."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import re
+from collections import Counter
+from pathlib import Path
+
+FIXTURES = ("5card_draw.txt", "badugi.txt", "triple_draw.txt")
+PLAYER_NAMES = {
+    "5card_draw.txt": ("Player1", "Player2"),
+    "badugi.txt": ("Player1", "Player2", "Player3", "Player4"),
+    "triple_draw.txt": ("Hero", "rumble1111", "Eisenherz73", "cypis28", "bakter9", "TheLabman"),
+}
+VARIANTS = {"5card_draw.txt": "fivedraw", "badugi.txt": "badugi", "triple_draw.txt": "27_3draw"}
+HAND_HEADER = re.compile(r"(?m)^(PokerStars (?:Hand|Game) #)\d+")
+
+
+def generate_population(root: Path, destination: Path, count: int, seed: int) -> dict:
+    """Write one importable history and a reproducible manifest without retaining all hands."""
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    rng = random.Random(seed)  # nosec B311 - deterministic synthetic data
+    base = root / "tests/fixtures/hands/pokerstars/draw"
+    templates = {name: (base / name).read_text(encoding="utf-8") for name in FIXTURES}
+    provenance = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in templates.items()}
+    digest = hashlib.sha256()
+    distributions: dict[str, Counter] = {key: Counter() for key in ("variant", "rounds", "seats", "action_length")}
+    all_in = 0
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("w", encoding="utf-8", newline="\n") as output:
+        for index in range(count):
+            name = rng.choice(FIXTURES)
+            source = templates[name]
+            names = PLAYER_NAMES[name]
+            rotation = rng.randrange(8)
+            # Replace names in one pass so rotations cannot cascade.
+            pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b")
+            replacements = {player: f"Draw{(seat + rotation) % 12}" for seat, player in enumerate(names)}
+            source = pattern.sub(lambda match: replacements[match.group()], source)
+            source, changed = HAND_HEADER.subn(lambda match: match.group(1) + str(98000000000 + index), source, count=1)
+            if changed != 1:
+                raise ValueError(f"missing hand header in {name}")
+            # Vary a declared draw count in the synthetic Triple Draw line.
+            if name == "triple_draw.txt" and rng.randrange(2):
+                source = source.replace("discards 2 cards", "discards 3 cards", 1)
+            block = source.rstrip() + "\n\n"
+            output.write(block)
+            digest.update(block.encode())
+            rounds = len(re.findall(r"(?m)^\*\*\* (?:FIRST |SECOND |THIRD )?DRAW \*\*\*", source))
+            actions = len(re.findall(r"(?m)^\w+: (?:folds|calls|raises|checks|bets|stands pat|discards)", source))
+            distributions["variant"][VARIANTS[name]] += 1
+            distributions["rounds"][str(rounds)] += 1
+            distributions["seats"][str(len(names))] += 1
+            distributions["action_length"][str(actions)] += 1
+            all_in += "all-in" in source
+    return {
+        "seed": seed, "hands": count, "sha256": digest.hexdigest(), "fixture_sha256": provenance,
+        "distribution": {key: dict(sorted(values.items())) for key, values in distributions.items()},
+        "all_in_hands": all_in, "policy": "synthetic rotations and draw-count variation of repository fixtures",
+    }
+
+
+def manifest_digest(manifest: dict) -> str:
+    return hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

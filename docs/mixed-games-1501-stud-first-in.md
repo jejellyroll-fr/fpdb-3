@@ -24,6 +24,20 @@
 4. Preserve UNKNOWN for full-completion legality when stack, size, cap, or responder facts are insufficient; do not infer it from generic raise legality.
 5. Verify the same stored event count after import and Analytics query; do not claim a HUD, cache, database parity, broad corpus, or variant-by-room certification without separate evidence.
 
-## Known limitation
+## Decision ledger
 
-`FixedLimitDecision.can_complete` and a production profile resolver are not yet demonstrated end to end. Consequently this PR must remain an event-count implementation until the canonical engine can prove a separate legal full-completion denominator. The Python `summarize_stud_cfi` helper used by tests is not a published Research/HUD statistic.
+`research_stud_first_in.stud_first_in_for_hand` builds a hand-level ledger from
+the parsed action stream and the fixed-limit timeline. It records the source
+action number, completion right, rule provenance and public door comparison.
+Bring-in responses retain the opener, intervening callers and separate fold
+and reraise rights. The summary functions expose first-in rates and door and
+defence splits, with unresolved rights counted separately. Door steal success
+requires all responsive opponents to fold before any call or raise. A live
+all-in opponent prevents an immediate steal.
+
+The caller supplies rules for the hand's room and format. The third-street
+rules must carry provenance to establish legal opportunities. Without such a
+policy, the ledger retains observable actions and leaves legal rates unknown.
+No Stud room profile is activated by this change. The existing SQL `stud_cfi`
+metric remains an observed count, and no legal frequency is added to the
+default HUD or Research browser.

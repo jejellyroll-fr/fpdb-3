@@ -48,6 +48,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMenu,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -114,9 +115,11 @@ from fpdb_3_legacy.replay_labels import (
     street_label,
     with_all_in,
 )
+from fpdb_3_legacy.replay_range_dialog import ReplayRangeDialog
 from fpdb_3_legacy.replay_skin_picker import ReplaySkinDialog
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
+from fpdb_3_legacy.replay_weighted_equity import ReplayRangeRequest, replay_range_request
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
 )
@@ -1497,6 +1500,8 @@ class GuiReplayer(QWidget):
         # The hand's phases and actions, each one a click away (#825, after
         # thecrawler1's fork); also opened and closed with A.
         self.history_dialog: ReplayHistoryDialog | None = None
+        self._range_dialog: ReplayRangeDialog | None = None
+        self._range_dialog_key: tuple[int | None, int] | None = None
         self.history_button = QPushButton(_("History..."))
         self.history_button.setToolTip(_("List the hand's actions and jump to one of them (A)"))
         self.history_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -1586,6 +1591,7 @@ class GuiReplayer(QWidget):
         self.inspector.collapsed_changed.connect(self.inspector_collapsed)
         self.inspector.action_requested.connect(self.inspector_action)
         self.inspector.chip_graph_clicked.connect(self.chip_graph_requested)
+        self.inspector.range_requested.connect(self.weighted_range_clicked)
         self.chip_series: ChipSeries | None = None
         self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.main_splitter.setObjectName("replayerSplitter")
@@ -3327,12 +3333,65 @@ class GuiReplayer(QWidget):
         # An OFC replay has no betting decision to inspect: its own timeline is painted.
         inspector.setVisible(hand_replay)
         if not hand_replay:
+            self._close_weighted_range()
             return
         index = self._frame_on_screen()
+        if getattr(self, "_range_dialog_key", None) != (self.current_hand_id(), index):
+            self._close_weighted_range()
         frame = self._frame_from_state(self.states[index])
+        context = self.replay_context(index)
+        hero_call = (context is not None and context.actor == self.Heroes
+                     and self._capped_decision(index) is not None)
+        inspector.set_range_available(hero_call)
         inspector.set_panel(self._decision_panel(frame, index), self._step_label(), detailed=self._show_detailed())
         inspector.set_timeline(self._inspector_timeline(), index)
         inspector.set_chip_cursor(self.current_hand_id())
+
+    def _weighted_range_request(self, index: int, frame: ReplayFrame) -> ReplayRangeRequest | None:
+        hand = getattr(self, "shared_hand", None)
+        gametype = getattr(hand, "gametype", None) or {}
+        if gametype.get("category") != "holdem" or gametype.get("type") != "ring" or gametype.get("limitType") != "nl":
+            return None
+        hero = next((player for player in frame.players if player.name == self.Heroes), None)
+        if hero is None:
+            return None
+        return replay_range_request(
+            self.replay_context(index), self.Heroes, hero.holecards, self._capped_decision(index), gametype, big_blind(hand)
+        )
+
+    def weighted_range_clicked(self) -> None:
+        """Open a frame-scoped, read-only range analysis."""
+        if not self.states:
+            return
+        index = self._frame_on_screen()
+        request = self._weighted_range_request(index, self._frame_from_state(self.states[index]))
+        if request is None:
+            QMessageBox.information(
+                self, _("Weighted range equity"),
+                _("Weighted range analysis requires a verified heads-up No Limit Hold’em cash call "
+                  "on one board with one eligible pot."),
+            )
+            return
+        if self.playing:
+            self.play_clicked(False)
+        if self._range_dialog is not None:
+            self._range_dialog.raise_()
+            self._range_dialog.activateWindow()
+            return
+        dialog = ReplayRangeDialog(request, self)
+        self._range_dialog, self._range_dialog_key = dialog, (self.current_hand_id(), index)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.finished.connect(lambda _result: self._range_dialog_finished(dialog))
+        dialog.show()
+
+    def _range_dialog_finished(self, dialog: ReplayRangeDialog) -> None:
+        if self._range_dialog is dialog:
+            self._range_dialog, self._range_dialog_key = None, None
+
+    def _close_weighted_range(self) -> None:
+        dialog = getattr(self, "_range_dialog", None)
+        if dialog is not None:
+            dialog.reject()
 
     def _inspector_timeline(self) -> list[TimelineRow]:
         """The history entries up to the step shown, as timeline rows (#825, #872).
@@ -3926,6 +3985,7 @@ class GuiReplayer(QWidget):
         if not self.review_pane.settle():
             event.ignore()
             return
+        self._close_weighted_range()
         self._hud_release()
         super().closeEvent(event)
 
