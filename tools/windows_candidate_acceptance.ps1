@@ -17,6 +17,8 @@ $evidence = [ordered]@{
     smoke = "unverified"
     recovery_and_replay = "unverified"
     recovery_checks = $null
+    multi_table_endurance = "unverified"
+    endurance_checks = $null
     display_scaling = "unverified"
 }
 function Assert-CandidateHash([string]$Path, [string]$Expected) {
@@ -74,9 +76,23 @@ try {
     }
     if ($process.ExitCode -ne 0 -or $evidence.recovery_checks.status -ne "passed") { throw "Frozen recovery failed" }
     $evidence.recovery_and_replay = "passed"
+    foreach ($name in @("sqlite_endurance", "windows_candidate_endurance")) {
+        $destination = Join-Path $bundle "_internal/$name.py"
+        if (Test-Path $destination) { throw "Unexpected endurance module in candidate" }
+        Copy-Item (Join-Path $PSScriptRoot "$name.py") $destination
+    }
+    $env:FPDB_CANDIDATE_ENDURANCE_RESULT = Join-Path $WorkDirectory "endurance-result.json"
+    $process = Start-Process -FilePath $exe -ArgumentList "--run-module", "windows_candidate_endurance" -WorkingDirectory $WorkDirectory -RedirectStandardOutput (Join-Path $WorkDirectory "endurance-stdout.log") -RedirectStandardError (Join-Path $WorkDirectory "endurance-stderr.log") -Wait -PassThru
+    if (Test-Path -LiteralPath $env:FPDB_CANDIDATE_ENDURANCE_RESULT) {
+        $evidence.endurance_checks = Get-Content -LiteralPath $env:FPDB_CANDIDATE_ENDURANCE_RESULT | ConvertFrom-Json
+        Write-Output ($evidence.endurance_checks | ConvertTo-Json -Compress)
+    }
+    if ($process.ExitCode -ne 0 -or $evidence.endurance_checks.status -ne "passed") { throw "Frozen endurance failed" }
+    $evidence.multi_table_endurance = "passed"
 } catch {
     if ($evidence.smoke -ne "passed") { $evidence.smoke = "failed" }
     elseif ($evidence.recovery_and_replay -ne "passed") { $evidence.recovery_and_replay = "failed" }
+    elseif ($evidence.multi_table_endurance -ne "passed") { $evidence.multi_table_endurance = "failed" }
     throw
 } finally {
     $evidence | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath $EvidencePath
