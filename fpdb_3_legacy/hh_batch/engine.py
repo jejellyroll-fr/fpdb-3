@@ -231,6 +231,7 @@ def _converted(hand: Any) -> ConvertedHand:
         hero=hand.hero or None,
         seats=tuple((int(player[0]), str(player[1])) for player in hand.players),
         dealt=tuple(sorted(str(name) for name in hand.dealt)),
+        site=getattr(hand, "sitename", None) or None,
     )
 
 
@@ -336,6 +337,7 @@ def _resolve(run: _Run, identity: Any, files: list[_File]) -> Any:
         [file.converted for file in files],
         hero_override=run.options.hero,
         existing_aliases=run.mapping.get("names") or None,
+        existing_site=run.mapping.get("identity_site", {}).get("site"),
         file_ordinals=[file.ordinal for file in files],
     )
     run.findings.extend(
@@ -512,6 +514,8 @@ def _cross_check(run: _Run, integrity: Any, context: TransformContext, **rules: 
 def _contributor_mapping(run: _Run, plan: Any, ids: IdRegistry) -> None:
     mapping = run.mapping
     mapping["names"] = {**mapping.get("names", {}), **plan.aliases}
+    if plan.site:
+        mapping["identity_site"] = {"site": plan.site}
     for kind in ID_KINDS:
         mapping[kind] = dict(ids.tables.get(kind, {}))
     mapping[SHIFT_TABLE] = {SHIFT_KEY: str(int(run.time_shift.total_seconds()))}

@@ -56,7 +56,7 @@ def from_json(data: dict) -> Reuse:
         if any(not isinstance(row[0], int) or isinstance(row[0], bool)
                or not all(isinstance(v, str) for v in row[1:]) for row in sources):
             raise ValueError
-        if not isinstance(mapping, dict) or set(mapping) - {"names", "hand", "tournament", "table", "time_shift"}:
+        if not isinstance(mapping, dict) or set(mapping) - {"names", "hand", "tournament", "table", "time_shift", "identity_site"}:
             raise ValueError
         if any(not isinstance(table, dict) or not all(isinstance(k, str) and isinstance(v, str)
                for k, v in table.items()) for table in mapping.values()):

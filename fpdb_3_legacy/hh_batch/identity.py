@@ -88,11 +88,24 @@ def resolve_identities(
     *,
     hero_override: str | None = None,
     existing_aliases: Mapping[str, str] | None = None,
+    existing_site: str | None = None,
     file_ordinals: Sequence[int] | None = None,
 ) -> IdentityPlan:
     """Resolve only private deals or an explicit selection. Never infer from seats."""
     ordinals = list(range(1, len(facts) + 1)) if file_ordinals is None else file_ordinals
     names, heroes, findings = _evidence(facts, converted, ordinals)
+    sites = {hand.site for hands in converted for hand in hands if hand.site}
+    if sites and any(not hand.site for hands in converted for hand in hands):
+        findings.append(_block("mapping_site_unknown"))
+    if len(sites) > 1:
+        findings.append(_block("conflicting_site"))
+    site = next(iter(sites), None)
+    if existing_site and site and existing_site != site:
+        findings.append(_block("conflicting_site"))
+    if existing_site and not site:
+        findings.append(_block("mapping_site_unknown"))
+    if site and existing_aliases and not existing_site:
+        findings.append(_block("mapping_site_unknown"))
     if hero_override is not None:
         seated_names = {name for source in facts for seats in source.seats for _, name in seats}
         if hero_override not in seated_names:
@@ -105,4 +118,4 @@ def resolve_identities(
         return IdentityPlan(findings=tuple(findings))
     hero = next(iter(heroes), None)
     aliases, findings = _aliases(names, hero, existing_aliases or {})
-    return IdentityPlan(aliases, hero, tuple(findings))
+    return IdentityPlan(aliases, hero, tuple(findings), site)
