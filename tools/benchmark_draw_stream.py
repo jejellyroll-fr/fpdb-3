@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 from tools.draw_benchmark_population import generate_population, manifest_digest  # noqa: E402
 
 
-def import_population(folder: Path, count: int, seed: int, *, start: int = 0):
+def import_population(folder: Path, count: int, seed: int, *, start: int = 0, server_params=None):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
@@ -39,11 +39,16 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0):
     config = Config(file=str(config_path))
     db_file = str(folder / "benchmark.sqlite3")
     params = config.get_db_parameters()
-    params.update({
-        "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
-        "db-name": db_file, "db-user": "draw-benchmark", "db-password": "unused",
-        "db-backend": 4, "db-databaseName": db_file, "db-path": "",
-    })
+    if server_params is None:
+        params.update({
+            "db-host": "localhost", "db-server": "sqlite", "db-port": 5432,
+            "db-name": db_file, "db-user": "draw-benchmark", "db-password": "unused",
+            "db-backend": 4, "db-databaseName": db_file, "db-path": "",
+        })
+    else:
+        # The server runner creates a fresh, uniquely named database before this
+        # destructive schema initialization. Never pass an existing database.
+        params.update(server_params)
     setattr(config, "get_db_parameters", lambda: params)
     db = Database(config)
     try:
