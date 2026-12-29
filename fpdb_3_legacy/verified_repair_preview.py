@@ -77,7 +77,12 @@ def _verified_hand(db: Any, hand_id: int, resolve: SourceResolver) -> tuple[Any,
     source = resolve(hand_id)
     if source is None or source.complete is not True:
         return None, "replay_required"
-    if not compare_saved_nlhe_source(db, hand_id, source.hand).matched:
+    comparison = compare_saved_nlhe_source(db, hand_id, source.hand)
+    if not comparison.matched:
+        if comparison.reason == "unsupported_betting_structure":
+            return None, "unsupported"
+        if comparison.reason in {"unverified_source_seats", "missing_source_actions"}:
+            return None, "insufficient_evidence"
         return None, "reimport_required"
     return source.hand, None
 
