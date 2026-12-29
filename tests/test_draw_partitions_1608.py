@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.benchmark_draw_partitions import ensure_capacity, expected_identity, identity_digest, partitions, run_all
-from tools.draw_benchmark_population import generate_population
+from tools.benchmark_draw_partitions import ensure_capacity, partitions, run_all
+from tools.draw_benchmark_population import FIRST_HAND, expected_identity, generate_population, identity_digest
 
 
 def test_partition_histories_match_unpartitioned_population(tmp_path):
@@ -22,8 +22,6 @@ def test_partition_histories_match_unpartitioned_population(tmp_path):
 
 
 def test_partition_identity_detects_duplicates_and_missing_rows():
-    from tools.benchmark_draw_partitions import FIRST_HAND
-
     expected = expected_identity(3, 3)
     assert identity_digest([FIRST_HAND + 3, FIRST_HAND + 4, FIRST_HAND + 4]) != expected
     assert identity_digest([FIRST_HAND + 3, FIRST_HAND + 5]) != expected

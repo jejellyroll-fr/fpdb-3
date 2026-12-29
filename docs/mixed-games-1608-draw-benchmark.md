@@ -7,6 +7,12 @@ records fixture hashes, history hash, distribution and seed. These histories
 provide limited synthetic coverage of real play. The optional missing-evidence
 mode clears discard evidence on a deterministic subset of imported hands.
 
+Before measuring, the runner independently hashes the ordered persisted site
+hand IDs and compares them with the requested ID range. The result appears in
+`persisted_identity`. This detects missing or substituted hands even when all
+report modes agree. The check is included in setup time and does not validate
+settlement amounts or the correctness of individual decision rows.
+
 Run from the repository root with the application dependencies installed.
 
 ```sh
