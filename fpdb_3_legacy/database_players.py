@@ -48,6 +48,7 @@ _POKERSTARS_FAMILY = frozenset(
 
 # Alternate names for the same room in the site configuration.
 _SITE_NAME_ALIASES = {
+    "betonlinepoker": "betonline",
     "cakepoker": "cake",
     "everygamepoker": "everygame",
     "juicystakespoker": "juicystakes",

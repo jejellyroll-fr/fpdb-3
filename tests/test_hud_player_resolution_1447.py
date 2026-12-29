@@ -90,3 +90,10 @@ def test_cake_room_aliases_keep_distinct_rooms_separate():
     assert db._resolve_alias_skin_ids("Everygame", "Alias") == {2}
     assert db._resolve_alias_skin_ids("Juicy Stakes", "Alias") == {3}
     assert db._resolve_alias_skin_ids("Cake Poker", "Alias") == {1}
+
+
+def test_betonline_room_alias_resolves():
+    db = DummyPlayerDB()
+    db.sql.query["get_players_and_sites_by_name"] = "players_and_sites_by_name"
+    db.connection.cursor.return_value.fetchall.return_value = [(1, "BetOnline"), (2, "Other")]
+    assert db._resolve_alias_skin_ids("BetOnline Poker", "Alias") == {1}
