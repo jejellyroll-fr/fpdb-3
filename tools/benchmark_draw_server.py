@@ -13,22 +13,16 @@ import os
 import platform
 import random
 import secrets
-import sys
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from tools.benchmark_draw_stream import (  # noqa: E402
-    checkout_revision,
-    import_population,
-    measure,
-    reference_details,
-    report_digest,
-)
-from tools.draw_benchmark_population import manifest_digest  # noqa: E402
+if __package__:
+    from tools.benchmark_draw_stream import checkout_revision, import_population, measure, reference_details, report_digest
+    from tools.draw_benchmark_population import manifest_digest
+else:
+    from benchmark_draw_stream import checkout_revision, import_population, measure, reference_details, report_digest
+    from draw_benchmark_population import manifest_digest
 
 
 class _Cursor:
