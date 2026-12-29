@@ -42,6 +42,35 @@ def test_identity_preserves_stored_text():
     assert identity_digest(["098000000001"]) != identity_digest(["98000000001"])
 
 
+def test_nested_stage_times_are_exclusive_even_on_failure():
+    from tools.benchmark_draw_stream import _ExclusiveStages
+
+    ticks = iter((0, 1, 3, 5))
+    stages = _ExclusiveStages(clock=lambda: next(ticks))
+    with stages.stage("hand"), pytest.raises(ValueError), stages.stage("sql"):
+        raise ValueError("failed read")
+    assert stages.elapsed == {"hand": 3, "sql": 2}
+    assert not stages.stack
+
+
+def test_stage_profile_measures_sql_without_changing_report(tmp_path):
+    from tools.benchmark_draw_stream import measure_stages
+
+    db, _ = import_population(tmp_path / "stages", 3, 920)
+    try:
+        before = measure(db, "bounded", "automatic")["digest"]
+        stages = measure_stages(db)
+        assert set(stages) == {
+            "selection", "sql_and_transfer", "hand_construction", "decision_context",
+            "aggregation_and_spooling", "enumeration_and_serialization",
+        }
+        assert all(value >= 0 for value in stages.values())
+        assert stages["sql_and_transfer"] > 0 and stages["hand_construction"] > 0
+        assert measure(db, "bounded", "automatic")["digest"] == before
+    finally:
+        db.disconnect()
+
+
 def test_empty_population_identity(tmp_path):
     db, _ = import_population(tmp_path / "empty", 0, 920)
     try:

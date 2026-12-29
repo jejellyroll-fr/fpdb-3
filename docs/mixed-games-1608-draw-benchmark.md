@@ -48,9 +48,12 @@ counts source database statements and excludes the private spool.
 It does not flush operating-system or database caches. `--memory` runs separate
 traced-allocation samples. RSS is the process lifetime high-water mark and
 includes import and earlier samples. It cannot establish a per-mode memory
-peak. `--stages` runs a separate bounded pass. Hand loading includes SQL and
-transfer, and aggregation includes spooling and uninstrumented work. Stage
-times exclude the separately timed enumeration.
+peak. `--stages` runs a separate bounded pass. Selection, SQL execution and
+row transfer, hand construction and decision context are timed exclusively
+when nested. Aggregation and spooling include the remaining unattributed
+summary work. Enumeration and serialization are timed separately.
+Instrumentation adds overhead, so use paired samples for latency budgets.
+SQL timing covers source cursor operations and excludes the private spool.
 
 ## Isolated RSS measurements
 

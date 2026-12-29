@@ -332,37 +332,91 @@ def measure(db, mode, loader, trace_memory=False, filters=None, select_latency_m
 
 
 
+class _ExclusiveStages:
+    """Accumulate nested wall times without charging children to their parents."""
+
+    def __init__(self, clock=time.perf_counter):
+        self.clock = clock
+        self.elapsed = Counter()
+        self.stack = []
+
+    @contextlib.contextmanager
+    def stage(self, name):
+        frame = [self.clock(), 0.0]
+        self.stack.append(frame)
+        try:
+            yield
+        finally:
+            duration = self.clock() - frame[0]
+            self.stack.pop()
+            self.elapsed[name] += duration - frame[1]
+            if self.stack:
+                self.stack[-1][1] += duration
+
+
+class _TimedCursor:
+    """Measure source SQL execution and row transfer, including cursor iteration."""
+
+    def __init__(self, cursor, stages):
+        self.cursor = cursor
+        self.stages = stages
+
+    def __getattr__(self, name):
+        return getattr(self.cursor, name)
+
+    def execute(self, *args, **kwargs):
+        with self.stages.stage("sql_and_transfer"):
+            self.cursor.execute(*args, **kwargs)
+        return self
+
+    def fetchone(self):
+        with self.stages.stage("sql_and_transfer"):
+            return self.cursor.fetchone()
+
+    def fetchall(self):
+        with self.stages.stage("sql_and_transfer"):
+            return self.cursor.fetchall()
+
+    def fetchmany(self, *args):
+        with self.stages.stage("sql_and_transfer"):
+            return self.cursor.fetchmany(*args)
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        with self.stages.stage("sql_and_transfer"):
+            return next(self.cursor)
+
+
 def measure_stages(db, filters=None):
     """Profile bounded execution separately from the paired timing samples."""
     from fpdb_3_legacy import Hand
     from fpdb_3_legacy import research_draw_advantage as research
     from fpdb_3_legacy import research_draw_stream as stream
 
-    elapsed = Counter()
+    stages = _ExclusiveStages()
+    get_cursor = db.get_cursor
     factory, decisions, pages = Hand.hand_factory, research._hand_decisions, stream._selection_pages
 
     def timed(name, function):
         def call(*args, **kwargs):
-            start = time.perf_counter()
-            try:
+            with stages.stage(name):
                 return function(*args, **kwargs)
-            finally:
-                elapsed[name] += time.perf_counter() - start
         return call
 
     def timed_pages(*args, **kwargs):
         iterator = iter(pages(*args, **kwargs))
         while True:
-            start = time.perf_counter()
             try:
-                page = next(iterator)
+                with stages.stage("selection"):
+                    page = next(iterator)
             except StopIteration:
-                elapsed["selection"] += time.perf_counter() - start
                 return
-            elapsed["selection"] += time.perf_counter() - start
             yield page
 
-    with (patch.object(Hand, "hand_factory", timed("hand_load_including_sql", factory)),
+    with (patch.object(db, "get_cursor", lambda *a, **kw: _TimedCursor(get_cursor(*a, **kw), stages)),
+          patch.object(Hand, "hand_factory", timed("hand_construction", factory)),
           patch.object(research, "_hand_decisions", timed("decision_context", decisions)),
           patch.object(stream, "_selection_pages", timed_pages)):
         start = time.perf_counter()
@@ -371,6 +425,7 @@ def measure_stages(db, filters=None):
             start_hash = time.perf_counter()
             report_digest(snapshot.summary, snapshot.iter_details)
             serialization = time.perf_counter() - start_hash
+    elapsed = stages.elapsed
     elapsed["aggregation_and_spooling"] = summary - sum(elapsed.values())
     elapsed["enumeration_and_serialization"] = serialization
     return {key: round(value * 1000, 3) for key, value in elapsed.items()}
