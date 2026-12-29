@@ -54,6 +54,21 @@ def test_swapped_facing_wager_leaves_rights_unknown(monkeypatch):
     assert stats.handsplayers["Small"]["street1CheckRaiseDoneV2"]
 
 
+def test_fold_requires_the_same_actor_and_street():
+    from types import SimpleNamespace
+
+    wager = SimpleNamespace(action_no=12, player="Small", street=1)
+    situation = SimpleNamespace(player="Btn", street=1, facing_wager=wager)
+    for changed in (SimpleNamespace(player="Other", street=1, facing_wager=wager),
+                    SimpleNamespace(player="Btn", street=2, facing_wager=wager)):
+        stats = {}
+        derived_stats_postflop._record_postflop_fold(stats, "chance", "done", "folds", changed, 12, "Small", "Btn")
+        assert stats == {"chance": None, "done": None}
+    stats = {}
+    derived_stats_postflop._record_postflop_fold(stats, "chance", "done", "folds", situation, 12, "Small", "Btn")
+    assert stats == {"chance": True, "done": True}
+
+
 @pytest.mark.parametrize(("stack", "expected"), [("1.50", False), ("10", True)])
 def test_persisted_three_bet_and_hud_cache(importer, fresh_db, tmp_path, stack, expected):
     path = tmp_path / "synthetic.txt"
