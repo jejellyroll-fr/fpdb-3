@@ -25,10 +25,12 @@ from fpdb_3_legacy.tiramisu.settings import RELEASE, RegisteredInstallation
 
 GROUPS = ("Packaged releases", "Git checkouts", "Other source copies", "Unknown installations")
 COLUMNS = ("Alias", "Location", "Version", "Revision", "Date", "Readiness", "A/B")
-STATUSES = ("Ready", "Broken environment", "Unavailable", "Missing files", "Needs attention", "Not checked")
+STATUSES = ("Ready", "Broken environment", "Unsupported platform", "Unavailable", "Missing files", "Needs attention",
+            "Not checked")
 RECOVERY = {
     "Ready": "Ready to open or assign to Copy A or Copy B.",
     "Broken environment": "Create or repair the Python environment, or choose another Python.",
+    "Unsupported platform": "This build targets another operating system. Download a build for this platform.",
     "Unavailable": "The folder is unavailable. Relink it to its new location.",
     "Missing files": "FPDB files are missing. Relink the installation or choose another folder.",
     "Needs attention": "Review the checks in System Build Manager before opening.",
@@ -71,7 +73,11 @@ class _Row(QTreeWidgetItem):
 
 class _Group(QTreeWidgetItem):
     def __lt__(self, other: QTreeWidgetItem) -> bool:
-        return GROUPS.index(self.data(0, _ID)) < GROUPS.index(other.data(0, _ID))
+        left, right = GROUPS.index(self.data(0, _ID)), GROUPS.index(other.data(0, _ID))
+        tree = self.treeWidget()
+        if tree and tree.header().sortIndicatorOrder() == Qt.SortOrder.DescendingOrder:
+            return left > right
+        return left < right
 
 
 class InventoryDialog(QDialog):
@@ -92,6 +98,7 @@ class InventoryDialog(QDialog):
         self._search: dict[str, str] = {}
         self._row_groups: dict[str, str] = {}
         self._building = False
+        self._scanning = False
         self._preferences = self._normalize(preferences)
         self.filter = QLineEdit()
         self.filter.setPlaceholderText("Filter by name, path, version or revision…")
@@ -181,6 +188,10 @@ class InventoryDialog(QDialog):
                     slots: dict[str, tuple[str, ...]]) -> None:
         self._records, self._statuses, self._slots = dict(records), dict(statuses), dict(slots)
         self._rebuild()
+
+    def set_scanning(self, scanning: bool) -> None:
+        self._scanning = scanning
+        self._selection_changed()
 
     def _save(self) -> None:
         if not self._building:
@@ -286,9 +297,10 @@ class InventoryDialog(QDialog):
             if key == "relink":
                 enabled = status in {"Unavailable", "Missing files"}
             elif key == "setup":
-                enabled = record is not None and record.kind == installs.SOURCE and status == "Broken environment"
+                enabled = (record is not None and record.kind == installs.SOURCE
+                           and status == "Broken environment" and not self._scanning)
             elif key == "open":
-                enabled = record is not None and status != "Unavailable"
+                enabled = record is not None and status not in {"Unavailable", "Unsupported platform"}
             button.setEnabled(enabled)
         self.details.setText(f"{RECOVERY.get(status, '')}\n{record.location}" if record else "Select an installation to see its location and next step.")
 

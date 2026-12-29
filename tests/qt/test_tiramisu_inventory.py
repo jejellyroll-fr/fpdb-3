@@ -145,3 +145,54 @@ def test_inventory_recovery_selects_the_same_manager_record(qtbot, tmp_path):
     widget._inventory_action("setup", "id-0001")
     widget._inventory_action("relink", "id-0002")
     assert seen == [("id-0001", "id-0001"), ("id-0002", "id-0002")]
+
+
+def test_group_order_platform_and_scan_state(qtbot, tmp_path):
+    widget = manager.BuildManager(visible=True)
+    qtbot.addWidget(widget)
+    data = records(tmp_path)
+    unsupported = installs.Installation(
+        root=tmp_path, kind=installs.PACKAGED, entry=tmp_path / "fpdb.exe",
+        checks=(installs.Check(installs.PROBLEM, "Other operating system", code="unsupported_platform"),),
+    )
+    broken = installs.Installation(root=tmp_path, kind=installs.SOURCE, entry=tmp_path / "fpdb.pyw",
+                                   checks=(installs.Check(installs.PROBLEM, "Missing Python"),))
+    widget.set_records(data, {"id-0000": unsupported, "id-0001": broken}, {})
+    widget._show_inventory()
+    dialog = widget._inventory
+    assert dialog is not None
+    for order in (Qt.SortOrder.AscendingOrder, Qt.SortOrder.DescendingOrder):
+        dialog.tree.sortItems(1, order)
+        assert [dialog.tree.topLevelItem(i).data(0, Qt.ItemDataRole.UserRole)
+                for i in range(dialog.tree.topLevelItemCount())] == list(inventory.GROUPS)
+    dialog.tree.setCurrentItem(find_row(dialog, "id-0000"))
+    assert "another operating system" in dialog.details.text()
+    assert not dialog.buttons["open"].isEnabled()
+    dialog.tree.setCurrentItem(find_row(dialog, "id-0001"))
+    assert dialog.buttons["setup"].isEnabled()
+    widget.set_scanning(True, "Scanning")
+    assert not dialog.buttons["setup"].isEnabled()
+    widget.set_scanning(False, "Done")
+    assert dialog.buttons["setup"].isEnabled()
+
+
+def test_inventory_distinguishes_nested_roots_and_resolves_aliases(qtbot, tmp_path):
+    registry = settings.Settings()
+    first, second = tmp_path / "outer" / "copy", tmp_path / "outer" / "nested" / "copy"
+    first.mkdir(parents=True)
+    second.mkdir(parents=True)
+    a = registry.register(first, kind=installs.SOURCE)
+    b = registry.register(second, kind=installs.SOURCE)
+    assert a.identifier != b.identifier
+    alias = tmp_path / "alias"
+    try:
+        alias.symlink_to(first, target_is_directory=True)
+    except OSError:
+        pytest.skip("Directory symlinks are unavailable")
+    assert registry.register(alias, kind=installs.SOURCE).identifier == a.identifier
+    dialog = inventory.InventoryDialog({})
+    qtbot.addWidget(dialog)
+    dialog.set_records(registry.installations, {}, {})
+    dialog.tree.setCurrentItem(find_row(dialog, b.identifier))
+    dialog._action("copy")
+    assert QGuiApplication.clipboard().text() == str(second)

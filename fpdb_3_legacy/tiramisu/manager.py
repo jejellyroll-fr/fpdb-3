@@ -253,6 +253,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             self._inventory = InventoryDialog(self._inventory_preferences, self)
             self._inventory.preferences_changed.connect(self._inventory_changed)
             self._inventory.action_requested.connect(self._inventory_action)
+        self._inventory.set_scanning(self._scanning)
         self._refresh_inventory()
         self._inventory.show()
         self._inventory.raise_()
@@ -301,6 +302,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         if found.kind == installs.UNKNOWN:
             message = " ".join(check.message for check in found.problems).casefold()
             return "Unavailable" if "folder is not there" in message or "cannot be read" in message else "Missing files"
+        if any(check.code == "unsupported_platform" for check in found.checks):
+            return "Unsupported platform"
         if not found.launchable:
             return "Broken environment" if found.kind == installs.SOURCE else "Needs attention"
         return "Ready"
@@ -365,7 +368,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         status = self._status(record) if record is not None else ""
         self.use_a_button.setEnabled(record is not None)
         self.use_b_button.setEnabled(record is not None)
-        self.open_button.setEnabled(status not in {"", "Unavailable"})
+        self.open_button.setEnabled(status not in {"", "Unavailable", "Unsupported platform"})
         self.relink_button.setEnabled(status in {"Unavailable", "Missing files"})
         self.setup_button.setEnabled(record is not None and record.kind == installs.SOURCE and not self._scanning)
         if record is None:
@@ -380,6 +383,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             "Unavailable": "The folder is unavailable. Use Relink missing installation… to find its new location.",
             "Not checked": "Rescan nearby and added folders to inspect this installation.",
             "Broken environment": "Create or repair its Python environment, or choose another Python.",
+            "Unsupported platform": "Download a build for this operating system from the releases.",
             "Missing files": "No FPDB application files were found here. Relink it or choose another folder.",
             "Needs attention": "Review the checks below and follow the repair instruction shown there.",
         }.get(status, "Review the checks below.")
@@ -412,6 +416,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def set_scanning(self, scanning: bool, message: str) -> None:
         self._scanning = scanning
+        if self._inventory is not None:
+            self._inventory.set_scanning(scanning)
         self.status.setText(message)
         self.rescan_button.setEnabled(not scanning)
         self.add_root_button.setEnabled(not scanning)
