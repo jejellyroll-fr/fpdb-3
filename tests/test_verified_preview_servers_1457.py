@@ -52,8 +52,11 @@ def test_verified_preview_on_disposable_server(tmp_path, backend):
         findings = [finding for page in preview_batches(db, rules, sources, assess_batch=batch)
                     for finding in page.findings]
         assert len(findings) == len(sources) * len(rules)
-        assert all(f.status in {"unchanged", "unsupported"} for f in findings)
-        assert {f.rule for f in findings if f.status == "unchanged"} == set(rules)
+        for rule in rules[:-1]:
+            assert {f.status for f in findings if f.rule == rule} == {"unchanged"}
+        check_raise = [f.status for f in findings if f.rule == "check_raise_v2"]
+        assert "unchanged" in check_raise
+        assert set(check_raise) <= {"unchanged", "unsupported"}
         hand_id = next(iter(sources))
         assessor = verified_source_assessor(sources.get, reconstruct_historical_rule)
         _change(db, "UPDATE HandsPlayers SET street0_SqueezeChance = NOT street0_SqueezeChance WHERE handId = ?", hand_id)
