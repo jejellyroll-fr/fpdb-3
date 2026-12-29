@@ -80,6 +80,34 @@ def test_raise_pat_vs_draw_requires_known_legal_raise_and_opening_bet() -> None:
     assert facing_raise.reason == "unsupported_not_facing_opening_bet"
 
 
+def test_multiway_pat_raise_is_attributed_to_opening_bettor_after_callers() -> None:
+    prior = (
+        DrawBettingAction(1, "Villain", "bets"),
+        DrawBettingAction(2, "Caller1", "calls"),
+        DrawBettingAction(3, "Caller2", "calls"),
+    )
+    ctx = decision(active=("Villain", "Caller1", "Caller2"), prior=prior, action_no=4)
+    for action, numerator in (("folds", False), ("calls", False), ("raises", True)):
+        result = classify_raise_pat_vs_draw(ctx, action)
+        assert result.eligible and result.numerator is numerator
+    ctx.can_raise = None
+    assert classify_raise_pat_vs_draw(ctx, "raises").reason == "unknown_raise_eligibility"
+    ctx.can_raise = False
+    assert classify_raise_pat_vs_draw(ctx, "calls").reason == "unsupported_raise_not_legal"
+
+
+def test_multiway_pat_raise_rejects_missing_or_changed_betting_prefix() -> None:
+    active = ("Villain", "Caller")
+    ctx = decision(active=active)
+    assert classify_raise_pat_vs_draw(ctx, "raises").reason == "unsupported_missing_opening_bet"
+    ctx.prior_actions = (DrawBettingAction(1, "Caller", "bets"), DrawBettingAction(2, "Villain", "calls"))
+    assert classify_raise_pat_vs_draw(ctx, "raises").reason == "unsupported_missing_opening_bet"
+    ctx.prior_actions = (DrawBettingAction(1, "Villain", "bets"), DrawBettingAction(2, "Caller", "raises"))
+    assert classify_raise_pat_vs_draw(ctx, "raises").reason == "unsupported_missing_opening_bet"
+    ctx.prior_actions = (DrawBettingAction(1, "Villain", "bets"), DrawBettingAction(4, "Caller", "calls"))
+    assert classify_raise_pat_vs_draw(ctx, "raises").reason == "unknown_action_prefix"
+
+
 def test_check_raise_requires_initial_check_then_bet_and_hero_draw_disadvantage() -> None:
     prior = (
         DrawBettingAction(1, "Hero", "checks"),

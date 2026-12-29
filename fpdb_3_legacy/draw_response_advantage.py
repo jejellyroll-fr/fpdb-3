@@ -129,6 +129,13 @@ def classify_raise_pat_vs_draw(context, action_type: str) -> DrawResponseResult:
     gate = _response_gate(context, action_type)
     if gate is not None:
         return gate
+    # In a multiway pot a caller may intervene. Verify the actual opening
+    # bettor from the strict prefix instead of attributing the response to
+    # the last player who put chips in the pot.
+    if len(getattr(context, "active_opponents", ()) or ()) > 1:
+        opening = _has_open_bet_prefix(context)
+        if isinstance(opening, DrawResponseResult) or not opening:
+            return opening if isinstance(opening, DrawResponseResult) else _unsupported("missing_opening_bet")
     rights = _raise_rights_gate(context, action_type)
     if rights is not None:
         return rights
@@ -150,6 +157,21 @@ def _strict_action_prefix(context) -> tuple[DrawBettingAction, ...] | DrawRespon
     if len(action_nos) != len(set(action_nos)):
         return _unknown("action_prefix")
     return tuple(sorted(actions, key=lambda action: action.action_no))
+
+
+def _has_open_bet_prefix(context) -> bool | DrawResponseResult:
+    prefix = _strict_action_prefix(context)
+    if isinstance(prefix, DrawResponseResult):
+        return prefix
+    bets = [index for index, action in enumerate(prefix) if action.action_type == "bets"]
+    if len(bets) != 1 or prefix[bets[0]].player_id != context.facing_player:
+        return False
+    before, after = prefix[:bets[0]], prefix[bets[0] + 1:]
+    return (
+        all(action.action_type == "checks" for action in before)
+        and all(action.action_type in {"calls", "folds"} for action in after)
+        and not any(action.player_id == context.player_id for action in after)
+    )
 
 
 def _has_check_raise_prefix(context) -> bool | DrawResponseResult:
