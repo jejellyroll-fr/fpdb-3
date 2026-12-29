@@ -24,6 +24,61 @@ def _site_key(site_name: str) -> str:
     return site_name.lower().replace(" ", "").replace(".", "").replace("-", "")
 
 
+# Normalized names from POKERSTARS_SKIN_IDS.
+_POKERSTARS_FAMILY = frozenset(
+    {
+        "pokerstars",
+        "pokerstarscom",
+        "pokerstarsfr",
+        "pokerstarsit",
+        "pokerstarses",
+        "pokerstarspt",
+        "pokerstarseu",
+        "pokerstarsde",
+        "pokerstarsuk",
+        "pokerstarsro",
+        "pokerstarsonbetfair",
+        "pokerstarsonpaddypower",
+        "pokerstarsonsky",
+        "pokerstarsonsisal",
+        "pokerstarsonsnai",
+    }
+)
+
+
+# Alternate names for the same room in the site configuration.
+_SITE_NAME_ALIASES = {
+    "betonlinepoker": "betonline",
+    "bwinpoker": "bwin",
+    "bwinfrpoker": "bwinfr",
+    "bwinitpoker": "bwinit",
+    "bwinespoker": "bwines",
+    "bwindepoker": "bwinde",
+    "cakepoker": "cake",
+    "everygamepoker": "everygame",
+    "juicystakespoker": "juicystakes",
+    "redstarpoker": "redstar",
+    "sportsbettingagpoker": "sportsbettingag",
+}
+
+
+def _same_site_family(first: str, second: str) -> bool:
+    """Match a room and its regional skin without accepting arbitrary prefixes."""
+    if not first or not second:
+        return False
+    first = _SITE_NAME_ALIASES.get(first, first)
+    second = _SITE_NAME_ALIASES.get(second, second)
+    if first == second:
+        return True
+    if first in _POKERSTARS_FAMILY and second in _POKERSTARS_FAMILY:
+        return True
+    shorter, longer = sorted((first, second), key=len)
+    if not longer.startswith(shorter):
+        return False
+    suffix = longer[len(shorter) :]
+    return (len(suffix) == 2 and suffix.isalpha()) or suffix in {"com", "net"}
+
+
 INSERT_PLAYER = "INSERT INTO Players (name, siteId, hero, chars) VALUES (%s, %s, %s, %s)"
 
 
@@ -195,8 +250,8 @@ class DatabasePlayersMixin:
     def _resolve_alias_skin_ids(self, site_name, alias):
         """The players named *alias* on a skin of *site_name*, or the room a skin belongs to.
 
-        Matched by site-name prefix, as ``get_player_id`` does -- but never on an
-        unrelated room: a name alone stands for no one there.
+        Match normalized room names and regional skins. A name alone stands
+        for no one on an unrelated room.
         """
         if not alias or not site_name:
             return set()
@@ -206,7 +261,7 @@ class DatabasePlayersMixin:
         return {
             int(player_id)
             for player_id, stored_site in c.fetchall()
-            if (key := _site_key(stored_site)) != wanted and (key.startswith(wanted) or wanted.startswith(key))
+            if _same_site_family(wanted, _site_key(stored_site))
         }
 
     def get_player_identity(self, player_id):
