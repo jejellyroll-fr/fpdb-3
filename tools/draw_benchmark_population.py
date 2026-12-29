@@ -39,6 +39,14 @@ def generate_population(root: Path, destination: Path, count: int, seed: int, *,
             if index < start:
                 continue
             source = templates[name]
+            if name == "badugi.txt":
+                # The source fixture awards 5700 against 4500 in contributions
+                # and gives the bettor only 1500 chips. Use a conserved pot and
+                # sufficient stacks in the synthetic benchmark copy only.
+                source = (source.replace("(1500 in chips)", "(5000 in chips)")
+                          .replace("Player3 collected 5700 from pot", "Player3 collected 4500 from pot")
+                          .replace("Total pot 5700 |", "Total pot 4500 |")
+                          .replace("won (5700)", "won (4500)"))
             names = PLAYER_NAMES[name]
             # Replace names in one pass so rotations cannot cascade.
             pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b")
@@ -63,7 +71,8 @@ def generate_population(root: Path, destination: Path, count: int, seed: int, *,
     manifest = {
         "seed": seed, "hands": count, "sha256": digest.hexdigest(), "fixture_sha256": provenance,
         "distribution": {key: dict(sorted(values.items())) for key, values in distributions.items()},
-        "all_in_hands": all_in, "policy": "synthetic rotations and draw-count variation of repository fixtures",
+        "all_in_hands": all_in,
+        "policy": "synthetic rotations and draw-count variation; Badugi stacks and pot corrected (v2)",
     }
     if start:
         manifest["start"] = start

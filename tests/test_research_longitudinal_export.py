@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -402,3 +403,30 @@ def test_a_rewrite_removes_a_stale_quotes_file(export_db: Database, tmp_path: An
     # And the reverse direction still writes the file when the series travels.
     paths = with_quotes.write(target)
     assert (target / "quotes.csv").read_text(encoding="utf-8") == with_quotes.quotes_csv
+
+
+@pytest.mark.parametrize("failure", ["prepare", "install"])
+def test_failed_export_preserves_existing_files(tmp_path, monkeypatch, failure):
+    target = tmp_path / "export"
+    target.mkdir()
+    originals = {name: f"previous {name}" for name in ("longitudinal.json", "manifest.json", "quotes.csv")}
+    for name, content in originals.items():
+        (target / name).write_text(content, encoding="utf-8")
+    write_text, replace = Path.write_text, Path.replace
+
+    def fail_write(path, *args, **kwargs):
+        if failure == "prepare" and path.name == "manifest.json":
+            raise OSError("write failed")
+        return write_text(path, *args, **kwargs)
+
+    def fail_replace(path, destination):
+        if failure == "install" and path.name == "manifest.json" and Path(destination) == target / path.name:
+            raise OSError("rename failed")
+        return replace(path, destination)
+
+    monkeypatch.setattr(Path, "write_text", fail_write)
+    monkeypatch.setattr(Path, "replace", fail_replace)
+    export = LongitudinalExport(document={"new": True}, manifest={}, quotes_csv="new quotes")
+    with pytest.raises(OSError):
+        export.write(target)
+    assert {path.name: path.read_text(encoding="utf-8") for path in target.iterdir()} == originals

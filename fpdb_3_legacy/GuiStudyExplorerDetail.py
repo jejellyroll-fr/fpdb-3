@@ -11,16 +11,20 @@ from typing import Any
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.research_study_availability import PanelReadiness, panel_readiness
 from fpdb_3_legacy.research_study_explorer import StudySelection, game_label
 from fpdb_3_legacy.responsive_layout import refresh_theme_inks, set_theme_ink
 
@@ -46,6 +50,13 @@ def _context_text(filters: Mapping[str, Any], *, default_comparison: bool) -> st
     player = filters.get("player")
     if player:
         parts.append(_("Player: {player}").format(player=player))
+    stake = filters.get("stake_bb")
+    if stake is not None:
+        low, high = stake
+        parts.append(f"{low if low is not None else '—'}–{high if high is not None else '—'} BB")
+    start, end = filters.get("date_from"), filters.get("date_to")
+    if start or end:
+        parts.append(f"{str(start)[:10] if start else '—'} → {str(end)[:10] if end else '—'}")
     return " · ".join(parts)
 
 
@@ -70,12 +81,14 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
     def __init__(self) -> None:  # noqa: PLR0915 - construct the summary and picker
         super().__init__()
         self._selection: StudySelection | None = None
+        self._pending_filters = False
+        self._readiness: dict[str, PanelReadiness] = {}
         self._context_key: tuple[Any, ...] | None = None
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        content = QWidget()
-        body = QVBoxLayout(content)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._content = QWidget()
+        self._body = body = QVBoxLayout(self._content)
         body.setContentsMargins(12, 8, 12, 8)
         self.breadcrumb = QLabel()
         self.breadcrumb.setWordWrap(True)
@@ -92,7 +105,9 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.context.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.context, "muted_text")
         body.addWidget(self.context)
-        action = QHBoxLayout()
+        self._action_widget = QWidget()
+        action = QHBoxLayout(self._action_widget)
+        action.setContentsMargins(0, 0, 0, 0)
         self.open_button = QPushButton(_("Open study"))
         self.open_button.setDefault(False)
         self.open_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -102,7 +117,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.minimum.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.minimum, "muted_text")
         action.addWidget(self.minimum, 1)
-        body.addLayout(action)
+        body.addWidget(self._action_widget)
         self.panel_heading = QLabel(_("Inside this study"))
         self.panel_heading.setStyleSheet("font-weight: bold;")
         body.addWidget(self.panel_heading)
@@ -123,7 +138,60 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.unavailable_panels.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         set_theme_ink(self._ink_sites, self.unavailable_panels, "muted_text")
         body.addWidget(self.unavailable_panels)
-        layout.addWidget(content)
+        self._scroll = QScrollArea()
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setWidget(self._content)
+        self._layout.addWidget(self._scroll, 1)
+        self._summary_toggle = QPushButton(_("Summary"))
+        self._summary_toggle.setCheckable(True)
+        self._summary_toggle.setAccessibleName(_("Show details"))
+        self._summary_toggle.toggled.connect(self._scroll.setVisible)
+        self._layout.addWidget(self._summary_toggle)
+        self._summary_toggle.hide()
+        self._pinned_action = False
+
+    def resizeEvent(self, event) -> None:  # noqa: ANN001, N802
+        super().resizeEvent(event)
+        if not hasattr(self, "_pinned_action"):
+            return
+        # Keep the action reachable when the summary and panel picker cannot
+        # fit together. The summary remains available in the scroll area.
+        unit = max(1.0, self.fontMetrics().height() / 16)
+        pin = self.height() < int(360 * unit)
+        if pin:
+            self._scroll.setMaximumHeight(max(1, self.height() // 3))
+        if pin == self._pinned_action:
+            return
+        self._pinned_action = pin
+        if pin:
+            for widget in (self.title, self.panels, self._action_widget):
+                self._body.removeWidget(widget)
+            self.panel_heading.hide()
+            self.panels.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
+            self._layout.insertWidget(0, self.title)
+            self._layout.insertWidget(1, self._summary_toggle)
+            self._summary_toggle.show()
+            self._scroll.hide()
+            self._layout.addWidget(self.panels, 1)
+            self._layout.addWidget(self._action_widget)
+            self.panels.setVisible(self._selection is not None)
+        else:
+            for widget in (self.title, self.panels, self._action_widget):
+                self._layout.removeWidget(widget)
+            self._summary_toggle.hide()
+            self._summary_toggle.blockSignals(True)
+            self._summary_toggle.setChecked(False)
+            self._summary_toggle.blockSignals(False)
+            self._scroll.setMaximumHeight(16777215)
+            self._scroll.show()
+            self.panels.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+            self._body.insertWidget(1, self.title)
+            self._body.insertWidget(4, self._action_widget)
+            self._body.insertWidget(6, self.panels, 1)
+            self.panel_heading.setVisible(self._selection is not None)
+            self.panels.setVisible(self._selection is not None)
+        self.title.show()
 
     def set_selection(self, selection: StudySelection | None, breadcrumbs: tuple[str, ...] = ()) -> None:  # noqa: PLR0915
         key = None if selection is None else (
@@ -132,6 +200,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         )
         previous = self.selected_panel_id() if key == self._context_key else None
         self._selection = selection
+        self._readiness = {}
         self._context_key = key
         self.panels.blockSignals(True)
         self.panels.clear()
@@ -153,10 +222,6 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.title.setText(study.title)
         self.description.setText(study.description)
         self.context.setText(_context_text(selection.effective_filters, default_comparison=study.default_comparison))
-        if study.min_sample is None:
-            self.minimum.setText(_("No declared minimum"))
-        else:
-            self.minimum.setText(_("Minimum decisions: {count}").format(count=study.min_sample))
         effective = study.bind(selection.variable_values) if selection.variable_values else study
         from dataclasses import replace
 
@@ -164,6 +229,7 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         enabled_ids = []
         unavailable = []
         for panel in effective.panels_compiled():
+            self._readiness[panel.panel_id] = panel_readiness(panel, selection.unavailable_reason)
             spec = next(spec for spec in study.panels if spec.id == panel.panel_id)
             item = QListWidgetItem(spec.title)
             item.setData(Qt.ItemDataRole.UserRole, spec.id)
@@ -186,12 +252,8 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         self.panels.blockSignals(False)
         self.panel_heading.show()
         self.panels.show()
-        self.open_button.setEnabled(bool(enabled_ids) and selection.available)
-        self.reason.setText(
-            selection.unavailable_reason or
-            (_("No compatible panels. Change the study context to continue.") if not enabled_ids
-             else _("The sample is measured when the study opens."))
-        )
+        self.open_button.setEnabled(bool(enabled_ids) and selection.available and not self._pending_filters)
+        self._update_readiness()
         self.unavailable_panels.setText(
             _("Unavailable panels") + "\n" + "\n".join(unavailable) if unavailable else ""
         )
@@ -204,7 +266,32 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         return item.data(Qt.ItemDataRole.UserRole)
 
     def _panel_changed(self, *_args: Any) -> None:
-        self.open_button.setEnabled(bool(self._selection and self._selection.available and self.selected_panel_id()))
+        self.open_button.setEnabled(bool(self._selection and self._selection.available
+                                         and self.selected_panel_id() and not self._pending_filters))
+        self._update_readiness()
+
+    def _update_readiness(self) -> None:
+        if self._selection is None:
+            self.reason.clear()
+            return
+        readiness = self._readiness.get(self.selected_panel_id() or "")
+        minimum = readiness.minimum if readiness else self._selection.study.min_sample
+        self.minimum.setText(
+            _("Minimum decisions: {count}").format(count=minimum)
+            if minimum else _("No declared minimum")
+        )
+        if self._pending_filters:
+            self.reason.setText(_("Apply filters"))
+        elif self._selection.unavailable_reason:
+            self.reason.setText(self._selection.unavailable_reason + " " + _("Change the study filters to continue."))
+        elif readiness is not None:
+            self.reason.setText(_("Compatible. The sample is measured when the study opens."))
+        else:
+            self.reason.setText(_("No compatible panels. Change the study context to continue."))
+
+    def set_pending_filters(self, pending: bool) -> None:
+        self._pending_filters = pending
+        self._panel_changed()
 
     def _panel_activated(self, _item: QListWidgetItem) -> None:
         if self.open_button.isEnabled():

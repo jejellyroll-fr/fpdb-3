@@ -142,12 +142,13 @@ def test_fractional_and_string_counters_are_not_coerced():
 
 def test_missing_and_duplicate_attribution_are_distinguished_without_private_ids():
     detail = [
-        {"id": "hand-private-a", "group": 41, "street0VPI": 1},
-        {"id": "hand-private-c", "group": 52, "street0VPI": 1},
+        {"id": "hand-private-a", "group": 41, "street0VPI": 1, "street0VPIChance": 2},
+        {"id": "hand-private-c", "group": 52, "street0VPI": 1, "street0VPIChance": 1},
     ]
     cache = [
-        {"id": "cache-private-a", "group": 41, "street0VPI": 1},
-        {"id": "cache-private-b", "group": 41, "street0VPI": 1},
+        {"id": "cache-private-a", "group": 41, "street0VPI": 1, "street0VPIChance": 1},
+        {"id": "cache-private-b", "group": 41, "street0VPI": 1, "street0VPIChance": 1},
+        {"id": "cache-private-c", "group": 52, "street0VPI": 0, "street0VPIChance": 1},
     ]
 
     findings = compare_attribution(detail, cache, (("vpip", "street0VPI", "street0VPIChance"),))
@@ -161,7 +162,7 @@ def test_missing_and_duplicate_attribution_are_distinguished_without_private_ids
 
 def test_malformed_attribution_counter_is_reported_without_raising():
     findings = compare_attribution(
-        [{"id": "private-hand", "group": 41, "street0VPI": "many"}],
+        [{"id": "private-hand", "group": 41, "street0VPI": "many", "street0VPIChance": 0}],
         [],
         (("vpip", "street0VPI", "street0VPIChance"),),
     )

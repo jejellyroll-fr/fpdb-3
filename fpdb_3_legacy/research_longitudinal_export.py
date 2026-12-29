@@ -55,6 +55,8 @@ paired comparison lives in :mod:`research_longitudinal_paired`.
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -404,6 +406,15 @@ def _describe(criteria: Mapping[str, Any], window: Window, cutoff: Mapping[str, 
 # ---------------------------------------------------------------------------
 
 
+def _prepare_longitudinal_files(staging: Path, paths: dict[str, Path], export: LongitudinalExport) -> None:
+    for key, document in (("document", export.document), ("manifest", export.manifest)):
+        (staging / paths[key].name).write_text(
+            json.dumps(document, indent=2, sort_keys=True, ensure_ascii=True, default=str) + "\n", encoding="utf-8"
+        )
+    if export.quotes_csv is not None:
+        (staging / QUOTES_FILE).write_text(export.quotes_csv, encoding="utf-8")
+
+
 @dataclass(frozen=True)
 class LongitudinalExport:
     """One longitudinal export: the document, its manifest and the quotes CSV."""
@@ -431,19 +442,38 @@ class LongitudinalExport:
             "document": target / LONGITUDINAL_FILE,
             "manifest": target / MANIFEST_FILE,
         }
-        paths["document"].write_text(
-            json.dumps(self.document, indent=2, sort_keys=True, ensure_ascii=True, default=str) + "\n",
-            encoding="utf-8",
-        )
-        paths["manifest"].write_text(
-            json.dumps(self.manifest, indent=2, sort_keys=True, ensure_ascii=True, default=str) + "\n",
-            encoding="utf-8",
-        )
         if self.quotes_csv is not None:
             paths["quotes"] = target / QUOTES_FILE
-            paths["quotes"].write_text(self.quotes_csv, encoding="utf-8")
-        else:
-            (target / QUOTES_FILE).unlink(missing_ok=True)
+        # Prepare every file before changing the destination. Keep the previous
+        # files until installation finishes so a failed rename can be undone.
+        staging = Path(tempfile.mkdtemp(prefix=".longitudinal-", dir=target))
+        backups: list[tuple[Path, Path]] = []
+        installed: list[Path] = []
+        cleanup = True
+        try:
+            _prepare_longitudinal_files(staging, paths, self)
+            try:
+                for destination in (*paths.values(), *((target / QUOTES_FILE,) if self.quotes_csv is None else ())):
+                    if destination.is_dir() and not destination.is_symlink():
+                        raise IsADirectoryError(destination)
+                    if destination.exists() or destination.is_symlink():
+                        backup = staging / (destination.name + ".previous")
+                        destination.replace(backup)
+                        backups.append((destination, backup))
+                    if destination in paths.values():
+                        (staging / destination.name).replace(destination)
+                        installed.append(destination)
+            except OSError:
+                cleanup = False
+                for destination in reversed(installed):
+                    destination.unlink(missing_ok=True)
+                for destination, backup in reversed(backups):
+                    backup.replace(destination)
+                cleanup = True
+                raise
+        finally:
+            if cleanup:
+                shutil.rmtree(staging, ignore_errors=True)
         return paths
 
 
