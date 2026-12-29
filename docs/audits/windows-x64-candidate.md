@@ -34,3 +34,20 @@ Compare pots, rake, winners, boards and actions against the #1447 controls.
 Check #1380 at 100%, 125% and 150% and the separate offline single-board
 control in #1339. Record pass, fail or unverified for each step. Keep #1695
 usability timings separate and share only sanitized evidence.
+
+## Candidate built on 2026-12-29
+
+The [Windows x64 build](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52478959003)
+produced the candidate identified in
+[the manifest](windows-x64-candidate-20261229.json). The original Actions ZIP
+and its tar archive were independently hashed. Both executables have the
+x64 PE machine identifier. The build used the Windows Server 2025 runner
+image. The executable file version remains unverified until inspected on
+Windows.
+
+The Windows candidate smoke workflow downloads the pinned artifact,
+checks its provenance and hashes, and runs the existing frozen smoke against
+the extracted executable. Its evidence records the runner build and file
+versions. This smoke covers bundled assets, deck preferences and HUD loading.
+Recovery, import, reports, replay and display scaling still require the
+acceptance checks above.
