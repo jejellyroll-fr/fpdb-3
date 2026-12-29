@@ -4501,7 +4501,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6762 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 5th street: Five Card Stud
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 436 Draw test hands)
 - **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
 ### Share of distinct Five Card Stud player-hands with a fifth-street call and a positive showdown share. Only recorded showdowns are included. Monetary efficiency is not measured. — `stud5_final_street_call_win_frequency_v1`
@@ -4514,7 +4514,7 @@ it reads get a value there. The corpus: 179 ring draw, 2698 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6762 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 5th street: Five Card Stud
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 436 Draw test hands)
 - **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
 ### Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency. — `stud7_final_street_call_showdown_coverage_v1`

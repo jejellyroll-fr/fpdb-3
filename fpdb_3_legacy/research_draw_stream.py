@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .analytics_query import Query, _backend_name, _placeholder, compile_decision_ids
+from .draw_advantage import estimate_draw_rate
 from .research_draw_advantage import (
     _DRAW_EVIDENCE_FILTERS,
     DRAW_GAME_CATEGORIES,
@@ -107,6 +108,8 @@ class DrawResearchSnapshot:
         }
         self._rates: dict[tuple[Any, ...], Counter[str]] = {}
         self._matrices: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self._opening_rates: dict[tuple[Any, ...], dict[str, Counter[str]]] = {}
+        self._opening_exclusions: dict[tuple[Any, ...], Counter[str]] = {}
         self._transitions: dict[tuple[Any, ...], Counter[str]] = {}
         self._breakdown: dict[tuple[Any, ...], Counter[str]] = {}
         self._coverage: Counter[str] = Counter(candidate_hands=0, selected_hands=0, selected_action_ids=0)
@@ -142,16 +145,7 @@ class DrawResearchSnapshot:
                 self._coverage[kind] += 1
         self._coverage.update({k: v for k, v in coverage.items() if isinstance(v, int)})
 
-    def _merge(self, report: DrawAdvantageResearchReport) -> None:
-        self._merge_coverage(report)
-        for rate in report.rates:
-            key = (rate.variant, rate.rule_version, rate.draw_number, rate.metric)
-            self._rates.setdefault(key, Counter()).update({
-                "numerator": rate.numerator, "denominator": rate.denominator,
-                "unknown": rate.unknown, "unsupported": rate.unsupported,
-            })
-        for row in report.decision_ledger:
-            self._append("decisions", row, (row["variant"], row["rule_version"], row["draw_number"], -1))
+    def _merge_matrix(self, report: DrawAdvantageResearchReport) -> None:
         for row in report.draw_matrix:
             key = (row["variant"], row["rule_version"], row["draw_number"], row["position"])
             target = self._matrices.setdefault(key, {
@@ -162,8 +156,28 @@ class DrawResearchSnapshot:
             target["pairwise_cell_count"] += row["pairwise_cell_count"]
             target["multiway_counts"].update(row["multiway_counts"])
             target["pairwise_cell_counts"].update(row["pairwise_cell_counts"])
+            rates = self._opening_rates.setdefault(key, {})
+            for outcome, counts in row["multiway_opening_rates"].items():
+                rates.setdefault(outcome, Counter()).update(
+                    {field: counts[field] for field in ("numerator", "denominator", "unknown", "unsupported")}
+                )
+            self._opening_exclusions.setdefault(key, Counter()).update(row["multiway_opening_exclusions"])
             for cell in row["pairwise_cells"]:
                 self._append("pairs", cell, key)
+            for decision in row["multiway_opening_decisions"]:
+                self._append("multiway_opening", decision, key)
+
+    def _merge(self, report: DrawAdvantageResearchReport) -> None:
+        self._merge_coverage(report)
+        for rate in report.rates:
+            key = (rate.variant, rate.rule_version, rate.draw_number, rate.metric)
+            self._rates.setdefault(key, Counter()).update({
+                "numerator": rate.numerator, "denominator": rate.denominator,
+                "unknown": rate.unknown, "unsupported": rate.unsupported,
+            })
+        for row in report.decision_ledger:
+            self._append("decisions", row, (row["variant"], row["rule_version"], row["draw_number"], -1))
+        self._merge_matrix(report)
         for kind, rows in (("transitions", report.transition_ledger), ("transition_details", report.transition_details)):
             for row in rows:
                 self._append(kind, row)
@@ -185,8 +199,18 @@ class DrawResearchSnapshot:
         for key, counts in sorted(self._matrices.items(), key=lambda item: (
             *item[0][:3], item[0][3] is not None, item[0][3] or 0
         )):
+            opening_rates = {}
+            for outcome, values in sorted(self._opening_rates.get(key, {}).items()):
+                estimate = estimate_draw_rate(values, min_sample=self.min_sample)
+                opening_rates[outcome] = {
+                    "numerator": estimate.numerator, "denominator": estimate.denominator,
+                    "unknown": estimate.unknown, "unsupported": estimate.unsupported,
+                    "state": estimate.state, "rate": estimate.rate,
+                }
             matrices.append(dict(zip(("variant", "rule_version", "draw_number", "position"), key, strict=True))
-                            | counts | {"pairwise_cells": []})
+                            | counts | {"pairwise_cells": [], "multiway_opening_rates": opening_rates,
+                                        "multiway_opening_exclusions": dict(self._opening_exclusions.get(key, {})),
+                                        "multiway_opening_decisions": []})
         transitions = tuple(
             dict(zip(("variant", "rule_version", "metric", "draw_number", "facing_kind"), key, strict=True)) | counts
             for key, counts in sorted(self._transitions.items())
@@ -229,7 +253,7 @@ class DrawResearchSnapshot:
         *, selection: Mapping[str, Any] | None = None,
     ) -> DrawDetailPage:
         """Read a complete page of decisions, pairs, transitions, or transition_details."""
-        if kind not in {"decisions", "pairs", "transitions", "transition_details",
+        if kind not in {"decisions", "pairs", "multiway_opening", "transitions", "transition_details",
                         "coverage_unreconciled", "transition_errors"} or size < 1:
             raise ValueError("invalid detail kind or page size")
         columns = {"variant": "filter_variant", "rule_version": "filter_version", "draw_number": "filter_draw",
@@ -296,10 +320,19 @@ class DrawResearchSnapshot:
             cells.setdefault((variant, version, draw, position), []).append(
                 pickle.loads(payload)  # nosec B301 - private local spool
             )
+        opening: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+        for variant, version, draw, position, payload in self.connection.execute(
+            "SELECT variant, version, draw, position, payload FROM details WHERE kind = 'multiway_opening' "
+            "ORDER BY variant, version, draw, position, seq"
+        ):
+            opening.setdefault((variant, version, draw, position), []).append(
+                pickle.loads(payload)  # nosec B301 - private local spool
+            )
         matrices = []
         for row in summary.draw_matrix:
             key = tuple(row[k] for k in ("variant", "rule_version", "draw_number", "position"))
-            matrices.append(dict(row) | {"pairwise_cells": cells.get(key, [])})
+            matrices.append(dict(row) | {"pairwise_cells": cells.get(key, []),
+                                        "multiway_opening_decisions": opening.get(key, [])})
         return DrawAdvantageResearchReport(
             summary.filters, summary.min_sample, summary.rates, coverage,
             tuple(self.iter_details("decisions")), tuple(matrices), tuple(self.iter_details("transitions")),
@@ -363,7 +396,8 @@ def _build_snapshot(
             )
             detail_rows = (len(report.decision_ledger) + len(report.transition_ledger)
                            + len(report.transition_details)
-                           + sum(len(row["pairwise_cells"]) for row in report.draw_matrix))
+                           + sum(len(row["pairwise_cells"]) + len(row["multiway_opening_decisions"])
+                                 for row in report.draw_matrix))
             snapshot.instrumentation["peak_hand_detail_rows"] = max(
                 snapshot.instrumentation["peak_hand_detail_rows"] or 0, detail_rows
             )

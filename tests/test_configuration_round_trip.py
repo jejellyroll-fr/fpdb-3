@@ -597,6 +597,10 @@ def _check_filter_density(config: Config) -> None:
     assert config.get_filter_density() == "comfortable"
 
 
+def _check_navigation_layout(config: Config) -> None:
+    assert config.get_navigation_layout() == "sidebar"
+
+
 TABLE_LAYOUT = {"order": ["Net", "Date"], "widths": {"Net": 90}}
 
 
@@ -738,6 +742,12 @@ EDITS = (
         "set_filter_density",
         lambda config: config.set_filter_density("comfortable"),
         _check_filter_density,
+        {"general": None},
+    ),
+    Edit(
+        "set_navigation_layout",
+        lambda config: config.set_navigation_layout("sidebar"),
+        _check_navigation_layout,
         {"general": None},
     ),
 )
