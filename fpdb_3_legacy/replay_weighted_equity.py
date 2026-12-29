@@ -22,7 +22,11 @@ from fpdb_3_legacy.equity import (
 from fpdb_3_legacy.equity_async import AsyncEquityService, EquityAnalysisJob, EquitySubmission
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.replay_context import (
+    DIAG_ACTION_COUNT_MISMATCH,
+    DIAG_ACTION_ORDER_MISMATCH,
+    DIAG_CAP_FROM_HAND,
     DIAG_MULTI_BOARD,
+    DIAG_STEPS_OUT_OF_SYNC,
     KIND_DECISION,
     PHASE_PRE_ACTION,
     SEAT_ACTOR,
@@ -138,13 +142,20 @@ def _board(context: ReplayContext) -> tuple[str, ...]:
     return board
 
 
+def _validate_frame(context: ReplayContext, hero_name: str) -> None:
+    if (context.phase != PHASE_PRE_ACTION or context.actor != hero_name
+            or context.next_action is None or context.next_action.kind != KIND_DECISION):
+        raise ValueError(N_("Select a pre-action frame for Hero"))
+    if set(context.diagnostics) & {DIAG_ACTION_COUNT_MISMATCH, DIAG_ACTION_ORDER_MISMATCH,
+                                  DIAG_STEPS_OUT_OF_SYNC, DIAG_CAP_FROM_HAND}:
+        raise ValueError(N_("The replay action sequence or betting cap could not be verified"))
+
+
 def _validate_context(request: ReplayRangeRequest) -> None:
     context = request.context
     if request.game != "holdem" or not request.cash or not request.no_limit:
         raise ValueError(N_("Only heads-up No Limit Hold’em cash is supported"))
-    if (context.phase != PHASE_PRE_ACTION or context.actor != request.hero_name
-            or context.next_action is None or context.next_action.kind != KIND_DECISION):
-        raise ValueError(N_("Select a pre-action frame for Hero"))
+    _validate_frame(context, request.hero_name)
     decision = context.decision
     if decision is None or decision.game != "holdem" or decision.limit_type != "nl" or decision.is_tournament:
         raise ValueError(N_("The cash No Limit Hold’em decision could not be verified"))
@@ -160,6 +171,8 @@ def _validate_context(request: ReplayRangeRequest) -> None:
     if (request.eligible_pot_cents is None or not 0 <= request.eligible_pot_cents <= context.pot
             or request.big_blind_cents <= 0):
         raise ValueError(N_("The pot or big blind is unknown"))
+    if request.eligible_pot_cents < context.pot and request.call_cents < hero.stack:
+        raise ValueError(N_("A reduced eligible pot requires a capped all-in call"))
     if request.rake_cents is not None and not 0 <= request.rake_cents < request.eligible_pot_cents + request.call_cents:
         raise ValueError(N_("The rake is invalid for this pot"))
 

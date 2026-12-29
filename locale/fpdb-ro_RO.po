@@ -12150,7 +12150,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 23:54+0100\n"
+"POT-Creation-Date: 2026-12-30 00:11+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -12461,6 +12461,10 @@ msgid "A model revision and positive sample count are required"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "A reduced eligible pot requires a capped all-in call"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Betting remains open"
 msgstr ""
 
@@ -12515,6 +12519,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The range must have positive total weight"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The replay action sequence or betting cap could not be verified"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
