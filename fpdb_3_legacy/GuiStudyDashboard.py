@@ -354,7 +354,7 @@ class GuiStudyDashboard(QWidget):
             self.panel_list.addItem(item)
             self.panel_stack.addWidget(page)
             try:
-                compiled = self.model.panel(panel.id)
+                compiled = self.model.panel(panel.id, with_cross_filters=False)
             except (ValueError, KeyError) as exc:
                 self._mark_panel_unavailable(item, str(exc))
                 status.setText(f"Unavailable: {exc}")
@@ -586,9 +586,12 @@ class GuiStudyDashboard(QWidget):
             try:
                 self.model.set_active_panel(panel_id)
             except (ValueError, KeyError) as exc:
-                item = self.panel_list.item(row)
-                if item is not None:
-                    self._mark_panel_unavailable(item, str(exc))
+                # A cross-filter can conflict temporarily. Keep the panel selectable
+                # after that filter is removed.
+                # Discard pending results so they cannot overwrite this message.
+                self._serial += 1
+                self.context_label.setText(_("Panel unavailable: {message}").format(message=exc))
+                self._pages[self.model.state.active_panel][0].setText(_("Panel unavailable: {message}").format(message=exc))
                 active_page = self._pages[self.model.state.active_panel][0].parentWidget()
                 active_row = self.panel_stack.indexOf(active_page) if active_page is not None else -1
                 self.panel_list.blockSignals(True)
@@ -608,6 +611,7 @@ class GuiStudyDashboard(QWidget):
         refresh_theme_inks(self._ink_sites, colors)
 
     def _load_active_panel(self) -> None:
+        self.context_label.setText(self._context_text())
         panel_id = self.model.state.active_panel
         index = self.panel_stack.indexOf(self._pages[panel_id][0].parentWidget())
         if index >= 0:
@@ -710,7 +714,7 @@ class GuiStudyDashboard(QWidget):
         if panel_id in self._range_widgets:
             self._range_widgets[panel_id].set_matrix_clear()
         self.stack_note_label.setVisible(False)
-        status.setText(f"Panel unavailable: {message}")
+        status.setText(_("Panel unavailable: {message}").format(message=message))
 
     def refresh(self) -> None:
         self._serial += 1

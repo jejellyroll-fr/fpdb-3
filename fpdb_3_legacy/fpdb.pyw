@@ -2318,7 +2318,9 @@ class fpdb(QMainWindow):
 
         def build_explorer(module):
             explorer = module.GuiStudyExplorer(self.config, self.sql, self)
-            explorer.study_opened.connect(self._open_study_dashboard)
+            explorer.study_opened.connect(
+                lambda selection: self._open_study_dashboard(selection, explorer.selected_panel_id()),
+            )
             explorer.differences_requested.connect(self._open_study_differences)
             explorer.longitudinal_requested.connect(self._open_longitudinal_study)
             return explorer
@@ -2329,7 +2331,7 @@ class fpdb(QMainWindow):
             module="fpdb_3_legacy.GuiStudyExplorer",
         )
 
-    def _open_study_dashboard(self, selection) -> None:
+    def _open_study_dashboard(self, selection, panel_id=None) -> None:
         """Open the synchronized dashboard for a Study Explorer selection (#361)."""
         self.open_tab(
             f"Study · {selection.study.title}",
@@ -2338,6 +2340,7 @@ class fpdb(QMainWindow):
                 self.sql,
                 self,
                 selection=selection,
+                initial_panel_id=panel_id,
             ),
             module="fpdb_3_legacy.GuiStudyDashboard",
         )
