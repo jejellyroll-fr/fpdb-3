@@ -645,7 +645,7 @@ msgstr "拉兹"
 msgid "Refresh Filters"
 msgstr "刷新筛选"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "Reset filters"
 msgstr "重置提醒"
@@ -3895,6 +3895,11 @@ msgid "Any table size"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Apply filters"
+msgstr "应用分析筛选"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Back to studies"
 msgstr ""
 
@@ -3906,6 +3911,22 @@ msgstr ""
 #, fuzzy
 msgid "Browse by spot"
 msgstr "浏览"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Cancel"
+msgstr "取消"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Check the selected filter."
+msgstr "没有手牌匹配所选筛选。"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
@@ -3925,10 +3946,31 @@ msgstr ""
 msgid "Detail"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a finite, non-negative number."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Enter a valid date in YYYY-MM-DD format."
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/review_filter_bar.py
 #, fuzzy
 msgid "Favorites"
 msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by format."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Filter the study catalog by game."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Filter validation"
+msgstr "局面类别"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From YYYY-MM-DD"
@@ -3971,6 +4013,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Remove criterion"
+msgstr "删除条件"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Research"
@@ -3986,6 +4033,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerList.py
@@ -4010,6 +4061,15 @@ msgid "Study filters"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "Study requires table size: {size}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study-defined constraints remain in effect."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Subject"
 msgstr ""
 
@@ -4018,7 +4078,34 @@ msgid "Table"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "The end of the range must be on or after the start."
+msgstr "该牌胜过的范围比例。"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "The player and subject selection are incompatible."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "This table size is fixed by the study."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Unapplied changes"
+msgstr "未保存的更改"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Use an unambiguous decimal number."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, python-brace-format
+msgid "{size}-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -4946,17 +5033,6 @@ msgstr "<b>可视化选择</b>"
 #, fuzzy
 msgid "Auto-save changes"
 msgstr "自动保存更改"
-
-#: fpdb_3_legacy/ModernSeatPreferences.py
-#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Cancel"
-msgstr "取消"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #, fuzzy
@@ -11670,7 +11746,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 18:32+0100\n"
+"POT-Creation-Date: 2026-12-29 18:50+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
