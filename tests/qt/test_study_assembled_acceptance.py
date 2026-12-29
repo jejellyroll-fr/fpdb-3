@@ -129,6 +129,7 @@ def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_con
     explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("holdem"))
     explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(False))
     explorer.subject_combo.setCurrentIndex(explorer.subject_combo.findData(False))
+    explorer.apply_filters_button.click()
     index = next(
         (
             i
