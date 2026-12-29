@@ -33,6 +33,7 @@ class NativeSummary:
     winamax_awards: tuple[tuple[int, str, int], ...] | None = None
     award_problem: str | None = None
     wpn_seats: tuple[tuple[int, str, int, int], ...] | None = None
+    winamax_return: tuple[int, str, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -217,8 +218,41 @@ def capture_native_summary(room: str, text: str) -> NativeSummary:
         wpn_seats, problem = _wpn_seats(text)
         if wpn_seats is not None and sum(row[3] for row in wpn_seats) != total:
             problem = "native_award_total_mismatch"
+    returned = _winamax_terminal_stud_return(text) if room == "Winamax" and awards is not None else None
     return NativeSummary("captured", "native_summary", source, convention, total, rake,
-                         winamax_awards=awards, award_problem=problem, wpn_seats=wpn_seats)
+                         winamax_awards=awards, award_problem=problem, wpn_seats=wpn_seats,
+                         winamax_return=returned)
+
+
+def _winamax_terminal_stud_return(text: str) -> tuple[int, str, int] | None:
+    """Prove a heads-up seventh-street bet went uncalled from the source lines."""
+    header = text.splitlines()[0]
+    if "7-Card Stud Hi/Lo fixed limit" not in header:
+        return None
+    seats = re.findall(r"^Seat (\d+): (.+?) \([\d.]+€\)\r?$", text, re.M)
+    if len(seats) != 2 or len({name for _, name in seats}) != 2 or len({seat for seat, _ in seats}) != 2:
+        return None
+    parts = re.split(r"^\*\*\* 7th STREET \*\*\*\r?$", text, flags=re.M)
+    if len(parts) != 2 or re.search(r"^.+? folds\r?$", parts[0], re.M):
+        return None
+    actions = []
+    for line in parts[1].splitlines():
+        if " collected " in line:
+            break
+        if line and not line.startswith("Dealt to "):
+            actions.append(line)
+    if len(actions) < 2 or any(not line.endswith(" checks") for line in actions[:-2]):
+        return None
+    bet = re.fullmatch(r"(.+?) bets ([\d.]+)€", actions[-2])
+    fold = re.fullmatch(r"(.+?) folds", actions[-1])
+    by_name = {name: int(seat) for seat, name in seats}
+    if not bet or not fold or bet[1] == fold[1] or {bet[1], fold[1]} != set(by_name):
+        return None
+    try:
+        amount = _cents(bet[2])
+    except (ValueError, ArithmeticError):
+        return None
+    return (by_name[bet[1]], bet[1], amount) if amount else None
 
 
 def _wpn_seats(text: str) -> tuple[tuple[tuple[int, str, int, int], ...] | None, str | None]:
@@ -336,6 +370,28 @@ def _parsed_award_components(hand: Any, names: set[str], summary: NativeSummary)
     return amounts
 
 
+def _compare_winamax_return(amounts: dict[tuple[str, str], int], summary: NativeSummary) -> SeatCheck | None:
+    if summary.winamax_return is None:
+        return None
+    seat, name, expected = summary.winamax_return
+    actual = amounts.get(("return", name), 0)
+    other_returns = any(component == "return" and actor != name and value
+                        for (component, actor), value in amounts.items())
+    if actual != expected or other_returns:
+        return SeatCheck("conflicting", "native_return_mismatch", summary.source,
+                         differences=((seat, expected, actual),))
+    return None
+
+
+def _expected_winamax_awards(players: Mapping[int, str], summary: NativeSummary) -> dict[int, int] | SeatCheck:
+    expected: dict[int, int] = {}
+    for seat, name, amount in summary.winamax_awards or ():
+        if players.get(seat) != name:
+            return SeatCheck("insufficient", "unresolved_seat", summary.source)
+        expected[seat] = expected.get(seat, 0) + amount
+    return expected
+
+
 def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | None:
     """Compare gross Winamax collections with awards plus returned excess.
 
@@ -350,11 +406,9 @@ def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | Non
     players = {seat: name for seat, name, *_ in hand.players}
     if len(players) != len(hand.players) or len(set(players.values())) != len(players):
         return SeatCheck("insufficient", "ambiguous_seat", summary.source)
-    expected: dict[int, int] = {}
-    for seat, name, amount in summary.winamax_awards:
-        if players.get(seat) != name:
-            return SeatCheck("insufficient", "unresolved_seat", summary.source)
-        expected[seat] = expected.get(seat, 0) + amount
+    expected = _expected_winamax_awards(players, summary)
+    if isinstance(expected, SeatCheck):
+        return expected
     differences = []
     try:
         # Validate each component before adding them. A negative award and an
@@ -362,6 +416,9 @@ def compare_winamax_awards(hand: Any, summary: NativeSummary) -> SeatCheck | Non
         amounts = _parsed_award_components(hand, set(players.values()), summary)
         if isinstance(amounts, SeatCheck):
             return amounts
+        return_check = _compare_winamax_return(amounts, summary)
+        if return_check is not None:
+            return return_check
         for seat, name in players.items():
             award = amounts.get(("award", name), 0)
             returned = amounts.get(("return", name), 0) if seat in expected else 0
