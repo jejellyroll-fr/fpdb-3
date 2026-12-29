@@ -1855,12 +1855,14 @@ def enumerate_situations(
 
 
 def _betting_prefix_rows(hand: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Share the Stud betting prefix between situations and contexts.
+    """Share the eligible betting prefix between situations and contexts.
 
     Preserve action IDs and source rows while excluding impossible decisions
-    by players whose recorded all-in already consumed their stack.
+    by players whose recorded all-in already consumed their stack. Draw
+    exchanges remain in the prefix because an all-in player can still draw.
     """
-    if (getattr(hand, "gametype", {}) or {}).get("category") not in STUD_VARIANTS:
+    variant = (getattr(hand, "gametype", {}) or {}).get("category")
+    if variant not in STUD_VARIANTS and variant not in MAX_DRAW_BY_VARIANT:
         return rows
     all_in: set[str] = set()
     eligible = []

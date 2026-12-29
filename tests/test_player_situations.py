@@ -399,7 +399,7 @@ def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() 
 
 
 def _triple_draw_contexts(
-    rows: list[dict[str, Any]], *, variant: str = "27_3draw"
+    rows: list[dict[str, Any]], *, variant: str = "27_3draw", names: tuple[str, ...] = ("Hero", "Villain")
 ) -> tuple[Any, ...]:
     hand = SimpleNamespace(
         handid=77,
@@ -410,8 +410,28 @@ def _triple_draw_contexts(
         board={},
         actionStreets=["BLINDSANTES", "DRAWONE", "DRAWTWO", "DRAWTHREE"],
     )
-    players = {name: {"position": index} for index, name in enumerate(("Hero", "Villain"))}
+    players = {name: {"position": index} for index, name in enumerate(names)}
     return decision_contexts(hand, players, rows)
+
+
+@pytest.mark.parametrize("variant", ["27_3draw", "badugi", "drawmaha"])
+def test_all_in_drawer_keeps_exchange_without_a_new_betting_decision(variant: str) -> None:
+    rows = [
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "calls", "allIn": True},
+        {"actionNo": 2, "street": 1, "player": "Hero", "actionType": "discards", "numDiscarded": 2},
+        {"actionNo": 3, "street": 1, "player": "Villain", "actionType": "stands pat", "numDiscarded": 0},
+        {"actionNo": 4, "street": 1, "player": "Other", "actionType": "discards", "numDiscarded": 1},
+        {"actionNo": 5, "street": 1, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 6, "street": 1, "player": "Villain", "actionType": "bets"},
+    ]
+    names = ("Hero", "Villain", "Other")
+    contexts = _triple_draw_contexts(rows, variant=variant, names=names)
+    clean = _triple_draw_contexts([row for row in rows if row["actionNo"] != 5], variant=variant, names=names)
+    assert contexts == clean
+    assert [context.action_no for context in contexts] == [1, 6]
+    last = contexts[-1]
+    assert last.opponent_cards_drawn == (("Hero", 2), ("Other", 1))
+    assert any(row.player_id == "Hero" and row.cards_drawn == 2 for row in last.draw_observations)
 
 
 @pytest.mark.parametrize("second_count", [1, 2], ids=["duplicate-identical", "duplicate-conflicting"])
