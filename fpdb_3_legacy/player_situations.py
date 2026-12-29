@@ -42,6 +42,8 @@ from typing import Any
 
 from fpdb_3_legacy.cbet_responses import continuation_aggressor
 
+from .draw_evidence import _same_source_copy
+
 # Action words as the parsers spell them (Hand.ACTION). Forced money is context,
 # never a decision: a blind is not something a player chose to do.
 FORCED_ACTIONS = frozenset(
@@ -265,7 +267,7 @@ class DrawObservation:
     draw_number: int
     cards_drawn: Any
     explicit_pat: bool
-    source_action_no: int
+    source_action_no: int | None
     reported_num_discarded: Any
 
 
@@ -383,8 +385,11 @@ def decision_contexts(
         folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)
+        # A positional fallback can order legacy rows, but cannot prove a
+        # draw's source or the boundary of this decision.
+        draw_prefix = prefix if rows[decision_position].get("_sourceActionNo", situation.action_no) else []
         mine, previous_count, opp, opp_rounds, draw_observations = _draw_context_facts(
-            prefix,
+            draw_prefix,
             situation.player,
             active,
             draw_number,
@@ -461,6 +466,19 @@ def decision_contexts(
     return tuple(contexts)
 
 
+def _distinct_draw_observations(observations: Iterable[DrawObservation]) -> list[DrawObservation]:
+    """Collapse only identical copies of a proven source action."""
+    distinct: list[DrawObservation] = []
+    for observation in observations:
+        if not any(_same_source_copy(observation, prior) for prior in distinct):
+            distinct.append(observation)
+    return distinct
+
+
+def _valid_pat_report(value: Any) -> bool:
+    return value is None or (isinstance(value, int) and not isinstance(value, bool) and value == 0)
+
+
 def _draw_context_facts(
     prefix: list[dict[str, Any]],
     player: str,
@@ -493,20 +511,25 @@ def _draw_context_facts(
                 draw_number=round_no,
                 cards_drawn=0 if explicit_pat else value,
                 explicit_pat=explicit_pat,
-                source_action_no=int(row["actionNo"]),
+                source_action_no=row.get("_sourceActionNo", row["actionNo"]),
                 reported_num_discarded=value,
             )
             observations.append(observation)
             by_player_round.setdefault((name, round_no), []).append(observation)
 
     def single_count(name: str, round_no: int) -> int | None:
-        matching = by_player_round.get((name, round_no), [])
+        # Match the canonical resolver's treatment of proven identical copies.
+        # Different source actions or differently typed facts remain ambiguous.
+        matching = _distinct_draw_observations(by_player_round.get((name, round_no), []))
         if len(matching) != 1:
             return None
         observation = matching[0]
+        source = observation.source_action_no
+        if not isinstance(source, int) or isinstance(source, bool) or source <= 0:
+            return None
         if observation.explicit_pat:
             reported = observation.reported_num_discarded
-            return 0 if reported is None or reported == 0 else None
+            return 0 if _valid_pat_report(reported) else None
         count = observation.cards_drawn
         if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
             return None
@@ -1816,7 +1839,9 @@ def _ordered_rows(handsactions: Any) -> list[dict[str, Any]]:
         action_no = row.get("actionNo")
         if not isinstance(action_no, int) or isinstance(action_no, bool):
             action_no = index + 1
-        normalized.append({**row, "actionNo": action_no})
+            normalized.append({**row, "actionNo": action_no, "_sourceActionNo": None})
+        else:
+            normalized.append({**row, "actionNo": action_no, "_sourceActionNo": action_no if action_no > 0 else None})
     return normalized
 
 

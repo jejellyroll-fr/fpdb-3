@@ -1,42 +1,12 @@
-"""Read a user guide in a window beside the screen it explains (#1127).
+"""Read a local user guide beside the screen it explains.
 
-``help_topics`` says *which* guide belongs to a screen; this module is the thing
-that shows it. The two are kept apart on purpose: the table stays importable
-without Qt (a parser, a tool or a test reads it), and the window is only built
-when somebody presses Help. Reading the table from ``help_topics`` rather than
-from the routing module ``help_links`` is also what keeps the two from
-importing each other.
+The non-modal window is created lazily and reused across topics. Markdown is
+rendered by QTextBrowser without a browser engine or network access. Images
+are restricted to the documentation directory by GuideBrowser.loadResource.
 
-What a reader gets:
-
-* the guide rendered as GitHub-flavoured Markdown -- headings, tables, lists,
-  fenced code, inline images and Unicode -- by :class:`QTextBrowser`. No browser
-  engine, no Node, no JavaScript and no network: a guide is one local file and
-  the images beside it;
-* images served through :meth:`GuideBrowser.loadResource`, which reads a file
-  only when it sits inside the docs directory and carries an image suffix. Qt's
-  own default implementation happily loads *any* local path a document names, so
-  a guide that says ``![](../../../etc/passwd)`` would otherwise be a file read
-  the documentation never intended; here it is a warning and a gap in the page;
-* one window reused for every topic. It is not modal: a reader keeps working in
-  the screen that opened it, and closing the guide hands the keyboard back to
-  the widget that had it, so a filter can be typed without clicking twice;
-* a readable page, not a log line, when a build has no copy of the guide. The
-  same page links to the published guide, which opens only when the reader
-  clicks it.
-
-Guide *navigation* -- following a ``.md`` reference into another page, arriving
-at a heading, a searchable index -- is #1130/#1132, because landing on
-``filters.md#period`` needs the heading-slug rule #1129 validates; Qt's Markdown
-importer turns headings into headings, not into named anchors, so there is no
-anchor to scroll to until that rule is wired. What is done here is what one
-document needs: an external link is handed to the desktop on an explicit click,
-a fragment the document does define is scrolled to, and anything else is logged
-instead of blanking the view.
-
-The window is created lazily and only from :func:`show_help` or by a caller that
-builds :class:`HelpReader` itself, which is how routing the Help buttons is left
-to #1130 without leaving the reader unreachable.
+The reader owns section navigation, history and the searchable index. External
+links are opened by the desktop only after an explicit click. A missing guide
+gets a readable explanation and a link to the published version.
 """
 
 from __future__ import annotations
@@ -46,7 +16,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QEvent, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
@@ -63,7 +33,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSplitter,
     QStyle,
-    QTextBrowser,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -71,6 +40,8 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import help_index, help_manifest, help_search, help_search_ui, help_topics
+from fpdb_3_legacy.help_reader_style import diagram_backing, reading_palette, style_document
+from fpdb_3_legacy.help_reader_zoom import ZoomReaderWidget, ZoomTextBrowser
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -111,7 +82,7 @@ class _Location:
     scroll: int = 0
 
 
-class GuideBrowser(QTextBrowser):
+class GuideBrowser(ZoomTextBrowser):
     """A read-only Markdown view that reads only the images it is allowed to.
 
     ``requested_resources`` and ``served_resources`` record what the page asked
@@ -121,6 +92,8 @@ class GuideBrowser(QTextBrowser):
 
     def __init__(self, resource_root: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._init_reading_zoom()
+        self._style_signature: tuple[tuple[str, str], ...] | None = None
         #: The only directory a guide may load a resource from.
         self._resource_root = Path(resource_root).resolve()
         #: Every resource URL the rendered page asked for, in request order.
@@ -145,18 +118,36 @@ class GuideBrowser(QTextBrowser):
         document = self.document()
         document.setBaseUrl(_directory_url(base_dir))
         document.setMarkdown(markdown, QTextDocument.MarkdownDialectGitHub)
+        self._prepare_reading_zoom()
+        self._refresh_reading_style(force=True)
         self.scroll_to_start()
 
-    def scroll_to_start(self) -> None:
-        """Start a new guide on its first line, whatever the window size.
+    def _refresh_reading_style(self, *, force: bool = False) -> None:
+        """Apply the current theme to the document and its viewport."""
+        colors = reading_palette()
+        signature = tuple(sorted(colors.items()))
+        if not force and signature == self._style_signature:
+            return
+        self._style_signature = signature
+        self.setStyleSheet(
+            "QTextBrowser#helpGuideBrowser {"
+            f"background-color: {colors['base']}; color: {colors['text']};"
+            f"selection-background-color: {colors['selection']}; selection-color: {colors['selected_text']};"
+            "}"
+        )
+        style_document(self.document(), colors)
 
-        ``setMarkdown`` leaves the document's cursor at the end, and a text
-        browser keeps its cursor visible: the page opened on its last paragraph
-        and jumped back there after every resize, so a reader arriving from Help
-        saw the end of the guide. Moving the cursor to the first character is
-        what makes the top stick -- setting the scrollbar alone loses the race
-        against the layout that has not happened yet.
-        """
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        super().changeEvent(event)
+        if hasattr(self, "_style_signature") and event.type() in (
+            QEvent.Type.ApplicationPaletteChange,
+            QEvent.Type.PaletteChange,
+            QEvent.Type.StyleChange,
+        ):
+            QTimer.singleShot(0, self._refresh_reading_style)
+
+    def scroll_to_start(self) -> None:
+        """Move the cursor to the start as well as scrolling, so resize stays there."""
         cursor = self.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.Start)
         self.setTextCursor(cursor)
@@ -179,7 +170,7 @@ class GuideBrowser(QTextBrowser):
             log.warning("The guide image %s could not be read", path)
             return None
         self.served_resources.append(url)
-        return image
+        return diagram_backing(image)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Escape follows the window's dismissal order: the find bar first, then the close."""
@@ -208,7 +199,7 @@ class GuideBrowser(QTextBrowser):
         return candidate if candidate.is_file() else None
 
 
-class HelpReader(QWidget):
+class HelpReader(ZoomReaderWidget):  # pylint: disable=too-many-instance-attributes  # Qt reader controls
     """One guide, in a window the reader can work beside (#1127).
 
     Not a dialog and not modal: ``QWidget`` with the ``Window`` flag keeps it out
@@ -268,21 +259,22 @@ class HelpReader(QWidget):
         # left, the document on the right, in a splitter so a narrow window can
         # collapse the tree. The footer buttons stay below both.
         layout.addWidget(self._build_body(), 1)
+        layout.insertWidget(0, self._build_zoom_toolbar())
         self.find_bar = help_search_ui.FindBar(self.browser, self)
         layout.insertWidget(0, self.find_bar)
 
         buttons = QHBoxLayout()
         buttons.setContentsMargins(12, 8, 12, 12)
         buttons.setSpacing(6)
-        # History and home are icon buttons with keyboard shortcuts rather than
-        # new translatable labels (#1130); accessible labelling is the P2 slice
-        # (#1134). "Open online" reuses the translated string the missing-guide
-        # page already offers, so the catalogues need no new entry.
-        self.back_button = self._icon_button(QStyle.StandardPixmap.SP_ArrowBack, "helpReaderBackButton", self.go_back)
-        self.forward_button = self._icon_button(
-            QStyle.StandardPixmap.SP_ArrowForward, "helpReaderForwardButton", self.go_forward
+        self.back_button = self._icon_button(
+            QStyle.StandardPixmap.SP_ArrowBack, "helpReaderBackButton", _("Back"), self.go_back
         )
-        self.home_button = self._icon_button(QStyle.StandardPixmap.SP_DirHomeIcon, "helpReaderHomeButton", self.go_home)
+        self.forward_button = self._icon_button(
+            QStyle.StandardPixmap.SP_ArrowForward, "helpReaderForwardButton", _("Forward"), self.go_forward
+        )
+        self.home_button = self._icon_button(
+            QStyle.StandardPixmap.SP_DirHomeIcon, "helpReaderHomeButton", _("Home"), self.go_home
+        )
         buttons.addWidget(self.back_button)
         buttons.addWidget(self.forward_button)
         buttons.addWidget(self.home_button)
@@ -308,15 +300,7 @@ class HelpReader(QWidget):
     def _resolve_sources(
         docs_dir: Path | None, resolver: help_manifest.BundleResolver | None
     ) -> tuple[help_manifest.BundleResolver | None, Path]:
-        """The resolver and the directory the reader reads guides from (#1224).
-
-        ``docs_dir`` and ``resolver`` are mutually exclusive: a plain directory
-        keeps the file-existence behaviour, a resolver wires the bundle. With
-        neither, the production default discovers the bundle -- a source
-        checkout's ``docs/`` or a packaged build's staged tree, found from the
-        application's own locations, never from the working directory -- and
-        falls back to ``help_topics.DOCS_DIR`` when nothing was found.
-        """
+        """Resolve the installed bundle or an explicitly supplied docs directory."""
         if docs_dir is not None and resolver is not None:
             raise ValueError("pass either docs_dir or resolver, not both")
         if docs_dir is not None:
@@ -517,9 +501,9 @@ class HelpReader(QWidget):
                 0, Qt.ItemDataRole.UserRole, {"path": guide.path, "anchor": section.anchor, "topic_id": topic_id}
             )
 
-    def _on_tree_clicked(self, item: QTreeWidgetItem) -> None:
+    def _on_tree_clicked(self, item: QTreeWidgetItem | None) -> None:
         """Navigate to the guide or section a tree item names."""
-        if self._tree_syncing:
+        if self._tree_syncing or item is None:
             return
         data = item.data(0, Qt.ItemDataRole.UserRole)
         if not data:
@@ -578,10 +562,12 @@ class HelpReader(QWidget):
 
     # -- history navigation (#1130) ----------------------------------------
 
-    def _icon_button(self, icon: QStyle.StandardPixmap, name: str, slot: Callable[[], None]) -> QPushButton:
-        """A language-neutral icon button, so navigation needs no new label."""
+    def _icon_button(self, icon: QStyle.StandardPixmap, name: str, label: str, slot: Callable[[], None]) -> QPushButton:
+        """An icon button with a translated name for keyboard and screen-reader users."""
         button = QPushButton(self.style().standardIcon(icon), "", self)
         button.setObjectName(name)
+        button.setAccessibleName(label)
+        button.setToolTip(label)
         button.setFlat(True)
         button.clicked.connect(slot)
         return button
@@ -594,6 +580,10 @@ class HelpReader(QWidget):
         ):
             shortcut = QShortcut(QKeySequence(key), self)
             shortcut.activated.connect(slot)
+        for enter_key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            activate = QShortcut(QKeySequence(enter_key), self.sidebar)
+            activate.setContext(Qt.ShortcutContext.WidgetShortcut)
+            activate.activated.connect(lambda: self._on_tree_clicked(self.sidebar.currentItem()))
         home = QShortcut(QKeySequence("Alt+Home"), self)
         home.activated.connect(self.go_home)
         find = QShortcut(QKeySequence.StandardKey.Find, self)
@@ -704,6 +694,8 @@ class HelpReader(QWidget):
             return
         topic = next((t for t in help_topics.help_topics() if t.filename == doc_id), None)
         self._open_tree_target(path, anchor, topic.id if topic is not None else None)
+        self.activateWindow()
+        self.browser.setFocus(Qt.FocusReason.OtherFocusReason)
 
     @property
     def search_index(self) -> help_search.SearchIndex:
@@ -867,20 +859,14 @@ class HelpReader(QWidget):
         event.accept()
         if self._search_dialog is not None:
             self._search_dialog.hide()
+        if self.browser.diagram_viewer is not None:
+            self.browser.diagram_viewer.close()
         self.find_bar.close_bar()
         self.hide()
         self.restore_focus()
 
     def restore_focus(self) -> None:
-        """Give the keyboard back to the widget that had it before the guide opened.
-
-        The widget's own window is activated first: focus only reaches a widget
-        whose window is active, and a reader who closed the guide to type in a
-        filter should not have to click the screen behind it to be heard. A
-        widget destroyed or hidden in the meantime is left alone -- the window it
-        belonged to is gone, and focusing it would be a crash dressed up as a
-        feature.
-        """
+        """Restore focus to the caller if its widget still exists and is visible."""
         target, self._return_focus = self._return_focus, None
         if target is None:
             return

@@ -307,7 +307,6 @@ class GuiHandViewer(QSplitter):
         self.view = QTableView()
         self.view.setItemDelegate(HandViewerSelectionDelegate(self.view))
         self.view.setSelectionBehavior(QTableView.SelectRows)
-        self.report_layout.set_results(self.view)  # the stretch goes to the hands, not the bar (#1084)
         self.model = QStandardItemModel(0, len(self.colnum), self.view)
         self.filterModel = QSortFilterProxyModel()
         self.filterModel.setSourceModel(self.model)
@@ -478,7 +477,8 @@ class GuiHandViewer(QSplitter):
         self.pagerBox.addWidget(self.flagSplashPot)
         self._build_favorite_filters()
         self._build_row_tag_control()
-        self.handsVBox.addWidget(self._pager_row())
+        pager = self._pager_row()
+        self.handsVBox.addWidget(pager)
         self._update_pager()
 
         self._apply_visible_columns()
@@ -505,6 +505,12 @@ class GuiHandViewer(QSplitter):
         if selection is not None:
             selection.selectionChanged.connect(self._selection_changed)
         self._selection_changed()
+        from fpdb_3_legacy.hand_preview import HandListPane
+
+        self.hand_list_pane = HandListPane(self)
+        self.report_layout.set_results(self.hand_list_pane)
+        self.handsVBox.removeWidget(pager)
+        self.handsVBox.addWidget(pager)
 
     def _pager_row(self) -> QScrollArea:
         """The quick filters, in a row that scrolls sideways when it cannot fit (#976).

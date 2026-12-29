@@ -43,4 +43,12 @@ place of what fpdb derives or fixes for dark themes.
   <color name="graph_showdown">#8cc4f4</color>
   <color name="graph_nonshowdown">#f8a4a3</color>
   <color name="graph_ev">#e3be80</color>
+  <color name="surface">#1a1f24</color>
+  <color name="surface_panel">#23282d</color>
+  <color name="sidebar">#13181d</color>
+  <color name="sidebar_panel">#23282d</color>
+  <color name="app_header">#13181d</color>
+  <color name="border">#394149</color>
+  <color name="grid">#343c43</color>
+  <color name="selection">#2a3a31</color>
 </resources>

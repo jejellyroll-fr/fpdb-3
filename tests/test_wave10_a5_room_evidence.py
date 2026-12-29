@@ -62,7 +62,7 @@ def test_phenom_candidate_retains_property_provenance_and_unknowns():
     [
         {"type": "tour"},
         {"category": "a5_1draw"},
-        {"category": "27_3draw"},
+        {"category": "27_1draw"},
         {"limitType": "pl"},
         {"base": "stud"},
         {"category": "badugi"},

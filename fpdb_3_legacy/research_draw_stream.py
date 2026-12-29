@@ -332,7 +332,16 @@ def open_draw_research(
             snapshot.connection.close()
 
 
-def _build_snapshot(snapshot, db, effective, batch_size, min_sample, profile_for_hand, load_hand, cancelled):
+def _build_snapshot(
+    snapshot: DrawResearchSnapshot,
+    db: Any,
+    effective: Mapping[str, Any],
+    batch_size: int,
+    min_sample: int,
+    profile_for_hand: Callable[[Any], Any | None],
+    load_hand: Callable[[int], Any] | None,
+    cancelled: Callable[[], bool] | None,
+) -> None:
     for selected in _selection_pages(db, effective, batch_size):
         if cancelled and cancelled():
             raise InterruptedError("Draw Research cancelled")
@@ -340,7 +349,7 @@ def _build_snapshot(snapshot, db, effective, batch_size, min_sample, profile_for
         snapshot._coverage["selected_hands"] += len(ids)
         snapshot._coverage["selected_action_ids"] += sum(map(len, selected.values()))
         loader = load_hand or _default_hand_loader(db, ids)
-        snapshot.instrumentation["peak_buffered_hands"] = max(snapshot.instrumentation["peak_buffered_hands"], len(ids))
+        snapshot.instrumentation["peak_buffered_hands"] = max(snapshot.instrumentation["peak_buffered_hands"] or 0, len(ids))
         for hid in ids:
             if cancelled and cancelled():
                 raise InterruptedError("Draw Research cancelled")
@@ -350,13 +359,13 @@ def _build_snapshot(snapshot, db, effective, batch_size, min_sample, profile_for
                 selected_decisions={hid: selected[hid]}, min_sample=min_sample,
             )
             snapshot.instrumentation["peak_hand_decisions"] = max(
-                snapshot.instrumentation["peak_hand_decisions"], len(selected[hid])
+                snapshot.instrumentation["peak_hand_decisions"] or 0, len(selected[hid])
             )
             detail_rows = (len(report.decision_ledger) + len(report.transition_ledger)
                            + len(report.transition_details)
                            + sum(len(row["pairwise_cells"]) for row in report.draw_matrix))
             snapshot.instrumentation["peak_hand_detail_rows"] = max(
-                snapshot.instrumentation["peak_hand_detail_rows"], detail_rows
+                snapshot.instrumentation["peak_hand_detail_rows"] or 0, detail_rows
             )
             snapshot._merge(report)
     snapshot._finish()
@@ -375,7 +384,7 @@ def _process_peak_rss() -> int | None:
 class DrawResearchHandle:
     """Own a snapshot across the worker and UI lifetime. Close it when replacing the study."""
 
-    def __init__(self, db: Any, filters: Mapping[str, Any], **kwargs: Any):
+    def __init__(self, db: Any, filters: Mapping[str, Any], **kwargs: Any) -> None:
         self._context = open_draw_research(db, filters, **kwargs)
         self.snapshot = self._context.__enter__()
         self._closed = False
