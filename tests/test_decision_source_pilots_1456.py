@@ -90,6 +90,7 @@ def observed_rows(pilot, hand, contexts):
 @pytest.mark.parametrize("attempt", (1, 2), ids=("first-import", "independent-reimport"))
 @pytest.mark.parametrize("pilot", PILOTS, ids=lambda p: p.variant)
 def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fresh_db, legacy_config, record_property):
+    record_property("import_attempt", attempt)
     record_property("backend", "SQLite")
     record_property("PostgreSQL", "untested")
     record_property("MySQL", "untested")
