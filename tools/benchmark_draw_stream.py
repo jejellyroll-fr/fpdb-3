@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import io
 import json
+import math
 import platform
 import random
 import shutil
@@ -123,7 +124,7 @@ def reference_details(report, kind):
         }[kind]
 
 
-def measure(db, mode, loader, trace_memory=False, filters=None):
+def measure(db, mode, loader, trace_memory=False, filters=None, select_latency_ms=0.0):
     from fpdb_3_legacy import research_draw_advantage as research
     from fpdb_3_legacy import research_draw_stream as stream
     from tools.benchmark_wave9_draw_research import _individual_loader
@@ -133,7 +134,12 @@ def measure(db, mode, loader, trace_memory=False, filters=None):
     def trace(sql):
         words = sql.lstrip().split(None, 1)
         if words:
-            statements[words[0].upper()] += 1
+            command = words[0].upper()
+            statements[command] += 1
+            if command == "SELECT" and select_latency_ms:
+                # Model one fixed round trip per source SELECT. The private
+                # detail spool uses a separate connection and is unaffected.
+                time.sleep(select_latency_ms / 1000)
 
     selected = _individual_loader if loader == "individual" else research._default_hand_loader
     with patch.object(research, "_default_hand_loader", selected), patch.object(stream, "_default_hand_loader", selected):
@@ -168,6 +174,8 @@ def measure(db, mode, loader, trace_memory=False, filters=None):
         "summary_ms": round(summary_ms, 3), "first_page_ms": round(first_page_ms, 3),
         "enumeration_ms": round(enumeration_ms, 3), "cpu_ms": round(elapsed_cpu, 3),
         "statements": dict(statements), "peak_traced_bytes": peak,
+        "select_latency_ms": select_latency_ms,
+        "injected_delay_ms": round(statements["SELECT"] * select_latency_ms, 3),
         "instrumentation": instrumentation, "digest": digest,
     }
 
@@ -231,9 +239,12 @@ def parse_args():
     parser.add_argument("--stages", action="store_true", help="Run separate bounded stage instrumentation")
     parser.add_argument("--cache", choices=("warm", "cold"), default="warm",
                         help="Cold clears the application game-info cache, not the OS cache")
+    parser.add_argument("--select-latency-ms", type=float, default=0.0,
+                        help="Simulate a fixed delay per source SELECT on SQLite")
     parser.add_argument("--max-hands", type=int, default=1000, help="Explicit resource ceiling")
     args = parser.parse_args()
-    if min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0:
+    if (min(args.hands) < 0 or max(args.hands) > args.max_hands or args.runs < 1 or args.warmups < 0
+            or not math.isfinite(args.select_latency_ms) or args.select_latency_ms < 0):
         parser.error("invalid size, ceiling, runs or warmups")
     return args
 
@@ -275,7 +286,7 @@ def main():
                     for mode, loader in order:
                         if args.cache == "cold":
                             db._gameinfo_cache.clear()
-                        result = measure(db, mode, loader, filters=filters)
+                        result = measure(db, mode, loader, filters=filters, select_latency_ms=args.select_latency_ms)
                         digests.add(result["digest"])
                         if iteration >= args.warmups:
                             samples[f"{mode}/{loader}"].append(result)
@@ -284,7 +295,8 @@ def main():
                 traced = {}
                 if args.memory:
                     for mode, loader in combinations:
-                        result = measure(db, mode, loader, trace_memory=True, filters=filters)
+                        result = measure(db, mode, loader, trace_memory=True, filters=filters,
+                                         select_latency_ms=args.select_latency_ms)
                         if result["digest"] not in digests:
                             raise RuntimeError("traced evidence digest differs")
                         traced[f"{mode}/{loader}"] = result["peak_traced_bytes"]
@@ -299,6 +311,7 @@ def main():
                     "runs": args.runs, "warmups": args.warmups,
                     "max_hands": args.max_hands, "samples": samples, "medians": medians,
                     "traced_bytes": traced, "stages_ms": stages, "cache": args.cache,
+                    "select_latency_ms": args.select_latency_ms,
                     "filters": filters, "injected_missing_actions": injected,
                     "p95_ms": {key: {metric: sorted(row[metric] for row in rows)[(95 * len(rows) + 99) // 100 - 1]
                                      for metric in ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")}
