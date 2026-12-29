@@ -23,7 +23,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.hh_batch.contracts import BatchError, BatchOptions, BatchReport, FileState, PreviewResult, Profile
+from fpdb_3_legacy.hh_batch.contracts import (
+    BatchError,
+    BatchOptions,
+    BatchReport,
+    FileState,
+    PackageResult,
+    PreviewResult,
+    Profile,
+)
 from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 from fpdb_3_legacy.i18n import gettext as _
 
@@ -93,6 +101,12 @@ class HandHistoryBatchDialog(QDialog):
         self.report.setAccessibleName(_("Privacy report"))
         self.approve = QCheckBox(_("I reviewed this output and its retained information"))
         self.save = QPushButton(_("Save reviewed copies"))
+        self.package = QPushButton(_("Create private package…"))
+        self.offer_text = QPlainTextEdit()
+        self.offer_text.setReadOnly(True)
+        self.offer_text.setAccessibleName(_("Optional offer for manual review"))
+        self.offer_text.setMaximumHeight(80)
+        self.offer_text.hide()
         self.close_button = QPushButton(_("Close"))
 
         source_buttons = QHBoxLayout()
@@ -126,8 +140,10 @@ class HandHistoryBatchDialog(QDialog):
         layout.addWidget(self.approve)
         bottom = QHBoxLayout()
         bottom.addWidget(self.save)
+        bottom.addWidget(self.package)
         bottom.addWidget(self.close_button)
         layout.addLayout(bottom)
+        layout.addWidget(self.offer_text)
 
         self.add_files.clicked.connect(self._add_files)
         self.add_folder.clicked.connect(self._add_folder)
@@ -144,6 +160,7 @@ class HandHistoryBatchDialog(QDialog):
         self.next_page.clicked.connect(self._next_page)
         self.approve.toggled.connect(self._update_controls)
         self.save.clicked.connect(self._save)
+        self.package.clicked.connect(self._package)
         self.close_button.clicked.connect(self.close)
         self._update_controls()
 
@@ -194,6 +211,8 @@ class HandHistoryBatchDialog(QDialog):
         self.files.clear()
         self.files.blockSignals(False)
         self._preview = None
+        self.offer_text.clear()
+        self.offer_text.hide()
         self._page_offsets = [0]
         self._next_offset = None
         self.page_label.clear()
@@ -223,6 +242,13 @@ class HandHistoryBatchDialog(QDialog):
         self.next_page.setEnabled(not busy and self._next_offset is not None)
         self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0)
         self.approve.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
+        self.package.setEnabled(
+            not busy
+            and self._preview is not None
+            and self._preview.report.ready
+            and self._preview.options.profile is Profile.CONTRIBUTOR
+            and self.approve.isChecked()
+        )
         self.save.setEnabled(
             not busy
             and self._preview is not None
@@ -292,6 +318,10 @@ class HandHistoryBatchDialog(QDialog):
             self._retire(job)
             if isinstance(result, BatchReport) and result.cancelled:
                 self.status.setText(_("Processing cancelled."))
+            elif kind == "package" and isinstance(result, PackageResult):
+                self.status.setText(_("Private package saved to %s") % result.path)
+                self.offer_text.setPlainText(result.offer_text)
+                self.offer_text.setVisible(bool(result.offer_text))
             elif kind == "save" and isinstance(result, BatchReport):
                 self.status.setText(_("Saved locally to %s") % self.destination.text())
                 self.approve.setChecked(False)
@@ -313,7 +343,7 @@ class HandHistoryBatchDialog(QDialog):
             return
         self._active = None
         self._retire(job)
-        if self._kind == "save":
+        if self._kind in ("save", "package"):
             self._invalidate()
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
@@ -457,6 +487,37 @@ class HandHistoryBatchDialog(QDialog):
             self.status.setText(_("Could not start saving."))
             return
         self._watch(job, "save")
+
+    def _package(self) -> None:
+        if self._active is not None or self._preview is None or not self.approve.isChecked():
+            return
+        from fpdb_3_legacy.hh_package_dialog import PackageSelectionDialog
+
+        selection = PackageSelectionDialog(self._preview, self)
+        if selection.exec() != QDialog.DialogCode.Accepted:
+            return
+        path, _filter = QFileDialog.getSaveFileName(
+            self,
+            _("Choose a new private ZIP"),
+            "private-hand-review.zip",
+            _("ZIP archives (*.zip)"),
+            options=QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if not path:
+            return
+        destination = Path(path)
+        if destination.suffix.lower() != ".zip":
+            destination = destination.with_name(destination.name + ".zip")
+        try:
+            job = QtBatchJob.start_package(
+                self._preview, selection.selections(), destination, descriptors=selection.descriptors(), parent=self
+            )
+        except BatchError:
+            self.status.setText(_("Could not start the private package. Choose a new destination."))
+            return
+        self.offer_text.clear()
+        self.offer_text.hide()
+        self._watch(job, "package")
 
     def reject(self) -> None:
         self.close()

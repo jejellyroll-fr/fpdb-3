@@ -85,6 +85,7 @@ class Session:  # pylint: disable=too-many-instance-attributes
         self._progress: deque[Progress] = deque()
         self._final: dict[str, Any] | None = None
         # Where a finished archive goes; None for a preview.
+        self._package_preview: PreviewResult | None = None
         self._archive: Path | None = None
         self._partial_archive: Path | None = None
 
@@ -116,6 +117,7 @@ class Session:  # pylint: disable=too-many-instance-attributes
         session = cls(staging.create_job())
         with session._preparing():
             session._archive = destination
+            session._package_preview = preview
             session._partial_archive = staging.make_partial_dir(session.job.stage, destination) / destination.name
             session._ask(
                 kind="package",
@@ -254,6 +256,10 @@ class Session:  # pylint: disable=too-many-instance-attributes
         result = worker.package_from_json(json.loads(data))
         if not self._partial_archive.is_file():
             raise BatchError("worker.bad_result")
+        if self._package_preview is not None:
+            staging.check_sources(self._package_preview)
+            staging.read_validated_outputs(self._package_preview)
+            staging.check_destination(self._package_preview, self._archive)
         staging.publish_file(self._partial_archive, self._archive)
         return replace(result, path=self._archive)
 

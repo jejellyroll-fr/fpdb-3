@@ -254,6 +254,14 @@ class HandEntry:
     game: str  # converter category, e.g. "studhi"; never an identifier
 
 
+#: Collection codes from the private intake index (#1619).
+COLLECTION_CODES = tuple(
+    f"{prefix}{number:02d}"
+    for prefix, count in (("S", 20), ("D", 20), ("M", 4))
+    for number in range(1, count + 1)
+)
+
+
 @dataclass(frozen=True)
 class Selection:
     file_ordinal: int

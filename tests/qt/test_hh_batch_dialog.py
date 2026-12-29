@@ -106,3 +106,45 @@ def test_unsupported_input_cannot_be_approved(qtbot, tmp_path):
     qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
     assert not dialog.approve.isEnabled()
     assert not dialog.save.isEnabled()
+
+
+def test_private_package_from_desktop(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QDialog, QFileDialog
+
+    from fpdb_3_legacy.hh_package_dialog import PackageSelectionDialog
+
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    target = tmp_path / "private.zip"
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(source)])
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    dialog.approve.setChecked(True)
+
+    def choose(selection):
+        selection.table.item(0, 1).setText("1-2")
+        selection._codes[0].setCurrentText("M02")
+        selection.offer.setChecked(True)
+        selection.approve.setChecked(True)
+        selection._accept_selection()
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(PackageSelectionDialog, "exec", choose)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args, **kwargs: (str(target), ""))
+    dialog.package.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert target.exists(), dialog.status.text()
+    assert "M02" in dialog.offer_text.toPlainText()
+    assert "Alice" not in dialog.offer_text.toPlainText()
+
+
+def test_hand_range_rejects_duplicates_and_out_of_bounds():
+    from fpdb_3_legacy.hh_package_dialog import hand_range
+
+    assert hand_range("1-3,5", 5) == (1, 2, 3, 5)
+    for value in ("0", "2-1", "1,1", "1-6", "private"):
+        with pytest.raises(ValueError):
+            hand_range(value, 5)

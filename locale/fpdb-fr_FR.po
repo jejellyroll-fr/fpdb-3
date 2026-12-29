@@ -15387,3 +15387,63 @@ msgstr "Le dossier de sortie existe déjà. Choisissez un nouveau dossier."
 
 msgid "Permission denied. Choose another output folder."
 msgstr "Permission refusée. Choisissez un autre dossier de sortie."
+
+msgid "Select hands for private review"
+msgstr "Sélectionner les mains pour une vérification privée"
+
+msgid "Validated file"
+msgstr "Fichier validé"
+
+msgid "Hand numbers"
+msgstr "Numéros des mains"
+
+msgid "Case code"
+msgstr "Code du cas"
+
+msgid "Package selection"
+msgstr "Sélection du paquet"
+
+msgid "Select files and whole hand numbers, for example 1-3,5. M02 requires two to five consecutive hands across a game change."
+msgstr "Sélectionnez les fichiers et les numéros des mains entières, par exemple 1-3,5. M02 exige deux à cinq mains consécutives avec un changement de jeu."
+
+msgid "Cards, stakes and distinctive play may still identify a hand. Keep the package private."
+msgstr "Les cartes, les limites et un jeu distinctif peuvent encore identifier une main. Gardez le paquet privé."
+
+msgid "Prepare a short offer for manual review"
+msgstr "Préparer une offre courte pour vérification manuelle"
+
+msgid "I reviewed this selection and the remaining privacy risks"
+msgstr "J’ai vérifié cette sélection et les risques restants"
+
+msgid "Choose ZIP destination…"
+msgstr "Choisir la destination ZIP…"
+
+msgid "Choose valid hand numbers and a case code for each requested offer."
+msgstr "Choisissez des numéros de mains valides et un code pour chaque offre demandée."
+
+msgid "Create private package…"
+msgstr "Créer un paquet privé…"
+
+msgid "Optional offer for manual review"
+msgstr "Offre facultative pour vérification manuelle"
+
+msgid "Private package saved to %s"
+msgstr "Paquet privé enregistré dans %s"
+
+msgid "Choose a new private ZIP"
+msgstr "Choisir un nouveau ZIP privé"
+
+msgid "ZIP archives (*.zip)"
+msgstr "Archives ZIP (*.zip)"
+
+msgid "Could not start the private package. Choose a new destination."
+msgstr "Impossible de démarrer la création du paquet. Choisissez une nouvelle destination."
+
+msgid "Final package files"
+msgstr "Fichiers finaux du paquet"
+
+msgid "history-%04d.txt — %d hands"
+msgstr "history-%04d.txt — %d mains"
+
+msgid "Prepare a short offer with case, PokerStars and tournament for manual review"
+msgstr "Préparer une offre courte avec le code, PokerStars et le tournoi pour vérification manuelle"
