@@ -100,7 +100,7 @@ READY: Final[dict[str, Callable[[QWidget], bool]]] = {
     # A mixed-currency graph intentionally renders an explanatory TextItem and
     # no PlotDataItem, so its successful load is tracked by the filter state.
     "graph viewer": lambda page: page.filters.controller.displayed is not None,
-    "ring player stats": lambda page: page.dashboard_tab.card_hands.value_label.text() not in ("", "0"),
+    "ring player stats": lambda page: page.dashboard_tab.card_hands.value_label.text() not in ("", "—"),
     "session viewer": lambda page: page.liststore is not None and page.liststore.rowCount() > 0,
     "tournament player stats": lambda page: page.model.rowCount() > 0,
 }
@@ -185,6 +185,9 @@ def is_loaded(assembly: Assembly) -> bool:
     ready = READY.get(assembly.name)
     if ready is not None:
         return ready(assembly.page)
+    if assembly.name in {"hand viewer", "tournament hand viewer"}:
+        model = assembly.page.view.model()
+        return model is not None and model.rowCount() > 0
     if isinstance(results, QTableView):
         model = results.model()
         return model is not None and model.rowCount() > 0
@@ -516,7 +519,7 @@ def _hand_viewer(corpus: Corpus) -> tuple[QWidget, Callable[[], None], Callable[
     from fpdb_3_legacy.GuiHandViewer import GuiHandViewer
 
     page = GuiHandViewer(corpus.config, corpus.db.sql, None)
-    return page, lambda: page.loadHands(False), lambda: page.view
+    return page, lambda: page.loadHands(False), lambda: page.hand_list_pane
 
 
 def _tour_hand_viewer(corpus: Corpus) -> tuple[QWidget, Callable[[], None], Callable[[], QWidget | None]]:
@@ -524,7 +527,7 @@ def _tour_hand_viewer(corpus: Corpus) -> tuple[QWidget, Callable[[], None], Call
     from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
 
     page = TourHandViewer(corpus.config, corpus.db.sql, None)
-    return page, lambda: page.loadHands(False), lambda: page.view
+    return page, lambda: page.loadHands(False), lambda: page.hand_list_pane
 
 
 def _opponents(corpus: Corpus) -> tuple[QWidget, Callable[[], None], Callable[[], QWidget | None]]:

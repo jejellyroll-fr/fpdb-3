@@ -65,6 +65,9 @@ class ReportLayout:
         self._filler: QSpacerItem | None = None
         self._uses_density_spacing = layout.spacing() < 0
         self.refresh_density_spacing()
+        quick_filters = getattr(chips_bar, "quick_filters", None)
+        if quick_filters is not None:
+            layout.addWidget(quick_filters, BAR_STRETCH)
         layout.addWidget(chips_bar, BAR_STRETCH)
         self._hold_the_growth()
 
