@@ -52,9 +52,11 @@ def _cents(value: Any) -> int | None:
 
 
 def _same_game(game: dict, saved: tuple) -> bool:
-    base, category, limit, small_blind, big_blind, currency = saved
+    game_type, base, category, limit, small_blind, big_blind, currency = saved
     return (
-        (base, category, limit, currency) == (game.get("base"), game.get("category"), game.get("limitType"), game.get("currency"))
+        (game_type, base, category, limit, currency) == (
+            game.get("type"), game.get("base"), game.get("category"), game.get("limitType"), game.get("currency")
+        )
         and _cents(game.get("sb")) is not None and _cents(game.get("bb")) is not None
         and (small_blind, big_blind) == (_cents(game["sb"]), _cents(game["bb"]))
     )
@@ -76,7 +78,7 @@ def compare_saved_nlhe_source(db: Any, hand_id: int, hand: Any) -> SourceCompari
     if not names:
         return SourceComparison(False, "unverified_source_seats")
     identity = _query(db, """
-        SELECT h.siteHandNo, s.name, g.siteId, g.base, g.category, g.limitType,
+        SELECT h.siteHandNo, s.name, g.siteId, g.type, g.base, g.category, g.limitType,
                g.smallBlind, g.bigBlind, g.currency FROM Hands h
         JOIN Gametypes g ON g.id = h.gametypeId JOIN Sites s ON s.id = g.siteId
         WHERE h.id = ?

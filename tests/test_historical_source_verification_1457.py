@@ -25,6 +25,16 @@ def test_fractional_cents_are_not_silently_truncated():
     assert _cents("1.001") is None
 
 
+def assert_game_identity_mutations(db, cursor, hand_id, hand):
+    for query in (
+        "UPDATE Gametypes SET bigBlind = bigBlind + 1 WHERE id = (SELECT gametypeId FROM Hands WHERE id = ?)",
+        "UPDATE Gametypes SET type = 'tour' WHERE id = (SELECT gametypeId FROM Hands WHERE id = ?)",
+    ):
+        cursor.execute(query, (hand_id,))
+        assert compare_saved_nlhe_source(db, hand_id, hand).reason == "game_identity_mismatch"
+        db.rollback()
+
+
 def test_saved_source_matches_clean_import_and_detects_mutations(tmp_path):
     root = Path(__file__).resolve().parents[1]
     fixture = root / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
@@ -64,10 +74,7 @@ def test_saved_source_matches_clean_import_and_detects_mutations(tmp_path):
         assert compare_saved_nlhe_source(db, hand_id, hand).reason == "incomplete_saved_action"
         db.rollback()
         assert compare_saved_nlhe_source(db, hand_id, hand).matched
-        cursor.execute("UPDATE Gametypes SET bigBlind = bigBlind + 1 WHERE id = "
-                       "(SELECT gametypeId FROM Hands WHERE id = ?)", (hand_id,))
-        assert compare_saved_nlhe_source(db, hand_id, hand).reason == "game_identity_mismatch"
-        db.rollback()
+        assert_game_identity_mutations(db, cursor, hand_id, hand)
         seats = hand._source_seats
         hand._source_seats = ()
         assert compare_saved_nlhe_source(db, hand_id, hand).reason == "unverified_source_seats"
