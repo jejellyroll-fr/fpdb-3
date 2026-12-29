@@ -43,6 +43,24 @@ peak. `--stages` runs a separate bounded pass. Hand loading includes SQL and
 transfer, and aggregation includes spooling and uninstrumented work. Stage
 times exclude the separately timed enumeration.
 
+## Isolated RSS measurements
+
+Use `--isolated-rss` to measure each loader and report mode in a fresh
+process against the same imported database. The reported process high-water
+mark includes interpreter startup, opening the database, report construction
+and full digest enumeration. It excludes population generation and import.
+It is a separate sample and does not change the paired timing measurements.
+Platforms without `resource.getrusage` report `null`. Use `--memory` as well
+to collect separate Python allocation peaks. Neither measurement is a memory
+limit.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 40 --runs 1 --warmups 0 --isolated-rss
+```
+
+The worker verifies its evidence digest against the paired runs. The
+`isolated_peak_rss_bytes` field contains the per-mode measurements.
+
 ## Exploratory measurements
 
 Raw samples and manifests are in [the benchmark directory](benchmarks/draw-1608/).
