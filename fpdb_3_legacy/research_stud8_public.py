@@ -24,7 +24,7 @@ _RAISES = {"raise", "raises"}
 
 
 @dataclass(frozen=True)
-class Stud8PublicDecision:
+class Stud8PublicDecision:  # pylint: disable=too-many-instance-attributes
     hand_id: int | str
     player: str
     street: int

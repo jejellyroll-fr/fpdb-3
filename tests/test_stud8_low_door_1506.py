@@ -95,7 +95,7 @@ def test_low_choice_brick_pair_and_new_low_rights():
         assert _low_choices(ctx, "folds", 1, True, catch) == [
             ("stud8_low_continue", True, False, None), (metric, False, True, None),
         ]
-    assert _low_choices(ctx, "calls", 1, False, "HIGH_BRICK") == []
+    assert not _low_choices(ctx, "calls", 1, False, "HIGH_BRICK")
     assert _low_choices(ctx, "calls", None, None, "UNKNOWN")[0][1] is None
     ctx.rule_provenance = None
     assert _low_choices(ctx, "calls", 1, True, "NEW_LOW")[0][1] is None
