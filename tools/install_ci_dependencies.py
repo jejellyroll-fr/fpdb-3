@@ -73,8 +73,16 @@ def build_pinned_wheel(ref: str, directory: Path) -> Path:
         ).strip()
         if actual != ref:
             raise ValueError("poker-eval checkout does not match the pinned commit")
+        # Avoid linking a wheel to the build host's OpenMP installation or CPU.
+        build_env = os.environ.copy()
+        build_env["CMAKE_ARGS"] = (
+            build_env.get("CMAKE_ARGS", "") + " -DENABLE_OPENMP=OFF -DENABLE_NATIVE_ARCH=OFF"
+        ).strip()
+        if sys.platform == "darwin":
+            build_env.setdefault("MACOSX_DEPLOYMENT_TARGET", "11.0")
         subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep
-            [uv, "build", "--wheel", "--python", sys.executable, "--out-dir", str(wheels), str(source)], check=True
+            [uv, "build", "--wheel", "--python", sys.executable, "--out-dir", str(wheels), str(source)],
+            check=True, env=build_env,
         )
         built = list(wheels.glob("pypoker_eval-*.whl"))
         if len(built) != 1:

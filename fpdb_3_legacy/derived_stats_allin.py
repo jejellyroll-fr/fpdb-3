@@ -275,7 +275,9 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                                     [hand.dbid_hands, hand.playerIds[pname], street_id, board_id, "n", 1, 0, None, 0],
                                 )
             else:
-                hl, street_id = hi_lo_key[hilo][0][0], 0
+                # A seven-card 2-7 Razz hand has no compatible evaluator route.
+                # Preserve the hand without recording an ace-to-five value.
+                hl, street_id = ("n" if category == "27_razz" else hi_lo_key[hilo][0][0]), 0
                 if hp["sawShowdown"] or hp["showed"]:
                     hp["handString"] = hand.showdownStrings.get(pname)
                     street_id = streets[last]
