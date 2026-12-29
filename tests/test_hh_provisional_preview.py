@@ -160,7 +160,7 @@ def test_desktop_coalesces_shift_edits_and_discards_old_revision(qtbot, tmp_path
 
 
 @pytest.mark.qt
-def test_real_worker_exposes_snapshot_before_validation(qtbot, tmp_path, source, isolated_qt_jobs):
+def test_real_worker_exposes_snapshot_before_validation(qtbot, source, isolated_qt_jobs):
     from tests.test_hh_batch_qt import release, wait_done, wait_file
 
     job, gate = isolated_qt_jobs(source, "real-phase", "preview")

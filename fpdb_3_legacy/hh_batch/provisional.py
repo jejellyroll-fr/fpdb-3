@@ -51,12 +51,17 @@ def from_json(data: dict) -> Reuse:
             raise ValueError
         sources = tuple(tuple(row) for row in data["sources"])
         mapping = data["mapping"]
-        if (any(len(row) != 4 or type(row[0]) is not int or not all(isinstance(v, str) for v in row[1:])
-                for row in sources) or not isinstance(mapping, dict)
-                or set(mapping) - {"names", "hand", "tournament", "table", "time_shift"}
-                or any(not isinstance(table, dict) or not all(isinstance(k, str) and isinstance(v, str)
-                           for k, v in table.items()) for table in mapping.values())
-                or (data["hero"] is not None and not isinstance(data["hero"], str))):
+        if any(len(row) != 4 for row in sources):
+            raise ValueError
+        if any(not isinstance(row[0], int) or isinstance(row[0], bool)
+               or not all(isinstance(v, str) for v in row[1:]) for row in sources):
+            raise ValueError
+        if not isinstance(mapping, dict) or set(mapping) - {"names", "hand", "tournament", "table", "time_shift"}:
+            raise ValueError
+        if any(not isinstance(table, dict) or not all(isinstance(k, str) and isinstance(v, str)
+               for k, v in table.items()) for table in mapping.values()):
+            raise ValueError
+        if data["hero"] is not None and not isinstance(data["hero"], str):
             raise ValueError
         return Reuse(sources, mapping, data["hero"])
     except (TypeError, ValueError, KeyError):

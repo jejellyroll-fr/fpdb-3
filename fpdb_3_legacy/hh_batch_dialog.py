@@ -391,7 +391,8 @@ class HandHistoryBatchDialog(QDialog):
     def _supersede_preview(self) -> None:
         """Cancel an obsolete revision without blocking the GUI or accepting its result."""
         job = self._active
-        assert job is not None
+        if job is None:
+            return
         # Existing handlers reject jobs that are no longer active.
         self._superseded.add(job)
         job.finished.connect(lambda: self._discard_superseded(job))
