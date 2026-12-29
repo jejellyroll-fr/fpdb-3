@@ -81,7 +81,7 @@ def test_cached_panel_invalidates_late_worker(qtbot, tmp_path, monkeypatch):
         def start(self):
             pass
 
-        def isRunning(self):
+        def isRunning(self):  # pylint: disable=invalid-name - Qt API
             return False
 
     monkeypatch.setattr(module, "_DashboardWorker", Worker)
