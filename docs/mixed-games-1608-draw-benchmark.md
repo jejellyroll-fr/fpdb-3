@@ -13,8 +13,8 @@ hand IDs and compares them with the requested ID range. The result appears in
 report modes agree. The check is included in setup time and does not validate
 settlement amounts or the correctness of individual decision rows.
 The server runner performs the same check before measuring and verifies the
-SQLite reference population independently. IDs are compared as stored,
-including any leading zeros.
+SQLite reference population independently. IDs are compared as stored in the
+integer column.
 
 Run from the repository root with the application dependencies installed.
 
