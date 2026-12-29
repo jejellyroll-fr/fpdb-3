@@ -1871,12 +1871,14 @@ def enumerate_situations(
 
 
 def _betting_prefix_rows(hand: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Share the Stud betting prefix between situations and contexts.
+    """Share the eligible betting prefix between situations and contexts.
 
     Preserve action IDs and source rows while excluding impossible decisions
-    by players whose recorded all-in already consumed their stack.
+    by players whose recorded all-in already consumed their stack. Draw
+    exchanges remain in the prefix because an all-in player can still draw.
     """
-    if (getattr(hand, "gametype", {}) or {}).get("category") not in STUD_VARIANTS:
+    variant = (getattr(hand, "gametype", {}) or {}).get("category")
+    if variant not in STUD_VARIANTS and variant not in MAX_DRAW_BY_VARIANT:
         return rows
     all_in: set[str] = set()
     eligible = []
@@ -1907,6 +1909,19 @@ def _ordered_rows(handsactions: Any) -> list[dict[str, Any]]:
             normalized.append({**row, "actionNo": action_no, "_sourceActionNo": None})
         else:
             normalized.append({**row, "actionNo": action_no, "_sourceActionNo": action_no if action_no > 0 else None})
+    # A repeated copy of the same identified draw is one observation. Keep
+    # conflicting copies and duplicate betting actions ambiguous.
+    draw_copies: dict[int, list[dict[str, Any]]] = {}
+    unique = []
+    for row in normalized:
+        source = row["_sourceActionNo"]
+        if source is not None and _word(row) in {"discards", "stands pat"}:
+            copies = draw_copies.setdefault(source, [])
+            if any(row == prior and all(type(row[key]) is type(prior[key]) for key in row) for prior in copies):
+                continue
+            copies.append(row)
+        unique.append(row)
+    normalized = unique
     counts = Counter(row["_sourceActionNo"] for row in normalized if row["_sourceActionNo"] is not None)
     for row in normalized:
         if counts.get(row["_sourceActionNo"], 0) > 1:

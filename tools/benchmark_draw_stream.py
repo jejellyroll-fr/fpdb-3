@@ -44,7 +44,8 @@ def verify_persisted_identity(db, start, count):
     """Check imported hand IDs independently of either Research report mode."""
     cursor = db.get_cursor()
     try:
-        cursor.execute("SELECT siteHandNo FROM Hands ORDER BY CAST(siteHandNo AS BIGINT)")
+        # The Hands schema stores siteHandNo as an integer on all backends.
+        cursor.execute("SELECT siteHandNo FROM Hands ORDER BY siteHandNo")
         actual = identity_digest(row[0] for row in cursor)
     finally:
         cursor.close()
