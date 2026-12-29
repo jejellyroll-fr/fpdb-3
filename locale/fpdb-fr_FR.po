@@ -16357,3 +16357,96 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
+
+msgid "NLHE opener 4-bet (explained)"
+msgstr "4-bet de l’ouvreur en NLHE (détails)"
+
+msgid "NLHE opener fold to 3-bet (explained)"
+msgstr "Fold de l’ouvreur face au 3-bet en NLHE (détails)"
+
+msgid "Research decision explanations"
+msgstr "Explication des décisions Research"
+
+msgid "Explained opener rates do not support group-by, numerator or comparison."
+msgstr "Ces taux ne prennent pas en charge les regroupements, les numérateurs ou les comparaisons."
+
+msgid "Double-click the rate to inspect its decisions."
+msgstr "Double-cliquez sur le taux pour examiner ses décisions."
+
+msgid "This study is stale. Run the query again."
+msgstr "Cette étude est périmée. Relancez la requête."
+
+msgid "Select a decision to inspect its pre-action facts."
+msgstr "Sélectionnez une décision pour examiner la situation avant l’action."
+
+msgid "Decision identity is unavailable."
+msgstr "L’identité de la décision est indisponible."
+
+msgid "Decision identity is unavailable or changed. Run the query again."
+msgstr "L’identité de la décision est indisponible ou a changé. Relancez la requête."
+
+msgid "Facing action"
+msgstr "Action affrontée"
+
+msgid "Facing seat"
+msgstr "Siège adverse"
+
+msgid "Live price"
+msgstr "Mise en cours"
+
+msgid "To call"
+msgstr "À suivre"
+
+msgid "Remaining stack"
+msgstr "Tapis restant"
+
+msgid "Responders"
+msgstr "Adversaires pouvant répondre"
+
+msgid "Can fold"
+msgstr "Peut se coucher"
+
+msgid "Can raise"
+msgstr "Peut relancer"
+
+msgid "Source action"
+msgstr "Action source"
+
+msgid "Seat"
+msgstr "Siège"
+
+msgid "Eligible"
+msgstr "Éligible"
+
+msgid "Excluded"
+msgstr "Exclu"
+
+msgid "No responsive opponent"
+msgstr "Aucun adversaire ne peut répondre"
+
+msgid "Raise unavailable"
+msgstr "Relance impossible"
+
+msgid "Fold unavailable"
+msgstr "Fold impossible"
+
+msgid "Raise rights unknown"
+msgstr "Droits de relance inconnus"
+
+msgid "Fold rights unknown"
+msgstr "Droits de fold inconnus"
+
+msgid "Unverified source action"
+msgstr "Action source non vérifiée"
+
+msgid "Observed action conflicts with the rules"
+msgstr "Action observée incompatible avec les règles"
+
+msgid "Legal 4-bet opportunity"
+msgstr "Possibilité légale de 4-bet"
+
+msgid "Legal fold response"
+msgstr "Fold autorisé"
+
+msgid "Unsupported betting structure"
+msgstr "Structure de mises non prise en charge"
