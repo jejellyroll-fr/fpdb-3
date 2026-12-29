@@ -3690,7 +3690,7 @@ msgid "Study filters"
 msgstr "Filtres de l’étude"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Study requires table size: {size}"
 msgstr "Taille de table requise par l’étude : {size}"
 
