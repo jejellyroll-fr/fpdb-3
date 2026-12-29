@@ -1,31 +1,37 @@
 # Study Explorer discovery measurements
 
-The scripted Qt navigation run used commit `69a6ebe5c88f2936c94c4a4fc54f809ad0797c4d` on macOS ARM64, Python 3.13, Qt 6.12.1, offscreen, system locale fr_FR. The interface used the default English strings. Both runs used 20 repetitions in one process, with a new temporary profile for each route. OS caches were uncontrolled.
+Measured revision `551aa8e2944e4aafa3355152dd0dd84f1e65ff02` on macOS-27.0.1-arm64-arm-64bit, Qt 6.11.1, offscreen. The system locale was fr_FR and the widget used English source strings. Python 3.11.15 was used. Each route ran 20 times in one process with a disposable profile. OS caches were uncontrolled.
 
-Each cell is median / nearest-rank p95 in milliseconds. These runs cover navigation without a database. The tool rejects SQLite connections and checks the selected panel definitions. A scroll change is a scrollbar value change. Wrong turns are zero for routes that pass validation. These are scripted steps, not observed player sessions.
+Times are median / nearest-rank p95 in milliseconds. Browse is the within-revision baseline for Guided. The earlier standalone Explorer has a different navigation contract and was not measured by this script. Wide layouts do not have a Detail-to-Studies return step.
+
+The script checks each reached state and the selected preview after processing events. Wrong turns and stale selections abort the run. SQLite connection attempts also abort it. Steps count the scripted interactions, and scroll changes count scrollbar value changes. These measurements do not measure human task completion or native window rendering.
 
 ## Standard catalogue, 1200 × 900
 
-| Route | Startup | Search | Preview | Return |
-| --- | ---: | ---: | ---: | ---: |
-| cash_cbet_ip/browse | 40.2 / 355.9 | 10.3 / 24.2 | 10.5 / 33.6 | 1.0 / 2.9 |
-| cash_cbet_ip/guided | 39.0 / 126.8 | 5.9 / 18.2 | 17.9 / 66.6 | 12.2 / 33.0 |
-| mtt_open_depth/browse | 40.2 / 80.5 | 5.2 / 7.3 | 9.2 / 25.8 | 0.1 / 0.2 |
-| mtt_open_depth/guided | 36.9 / 77.8 | 1.4 / 4.0 | 7.2 / 16.7 | 10.2 / 38.6 |
-| plo4_river/browse | 36.6 / 123.8 | 19.7 / 52.7 | 19.3 / 30.6 | 2.1 / 4.1 |
-| plo4_river/guided | 44.7 / 75.1 | 15.6 / 59.9 | 34.7 / 75.5 | 13.8 / 45.0 |
-| favorite/favorites | 42.5 / 75.0 | 2.2 / 6.0 | 4.8 / 6.8 | 0.8 / 7.4 |
+| Route | Startup | Search | Preview | Return | Steps (median) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cash_cbet_ip/browse | 35.8 / 129.2 | 10.8 / 15.8 | 1.0 / 1.1 | — | 2 |
+| cash_cbet_ip/guided | 38.6 / 66.4 | 18.0 / 24.9 | 0.2 / 1.4 | — | 3 |
+| mtt_open_depth/browse | 29.6 / 69.6 | 9.3 / 12.6 | 0.2 / 0.4 | — | 2 |
+| mtt_open_depth/guided | 31.2 / 66.2 | 11.1 / 16.5 | 0.8 / 2.7 | — | 3 |
+| plo4_river/browse | 39.4 / 90.7 | 22.7 / 47.7 | 10.7 / 18.0 | — | 2 |
+| plo4_river/guided | 33.8 / 116.7 | 32.2 / 44.4 | 7.7 / 13.9 | — | 3 |
+| favorite/favorites | 32.5 / 66.3 | 4.9 / 8.2 | 0.5 / 1.1 | — | 3 |
+
+All validated routes had zero wrong turns, stale selections and SQLite connections.
 
 ## 500 synthetic studies, 705 × 900
 
-| Route | Startup | Search | Preview | Return |
-| --- | ---: | ---: | ---: | ---: |
-| cash_cbet_ip/browse | 88.6 / 226.1 | 32.1 / 60.8 | 8.6 / 14.2 | 13.3 / 29.5 |
-| cash_cbet_ip/guided | 96.3 / 135.7 | 23.7 / 35.7 | 8.2 / 17.1 | 10.7 / 15.8 |
-| mtt_open_depth/browse | 100.8 / 203.8 | 21.3 / 37.0 | 7.1 / 17.6 | 13.5 / 51.8 |
-| mtt_open_depth/guided | 92.6 / 208.6 | 4.5 / 8.7 | 5.7 / 22.7 | 8.7 / 42.7 |
-| plo4_river/browse | 100.9 / 175.4 | 74.7 / 141.6 | 13.5 / 21.3 | 14.8 / 40.7 |
-| plo4_river/guided | 103.6 / 132.6 | 67.2 / 102.2 | 14.5 / 23.7 | 13.3 / 23.6 |
-| favorite/favorites | 94.8 / 113.5 | 11.1 / 14.4 | 7.0 / 10.7 | 2.5 / 5.5 |
+| Route | Startup | Search | Preview | Return | Steps (median) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cash_cbet_ip/browse | 96.1 / 206.2 | 46.8 / 104.8 | 7.6 / 8.4 | 14.2 / 37.8 | 4 |
+| cash_cbet_ip/guided | 103.9 / 132.1 | 38.3 / 140.3 | 7.4 / 11.0 | 14.4 / 53.3 | 5 |
+| mtt_open_depth/browse | 96.1 / 173.5 | 34.7 / 87.0 | 5.4 / 7.8 | 16.5 / 53.2 | 4 |
+| mtt_open_depth/guided | 96.5 / 137.8 | 19.0 / 26.2 | 3.6 / 8.4 | 7.2 / 16.9 | 5 |
+| plo4_river/browse | 99.3 / 162.2 | 86.1 / 121.9 | 13.2 / 20.6 | 17.3 / 51.4 | 4 |
+| plo4_river/guided | 91.1 / 139.6 | 103.0 / 192.7 | 11.9 / 16.1 | 12.8 / 58.9 | 5 |
+| favorite/favorites | 93.4 / 123.1 | 17.6 / 25.1 | 5.3 / 11.2 | 2.4 / 5.8 | 5 |
 
-Reproduce with the commands in [the quick start](study-explorer-quick-start.md#reproducing-the-discovery-benchmark). Native rendering and human task completion remain unmeasured.
+All validated routes had zero wrong turns, stale selections and SQLite connections.
+
+Reproduce with the commands in [the quick start](study-explorer-quick-start.md#reproducing-the-discovery-benchmark).
