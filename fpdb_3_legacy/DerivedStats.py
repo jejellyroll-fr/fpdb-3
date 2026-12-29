@@ -108,10 +108,6 @@ class DerivedStats(
 
         self.assembleHands(hand)
         self.assembleHandsPlayers(hand)
-        self.assembleHandsActions(hand)
-        # Third pass, over what the two above produced: one named situation per
-        # decision (issue #294). Purely additive -- no calculator reads it yet.
-        self.situations = list(enumerate_situations(hand, self.handsplayers, self.handsactions))
         # Fourth pass, over the situations: what each postflop decision was
         # holding (issue #302). It reads the two encoded cards the player rows
         # already carry, so a player whose cards were never shown simply has no
@@ -192,6 +188,11 @@ class DerivedStats(
         self._assemblePlayerWinnings(hand)
         self._assemblePlayerContributions(hand)
         self._assemblePlayerCashOuts(hand)
+        # Source actions and situations must exist before calculators consume
+        # their wager identities. Player seats and stacks are already available.
+        self.setPositions(hand)
+        self.assembleHandsActions(hand)
+        self.situations = list(enumerate_situations(hand, self.handsplayers, self.handsactions))
         self.calcCBets(hand)
         self.calcLimpStreet0(hand)
         self._assemblePlayerHoleCards(hand)

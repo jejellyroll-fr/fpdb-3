@@ -23,7 +23,7 @@ from fpdb_3_legacy.action_enum_stats import derive_counters as derive_action_enu
 from fpdb_3_legacy.action_events import (
     attach_action_events,
 )
-from fpdb_3_legacy.cbet_responses import continuation_aggressor, direct_cbet_responses
+from fpdb_3_legacy.cbet_responses import continuation_aggressor, direct_cbet_responses, direct_cbet_situations
 from fpdb_3_legacy.derived_stats_base import (
     ACTION_AMOUNT_IDX,
     ACTION_CALLED_IDX,
@@ -426,20 +426,27 @@ class DerivedStatsActionsMixin(DerivedStatsBase):
         turn_aggr = continuation_aggressor(acts_by["TURN"], flop_aggr)
 
         # ---- cbet facing ---------------------------------------------------
-        def face_cbet(acts, aggr, key):
+        def face_cbet(acts, aggr, key, street):
             if not aggr:
                 return
             fi, fa = first_agg(acts)
             if fi is None or fa[0] != aggr:
                 return
-            for response in direct_cbet_responses(acts, fi):
-                ps = ps_all.get(response[0])
-                if ps is not None:
-                    ps[key] = resp_of.get(response[1], "N")
+            if getattr(self, "situations", None):
+                for situation in direct_cbet_situations(self.situations, street, aggr):
+                    ps = ps_all.get(situation.player)
+                    if ps is not None:
+                        ps[key] = {"fold": "F", "call": "C", "raise": "R", "bet": "R",
+                                   "complete": "C"}.get(situation.response, "N")
+            else:
+                for response in direct_cbet_responses(acts, fi):
+                    ps = ps_all.get(response[0])
+                    if ps is not None:
+                        ps[key] = resp_of.get(response[1], "N")
 
-        face_cbet(acts_by["FLOP"], preflop_aggr, "enum_f_cbet_action")
-        face_cbet(acts_by["TURN"], flop_aggr, "enum_t_cbet_action")
-        face_cbet(acts_by["RIVER"], turn_aggr, "enum_r_cbet_action")
+        face_cbet(acts_by["FLOP"], preflop_aggr, "enum_f_cbet_action", 1)
+        face_cbet(acts_by["TURN"], flop_aggr, "enum_t_cbet_action", 2)
+        face_cbet(acts_by["RIVER"], turn_aggr, "enum_r_cbet_action", 3)
 
         # ---- donk facing ---------------------------------------------------
         def face_donk(acts, prev_aggr, key):

@@ -36,12 +36,13 @@ Units, the fact-by-fact vocabulary and the rule table: ``docs/situation-model.md
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from typing import Any
 
-from fpdb_3_legacy.cbet_responses import continuation_aggressor
+from fpdb_3_legacy.cbet_responses import WagerSource, continuation_aggressor, wager_source
 
 from .draw_evidence import _same_source_copy
 
@@ -221,6 +222,8 @@ class PlayerSituation:
     enum_response: str | None = None
     enum_answers: tuple[tuple[str, str], ...] = ()
     continuation_chain: bool = True
+    first_wager: WagerSource | None = None
+    facing_wager: WagerSource | None = None
 
     @property
     def voluntary_actions(self) -> tuple[tuple[str, str], ...]:
@@ -324,6 +327,7 @@ class DecisionContext:
     fixed_limit_facts: dict[str, object] | None = None
     # Canonical contexts own the event prefix, including its absence.
     draw_observations_authoritative: bool = False
+    facing_wager: WagerSource | None = None
 
     @property
     def decision_key(self) -> tuple[int, str, int, int, int]:
@@ -467,6 +471,7 @@ def decision_contexts(
                 unknown_opponent_draws=tuple(name for name, count in opp if count is None),
                 draw_observations=draw_observations,
                 draw_observations_authoritative=True,
+                facing_wager=situation.facing_wager,
             )
         )
     return tuple(contexts)
@@ -740,7 +745,9 @@ def _first_aggression_is_faced(situation: PlayerSituation) -> bool:
     Facing a raise that answers an earlier bet is a different spot -- a 3-bet,
     not a bet -- and gets its own rule.
     """
-    return situation.is_facing and situation.facing_player == situation.first_aggressor
+    return (situation.is_facing and situation.first_wager is not None
+            and situation.facing_wager == situation.first_wager
+            and situation.facing_player == situation.first_wager.player)
 
 
 def _no_aggression_in_front(situation: PlayerSituation) -> bool:
@@ -1347,6 +1354,8 @@ class _RoundState:
     last_aggression_all_in: bool
     raises: list[tuple[str, int]]
     player_actions: dict[str, list[str]]
+    first_wager: WagerSource | None = None
+    last_wager: WagerSource | None = None
 
     def reset(self) -> None:
         self.actions = []
@@ -1355,6 +1364,8 @@ class _RoundState:
         self.last_aggression_all_in = False
         self.raises = []
         self.player_actions = {}
+        self.first_wager = None
+        self.last_wager = None
 
 
 class _SituationWalk:
@@ -1432,8 +1443,11 @@ class _SituationWalk:
         self.round.actions.append((player, word))
         self.round.player_actions.setdefault(player, []).append(word)
         if word in AGGRESSIVE_ACTIONS:
+            source = wager_source(row, self.round.street + self.street_offset, word)
             if self.round.first_aggressor is None:
                 self.round.first_aggressor = player
+                self.round.first_wager = source
+            self.round.last_wager = source
             self.round.last_aggressor = player
             self.round.last_aggression_all_in = bool(row.get("allIn"))
             self.round.raises.append((player, int(row.get("callerCount") or 0)))
@@ -1651,6 +1665,8 @@ class _SituationWalk:
             is_all_in=bool(row.get("allIn")),
             role=self._role(word, bool(facing)),
             continuation_chain=self.chain_aggressor is not None and self.chain_aggressor == self.cbet_aggressor,
+            first_wager=self.round.first_wager,
+            facing_wager=self.round.last_wager if facing else None,
         )
         return classify(situation)
 
@@ -1872,6 +1888,10 @@ def _ordered_rows(handsactions: Any) -> list[dict[str, Any]]:
             normalized.append({**row, "actionNo": action_no, "_sourceActionNo": None})
         else:
             normalized.append({**row, "actionNo": action_no, "_sourceActionNo": action_no if action_no > 0 else None})
+    counts = Counter(row["_sourceActionNo"] for row in normalized if row["_sourceActionNo"] is not None)
+    for row in normalized:
+        if counts.get(row["_sourceActionNo"], 0) > 1:
+            row["_sourceActionNo"] = None
     return normalized
 
 

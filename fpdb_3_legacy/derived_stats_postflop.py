@@ -20,7 +20,11 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from fpdb_3_legacy.cbet_responses import continuation_aggressor, direct_cbet_responses
+from fpdb_3_legacy.cbet_responses import (
+    continuation_aggressor,
+    direct_cbet_responses,
+    direct_cbet_situations,
+)
 from fpdb_3_legacy.derived_stats_base import (
     MIN_ACTIONS_FOR_CHECK_CALL_RAISE,
     DerivedStatsBase,
@@ -264,11 +268,17 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             if cbet_made:
                                 player_stats[done_key] = True
                                 cbet_position = street_actions.index(act)
-                                for response in direct_cbet_responses(street_actions, cbet_position):
-                                    opponent_stats = self.handsplayers.get(response[0])
+                                if getattr(self, "situations", None):
+                                    responses = ((s.player, s.response == "fold") for s in
+                                                 direct_cbet_situations(self.situations, i, aggressor))
+                                else:
+                                    responses = ((r[0], r[1] == "folds") for r in
+                                                 direct_cbet_responses(street_actions, cbet_position))
+                                for player, folded in responses:
+                                    opponent_stats = self.handsplayers.get(player)
                                     if opponent_stats is not None:
                                         opponent_stats[f"foldToStreet{i}CBChance"] = True
-                                        if response[1] == "folds":
+                                        if folded:
                                             opponent_stats[f"foldToStreet{i}CBDone"] = True
                             break
             aggressor = continuation_aggressor(street_actions, aggressor)
