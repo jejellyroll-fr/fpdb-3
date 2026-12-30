@@ -165,5 +165,12 @@ def test_audit_reports_only_evidenced_changes_without_writing(tmp_path):
     conflict.write_text("SwCPoker Hand #33: Game - 2026/01/15 21:21:00 UTC\n")
     assert audit_copy(path, histories=[export, conflict])["hands"]["unverifiable"] == 1
     assert path.read_bytes() == before
+    # Conflicting archived headers cannot be overridden by a single export.
+    with sqlite3.connect(path) as db:
+        db.execute("INSERT INTO RawHands VALUES(3, 'SwCPoker Hand #33: Game - 2026/01/15 21:20:00 UTC')")
+        db.execute("INSERT INTO RawHands VALUES(3, 'SwCPoker Hand #33: Game - 2026/01/15 21:21:00 UTC')")
+    conflicted = path.read_bytes()
+    assert audit_copy(path, histories=[export])["hands"]["unverifiable"] == 1
+    assert path.read_bytes() == conflicted
     assert assess_time(11, "2026-01-16 02:00:00", None).status == "unverifiable"
     assert assess_time(11, "2026-01-16 02:00:00", "SwCPoker Hand #12: Game - 2026/01/15 21:00:00 UTC").status == "unverifiable"

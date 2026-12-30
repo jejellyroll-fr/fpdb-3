@@ -37,9 +37,8 @@ the database has no archive. Conflicting headers remain unverifiable.
 The tool opens the copy read-only. It reports affected, unaffected and
 unverifiable hands. An affected hand requires a unique matching archived
 header and a stored timestamp matching the old Eastern interpretation of an
-explicit UTC or GMT time. Other mismatches remain unverifiable. Missing
-archives, duplicate archives and legacy headers without explicit zones cannot
-establish a correction.
+explicit UTC or GMT time. Other mismatches remain unverifiable. Missing or conflicting
+archives and legacy headers without explicit zones cannot establish a correction.
 
 Calendar counts compare the stored and evidenced dates in the selected zone.
 Session boundary counts compare 30-minute gaps and currency changes per player

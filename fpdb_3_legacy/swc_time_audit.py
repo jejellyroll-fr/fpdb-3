@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import groupby
 from pathlib import Path
 
 import pytz
@@ -89,30 +90,28 @@ def audit_copy(path: Path, display_zone: str = "UTC", histories: Iterable[Path] 
     with closing(sqlite3.connect(uri, uri=True)) as db:
         db.execute("PRAGMA query_only=ON")
         has_archive = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='RawHands'").fetchone()
-        archive = (
-            "LEFT JOIN (SELECT handId,COUNT(*) n,MIN(rawHand) rawHand "
-            "FROM RawHands GROUP BY handId) r ON r.handId=h.id" if has_archive else
-            "LEFT JOIN (SELECT NULL handId,0 n,NULL rawHand) r ON r.handId=h.id"
-        )
+        archive = ("LEFT JOIN RawHands r ON r.handId=h.id" if has_archive else
+                   "LEFT JOIN (SELECT NULL handId,NULL rawHand) r ON r.handId=h.id")
         rows = db.execute(
-            f"""SELECT h.id,h.siteHandNo,h.startTime,g.currency,
-                      CASE WHEN r.n=1 THEN r.rawHand ELSE NULL END
-               FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId
-               JOIN Sites s ON s.id=g.siteId
-               {archive}
-               WHERE s.name='SealsWithClubs' ORDER BY h.id""",
+            f"""SELECT h.id,h.siteHandNo,h.startTime,g.currency,r.rawHand
+                FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId
+                JOIN Sites s ON s.id=g.siteId
+                {archive}
+                WHERE s.name='SealsWithClubs' ORDER BY h.id""",
         )
         assessments = {}
         currencies = {}
-        for hand_id, site_no, stored, currency, raw in rows:
-            supplied = exports.get(site_no, set())
-            archived = {value.strip() for number, value in _HEADER.findall(raw or "") if int(number) == site_no}
-            if len(supplied | archived) > 1:
+        for hand_id, group in groupby(rows, key=lambda row: row[0]):
+            evidence = list(group)
+            _, site_no, stored, currency, _ = evidence[0]
+            archived = {value.strip() for row in evidence for number, value in _HEADER.findall(row[4] or "")
+                        if int(number) == site_no}
+            headers = exports.get(site_no, set()) | archived
+            if len(headers) != 1:
                 result = TimeAssessment("unverifiable")
             else:
-                if not raw and len(supplied) == 1:
-                    value = next(iter(supplied))
-                    raw = f"SwCPoker Hand #{site_no}: - {value}"
+                value = next(iter(headers))
+                raw = f"SwCPoker Hand #{site_no}: - {value}"
                 result = assess_time(site_no, stored, raw)
             assessments[hand_id] = result
             currencies[hand_id] = currency or "UNKNOWN"
