@@ -135,6 +135,35 @@ def test_poker_eval_tag_rejects_unpinned_or_malformed_refs() -> None:
             )
 
 
+def test_poker_eval_ref_accepts_only_a_tag_or_full_commit() -> None:
+    sha = "3824de2a2fb670a65bf29a560c20723cf24cb2bf"
+    project = {"project": {"dependencies": [f"pypoker-eval @ git+https://github.com/jejellyroll-fr/poker-eval.git@{sha}"]}}
+    assert install_ci_dependencies.poker_eval_ref(project) == sha
+    with pytest.raises(ValueError, match="version tag"):
+        install_ci_dependencies.poker_eval_tag(project)
+    with pytest.raises(ValueError, match="full commit SHA"):
+        install_ci_dependencies.build_pinned_wheel(sha[:12], install_ci_dependencies.ROOT)
+    with pytest.raises(ValueError, match="official repository"):
+        install_ci_dependencies.poker_eval_ref(
+            {"project": {"dependencies": [f"pypoker-eval @ git+https://example/poker-eval.git@{sha}"]}}
+        )
+
+
+def test_pinned_wheel_rejects_a_mismatched_checkout(monkeypatch, tmp_path) -> None:
+    sha = "a" * 40
+    monkeypatch.setattr(install_ci_dependencies.shutil, "which", lambda name: name)
+    monkeypatch.setattr(install_ci_dependencies.subprocess, "run", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(install_ci_dependencies.subprocess, "check_output", lambda *_args, **_kwargs: "b" * 40)
+    with pytest.raises(ValueError, match="does not match"):
+        install_ci_dependencies.build_pinned_wheel(sha, tmp_path)
+    assert not list(tmp_path.glob("*.whl"))
+
+
+def test_pyoxidizer_uses_the_prepared_local_wheel() -> None:
+    config = (install_ci_dependencies.ROOT / "pyoxidizer.bzl").read_text(encoding="utf-8")
+    assert '["--no-index", "--find-links", poker_eval_wheel_dir, "--no-deps", "pypoker-eval"]' in config
+
+
 def test_ci_and_corpus_workflows_use_the_wheel_installer() -> None:
     root = install_ci_dependencies.ROOT
     workflows = [

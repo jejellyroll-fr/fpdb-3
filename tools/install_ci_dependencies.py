@@ -24,17 +24,74 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "jejellyroll-fr/poker-eval"
 VERSION_TAG = re.compile(r"^v[0-9]+(?:\.[0-9]+){1,2}(?:[-+][A-Za-z0-9.]+)?$")
+COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 EXTRA_GROUPS = {"build", "test", "test-no-gui"}
 
 
 def poker_eval_tag(pyproject: dict[str, Any]) -> str:
+    ref = poker_eval_ref(pyproject)
+    if not VERSION_TAG.fullmatch(ref):
+        raise ValueError(f"pypoker-eval must use a version tag, got {ref!r}")
+    return ref
+
+
+def poker_eval_ref(pyproject: dict[str, Any]) -> str:
     specs = [spec for spec in pyproject["project"]["dependencies"] if spec.lower().startswith("pypoker-eval @ ")]
     if len(specs) != 1:
         raise ValueError("expected one direct pypoker-eval dependency in pyproject.toml")
     ref = specs[0].rsplit("@", 1)[1]
-    if not VERSION_TAG.fullmatch(ref):
-        raise ValueError(f"pypoker-eval must use a version tag, got {ref!r}")
+    if not (VERSION_TAG.fullmatch(ref) or COMMIT_SHA.fullmatch(ref)):
+        raise ValueError(f"pypoker-eval must use a version tag or full commit SHA, got {ref!r}")
+    if COMMIT_SHA.fullmatch(ref) and specs[0] != f"pypoker-eval @ git+https://github.com/{REPOSITORY}.git@{ref}":
+        raise ValueError("pinned poker-eval must use the official repository")
     return ref
+
+
+def build_pinned_wheel(ref: str, directory: Path) -> Path:
+    """Build the exact pinned revision when no release wheel exists for it."""
+    if not COMMIT_SHA.fullmatch(ref):
+        raise ValueError("a full commit SHA is required to build poker-eval")
+    git, uv = shutil.which("git"), shutil.which("uv")
+    if not git or not uv:
+        raise FileNotFoundError("git and uv are required to build the pinned poker-eval wheel")
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="fpdb-poker-eval-") as temporary:
+        source = Path(temporary) / "source"
+        wheels = Path(temporary) / "wheels"
+        source.mkdir()
+        # Fixed commands and repository URL, with a validated full SHA.
+        commands = (
+            [git, "init", "--quiet", str(source)],
+            [git, "-C", str(source), "fetch", "--quiet", "--depth", "1",
+             f"https://github.com/{REPOSITORY}.git", ref],
+            [git, "-C", str(source), "checkout", "--quiet", "--detach", "FETCH_HEAD"],
+        )
+        for command in commands:
+            subprocess.run(command, check=True)  # noqa: S603  # nosec B603  # nosemgrep
+        actual = subprocess.check_output(  # noqa: S603  # nosec B603  # nosemgrep
+            [git, "-C", str(source), "rev-parse", "HEAD"], text=True
+        ).strip()
+        if actual != ref:
+            raise ValueError("poker-eval checkout does not match the pinned commit")
+        # Avoid linking a wheel to the build host's OpenMP installation or CPU.
+        build_env = os.environ.copy()
+        build_env["CMAKE_ARGS"] = (
+            build_env.get("CMAKE_ARGS", "") + " -DENABLE_OPENMP=OFF -DENABLE_NATIVE_ARCH=OFF"
+        ).strip()
+        if sys.platform == "darwin":
+            build_env.setdefault("MACOSX_DEPLOYMENT_TARGET", "11.0")
+        subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep
+            [uv, "build", "--wheel", "--python", sys.executable, "--out-dir", str(wheels), str(source)],
+            check=True, env=build_env,
+        )
+        built = list(wheels.glob("pypoker_eval-*.whl"))
+        if len(built) != 1:
+            raise ValueError("expected exactly one wheel from the pinned poker-eval source")
+        destination = directory / built[0].name
+        if any(path != destination for path in directory.glob("pypoker_eval-*.whl")):
+            raise ValueError("wheel directory contains another poker-eval wheel")
+        shutil.copyfile(built[0], destination)
+        return destination
 
 
 def wheel_filename(tag: str, python_version: str, system: str, machine: str) -> str:
@@ -128,9 +185,7 @@ def install(extra: str | None) -> None:
     uv = shutil.which("uv")
     if uv is None:
         raise FileNotFoundError("uv executable was not found on PATH")
-    target = interpreter_info()
-    tag = poker_eval_tag(pyproject)
-    filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
+    ref = poker_eval_ref(pyproject)
 
     with tempfile.TemporaryDirectory(prefix="fpdb-ci-deps-") as temporary:
         temp = Path(temporary)
@@ -168,18 +223,21 @@ def install(extra: str | None) -> None:
         subprocess.run(
             [uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True
         )  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
-        wheel = download_verified_wheel(tag, filename, temp / filename)
+        wheel = download_wheel(temp / "wheel")
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run(  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
+            [uv, "pip", "install", "--python", interpreter, "--reinstall-package", "pypoker-eval", str(wheel)],
+            cwd=ROOT, check=True,
+        )
     smoke_test = (
         "import importlib.metadata as metadata, sys\n"
         "from fpdb_3_legacy.equity import load_poker_eval\n"
-        "assert metadata.version('pypoker-eval') == sys.argv[1]\n"
+        "assert not sys.argv[1] or metadata.version('pypoker-eval') == sys.argv[1]\n"
         "assert load_poker_eval() is not None"
     )
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
     subprocess.run(  # nosemgrep  # noqa: S603  # nosec B603 - fixed smoke test, no shell
-        [sys.executable, "-c", smoke_test, tag.removeprefix("v")],
+        [sys.executable, "-c", smoke_test, ref.removeprefix("v") if VERSION_TAG.fullmatch(ref) else ""],
         cwd=ROOT,
         check=True,
     )
@@ -188,8 +246,10 @@ def install(extra: str | None) -> None:
 def download_wheel(directory: Path) -> Path:
     with (ROOT / "pyproject.toml").open("rb") as handle:
         pyproject = tomllib.load(handle)
+    tag = poker_eval_ref(pyproject)
+    if COMMIT_SHA.fullmatch(tag):
+        return build_pinned_wheel(tag, directory)
     target = interpreter_info()
-    tag = poker_eval_tag(pyproject)
     filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
     return download_verified_wheel(tag, filename, directory / filename)
 
@@ -197,7 +257,7 @@ def download_wheel(directory: Path) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--extra", help="pyproject optional dependency group to install")
-    parser.add_argument("--download-wheel-dir", type=Path, help="download and verify the wheel without installing it")
+    parser.add_argument("--download-wheel-dir", type=Path, help="prepare the pinned wheel without installing it")
     args = parser.parse_args()
     if args.download_wheel_dir is not None:
         if args.extra is not None:

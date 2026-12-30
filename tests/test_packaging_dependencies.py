@@ -87,17 +87,17 @@ def test_pyoxidizer_dependency_file_matches_project(pyproject, pyoxidizer_requir
 
 
 def test_pyoxidizer_poker_eval_pin_matches_project(pyproject) -> None:
-    """The native build must use the released wheel for Python's pinned tag."""
+    """The native build must use the wheel prepared from the project pin."""
     project_pins = [
         spec for spec in pyproject["project"]["dependencies"] if requirement_name(spec) == "pypoker-eval"
     ]
     manifest = (ROOT / "pyoxidizer.bzl").read_text()
 
     assert len(project_pins) == 1, "expected one pypoker-eval project dependency"
-    tag = project_pins[0].rsplit("@", 1)[1]
-    wheel_prefix = f"pypoker_eval-{tag.removeprefix('v')}-cp311-cp311-"
-
-    assert wheel_prefix in manifest, "PyOxidizer must install the release wheel for the project pin"
+    assert "poker_eval_wheel_dir" in manifest
+    assert '["--no-index", "--find-links", poker_eval_wheel_dir, "--no-deps", "pypoker-eval"]' in manifest
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "tools/install_ci_dependencies.py --download-wheel-dir" in workflow
     assert "pypoker-eval.git" not in manifest, "PyOxidizer must not clone poker-eval during packaging"
 
 
@@ -105,11 +105,11 @@ def test_poker_eval_version_and_artifact_smokes_match_the_project_pin(pyproject)
     project_pins = [spec for spec in pyproject["project"]["dependencies"] if requirement_name(spec) == "pypoker-eval"]
     assert len(project_pins) == 1, "expected one pypoker-eval project dependency"
     tag = project_pins[0].rsplit("@", 1)[1]
-    expected_version = tag.removeprefix("v")
 
     lock = tomllib.loads((ROOT / "uv.lock").read_text())
     locked = [package for package in lock["package"] if package["name"] == "pypoker-eval"]
     assert len(locked) == 1
+    expected_version = locked[0]["version"]
     assert f"?rev={tag}#" in locked[0]["source"]["git"]
 
     smoke = (ROOT / "fpdb_3_legacy/equity_smoke.py").read_text()

@@ -703,7 +703,7 @@ requires-dist = [
     { name = "pyinstaller", marker = "extra == 'build'", specifier = ">=6.9.0" },
     { name = "pymysql", specifier = ">=1.1.0" },
     { name = "pyobjc", marker = "sys_platform == 'darwin'", specifier = "==10.3.1" },
-    { name = "pypoker-eval", git = "https://github.com/jejellyroll-fr/poker-eval.git?rev=v1.3.6" },
+    { name = "pypoker-eval", git = "https://github.com/jejellyroll-fr/poker-eval.git?rev=3824de2a2fb670a65bf29a560c20723cf24cb2bf" },
     { name = "pyqtgraph", specifier = ">=0.13.0" },
     { name = "pyside6", specifier = ">=6.8.1" },
     { name = "pyside6", marker = "extra == 'linux'", specifier = ">=6.8.1" },
@@ -4474,7 +4474,7 @@ wheels = [
 [[package]]
 name = "pypoker-eval"
 version = "1.3.6"
-source = { git = "https://github.com/jejellyroll-fr/poker-eval.git?rev=v1.3.6#e2ac55be773486728185649839ade7d296b48d24" }
+source = { git = "https://github.com/jejellyroll-fr/poker-eval.git?rev=3824de2a2fb670a65bf29a560c20723cf24cb2bf#3824de2a2fb670a65bf29a560c20723cf24cb2bf" }
 
 [[package]]
 name = "pyqtgraph"

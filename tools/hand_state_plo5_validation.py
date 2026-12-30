@@ -110,8 +110,17 @@ def declared_engine_tag() -> tuple[int, ...]:
         raise ValueError("pyproject.toml no longer declares pypoker-eval")
     match = re.search(r"@v?(\d+(?:\.\d+)*)$", pins[0])
     if match is None:
-        raise ValueError(f"the pypoker-eval pin names no tag: {pins[0]!r}")
-    return tuple(int(part) for part in match.group(1).split("."))
+        ref = pins[0].rsplit("@", 1)[-1]
+        if not re.fullmatch(r"[0-9a-f]{40}", ref):
+            raise ValueError(f"the pypoker-eval pin names no version or commit: {pins[0]!r}")
+        lock = tomllib.loads((REPO / "uv.lock").read_text(encoding="utf-8"))
+        package = next(p for p in lock["package"] if p["name"] == "pypoker-eval")
+        if f"?rev={ref}#{ref}" not in package["source"]["git"]:
+            raise ValueError("the pypoker-eval lock does not match the declared commit")
+        version = package["version"]
+    else:
+        version = match.group(1)
+    return tuple(int(part) for part in version.split("."))
 
 
 def eligible_holdings(board_cards: int) -> int:
