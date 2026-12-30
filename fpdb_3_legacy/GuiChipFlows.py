@@ -31,8 +31,9 @@ from .i18n import gettext as _
 from .research_worker_db import worker_database
 
 
-def _amount(value: int, kind: str) -> str:
-    return str(value) if kind == "tournament" else f"{Decimal(value).scaleb(-2):.2f}"
+def _amount(value: int) -> str:
+    # Both cash and tournament amounts are stored in hundredths.
+    return f"{Decimal(value).scaleb(-2):.2f}"
 
 
 class FlowChord(QWidget):
@@ -277,7 +278,7 @@ class GuiChipFlows(QWidget):
         group = next((g for g in self.report.groups if g.unit == self.unit.currentData()), None)
         mode = self.mode.currentData()
         if group:
-            charge = _amount(group.charges, group.unit.kind)
+            charge = _amount(group.charges)
             reasons = ", ".join(f"{reason}: {count}" for reason, count in self.report.exclusions) or "0"
             self.status.setText(_("Examined {total} hands · {resolved} reconciled · {heads} heads-up net transfers · "
                                   "Charges {charge} · Excluded {excluded}").format(
@@ -286,12 +287,11 @@ class GuiChipFlows(QWidget):
             ))
         kinds = {"net": {"net"}, "change": {"change"}, "pot": {"contribution", "collection"}}
         self.edges = tuple(e for e in group.edges if e.edge.kind in kinds[mode]) if group else ()
-        unit_kind = group.unit.kind if group else "cash"
         self.table.blockSignals(True)
         self.table.setRowCount(len(self.edges))
         for row, item in enumerate(self.edges):
             edge = item.edge
-            amount = _amount(edge.amount, unit_kind)
+            amount = _amount(edge.amount)
             for col, value in enumerate((self._name(edge.source), self._name(edge.target), amount, str(len(item.hand_ids)))):
                 self.table.setItem(row, col, QTableWidgetItem(value))
         self.table.resizeColumnsToContents()

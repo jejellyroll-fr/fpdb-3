@@ -4,9 +4,14 @@ import pytest
 from PySide6.QtCore import Qt
 
 from fpdb_3_legacy.chip_flows import FlowUnit, HandLedger, SeatLedger, aggregate_flows
-from fpdb_3_legacy.GuiChipFlows import GuiChipFlows
+from fpdb_3_legacy.GuiChipFlows import GuiChipFlows, _amount
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+
+def test_stored_tournament_and_cash_amounts_use_hundredths():
+    assert _amount(12345) == "123.45"
+    assert _amount(5) == "0.05"
 
 
 def test_flow_report_loads_and_selects_exact_hands(qtbot, monkeypatch):
