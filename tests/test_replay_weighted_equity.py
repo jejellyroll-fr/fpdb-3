@@ -160,9 +160,26 @@ def test_adapter_rejects_a_call_from_a_different_pot():
                                 {"category": "holdem", "type": "ring", "limitType": "nl"}, Decimal(1)) is None
 
 
+@pytest.mark.parametrize("mismatch", ["future_board", "missing_board", "next_action_street"])
+def test_inconsistent_frame_cannot_produce_equity_or_call_ev(mismatch):
+    req = request()
+    context = req.context
+    if mismatch == "future_board":
+        context = replace(context, street="FLOP", next_action=replace(context.next_action, street="FLOP"))
+    elif mismatch == "missing_board":
+        context = replace(context, board=context.board[:1])
+    else:
+        context = replace(context, next_action=replace(context.next_action, street="TURN"))
+    result = evaluate_replay_range(replace(req, context=context), FixedShare("0.45"))
+    assert result.reason and result.equity is None and result.call_ev_bb is None
+    decision = HeroDecision(mode="call", call_amount=Decimal(15), pot_before_call=Decimal(35), final_pot=Decimal(50))
+    assert replay_range_request(context, "Hero", req.hero_cards, decision,
+                                {"category": "holdem", "type": "ring", "limitType": "nl"}, Decimal(1)) is None
+
+
 def test_earlier_street_with_betting_left_has_no_call_ev():
     req = request()
-    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    flop = replace(req.context, street="FLOP", next_action=replace(req.context.next_action, street="FLOP", street_index=1), board=(("FLOP", ("Ah", "Kd", "7c")),))
     result = evaluate_replay_range(replace(req, context=flop), FixedShare("0.45"))
     assert result.equity == Decimal("0.45") and result.call_ev_bb is None
 
@@ -238,7 +255,7 @@ def test_in_flight_analysis_stops_between_holdings(street, stop, single_pocket):
     analysis = AsyncReplayRange(service)
     req = request()
     if street == "FLOP":
-        req = replace(req, context=replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),)))
+        req = replace(req, context=replace(req.context, street="FLOP", next_action=replace(req.context.next_action, street="FLOP", street_index=1), board=(("FLOP", ("Ah", "Kd", "7c")),)))
     if single_pocket:
         req = replace(req, opponent_range=req.opponent_range[:1])
     received = []
@@ -331,7 +348,7 @@ class StratifiedShares:
 
 def test_flop_preserves_weights_when_integer_sample_allocation_is_uneven():
     req = request()
-    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    flop = replace(req.context, street="FLOP", next_action=replace(req.context.next_action, street="FLOP", street_index=1), board=(("FLOP", ("Ah", "Kd", "7c")),))
     engine = StratifiedShares()
     result = evaluate_replay_range(replace(req, context=flop, iterations=3), engine)
     assert result.equity == (Decimal(2) + Decimal("0.5")) / 4
@@ -345,7 +362,7 @@ def test_flop_preserves_weights_when_integer_sample_allocation_is_uneven():
 
 def test_small_flop_budget_samples_holdings_reproducibly():
     req = request()
-    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    flop = replace(req.context, street="FLOP", next_action=replace(req.context.next_action, street="FLOP", street_index=1), board=(("FLOP", ("Ah", "Kd", "7c")),))
     first, second = StratifiedShares(), StratifiedShares()
     a = evaluate_replay_range(replace(req, context=flop, iterations=2, seed=9), first)
     b = evaluate_replay_range(replace(req, context=flop, iterations=2, seed=9), second)
@@ -359,7 +376,7 @@ def test_large_skewed_range_bounds_backend_calls():
     pockets = tuple(WeightedPocket(cards, Decimal(1_000_000 if index == 0 else 1))
                     for index, cards in enumerate(combinations(deck, 2)))
     req = request()
-    flop = replace(req.context, street="FLOP", board=(("FLOP", ("Ah", "Kd", "7c")),))
+    flop = replace(req.context, street="FLOP", next_action=replace(req.context.next_action, street="FLOP", street_index=1), board=(("FLOP", ("Ah", "Kd", "7c")),))
 
     class CountingEngine:
         def __init__(self):
