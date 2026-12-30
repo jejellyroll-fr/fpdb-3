@@ -143,7 +143,7 @@ def test_explicit_reads_on_disposable_server(tmp_path, monkeypatch, backend):
                 if operation == "hero_seat" else database.sql.query[operation]
             )
             for hand_id in (*ids, -1):
-                cursor.execute(sql, (hand_id,))
+                cursor.execute(sql, (hand_id,))  # nosec B608  # nosemgrep - bound ID
                 expected = [tuple(row) for row in cursor.fetchall()]
                 actual = grouped.get(hand_id, [])
                 assert_read_matches(operation, actual, expected)
