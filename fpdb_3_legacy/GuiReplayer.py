@@ -3692,7 +3692,7 @@ class GuiReplayer(QWidget):
         self._canvas_layout_cache: ReplayLayout = layout
         return layout
 
-    def play_hand(self, handidx) -> None:  # noqa: F811
+    def play_hand(self, handidx, *, preview_position=None) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
             return
         # An unsaved note belongs to the hand on screen: save it or let the user
@@ -3835,6 +3835,13 @@ class GuiReplayer(QWidget):
         self._balance_street_row()
         if not is_ofc:
             self._hud_load()
+        # Both views use the same replay builder. Only transfer the position
+        # when their timelines agree, so a different reconstruction cannot
+        # silently show a different action or board.
+        if preview_position is not None:
+            index, steps = preview_position
+            if 0 <= index < len(self.states) and steps == self.replay_model.steps:
+                self.history_seek(index)
         if self.shared_hand_id is not None:
             self.hand_changed.emit(self.shared_hand_id)
 
