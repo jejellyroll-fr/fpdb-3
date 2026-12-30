@@ -2795,11 +2795,9 @@ msgstr "Utilisez les flèches ou Espace pour revoir les décisions"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
-"call on one board with one eligible pot."
-msgstr ""
-"L’analyse de range pondérée exige un call vérifié en Hold’em No Limit cash "
-"game, en tête-à-tête, sur un seul tableau et avec un seul pot éligible."
+"Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot "
+"Limit Omaha cash call on one board with one eligible pot."
+msgstr "L’analyse de range pondérée exige un call cash vérifié en tête-à-tête, en Hold’em No Limit ou Omaha Pot Limit, sur un seul tableau et avec un seul pot éligible."
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
 msgid "Weighted range equity"
@@ -6389,7 +6387,7 @@ msgstr "Pseudo"
 msgid "Screen name on {room}"
 msgstr "Pseudo sur {room}"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr "Configurer FPDB"
 
@@ -11788,7 +11786,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 14:48+0100\n"
+"POT-Creation-Date: 2026-12-30 16:28+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -11817,6 +11815,10 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
 msgstr "Range supposée de l’adversaire"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · four cards and weight per line"
+msgstr "Range supposée · quatre cartes et un poids par ligne"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed range · two cards and weight per line"
@@ -11862,6 +11864,12 @@ msgstr "Pot éligible : %(pot)s · Call : %(call)s"
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Enter an explicit range to calculate equity."
 msgstr "Saisissez une range explicite pour calculer l’équité."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter four cards and a nonnegative weight per line. Rake must be a "
+"nonnegative integer."
+msgstr "Saisissez quatre cartes et un poids positif ou nul par ligne. Le rake doit être un entier positif ou nul."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid ""
@@ -12119,8 +12127,8 @@ msgid "One eligible pot and one opponent are required"
 msgstr "Un seul pot éligible et un seul adversaire sont requis"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em cash is supported"
-msgstr "Seul le Hold’em No Limit cash game en tête-à-tête est pris en charge"
+msgid "Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"
+msgstr "Seuls le Hold’em No Limit et l’Omaha Pot Limit cash game en tête-à-tête sont pris en charge"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Only one community board is supported"
@@ -12139,8 +12147,8 @@ msgid "The amount cannot be expressed in cents"
 msgstr "Le montant ne peut pas être exprimé en centimes"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "The cash No Limit Hold’em decision could not be verified"
-msgstr "La décision en Hold’em No Limit cash game n’a pas pu être vérifiée"
+msgid "The cash game decision could not be verified"
+msgstr "La décision de cash game n’a pas pu être vérifiée"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The effective call price is unknown or exceeds Hero’s stack"

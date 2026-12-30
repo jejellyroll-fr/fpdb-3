@@ -3350,7 +3350,7 @@ class GuiReplayer(QWidget):
     def _weighted_range_request(self, index: int, frame: ReplayFrame) -> ReplayRangeRequest | None:
         hand = getattr(self, "shared_hand", None)
         gametype = getattr(hand, "gametype", None) or {}
-        if gametype.get("category") != "holdem" or gametype.get("type") != "ring" or gametype.get("limitType") != "nl":
+        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in {("holdem", "nl"), ("omahahi", "pl")}:
             return None
         hero = next((player for player in frame.players if player.name == self.Heroes), None)
         if hero is None:
@@ -3368,7 +3368,7 @@ class GuiReplayer(QWidget):
         if request is None:
             QMessageBox.information(
                 self, _("Weighted range equity"),
-                _("Weighted range analysis requires a verified heads-up No Limit Hold’em cash call "
+                _("Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot Limit Omaha cash call "
                   "on one board with one eligible pot."),
             )
             return
