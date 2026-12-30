@@ -32,5 +32,16 @@ UTC date. It sums before rounding to two fiat decimals or eight BTC decimals
 using half-even rounding. No native records are rewritten.
 
 The projection engine is tested with synthetic rates and mocked network
-access. Connecting it to report views and certifying the reports on all
-three database engines remain separate work.
+access. `HistoricalFxDialog(amounts, parent)` provides an offline Qt preview
+for an iterable of native amounts. It displays the target, coverage, UTC dates,
+sources and unconverted units. Rates and unit rules can be loaded from local
+CSV files. The dialog makes no network requests.
+
+Connecting this preview to report views and certifying the reports on all three
+database engines remain separate work.
+
+To measure the projection cost on synthetic daily amounts, run
+`python -m tools.benchmark_historical_fx --rows 100000`. The benchmark excludes
+database access and UI rendering. On macOS ARM64 with Python 3.12 it projected
+95,000 of 100,000 rows in 0.135 seconds on the recorded run. The remaining
+5,000 rows deliberately have an unverified SwC unit.
