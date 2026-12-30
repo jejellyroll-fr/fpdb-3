@@ -35,7 +35,48 @@ vérifie les marqueurs sur les surfaces publiques du worker réel.
 
 ## Paquets
 
+Le paquet PyInstaller macOS arm64 a été construit et testé à la révision
+`0961e1a2d7f4636f3c0e513132f0fc4ab0935660`, avec Python 3.13.13,
+PySide6 6.12.1 et PyInstaller 6.22.3. Le smoke C09 a exécuté le convertisseur
+empaqueté, validé et enregistré une copie masquée, puis annulé un second travail.
+Le nettoyage et la préservation du fichier source ont également réussi.
+Le lanceur s’exécute dans un répertoire temporaire avec une configuration privée,
+sans `PYTHONPATH` ni `PYTHONHOME`.
+
+Commande de vérification sur un bundle neuf
+
+```sh
+python tools/hh_wave3_frozen_smoke.py --bundle /path/to/dist/fpdb
+```
+
+Construction depuis la racine du dépôt, avec les dépendances de l’application
+et PyInstaller installés dans l’environnement Python
+
+```sh
+build_root=$(mktemp -d)
+python -m PyInstaller --noconfirm --onedir --windowed \
+  --distpath "$build_root/dist" --workpath "$build_root/work" --specpath "$build_root" \
+  --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks \
+  --copy-metadata pypoker-eval --hidden-import numpy --hidden-import pokereval \
+  --hidden-import fpdb_3_legacy.equity_smoke --hidden-import fpdb_3_legacy.Aux_Hud \
+  --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked \
+  --hidden-import fpdb_3_legacy.help_manifest \
+  --add-data "$PWD/fpdb_3_legacy:fpdb_3_legacy" --add-data "$PWD/gfx:gfx" \
+  --add-data "$PWD/icons:icons" --add-data "$PWD/fonts:fonts" \
+  --add-data "$PWD/locale:locale" --add-data "$PWD/HUD_config.xml:." fpdb_3_legacy/fpdb.pyw
+python tools/hh_wave3_frozen_smoke.py --bundle "$build_root/dist/fpdb"
+```
+
+Résultat observé
+
+```json
+{"cancel": "passed", "cleanup": "passed", "parser_probe": "passed", "preview": "validated_and_saved", "status": "passed"}
+```
+
+La construction utilise `--onedir --windowed` et les ressources et imports
+du lanceur PyInstaller de `.github/workflows/ci.yml`. Le test porte sur le
+répertoire `fpdb` produit, pas sur l’application `.app` signée ou distribuée.
 Cette exécution ne certifie aucun paquet Windows ou Linux. Le smoke empaqueté
-est exécuté par la construction PyInstaller dans `.github/workflows/ci.yml` via
-`tools/hh_wave3_frozen_smoke.py`. La reprise Windows est suivie dans #1751.
-Vérifier les résultats des builds concernés avant de conclure sur ces plateformes.
+est aussi exécuté par la construction PyInstaller dans la CI. La reprise Windows
+est suivie dans #1751. Vérifier les résultats des builds concernés avant de
+conclure sur ces plateformes.
