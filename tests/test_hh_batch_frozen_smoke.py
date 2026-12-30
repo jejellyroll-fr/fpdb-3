@@ -51,6 +51,7 @@ def test_complete_worker_smoke_from_source(qapp, tmp_path):
     assert exercise(tmp_path) == {
         "parser_probe": "passed",
         "preview": "validated_and_saved",
+        "multifile": "independent_batches_validated_and_saved",
         "cancel": "passed",
         "cleanup": "passed",
     }
