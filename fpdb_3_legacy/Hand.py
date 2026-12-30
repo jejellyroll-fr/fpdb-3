@@ -26,6 +26,7 @@ from fpdb_3_legacy import Card, Configuration, DerivedStats
 from fpdb_3_legacy.autonotes_aof import is_aof_category
 from fpdb_3_legacy.draw_exchange import UNKNOWN, DrawExchangeExportWarning
 from fpdb_3_legacy.Exceptions import FpdbHandDuplicate, FpdbHandPartial, FpdbParseError
+from fpdb_3_legacy.hand_read import execute_hand_read
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 # import L10n
@@ -843,11 +844,12 @@ class Hand:
         q = db.sql.query["playerHand"]
         q = q.replace("%s", db.sql.query["placeholder"])
 
-        c.execute(f"select heroseat from Hands where id = {handId}")
+        placeholder = db.sql.query["placeholder"]
+        execute_hand_read(c, "hero_seat", f"SELECT heroseat FROM Hands WHERE id = {placeholder}", (handId,))
         heroSeat = c.fetchone()[0]
 
         # PlayerStacks
-        c.execute(q, (handId,))
+        execute_hand_read(c, "playerHand", q, (handId,))
         # See NOTE: below on what this does.
 
         # Descriptor must be lowercase: postgres returns lowercase, SQLite preserves case
@@ -972,7 +974,7 @@ class Hand:
         # HandInfo
         q = db.sql.query["singleHand"]
         q = q.replace("%s", db.sql.query["placeholder"])
-        c.execute(q, (handId,))
+        execute_hand_read(c, "singleHand", q, (handId,))
 
         # NOTE: This relies on row_factory = sqlite3.Row (set in connect() params)
         #       Need to find MySQL and Postgres equivalents
@@ -1148,7 +1150,7 @@ class Hand:
         # Actions
         q = db.sql.query["handActions"]
         q = q.replace("%s", db.sql.query["placeholder"])
-        c.execute(q, (handId,))
+        execute_hand_read(c, "handActions", q, (handId,))
 
         # Descriptor must be lowercase: postgres returns lowercase, SQLite preserves case
         rows = c.fetchall()
