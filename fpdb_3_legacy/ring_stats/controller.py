@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import os
 import sys
+from decimal import Decimal
 from typing import Any
 
 from PySide6.QtCore import QObject, Qt, Signal
@@ -50,6 +51,12 @@ def running_under_test() -> bool:
     return "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
 
 
+def _stake_amount(cents: int, *, fixed_decimals: bool = False) -> str:
+    """Format the stored hundredths without discarding fractional stakes."""
+    amount = Decimal(str(cents)) / 100
+    return f"{amount:.2f}" if fixed_decimals or amount % 1 else f"{amount:.0f}"
+
+
 def _format_game_summary(sqlrow: tuple | list, colnames: list[str]) -> str:
     """Format the summary's game label without inventing unknown stakes."""
     minbb = sqlrow[colnames.index("minbigblind")]
@@ -64,19 +71,13 @@ def _format_game_summary(sqlrow: tuple | list, colnames: list[str]) -> str:
     if minbb is None or maxbb is None:
         value += _("Unknown stakes")
     else:
-        if 100 * int(minbb // 100.0) != minbb:
-            value += f"{minbb // 100.0:.2f}"
-        else:
-            value += f"{minbb // 100.0:.0f}"
+        value += _stake_amount(minbb)
         if minbb != maxbb:
-            if 100 * int(maxbb // 100.0) != maxbb:
-                value += f" - {maxbb // 100.0:.2f}"
-            else:
-                value += f" - {maxbb // 100.0:.0f}"
+            value += f" - {_stake_amount(maxbb)}"
 
     ante = sqlrow[colnames.index("ante")]
     if ante is not None and ante > 0:
-        value += f" ante: {ante // 100.0:.2f}"
+        value += f" ante: {_stake_amount(ante, fixed_decimals=True)}"
     if sqlrow[colnames.index("fast")] == 1:
         value += " " + fast_names.get(name, "Fast")
     return value
