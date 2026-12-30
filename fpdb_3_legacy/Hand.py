@@ -1192,7 +1192,14 @@ class Hand:
             elif act == 4:  # Big Blind
                 self.addBlind(name, "big blind", bet)
             elif act == 5:  # Post both blinds
-                self.addBlind(name, "both", bet)
+                # The stored combined debit can establish the standard split
+                # only when it exactly matches both known nominal blinds.
+                full_split = (
+                    self.sb is not None
+                    and self.bb is not None
+                    and Decimal(bet) == Decimal(str(self.sb)) + Decimal(str(self.bb))
+                )
+                self.addBlind(name, "both", bet, actual_post=full_split)
             elif act == 6:  # Call
                 self.addCall(street, name, bet)
             elif act == 7:  # Raise

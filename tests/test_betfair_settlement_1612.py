@@ -74,6 +74,8 @@ def assert_native_debits(hand):
 
 @pytest.mark.parametrize("combined", [True, False], ids=["combined", "second-small"])
 def test_returning_posts_survive_import_and_reload(tmp_path, combined):
+    from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+
     source = history(combined)
     path = tmp_path / "hand.txt"
     path.write_text(source, encoding="utf-8")
@@ -116,6 +118,15 @@ def test_returning_posts_survive_import_and_reload(tmp_path, combined):
             assert {name: profit for name, _, profit in rows} == expected_profit
             restored = hand_factory(hid, config, db)
             assert restored is not None
+            original_timeline = hand_decision_timeline(parsed)
+            restored_timeline = hand_decision_timeline(restored)
+            assert original_timeline.decisions is not None
+            assert restored_timeline.decisions is not None, restored_timeline.unsupported_reason
+            original = original_timeline.decisions[("PREFLOP", 0)]
+            reloaded = restored_timeline.decisions[("PREFLOP", 0)]
+            assert (reloaded.player, reloaded.to_call, reloaded.street_commitment, reloaded.can_raise) == (
+                original.player, original.to_call, original.street_commitment, original.can_raise
+            )
             restored.assembleHand()
             assert restored.totalpot == Decimal("8.30")
             assert restored.rake == Decimal("0.30")
