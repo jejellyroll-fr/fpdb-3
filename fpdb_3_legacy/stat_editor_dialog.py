@@ -388,6 +388,7 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
 
     def load_source(self) -> None:
         name = self.source.currentData()
+        data: dict[str, Any]
         if name is None:
             data = {"name": "", "metric": "frequency", "display": {"label": "", "format": "percentage"}}
         else:
