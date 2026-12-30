@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class Stud8SeatOutcome:
+class Stud8SeatOutcome:  # pylint: disable=too-many-instance-attributes
     seat: int
     status: str
     reason: str
