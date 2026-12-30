@@ -59,6 +59,7 @@ class ReplayRangeRequest:  # pylint: disable=too-many-instance-attributes  # imm
     model_version: int = 1
     iterations: int = DEFAULT_EQUITY_ITERATIONS
     seed: int = 0
+    opponent_ranges: tuple[tuple[str, tuple[WeightedPocket, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,10 @@ class ReplayRangeResult:  # pylint: disable=too-many-instance-attributes  # immu
     required_equity: Decimal | None = None
     call_ev_bb: Decimal | None = None
     ev_unavailable: str | None = None
+    joint_seats: tuple[str, ...] = ()
+    joint_holdings: tuple[tuple[tuple[tuple[str, ...], ...], Decimal], ...] = ()
+    joint_conflicts: int = 0
+    joint_blocked: tuple[int, ...] = ()
 
 
 def _cents(amount: Decimal) -> int:
@@ -107,11 +112,14 @@ def replay_range_request(
         pot = _cents(decision.final_pot) - call
         if _cents(decision.pot_before_call) != context.pot:
             return None
+        active = _live_seats(context)
+        multiway = len(active) > 2
         request = ReplayRangeRequest(
             context=context, hero_name=hero_name, hero_cards=cards, opponent_range=(),
             game=gametype.get("category", ""), cash=gametype.get("type") == "ring",
-            no_limit=gametype.get("limitType") == "nl", eligible_pots=1, eligible_pot_cents=pot,
-            call_cents=call, rake_cents=None, closing=True, big_blind_cents=_cents(big_blind),
+            no_limit=gametype.get("limitType") == "nl", eligible_pots=None if multiway else 1,
+            eligible_pot_cents=None if multiway else pot,
+            call_cents=call, rake_cents=None, closing=not multiway, big_blind_cents=_cents(big_blind),
         )
         _validate_context(request)
         return request
@@ -152,24 +160,28 @@ def _validate_frame(context: ReplayContext, hero_name: str) -> None:
 
 
 def _game_size(game: str) -> int:
-    return {"holdem": 2, "omahahi": 4}.get(game, 0)
+    return {"holdem": 2, "omahahi": 4, "omahahilo": 4}.get(game, 0)
 
 
 def _engine_game(game: str) -> str:
-    return "omaha" if game == "omahahi" else game
+    return {"omahahi": "omaha", "omahahilo": "omaha8"}.get(game, game)
+
+
+def _live_seats(context: ReplayContext):
+    return [seat for seat in context.seats if seat.status in {SEAT_ACTOR, SEAT_IN_HAND, SEAT_ALL_IN}]
 
 
 def _validate_context(request: ReplayRangeRequest) -> None:
     context = request.context
-    limit = {"holdem": "nl", "omahahi": "pl"}.get(request.game)
+    limit = {"holdem": "nl", "omahahi": "pl", "omahahilo": "pl"}.get(request.game)
     if limit is None or not request.cash or request.no_limit != (limit == "nl"):
-        raise ValueError(N_("Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"))
+        raise ValueError(N_("Only No Limit Hold’em or Pot Limit Omaha cash is supported"))
     _validate_frame(context, request.hero_name)
     decision = context.decision
     if decision is None or decision.game != request.game or decision.limit_type != limit or decision.is_tournament:
         raise ValueError(N_("The cash game decision could not be verified"))
-    active = [seat for seat in context.seats if seat.status in {SEAT_ACTOR, SEAT_IN_HAND, SEAT_ALL_IN}]
-    if len(active) != 2 or request.eligible_pots != 1:
+    active = _live_seats(context)
+    if len(active) < 2 or (len(active) == 2 and request.eligible_pots != 1):
         raise ValueError(N_("One eligible pot and one opponent are required"))
     hero = context.seat(request.hero_name)
     if hero is None or hero.status != SEAT_ACTOR:
@@ -177,6 +189,17 @@ def _validate_context(request: ReplayRangeRequest) -> None:
     if (request.call_cents is None or not 0 < request.call_cents <= hero.stack
             or request.call_cents != min(decision.to_call, hero.stack)):
         raise ValueError(N_("The effective call price is unknown or exceeds Hero’s stack"))
+    _validate_pot(request, active, hero)
+
+
+def _validate_pot(request, active, hero):
+    context = request.context
+    if len(active) > 2:
+        if request.eligible_pots is not None or request.eligible_pot_cents is not None:
+            raise ValueError(N_("Multiway pot economics are unverified"))
+        if any(seat.status == SEAT_ALL_IN and seat.committed < hero.committed + request.call_cents for seat in active):
+            raise ValueError(N_("An all-in seat is not eligible for the full call"))
+        return
     if (request.eligible_pot_cents is None or not 0 <= request.eligible_pot_cents <= context.pot
             or request.big_blind_cents <= 0):
         raise ValueError(N_("The pot or big blind is unknown"))
@@ -313,8 +336,10 @@ def evaluate_replay_range(
         hero = _normalize_cards(request.hero_cards)
         board = _normalize_cards(_board(request.context))
         dead = _normalize_cards(request.public_dead)
+        if len(_live_seats(request.context)) > 2:
+            return _evaluate_joint_request(request, engine, hero, board, dead, cancelled)
         legal, weights, blocked, zeros = _describe_range(request.opponent_range, hero, board, dead, request.game)
-    except (ValueError, DecimalException) as exc:
+    except (ValueError, DecimalException, EquityUnavailableError) as exc:
         return ReplayRangeResult(reason=str(exc), model=request.model, model_version=request.model_version)
     if not legal:
         return ReplayRangeResult(reason=N_("No legal range pocket remains after removing known cards"),
@@ -352,6 +377,25 @@ def evaluate_replay_range(
         samples=samples, exhaustive=exhaustive, model=request.model,
         model_version=request.model_version, pot_cents=pot, call_cents=call,
         required_equity=required, call_ev_bb=ev, ev_unavailable=limitation,
+    )
+
+
+def _evaluate_joint_request(request, engine, hero, board, dead, cancelled) -> ReplayRangeResult:
+    # Import locally because the joint evaluator shares this module's validators.
+    from fpdb_3_legacy.replay_joint_equity import SeatRange, evaluate_joint_ranges  # noqa: PLC0415
+
+    expected = tuple(seat.name for seat in _live_seats(request.context) if seat.name != request.hero_name)
+    if tuple(name for name, _ in request.opponent_ranges) != expected:
+        raise ValueError(N_("Enter a range for every live opponent"))
+    result = evaluate_joint_ranges(
+        request.game, hero, tuple(SeatRange(name, pockets) for name, pockets in request.opponent_ranges),
+        board, engine, dead=dead, iterations=request.iterations, seed=request.seed, cancelled=cancelled,
+    )
+    return ReplayRangeResult(
+        equity=result.equity, samples=result.samples, exhaustive=result.exhaustive,
+        model=request.model, model_version=request.model_version, ev_unavailable=N_("Multiway pot economics are unverified"),
+        joint_seats=result.seats, joint_holdings=tuple((h.pockets, h.weight) for h in result.holdings),
+        joint_conflicts=result.conflicting_assignments, joint_blocked=result.blocked_by_known,
     )
 
 

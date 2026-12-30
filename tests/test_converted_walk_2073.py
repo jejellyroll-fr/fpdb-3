@@ -1,6 +1,8 @@
 """Compare converted blind walks with an explicit uncalled return."""
 
+import re
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -84,3 +86,38 @@ def test_contradictory_converted_summary_is_rejected(tmp_path):
     source = walk(True).replace("Total pot $0.30", "Total pot $9.00")
     with pytest.raises(FpdbHandPartial):
         PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
+
+
+@pytest.mark.parametrize(
+    "filename,small,big",
+    [
+        ("NLHE-6max-EUR-0.05-0.10-201906.RIO.walk.txt", "0.05", "0.10"),
+        ("NLHE-6max-USD-3.00-6.00-201310.old.converted.walk.txt", "3", "6"),
+    ],
+)
+def test_native_converted_walk_pot_excludes_unmatched_blind(tmp_path, filename, small, big):
+    path = Path(__file__).resolve().parents[1] / "regression-test-files/cash/Stars/Flop" / filename
+    source = path.read_bytes().decode("cp1252")
+
+    def amount(pattern):
+        match = re.search(pattern + r"\s+[$€]([\d.]+)", source, re.IGNORECASE)
+        assert match is not None
+        return Decimal(match.group(1))
+
+    small, big = Decimal(small), Decimal(big)
+    assert amount("posts small blind") == small
+    assert amount("posts big blind") == big
+    gross = amount("Total pot")
+    assert gross == small + big
+    assert amount("collected") == gross
+    assert amount("Rake") == 0
+    assert "uncalled bet" not in source.lower()
+
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    (hand,) = PokerStars(config=config, in_path=str(path), autostart=True).getProcessedHands()
+    contested = 2 * small
+    assert gross - contested == big - small
+    assert sum(hand.pot.committed.values(), Decimal(0)) == contested
+    assert list(hand.collectees.values()) == [contested]
+    assert hand.totalpot == contested
+    assert hand.rake == 0

@@ -1,0 +1,127 @@
+"""Explicit, local-only scenario review from the paused Replayer."""
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.plo4_closing_prefix import extract_closing_prefix
+from fpdb_3_legacy.plo4_scenario_review import ScenarioRefusal, load_scenario
+
+
+def finding_text(review):
+    """Keep observed facts separate from model-dependent estimates."""
+    return _(
+        "PLO4 closing flop call — conditional model scenario\n"
+        "Observed gross pot: {gross:.2f} BB\nCall: {call:.2f} BB\n"
+        "Modeled net pot: {net:.2f} BB\nBreak-even share: {break_even:.2%}\n"
+        "Modeled equity: {equity:.2%}\nIncremental call vs fold: {ev:+.4f} BB\n"
+        "Model: {revision}\nModel SHA-256: {digest}\n"
+        "This scenario depends on the supplied ranges and rake assumptions. "
+        "It does not establish an opponent's cards or certify a strategy."
+    ).format(
+        gross=float(review.gross_pot_bb),
+        call=float(review.call_bb),
+        net=review.net_pot_bb,
+        break_even=review.break_even,
+        equity=review.equity,
+        ev=review.call_ev_bb,
+        revision=review.model_revision,
+        digest=review.model_sha256,
+    )
+
+
+def _still_selected(owner, hand, hand_id, hero, key, public, target):
+    context = owner.replay_context()
+    return (
+        owner.shared_hand is hand
+        and owner.current_hand_id() == hand_id
+        and not owner.review_pane.dirty
+        and context is not None
+        and context.next_action is not None
+        and context.next_action.action_no == target.action_no
+        and extract_closing_prefix(hand, hero=hero, key=key).public == public
+    )
+
+
+def _choose_inputs(owner):
+    bundle, _filter = QFileDialog.getOpenFileName(owner, _("Choose a local scenario bundle"), "", "JSON (*.json)")
+    if not bundle:
+        return None
+    key_path, _filter = QFileDialog.getOpenFileName(owner, _("Choose the local export key"), "", _("All files (*)"))
+    return (bundle, key_path) if key_path else None
+
+
+def _read_key(path):
+    with Path(path).open("rb") as stream:
+        key = stream.read(4097)
+    if not 16 <= len(key) <= 4096:
+        raise ScenarioRefusal("invalid_key")
+    return key
+
+
+def review_scenario(owner):
+    """Pause, bind the selected file to this hand, then ask before saving."""
+    hand, hand_id, hero = owner.shared_hand, owner.shared_hand_id, owner.Heroes
+    pane = owner.review_pane
+    if hand is None or hand_id is None or pane.repo is None:
+        return
+    if pane.dirty:
+        QMessageBox.warning(owner, _("PLO4 scenario"), _("Finish the current review draft first."))
+        return
+    owner._pause_playback()
+    inputs = _choose_inputs(owner)
+    if inputs is None:
+        return
+    bundle, key_path = inputs
+    original_frame = owner._frame_on_screen()
+    sought = saved = False
+    try:
+        key = _read_key(key_path)
+        public = extract_closing_prefix(hand, hero=hero, key=key).public
+        review = load_scenario(Path(bundle), public)
+        contexts = owner.replay_contexts
+        target = next(
+            (
+                item
+                for item in contexts.stream
+                if item.street == "FLOP"
+                and item.actor == hero
+                and item.street_action_no == public["flop_action_index"] + 1
+            ),
+            None,
+        )
+        if target is None or not owner.seek_before_action(target.action_no, hero):
+            raise ScenarioRefusal("decision_unavailable")
+        sought = True
+        bookmark = pane.repo.get(hand_id)
+        expected = bookmark.note if bookmark else None
+        finding = finding_text(review)
+        prompt = QMessageBox(owner)
+        prompt.setWindowTitle(_("Review PLO4 finding"))
+        prompt.setTextFormat(Qt.TextFormat.PlainText)
+        prompt.setText(finding)
+        prompt.setInformativeText(_("Append this finding to the private note for this hand?"))
+        prompt.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        prompt.setDefaultButton(QMessageBox.StandardButton.No)
+        if prompt.exec() != QMessageBox.StandardButton.Yes:
+            return
+        if (
+            not _still_selected(owner, hand, hand_id, hero, key, public, target)
+            or load_scenario(Path(bundle), public) != review
+        ):
+            raise ScenarioRefusal("selection_changed")
+        pane.repo.append_note_if_unchanged(hand_id, expected, finding)
+        saved = True
+        pane.refresh()
+        pane.annotations_changed.emit(hand_id)
+    except (ValueError, OSError, StopIteration):
+        QMessageBox.warning(
+            owner, _("PLO4 scenario"), _("The scenario could not be matched or saved. Review it again.")
+        )
+    except Exception:  # noqa: BLE001 - database and Qt boundary
+        QMessageBox.warning(owner, _("PLO4 scenario"), _("The finding could not be saved."))
+    finally:
+        if sought and not saved and owner.shared_hand is hand and owner.current_hand_id() == hand_id:
+            owner._seek_slider(original_frame)

@@ -267,3 +267,50 @@ def test_reimport_during_build_reads_one_sqlite_snapshot(draw_store, legacy_conf
             assert after.source_revision != revision
     finally:
         writer.close()
+
+
+@pytest.mark.parametrize("failure", ["cancel", "merge_error"])
+def test_partial_build_releases_spool_and_read_snapshot(draw_store, legacy_config, tmp_path, monkeypatch, failure):
+    import tempfile
+
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.research_draw_stream import DrawResearchSnapshot
+
+    draw_store.connection.commit()
+    with open_draw_research(draw_store, {}, batch_size=1) as baseline:
+        expected = baseline.materialize()
+        assert baseline.summary.coverage["selected_hands"] >= 3
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    loaded = []
+    observed_spool = []
+    original_merge = DrawResearchSnapshot._merge
+
+    def cancelled():
+        if len(loaded) >= 2:
+            observed_spool.extend(tmp_path.glob("fpdb-draw-*/details.sqlite3"))
+            return failure == "cancel"
+        return False
+
+    def merge(snapshot, report):
+        if failure == "merge_error" and len(loaded) == 2:
+            observed_spool.extend(tmp_path.glob("fpdb-draw-*/details.sqlite3"))
+            raise RuntimeError("synthetic merge failure")
+        return original_merge(snapshot, report)
+
+    def load(hand_id):
+        loaded.append(hand_id)
+        return hand_factory(hand_id, legacy_config, draw_store)
+
+    monkeypatch.setattr(DrawResearchSnapshot, "_merge", merge)
+    exception = InterruptedError if failure == "cancel" else RuntimeError
+    with pytest.raises(exception), open_draw_research(
+        draw_store, {}, batch_size=1, load_hand=load, cancelled=cancelled
+    ):
+        pytest.fail("partial snapshot was exposed")
+    assert len(loaded) == 2
+    assert observed_spool
+    assert not list(tmp_path.glob("fpdb-draw-*"))
+    assert not draw_store.connection.in_transaction
+    monkeypatch.setattr(DrawResearchSnapshot, "_merge", original_merge)
+    with open_draw_research(draw_store, {}, batch_size=1) as retry:
+        assert retry.materialize() == expected

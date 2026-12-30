@@ -768,6 +768,7 @@ def _initialize_hand_state(
     reopening_policy: str = "cumulative_full_increment",
     folded_posts: set[str] | None = None,
     pot_limit_policy: PotLimitPolicy | None = None,
+    forced_blind_splits: dict[int, tuple[Decimal, Decimal]] | None = None,
 ) -> PreActionBettingState | None:
     state = PreActionBettingState(
         stacks, minimum_raise=big_blind, reopening_policy=reopening_policy,
@@ -776,10 +777,22 @@ def _initialize_hand_state(
     )
     player_names = set(stacks)
     remaining_antes = dict(net_antes) if net_antes is not None else {}
-    for action in actions_by_street.get(blind_street, ()):
+    for index, action in enumerate(actions_by_street.get(blind_street, ())):
         if len(action) >= 2 and str(action[1]).strip().lower() == "straddle":
             return None
-        forced_posts = _forced_post_actions(action, player_names)
+        split = (forced_blind_splits or {}).get(index)
+        if len(action) >= 3 and str(action[1]).strip().lower() == "both" and split is not None:
+            player = str(action[0])
+            live, dead = split
+            if (player not in player_names or live < 0 or dead < 0
+                    or live + dead != _action_amount(action[2]) or live > big_blind):
+                return None
+            forced_posts = (
+                BettingAction(player, "post", dead),
+                BettingAction(player, "post", live, all_in=_is_all_in(action), live_post=True),
+            )
+        else:
+            forced_posts = _forced_post_actions(action, player_names)
         if forced_posts is None:
             return None
         for forced_post in forced_posts:
@@ -1007,6 +1020,7 @@ def _hand_timeline_context(
                     reopening_policy=reopening_policy,
                     folded_posts=forced_only,
                     pot_limit_policy=pot_limit_policy,
+                    forced_blind_splits=getattr(hand, "_forced_blind_splits", None),
                 )
                 if state is None:
                     unsupported_reason = "unsupported_forced_post"

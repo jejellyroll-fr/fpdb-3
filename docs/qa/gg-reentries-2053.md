@@ -30,3 +30,19 @@ authorized read-only copies and corresponding source summaries. No
 background correction is performed.
 
 CI creates separate empty fpdb_gg_2053 databases for PostgreSQL and MySQL. The MySQL test verifies version 8.4. Both backends exercise zero, one and two re-entries and repeated imports.
+
+## Additional local SQL evidence
+
+At revision `5193e589f`, on macOS with Python 3.13.13, the server test
+passed against MariaDB 13.1.2 using a freshly
+created, empty `fpdb_cert` database and a temporary account restricted to
+that database. Both were removed after the run. The test exercised the
+three re-entry counts, repeated imports, graph and detailed ROI.
+
+```sh
+FPDB_2053_SQL_CERT=1 FPDB_WAVE2_SQL_CERT=1 FPDB_TEST_DATABASES=mysql \
+  python -m pytest -q tests/test_gg_reentries_2053.py -k 'disposable_server and mysql'
+```
+
+Set the loopback `FPDB_MYSQL_*` connection variables as described above.
+This additional run does not establish MySQL 8.4 or PostgreSQL parity.

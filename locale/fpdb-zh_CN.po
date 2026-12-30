@@ -371,6 +371,11 @@ msgstr "全部"
 msgid "All Players"
 msgstr "所有玩家"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All rooms"
+msgstr "添加到区块"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
@@ -573,6 +578,10 @@ msgstr "最少手数:"
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "重置提醒"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Native totals"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1398,7 +1407,8 @@ msgid "Board"
 msgstr "公共牌"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "现金局"
@@ -1437,7 +1447,7 @@ msgstr ""
 msgid "Flows unavailable: {message}"
 msgstr "剪贴板不可用"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Game type"
 msgstr "限注类型"
@@ -1509,8 +1519,8 @@ msgid "Through"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Tournament"
 msgstr "文件%s无法找到"
@@ -2341,6 +2351,7 @@ msgid "Nb Players"
 msgstr "人数"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Net"
 msgstr "下一个"
@@ -2976,6 +2987,10 @@ msgstr "此游戏没有可用于计算的大盲注。"
 msgid "Odds for all players"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "PLO4 scenario..."
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr ""
@@ -3017,6 +3032,10 @@ msgstr "上一个行动"
 #, fuzzy
 msgid "Reading the hands played before this one..."
 msgstr "仅在此手牌 ID 之前导入的手牌。"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Review a local conditional-EV scenario for this hand"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Secondary replay controls and table options"
@@ -3111,8 +3130,8 @@ msgstr "三名或更多玩家参与了该决策。"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot "
-"Limit Omaha cash call on one board with one eligible pot."
+"Weighted range analysis requires a verified No Limit Hold’em or Pot Limit "
+"Omaha cash call on one board with eligible live opponents."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
@@ -3262,6 +3281,7 @@ msgid "Compare with the field"
 msgstr "与对手池比较"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Count"
 msgstr "数量"
@@ -3814,7 +3834,9 @@ msgstr "试试这些:"
 msgid "Unavailable"
 msgstr "更新预览"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
@@ -11345,6 +11367,30 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "BB/100"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Could not read native totals."
+msgstr ""
+"无法读取统计包:\n"
+"%s"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Room unit"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Stored currency"
+msgstr "货币"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "SwC units are shown as stored and are not converted."
+msgstr ""
+
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Auto import and HUD"
@@ -12235,6 +12281,65 @@ msgstr ""
 msgid "Y axis"
 msgstr ""
 
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "All files (*)"
+msgstr "所有文件"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "Append this finding to the private note for this hand?"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "Choose a local scenario bundle"
+msgstr "选择一个或多个…"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "Choose the local export key"
+msgstr "选择一个或多个…"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Finish the current review draft first."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, python-brace-format
+msgid ""
+"PLO4 closing flop call — conditional model scenario\n"
+"Observed gross pot: {gross:.2f} BB\n"
+"Call: {call:.2f} BB\n"
+"Modeled net pot: {net:.2f} BB\n"
+"Break-even share: {break_even:.2%}\n"
+"Modeled equity: {equity:.2%}\n"
+"Incremental call vs fold: {ev:+.4f} BB\n"
+"Model: {revision}\n"
+"Model SHA-256: {digest}\n"
+"This scenario depends on the supplied ranges and rake assumptions. It does "
+"not establish an opponent's cards or certify a strategy."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "PLO4 scenario"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Review PLO4 finding"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "The finding could not be saved."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "The scenario could not be matched or saved. Review it again."
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "%(stats)d stats translated, in %(blocks)d panels."
@@ -12712,7 +12817,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:58+0100\n"
+"POT-Creation-Date: 2026-12-30 18:07+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -12774,6 +12879,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each opponent range must have a distinct seat"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
 msgstr ""
 
@@ -12813,6 +12922,13 @@ msgid "Hero: %(hero)s · Board: %(board)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Joint assignments: %(legal)s · Conflicts: %(conflicts)s · Blocked: "
+"%(blocked)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Legal (normalized)"
 msgstr ""
 
@@ -12827,8 +12943,16 @@ msgid ""
 "Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
 msgstr ""
 
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+msgid "Multiway pot economics are unverified"
+msgstr ""
+
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "No combinations remain after removing public and dead cards."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12845,7 +12969,24 @@ msgid "Required equity: %(value)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "The equity worker is unavailable. Try again."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The joint range exceeds the candidate limit"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The joint range exceeds the evaluation limit"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The opponent ranges have no collision-free combination"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12857,6 +12998,14 @@ msgstr "需要数据库名称。"
 #, fuzzy
 msgid "The pot or big blind is unknown"
 msgstr "此游戏没有可用于计算的大盲注。"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The sample budget is smaller than the legal joint range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Unsupported game, seat count or sample budget"
+msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Weight"
@@ -13035,7 +13184,15 @@ msgid "A reduced eligible pot requires a capped all-in call"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "An all-in seat is not eligible for the full call"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Betting remains open"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Enter a range for every live opponent"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
@@ -13043,15 +13200,11 @@ msgid "Hero and public cards must be fully known"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "No legal range pocket remains after removing known cards"
-msgstr ""
-
-#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "One eligible pot and one opponent are required"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"
+msgid "Only No Limit Hold’em or Pot Limit Omaha cash is supported"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
@@ -15064,10 +15217,6 @@ msgstr "盈利 (BB)"
 #: fpdb_3_legacy/results_calendar.py
 #, python-brace-format
 msgid "All-in EV: {ev}"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "BB/100"
 msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py

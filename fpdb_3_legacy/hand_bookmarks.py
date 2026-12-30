@@ -379,6 +379,33 @@ class HandBookmarkRepository:
 
         self._transaction(work)
 
+    def append_note_if_unchanged(self, hand_id: int, expected: str | None, finding: str) -> None:
+        """Append a confirmed finding, preserving existing status and tags."""
+        hand_id = _valid_hand_id(hand_id)
+
+        def work() -> None:
+            row = self._run("bookmark_select_one", (hand_id,)).fetchone()
+            if row is None:
+                if expected is not None or self._run("bookmark_find_any_id", (hand_id,)).fetchone():
+                    raise BookmarkError("The bookmark changed. Review the finding again.")
+                identity = self._run("bookmark_hand_identity", (hand_id,)).fetchone()
+                if identity is None:
+                    raise BookmarkError("The hand is no longer available.")
+                self._run("bookmark_insert", (hand_id, int(identity[1]), int(identity[2]), "", REVIEW_UNREVIEWED, SOURCE_MANUAL))
+                bookmark_id = self._bookmark_id(hand_id)
+                previous = ""
+            else:
+                previous = str(row[4] or "")
+                if expected is None or previous != expected:
+                    raise BookmarkError("The bookmark changed. Review the finding again.")
+                bookmark_id = int(row[0])
+            note = previous + ("\n\n" if previous else "") + finding
+            cursor = self._run("bookmark_set_note_if_unchanged", (note, bookmark_id, previous))
+            if cursor.rowcount != 1:
+                raise BookmarkError("The bookmark changed. Review the finding again.")
+
+        self._transaction(work)
+
     def set_review_status(self, hand_id: int, status: str) -> None:
         status = _valid_status(status)
 
