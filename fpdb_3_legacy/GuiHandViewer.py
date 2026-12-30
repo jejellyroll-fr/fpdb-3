@@ -2251,7 +2251,7 @@ class GuiHandViewer(QSplitter):
         # if the filter is active, only show hands that are in it.
         return card_filter.get(abbr, False)
 
-    def row_activated(self, index) -> None:
+    def row_activated(self, index, *, preview_position=None) -> None:
         try:
             hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
             # Every loaded hand, not the bounded cache: the replayer rebuilds each
@@ -2262,7 +2262,10 @@ class GuiHandViewer(QSplitter):
 
             if getattr(self, "replayer", None) is not None and self.replayer.isVisible():
                 self.replayer.handlist = handlist
-                self.replayer.play_hand(hand_index)
+                if preview_position is None:
+                    self.replayer.play_hand(hand_index)
+                else:
+                    self.replayer.play_hand(hand_index, preview_position=preview_position)
                 self.replayer.raise_()
                 self.replayer.activateWindow()
                 return
@@ -2275,7 +2278,10 @@ class GuiHandViewer(QSplitter):
                 db=self.db,
             )
             self.replayer.annotations_changed.connect(self._on_annotations_changed)
-            self.replayer.play_hand(hand_index)
+            if preview_position is None:
+                self.replayer.play_hand(hand_index)
+            else:
+                self.replayer.play_hand(hand_index, preview_position=preview_position)
             self.replayer.raise_()
             self.replayer.activateWindow()
         except Exception as exc:

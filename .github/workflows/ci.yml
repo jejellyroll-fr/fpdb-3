@@ -536,6 +536,18 @@ jobs:
             echo "::warning::Dependency install failed (attempt ${attempt}/3); retrying"
             sleep $((attempt * 15))
           done
+      - name: Create isolated GGPoker certification databases
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          python - <<'PY'
+          import psycopg
+
+          with psycopg.connect(host="127.0.0.1", dbname="fpdb", user="fpdb", password="fpdb", autocommit=True) as db:
+              db.execute("CREATE DATABASE fpdb_gg_2053")
+          PY
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
+            "CREATE DATABASE fpdb_gg_2053 CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_gg_2053.* TO 'fpdb'@'%';"
       # Every test file gated on FPDB_TEST_DATABASES has to be named in this
       # job: anywhere else its live tests are skipped, on all three systems.
       # tests/test_ci_database_integration.py fails when one is missing. One
@@ -543,10 +555,12 @@ jobs:
       - name: Exercise live schemas, HUD transactions, cross-backend migration, sync, research and the hand-state rebuild
         env:
           FPDB_TEST_DATABASES: postgresql,mysql
+          FPDB_2053_SQL_CERT: "1"
           FPDB_TEST_POSTGRES_DSN: host=127.0.0.1 port=5432 dbname=fpdb user=fpdb password=fpdb
         run: >-
           python -m pytest -q -rs -p no:pytest-qt
           tests/test_database_backend_integration.py
+          tests/test_gg_reentries_2053.py
           tests/test_hud_postgresql_integration.py
           tests/test_import_round_trips_postgres.py
           tests/test_postgresql_check_raise_v2_migration.py

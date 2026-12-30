@@ -3095,8 +3095,8 @@ msgstr "Trei sau mai mulți jucători au văzut decizia."
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
-"call on one board with one eligible pot."
+"Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot "
+"Limit Omaha cash call on one board with one eligible pot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
@@ -6962,7 +6962,7 @@ msgstr "Nume de jucător:"
 msgid "Screen name on {room}"
 msgstr "Nume de jucător:"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr ""
 
@@ -12886,7 +12886,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:50+0100\n"
+"POT-Creation-Date: 2026-12-30 16:57+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -12912,6 +12912,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · four cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12956,6 +12960,12 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Enter an explicit range to calculate equity."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter four cards and a nonnegative weight per line. Rake must be a "
+"nonnegative integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -13218,7 +13228,7 @@ msgid "One eligible pot and one opponent are required"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em cash is supported"
+msgid "Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
@@ -13241,7 +13251,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 #, fuzzy
-msgid "The cash No Limit Hold’em decision could not be verified"
+msgid "The cash game decision could not be verified"
 msgstr ""
 "Această mână nu a putut fi afișată:\n"
 "%s"
@@ -19111,6 +19121,12 @@ msgstr ""
 
 #~ msgid "Thank you"
 #~ msgstr "Multumim"
+
+#, fuzzy
+#~ msgid "The cash No Limit Hold’em decision could not be verified"
+#~ msgstr ""
+#~ "Această mână nu a putut fi afișată:\n"
+#~ "%s"
 
 #, fuzzy
 #~ msgid "The lower, the more stable the amounts won"

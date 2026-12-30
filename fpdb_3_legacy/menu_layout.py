@@ -316,6 +316,7 @@ def menu_layout() -> tuple[Menu, ...]:
             N_("Help"),
             (
                 MenuItem(N_("Help Tab"), "tab_main_help"),
+                MenuItem(N_("Set up FPDB"), "show_first_run_setup"),
                 MenuItem(
                     N_("Version"),
                     "tab_version_info",

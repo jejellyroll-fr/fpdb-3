@@ -3126,8 +3126,8 @@ msgstr "Drie of meer spelers zagen de beslissing."
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
-"call on one board with one eligible pot."
+"Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot "
+"Limit Omaha cash call on one board with one eligible pot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
@@ -6972,7 +6972,7 @@ msgstr "Schermnaam:"
 msgid "Screen name on {room}"
 msgstr "Schermnaam:"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr ""
 
@@ -12829,7 +12829,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:50+0100\n"
+"POT-Creation-Date: 2026-12-30 16:57+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -12854,6 +12854,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · four cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12898,6 +12902,12 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Enter an explicit range to calculate equity."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter four cards and a nonnegative weight per line. Rake must be a "
+"nonnegative integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -13159,7 +13169,7 @@ msgid "One eligible pot and one opponent are required"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em cash is supported"
+msgid "Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
@@ -13181,7 +13191,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 #, fuzzy
-msgid "The cash No Limit Hold’em decision could not be verified"
+msgid "The cash game decision could not be verified"
 msgstr ""
 "Deze hand kon niet worden weergegeven:\n"
 "%s"
@@ -17004,6 +17014,12 @@ msgstr ""
 #, fuzzy
 #~ msgid "Text label (header / caption) — not a stat"
 #~ msgstr "Tekstlabel (kop / bijschrift) — geen stat"
+
+#, fuzzy
+#~ msgid "The cash No Limit Hold’em decision could not be verified"
+#~ msgstr ""
+#~ "Deze hand kon niet worden weergegeven:\n"
+#~ "%s"
 
 #, fuzzy
 #~ msgid "This spot"
