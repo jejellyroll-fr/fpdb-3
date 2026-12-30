@@ -506,6 +506,7 @@ HANDS_PLAYERS_KEYS = [
     "enum_face_allin",
     "enum_face_allin_action",
     "enum_folded",
+    "drawShowdownStreet",
 ]
 
 # The subset of HANDS_PLAYERS_KEYS holding a PT4 action enum. Split out so the
@@ -793,6 +794,7 @@ class DatabaseMigrationsMixin:
         # The PT4 action enums store a single response char, not a counter.
         definitions.update({column: "CHAR(1) DEFAULT 'N'" for column in ACTION_ENUM_COLUMNS})
         definitions["allInEVCalculated"] = "BOOLEAN DEFAULT FALSE"
+        definitions["drawShowdownStreet"] = "INT"
         definitions["handString"] = "TEXT"
         definitions["cashOutFee"] = "INT DEFAULT 0"
         definitions["isCashOut"] = "BOOLEAN DEFAULT FALSE" if self.backend == self.PGSQL else "BOOLEAN DEFAULT 0"

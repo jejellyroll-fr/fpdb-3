@@ -49,6 +49,7 @@ def _initHandOutcome(init: dict[str, Any]) -> None:
     init["wonAtSD"] = False
     init["flg_won_hand"] = False
     init["startCards"] = 170
+    init["drawShowdownStreet"] = None
     init["handString"] = None
     init["position"] = 9  # ANTE ALL IN
     init["seat"] = 0  # Player's seat number at the table

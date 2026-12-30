@@ -341,7 +341,8 @@ def hand_player_persistence_queries() -> dict[str, str]:
              enum_r_donk_action,
              enum_face_allin,
              enum_face_allin_action,
-             enum_folded
+             enum_folded,
+             drawShowdownStreet
             )
             values (
                  %s, %s, %s, %s, %s,
@@ -407,6 +408,6 @@ def hand_player_persistence_queries() -> dict[str, str]:
                  %s, %s, %s, %s, %s,
                  %s, %s, %s, %s, %s,
                  %s, %s, %s, %s, %s,
-                 %s, %s, %s, %s, %s)"""
+                 %s, %s, %s, %s, %s, %s)"""
     return query
 

@@ -4490,6 +4490,13 @@ def _table_cap(hand) -> Decimal:
 
 class TableState:
     def __init__(self, hand, *, hero_name=None) -> None:
+        # Showdown cards can occupy the last action street after a DB reload.
+        # That street cannot establish when a count-only draw was observed.
+        self.last_action_street = next(
+            (street for street in reversed(hand.actionStreets) if hand.actions.get(street)), None
+        )
+        self.draw_showdown_streets = getattr(hand, "drawShowdownStreet", {})
+        self.hole_streets = hand.holeStreets
         self.pot = Decimal(0)
         self.street: str | None = None
         self.board = hand.board
@@ -4618,6 +4625,17 @@ class TableState:
                 player.holecards = player.streetcards[self.street]
             else:
                 player.discardCards = []
+                # Some rooms record the new holding without listing discarded
+                # cards. Reveal the hero's recorded holding when the draw is
+                # applied, while keeping opponents' showdown cards private.
+                cards = player.streetcards.get(self.street, [])
+                showdown_street = self.draw_showdown_streets.get(player.name)
+                street_index = self.hole_streets.index(self.street) + 1 if self.street in self.hole_streets else 0
+                known_at_draw = (
+                    showdown_street != street_index if showdown_street is not None else self.street != self.last_action_street
+                )
+                if player.is_hero and known_at_draw and cards and "0x" not in cards:
+                    player.holecards = cards
         elif action[1] == "stands pat":
             pass
         elif action[1] == "bringin":
@@ -4756,6 +4774,7 @@ class Player:
         self.returned = Decimal(0)
         self.seat = seat
         self.name = name
+        self.is_hero = name == (hero_name or getattr(hand, "hero", None))
         self.action: str | None = None
         self.justacted = False
         self.allin = False
