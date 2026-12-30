@@ -494,7 +494,7 @@ def _valid_pat_report(value: Any) -> bool:
 
 
 def _draw_context_facts(
-    prefix: list[dict[str, Any]],
+    prefix: Sequence[dict[str, Any]],
     player: str,
     active: tuple[str, ...],
     draw_number: int | None,
@@ -596,7 +596,7 @@ def _exposed_upcards_at_prefix(
     variant: str,
     street: int,
     players: dict[str, dict[str, Any]],
-    prefix: list[dict[str, Any]],
+    prefix: Sequence[dict[str, Any]],
 ) -> tuple[tuple[tuple[str, str, tuple[str, ...]], ...] | None, bool | None]:
     holecards = getattr(hand, "holecards", None)
     if not isinstance(holecards, dict) or variant not in STUD_VARIANTS:
