@@ -430,6 +430,7 @@ class Filters(QWidget):
             "razz": _("Razz"),
             "studhi": _("7 Card Stud"),
             "studhilo": _("7 Card Stud Hi/Lo"),
+            "sstudhilo": _("Super Stud Hi-Lo"),
             "5_omahahi": _("5 Card Omaha"),
             "5_omaha8": _("5 Card Omaha Hi/Lo"),
             "cour_hi": _("Courchevel"),

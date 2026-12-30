@@ -423,6 +423,14 @@ games = {  # base, category
         "SEVENTH",
         [(0, 3), (0, 4), (0, 5), (0, 6), (0, 7)],
     ),
+    "sstudhilo": (
+        "stud",
+        None,  # Selection rules and split eligibility remain unverified.
+        "s",
+        {"THIRD": 0, "FOURTH": 1, "FIFTH": 2, "SIXTH": 3, "SEVENTH": 4},
+        "SEVENTH",
+        [(0, 3), (0, 4), (0, 5), (0, 6), (0, 7)],
+    ),
     "studhilo": (
         "stud",
         "7stud8",

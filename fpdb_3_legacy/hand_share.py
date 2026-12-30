@@ -54,6 +54,7 @@ _GAME_NAMES: Final = {
     "razz": "Razz",
     "studhi": "7 Card Stud",
     "studhilo": "7 Card Stud Hi/Lo",
+    "sstudhilo": "Super Stud Hi-Lo",
     "5_studhi": "5 Card Stud",
     "fivedraw": "5 Card Draw",
     "27_1draw": "2-7 Single Draw",
