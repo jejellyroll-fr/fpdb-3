@@ -14,13 +14,14 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404 - isolated local worker and Git
 import sys
 import tarfile
 import tempfile
-import xml.etree.ElementTree as ET
 from decimal import Decimal
 from pathlib import Path
+
+import defusedxml.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3"
@@ -46,7 +47,10 @@ RATE_FIELDS = {
 
 
 def git(*args: str) -> bytes:
-    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+    executable = shutil.which("git")
+    if executable is None:
+        raise RuntimeError("Git is required")
+    return subprocess.check_output([executable, "-C", str(ROOT), *args])  # nosec B603 - no shell
 
 
 def reorder(text: str) -> str:
@@ -160,14 +164,15 @@ def snapshot(db, config, result):
         cursor.execute("PRAGMA table_info(HandsPlayers)")
         available = {row[1].lower() for row in cursor.fetchall()}
         fields = [name for name in METRICS if name.lower() in available]
-        cursor.execute("SELECT hp.seatNo,p.name," + ",".join("hp." + name for name in fields)
-                       + " FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId "
-                         "WHERE hp.handId=? ORDER BY hp.seatNo", (hand_id,))
+        cursor.execute("SELECT hp.*,p.name AS audit_player_name FROM HandsPlayers hp "
+                       "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=? ORDER BY hp.seatNo", (hand_id,))
+        columns = [column[0].lower() for column in cursor.description]
         players = {}
-        for seat, name, *values in cursor.fetchall():
+        for row in cursor.fetchall():
+            seat, name = row[columns.index("seatno")], row[columns.index("audit_player_name")]
             # Identity is verified across runs without publishing names.
             players[str(seat)] = {"identity": hashlib.sha256(name.encode()).hexdigest(),
-                                  "metrics": dict(zip(fields, values, strict=True))}
+                                  "metrics": {field: row[columns.index(field.lower())] for field in fields}}
         cursor.execute("SELECT hp.seatNo,ha.street,ha.actionNo,a.name,ha.amount,ha.raiseTo,ha.amountCalled "
                        "FROM HandsActions ha "
                        "JOIN HandsPlayers hp ON hp.handId=ha.handId AND hp.playerId=ha.playerId "
@@ -229,13 +234,14 @@ def run_worker(source: Path, directory: Path, text: str) -> dict:
     env = os.environ.copy()
     env.update({"PYTHONPATH": str(source), "FPDB_DATA_DIR": str(directory / "data"),
                 "QT_QPA_PLATFORM": "offscreen"})
-    process = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],
-                             cwd=directory, env=env, capture_output=True, check=False)
+    process = subprocess.run(  # nosec B603 - fixed Python worker, no shell
+        [sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],
+        cwd=directory, env=env, capture_output=True, check=False,
+    )
     result_path = directory / "result.json"
     if process.returncode or not result_path.exists():
         return {"outcome": "worker_failed"}
-    else:
-        return json.loads(result_path.read_text(encoding="utf8"))
+    return json.loads(result_path.read_text(encoding="utf8"))
 
 
 def comparison_counts(cases, comparison):
@@ -267,7 +273,7 @@ def main() -> None:
         return
     # Configuration is generated from the repository template only.
     sys.path.insert(0, str(ROOT))
-    revisions = [git("rev-parse", "--verify", rev + "^{commit}").decode().strip()
+    revisions = [git("rev-parse", "--verify", "--end-of-options", rev + "^{commit}").decode().strip()
                  for rev in (args.baseline, args.current)]
     report = {"revisions": revisions, "backend": "sqlite", "sqlite_version": __import__("sqlite3").sqlite_version,
               "scope": "repository fixtures; native first hand and synthetic reordered posts", "cases": []}
