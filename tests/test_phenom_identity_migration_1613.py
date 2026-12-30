@@ -1,6 +1,7 @@
 """Exercise the explicit Phenom backfill on disposable databases."""
 
 import os
+from dataclasses import replace
 import tempfile
 from pathlib import Path
 
@@ -13,22 +14,23 @@ from tests.test_external_identity_store_1613 import ENGINES, connection_for
 
 def seed(connection, backend):
     cursor = connection.cursor()
-    hand_type = "BIGINT UNSIGNED" if backend in ("mysql", "mariadb") else "BIGINT"
-    tour_type = "INT UNSIGNED" if backend in ("mysql", "mariadb") else "INTEGER"
     cursor.execute("CREATE TABLE Sites (id INTEGER PRIMARY KEY, name VARCHAR(64))")
     cursor.execute("CREATE TABLE Gametypes (id INTEGER PRIMARY KEY, siteId INTEGER, type VARCHAR(16),"
-                   " category VARCHAR(32), limitType VARCHAR(8))")
-    cursor.execute(f"CREATE TABLE Hands (id {hand_type} PRIMARY KEY, siteHandNo VARCHAR(64),"
-                   " heroSeat INTEGER, gametypeId INTEGER)")
-    cursor.execute(f"CREATE TABLE Tourneys (id {tour_type} PRIMARY KEY)")
+                   " category VARCHAR(32), limitType VARCHAR(8), base VARCHAR(16))")
+    if backend in ("mysql", "mariadb"):
+        cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY, siteHandNo VARCHAR(64), heroSeat INTEGER, gametypeId INTEGER)")
+        cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+    else:
+        cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY, siteHandNo VARCHAR(64), heroSeat INTEGER, gametypeId INTEGER)")
+        cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
     for sql in schema_statements(backend):
         cursor.execute(sql)
     cursor.execute("INSERT INTO Sites VALUES (1, 'Phenom'), (2, 'Other')")
-    cursor.execute("INSERT INTO Gametypes VALUES (1, 1, 'ring', '27_3draw', 'fl'),"
-                   " (2, 2, 'ring', '27_3draw', 'fl'), (3, 1, 'tour', '27_3draw', 'fl'),"
-                   " (4, 1, 'ring', 'a5_3draw', 'fl')")
+    cursor.execute("INSERT INTO Gametypes VALUES (1, 1, 'ring', '27_3draw', 'fl', 'draw'),"
+                   " (2, 2, 'ring', '27_3draw', 'fl', 'draw'), (3, 1, 'tour', '27_3draw', 'fl', 'draw'),"
+                   " (4, 1, 'ring', 'a5_3draw', 'fl', 'draw'), (5, 1, 'ring', '27_3draw', 'fl', 'hold')")
     cursor.execute("INSERT INTO Hands VALUES (1, '171', 2, 1), (2, '172', 3, 1),"
-                   " (3, '173', 4, 2), (4, '174', 5, 3), (5, '175', 6, 4), (6, 'invalid', 2, 1)")
+                   " (3, '173', 4, 2), (4, '174', 5, 3), (5, '175', 6, 4), (6, 'invalid', 2, 1), (7, '176', 2, 5)")
     connection.commit()
     cursor.close()
 
@@ -112,3 +114,88 @@ def test_backfill_real_fpdb_import_preserves_replay(importer, fresh_db, legacy_c
     assert importer.runImport()[0] == 0
     fresh_db.rebuild_cache(None, None, "HudCache")
     assert store.lookup(ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab")) == hand_id
+
+
+@pytest.mark.parametrize("backend", ENGINES)
+def test_backfill_rejects_conflicting_owner_without_overwriting(backend):
+    from fpdb_3_legacy.external_identity_store import ExternalIdentityConflict
+
+    with tempfile.TemporaryDirectory(prefix="fpdb-id-", dir="/tmp" if os.name == "posix" else None) as temporary, \
+            connection_for(backend, Path(temporary)) as (connection, _):
+        seed(connection, backend)
+        store = ExternalIdentityStore(connection, backend)
+        identity = ExternalIdentity("hand", 1, "phenom-hex12", "0000000000ab", hero_seat=2)
+        store.bind(identity, 2)
+        connection.commit()
+        with pytest.raises(ExternalIdentityConflict):
+            backfill_phenom_cash_batch(store, site_id=1, after_id=0, limit=1, public_db=True)
+        connection.rollback()
+        assert store.lookup(replace(identity, token="0000000000AB")) == 2
+        assert store.for_owner("hand", 2) == (identity,)
+
+
+@pytest.mark.parametrize("backend", ENGINES)
+def test_backfill_accepts_maximum_and_rejects_opaque_ids(backend):
+    with tempfile.TemporaryDirectory(prefix="fpdb-id-", dir="/tmp" if os.name == "posix" else None) as temporary, \
+            connection_for(backend, Path(temporary)) as (connection, _):
+        seed(connection, backend)
+        cursor = connection.cursor()
+        placeholder = "?" if backend == "sqlite" else "%s"
+        cursor.execute("UPDATE Hands SET siteHandNo=? WHERE id=1".replace("?", placeholder), (str(2**48 - 1),))
+        cursor.execute("UPDATE Hands SET siteHandNo=? WHERE id=2".replace("?", placeholder),
+                       ("12345678-1234-1234-1234-123456789abc",))
+        connection.commit()
+        store = ExternalIdentityStore(connection, backend)
+        assert backfill_phenom_cash_batch(store, site_id=1, after_id=0, limit=1, public_db=True).last_hand_id == 1
+        connection.commit()
+        assert store.lookup(ExternalIdentity("hand", 1, "phenom-hex12", "ffffffffffff", hero_seat=2)) == 1
+        with pytest.raises(ValueError, match="legacy hand ID"):
+            backfill_phenom_cash_batch(store, site_id=1, after_id=1, limit=1, public_db=True)
+        connection.rollback()
+        cursor.close()
+
+
+@pytest.mark.parametrize("backend", ENGINES[1:])
+def test_real_import_and_backfill_on_server(tmp_path, legacy_config, backend):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.Importer import Importer
+    from tests.test_phenom_converter import HISTORY
+    from tools.wave9_database_parity import _server
+
+    with tempfile.TemporaryDirectory(prefix="fpdb-id-", dir="/tmp" if os.name == "posix" else None) as temporary, \
+            _server(backend, Path(temporary), os.environ.get("FPDB_EXTERNAL_ID_MYSQL_BINARY")) as params:
+        legacy_config.get_db_parameters().update(params)
+        db = Database(legacy_config)
+        importer = None
+        try:
+            db.recreate_tables()
+            importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=legacy_config, sql=None)
+            importer.database.disconnect()
+            importer.database = db
+            path = tmp_path / "synthetic.txt"
+            path.write_text(HISTORY, encoding="utf-8")
+            importer.addImportFile(str(path), "Phenom")
+            assert importer.runImport()[0] == 1
+            db.commit()
+            cursor = db.get_cursor()
+            cursor.execute("SELECT id FROM Hands")
+            ((hand_id,),) = cursor.fetchall()
+            cursor.execute("SELECT COUNT(*) FROM HandExternalIds")
+            assert cursor.fetchone()[0] == 0
+            store = ExternalIdentityStore(db.connection, backend)
+            assert backfill_phenom_cash_batch(store, site_id=154, after_id=0, limit=10, public_db=False).count == 1
+            db.commit()
+            assert store.lookup(ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab")) == hand_id
+            cursor.execute("SELECT COUNT(*) FROM HandExternalIds")
+            assert cursor.fetchone()[0] == 1
+            assert hand_factory(hand_id, legacy_config, db).handid == 171
+            importer.addImportFile(str(path), "Phenom")
+            assert importer.runImport()[0] == 0
+            db.rebuild_cache(None, None, "HudCache")
+            assert store.lookup(ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab")) == hand_id
+        finally:
+            if importer is not None:
+                importer.database = None
+                importer.close()
+            db.disconnect()

@@ -21,29 +21,29 @@ def backfill_phenom_cash_batch(
     selected legacy rows came from the fixed-width Phenom parser, back up the
     database and roll back on any error. No transaction is committed here.
     """
-    if type(site_id) is not int or site_id <= 0 or type(after_id) is not int or after_id < 0:
+    if (not isinstance(site_id, int) or isinstance(site_id, bool) or site_id <= 0
+            or not isinstance(after_id, int) or isinstance(after_id, bool) or after_id < 0):
         raise ValueError("Invalid migration identity or checkpoint")
-    if type(limit) is not int or not 1 <= limit <= 1000 or type(public_db) is not bool:
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1000 or not isinstance(public_db, bool):
         raise ValueError("Invalid migration batch options")
     cursor = store.connection.cursor()
-    placeholder = store.placeholder
     try:
-        cursor.execute(f"SELECT name FROM Sites WHERE id={placeholder}", (site_id,))
+        cursor.execute("SELECT name FROM Sites WHERE id=?".replace("?", store.placeholder), (site_id,))
         if cursor.fetchone() != ("Phenom",):
             raise ValueError("Migration requires the exact Phenom site")
         cursor.execute(
             "SELECT H.id, H.siteHandNo, H.heroSeat FROM Hands H "
             "JOIN Gametypes G ON G.id=H.gametypeId "
-            f"WHERE G.siteId={placeholder} AND H.id>{placeholder} "
-            "AND G.type='ring' AND G.category='27_3draw' AND G.limitType='fl' "
-            f"ORDER BY H.id LIMIT {placeholder}",
+            "WHERE G.siteId=? AND H.id>? "
+            "AND G.base='draw' AND G.type='ring' AND G.category='27_3draw' AND G.limitType='fl' "
+            "ORDER BY H.id LIMIT ?".replace("?", store.placeholder),
             (site_id, after_id, limit + 1),
         )
         rows = cursor.fetchall()
     finally:
         cursor.close()
     batch = rows[:limit]
-    if public_db and any(type(seat) is not int or not 0 <= seat <= 32767 for _, _, seat in batch):
+    if public_db and any(not isinstance(seat, int) or isinstance(seat, bool) or not 0 <= seat <= 32767 for _, _, seat in batch):
         raise ValueError("Public database hand lacks a valid hero seat")
     hands = [LegacyPhenomHand(int(hand_id), number, seat if public_db else None) for hand_id, number, seat in batch]
     backfill_phenom_hands(store, site_id, hands)
