@@ -179,12 +179,13 @@ def test_blocked_probe_does_not_block_paint_or_interaction(qtbot, monkeypatch):
 
     from PySide6.QtCore import QTimer
 
-    entered, release = threading.Event(), threading.Event()
+    entered, release, completed = threading.Event(), threading.Event(), threading.Event()
     real = version_info.collect_report_from_snapshot
 
     def blocked(*args):
         entered.set()
         release.wait(5)
+        completed.set()
         return real(*args)
 
     class Painted(GuiVersionInfo.GuiVersionInfo):
@@ -202,6 +203,7 @@ def test_blocked_probe_does_not_block_paint_or_interaction(qtbot, monkeypatch):
         widget.show()
         QTimer.singleShot(0, lambda: action.append(True))
         qtbot.waitUntil(lambda: entered.is_set() and widget.painted and bool(action), timeout=3000)
+        assert not completed.is_set()
         assert not widget.copy_button.isEnabled()
         assert "test-build" in widget.browser.toPlainText()
         widget.copy_report()
@@ -235,6 +237,7 @@ def test_closed_probe_cannot_replace_reopened_report(qtbot, monkeypatch):
     from dataclasses import replace
 
     entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+    second_entered, second_release = threading.Event(), threading.Event()
     calls = []
     real = version_info.collect_report_from_snapshot
 
@@ -245,6 +248,8 @@ def test_closed_probe_cannot_replace_reopened_report(qtbot, monkeypatch):
             release.wait(5)
             finished.set()
             return replace(real(*args), version="stale")
+        second_entered.set()
+        second_release.wait(5)
         return replace(real(*args), version="current")
 
     monkeypatch.setattr(version_info, "collect_report_from_snapshot", probe)
@@ -255,10 +260,17 @@ def test_closed_probe_cannot_replace_reopened_report(qtbot, monkeypatch):
         qtbot.waitUntil(entered.is_set)
         widget.close()
         widget.show()
+        qtbot.waitUntil(second_entered.is_set)
+        release.set()
+        qtbot.waitUntil(finished.is_set)
+        qtbot.wait(150)
+        assert not widget.copy_button.isEnabled()
+        second_release.set()
         qtbot.waitUntil(widget.copy_button.isEnabled, timeout=25000)
         assert widget.report.version == "current"
     finally:
         release.set()
+        second_release.set()
     qtbot.waitUntil(finished.is_set)
     widget._receive_report()
     assert widget.report.version == "current"
