@@ -24,6 +24,7 @@ def test_m03_fold_preserves_native_lines_without_allocating_the_return():
     assert result.winner_seat == 2
     assert [(line.seat, line.amount, line.side) for line in result.lines] == [(2, 11400, "HI"), (2, 11400, "LO")]
     assert result.components is None
+    assert result.seat_gross == ((1, 9000), (2, 14000))
 
 
 def test_parser_keeps_economic_award_aggregate_without_assigning_return_to_a_side():
