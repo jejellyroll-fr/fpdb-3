@@ -33,12 +33,23 @@ def test_deuce_seven_never_uses_ordinary_high_or_ace_low(monkeypatch, category):
     engine = MagicMock(wraps=allin.pokereval)
     monkeypatch.setattr(allin, "pokereval", engine)
     rows = _rows(monkeypatch, category, "As 2d 3c 4h 5s".split())
-    assert rows and all(row[4:8] == ["n", 1, 0, None] for row in rows)
+    assert rows and all(row[4:8] == ["l", 2, 0xC3210, "A5432"] for row in rows)
     engine.best.assert_not_called()
 
 
-def test_qualified_low_is_not_a_value_for_unrestricted_a5(monkeypatch):
+def test_unrestricted_a5_includes_nine_lows(monkeypatch):
     nine = _rows(monkeypatch, "a5_3draw", "9s 2d 3c 4h 5s".split())
     wheel = _rows(monkeypatch, "a5_3draw", "As 2d 3c 4h 5s".split())
-    assert nine and all(row[4:8] == ["n", 1, 0, None] for row in nine)
-    assert wheel and all(row[4] == "l" and row[6] > 0 for row in wheel)
+    assert nine and all(row[4:8] == ["l", 2, 0x84321, "95432"] for row in nine)
+    assert wheel and all(row[4:8] == ["l", 2, 0x43210, "5432A"] for row in wheel)
+
+
+def test_seven_card_27_razz_uses_best_five(monkeypatch):
+    rows = _rows(monkeypatch, "27_razz", "As 2d 3c 4h 5s 7c Kd".split())
+    assert rows and all(row[4:8] == ["l", 2, 0x53210, "75432"] for row in rows)
+
+
+def test_stud_eight_or_better_still_requires_a_qualifier(monkeypatch):
+    rows = _rows(monkeypatch, "studhilo", "9s 2d 3c 4h 5s 9d Kc".split())
+    assert any(row[4] == "h" and row[5] > 1 for row in rows)
+    assert any(row[4:8] == ["n", 1, 0, None] for row in rows)

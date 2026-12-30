@@ -186,11 +186,15 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
         holeplayers: list[str] = []
         base, evalgame, hilo, streets, last, hrange = Card.games[category]
         hi_lo_key = {"h": [("h", "hi")], "l": [("l", "low")], "s": [("h", "hi"), ("l", "low")], "r": [("l", "hi")]}
+        lowball_rule = {"27_3draw": "27", "27_1draw": "27", "27_razz": "27",
+                        "a5_3draw": "a5", "a5_1draw": "a5", "razz": "a5"}.get(category)
         boards = self.getBoardsDict(hand, base, streets)
         for player in hand.players:
             pname = player[1]
             hp = self.handsplayers[pname]
-            if evalgame:
+            if lowball_rule and not evalgame and (hp["sawShowdown"] or hp["showed"]):
+                hp["handString"] = hand.showdownStrings.get(pname)
+            if evalgame or lowball_rule:
                 hcs = hand.join_holecards(pname, asList=True)
                 holecards[pname] = {}
                 holecards[pname]["cards"] = []
@@ -206,8 +210,8 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                             street_idx = -1 if base == "hold" else street_id
                             cards = hcs[hrange[street_idx][0] : hrange[street_idx][1]]
                             board_id = (n + 1) if (len(board["board"]) > 1) else n
-                            cards += board["board"][n] if (board["board"][n] and "omaha" not in evalgame) else []
-                            bcards = board["board"][n] if (board["board"][n] and "omaha" in evalgame) else []
+                            cards += board["board"][n] if (board["board"][n] and "omaha" not in (evalgame or "")) else []
+                            bcards = board["board"][n] if (board["board"][n] and "omaha" in (evalgame or "")) else []
                             cards = [str(c) if Card.encodeCard(c) else "0x" for c in cards]
                             bcards = [str(b) if Card.encodeCard(b) else "0x" for b in bcards]
                             holecards[pname]["hole"] = cards[hrange[street_idx][0] : hrange[street_idx][1]]
@@ -221,12 +225,20 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                             distinct = len(set(cards) | set(bcards)) == len(cards) + len(bcards)
                             postflop = base == "hold" and len(board["board"][n]) >= MIN_POSTFLOP_BOARD_SIZE
                             maxcards = base != "hold" and len(cards) >= MIN_MAXCARDS_SIZE
-                            # best("hi") uses ordinary high rules. It cannot
-                            # represent deuce-to-seven, and best("low") only
-                            # exposes an eight-or-better low. The pinned
-                            # binding has no unrestricted low value API.
+                            # The binding's low result is eight-or-better and
+                            # its high result does not implement deuce-to-seven.
                             supported_value = evalgame != "lowball27"
-                            if notnull and distinct and (postflop or maxcards) and supported_value:
+                            if lowball_rule and notnull and distinct and maxcards:
+                                from fpdb_3_legacy.lowball_value import evaluate_lowball
+
+                                low = evaluate_lowball(cards, lowball_rule)
+                                if low is not None:
+                                    self.handsstove.append([
+                                        hand.dbid_hands, hand.playerIds[pname], street_id, board_id,
+                                        hi_lo_key[hilo][0][0], Card.hands[low.category][0], low.value,
+                                        "".join(card[0] for card in low.cards), 0,
+                                    ])
+                            elif not lowball_rule and notnull and distinct and (postflop or maxcards) and supported_value:
                                 for hl, side in hi_lo_key[hilo]:
                                     try:
                                         value, rank = engine.best(side, cards, bcards)
