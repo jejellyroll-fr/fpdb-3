@@ -36,7 +36,7 @@ def test_explicit_read_matches_single_hand(importer, fresh_db, tmp_path, operati
         if operation == "hero_seat" else fresh_db.sql.query[operation]
     )
     for hand_id in (*ids[:3], -1):
-        cursor.execute(sql, (hand_id,))
+        cursor.execute(sql, (hand_id,))  # nosec B608  # nosemgrep - repository SQL, bound ID
         expected = [tuple(row) for row in cursor.fetchall()]
         actual = grouped.get(hand_id, [])
         assert_read_matches(operation, actual, expected)
