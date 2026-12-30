@@ -746,8 +746,7 @@ class DatabaseTournamentsMixin:
         if tournament is None:
             return
         cursor.execute(
-            "SELECT p.name, tp.entryId FROM TourneysPlayers tp "
-            "JOIN Players p ON p.id = tp.playerId WHERE tp.tourneyId = %s".replace("%s", placeholder),
+            self.sql.query["getSummaryEntryCounts"].replace("%s", placeholder),
             (tournament[0],),
         )
         for player, entry in cursor.fetchall():

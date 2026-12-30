@@ -73,6 +73,12 @@ def tournament_persistence_queries(db_server: str = "") -> dict[str, str]:
                                             WHERE tourneyId=%s AND playerId=%s AND entryId=%s
     """
 
+    query["getSummaryEntryCounts"] = """SELECT p.name, tp.entryId
+                                          FROM TourneysPlayers tp
+                                          JOIN Players p ON p.id = tp.playerId
+                                          WHERE tp.tourneyId = %s
+    """
+
     query["getTourneysPlayersByTourney"] = """SELECT *
                                                    FROM TourneysPlayers
                                                    WHERE tourneyId=%s
