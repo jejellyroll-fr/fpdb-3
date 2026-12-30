@@ -104,6 +104,7 @@ _GAME_NAMES = {
     "badacey": "Badacey",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
+    "ari": "Ari",
     "a5_1draw": "A-5 Single Draw",
     "27_razz": "2-7 Razz",
     "fivedraw": "5 Card Draw",
@@ -307,7 +308,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
             board_runs.append(rc)
     if not board_runs:
         single = []
-        for street in ("FLOP", "TURN", "RIVER"):
+        for street in ("FLOPET", "FLOP", "TURN", "RIVER"):
             single.extend(normalized_cards(board.get(street) or []))
         board_runs = [single] if single else [[]]
     players = []

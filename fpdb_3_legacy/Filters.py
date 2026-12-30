@@ -417,6 +417,7 @@ class Filters(QWidget):
             "badacey": _("Badacey"),
             "badeucey": _("Badeucey"),
             "drawmaha": _("2-7 Drawmaha"),
+            "ari": _("Ari"),
             "a5_1draw": _("A-5 Single Draw"),
             "27_razz": _("2-7 Razz"),
             "fivedraw": _("5 Card Draw"),

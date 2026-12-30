@@ -103,6 +103,7 @@ GAME_CATEGORY_NAMES = {
     "badacey": "Badacey",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
+    "ari": "Ari",
     "aof_holdem": "All-in or Fold Hold'em",
     "aof_omaha": "All-in or Fold Omaha",
 }
@@ -1058,7 +1059,10 @@ class Hand:
             ),
         )
         if cards[0]:
-            self.setCommunityCards("FLOP", cards[0:3])
+            if self.gametype["category"] == "ari":
+                self.setCommunityCards("FLOPET", cards[0:1])
+            else:
+                self.setCommunityCards("FLOP", cards[0:3])
         if cards[3]:
             self.setCommunityCards("TURN", [cards[3]])
         if cards[4]:
@@ -2954,6 +2958,7 @@ class DrawHand(Hand):
             "badacey",
             "badeucey",
             "drawmaha",
+            "ari",
         ]:
             self.streetList += ["DRAWTWO", "DRAWTHREE"]
             self.allStreets += ["DRAWTWO", "DRAWTHREE"]
@@ -2961,6 +2966,8 @@ class DrawHand(Hand):
             self.actionStreets += ["DRAWTWO", "DRAWTHREE"]
         self.discardStreets = self.holeStreets
         self.communityStreets = []
+        if gametype["category"] == "ari":
+            self.communityStreets = ["FLOPET"]
         self.drawBoardStreets = DRAW_BOARD_STREETS if gametype["category"] in Card.BOARD_DRAW_CATEGORIES else {}
         if self.drawBoardStreets:
             self.communityStreets = list(self.drawBoardStreets.values())
@@ -3220,6 +3227,8 @@ class DrawHand(Hand):
                 if "DEAL" in self.holecards and player in self.holecards["DEAL"]:
                     opened, closed = self.holecards["DEAL"][player]
                     fh.write(f"Dealt to {player} [{' '.join(closed + opened)}]\n")
+            if self.gametype["category"] == "ari":
+                fh.write(self._board_street_header("FLOPET") or "")
             for act in self.actions["DEAL"]:
                 fh.write(f"{self.actionString(act, 'DEAL')}\n")
 

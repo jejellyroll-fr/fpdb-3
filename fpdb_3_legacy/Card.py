@@ -503,6 +503,14 @@ games = {  # base, category
         "DRAWTHREE",
         [(0, 5), (5, 10), (10, 15), (15, 20)],
     ),
+    "ari": (
+        "draw",
+        None,  # KingsClub ranking and betting rights remain unverified.
+        "s",
+        {"DEAL": 0, "DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3},
+        "DRAWTHREE",
+        [(0, 5), (5, 10), (10, 15), (15, 20)],
+    ),
     "drawmaha": (
         "draw",
         None,
