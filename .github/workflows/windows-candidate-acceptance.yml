@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/windows-candidate-acceptance.yml"
       - "docs/audits/windows-x64-candidate-20261229.json"
+      - "docs/audits/windows-x64-candidate-*.json"
+      - "tools/windows_candidate_manifest.py"
       - "tools/windows_candidate_acceptance.ps1"
       - "tools/windows_candidate_smoke.py"
       - "tools/windows_candidate_recovery.py"
@@ -16,6 +18,11 @@ on:
       - "regression-test-files/cash/Winning/Flop/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt"
       - "tools/frozen_smoke.py"
   workflow_dispatch:
+    inputs:
+      manifest:
+        description: Repository path to the pinned Windows candidate manifest
+        required: false
+        default: docs/audits/windows-x64-candidate-20261230.json
 
 permissions:
   contents: read
@@ -27,13 +34,22 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select and validate candidate manifest
+        id: candidate
+        shell: pwsh
+        env:
+          CANDIDATE_MANIFEST: ${{ inputs.manifest || 'docs/audits/windows-x64-candidate-20261230.json' }}
+        run: |
+          python tools/windows_candidate_manifest.py --manifest "$env:CANDIDATE_MANIFEST" --github-output
+          if ($LASTEXITCODE -ne 0) { throw "Invalid candidate manifest" }
       - name: Verify candidate provenance
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          CANDIDATE_MANIFEST: ${{ steps.candidate.outputs.manifest }}
         run: |
           $ErrorActionPreference = "Stop"
-          $candidate = Get-Content docs/audits/windows-x64-candidate-20261229.json | ConvertFrom-Json
+          $candidate = Get-Content -LiteralPath $env:CANDIDATE_MANIFEST | ConvertFrom-Json
           $artifact = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$($candidate.artifact_id)" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw "Artifact lookup failed" }
           if ($artifact.expired -or $artifact.name -ne $candidate.artifact_name -or
@@ -42,18 +58,25 @@ jobs:
               $artifact.digest -ne "sha256:$($candidate.artifact_zip_sha256)") {
             throw "Candidate artifact metadata mismatch"
           }
+          $lock = gh api "repos/$env:GITHUB_REPOSITORY/contents/uv.lock?ref=$($candidate.source_sha)" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $lock.encoding -ne "base64") { throw "Candidate lock lookup failed" }
+          $bytes = [Convert]::FromBase64String($lock.content)
+          $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+          if ($hash -ne $candidate.uv_lock_sha256) { throw "Candidate lock checksum mismatch" }
       - name: Download pinned candidate
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          artifact-ids: "18127531952"
-          run-id: "52478959003"
+          artifact-ids: ${{ steps.candidate.outputs.artifact_id }}
+          run-id: ${{ steps.candidate.outputs.run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/candidate-download
           merge-multiple: true
       - name: Smoke-test the extracted candidate
         shell: pwsh
+        env:
+          CANDIDATE_MANIFEST: ${{ steps.candidate.outputs.manifest }}
         run: |
-          ./tools/windows_candidate_acceptance.ps1 -DownloadDirectory "$env:RUNNER_TEMP/candidate-download" -WorkDirectory "$env:RUNNER_TEMP/candidate-test" -EvidencePath "$env:RUNNER_TEMP/windows-candidate-evidence.json"
+          ./tools/windows_candidate_acceptance.ps1 -CandidateManifest "$env:CANDIDATE_MANIFEST" -DownloadDirectory "$env:RUNNER_TEMP/candidate-download" -WorkDirectory "$env:RUNNER_TEMP/candidate-test" -EvidencePath "$env:RUNNER_TEMP/windows-candidate-evidence.json"
       - name: Upload sanitized evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

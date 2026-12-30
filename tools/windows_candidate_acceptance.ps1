@@ -1,11 +1,12 @@
 param(
     [Parameter(Mandatory)][string]$DownloadDirectory,
     [Parameter(Mandatory)][string]$WorkDirectory,
-    [Parameter(Mandatory)][string]$EvidencePath
+    [Parameter(Mandatory)][string]$EvidencePath,
+    [string]$CandidateManifest = (Join-Path $PSScriptRoot "../docs/audits/windows-x64-candidate-20261230.json")
 )
 
 $ErrorActionPreference = "Stop"
-$candidate = Get-Content (Join-Path $PSScriptRoot "../docs/audits/windows-x64-candidate-20261229.json") | ConvertFrom-Json
+$candidate = Get-Content -LiteralPath $CandidateManifest | ConvertFrom-Json
 $evidence = [ordered]@{
     source_sha = $candidate.source_sha
     run_id = $candidate.run_id
