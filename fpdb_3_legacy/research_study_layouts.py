@@ -166,14 +166,15 @@ def decode_layout(data: str, registry: StudyRegistry) -> StudyLayout:
         raw = json.loads(data)
         if not isinstance(raw, dict) or set(raw) != {
             "version", "name", "study_id", "panels", "comparison", "min_sample", "filters"
-        } or type(raw["version"]) is not int or raw["version"] != LAYOUT_VERSION:
+        } or not _integer(raw["version"]) or raw["version"] != LAYOUT_VERSION:
             raise ValueError("Unsupported layout version or fields")
         if not isinstance(raw["panels"], list) or not isinstance(raw["filters"], dict):
             raise ValueError("Invalid layout panels or filters")
         panels = []
         for p in raw["panels"]:
-            if (not isinstance(p, dict) or set(p) != {"id", "chart", "grouping", "dimension"}
-                    or not isinstance(p["id"], str) or not isinstance(p["chart"], str)
+            if not isinstance(p, dict) or set(p) != {"id", "chart", "grouping", "dimension"}:
+                raise ValueError("Invalid panel definition")
+            if (not isinstance(p["id"], str) or not isinstance(p["chart"], str)
                     or not isinstance(p["grouping"], list) or any(not isinstance(g, str) for g in p["grouping"])
                     or (p["dimension"] is not None and not isinstance(p["dimension"], str))):
                 raise ValueError("Invalid panel definition")

@@ -25,7 +25,8 @@ def read_package(data: bytes) -> tuple[str, str, StudyLayout]:
         raise ValueError("Study package is too large")
     raw = json.loads(data)
     if (not isinstance(raw, dict) or set(raw) != {"version", "id", "pack_version", "layout"}
-            or type(raw["version"]) is not int or raw["version"] != PACKAGE_VERSION):
+            or not isinstance(raw["version"], int) or isinstance(raw["version"], bool)
+            or raw["version"] != PACKAGE_VERSION):
         raise ValueError("Unsupported study package version or fields")
     if not isinstance(raw["id"], str) or stat_packs._pack_id_problem(raw["id"]):
         raise ValueError("Invalid study package ID")

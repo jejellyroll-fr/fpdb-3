@@ -1,4 +1,5 @@
 """Desktop editor and offline library for portable Study Explorer layouts."""
+# pylint: disable=invalid-name
 
 from __future__ import annotations
 
@@ -50,7 +51,7 @@ def default_layout(registry: StudyRegistry, study_id: str, name: str) -> StudyLa
                        "hero_vs_field" if study.default_comparison else "hero")
 
 
-class StudyLayoutEditor(QDialog):
+class StudyLayoutEditor(QDialog):  # pylint: disable=too-many-instance-attributes
     """Edit a copy of a layout. The catalogue is never changed."""
 
     def __init__(self, layout: StudyLayout, registry: StudyRegistry, parent: Any = None) -> None:  # noqa: PLR0915
