@@ -58,8 +58,8 @@ def main():
             "FPDB_STUDY_QA_SCREENSHOTS": "1" if scale == "1" else "0",
             "FPDB_STUDY_QA_REVISION": revision,
         }
-        run = subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep - fixed pytest command, no shell
-            [
+        run = subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep
+            [  # nosemgrep - fixed pytest executable and arguments, no shell
                 sys.executable,
                 "-m",
                 "pytest",
