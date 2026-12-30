@@ -363,6 +363,65 @@ def summarize_stud_first_in(
     return result
 
 
+@dataclass(frozen=True)
+class StudFirstInBatchResult:
+    """Existing Stud rates and request-local, non-identifying read diagnostics."""
+
+    rates: dict[str, dict[str, StudRate]]
+    diagnostics: dict[str, Any]
+
+
+def summarize_stud_first_in_from_ids(
+    db: Any,
+    hand_ids: Sequence[int],
+    *,
+    variant: str,
+    rules_for_hand: Callable[[Any], Mapping[int, FixedLimitRules] | None] | None = None,
+    use_batch: bool = True,
+) -> StudFirstInBatchResult:
+    """Run the existing first-in summary over explicitly selected Stud hands.
+
+    The caller selects internal IDs for one variant. Unsupported hands are
+    loaded individually and excluded from this variant's rates.
+    """
+    from .Hand import hand_factory
+    from .research_hand_batch import MIN_BATCH_HANDS, BatchHandLoader
+
+    variant = variant.lower()
+    if variant not in {"studhi", "razz"}:
+        raise ValueError("This batch slice supports Stud High and Razz only")
+    ids = tuple(hand_ids)
+    batched = use_batch and len(ids) >= MIN_BATCH_HANDS
+    loader = (
+        BatchHandLoader(db, ids, allowed_variants=frozenset({variant}), required_limit_type="fl")
+        if batched else lambda hand_id: hand_factory(hand_id, db.config, db)
+    )
+    matched = 0
+
+    def selected_hands():
+        nonlocal matched
+        for hand_id in ids:
+            hand = loader(hand_id)
+            game = getattr(hand, "gametype", {}) or {}
+            if str(game.get("category") or "").lower() == variant and game.get("limitType") == "fl":
+                matched += 1
+                yield hand
+
+    rates = summarize_stud_first_in(selected_hands(), rules_for_hand=rules_for_hand)
+    reads = dict(loader.read_counts) if batched else {}
+    fallbacks = loader.fallback_counts if batched else {}
+    return StudFirstInBatchResult(rates, {
+        "selected_hands": len(ids),
+        "matched_hands": matched,
+        "batch_enabled": batched,
+        "batch_queries": reads,
+        "fallbacks": [
+            {"operation": operation, "reason": reason, "count": count}
+            for (operation, reason), count in sorted(fallbacks.items())
+        ],
+    })
+
+
 def summarize_stud_door_splits(
     ledgers: Iterable[StudFirstInLedger],
 ) -> dict[tuple[str, str, int, int, int], StudRate]:
