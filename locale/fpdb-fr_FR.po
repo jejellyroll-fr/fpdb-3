@@ -404,6 +404,10 @@ msgstr "Buy-in"
 msgid "Buyin"
 msgstr "Buy-in"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Captain"
+msgstr "Captain"
+
 # --- Vague 2: filters panel ---
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 #: fpdb_3_legacy/stat_editor_dialog.py
@@ -433,6 +437,10 @@ msgstr "Date:"
 #: fpdb_3_legacy/Filters.py
 msgid "Double hold'em"
 msgstr "Double hold'em"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Drawmaha"
+msgstr "Drawmaha"
 
 #: fpdb_3_legacy/Filters.py
 msgid "EV"
@@ -11923,7 +11931,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:13+0100\n"
+"POT-Creation-Date: 2026-12-31 00:34+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -12363,6 +12371,10 @@ msgid "The replay action sequence or betting cap could not be verified"
 msgstr ""
 "La séquence des actions ou le plafond de mise du replay n’a pas pu être "
 "vérifié"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board does not match the decision street"
+msgstr "Le tableau visible ne correspond pas à la rue de décision"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The visible board is incomplete"
