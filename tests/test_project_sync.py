@@ -339,3 +339,16 @@ def test_restore_is_idempotent(monkeypatch, tmp_path):
     sync.restore(journal, {}, "item", "Phase")
     sync.restore(journal, {}, "item", "Phase")
     assert writes == ["Backlog"]
+
+
+def test_output_plan_cannot_replace_the_reviewed_plan(tmp_path):
+    approved = tmp_path / "approved.json"
+    approved.write_text('{"changes": []}')
+    alias = tmp_path / "alias.json"
+    alias.hardlink_to(approved)
+    for output in (approved, alias):
+        with pytest.raises(SystemExit) as exc:
+            sync.main(["--apply", "--journal", str(tmp_path / "journal"), "--plan", str(output),
+                       "--approved-plan", str(approved)])
+        assert exc.value.code == 2
+        assert approved.read_text() == '{"changes": []}'

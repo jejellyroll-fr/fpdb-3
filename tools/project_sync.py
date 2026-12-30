@@ -682,6 +682,16 @@ def restore(journal, fields, item_id, field):
     set_field(item_id, field, entry["new"], entry["old"], fields, journal, operation="restore")
 
 
+def validate_plan_paths(parser, args):
+    if not args.approved_plan or not args.plan:
+        return
+    same_path = args.approved_plan.resolve() == args.plan.resolve()
+    if not same_path and args.approved_plan.exists() and args.plan.exists():
+        same_path = args.approved_plan.samefile(args.plan)
+    if same_path:
+        parser.error("--plan must not overwrite --approved-plan")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=CONFIG)
@@ -699,6 +709,7 @@ def main(argv=None):
     parser.add_argument("--restore-item")
     parser.add_argument("--restore-field", choices=sorted(FIELDS))
     args = parser.parse_args(argv)
+    validate_plan_paths(parser, args)
     if (args.apply or args.restore_item) and not args.journal:
         parser.error("--journal required for writes")
     if bool(args.restore_item) != bool(args.restore_field) or args.restore_item and not args.apply:
@@ -732,6 +743,7 @@ def main(argv=None):
         )
         plan = {"at": dt.datetime.now(dt.UTC).isoformat(), "project": PROJECT, "changes": changes, "reviews": reviews}
         plan["fingerprint"] = digest(plan)
+        check_approved_plan(args.approved_plan if args.apply else None, changes)
         if args.plan:
             fd = os.open(args.plan, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -747,7 +759,6 @@ def main(argv=None):
             )
         )
         if args.apply:
-            check_approved_plan(args.approved_plan, changes)
             apply_changes(
                 changes,
                 fields,
