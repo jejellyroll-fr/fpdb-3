@@ -192,7 +192,7 @@ def test_ticket_without_cash_evidence_is_unknown():
     text = summary_text(1, ranked=False).replace("received a total of $30.00", "won a tournament ticket")
     summary = make_summary(GGPokerSummary, text, "GGPoker", 27)
     summary.parseSummary()
-    assert [call.args[2] for call in summary.addPlayer.call_args_list] == [None, None]
+    assert [call.args[2] for call in summary.addPlayer.call_args_list] == [None, None]  # pylint: disable=no-member
 
 
 @pytest.mark.parametrize(
@@ -208,7 +208,7 @@ def test_reentry_currency_and_missing_evidence(text, currency, prizes):
     summary = make_summary(GGPokerSummary, text, "GGPoker", 27)
     summary.parseSummary()
     assert summary.currency == currency
-    assert [call.args[2] for call in summary.addPlayer.call_args_list] == prizes
+    assert [call.args[2] for call in summary.addPlayer.call_args_list] == prizes  # pylint: disable=no-member
 
 
 @pytest.mark.parametrize("mutation", ["drop-entry", "double-prize", "extra-fee"])
