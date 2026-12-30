@@ -716,10 +716,11 @@ class KingsClub(HandHistoryConverter):
             for i, line in enumerate(lines)
             if "1ST FLOP CARD" in line
         ]
-        if len(boards) != 1 or boards[0][1] is None:
+        if len(boards) != 1:
             raise FpdbHandPartial("Ari requires exactly one exposed community card")
         board_index, board = boards[0]
-        assert board is not None
+        if board is None:
+            raise FpdbHandPartial("Ari requires exactly one exposed community card")
         for line in lines:
             if line.startswith("Dealt to ") or re.search(r"\b(?:draws|discards|shows|showed|mucked)\b", line):
                 cards = re.findall(r"\b[2-9TJQKA][cdhs]\b", line)
