@@ -284,14 +284,7 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
                         if cancelled and cancelled():
                             raise InterruptedError("Research cancelled")
                         hand = loader(hid) if loader else hand_factory(hid, pinned.config, individual)
-                        records = explain_hand(hand, hid, actions, metric, self.snapshot)
-                        self.hands += bool(records)
-                        for record in records:
-                            self.counts[record.state] += 1
-                            self.numerator += record.numerator
-                            self.candidates += 1
-                            self.connection.execute("INSERT INTO ledger(hid,player,action,state,payload) VALUES(?,?,?,?,?)",
-                                (hid, record.player, record.action_no, record.state, json.dumps(asdict(record))))
+                        self._record_hand(hand, hid, actions, metric)
                     if loader:
                         reads.update(loader.read_counts)
                         fallbacks.update(loader.fallback_counts)
@@ -305,6 +298,16 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
         except BaseException:
             self.close()
             raise
+
+    def _record_hand(self, hand: Any, hid: int, actions: set[tuple[str, int]], metric: str) -> None:
+        records = explain_hand(hand, hid, actions, metric, self.snapshot)
+        self.hands += bool(records)
+        for record in records:
+            self.counts[record.state] += 1
+            self.numerator += record.numerator
+            self.candidates += 1
+            self.connection.execute("INSERT INTO ledger(hid,player,action,state,payload) VALUES(?,?,?,?,?)",
+                (hid, record.player, record.action_no, record.state, json.dumps(asdict(record))))
 
     @property
     def rate(self) -> float | None:
