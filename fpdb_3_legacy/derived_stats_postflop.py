@@ -546,7 +546,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         intervening_raise = wager_seen and action_type == "raises"
                         wager_seen = True
 
-    def calc3BetPostflop(self, hand: Any) -> None:
+    def calc3BetPostflop(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None) -> None:  # pylint: disable=invalid-name
         """Per-street postflop 3-bet (re-raise) chance/done and fold-to-3bet.
 
         A postflop 3-bet is the third level of aggression on a street
@@ -563,7 +563,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not getattr(self, "handsplayers", None):
             return
         # actionStreets: [BLINDSANTES, PREFLOP, FLOP, TURN, RIVER] for hold'em.
-        decision_timeline = hand_decision_timeline(hand)
+        decision_timeline = (hand_decision_timeline(hand, pot_limit_policy=pot_limit_policy)
+                             if pot_limit_policy is not None else hand_decision_timeline(hand))
         minimum_raise = _postflop_minimum_raise(hand)
         source_situations = _postflop_situations(self, hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
@@ -610,7 +611,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                     if bet_level == 2:
                         raiser = pname
 
-    def calc4BetPostflop(self, hand: Any) -> None:
+    def calc4BetPostflop(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None) -> None:  # pylint: disable=invalid-name
         """Per-street postflop 4-bet chance/done and fold-to-4bet.
 
         A postflop 4-bet is the fourth level of aggression on a street
@@ -621,7 +622,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not getattr(self, "handsplayers", None):
             return
 
-        decision_timeline = hand_decision_timeline(hand)
+        decision_timeline = (hand_decision_timeline(hand, pot_limit_policy=pot_limit_policy)
+                             if pot_limit_policy is not None else hand_decision_timeline(hand))
         minimum_raise = _postflop_minimum_raise(hand)
         source_situations = _postflop_situations(self, hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
