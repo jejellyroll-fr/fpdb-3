@@ -1,7 +1,8 @@
 """Exercise the bundled batch launcher from outside a checkout.
 
 Run with `python tools/hh_wave3_frozen_smoke.py --bundle dist/fpdb` after
-the normal PyInstaller build. The copied module is removed after the run.
+the normal PyInstaller build, or pass `dist/fpdb.app` on macOS. Use a disposable
+bundle because the probe temporarily adds a module to its resources.
 Requires the complete contributor pipeline to validate and save a copy.
 """
 
@@ -140,14 +141,28 @@ def exercise(folder: Path) -> dict:
     return {"parser_probe": "passed", "preview": outcome, "cancel": "passed", "cleanup": "passed"}
 
 
+def bundle_paths(bundle: Path) -> tuple[Path, Path]:
+    """Locate the executable and Python resources in a PyInstaller bundle."""
+    if bundle.suffix == ".app":
+        return (
+            bundle / "Contents" / "MacOS" / "fpdb",
+            bundle / "Contents" / "Frameworks" / "hh_wave3_frozen_smoke.py",
+        )
+    return bundle / ("fpdb.exe" if os.name == "nt" else "fpdb"), bundle / "_internal" / "hh_wave3_frozen_smoke.py"
+
+
 def run_bundle(bundle: Path) -> int:
     bundle = bundle.resolve()
-    executable = bundle / ("fpdb.exe" if os.name == "nt" else "fpdb")
-    module = bundle / "_internal" / "hh_wave3_frozen_smoke.py"
+    executable, module = bundle_paths(bundle)
     if not executable.is_file() or not module.parent.is_dir() or module.exists():
-        raise SystemExit("Expected a fresh PyInstaller onedir bundle")
-    shutil.copyfile(__file__, module)
+        raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app")
     try:
+        probe = module.open("xb")
+    except FileExistsError:
+        raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app") from None
+    try:
+        with probe, Path(__file__).open("rb") as source:
+            shutil.copyfileobj(source, probe)
         with tempfile.TemporaryDirectory(prefix="fpdb-hh-smoke-") as directory:
             root = Path(directory)
             for name in ("data", "tmp", "home"):
