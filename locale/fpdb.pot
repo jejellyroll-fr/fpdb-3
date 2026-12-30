@@ -1754,7 +1754,7 @@ msgstr ""
 msgid "Any"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
 msgid "VPIP"
 msgstr ""
 
@@ -2500,6 +2500,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unavailable"
 msgstr ""
 
@@ -2588,12 +2589,13 @@ msgstr ""
 msgid "Double-click a row to open its source hand in the replayer."
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 msgid "First page"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Next page"
 msgstr ""
 
@@ -2624,11 +2626,13 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "No"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Yes"
 msgstr ""
 
@@ -2690,8 +2694,16 @@ msgstr ""
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr ""
 
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history · Reverse HUD"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "The question the controls above currently ask."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Shared history"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -2904,6 +2916,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unknown"
 msgstr ""
 
@@ -2979,7 +2992,7 @@ msgid ""
 "0%."
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 msgid "Opponent"
 msgstr ""
 
@@ -3373,6 +3386,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Hero"
 msgstr ""
 
@@ -7321,7 +7335,7 @@ msgstr ""
 msgid "Try a hand-history sample"
 msgstr ""
 
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/research_shared_dialog.py
 msgid "Sample"
 msgstr ""
 
@@ -9908,6 +9922,7 @@ msgid "Mode"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Hand"
 msgstr ""
 
@@ -10818,7 +10833,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:31+0100\n"
+"POT-Creation-Date: 2026-12-30 11:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12583,6 +12598,113 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history requires cash NLHE filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Remove the unsupported Research filter before opening shared history: {name}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid ""
+"Local post-session estimate for cash NLHE. Choose a stored hand to set the "
+"cutoff and room. The opponent's actual HUD and filters are unknown."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "Research filters: {filters}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Database hand ID"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Load seats"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "All earlier shared hands"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 100"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 1,000"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 500"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "I have verified these room identities are unambiguous"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Show shared history"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "No shared history loaded."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "First action"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "PFR"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Open selected action"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "Loading…"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Enter a positive database hand ID."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "{site} · cutoff {time}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid " · Small sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Hero room sample, same filters and own window ({hands} hands) · VPIP "
+"{vpip} · PFR {pfr}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "No opportunity"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "The saved action could not be verified. Reload the report."
+msgstr ""
+
 #: fpdb_3_legacy/research_studies.py
 msgid "When should I open?"
 msgstr ""
@@ -12744,10 +12866,6 @@ msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "Click to select the whole month"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "Loading…"
 msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py

@@ -2139,7 +2139,7 @@ msgstr ""
 "Utilisez Base de données → Reconstruire les données d'analyse, puis relancez "
 "le filtre."
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
 msgid "VPIP"
 msgstr "VPIP"
 
@@ -2892,7 +2892,7 @@ msgstr "Échantillon du field"
 msgid "Filters"
 msgstr "Filtres"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 msgid "First page"
 msgstr "Première page"
 
@@ -2959,11 +2959,13 @@ msgstr "Échange suivant"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Next page"
 msgstr "Page suivante"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "No"
 msgstr "Non"
 
@@ -3003,7 +3005,7 @@ msgstr "Ouvrir le guide de démarrage du Research Browser"
 msgid "Opening bets / choices"
 msgstr "Mises d’ouverture / décisions"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 msgid "Opponent"
 msgstr "Adversaire"
 
@@ -3156,6 +3158,14 @@ msgstr ""
 "modifié."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Shared history"
+msgstr "Historique partagé"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history · Reverse HUD"
+msgstr "Historique partagé · Reverse HUD"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Show technical query controls"
 msgstr "Afficher les contrôles techniques de requête"
 
@@ -3247,11 +3257,13 @@ msgstr "Essayez l'une de celles-ci :"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unavailable"
 msgstr "Indisponible"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unknown"
 msgstr "inconnu"
 
@@ -3279,6 +3291,7 @@ msgstr "Vocabulaire"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Yes"
 msgstr "Oui"
 
@@ -3521,6 +3534,7 @@ msgstr "Le seuil de décisions ne s’applique pas au nombre de mains."
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Hero"
 msgstr "Héros"
 
@@ -3974,7 +3988,7 @@ msgstr "Population"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
-msgstr "Tableau"
+msgstr "Table"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "The end of the range must be on or after the start."
@@ -4168,11 +4182,15 @@ msgstr "Exporter…"
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid ""
 "For matrix panels, enter one or two query dimensions separated by commas."
-msgstr "Pour les matrices, saisissez une ou deux dimensions séparées par des virgules."
+msgstr ""
+"Pour les matrices, saisissez une ou deux dimensions séparées par des "
+"virgules."
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Gallery layouts are read-only. Duplicate this layout to edit it."
-msgstr "Les dispositions de la galerie sont en lecture seule. Dupliquez celle-ci pour la modifier."
+msgstr ""
+"Les dispositions de la galerie sont en lecture seule. Dupliquez celle-ci "
+"pour la modifier."
 
 #: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/filter_model/definitions.py
 msgid "Grouping"
@@ -7768,7 +7786,7 @@ msgstr "Aperçu anonymisé de l’exemple"
 msgid "Reset sample"
 msgstr "Réinitialiser l’exemple"
 
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/research_shared_dialog.py
 msgid "Sample"
 msgstr "Exemple"
 
@@ -10590,6 +10608,7 @@ msgid "Found"
 msgstr "Trouvé"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Hand"
 msgstr "Main"
 
@@ -11369,7 +11388,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:31+0100\n"
+"POT-Creation-Date: 2026-12-30 11:36+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13364,6 +13383,121 @@ msgstr "la première main de l'échantillon"
 msgid "the last hand in the sample"
 msgstr "la dernière main de l'échantillon"
 
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid " · Small sample"
+msgstr " · Petit échantillon"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "All earlier shared hands"
+msgstr "Toutes les mains partagées antérieures"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Database hand ID"
+msgstr "Identifiant de la main en base"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Enter a positive database hand ID."
+msgstr "Saisissez un identifiant de main positif."
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "First action"
+msgstr "Première action"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Hero room sample, same filters and own window ({hands} hands) · VPIP "
+"{vpip} · PFR {pfr}"
+msgstr ""
+"Échantillon du héros sur la salle, mêmes filtres et fenêtre propre ({hands} "
+"mains) · VPIP {vpip} · PFR {pfr}"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "I have verified these room identities are unambiguous"
+msgstr "J’ai vérifié que ces identités sur la salle sont sans ambiguïté"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 1,000"
+msgstr "1 000 dernières"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 100"
+msgstr "100 dernières"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 500"
+msgstr "500 dernières"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Load seats"
+msgstr "Charger les sièges"
+
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "Loading…"
+msgstr "Chargement…"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid ""
+"Local post-session estimate for cash NLHE. Choose a stored hand to set the "
+"cutoff and room. The opponent's actual HUD and filters are unknown."
+msgstr ""
+"Estimation locale après session en cash game NLHE. Choisissez une main "
+"enregistrée pour fixer la limite temporelle et la salle. Le HUD réel et les "
+"filtres de l’adversaire sont inconnus."
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "No opportunity"
+msgstr "Aucune occasion"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "No shared history loaded."
+msgstr "Aucun historique partagé chargé."
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Open selected action"
+msgstr "Ouvrir l’action sélectionnée"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "PFR"
+msgstr "PFR"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Remove the unsupported Research filter before opening shared history: {name}"
+msgstr ""
+"Retirez ce filtre Research non pris en charge avant d’ouvrir l’historique "
+"partagé : {name}"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "Research filters: {filters}"
+msgstr "Filtres Research : {filters}"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history requires cash NLHE filters."
+msgstr "L’historique partagé nécessite des filtres de cash game NLHE."
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Show shared history"
+msgstr "Afficher l’historique partagé"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "The saved action could not be verified. Reload the report."
+msgstr "L’action enregistrée n’a pas pu être vérifiée. Rechargez le rapport."
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
+msgstr ""
+"{hands} mains partagées · VPIP {vpip} · PFR {pfr} · Inconnus {v}/{p}{warning}"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "{site} · cutoff {time}"
+msgstr "{site} · limite {time}"
+
 #: fpdb_3_legacy/research_studies.py
 msgid "How do I study a mixed-game decision?"
 msgstr "Comment étudier une décision en jeux mixtes ?"
@@ -13471,10 +13605,6 @@ msgid ""
 msgstr ""
 "Mains : {hands} · Profit : {profit} · EV all-in : {ev} · BB/100 : {bb100} · "
 "EV BB/100 : {ev100} · Jours joués : {days} (dont {winning} gagnants)"
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "Loading…"
-msgstr "Chargement…"
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "Months"

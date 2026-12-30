@@ -10,6 +10,7 @@ import pytest
 from fpdb_3_legacy.research_shared_history import (
     SharedHistoryScope,
     SharedRate,
+    hero_history,
     shared_hand_page,
     shared_history,
 )
@@ -78,6 +79,10 @@ def test_intersection_counts_and_exact_pages(db):
     assert second[0].first_action_no == 3
     assert shared_history(db, scope(), {"position": ["BU"]}).shared_hands == 2
     assert shared_history(db, scope(), {"site": ["B"]}).vpip.rate is None
+    hero = hero_history(db, scope(), {})
+    assert hero.shared_hands == 5
+    assert hero.vpip == SharedRate(3, 4)
+    assert hero_history(db, scope(), {"position": ["BU"]}).shared_hands >= 2
 
 
 def test_future_current_and_late_imports(db):
