@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QTableWidget,
+    QTabWidget,
     QVBoxLayout,
 )
 
@@ -30,6 +31,7 @@ from fpdb_3_legacy.replay_weighted_equity import (
     ReplayRangeResult,
     _board,
     _game_size,
+    _live_seats,
     _validate_context,
 )
 
@@ -58,6 +60,13 @@ def _result_message(reason: str) -> str:
     messages = {
         "Range weights must be finite and positive": _("Range weights must be finite and positive"),
         "Weighted range pockets must be concrete": _("Weighted range pockets must be concrete"),
+        "Unsupported game, seat count or sample budget": _("Unsupported game, seat count or sample budget"),
+        "Each opponent range must have a distinct seat": _("Each opponent range must have a distinct seat"),
+        "No legal range pocket remains after removing known cards": _("No legal range pocket remains after removing known cards"),
+        "The joint range exceeds the candidate limit": _("The joint range exceeds the candidate limit"),
+        "The joint range exceeds the evaluation limit": _("The joint range exceeds the evaluation limit"),
+        "The opponent ranges have no collision-free combination": _("The opponent ranges have no collision-free combination"),
+        "The sample budget is smaller than the legal joint range": _("The sample budget is smaller than the legal joint range"),
         "holdem requires exactly 2 cards in every range pocket": _("Each range pocket must contain two cards"),
         "A known card cannot occur more than once": _("A known card cannot occur more than once"),
         "pypoker-eval is not installed or its native extension cannot be loaded":
@@ -88,16 +97,15 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         )
         layout.addWidget(self.frame_label)
         pocket_size = _game_size(request.game)
-        self.range_input = self._range_editor(pocket_size)
-        layout.addWidget(self.range_input)
-        layout.addWidget(QLabel(
-            _("Assumed range · two cards and weight per line") if pocket_size == 2
-            else _("Assumed range · four cards and weight per line")
-        ))
+        self.range_inputs = {}
+        opponents = tuple(seat.name for seat in _live_seats(request.context) if seat.name != request.hero_name)
+        self._add_range_controls(layout, pocket_size, opponents)
         form = QFormLayout()
         self.rake_input = QLineEdit()
         self.rake_input.setPlaceholderText(_("Unknown"))
         form.addRow(_("Rake in cents"), self.rake_input)
+        if len(opponents) > 1:
+            form.setRowVisible(self.rake_input, False)
         layout.addLayout(form)
         actions = QHBoxLayout()
         self.calculate_button = QPushButton(_("Calculate equity"))
@@ -123,8 +131,23 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.close_button.clicked.connect(self.reject)
         layout.addWidget(self.close_button)
         self.result_ready.connect(self._display_result)
-        self.range_input.textChanged.connect(self._edited)
+        for editor in self.range_inputs.values():
+            editor.textChanged.connect(self._edited)
         self.rake_input.textChanged.connect(self._edited)
+
+    def _add_range_controls(self, layout, pocket_size: int, opponents: tuple[str, ...]) -> None:
+        tabs = QTabWidget() if len(opponents) > 1 else None
+        for name in opponents:
+            editor = self._range_editor(pocket_size)
+            self.range_inputs[name] = editor
+            if tabs is not None:
+                tabs.addTab(editor, name)
+        self.range_input = next(iter(self.range_inputs.values()))
+        layout.addWidget(tabs if tabs is not None else self.range_input)
+        layout.addWidget(QLabel(
+            _("Assumed range · two cards and weight per line") if pocket_size == 2
+            else _("Assumed range · four cards and weight per line")
+        ))
 
     @staticmethod
     def _range_editor(pocket_size: int) -> QPlainTextEdit:
@@ -149,7 +172,9 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.combinations.setRowCount(0)
         self.blocker_summary.clear()
         try:
-            pockets = parse_range(self.range_input.toPlainText(), _game_size(self.request.game))
+            ranges = tuple((name, parse_range(editor.toPlainText(), _game_size(self.request.game)))
+                           for name, editor in self.range_inputs.items())
+            pockets = ranges[0][1]
             text = self.rake_input.text().strip()
             rake = int(text) if text else None
             if rake is not None and rake < 0:
@@ -161,17 +186,24 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
                 else _("Enter four cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
             )
             return
-        request = replace(self.request, opponent_range=pockets, rake_cents=rake)
+        multiway = len(ranges) > 1
+        request = replace(self.request, opponent_range=pockets, rake_cents=rake,
+                          opponent_ranges=ranges if multiway else ())
         try:
             _validate_context(request)
-            effects = blocker_effects(
-                pockets, request.hero_cards, _board(request.context), request.public_dead, game=request.game
-            )
+            if multiway:
+                effects = None
+            else:
+                effects = blocker_effects(
+                    pockets, request.hero_cards, _board(request.context), request.public_dead, game=request.game
+                )
         except (ValueError, DecimalException):
             self.blocker_summary.setText(_("Card removal could not be calculated from the supplied cards and weights."))
         else:
             self._blocker_effects = effects
-            if effects.baseline_weight:
+            if effects is None:
+                pass
+            elif effects.baseline_weight:
                 removed_share = format_number(100 * effects.removed_weight / effects.baseline_weight, 2)
                 self.blocker_summary.setText(
                     _("After public and dead cards: %(base)s combinations. Hero removes %(removed)s "
@@ -196,6 +228,9 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
 
     def _display_result(self, generation: int, result: ReplayRangeResult) -> None:
         if not self.analysis.is_current(generation):
+            return
+        if result.joint_seats:
+            self._display_joint(result)
             return
         if result.reason:
             self.summary.setText(_result_message(result.reason))
@@ -240,6 +275,29 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             values = (" ".join(pocket.cards), status, format_number(weight, 4))
             for column, value in enumerate(values):
                 self.combinations.setItem(index, column, QTableWidgetItem(value))
+
+    def _display_joint(self, result: ReplayRangeResult) -> None:
+        from PySide6.QtWidgets import QTableWidgetItem
+
+        if result.equity is None:
+            self.summary.setText(_("The pot or big blind is unknown"))
+            return
+        self.summary.setText("\n".join((
+            _("Equity: %(value)s") % {"value": format_number(result.equity * 100, 2) + "%"},
+            _("Joint assignments: %(legal)s · Conflicts: %(conflicts)s · Blocked: %(blocked)s") % {
+                "legal": len(result.joint_holdings), "conflicts": result.joint_conflicts,
+                "blocked": sum(result.joint_blocked),
+            },
+            _("Samples: %(samples)s · Method: %(method)s") % {
+                "samples": result.samples, "method": _("Exhaustive") if result.exhaustive else _("Weighted simulation"),
+            },
+            _("Multiway pot economics are unverified"),
+        )))
+        self.combinations.setRowCount(len(result.joint_holdings))
+        for row, (pockets, weight) in enumerate(result.joint_holdings):
+            cards = " · ".join(f"{name}: {' '.join(pocket)}" for name, pocket in zip(result.joint_seats, pockets, strict=True))
+            for col, value in enumerate((cards, _("Legal (normalized)"), format_number(weight, 4))):
+                self.combinations.setItem(row, col, QTableWidgetItem(value))
 
     def done(self, result: int) -> None:
         if not self._finished:

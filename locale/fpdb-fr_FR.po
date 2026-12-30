@@ -2795,9 +2795,9 @@ msgstr "Utilisez les flèches ou Espace pour revoir les décisions"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot "
-"Limit Omaha cash call on one board with one eligible pot."
-msgstr "L’analyse de range pondérée exige un call cash vérifié en tête-à-tête, en Hold’em No Limit ou Omaha Pot Limit, sur un seul tableau et avec un seul pot éligible."
+"Weighted range analysis requires a verified No Limit Hold’em or Pot Limit "
+"Omaha cash call on one board with eligible live opponents."
+msgstr "L’analyse de range pondérée exige un call cash vérifié en Hold’em No Limit ou Omaha Pot Limit, sur un seul tableau avec des adversaires éligibles."
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
 msgid "Weighted range equity"
@@ -11786,7 +11786,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:28+0100\n"
+"POT-Creation-Date: 2026-12-30 16:38+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -11853,6 +11853,10 @@ msgstr ""
 "Impossible de calculer les exclusions avec les cartes et les poids fournis."
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each opponent range must have a distinct seat"
+msgstr "Chaque range adverse doit correspondre à un siège distinct"
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
 msgstr "Chaque combinaison doit contenir deux cartes"
 
@@ -11869,7 +11873,9 @@ msgstr "Saisissez une range explicite pour calculer l’équité."
 msgid ""
 "Enter four cards and a nonnegative weight per line. Rake must be a "
 "nonnegative integer."
-msgstr "Saisissez quatre cartes et un poids positif ou nul par ligne. Le rake doit être un entier positif ou nul."
+msgstr ""
+"Saisissez quatre cartes et un poids positif ou nul par ligne. Le rake doit "
+"être un entier positif ou nul."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid ""
@@ -11894,6 +11900,15 @@ msgid "Hero: %(hero)s · Board: %(board)s"
 msgstr "Héros : %(hero)s · Tableau : %(board)s"
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Joint assignments: %(legal)s · Conflicts: %(conflicts)s · Blocked: "
+"%(blocked)s"
+msgstr ""
+"Combinaisons conjointes : %(legal)s · Conflits : %(conflicts)s · Bloquées : "
+"%(blocked)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Legal (normalized)"
 msgstr "Valide (normalisée)"
 
@@ -11910,10 +11925,18 @@ msgstr ""
 "Modèle : %(model)s v%(version)s · Échantillons : %(samples)s · Méthode : "
 "%(method)s"
 
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+msgid "Multiway pot economics are unverified"
+msgstr "Les montants des pots multiway ne sont pas vérifiés"
+
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "No combinations remain after removing public and dead cards."
 msgstr ""
 "Aucune combinaison ne reste après exclusion des cartes publiques et mortes."
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
+msgstr "Aucune combinaison valide ne reste après exclusion des cartes connues"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Rake in cents"
@@ -11929,8 +11952,25 @@ msgid "Required equity: %(value)s"
 msgstr "Équité requise : %(value)s"
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Samples: %(samples)s · Method: %(method)s"
+msgstr "Échantillons : %(samples)s · Méthode : %(method)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "The equity worker is unavailable. Try again."
 msgstr "Le calcul d’équité est indisponible. Réessayez."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The joint range exceeds the candidate limit"
+msgstr "La range conjointe dépasse la limite de candidats"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The joint range exceeds the evaluation limit"
+msgstr "La range conjointe dépasse la limite d’évaluations"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The opponent ranges have no collision-free combination"
+msgstr "Les ranges adverses ne contiennent aucune combinaison sans collision"
 
 # --- Vague 2: fpdb-3 UI (menus & database panel) ---
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -11940,6 +11980,16 @@ msgstr "Le moteur de calcul d’équité est indisponible"
 #: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
 msgid "The pot or big blind is unknown"
 msgstr "Le pot ou la grosse blinde est inconnu"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The sample budget is smaller than the legal joint range"
+msgstr ""
+"Le nombre d’échantillons est inférieur au nombre de combinaisons conjointes "
+"légales"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Unsupported game, seat count or sample budget"
+msgstr "Jeu, nombre de sièges ou nombre d’échantillons non pris en charge"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Weight"
@@ -12111,24 +12161,29 @@ msgstr ""
 "Un pot admissible réduit exige un suivi à tapis limité au montant disponible"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "An all-in seat is not eligible for the full call"
+msgstr "Un joueur à tapis ne peut pas disputer le montant intégral du call"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Betting remains open"
 msgstr "Les mises restent ouvertes"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Enter a range for every live opponent"
+msgstr "Saisissez une range pour chaque adversaire encore en jeu"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Hero and public cards must be fully known"
 msgstr "Les cartes du héros et les cartes publiques doivent être connues"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "No legal range pocket remains after removing known cards"
-msgstr "Aucune combinaison valide ne reste après exclusion des cartes connues"
-
-#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "One eligible pot and one opponent are required"
 msgstr "Un seul pot éligible et un seul adversaire sont requis"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"
-msgstr "Seuls le Hold’em No Limit et l’Omaha Pot Limit cash game en tête-à-tête sont pris en charge"
+msgid "Only No Limit Hold’em or Pot Limit Omaha cash is supported"
+msgstr ""
+"Seuls le Hold’em No Limit et l’Omaha Pot Limit cash game sont pris en charge"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Only one community board is supported"

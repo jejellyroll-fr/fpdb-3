@@ -78,7 +78,8 @@ def test_real_replayer_opens_range_only_on_valid_frame(qtbot, request, monkeypat
     candidates = []
     for index, state in enumerate(replayer.states):
         frame = replayer._frame_from_state(state)
-        if replayer._weighted_range_request(index, frame) is not None:
+        req = replayer._weighted_range_request(index, frame)
+        if req is not None and len([s for s in req.context.seats if s.status in {"actor", "in_hand", "all_in"}]) == 2:
             candidates.append(index)
     assert candidates, "the imported cash hand needs a heads-up Hero call"
     replayer.resize(1440, 900)
@@ -135,4 +136,28 @@ def test_real_plo4_replayer_opens_four_card_editor(qtbot, request):
     dialog.calculate_button.click()
     qtbot.waitUntil(lambda: dialog.combinations.rowCount() == 1, timeout=30000)
     assert "Equity:" in dialog.summary.text()
+    dialog.reject()
+
+def test_real_plo4_multiway_ranges_are_bound_to_seats(qtbot, request):
+    replayer = request.getfixturevalue("make_replayer")("review/plo4_closing_1282.txt")
+    candidates = [
+        index for index, state in enumerate(replayer.states)
+        if (req := replayer._weighted_range_request(index, replayer._frame_from_state(state))) is not None
+        and len([s for s in req.context.seats if s.status in {"actor", "in_hand", "all_in"}]) > 2
+    ]
+    assert candidates
+    replayer.show()
+    replayer.select_frame(candidates[0])
+    replayer.weighted_range_clicked()
+    dialog = replayer._range_dialog
+    assert dialog is not None and len(dialog.range_inputs) == 2
+    dialog.request = replace(dialog.request, iterations=20)
+    known = set(dialog.request.hero_cards) | {c for _, cards in dialog.request.context.board for c in cards}
+    deck = [rank + suit for rank in "23456789TJQKA" for suit in "cdhs" if rank + suit not in known]
+    for i, editor in enumerate(dialog.range_inputs.values()):
+        editor.setPlainText(f"{' '.join(deck[i * 4:i * 4 + 4])} 1")
+    dialog.calculate_button.click()
+    qtbot.waitUntil(lambda: dialog.combinations.rowCount() == 1, timeout=30000)
+    assert "Equity:" in dialog.summary.text() and "Joint assignments:" in dialog.summary.text()
+    assert "Call EV" not in dialog.summary.text()
     dialog.reject()

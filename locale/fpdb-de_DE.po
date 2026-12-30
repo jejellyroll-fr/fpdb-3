@@ -3078,8 +3078,8 @@ msgstr "Drei oder mehr Spieler sahen die Entscheidung."
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot "
-"Limit Omaha cash call on one board with one eligible pot."
+"Weighted range analysis requires a verified No Limit Hold’em or Pot Limit "
+"Omaha cash call on one board with eligible live opponents."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
@@ -12837,7 +12837,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:28+0100\n"
+"POT-Creation-Date: 2026-12-30 16:38+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -12900,6 +12900,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Each opponent range must have a distinct seat"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each range pocket must contain two cards"
 msgstr ""
 
@@ -12939,6 +12943,13 @@ msgid "Hero: %(hero)s · Board: %(board)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Joint assignments: %(legal)s · Conflicts: %(conflicts)s · Blocked: "
+"%(blocked)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Legal (normalized)"
 msgstr ""
 
@@ -12953,8 +12964,16 @@ msgid ""
 "Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
 msgstr ""
 
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+msgid "Multiway pot economics are unverified"
+msgstr ""
+
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "No combinations remain after removing public and dead cards."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
+msgid "No legal range pocket remains after removing known cards"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12971,7 +12990,24 @@ msgid "Required equity: %(value)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Samples: %(samples)s · Method: %(method)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "The equity worker is unavailable. Try again."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The joint range exceeds the candidate limit"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The joint range exceeds the evaluation limit"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The opponent ranges have no collision-free combination"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12983,6 +13019,14 @@ msgstr "Ein Datenbankname ist erforderlich."
 #, fuzzy
 msgid "The pot or big blind is unknown"
 msgstr "Dieses Spiel hat keinen Big Blind zum Umrechnen."
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "The sample budget is smaller than the legal joint range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Unsupported game, seat count or sample budget"
+msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Weight"
@@ -13163,7 +13207,15 @@ msgid "A reduced eligible pot requires a capped all-in call"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "An all-in seat is not eligible for the full call"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Betting remains open"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Enter a range for every live opponent"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
@@ -13171,15 +13223,11 @@ msgid "Hero and public cards must be fully known"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "No legal range pocket remains after removing known cards"
-msgstr ""
-
-#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "One eligible pot and one opponent are required"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"
+msgid "Only No Limit Hold’em or Pot Limit Omaha cash is supported"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
