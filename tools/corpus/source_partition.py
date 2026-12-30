@@ -40,10 +40,11 @@ def source_partition(source: str, result: dict[str, Any], metrics: tuple[str, ..
         raise ValueError("duplicate metric")
     status = result["status"]
     reason = result.get("reason")
+    rows: list[dict[str, Any]] | None
     if status == "available":
         rows = [row for row in result["rows"] if row["metric"] in metrics]
     else:
-        rows = _unclassified_rows(source, metrics, status, reason)
+        rows = _unclassified_rows(source, metrics, status, reason or status)
     if rows is None:
         return {"source_status": status, "reason": reason, "candidate_count": None, "states": None, "counts": []}
 
