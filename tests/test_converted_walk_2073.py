@@ -119,8 +119,11 @@ def test_contradictory_walk_does_not_consume_hand_id(tmp_path, collection):
         if source == invalid:
             db = Database(config)
             try:
-                for table in ("Hands", "HandsPlayers", "HandsActions"):
-                    assert db.connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
+                counts = db.connection.execute(
+                    "SELECT (SELECT COUNT(*) FROM Hands), (SELECT COUNT(*) FROM HandsPlayers), "
+                    "(SELECT COUNT(*) FROM HandsActions)"
+                ).fetchone()
+                assert counts == (0, 0, 0)
             finally:
                 db.close_connection()
     db = Database(config)
