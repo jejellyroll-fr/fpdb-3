@@ -12329,6 +12329,10 @@ msgid "Rake is unknown"
 msgstr "Le rake est inconnu"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Range weights must be finite and nonnegative"
+msgstr "Les poids de la range doivent être finis et positifs ou nuls"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Select a pre-action frame for Hero"
 msgstr "Sélectionnez une étape avant l’action du héros"
 

@@ -11637,6 +11637,10 @@ msgid "Hero and public cards must be fully known"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Range weights must be finite and nonnegative"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The range must have positive total weight"
 msgstr ""
 
