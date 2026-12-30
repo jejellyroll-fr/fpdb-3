@@ -25,7 +25,7 @@ def test_native_adapter_on_fpdb_synthetic_prefix(tmp_path):
     prefix_path.write_text(json.dumps(prefix))
     model_path.write_text(json.dumps(model))
     subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep - explicitly configured local test dependencies
-        [
+        [  # nosemgrep
             sys.executable,
             "-m",
             "research.plo4_flop_call_ev.prefix_adapter",
