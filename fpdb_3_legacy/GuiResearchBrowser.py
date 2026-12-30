@@ -52,8 +52,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
-    from fpdb_3_legacy.research_shared_dialog import SharedHistoryDialog
     from fpdb_3_legacy.player_scatter_dialog import PlayerScatterDialog
+    from fpdb_3_legacy.research_shared_dialog import SharedHistoryDialog
 
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
