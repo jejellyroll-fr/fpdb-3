@@ -141,6 +141,12 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         for statement in schema_statements(backend):
             c.execute(statement)
 
+        # New databases retain source evidence. Existing databases require
+        # explicit provisioning and are never migrated by this hook.
+        from fpdb_3_legacy.winamax_stud_evidence_store import schema_statement
+
+        c.execute(schema_statement(backend))
+
         # Create unique indexes:
         log.debug("Creating unique indexes")
         c.execute(self.sql.query["addTourneyIndex"])
