@@ -240,9 +240,7 @@ class BatchHandLoader:
             return "unsupported_limit"
         if self.required_game_type and info.get("type") != self.required_game_type:
             return "unsupported_format"
-        if self.required_table_size is None:
-            return None
-        if self._scope_error:
+        if self.required_table_size is None or self._scope_error:
             return self._scope_error
         try:
             _, rows = self.batch.rows_for("table_size", hand_id)
