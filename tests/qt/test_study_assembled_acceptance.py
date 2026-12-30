@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QLocale, Qt, qVersion
-from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget
+from PySide6.QtWidgets import QApplication, QMainWindow, QStyle, QStyleOptionButton, QTabWidget
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
@@ -123,17 +123,46 @@ def _require_client_size(host, width, height):
 def _assert_primary_action(explorer, host):
     button = explorer.open_button
     assert button.isVisibleTo(host) and not button.visibleRegion().isEmpty(), "primary action is hidden"
-    assert button.width() >= button.fontMetrics().horizontalAdvance(button.text()), "primary action text is clipped"
+    option = QStyleOptionButton()
+    button.initStyleOption(option)
+    contents = button.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, button)
+    assert contents.width() >= button.fontMetrics().horizontalAdvance(button.text()), "primary action text is clipped"
     assert button.accessibleName() or button.text(), "primary action has no accessible label"
 
 
 def _assert_selected_study(explorer, study_id):
     item = explorer.study_list.currentItem()
-    assert item is not None and item.data(256) == study_id, "study selection was lost"
+    assert item is not None and item.isSelected() and item.data(256) == study_id, "study selection was lost"
+    assert explorer._selected is not None and explorer._selected.id == study_id, "study selection was lost"
+
+
+@contextlib.contextmanager
+def _preserve_application_theme(app):
+    style, palette = app.styleSheet(), app.palette()
+    properties = {bytes(name).decode(): app.property(bytes(name).decode()) for name in app.dynamicPropertyNames()
+                  if bytes(name).startswith(b"fpdb_")}
+    try:
+        yield
+    finally:
+        app.setStyleSheet(style)
+        app.setPalette(palette)
+        for name in app.dynamicPropertyNames():
+            key = bytes(name).decode()
+            if key.startswith("fpdb_"):
+                app.setProperty(key, properties.get(key))
 
 
 def _assert_theme_sheet(app, expected):
     assert app.styleSheet() == expected, "application theme is stale"
+
+
+def _view_background(view):
+    image = view.viewport().grab().toImage()
+    return image.pixelColor(image.width() - 3, image.height() - 3)
+
+
+def _assert_view_background(view, expected):
+    assert _view_background(view) == expected, "study view theme is stale"
 
 
 @pytest.mark.parametrize(("width", "height"), SIZES)
@@ -255,7 +284,8 @@ def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_confi
 
 @pytest.mark.parametrize("theme", ["light_blue.xml", "dark_teal.xml"])
 @pytest.mark.parametrize("language", ["en", "fr_FR"])
-def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_config, theme, language):
+@pytest.mark.parametrize(("width", "height"), SIZES)
+def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_config, theme, language, width, height):
     """Exercise real theme and catalogue changes and record actual geometry when requested."""
     import builtins
 
@@ -263,15 +293,14 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
     from fpdb_3_legacy.ThemeManager import ThemeManager
 
     app = QApplication.instance()
-    old_style, old_palette = app.styleSheet(), app.palette()
     translator = None
     if language != "en":
         catalogue = Path("locale") / f"fpdb-{language}.po"
         translator = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(catalogue))))
     monkeypatch.setattr(builtins, "_", translator.gettext if translator else lambda text: text, raising=False)
-    try:
+    with _preserve_application_theme(app):
         assert ThemeManager()._apply_theme_to_application(theme)
-        host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+        host = _open_host(qtbot, tmp_path, monkeypatch, study_config, width, height)
         explorer = host.nb.currentWidget()
         explorer.search_edit.setText("First in")
         qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
@@ -280,9 +309,10 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
         if output := os.environ.get("FPDB_STUDY_QA_CAPTURE"):
             directory = Path(output)
             directory.mkdir(parents=True, exist_ok=True)
-            name = f"{QApplication.platformName()}-{theme[:-4]}-{language}-{app.devicePixelRatio():g}"
+            name = f"{QApplication.platformName()}-{theme[:-4]}-{language}-{width}x{height}-{app.devicePixelRatio():g}"
             screen = host.screen()
             manifest = {
+                "qt_scale_factor": os.environ.get("QT_SCALE_FACTOR", "1"),
                 "revision": os.environ.get("FPDB_STUDY_QA_REVISION", "unrecorded"),
                 "os": platform.platform(),
                 "qt": qVersion(),
@@ -292,17 +322,15 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
                 "qt_locale": QLocale().name(),
                 "font": app.font().toString(),
                 "dpr": host.devicePixelRatioF(),
-                "requested": [1024, 768],
+                "requested": [width, height],
                 "client": [host.width(), host.height()],
                 "screen_available": [screen.availableGeometry().width(), screen.availableGeometry().height()],
             }
-            assert host.grab().save(str(directory / f"{name}.png"))
+            if os.environ.get("FPDB_STUDY_QA_SCREENSHOTS") == "1" and (width, height) in ((1024, 768), (1920, 1080)):
+                assert host.grab().save(str(directory / f"{name}.png"))
             (directory / f"{name}.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        _require_client_size(host, 1024, 768)
+        _require_client_size(host, width, height)
         _assert_primary_action(explorer, host)
-    finally:
-        app.setStyleSheet(old_style)
-        app.setPalette(old_palette)
 
 
 def test_study_acceptance_detects_clipping_and_lost_selection(qtbot, tmp_path, monkeypatch, study_config):
@@ -320,30 +348,35 @@ def test_study_acceptance_detects_clipping_and_lost_selection(qtbot, tmp_path, m
     qtbot.wait(30)
     with pytest.raises(AssertionError, match="clipped"):
         _assert_primary_action(explorer, host)
-    explorer.study_list.setCurrentRow(-1)
+    explorer.study_list.clearSelection()
     with pytest.raises(AssertionError, match="selection was lost"):
         _assert_selected_study(explorer, selected_id)
 
 
-def test_study_acceptance_detects_stale_theme():
+def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch, study_config):
     from fpdb_3_legacy.ThemeManager import ThemeManager
 
-    app = QApplication.instance()
-    original, palette = app.styleSheet(), app.palette()
-    try:
+    app = qapp
+    with _preserve_application_theme(app):
         manager = ThemeManager()
         assert manager._apply_theme_to_application("light_blue.xml")
         light = app.styleSheet()
+        host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+        explorer = host.nb.currentWidget()
+        qapp.processEvents()
+        light_base = _view_background(explorer.study_list)
         assert manager._apply_theme_to_application("dark_teal.xml")
         dark = app.styleSheet()
         assert light != dark
+        qapp.processEvents()
+        dark_base = _view_background(explorer.study_list)
+        assert dark_base != light_base
         _assert_theme_sheet(app, dark)
-        app.setStyleSheet(light)
-        with pytest.raises(AssertionError, match="theme is stale"):
-            _assert_theme_sheet(app, dark)
-    finally:
-        app.setStyleSheet(original)
-        app.setPalette(palette)
+        _assert_view_background(explorer.study_list, dark_base)
+        explorer.study_list.setStyleSheet(f"background-color: {light_base.name()};")
+        qapp.processEvents()
+        with pytest.raises(AssertionError, match="view theme is stale"):
+            _assert_view_background(explorer.study_list, dark_base)
 
 
 def test_guided_route_returns_to_same_study_in_host(qtbot, tmp_path, monkeypatch, study_config):
@@ -354,7 +387,6 @@ def test_guided_route_returns_to_same_study_in_host(qtbot, tmp_path, monkeypatch
     explorer.guided_mode_action.trigger()
     explorer.question_combo.setCurrentIndex(explorer.question_combo.findData("cbet"))
     assert explorer.study_rows.select_id("srp_pfr_ip_flop")
-    explorer._select_study("srp_pfr_ip_flop")
     explorer.pane_switcher.set_active(1)
     qtbot.wait(30)
     _assert_primary_action(explorer, host)
@@ -362,9 +394,11 @@ def test_guided_route_returns_to_same_study_in_host(qtbot, tmp_path, monkeypatch
     dashboard = host.nb.currentWidget()
     assert isinstance(dashboard, GuiStudyDashboard)
     assert dashboard.model.study.id == "srp_pfr_ip_flop"
-    qtbot.waitUntil(lambda: bool(dashboard._results), timeout=15000)
-    host.nb.setCurrentWidget(explorer)
-    qtbot.wait(30)
-    assert explorer._mode == "guided" and explorer._question_id == "cbet"
-    _assert_selected_study(explorer, "srp_pfr_ip_flop")
-    dashboard.shutdown_workers()
+    try:
+        qtbot.waitUntil(lambda: bool(dashboard._results), timeout=15000)
+        host.nb.setCurrentWidget(explorer)
+        qtbot.wait(30)
+        assert explorer._mode == "guided" and explorer._question_id == "cbet"
+        _assert_selected_study(explorer, "srp_pfr_ip_flop")
+    finally:
+        dashboard.shutdown_workers()
