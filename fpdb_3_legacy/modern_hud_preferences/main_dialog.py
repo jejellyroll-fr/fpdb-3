@@ -298,7 +298,7 @@ class ModernHudPreferences(QDialog):
         sources_layout.addWidget(ilabel)
         # Double-click or Enter adds a stat to the first free cell of the panel
         # shown in Design; a drag drops it on the cell under the pointer.
-        self.stat_catalog_widget = StatCatalogWidget(self._stat_catalog())
+        self.stat_catalog_widget = StatCatalogWidget(self._stat_catalog(), mixed_games=True)
         self.stat_catalog_widget.setMinimumWidth(180)
         self.stat_catalog_widget.setMinimumHeight(100)
         self.stat_catalog_widget.setToolTip(_("Double-click a stat to add it to the panel shown in Design."))

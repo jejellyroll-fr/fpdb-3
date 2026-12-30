@@ -887,6 +887,19 @@ class AnalyticsStatProvider:
             self.diagnose(f"unknown:{binding.definition}", "HUD analytics stat %s: %s", binding.stat_name, reason)
             state = STATE_UNKNOWN_DEFINITION if binding.definition else STATE_BAD_BINDING
             return _unavailable(binding, state, reason)
+        # A table's current game must not override a definition's variant.
+        # In a rotation the next refresh will resolve the new game separately.
+        if context and context.get("game"):
+            from .mixed_game_catalog import game_matches  # noqa: PLC0415
+
+            games = context["game"]
+            games = (games,) if isinstance(games, str) else games
+            filters = definitions.resolve_query(definition, fragments=self.registry.fragments).filters
+            if ("game" in filters or "game_base" in filters) and not all(
+                game_matches(filters, str(game)) for game in games
+            ):
+                return _unavailable(binding, STATE_UNSUPPORTED, "The definition does not apply to this game.",
+                                    label=definition.display.label_for(self.locale) or binding.stat_name)
         reason = self._unsupported_reason(definition, scope, context)
         if reason:
             label = definition.display.label_for(self.locale) or binding.stat_name

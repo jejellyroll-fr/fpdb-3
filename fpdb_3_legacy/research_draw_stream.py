@@ -196,7 +196,8 @@ class DrawResearchSnapshot:
             key = tuple(row[k] for k in fields)
             self._transitions.setdefault(key, Counter()).update({k: v for k, v in row.items() if k not in fields})
         for row in report.transition_breakdown:
-            breakdown_fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count")
+            breakdown_fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count",
+                                "bettor_next_count", "bettor_final_action")
             key = tuple(row[k] for k in breakdown_fields)
             self._breakdown.setdefault(key, Counter()).update({k: v for k, v in row.items() if k not in breakdown_fields})
 
@@ -225,7 +226,8 @@ class DrawResearchSnapshot:
             dict(zip(("variant", "rule_version", "metric", "draw_number", "facing_kind"), key, strict=True)) | counts
             for key, counts in sorted(self._transitions.items())
         )
-        fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count")
+        fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count",
+                  "bettor_final_action")
         breakdown = tuple(dict(zip(fields, key, strict=True)) | counts for key, counts in
                           sorted(self._breakdown.items(), key=lambda item: tuple(str(v) for v in item[0])))
         coverage: dict[str, Any] = dict(self._coverage)

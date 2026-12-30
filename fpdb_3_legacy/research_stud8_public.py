@@ -21,6 +21,7 @@ RULE_VERSION = "stud8-public-ranks-v1"
 _FOLDS = {"fold", "folds"}
 _CALLS = {"call", "calls"}
 _RAISES = {"raise", "raises"}
+_LOW_METRICS = frozenset({"stud8_low_continue", "stud8_fold_low_brick", "stud8_fold_low_pair"})
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,19 @@ class Stud8PublicDecision:  # pylint: disable=too-many-instance-attributes
     site: str | None = None
 
 
+@dataclass(frozen=True)
+class Stud8LowSegment:
+    """Public information defining one low-potential decision population."""
+
+    metric: str
+    street: int
+    catch: str
+    previous_low_count: int | None
+    opposing_low_count: int | None
+    low_still_possible: bool | None
+    opposing_low_still_possible: bool | None
+
+
 def _low_count(ranks: tuple[int, ...] | None) -> int | None:
     return None if ranks is None else len({rank for rank in ranks if rank <= 8})
 
@@ -71,14 +85,17 @@ def _catch(ranks: tuple[int, ...] | None, street: int) -> str:
     return "PAIRED_LOW" if ranks[-1] in ranks[:-1] else "NEW_LOW"
 
 
-def _low_choices(ctx, action, previous_count, possible, catch):
+def _low_choices(ctx: Any, action: str, previous_count: int | None, possible: bool | None,
+                 catch: str) -> list[tuple[str, bool | None, bool, str | None]]:
     if previous_count is None:
         return [("stud8_low_continue", None, False, "public_cards_unknown")]
     if not previous_count or not possible:
         return []
     right = ctx.can_call if ctx.rule_provenance else None
     fold_right = ctx.can_fold if ctx.rule_provenance else None
-    choices = [("stud8_low_continue", right, action in _CALLS | _RAISES, None)]
+    choices: list[tuple[str, bool | None, bool, str | None]] = [
+        ("stud8_low_continue", right, action in _CALLS | _RAISES, None)
+    ]
     if catch == "HIGH_BRICK":
         choices.append(("stud8_fold_low_brick", fold_right, action in _FOLDS, None))
     elif catch == "PAIRED_LOW":
@@ -143,6 +160,31 @@ def summarize_stud8_public(rows: Iterable[Stud8PublicDecision]) -> dict[tuple[in
     groups: dict[tuple[int, str], list[tuple[bool | None, bool]]] = {}
     for row in rows:
         groups.setdefault((row.street, row.metric), []).append((row.eligible, row.occurred))
+    return {key: _rate(choices) for key, choices in groups.items()}
+
+
+def stud8_low_segment(row: Stud8PublicDecision) -> Stud8LowSegment | None:
+    """Return the public segment used for both aggregation and ledger selection."""
+    if row.metric not in _LOW_METRICS:
+        return None
+    return Stud8LowSegment(
+        row.metric, row.street, row.catch, row.previous_low_count,
+        row.opposing_low_count, row.low_still_possible, _possible(row.opposing_ranks),
+    )
+
+
+def summarize_stud8_low_segments(rows: Iterable[Stud8PublicDecision]) -> dict[Stud8LowSegment, StudRate]:
+    """Split low decisions by pre-action public ranks, preserving unknown rights.
+
+    A possible low is an upper bound from exposed cards. It never asserts
+    that either player holds a qualifying hand.
+    """
+    groups: dict[Stud8LowSegment, list[tuple[bool | None, bool]]] = {}
+    for row in rows:
+        key = stud8_low_segment(row)
+        if key is None:
+            continue
+        groups.setdefault(key, []).append((row.eligible, row.occurred))
     return {key: _rate(choices) for key, choices in groups.items()}
 
 
