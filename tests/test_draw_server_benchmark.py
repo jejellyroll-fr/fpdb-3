@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools.benchmark_draw_server import _Connection, disposable_database
+from tools.benchmark_draw_server import _Connection, _instrument_workers, disposable_database
 from tools.benchmark_draw_stream import _portable_evidence
 
 
@@ -62,6 +62,36 @@ def test_trace_counts_calls_rows_and_transactions_only_during_measurement(monkey
         assert connection.rows == 2
         connection.execute("SELECT 1").close()
         assert len(statements) == 4
+    finally:
+        raw.close()
+
+
+def test_dedicated_worker_is_traced_and_delayed(monkeypatch):
+    from contextlib import contextmanager
+
+    raw = sqlite3.connect(":memory:")
+
+    @contextmanager
+    def acquire():
+        yield raw
+
+    db = SimpleNamespace(worker_connection=acquire)
+    traced = _Connection(raw, 1)
+    statements, waits = [], []
+    monkeypatch.setattr("tools.benchmark_draw_server.time.sleep", waits.append)
+    traced.set_trace_callback(statements.append)
+    try:
+        with _instrument_workers(db, traced), db.worker_connection() as worker:
+            cursor = worker.cursor()
+            cursor.execute("SELECT 42")
+            assert cursor.fetchone() == (42,)
+            cursor.close()
+            worker.rollback()
+        assert db.worker_connection is acquire
+        assert statements == ["SELECT 42", "ROLLBACK"]
+        assert waits == [0.001, 0.001]
+        assert traced.rows == 1
+        assert traced.delay_seconds > 0
     finally:
         raw.close()
 

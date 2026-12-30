@@ -16,6 +16,7 @@ import secrets
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 if __package__:
     from tools.benchmark_draw_stream import (
@@ -141,6 +142,27 @@ class _Connection:
 
 
 @contextlib.contextmanager
+def _instrument_workers(db, traced):
+    """Include the dedicated bounded-report connection in the same trace."""
+    acquire = db.worker_connection
+
+    @contextlib.contextmanager
+    def instrumented():
+        with acquire() as connection:
+            worker = _Connection(connection, traced.latency * 1000)
+            worker.callback = traced.callback
+            try:
+                yield worker
+            finally:
+                traced.rows += worker.rows
+                traced.driver_seconds += worker.driver_seconds
+                traced.delay_seconds += worker.delay_seconds
+
+    with patch.object(db, "worker_connection", instrumented):
+        yield
+
+
+@contextlib.contextmanager
 def disposable_database(backend, host, port, user, password):
     """Create and later drop only the unpredictable database created here."""
     if host not in ("127.0.0.1", "::1") and not (backend == "postgresql" and Path(host).is_absolute()):
@@ -214,7 +236,8 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                     rng.shuffle(order)
                     for mode, loader in order:
                         db._gameinfo_cache.clear()
-                        result = measure(db, mode, loader)
+                        with _instrument_workers(db, traced):
+                            result = measure(db, mode, loader)
                         digests.add(result["digest"])
                         result["server_io"] = {
                             "rows_fetched": traced.rows,
