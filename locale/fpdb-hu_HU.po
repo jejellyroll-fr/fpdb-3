@@ -13387,6 +13387,10 @@ msgid "Rake is unknown"
 msgstr "Ismeretlen alias: '%s'"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "Range weights must be finite and nonnegative"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Select a pre-action frame for Hero"
 msgstr ""
 
