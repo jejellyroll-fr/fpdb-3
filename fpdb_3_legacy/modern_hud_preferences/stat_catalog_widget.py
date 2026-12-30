@@ -33,7 +33,10 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import help_links, stat_glossary
+from fpdb_3_legacy.analytics_definitions import DisplaySpec
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.localized_formats import get_format_locale
+from fpdb_3_legacy.mixed_game_catalog import MIXED_GAMES, builtin_mixed_game_definitions
 from fpdb_3_legacy.modern_hud_preferences import stat_edit
 from fpdb_3_legacy.modern_hud_preferences.stat_catalog import (
     MIME_TYPE,
@@ -78,7 +81,8 @@ class StatCatalogWidget(QWidget):
 
     stat_activated = Signal(str)
 
-    def __init__(self, catalog: StatCatalog | None = None, parent: QWidget | None = None) -> None:
+    def __init__(self, catalog: StatCatalog | None = None, parent: QWidget | None = None,
+                 *, mixed_games: bool = False) -> None:
         super().__init__(parent)
         self.catalog = catalog if catalog is not None else build_catalog()
 
@@ -86,6 +90,15 @@ class StatCatalogWidget(QWidget):
         self.search.setPlaceholderText(_("Search stats"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._refresh)
+
+        self.game_scope: QComboBox | None = None
+        if mixed_games:
+            self.game_scope = QComboBox(self)
+            self.game_scope.addItem(_("All stats"), "")
+            for game, label in MIXED_GAMES:
+                self.game_scope.addItem(_(label), game)
+            self.game_scope.setToolTip(_("Filter optional mixed-game stats by variant"))
+            self.game_scope.currentIndexChanged.connect(self._refresh)
 
         self.help_button = QToolButton(self)
         self.help_button.setText("?")
@@ -111,6 +124,8 @@ class StatCatalogWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(search_row)
+        if self.game_scope is not None:
+            layout.addWidget(self.game_scope)
         layout.addWidget(self.tree, 1)
         layout.addWidget(self.count_label)
 
@@ -167,6 +182,12 @@ class StatCatalogWidget(QWidget):
     def _refresh(self, *_args: object) -> None:
         text = self.search.text()
         entries = self.catalog.filter(text)
+        game = self.game_scope.currentData() if self.game_scope is not None else ""
+        displays: dict[str, DisplaySpec] = {}
+        if game:
+            definitions = builtin_mixed_game_definitions().get(str(game), ())
+            displays = {item.definition.name: item.definition.display for item in definitions}
+            entries = tuple(entry for entry in entries if entry.origin == "analytics" and entry.name in displays)
         selected = self.current_key()
         self.tree.clear()
         for category, members in self.catalog.grouped(entries):
@@ -174,7 +195,7 @@ class StatCatalogWidget(QWidget):
             group.setFlags(Qt.ItemFlag.ItemIsEnabled)
             self.tree.addTopLevelItem(group)
             for entry in members:
-                group.addChild(self._entry_item(entry))
+                group.addChild(self._entry_item(entry, displays.get(entry.name)))
             # A search shows every match; the full list opens closed.
             group.setExpanded(bool(text.strip()))
         if selected:
@@ -184,11 +205,14 @@ class StatCatalogWidget(QWidget):
         )
 
     @staticmethod
-    def _entry_item(entry: CatalogEntry) -> QTreeWidgetItem:
-        item = QTreeWidgetItem([choice_label(entry), entry.description])
+    def _entry_item(entry: CatalogEntry, display: DisplaySpec | None = None) -> QTreeWidgetItem:
+        locale = get_format_locale().split("_")[0] if display else "en"
+        description = (display.description_for(locale) if display else "") or entry.description
+        label = (display.label_for(locale) if display else "") or entry.name
+        item = QTreeWidgetItem([choice_label(entry), description])
         item.setData(0, KEY_ROLE, entry.key)
         item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled)
-        tip = f"{entry.name}\n{entry.description}\n{entry.category_label} · {entry.origin_label}"
+        tip = f"{label}\n{description}\n{entry.category_label} · {entry.origin_label}"
         item.setToolTip(0, tip)
         item.setToolTip(1, tip)
         return item
