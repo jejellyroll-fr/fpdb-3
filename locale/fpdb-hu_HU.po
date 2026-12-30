@@ -899,10 +899,23 @@ msgstr "Automatikus importálás folyamatban..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr ""
+"A leosztáselemzés mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr ""
 "A leosztáselemzés mentése nem sikerült:\n"
 "%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "az import előkészítése %s másodpercig tartott"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -955,6 +968,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Az importálási ciklus a szokásosnál tovább tart..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -968,6 +989,11 @@ msgstr "Napló"
 #, fuzzy
 msgid "Ready"
 msgstr "Kész"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "Importálási szűrők"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1011,9 +1037,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Idő az importálások között (másodperc):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12822,7 +12847,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -19631,6 +19656,10 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "Szálak:"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Idő az importálások között (másodperc):"
 
 #~ msgid "Timezone conversion not supported"
 #~ msgstr "Időzóna konvertálás nem támogatott"
