@@ -1,0 +1,78 @@
+{
+  "config": {
+    "include_exact_times": false,
+    "include_hero_cards": true,
+    "include_hero_name": false,
+    "include_room": false,
+    "include_site_hand_no": false
+  },
+  "content_hash": "sha256:ae90399ecb0d022d813a312cf3c2741b370ed540aea34ec6300b91d49412bfd5",
+  "counts": {
+    "decisions": 3,
+    "hands": 4
+  },
+  "coverage": {
+    "candidate_hands": 5,
+    "eligible_decisions": 4,
+    "eligible_hands": 4,
+    "exclusions": {
+      "out_of_scope_game": 1,
+      "spot_not_matched": 1
+    },
+    "exported_decisions": 3,
+    "unavailable": 0
+  },
+  "generator": {
+    "name": "fpdb-3 research_preflop_opportunities",
+    "version": "3.11.1"
+  },
+  "kind": "observed_preflop_opportunities",
+  "redactions": [
+    {
+      "field": "hero_name",
+      "reason": "player names stay out of the export by default"
+    },
+    {
+      "field": "played_at",
+      "reason": "timestamps are coarsened to the date by default"
+    },
+    {
+      "field": "site",
+      "reason": "room names stay out of the export by default"
+    },
+    {
+      "field": "site_hand_no",
+      "reason": "site hand numbers stay out of the export by default"
+    },
+    {
+      "field": "table",
+      "reason": "table names stay out of the export by default"
+    },
+    {
+      "field": "tournament",
+      "reason": "event identifiers stay out of the export by default"
+    }
+  ],
+  "schema": "fpdb-3.preflop-opportunities",
+  "schema_version": 1,
+  "selection": {
+    "filters": {
+      "game": [
+        "omahahi",
+        "holdem"
+      ]
+    },
+    "hero": null,
+    "method": "all_eligible",
+    "scope": {
+      "game": "PLO",
+      "game_type": "ring",
+      "table_size": 6
+    },
+    "spots": [
+      "bu_unopened",
+      "bu_facing_limpers",
+      "bb_vs_bu_open"
+    ]
+  }
+}
