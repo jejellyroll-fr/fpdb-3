@@ -24,7 +24,7 @@ def test_native_adapter_on_fpdb_synthetic_prefix(tmp_path):
     prefix_path, model_path, output = tmp_path / "prefix.json", tmp_path / "model.json", tmp_path / "output"
     prefix_path.write_text(json.dumps(prefix))
     model_path.write_text(json.dumps(model))
-    subprocess.run(  # noqa: S603 - explicitly configured local test dependencies
+    subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep - explicitly configured local test dependencies
         [
             sys.executable,
             "-m",

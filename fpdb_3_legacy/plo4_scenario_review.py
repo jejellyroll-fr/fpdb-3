@@ -10,9 +10,9 @@ import hashlib
 import json
 import math
 import re
-from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
+from typing import NamedTuple
 
 MAX_BUNDLE_BYTES = 2 * 1024 * 1024
 SEATS = {"SB": "s0", "BB": "s1", "BU": "s2"}
@@ -28,6 +28,10 @@ def _require(condition, reason):
         raise ScenarioRefusal(reason)
 
 
+def _integer(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def canonical_digest(value):
     encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(encoded.encode("ascii")).hexdigest()
@@ -39,10 +43,10 @@ def project_scenario_prefix(public):
         _require(public["schema"] == "fpdb-3/plo4-closing-flop" and public["version"] == 1, "unsupported_prefix")
         _require(public["street"] == "FLOP" and public["legal_options"] == ["fold", "call"], "unsupported_decision")
         bb = public["big_blind_cents"]
-        _require(type(bb) is int and bb > 0, "invalid_units")
+        _require(_integer(bb) and bb > 0, "invalid_units")
 
         def amount(cents):
-            _require(type(cents) is int and cents >= 0, "invalid_amount")
+            _require(_integer(cents) and cents >= 0, "invalid_amount")
             return str(Fraction(cents, bb))
 
         def seat(name):
@@ -134,8 +138,7 @@ def project_scenario_prefix(public):
         raise ScenarioRefusal("malformed_local_prefix") from exc
 
 
-@dataclass(frozen=True)
-class ScenarioReview:
+class ScenarioReview(NamedTuple):
     """Observed amounts and modeled outcomes remain separately identified."""
 
     decision_key: str
@@ -150,7 +153,7 @@ class ScenarioReview:
 
 
 def _finite_number(value):
-    _require(type(value) in (int, float) and math.isfinite(value), "invalid_result_number")
+    _require(isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value), "invalid_result_number")
     return float(value)
 
 
@@ -202,8 +205,8 @@ def _validate_coverage(model, trace, local):
     expected_mass = sum((_fraction(deal["weight"]) for deal in model["joint_deals"]), Fraction(0))
     _require(
         coverage["coverage"] == local["coverage"]
-        and type(count) is int
-        and type(coverage["legal_joint_deals"]) is int
+        and _integer(count)
+        and _integer(coverage["legal_joint_deals"])
         and count == coverage["legal_joint_deals"] == len(model["joint_deals"])
         and count > 0
         and mass > 0

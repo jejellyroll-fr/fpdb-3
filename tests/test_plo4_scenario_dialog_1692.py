@@ -2,6 +2,7 @@
 
 import json
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -43,38 +44,10 @@ def test_finding_requires_confirmation_and_same_selection(public, tmp_path, monk
     files = iter((str(bundle), str(key)))
     monkeypatch.setattr(dialog, "QFileDialog", SimpleNamespace(getOpenFileName=lambda *_a, **_k: (next(files), "")))
 
-    class Prompt:
-        StandardButton = SimpleNamespace(Yes=1, No=2)
-
-        def __init__(self, _owner):
-            pass
-
-        def setWindowTitle(self, _value):
-            pass
-
-        def setTextFormat(self, _value):
-            pass
-
-        def setText(self, _value):
-            pass
-
-        def setInformativeText(self, _value):
-            pass
-
-        def setStandardButtons(self, _value):
-            pass
-
-        def setDefaultButton(self, _value):
-            pass
-
-        def exec(self):
-            return self.StandardButton.Yes if confirm else self.StandardButton.No
-
-        @staticmethod
-        def warning(*_args):
-            pass
-
-    monkeypatch.setattr(dialog, "QMessageBox", Prompt)
+    prompt = MagicMock()
+    prompt.StandardButton = SimpleNamespace(Yes=1, No=2)
+    prompt.return_value.exec.return_value = 1 if confirm else 2
+    monkeypatch.setattr(dialog, "QMessageBox", prompt)
     dialog.review_scenario(owner)
     assert len(saved) == writes
     assert restored == ([3] if not confirm else [])
