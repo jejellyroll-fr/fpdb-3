@@ -64,7 +64,7 @@ def test_badugi_uses_four_slots():
         discarded=("2c", "4d", "7h", "5s"),
         replacements=("Ac",),
     )
-    assert exchange.kept == ()
+    assert not exchange.kept
     assert exchange.replacements == ("Ac", UNKNOWN, UNKNOWN, UNKNOWN)
 
 
