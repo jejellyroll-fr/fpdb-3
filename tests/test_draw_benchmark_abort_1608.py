@@ -45,3 +45,36 @@ def test_other_sqlite_errors_are_not_reported_as_disk_full(monkeypatch):
     monkeypatch.setattr(benchmark, "run_benchmark", fail)
     with pytest.raises(sqlite3.OperationalError, match="unexpected query error"):
         benchmark.main()
+
+
+def test_isolated_worker_disk_full_is_reported_by_parent(monkeypatch, capsys, tmp_path):
+    args = SimpleNamespace(check_capacity=False, rss_worker=False, hands=[1000], seed=920)
+    monkeypatch.setattr(benchmark, "parse_args", lambda: args)
+    monkeypatch.setattr(benchmark, "preflight", lambda _args: {"within_free_space": True})
+    monkeypatch.setattr(benchmark, "checkout_revision", lambda: {"sha": "test", "dirty": False})
+    worker_record = json.dumps({"status": "aborted", "reason": "sqlite_disk_full"})
+    monkeypatch.setattr(benchmark.subprocess, "run",
+                        lambda *a, **kw: SimpleNamespace(returncode=2, stderr=worker_record, stdout=""))
+    monkeypatch.setattr(benchmark, "run_benchmark", lambda *_: benchmark.isolated_rss(tmp_path, "bounded", "automatic", {}))
+    with pytest.raises(SystemExit) as exc:
+        benchmark.main()
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    record = json.loads(output.err)
+    assert record["reason"] == "sqlite_disk_full" and record["hands"] == [1000]
+
+
+def test_rss_worker_reports_sqlite_full(monkeypatch, capsys):
+    args = SimpleNamespace(rss_worker=True, hands=[1], seed=920)
+    monkeypatch.setattr(benchmark, "parse_args", lambda: args)
+    monkeypatch.setattr(benchmark, "checkout_revision", lambda: {"sha": "test", "dirty": False})
+
+    def full():
+        raise benchmark.BenchmarkDiskFull("full")
+
+    monkeypatch.setattr(benchmark, "rss_worker", full)
+    with pytest.raises(SystemExit) as exc:
+        benchmark.main()
+    assert exc.value.code == 2
+    assert json.loads(capsys.readouterr().err)["reason"] == "sqlite_disk_full"

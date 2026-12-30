@@ -149,11 +149,24 @@ def open_existing_population(folder: Path):
     return Database(config)
 
 
+class BenchmarkDiskFull(sqlite3.OperationalError):
+    """A disk-full error reported by an isolated benchmark worker."""
+
+    sqlite_errorcode = sqlite3.SQLITE_FULL
+
+
 def isolated_rss(folder, mode, loader, filters):
     """Measure one report in a fresh process, excluding population import."""
     request = {"folder": str(folder.resolve()), "mode": mode, "loader": loader, "filters": filters}
     result = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--rss-worker"],
                             input=json.dumps(request), capture_output=True, text=True, check=False)  # noqa: S603
+    if result.returncode == 2:
+        try:
+            failure = json.loads(result.stderr.splitlines()[-1])
+        except (ValueError, IndexError):
+            failure = {}
+        if isinstance(failure, dict) and failure.get("reason") == "sqlite_disk_full":
+            raise BenchmarkDiskFull("RSS worker ran out of disk space")
     if result.returncode:
         raise RuntimeError(f"RSS worker failed: {result.stderr[-2000:]}")
     return json.loads(result.stdout)
@@ -541,26 +554,30 @@ def preflight(args):
     return capacity
 
 
+def report_disk_full(args, capacity):
+    """Write an aborted record outside the successful sample stream."""
+    print(json.dumps({
+        "status": "aborted", "reason": "sqlite_disk_full", "hands": args.hands,
+        "seed": args.seed, "revision": checkout_revision(), "disk_capacity": capacity,
+        "free_bytes_at_failure": shutil.disk_usage(gettempdir()).free,
+    }, sort_keys=True), file=sys.stderr, flush=True)
+    raise SystemExit(2) from None
+
+
 def main():
     args = parse_args()
-    if args.rss_worker:
-        rss_worker()
-        return
-    capacity = preflight(args)
-    if not args.check_capacity:
-        try:
+    capacity = None
+    try:
+        if args.rss_worker:
+            rss_worker()
+            return
+        capacity = preflight(args)
+        if not args.check_capacity:
             run_benchmark(args, capacity)
-        except sqlite3.OperationalError as exc:
-            if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
-                raise
-            # Free space can change after preflight. Keep an aborted run out of
-            # the successful sample stream and return a nonzero exit status.
-            print(json.dumps({
-                "status": "aborted", "reason": "sqlite_disk_full", "hands": args.hands,
-                "seed": args.seed, "revision": checkout_revision(), "disk_capacity": capacity,
-                "free_bytes_at_failure": shutil.disk_usage(gettempdir()).free,
-            }, sort_keys=True), file=sys.stderr, flush=True)
-            raise SystemExit(2) from None
+    except sqlite3.OperationalError as exc:
+        if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+            raise
+        report_disk_full(args, capacity)
 
 
 def run_benchmark(args, capacity):
