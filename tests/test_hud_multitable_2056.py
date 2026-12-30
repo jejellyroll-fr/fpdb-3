@@ -1,7 +1,5 @@
 """A disposable multi-table worker keeps importing after a simulated HUD exit."""
 
-import subprocess
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -22,7 +20,21 @@ def test_multitable_import_continues_after_hud_exit(qapp, tmp_path):
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
     importer.caller = SimpleNamespace(addText=lambda *_args: None)
-    importer.setCallHud(False)
+    class HudSender:
+        def __init__(self):
+            self.alive = True
+            self.sent = []
+            self.failed = []
+
+        def send_hand_id(self, hand_id):
+            if not self.alive:
+                self.failed.append(hand_id)
+                raise OSError("HUD exited")
+            self.sent.append(hand_id)
+
+    sender = HudSender()
+    importer.zmq_sender = sender
+    importer.setCallHud(True)
     paths = [tmp_path / f"table-{n}.txt" for n in (1, 2)]
 
     def hand(number, table):
@@ -42,7 +54,6 @@ def test_multitable_import_continues_after_hud_exit(qapp, tmp_path):
         cursor.execute("SELECT tableName, COUNT(*), COUNT(DISTINCT siteHandNo) FROM Hands GROUP BY tableName")
         return sorted(tuple(row) for row in cursor.fetchall())
 
-    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])  # nosec B603
     try:
         for table, path in enumerate(paths, 1):
             path.write_text(hand(9100000000 + table, table), encoding="utf-8")
@@ -51,20 +62,18 @@ def test_multitable_import_continues_after_hud_exit(qapp, tmp_path):
         cycle()
         cycle()
         assert rows() == [("Table 1", 1, 1), ("Table 2", 1, 1)]
-        child.kill()
-        child.wait(timeout=5)
+        assert len(sender.sent) == 2
+        sender.alive = False
         for table, path in enumerate(paths, 1):
             with path.open("a", encoding="utf-8") as stream:
                 stream.write("\n\n" + hand(9100000010 + table, table))
         cycle()
         assert rows() == [("Table 1", 2, 2), ("Table 2", 2, 2)]
+        assert len(sender.failed) == 2
         cycle()
         assert rows() == [("Table 1", 2, 2), ("Table 2", 2, 2)]
         cursor = db.get_cursor()
         cursor.execute("SELECT COUNT(DISTINCT handId) FROM HandsPlayers")
         assert cursor.fetchone()[0] == 4
     finally:
-        if child.poll() is None:
-            child.kill()
-        child.wait(timeout=5)
         db.disconnect()
