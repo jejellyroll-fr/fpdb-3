@@ -253,7 +253,13 @@ def verified_delivery(number, item, config):  # noqa: C901
         return None
     if item["values"].get("Périmètre suivi") != record["scope"]:
         return None
-    sha = record.get("sha", "")
+    # A reviewed scope may follow the trusted branch. Each observation still
+    # verifies every merge and the current head independently.
+    sha = (
+        command(f"repos/{REPO}/commits/{config['target_branch']}")["sha"]
+        if record.get("resolve_head") is True
+        else record.get("sha", "")
+    )
     if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha) or not record.get("prs"):
         return None
     for n in record["prs"]:
@@ -270,6 +276,13 @@ def verified_delivery(number, item, config):  # noqa: C901
         return None
     certified = False
     check_id = record.get("certification_check_id")
+    selector = record.get("certification_check")
+    if record.get("resolve_head") is True and selector in config["certification_checks"]:
+        matching = [
+            r for r in check_runs(sha)
+            if r["head_sha"] == sha and {"name": r["name"], "app_id": r["app"]["id"]} == selector
+        ]
+        check_id = max((r["id"] for r in matching), default=None)
     if type(check_id) is int and check_id > 0:
         check = command(f"repos/{REPO}/check-runs/{check_id}")
         allowed = config["certification_checks"]
@@ -391,6 +404,8 @@ def plan_changes(  # noqa: C901, PLR0912, PLR0915
         item = existing.get(number)
         if item and item["archived"]:
             continue
+        if item and item["content"].get("id") in config.get("protected_content_ids", []):
+            continue
         if not item:
             issue = issues.get(number)
             if not issue or issue["state"] != "open":
@@ -404,6 +419,8 @@ def plan_changes(  # noqa: C901, PLR0912, PLR0915
                 if any(p["draft"] or p["changes_requested"] for p in links.get(number, []))
                 else ("En revue" if links.get(number) else "Backlog")
             )
+            if issue["node_id"] in config.get("protected_content_ids", []):
+                initial = None
             changes.append(
                 {
                     "issue": number,
@@ -411,6 +428,7 @@ def plan_changes(  # noqa: C901, PLR0912, PLR0915
                     "content_id": issue["node_id"],
                     "updated_at": issue["updated_at"],
                     "initial": initial,
+                    "links": links.get(number, []),
                     "reason": "Issue ouverte absente",
                     "confidence": "élevée",
                 }
@@ -491,6 +509,31 @@ def validate_option(fields, field, value):
     return options[value]
 
 
+def validate_approved_plan(approved, changes):
+    if approved.get("project") != PROJECT or approved.get("changes") != changes:
+        raise Failure("Plan differs from the reviewed changes")
+
+
+def check_approved_plan(path, changes):
+    if path:
+        validate_approved_plan(json.loads(path.read_text()), changes)
+
+
+def validate_initial(fields, initial):
+    if initial is not None:
+        validate_option(fields, "Phase", initial)
+
+
+def initialize_added_phase(item_id, current, initial, fields, journal):
+    if (
+        initial is not None
+        and not current["values"].get("Phase")
+        and not protected(current["values"])
+        and current["content"]["state"] == "OPEN"
+    ):
+        set_field(item_id, "Phase", None, initial, fields, journal, expected=current)
+
+
 def mutate(query, **variables):
     args = ["graphql", "-f", "query=" + query]
     for k, v in variables.items():
@@ -554,7 +597,7 @@ def apply_changes(changes, fields, journal, limit, revalidate=None):
             issue = command(f"repos/{REPO}/issues/{change['issue']}")
             if issue["state"] != "open" or issue["updated_at"] != change["updated_at"]:
                 raise Failure("Issue changed before addition")
-            validate_option(fields, "Phase", change["initial"])
+            validate_initial(fields, change["initial"])
             journal_write(
                 journal, {"event": "add_intent", "issue": change["issue"], "content_id": change["content_id"]}
             )
@@ -569,12 +612,7 @@ def apply_changes(changes, fields, journal, limit, revalidate=None):
             if (current["content"] or {}).get("id") != change["content_id"]:
                 raise Failure("Addition could not be verified")
             journal_write(journal, {"event": "added", "issue": change["issue"], "item_id": item_id})
-            if (
-                not current["values"].get("Phase")
-                and not protected(current["values"])
-                and current["content"]["state"] == "OPEN"
-            ):
-                set_field(item_id, "Phase", None, change["initial"], fields, journal, expected=current)
+            initialize_added_phase(item_id, current, change["initial"], fields, journal)
             continue
         item_id = change["item_id"]
         current = read_item(item_id)
@@ -596,7 +634,9 @@ def revalidate_evidence(change, config):
             if any(p["draft"] or p["changes_requested"] for p in links)
             else ("En revue" if links else "Backlog")
         )
-        if phase != change["initial"]:
+        if sorted(links, key=lambda p: p["number"]) != sorted(change["links"], key=lambda p: p["number"]) or (
+            change["initial"] is not None and phase != change["initial"]
+        ):
             raise Failure("PR links changed before addition")
         return
     before = change["before"]
@@ -642,6 +682,16 @@ def restore(journal, fields, item_id, field):
     set_field(item_id, field, entry["new"], entry["old"], fields, journal, operation="restore")
 
 
+def validate_plan_paths(parser, args):
+    if not args.approved_plan or not args.plan:
+        return
+    same_path = args.approved_plan.resolve() == args.plan.resolve()
+    if not same_path and args.approved_plan.exists() and args.plan.exists():
+        same_path = args.approved_plan.samefile(args.plan)
+    if same_path:
+        parser.error("--plan must not overwrite --approved-plan")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=CONFIG)
@@ -654,10 +704,12 @@ def main(argv=None):
         "--confirm-closed", action="store_true", help="Confirm Phase corrections on explicitly named closed issues"
     )
     parser.add_argument("--plan", type=Path)
+    parser.add_argument("--approved-plan", type=Path, help="Require exact changes from a previously reviewed plan")
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--restore-item")
     parser.add_argument("--restore-field", choices=sorted(FIELDS))
     args = parser.parse_args(argv)
+    validate_plan_paths(parser, args)
     if (args.apply or args.restore_item) and not args.journal:
         parser.error("--journal required for writes")
     if bool(args.restore_item) != bool(args.restore_field) or args.restore_item and not args.apply:
@@ -691,6 +743,7 @@ def main(argv=None):
         )
         plan = {"at": dt.datetime.now(dt.UTC).isoformat(), "project": PROJECT, "changes": changes, "reviews": reviews}
         plan["fingerprint"] = digest(plan)
+        check_approved_plan(args.approved_plan if args.apply else None, changes)
         if args.plan:
             fd = os.open(args.plan, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as f:
