@@ -25,6 +25,8 @@ import re
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
+import pytz
+
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -220,7 +222,7 @@ class SealsWithClubs(HandHistoryConverter):
     # ------------------------------------------------------------------
     re_NewFormat = re.compile(r"SwCPoker\sHand\s")
     re_OldGameInfo = re.compile(
-        r"""^Hand\s\#(?P<HID>\d+-\d+)\s-\s(?P<DATETIME>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})\s*\n
+        r"""^Hand\s\#(?P<HID>\d+-\d+)\s-\s(?P<DATETIME>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}(?:[ \t]+[A-Za-z]+)?)[ \t]*\r?\n
             Game:\s(?P<LIMIT>No\sLimit|Pot\sLimit|Fixed\sLimit|NL|PL|FL|Limit)\s
             (?P<GAME>Hold'em|Omaha\sHi-Lo|Omaha)\s
             \([\d\s\-]+\)\s-\s(?:Blinds|Stakes)\s(?P<SB>[\d.]+)/(?P<BB>[\d.]+)""",
@@ -262,6 +264,30 @@ class SealsWithClubs(HandHistoryConverter):
     def _is_old_format(self, text) -> bool:
         """True for the legacy 2013 'Seals With Clubs' text format."""
         return self.re_NewFormat.search(text) is None
+
+    @staticmethod
+    def _parse_hand_time(value: str, *, legacy: bool = False) -> datetime.datetime:
+        """Return an aware UTC timestamp without consulting the host timezone."""
+        match = re.fullmatch(
+            r"(?P<date>\d{4}[-/]\d{2}[-/]\d{2})[-\s]+"
+            r"(?P<time>\d{1,2}:\d{2}:\d{2})(?:\s+(?P<zone>[A-Za-z]+))?\s*",
+            value.strip(),
+        )
+        if not match:
+            raise FpdbParseError("Invalid SwC hand timestamp")
+        # The 2013 grammar has no zone. Preserve its historical Eastern
+        # interpretation. Modern observed headers explicitly include UTC.
+        zone = match["zone"] or ("ET" if legacy else None)
+        if zone not in {"UTC", "GMT", "ET"}:
+            raise FpdbParseError("Missing or unsupported SwC hand timezone")
+        try:
+            wall_time = datetime.datetime.strptime(
+                f'{match["date"].replace("/", "-")} {match["time"]}', "%Y-%m-%d %H:%M:%S",
+            )
+            timezone = pytz.timezone("US/Eastern") if zone == "ET" else pytz.UTC
+            return timezone.localize(wall_time, is_dst=None).astimezone(pytz.UTC)
+        except (ValueError, pytz.InvalidTimeError) as exc:
+            raise FpdbParseError("Invalid or ambiguous SwC hand timestamp") from exc
 
     def compilePlayerRegexs(self, hand) -> None:
         """Compiles regular expressions to match player names and cards shown in a poker hand.
@@ -385,8 +411,7 @@ class SealsWithClubs(HandHistoryConverter):
         # fold the two parts into a single collision-free integer.
         main, seq = mg["HID"].split("-")
         hand.handid = str(int(main) * 100000 + int(seq))
-        hand.startTime = datetime.datetime.strptime(mg["DATETIME"], "%Y-%m-%d %H:%M:%S")
-        hand.startTime = HandHistoryConverter.changeTimezone(hand.startTime, "ET", "UTC")
+        hand.startTime = self._parse_hand_time(mg["DATETIME"], legacy=True)
 
         if mt := self.re_OldTable.search(hand.handText):
             hand.tablename = mt.group("TABLE")
@@ -441,26 +466,7 @@ class SealsWithClubs(HandHistoryConverter):
 
         for key in info:
             if key == "DATETIME":
-                m1 = self.re_DateTime.finditer(info[key])
-                datetimestr = "2000-01-01 00:00:00"
-                for a in m1:
-                    datetimestr = "{}-{}-{} {}:{}:{}".format(
-                        a.group("Y"),
-                        a.group("M"),
-                        a.group("D"),
-                        a.group("H"),
-                        a.group("MIN"),
-                        a.group("S"),
-                    )
-                hand.startTime = datetime.datetime.strptime(
-                    datetimestr,
-                    "%Y-%m-%d %H:%M:%S",
-                )
-                hand.startTime = HandHistoryConverter.changeTimezone(
-                    hand.startTime,
-                    "ET",
-                    "UTC",
-                )
+                hand.startTime = self._parse_hand_time(info[key])
             if key == "HID":
                 hand.handid = info[key]
                 log.debug(f"Hand ID: {hand.handid}")
