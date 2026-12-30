@@ -1022,7 +1022,8 @@ msgstr "Datei"
 msgid "Folder"
 msgstr "Ordner"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Von"
@@ -1116,7 +1117,8 @@ msgstr "Suchen"
 msgid "Site"
 msgstr "Seite"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "To"
 msgstr "Bis:"
@@ -1277,6 +1279,158 @@ msgstr ""
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "All games"
+msgstr "Alle Dateien"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Amount"
+msgstr "Beträge"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "Board"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Cash"
+msgstr "Cash"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Choose a sample and load flows."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chord"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Contributing hands · double-click to replay"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Add Tournament"
+msgid "Currency or tournament"
+msgstr "Tournament Hinzufügen"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
+"transfers · Charges {charge} · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Flows unavailable: {message}"
+msgstr "Zwischenablage nicht verfügbar"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Gametype"
+msgid "Game type"
+msgstr "Spiel"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Hand limit"
+msgstr "Hand"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
+msgid "Hands"
+msgstr "Hände"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Load flows"
+msgstr "Notizen laden"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Loading flows…"
+msgstr "Hände werden geladen…"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No resolved flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Player net changes"
+msgstr "Spieler in der Hand"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Post-session chip flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Pot"
+msgstr "Port:"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "not connected but no exception"
+msgid "Pot contributions and collections"
+msgstr "Nicht verbunden aber keine Exception"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Replay unavailable: {message}"
+msgstr "Vorschau aktualisieren"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Through"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+msgid "Tournament"
+msgstr "Tournamente"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Tournaments"
+msgstr "Tournamente"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Use the table to inspect these flows."
+msgstr "Doppelklicken Sie auf die Zeile, um ihre Hände zu laden."
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "chips"
+msgstr "Chips"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -1750,16 +1904,6 @@ msgstr "Exportieren"
 msgid "Graph export"
 msgstr "Graphen"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/player_scatter_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
-msgid "Hands"
-msgstr "Hände"
-
 #: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
 msgid "Net profit excluding splash"
@@ -1904,12 +2048,6 @@ msgstr "Bet"
 #, fuzzy
 msgid "Bet / raise sizing"
 msgstr "Bet-/Raise-Größe"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Board"
-msgstr "Board"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3365,11 +3503,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Pot"
-msgstr "Port:"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "Query cancelled."
 msgstr "Abfrage abgebrochen."
 
@@ -4325,10 +4458,6 @@ msgid "Subject"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "Table"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "The end of the range must be on or after the start."
 msgstr "Der Anteil der Range, den die Hand schlägt."
@@ -4374,12 +4503,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "All table sizes"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
-msgid "Cash"
-msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
@@ -4445,12 +4568,6 @@ msgstr ""
 #, python-brace-format
 msgid "Table size {size}"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-msgid "Tournament"
-msgstr "Tournamente"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Try another search or clear the spot filter."
@@ -4850,12 +4967,6 @@ msgstr "Tournamente"
 #| msgid "Tournament Results Import"
 msgid "Tournament results"
 msgstr "Import von Tournament-Ergebnissen"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
-msgid "Tournaments"
-msgstr "Tournamente"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Tournaments imported without their result (no summary)"
@@ -8626,6 +8737,11 @@ msgstr "Datenbanken…"
 msgid "Check for updates"
 msgstr ""
 
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Chip flows"
+msgstr "Chips"
+
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
 msgstr ""
@@ -12372,7 +12488,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:18+0100\n"
+"POT-Creation-Date: 2026-12-30 12:38+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -14467,11 +14583,6 @@ msgstr "Call-Häufigkeit"
 #, fuzzy
 msgid "check frequency"
 msgstr "Check-Häufigkeit"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "chips"
-msgstr "Chips"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -17817,6 +17928,10 @@ msgstr ""
 
 #~ msgid "Main"
 #~ msgstr "Hauptmenü"
+
+#, fuzzy
+#~ msgid "Maximum recent hands"
+#~ msgstr "Quellhände"
 
 #~ msgid "Measure of uncertainty"
 #~ msgstr "Ungenauigkeit"

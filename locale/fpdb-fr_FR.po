@@ -988,7 +988,8 @@ msgstr "Fichier"
 msgid "Folder"
 msgstr "Dossier"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From"
 msgstr "De"
 
@@ -1068,7 +1069,8 @@ msgstr "Rechercher"
 msgid "Site"
 msgstr "Site"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To"
 msgstr "À"
 
@@ -1223,6 +1225,141 @@ msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 "Sélectionnez au moins un répertoire configuré, ou choisissez un dossier à "
 "importer."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "All games"
+msgstr "Toutes les parties"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Amount"
+msgstr "Montant"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+msgid "Board"
+msgstr "Board"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+msgid "Cash"
+msgstr "Cash"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Choose a sample and load flows."
+msgstr "Choisissez un échantillon et chargez les flux."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chord"
+msgstr "Diagramme"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Contributing hands · double-click to replay"
+msgstr "Mains concernées · double-cliquez pour rejouer"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Currency or tournament"
+msgstr "Devise ou tournoi"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
+msgstr "Mains examinées {total} · Réconciliées {resolved} · Exclues {excluded}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
+"transfers · Charges {charge} · Excluded {excluded}"
+msgstr ""
+"Mains examinées {total} · Réconciliées {resolved} · Transferts heads-up "
+"{heads} · Frais {charge} · Exclues {excluded}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Flows unavailable: {message}"
+msgstr "Flux indisponibles : {message}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Game type"
+msgstr "Type de partie"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Hand limit"
+msgstr "Limite de mains"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
+msgid "Hands"
+msgstr "Mains"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr "Transferts nets en heads-up"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Load flows"
+msgstr "Charger les flux"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Loading flows…"
+msgstr "Chargement des flux…"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No resolved flows"
+msgstr "Aucun flux réconcilié"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Player net changes"
+msgstr "Variations nettes par joueur"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Post-session chip flows"
+msgstr "Flux de jetons après session"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Pot"
+msgstr "Pot"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Pot contributions and collections"
+msgstr "Contributions et gains des pots"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Replay unavailable: {message}"
+msgstr "Replay indisponible : {message}"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Table"
+msgstr "Table"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Through"
+msgstr "Jusqu’au"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+msgid "Tournament"
+msgstr "Tournoi"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_study_explorer.py
+msgid "Tournaments"
+msgstr "Tournois"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Use the table to inspect these flows."
+msgstr "Consultez le tableau pour examiner ces flux."
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+msgid "chips"
+msgstr "jetons"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 msgid "+ New Rule"
@@ -1617,16 +1754,6 @@ msgstr "Exporter vers un fichier"
 msgid "Graph export"
 msgstr "Export du graphique"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/player_scatter_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
-msgid "Hands"
-msgstr "Mains"
-
 #: fpdb_3_legacy/GuiGraphViewer.py
 msgid "Net profit excluding splash"
 msgstr "Profit net hors splash"
@@ -1751,11 +1878,6 @@ msgstr "Mise"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Bet / raise sizing"
 msgstr "Taille de mise / relance"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/research_labels.py
-msgid "Board"
-msgstr "Board"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Broadway"
@@ -3076,10 +3198,6 @@ msgstr ""
 "Les noms techniques montrent les champs et valeurs du moteur d'analyse."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Pot"
-msgstr "Pot"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Query cancelled."
 msgstr "Requête annulée."
 
@@ -3989,10 +4107,6 @@ msgid "Subject"
 msgstr "Population"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "Table"
-msgstr "Table"
-
-#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "The end of the range must be on or after the start."
 msgstr "La fin de la plage doit être égale ou postérieure au début."
 
@@ -4036,11 +4150,6 @@ msgstr "{size} joueurs maximum"
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "All table sizes"
 msgstr "Toutes les tailles de table"
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/nav_sidebar.py
-msgid "Cash"
-msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Change the study filters to continue."
@@ -4105,11 +4214,6 @@ msgstr "Résumé"
 #, python-brace-format
 msgid "Table size {size}"
 msgstr "Taille de table {size}"
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
-msgid "Tournament"
-msgstr "Tournoi"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Try another search or clear the spot filter."
@@ -4492,11 +4596,6 @@ msgstr "Mains du tournoi"
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Tournament results"
 msgstr "Résultats des tournois"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_study_explorer.py
-msgid "Tournaments"
-msgstr "Tournois"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Tournaments imported without their result (no summary)"
@@ -7969,6 +8068,10 @@ msgstr "Vérifier l’état de la base de données…"
 msgid "Check for updates"
 msgstr "Rechercher des mises à jour"
 
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+msgid "Chip flows"
+msgstr "Flux de jetons"
+
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
 msgstr ""
@@ -11384,7 +11487,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:18+0100\n"
+"POT-Creation-Date: 2026-12-30 12:38+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13312,10 +13415,6 @@ msgstr "fréquence de call"
 #: fpdb_3_legacy/research_labels.py
 msgid "check frequency"
 msgstr "fréquence de check"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "chips"
-msgstr "jetons"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "fold frequency"
@@ -16282,6 +16381,9 @@ msgstr ""
 
 #~ msgid "Maintain Databases"
 #~ msgstr "Maintenance des Bases de Données"
+
+#~ msgid "Maximum recent hands"
+#~ msgstr "Nombre maximum de mains récentes"
 
 #~ msgid "Measure of uncertainty"
 #~ msgstr "Mesure d'incertitude"
