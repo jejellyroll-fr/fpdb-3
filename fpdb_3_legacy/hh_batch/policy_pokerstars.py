@@ -101,6 +101,7 @@ class PokerStarsPolicy:
                            if rule.treatment is Treatment.RETAINED),
             spans=annotations.spans,
             removed_lines=annotations.removed_lines,
+            removed_positions=annotations.removed_positions,
         )
 
     def _id(self, kind: str, original: str, context: TransformContext | None) -> str:
@@ -164,7 +165,7 @@ class PokerStarsPolicy:
         def reject() -> None:
             findings.append(Finding("privacy.unknown_line", Severity.BLOCKER, ordinal, max(0, hand_index)))
 
-        for raw in text.splitlines():
+        for source_line, raw in enumerate(text.splitlines()):
             line = raw.strip()
             if not line:
                 emit("")
@@ -266,7 +267,7 @@ class PokerStarsPolicy:
             if _CHAT.fullmatch(line):
                 if context is not None:
                     counts["chat"] += 1
-                    writer.removed_line(Category.CHAT)
+                    writer.removed_line(Category.CHAT, source_line=source_line)
                 continue
             handled = False
             for pattern in (_RETURN, _AWARD, _DEALT):

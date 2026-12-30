@@ -131,6 +131,7 @@ class LocalPreview:
     spans: tuple[PreviewSpan, ...]
     counts: tuple[tuple[Category, int], ...]
     removed_lines: tuple[tuple[Category, int], ...]
+    removed_positions: tuple[int, ...] = ()
 
 
 class PreviewWriter:
@@ -142,6 +143,7 @@ class PreviewWriter:
         self._spans: list[tuple[Category, int, int]] = []
         self._counts: Counter[Category] = Counter()
         self._removed: Counter[Category] = Counter()
+        self._removed_positions: list[int] = []
 
     def _append(self, text: str) -> int:
         self._parts.append(text)
@@ -169,11 +171,13 @@ class PreviewWriter:
         if start != end:
             self._spans.append((category, start, end))
 
-    def removed_line(self, category: Category) -> None:
+    def removed_line(self, category: Category, *, source_line: int | None = None) -> None:
         """Record a removed source line without retaining its contents."""
         self._check_category(category)
         self._removed[category] += 1
         self._counts[category] += 1
+        if source_line is not None:
+            self._removed_positions.append(source_line)
 
     def finish(self) -> LocalPreview:
         """Return a local preview. Only counts belong in progress messages."""
@@ -193,7 +197,8 @@ class PreviewWriter:
             previous = boundary
         text = raw.replace("\r\n", "\n").replace("\r", "\n")
         spans = tuple(PreviewSpan(category, positions[start], positions[end]) for category, start, end in self._spans)
-        return LocalPreview(text, spans, tuple(sorted(self._counts.items())), tuple(sorted(self._removed.items())))
+        return LocalPreview(text, spans, tuple(sorted(self._counts.items())), tuple(sorted(self._removed.items())),
+                            tuple(self._removed_positions))
 
 
 def decode_source(raw: bytes) -> str:

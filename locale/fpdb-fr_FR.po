@@ -17016,3 +17016,7 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Aligned local review is unavailable for this page."
+msgstr "La comparaison locale alignée est indisponible pour cette page."
