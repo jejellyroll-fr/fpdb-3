@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "pokerstars-six-plus-cash-documentation",
+      "network": "pokerstars",
+      "aliases": ["PokerStars"],
+      "variant": "6_holdem",
+      "format": "cash",
+      "valid_from": null,
+      "valid_until": null,
+      "rule_id": "shortdeck_straight_over_trips_v1",
+      "status": "documented",
+      "source": "https://www.pokerstars.com/poker/learn/strategies/rules-and-hand-rankings-in-6-holdem/",
+      "source_date": "2019-10-31",
+      "qualifier": "Cash game article describes flush over full house and straight over trips. Publication date does not establish historical applicability.",
+      "native_evidence": []
+    }
+  ]
+}
