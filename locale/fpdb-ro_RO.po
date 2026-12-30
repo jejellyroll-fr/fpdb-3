@@ -395,6 +395,10 @@ msgid "AoF Omaha"
 msgstr "Omaha AoF"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Ari"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Back to every value; nothing is loaded until you apply."
 msgstr ""
 
@@ -426,6 +430,10 @@ msgstr ""
 #, fuzzy
 msgid "Buyin"
 msgstr "Buy-in"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Captain"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 #: fpdb_3_legacy/stat_editor_dialog.py
@@ -461,6 +469,14 @@ msgstr "Data:"
 #, fuzzy
 msgid "Double hold'em"
 msgstr "Double hold'em"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Dramadugi"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Drawmaha"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -12958,7 +12974,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:13+0100\n"
+"POT-Creation-Date: 2026-12-31 00:34+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -13394,6 +13410,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The replay action sequence or betting cap could not be verified"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board does not match the decision street"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py

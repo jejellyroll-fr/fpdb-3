@@ -318,6 +318,22 @@ msgid "2-7 Drawmaha"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
+msgid "Ari"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Dramadugi"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Drawmaha"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Captain"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "A-5 Single Draw"
 msgstr ""
 
@@ -11385,7 +11401,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:13+0100\n"
+"POT-Creation-Date: 2026-12-31 00:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11600,6 +11616,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "Select a pre-action frame for Hero"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board does not match the decision street"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py

@@ -79,7 +79,7 @@ class DerivedStatsHandsMixin(DerivedStatsBase):
             # hero seat, so this is routine, not a problem to report.
             log.debug("No hero seated in hand %s", getattr(hand, "handid", "unknown"))
 
-    def _assembleBoardCards(self, hand: Any) -> None:
+    def _assembleBoardCards(self, hand: Any) -> None:  # noqa: C901
         """Encode the five community cards of the single board."""
         # Assemble board cards
         boardcards = []
@@ -96,6 +96,8 @@ class DerivedStatsHandsMixin(DerivedStatsBase):
 
         try:
             for street in hand.communityStreets:
+                if street == "FLOPET":
+                    continue
                 if street in hand.board:
                     street_cards = hand.board[street]
                     if (
