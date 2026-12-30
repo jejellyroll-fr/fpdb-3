@@ -1098,7 +1098,8 @@ msgstr "笔记: 0"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -1131,6 +1132,7 @@ msgid "Rule set"
 msgstr "规则集"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Run"
 msgstr "运行"
@@ -1146,6 +1148,7 @@ msgstr "搜索"
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Site"
 msgstr "站点"
@@ -1385,8 +1388,9 @@ msgstr "手牌"
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
 msgstr "手牌"
@@ -1885,7 +1889,7 @@ msgstr "下一个 ▶"
 msgid "Select a row to see the hands behind both sides of it."
 msgstr "选择一行以查看两侧的手牌。"
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Source hands"
 msgstr "来源手牌"
@@ -3418,6 +3422,7 @@ msgid "Next draw"
 msgstr "下一个行动"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -3426,6 +3431,7 @@ msgstr "下一个行动"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "No"
@@ -3510,6 +3516,10 @@ msgstr "选择此工具可以显示的答案之一。"
 #, fuzzy
 msgid "Player ID"
 msgstr "文件名：%s"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Player scatter plot…"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Player × opponent matrix"
@@ -3772,6 +3782,7 @@ msgstr "术语"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Yes"
@@ -4025,7 +4036,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hero"
@@ -8081,7 +8093,8 @@ msgstr ""
 msgid "Preview ready for review."
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Previous page"
@@ -11736,6 +11749,129 @@ msgstr ""
 msgid "{site} (disabled)"
 msgstr "已禁用"
 
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Any date"
+msgstr "更新规则"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Big blinds / 100 hands"
+msgstr "每 100 手赢得的大盲注"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Cash game"
+msgstr "现金局"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Clear selection"
+msgstr "测试连接"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Export anonymous CSV…"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Filters and axes"
+msgstr "筛选"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "From (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Loading players…"
+msgstr "正在加载手牌…"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Minimum hands"
+msgstr "匹配的手牌"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Minimum opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "No compatible cash games found."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "No points in the selected rectangle."
+msgstr "没有手牌匹配所选筛选。"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Open selected hand"
+msgstr "更新所选"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Opportunities (X / Y)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "PFR (%)"
+msgstr "VPIP"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Player scatter plot"
+msgstr "现金局玩家统计"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Player table"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Plot unavailable. Use the player table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid ""
+"Post-session cash results. Select a point or drag a rectangle to filter the "
+"table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Save settings"
+msgstr "座位设置"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Scatter settings saved."
+msgstr "座位设置"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, python-format
+msgid "Showing %(shown)s of %(total)s players with sufficient samples."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Through (completed UTC day)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
+#, fuzzy
+msgid "VPIP (%)"
+msgstr "VPIP"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "X axis"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Y axis"
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "%(stats)d stats translated, in %(blocks)d panels."
@@ -12213,7 +12349,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:18+0100\n"
+"POT-Creation-Date: 2026-12-30 12:38+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -15154,11 +15290,6 @@ msgstr "奥马哈结构分析"
 #, fuzzy
 msgid "Starting Hands Analysis"
 msgstr "起手牌分析"
-
-#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
-#, fuzzy
-msgid "VPIP (%)"
-msgstr "VPIP"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, fuzzy
