@@ -77,6 +77,8 @@ class DrawTransitionEvidence:
     facing_kind: str | None = None
     all_in: bool = False
     reason: str | None = None
+    bettor_final_action_no: int | None = None
+    bettor_final_action: str | None = None
 
 
 @dataclass(frozen=True)
@@ -393,6 +395,7 @@ class _DrawHistory:
             and self.draw_precedes_betting(bettor_draws[0])
             else None
         )
+        final_action = self.bettor_final_action(pressure.aggressor, bettor_draws[0]) if bettor_count is not None else None
         return DrawTransition(
             "call_then_pat",
             event.player_id,
@@ -405,8 +408,18 @@ class _DrawHistory:
                 facing_kind=pressure.kind,
                 all_in=event.all_in,
                 reason=None if outcome in {"pat", "break"} else outcome,
+                bettor_final_action_no=final_action.action_no if final_action else None,
+                bettor_final_action=final_action.action_type if final_action else None,
             ),
         )
+
+    def bettor_final_action(self, player: str, draw: DrawTransitionEvent) -> DrawTransitionEvent | None:
+        """Return the last observed final-round action after this bettor's draw."""
+        actions = [event for event in self.events if event.player_id == player and event.street == 3
+                   and event.action_no > draw.action_no and event.action_type in _BETTING_ACTIONS]
+        if not actions or any(event.action_type == "folds" for event in actions[:-1]):
+            return None
+        return actions[-1]
 
 
 def classify_draw_transitions(
