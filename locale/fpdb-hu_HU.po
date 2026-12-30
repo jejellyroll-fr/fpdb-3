@@ -367,6 +367,11 @@ msgstr "Mind"
 msgid "All Players"
 msgstr "Minden játékos"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All rooms"
+msgstr "Hozzáadás a blokkhoz"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
@@ -557,6 +562,10 @@ msgstr "Min. leosztásszám:"
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "Figyelmeztetések visszaállítása"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Native totals"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1371,7 +1380,8 @@ msgid "Board"
 msgstr "Board"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
@@ -1411,7 +1421,7 @@ msgstr ""
 msgid "Flows unavailable: {message}"
 msgstr "A vágólap nem érhető el"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 #| msgid "Gametype"
 msgid "Game type"
@@ -1485,8 +1495,8 @@ msgid "Through"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Tournament"
 msgstr "Versenyek"
@@ -2323,6 +2333,7 @@ msgid "Nb Players"
 msgstr "Játékosok"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Net"
 msgstr "Következő"
@@ -3232,6 +3243,7 @@ msgid "Compare with the field"
 msgstr "Összevetés a fielddel"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Count"
 msgstr "Darabszám"
@@ -3796,7 +3808,9 @@ msgstr "Próbálja ki ezek egyikét:"
 msgid "Unavailable"
 msgstr "Előnézet frissítése"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
@@ -11437,6 +11451,30 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "BB/100"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Could not read native totals."
+msgstr ""
+"A csomag nem olvasható:\n"
+"%s"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Room unit"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Stored currency"
+msgstr "Pénznem"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "SwC units are shown as stored and are not converted."
+msgstr ""
+
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Auto import and HUD"
@@ -12847,7 +12885,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:28+0100\n"
+"POT-Creation-Date: 2026-12-30 16:58+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -15221,10 +15259,6 @@ msgstr "Nyereség (BB)"
 #: fpdb_3_legacy/results_calendar.py
 #, python-brace-format
 msgid "All-in EV: {ev}"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "BB/100"
 msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
@@ -19608,6 +19642,12 @@ msgstr ""
 
 #~ msgid "Thankyou"
 #~ msgstr "Köszönjük"
+
+#, fuzzy
+#~ msgid "The cash No Limit Hold’em decision could not be verified"
+#~ msgstr ""
+#~ "A leosztás nem jeleníthető meg:\n"
+#~ "%s"
 
 #, fuzzy
 #~ msgid "The lower, the more stable the amounts won"
