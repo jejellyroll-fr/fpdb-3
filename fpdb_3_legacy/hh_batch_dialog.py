@@ -646,6 +646,7 @@ class HandHistoryBatchDialog(QDialog):
                     aligned, original, insertions = review_alignment.page(
                         self._preview.staging_dir / "review", ordinal, start,
                         start + len(content.encode("utf-8")), content,
+                        hand_start=entry is not None and start == entry.start,
                     )
                 except (OSError, ValueError):
                     self.reveal.blockSignals(True)

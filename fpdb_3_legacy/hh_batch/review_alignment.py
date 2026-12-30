@@ -89,7 +89,7 @@ def _line_end(source, offset):
     return offset + len(line)
 
 
-def _read(directory: Path, ordinal: int, start: int, end: int):
+def _read(directory: Path, ordinal: int, start: int, end: int, *, hand_start: bool = False):
     with (directory / f"{ordinal}.idx").open("rb") as index, (directory / f"{ordinal}.txt").open("rb") as source:
         first, last = _find(index, start), _find(index, end)
         if last < first or last - first > end - start:
@@ -102,6 +102,10 @@ def _read(directory: Path, ordinal: int, start: int, end: int):
             source_start = _line_end(source, previous_offset)
         index.seek(first * _ROW.size)
         rows = [_row(index) for _ in range(last - first)]
+        if hand_start and rows:
+            # Exclude deletions belonging to the preceding hand.
+            source_start = rows[0][1]
+            previous_line = rows[0][2] - 1
         end_row = _row(index)
         # A following output line may have deleted lines before it. Leave those
         # for the next page, except at EOF where trailing deletions belong here.
@@ -120,9 +124,11 @@ def _read(directory: Path, ordinal: int, start: int, end: int):
     return rows, end_row, previous_line, terminal, original
 
 
-def page(directory: Path, ordinal: int, start: int, end: int, masked: str) -> tuple[str, str, list[int]]:
+def page(
+    directory: Path, ordinal: int, start: int, end: int, masked: str, *, hand_start: bool = False
+) -> tuple[str, str, list[int]]:
     """Read one output page and its source lines, inserting blank lines for deletions."""
-    rows, end_row, previous_line, terminal, original = _read(directory, ordinal, start, end)
+    rows, end_row, previous_line, terminal, original = _read(directory, ordinal, start, end, hand_start=hand_start)
     lines = masked.splitlines(keepends=True)
     if len(lines) != len(rows):
         raise ValueError("page does not match index")

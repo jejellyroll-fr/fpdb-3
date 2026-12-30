@@ -31,3 +31,15 @@ def test_invalid_or_existing_index_is_never_overwritten(tmp_path):
     assert not review_alignment.publish(tmp_path, 1, "one", "one\n", ())
     assert existing.read_bytes() == b"existing"
     assert not (tmp_path / "1.txt").exists()
+
+
+def test_selected_hand_excludes_chat_before_its_header(tmp_path):
+    source = "first hand\nold chat\nsecond header\nlocal chat\naction\n"
+    masked = "first\nheader\naction\n"
+    assert review_alignment.publish(tmp_path, 1, source, masked, (1, 3))
+    start = len(b"first\n")
+    assert review_alignment.page(tmp_path, 1, start, len(masked.encode()), "header\naction\n", hand_start=True) == (
+        "header\n\naction\n",
+        "second header\nlocal chat\naction\n",
+        [7],
+    )
