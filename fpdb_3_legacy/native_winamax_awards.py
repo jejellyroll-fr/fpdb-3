@@ -39,7 +39,7 @@ class AwardComparison:
 
 
 @dataclass(frozen=True)
-class StudFoldReconciliation:
+class StudFoldReconciliation:  # pylint: disable=too-many-instance-attributes
     """Source evidence and economic totals for a proven heads-up final fold."""
 
     status: str
@@ -158,7 +158,7 @@ def _final_fold(actions: list[tuple[str, str, int]]) -> tuple[str, int]:
     return bettor, returned
 
 
-def reconcile_winamax_stud_fold(text: str) -> StudFoldReconciliation:
+def reconcile_winamax_stud_fold(text: str) -> StudFoldReconciliation:  # pylint: disable=too-many-return-statements
     """Reconcile a narrow heads-up final fold without allocating native sides."""
     evidence = capture_winamax_stud_awards(text)
     if evidence.status != "captured":
