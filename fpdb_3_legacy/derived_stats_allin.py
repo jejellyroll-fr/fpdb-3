@@ -179,8 +179,6 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
     def assembleHandsStove(self, hand: Any) -> None:  # noqa: C901, PLR0912, PLR0915
         """Assemble hands stove data for equity calculations."""
         engine = pokereval
-        if engine is None:
-            return
         category = hand.gametype["category"]
         holecards: dict[str, dict[str, Any]] = {}
         holeplayers: list[str] = []
@@ -188,6 +186,8 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
         hi_lo_key = {"h": [("h", "hi")], "l": [("l", "low")], "s": [("h", "hi"), ("l", "low")], "r": [("l", "hi")]}
         lowball_rule = {"27_3draw": "27", "27_1draw": "27", "27_razz": "27",
                         "a5_3draw": "a5", "a5_1draw": "a5", "razz": "a5"}.get(category)
+        if engine is None and not lowball_rule:
+            return
         boards = self.getBoardsDict(hand, base, streets)
         for player in hand.players:
             pname = player[1]
@@ -230,9 +230,13 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                             supported_value = evalgame != "lowball27"
                             valid_cards = notnull and distinct
                             if lowball_rule and valid_cards and maxcards:
-                                from fpdb_3_legacy.lowball_value import evaluate_lowball
+                                from fpdb_3_legacy.lowball_value import evaluate_lowball_evidence
 
-                                low = evaluate_lowball(cards, lowball_rule)
+                                evidence = evaluate_lowball_evidence(
+                                    cards, lowball_rule, variant=category, cutoff=street_id,
+                                    component_id="low", source="known_cards",
+                                )
+                                low = evidence.result
                                 if low is not None:
                                     self.handsstove.append([
                                         hand.dbid_hands, hand.playerIds[pname], street_id, board_id,
@@ -296,9 +300,9 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                     street_id = streets[last]
                 self.handsstove.append([hand.dbid_hands, hand.playerIds[player[1]], street_id, 0, hl, 1, 0, None, 0])
 
-        if base == "hold" and evalgame:
+        if engine is not None and base == "hold" and evalgame:
             self.getAllInEV(hand, evalgame, holeplayers, boards, holecards)
-        elif base == "draw" and evalgame:
+        elif engine is not None and base == "draw" and evalgame:
             self.getAllInEVDraw(hand, evalgame, holeplayers, boards, last, hrange)
 
     def assembleHandsPots(self, hand: Any) -> None:  # noqa: C901, PLR0912, PLR0915
