@@ -4,6 +4,7 @@ The amounts below are cents. Seats retain native numbering. Source charges
 are asserted only where the room explicitly declares them.
 """
 
+import re
 from decimal import Decimal
 
 import pytest
@@ -17,10 +18,67 @@ from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.analytics_golden import build_config
 
+# Synthetic source for the #1612 gross/net control. Both players commit 300
+# before the final unmatched 200 bet. Tournament prizes are absent.
+PHENOM_800 = """Phenom Poker Hand #0000000000ad: 2-7 Triple Draw Limit ($50/$100 USD) - 2026/05/10 12:00:00 ET
+Table 'Example' 6-max Seat #2 is the button
+Seat 2: Aster ($1000.00 in chips)
+Seat 5: Beryl ($1000.00 in chips)
+Aster: posts small blind $50.00
+Beryl: posts big blind $100.00
+*** DEALING HANDS ***
+Dealt to Aster [2c 4d 7h 5s Jh]
+Aster: raises $100.00 to $200.00
+Beryl: calls $100.00
+*** FIRST DRAW ***
+Beryl: stands pat
+Aster: stands pat
+Beryl: checks
+Aster: bets $100.00
+Beryl: calls $100.00
+*** SECOND DRAW ***
+Beryl: stands pat
+Aster: stands pat
+Beryl: checks
+Aster: checks
+*** THIRD DRAW ***
+Beryl: stands pat
+Aster: stands pat
+Beryl: checks
+Aster: bets $200.00
+Beryl: folds
+Aster collected $597.75 from pot
+*** SUMMARY ***
+Total pot $800.00 | Rake $2.25
+"""
+
+
+def reversed_ipoker_source():
+    def reverse_players(match):
+        players = re.findall(r"<player [^>]+/>", match[0])
+        assert len(players) == 4
+        return match[0].replace("\n    ".join(players), "\n    ".join(reversed(players)))
+
+    source = re.sub(r"<players>.*?</players>", reverse_players, RIT_FILE, count=1, flags=re.S)
+    rivers = '<cards board="board1" type="River">S2</cards>\n   <cards board="board2" type="River">HK</cards>'
+    assert rivers in source
+    return source.replace(rivers, "\n   ".join(reversed(rivers.split("\n   "))))
+
+
 # SQL committed excludes common money and uncalled returns. Profit includes
 # common money. The Phenom history is synthetic and the other inputs are
 # existing repository regression sources.
 CASES = (
+    (
+        "Phenom",
+        "control.txt",
+        PHENOM_800,
+        80000,
+        {2: 20000},
+        {},
+        225,
+        {2: (30000, 59775, 29775), 5: (30000, 0, -30000)},
+    ),
     (
         "Phenom",
         "hand.txt",
@@ -59,6 +117,16 @@ CASES = (
         {1: (700, 0, -700), 3: (45362, 45687, 325), 5: (45362, 45687, 325), 6: (200, 0, -200)},
     ),
     (
+        "iPoker",
+        "session.xml",
+        reversed_ipoker_source(),
+        107912,
+        {5: 16288},
+        {},
+        None,
+        {1: (700, 0, -700), 3: (45362, 45687, 325), 5: (45362, 45687, 325), 6: (200, 0, -200)},
+    ),
+    (
         "Winamax",
         "winamax.txt",
         WINAMAX.read_text(encoding="utf-8").split("\n\n")[0] + "\n",
@@ -86,6 +154,11 @@ def check_profit_mutation(db, hid, seats):
         )
 
     first, second = seats[:2]
+    names = dict(
+        db.connection.execute(
+            "SELECT hp.seatNo, p.name FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId WHERE hp.handId=?", (hid,)
+        ).fetchall()
+    )
     update = "UPDATE HandsPlayers SET totalProfit=totalProfit+? WHERE handId=? AND seatNo=?"
     before = profits()
     db.connection.execute(update, (1, hid, first))
@@ -95,6 +168,7 @@ def check_profit_mutation(db, hid, seats):
         changed = profits()
         assert sum(changed.values()) == sum(before.values())
         assert {s for s in before if changed[s] != before[s]} == {first, second}
+        check_report_and_cache(db, names, {seat: (0, 0, profit) for seat, profit in changed.items()})
     finally:
         db.connection.execute(update, (-1, hid, first))
         db.connection.execute(update, (1, hid, second))
@@ -115,12 +189,16 @@ def check_report_and_cache(db, names, expected):
 
 def check_replay(hand):
     from fpdb_3_legacy.GuiReplayer import GuiReplayer
-    from fpdb_3_legacy.replay_context import ReplayContexts, replay_handsplayers
+    from fpdb_3_legacy.replay_context import PHASE_UNAVAILABLE, ReplayContexts, replay_handsplayers
 
     replayer = GuiReplayer.__new__(GuiReplayer)
     replayer._format_hand_info = lambda hand: ""
     model = replayer._build_replay_model(hand)
-    assert ReplayContexts(hand, model.states, model.steps, replay_handsplayers(hand), None).all()
+    contexts = ReplayContexts(hand, model.states, model.steps, replay_handsplayers(hand), None)
+    assert contexts.consistent, contexts.hand_diagnostics
+    frames = contexts.all()
+    assert len(frames) == len(model.steps)
+    assert all(frame.phase != PHASE_UNAVAILABLE for frame in frames)
 
 
 @pytest.mark.parametrize("room,filename,source,gross,returns,common,charges,expected", CASES, ids=[c[0] for c in CASES])
@@ -153,6 +231,9 @@ def test_native_financial_storage_matrix(tmp_path, room, filename, source, gross
                 "SELECT seatNo, committed, winnings, totalProfit FROM HandsPlayers WHERE handId=?", (hid,)
             ).fetchall()
             assert {seat: (bet, won, profit) for seat, bet, won, profit in rows} == expected
+            assert db.connection.execute("SELECT finalPot FROM Hands WHERE id=?", (hid,)).fetchone() == (
+                gross - sum(returns.values()),
+            )
             restored = hand_factory(hid, config, db)
             assert restored is not None
             restored.assembleHand()
@@ -164,9 +245,14 @@ def test_native_financial_storage_matrix(tmp_path, room, filename, source, gross
 
             assert by_seat(restored.pot.returned) == returns
             assert by_seat(restored.pot.common) == common
+            assert by_seat(restored.pot.committed) == {s: bet for s, (bet, _, _) in expected.items() if bet}
             assert sum(by_seat(restored.pot.committed).values()) + sum(common.values()) + sum(returns.values()) == gross
             assert by_seat(restored.collectees) == {s: won for s, (_, won, _) in expected.items() if won}
-            if charges is not None:
+            # iPoker does not declare fees here. Check the parser's derived
+            # residual separately from independently documented charges.
+            if charges is None:
+                assert cents(restored.rake) == gross - sum(returns.values()) - sum(w for _, w, _ in expected.values())
+            else:
                 assert cents(restored.rake) == charges
             if room == "iPoker":
                 # XML board1win and board2win are the independent allocations.
