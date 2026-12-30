@@ -152,8 +152,12 @@ def _board(context: ReplayContext) -> tuple[str, ...]:
 
 def _validate_frame(context: ReplayContext, hero_name: str) -> None:
     if (context.phase != PHASE_PRE_ACTION or context.actor != hero_name
-            or context.next_action is None or context.next_action.kind != KIND_DECISION):
+            or context.next_action is None or context.next_action.kind != KIND_DECISION
+            or context.next_action.street != context.street):
         raise ValueError(N_("Select a pre-action frame for Hero"))
+    expected_cards = {"PREFLOP": 0, "FLOP": 3, "TURN": 4, "RIVER": 5}.get(context.street)
+    if expected_cards is None or len(_board(context)) != expected_cards:
+        raise ValueError(N_("The visible board does not match the decision street"))
     if set(context.diagnostics) & {DIAG_ACTION_COUNT_MISMATCH, DIAG_ACTION_ORDER_MISMATCH,
                                   DIAG_STEPS_OUT_OF_SYNC, DIAG_CAP_FROM_HAND}:
         raise ValueError(N_("The replay action sequence or betting cap could not be verified"))

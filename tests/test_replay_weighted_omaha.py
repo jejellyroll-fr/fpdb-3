@@ -59,7 +59,7 @@ def test_plo4_routes_exact_and_sampled_calls_without_truncating_cards():
     result = evaluate_replay_range(req, engine)
     assert result.equity == 1 and result.blocked_combinations == 1 and result.exhaustive
     assert backend.games == ["omaha", "omaha"]
-    flop = replace(req, context=replace(req.context, street="FLOP", board=(("FLOP", ("Qs", "Js", "Ts")),)))
+    flop = replace(req, context=replace(req.context, street="FLOP", next_action=replace(req.context.next_action, street="FLOP", street_index=1), board=(("FLOP", ("Qs", "Js", "Ts")),)))
     sampled = evaluate_replay_range(flop, engine)
     assert sampled.equity == 1 and backend.games[-1] == "omaha"
 
