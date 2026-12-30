@@ -1787,6 +1787,7 @@ msgid "Select a row to see the hands behind both sides of it."
 msgstr "Sélectionnez une ligne pour voir les mains derrière ses deux côtés."
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/study_catalog_messages.py
 msgid "Source hands"
 msgstr "Mains sources"
 
@@ -2155,7 +2156,7 @@ msgstr "Joueurs dans la main"
 msgid "Position"
 msgstr "Position"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 msgid "Postflop"
 msgstr "Postflop"
 
@@ -2166,6 +2167,7 @@ msgstr "Action postflop"
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "Preflop"
 msgstr "Préflop"
 
@@ -2249,7 +2251,7 @@ msgstr "Splash"
 msgid "Splash pots only"
 msgstr "Splash pots uniquement"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 msgid "Squeeze"
 msgstr "Squeeze"
 
@@ -11802,7 +11804,7 @@ msgstr "Tirage 3"
 msgid "Fifth"
 msgstr "5e rue"
 
-#: fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/research_study_explorer.py
 msgid "Flop"
 msgstr "Flop"
 
@@ -11818,7 +11820,7 @@ msgstr "Gagnant HI"
 msgid "LO winner"
 msgstr "Gagnant LO"
 
-#: fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/research_study_explorer.py
 msgid "River"
 msgstr "River"
 
@@ -11838,7 +11840,7 @@ msgstr "6e rue"
 msgid "Third"
 msgstr "3e rue"
 
-#: fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/research_study_explorer.py
 msgid "Turn"
 msgstr "Turn"
 
@@ -11921,7 +11923,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:07+0100\n"
+"POT-Creation-Date: 2026-12-30 23:13+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -12427,6 +12429,7 @@ msgstr ""
 "Contre les mains montrées uniquement ; pas une recommandation d'action."
 
 #: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/study_catalog_messages.py
 msgid "All-in EV"
 msgstr "EV all-in"
 
@@ -12933,7 +12936,7 @@ msgstr "Action effectuée"
 msgid "Aggressor, defender or passive."
 msgstr "Agresseur, défenseur ou passif."
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_study_explorer.py
 msgid "All-in"
 msgstr "Tapis"
 
@@ -12977,7 +12980,7 @@ msgstr "Taille de mise subie (points de base)"
 msgid "Bet size faced bucket"
 msgstr "Tranche de taille de mise subie"
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 msgid "Bet sizing"
 msgstr "Taille de mise"
 
@@ -13045,7 +13048,7 @@ msgstr "Les bloqueurs détenus par le joueur auquel on répond (l'un d'eux)."
 msgid "Blockers the player being answered must have all of."
 msgstr "Les bloqueurs que le joueur auquel on répond doit tous avoir."
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 msgid "Board connectivity"
 msgstr "Connectivité du board"
 
@@ -13217,7 +13220,7 @@ msgstr "La main a l'un de ces tags"
 msgid "Hand state known"
 msgstr "État de main connu"
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 msgid "Hand strength"
 msgstr "Force de la main"
 
@@ -13449,7 +13452,7 @@ msgstr "Combinaisons de la range"
 msgid "Relative position"
 msgstr "Position relative"
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 msgid "Response"
 msgstr "Réponse"
 
@@ -14140,12 +14143,112 @@ msgstr ""
 "nom désigne le Héros, cette population est vide."
 
 #: fpdb_3_legacy/research_study_explorer.py
+msgid "3-bet Pots"
+msgstr "Pots 3-bet"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "4-bet Pots"
+msgstr "Pots 4-bet"
+
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "PLO 6 cartes"
 
 #: fpdb_3_legacy/research_study_explorer.py
+msgid "Aggressor"
+msgstr "Agresseur"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Aggressor in position"
+msgstr "Agresseur en position"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Aggressor out of position"
+msgstr "Agresseur hors position"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Big blind faces a barrel"
+msgstr "Grosse blind face à un barrel"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Big blind faces a pot bet after checks"
+msgstr "Grosse blind face à une mise du pot après des checks"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Big blind first to act"
+msgstr "Grosse blind parle en premier"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Blind defence"
+msgstr "Défense des blinds"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Blind versus blind"
+msgstr "Blind contre blind"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button after checking back"
+msgstr "Bouton après un check en position"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button after two barrels"
+msgstr "Bouton après deux barrels"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button faces a lead"
+msgstr "Bouton face à un lead"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button faces a pot bet after checks"
+msgstr "Bouton face à une mise du pot après des checks"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button faces a probe"
+msgstr "Bouton face à un probe"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Caller in position"
+msgstr "Payeur en position"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Caller out of position"
+msgstr "Payeur hors position"
+
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "Cash games"
 msgstr "Cash games"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Compare your decisions with the wider database population."
+msgstr "Comparer vos décisions à celles de la population de la base."
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Database / Population"
+msgstr "Base de données / Population"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Defender"
+msgstr "Défenseur"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Defender out of position"
+msgstr "Défenseur hors position"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Facing a 3-bet"
+msgstr "Face à un 3-bet"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Facing an open"
+msgstr "Face à une ouverture"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Keep rare 4-bet-pot decisions compact and interpretable."
+msgstr "Examiner les décisions rares en pot 4-bet de façon synthétique."
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Opening, defending, 3-betting and squeezing before the flop."
+msgstr "Ouvrir, défendre, 3-bet et squeeze avant le flop."
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "PLO 4c + 5c"
@@ -14158,6 +14261,36 @@ msgstr "Pot-Limit Omaha 4 cartes"
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "Pot-Limit Omaha 5c"
 msgstr "Pot-Limit Omaha 5 cartes"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Preflop raiser"
+msgstr "Relanceur préflop"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Preflop raiser in position"
+msgstr "Relanceur préflop en position"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Preflop raiser out of position"
+msgstr "Relanceur préflop hors position"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Raise first in"
+msgstr "Première ouverture"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Single-Raised Pots"
+msgstr "Pots relancés une fois"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Study the raiser and caller across common SRP streets."
+msgstr ""
+"Étudier le relanceur et le payeur aux différentes streets des pots relancés "
+"une fois."
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Understand aggression and defence after a 3-bet."
+msgstr "Comprendre l’agression et la défense après un 3-bet."
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "All hands of the filtered dates"
@@ -15185,6 +15318,822 @@ msgstr "Désinstaller le pack de stats"
 #: fpdb_3_legacy/stat_packs_dialog.py
 msgid "User installed"
 msgstr "Installé par l'utilisateur"
+
+# Study Explorer catalog titles and descriptions
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "3-bet pot · Aggressor · Flop"
+msgstr "Pot 3-bet · Agresseur · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "3-bet pot · Defender · Facing flop c-bet"
+msgstr "Pot 3-bet · Défenseur · Face au c-bet flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "3-bet range"
+msgstr "Range de 3-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "3-bet sizing"
+msgstr "Sizing de 3-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "4-bet pot · Flop"
+msgstr "Pot 4-bet · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "4-bet range"
+msgstr "Range de 4-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "4-bet sizing"
+msgstr "Sizing de 4-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"A deeper tournament single-raised pot, read through SPR, stack depth and "
+"board texture."
+msgstr ""
+"Un pot relancé une fois en tournoi avec des tapis plus profonds, étudié "
+"selon le SPR, la profondeur et la texture du board."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"A deliberately compact 4-bet-pot study: flop aggression, IP/OOP split, "
+"range, result and source hands."
+msgstr ""
+"Une étude synthétique des pots 4-bet sur l’agression au flop, la position, "
+"la range, le résultat et les mains sources."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "All-in frequency by position"
+msgstr "Fréquence de tapis par position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"An Omaha 3-bet pot, where SPR is low and the board and the sizing carry most "
+"of the decision."
+msgstr ""
+"Un pot 3-bet en Omaha où le SPR est faible et où le board et le sizing "
+"déterminent une grande partie de la décision."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "BB 3-bet sizing"
+msgstr "Sizing du 3-bet de la BB"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "BB profit"
+msgstr "Profit de la BB"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "BB response"
+msgstr "Réponse de la BB"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "BB response range"
+msgstr "Range de réponse de la BB"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Bet frequency"
+msgstr "Fréquence de mise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Bet the river"
+msgstr "Miser la river"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Big blind's blockers"
+msgstr "Blockers de la grosse blind"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Big blind's made hand"
+msgstr "Main faite de la grosse blind"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Board suit and pairing"
+msgstr "Couleurs et paires du board"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Button's blockers"
+msgstr "Blockers du bouton"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Button's made hand"
+msgstr "Main faite du bouton"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "By SPR band"
+msgstr "Par tranche de SPR"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "By bubble factor"
+msgstr "Par facteur bulle"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "By effective stack"
+msgstr "Par tapis effectif"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "By opening seat"
+msgstr "Par position de l’ouvreur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "By seat"
+msgstr "Par siège"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "C-bet by board texture"
+msgstr "C-bet par texture du board"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "C-bet frequency"
+msgstr "Fréquence de c-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "C-bet range"
+msgstr "Range de c-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "C-bet sizing"
+msgstr "Sizing de c-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "C-bet versus check"
+msgstr "C-bet ou check"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Call frequency"
+msgstr "Fréquence de call"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Call the bet"
+msgstr "Call la mise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Check"
+msgstr "Check"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Check back"
+msgstr "Check en position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Check back instead"
+msgstr "Check en position à la place"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "First response by table size, stake and depth"
+msgstr "Première réponse par taille de table, limite et profondeur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Flop aggression by IP/OOP"
+msgstr "Agression au flop en position ou hors position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Flop aggression range"
+msgstr "Range d’agression au flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Flop sizing"
+msgstr "Sizing au flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold / call / 4-bet"
+msgstr "Fold / call / 4-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold / call / raise"
+msgstr "Fold / call / raise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold by bet size faced"
+msgstr "Fold selon la taille de mise affrontée"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold by the size faced"
+msgstr "Fold selon le sizing affronté"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold frequency"
+msgstr "Fréquence de fold"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by SPR band"
+msgstr "Taux de fold par tranche de SPR"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by board connectivity"
+msgstr "Taux de fold par connectivité du board"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by board suit and pairing"
+msgstr "Taux de fold par couleurs et paires du board"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by multiway"
+msgstr "Taux de fold selon le nombre de joueurs"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by stack"
+msgstr "Taux de fold par profondeur de tapis"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by the bettor's blocker profile"
+msgstr "Taux de fold selon les blockers du miseur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by the bettor's made hand"
+msgstr "Taux de fold selon la main faite du miseur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold to the bet"
+msgstr "Fold face à la mise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Fold, call and 3-bet against a single Omaha open, with 3-bet sizing and the "
+"seats it came from."
+msgstr ""
+"Fold, call et 3-bet face à une ouverture en Omaha, avec le sizing du 3-bet "
+"et les positions concernées."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Fold, call and 3-bet against a tournament open, by seat, by opener and by "
+"stack depth."
+msgstr ""
+"Fold, call et 3-bet face à une ouverture en tournoi, par siège, position de "
+"l’ouvreur et profondeur."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Fold, call and 4-bet after a tournament 3-bet, by stack depth and by the "
+"seats involved."
+msgstr ""
+"Fold, call et 4-bet après un 3-bet en tournoi, par profondeur et positions "
+"concernées."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold, call or raise, with the opportunity count"
+msgstr "Fold, call ou raise, avec le nombre d’occasions"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Frequency by position"
+msgstr "Fréquence par position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Hand strength (known cards)"
+msgstr "Force de la main (cartes connues)"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Hand strength when facing the bet"
+msgstr "Force de la main face à la mise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Heads-up versus multiway"
+msgstr "Heads-up ou multiway"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How each seat enters an unopened pot in Pot-Limit Omaha, with opening size, "
+"stack depth and result."
+msgstr ""
+"Comment chaque position entre dans un pot non ouvert en Pot-Limit Omaha, "
+"avec la taille de l’ouverture, la profondeur et le résultat."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How each seat enters an unopened pot, with the opening range and result "
+"behind the headline."
+msgstr ""
+"Comment chaque position entre dans un pot non ouvert, avec la range "
+"d’ouverture et le résultat."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How often a tournament decision went all-in, at each depth and from each "
+"seat."
+msgstr ""
+"Fréquence des décisions à tapis en tournoi, par profondeur et position."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How the big blind answers a tournament open, by the seat that opened it and "
+"by stack depth."
+msgstr ""
+"Comment la grosse blind répond à une ouverture en tournoi, selon la position "
+"de l’ouvreur et la profondeur."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How the big blind defends an Omaha open: fold, call or 3-bet, against each "
+"opening seat."
+msgstr ""
+"Comment la grosse blind défend face à une ouverture en Omaha, fold, call ou "
+"3-bet selon la position de l’ouvreur."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Known-card defence range"
+msgstr "Range de défense avec cartes connues"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Lead sizing"
+msgstr "Sizing du donk bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Lead the river"
+msgstr "Miser la river en premier"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Facing an all-in"
+msgstr "MTT · Face à un tapis"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · Blind defence"
+msgstr "MTT · Préflop · Défense des blinds"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · Facing an open"
+msgstr "MTT · Préflop · Face à une ouverture"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · First in, by stack depth"
+msgstr "MTT · Préflop · Première ouverture, par profondeur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · Opener facing a 3-bet"
+msgstr "MTT · Préflop · Ouvreur face à un 3-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · Defender · Facing the flop bet"
+msgstr "MTT · SRP · Défenseur · Face à la mise au flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · PFR IP · Flop"
+msgstr "MTT · SRP · Relanceur préflop en position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · PFR OOP · Flop"
+msgstr "MTT · SRP · Relanceur préflop hors position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · PFR · Turn"
+msgstr "MTT · SRP · Relanceur préflop · Turn"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Shoving, by stack depth"
+msgstr "MTT · Tapis par profondeur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"One Omaha single-raised-pot decision, read through SPR, multiway state, "
+"board texture and sizing."
+msgstr ""
+"Une décision en Omaha dans un pot relancé une fois, selon le SPR, le nombre "
+"de joueurs, la texture et le sizing."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Open frequency by position"
+msgstr "Fréquence d’ouverture par position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Opener versus 3-bettor"
+msgstr "Ouvreur face au 3-betteur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Opener versus defender"
+msgstr "Ouvreur face au défenseur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Opener × defender"
+msgstr "Ouvreur × défenseur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Opening an unopened tournament pot, read by seat and by how deep the stacks "
+"actually were."
+msgstr ""
+"Ouverture d’un pot non relancé en tournoi, selon la position et la "
+"profondeur effective des tapis."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Opening range"
+msgstr "Range d’ouverture"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Opening sizing"
+msgstr "Sizing d’ouverture"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Aggressor IP · Flop"
+msgstr "PLO · Pot 3-bet · Agresseur en position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Aggressor OOP · Flop"
+msgstr "PLO · Pot 3-bet · Agresseur hors position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Aggressor · Turn"
+msgstr "PLO · Pot 3-bet · Agresseur · Turn"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Defender · Facing the flop bet"
+msgstr "PLO · Pot 3-bet · Défenseur · Face à la mise au flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Blind defence"
+msgstr "PLO · Préflop · Défense des blinds"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Facing an open"
+msgstr "PLO · Préflop · Face à une ouverture"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · First in"
+msgstr "PLO · Préflop · Première ouverture"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Opener facing a 3-bet"
+msgstr "PLO · Préflop · Ouvreur face à un 3-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Squeeze"
+msgstr "PLO · Préflop · Squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BB faces the third barrel"
+msgstr "PLO · River · SRP BTN vs BB · BB face au troisième barrel"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BB first to act after two barrels"
+msgstr "PLO · River · SRP BTN vs BB · BB parle en premier après deux barrels"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN bet flop and turn, BB checked"
+msgstr "PLO · River · SRP BTN vs BB · BTN a misé flop et turn, BB a check"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN bet the flop, checked back the turn"
+msgstr "PLO · River · SRP BTN vs BB · BTN a misé le flop et check la turn"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN faces the BB lead after two barrels"
+msgstr ""
+"PLO · River · SRP BTN vs BB · BTN face au lead de BB après deux barrels"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN faces the probe after checking back"
+msgstr ""
+"PLO · River · SRP BTN vs BB · BTN face au probe après avoir check en position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · Caller IP · Facing the flop bet"
+msgstr "PLO · SRP · Payeur en position · Face à la mise au flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · Caller OOP · Facing the flop bet"
+msgstr "PLO · SRP · Payeur hors position · Face à la mise au flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · PFR IP · Flop"
+msgstr "PLO · SRP · Relanceur préflop en position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · PFR OOP · Flop"
+msgstr "PLO · SRP · Relanceur préflop hors position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · PFR · Turn"
+msgstr "PLO · SRP · Relanceur préflop · Turn"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO4 · River · BB faces BTN pot after two checked streets"
+msgstr ""
+"PLO4 · River · BB face à une mise du pot de BTN après deux streets checkées"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO4 · River · BTN faces BB pot lead after two checked streets"
+msgstr ""
+"PLO4 · River · BTN face à un lead du pot de BB après deux streets checkées"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · Blind versus blind"
+msgstr "Préflop · Blind contre blind"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · Facing an open"
+msgstr "Préflop · Face à une ouverture"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · First in"
+msgstr "Préflop · Première ouverture"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · Opener facing a 3-bet"
+msgstr "Préflop · Ouvreur face à un 3-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · Squeeze"
+msgstr "Préflop · Squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Profit by position"
+msgstr "Profit par position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Profit by response"
+msgstr "Profit par réponse"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Profit by seat"
+msgstr "Profit par siège"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Raise frequency"
+msgstr "Fréquence de raise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Raise sizing"
+msgstr "Sizing de raise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Raise the bet"
+msgstr "Raise la mise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Realized and EV-adjusted result"
+msgstr "Résultat réalisé et ajusté en EV"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Realized result"
+msgstr "Résultat réalisé"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response by bet size"
+msgstr "Réponse selon la taille de mise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response by board texture"
+msgstr "Réponse selon la texture du board"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response by position"
+msgstr "Réponse par position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response distribution"
+msgstr "Répartition des réponses"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response to the bet"
+msgstr "Réponse à la mise"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response to the shove"
+msgstr "Réponse au tapis"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Responses by public board texture"
+msgstr "Réponses selon la texture du board visible"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Result"
+msgstr "Résultat"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "River completed the flush"
+msgstr "La river complète la couleur"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "SRP · Defender OOP · Facing flop c-bet"
+msgstr "SRP · Défenseur hors position · Face au c-bet flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "SRP · PFR IP · Flop"
+msgstr "SRP · Relanceur préflop en position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "SRP · PFR OOP · Flop"
+msgstr "SRP · Relanceur préflop hors position · Flop"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Seat breakdown"
+msgstr "Détail par siège"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Seat matchup"
+msgstr "Positions opposées"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Single-board cash SRP, BTN open and BB call, flop and turn checked through. "
+"Exact pot bets only. All-in bettors and capped facing amounts are excluded "
+"from this response population. Grouped by table size, stake and effective "
+"depth."
+msgstr ""
+"Pot de cash game relancé une fois sur un seul board, ouverture du bouton et "
+"call de la BB, flop et turn checkés. Seules les mises exactes du pot sont "
+"retenues. Les miseurs à tapis et les montants affrontés plafonnés sont "
+"exclus. Regroupement par taille de table, limite et profondeur effective."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Size faced, with the bluff breakeven"
+msgstr "Mise affrontée et seuil de rentabilité du bluff"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Sizes faced"
+msgstr "Tailles de mise affrontées"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Squeeze frequency"
+msgstr "Fréquence de squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Squeeze opportunities after an open and a call, with the response range and "
+"profitability behind the decision."
+msgstr ""
+"Occasions de squeeze après une ouverture et un call, avec la range de "
+"réponse et la rentabilité de la décision."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Squeeze position matrix"
+msgstr "Matrice des positions de squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Squeeze profit"
+msgstr "Profit du squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Squeeze range"
+msgstr "Range de squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Squeeze sizing"
+msgstr "Sizing de squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Squeezing an Omaha open that already has callers, by seat, size and stack "
+"depth."
+msgstr ""
+"Squeeze en Omaha face à une ouverture déjà payée, selon la position, la "
+"taille et la profondeur des tapis."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Stack depth × position"
+msgstr "Profondeur de tapis × position"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The 3-bettor's flop aggression split by position, sizing, board texture and "
+"range."
+msgstr ""
+"Agression au flop du 3-betteur selon la position, le sizing, la texture du "
+"board et la range."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The big blind's answer to the button's river bet after calling two barrels. "
+"Every outcome is counted over the same opportunity, so fold, call and raise "
+"add up to the decisions the drill-down opens. The bettor's known blockers "
+"are available as a conditioned view: they are the hero's own cards when the "
+"hero is the button."
+msgstr ""
+"Réponse de la grosse blind à la mise river du bouton après avoir payé deux "
+"barrels. Chaque résultat est compté sur la même occasion, donc les folds, "
+"calls et raises totalisent les décisions du détail. Les blockers connus du "
+"miseur permettent une vue conditionnée. Ce sont les cartes du héros lorsque "
+"celui-ci est au bouton."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The big blind's first river decision after calling the flop and the turn. "
+"Checking and leading are two answers to one opportunity, which is why they "
+"share this population: the check rate and the lead rate are the same "
+"denominator."
+msgstr ""
+"Première décision river de la grosse blind après avoir payé le flop et la "
+"turn. Check et lead sont deux réponses à la même occasion. Les fréquences de "
+"check et de lead partagent donc le même dénominateur."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The big blind's response to a small blind open, where position and ranges "
+"differ from a normal steal defence."
+msgstr ""
+"Réponse de la grosse blind à une ouverture de la petite blind, où la "
+"position et les ranges diffèrent d’une défense de vol classique."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's answer to the big blind's river lead after the button checked "
+"back the turn. A probe bet into a capped range is a different spot from a "
+"third barrel, so it is a separate population with its own sizes faced."
+msgstr ""
+"Réponse du bouton au lead river de la grosse blind après un check en "
+"position à la turn. Une mise de probe dans une range plafonnée diffère d’un "
+"troisième barrel. Cette situation forme une population distincte avec ses "
+"propres tailles de mise affrontées."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's answer when the big blind leads the river instead of checking "
+"it, after calling two barrels. The big blind's lead is the bet being "
+"answered here, so the bettor whose features the conditioned views read is "
+"the big blind, not the button."
+msgstr ""
+"Réponse du bouton lorsque la grosse blind mise la river en premier après "
+"avoir payé deux barrels. Le lead de la grosse blind est la mise affrontée. "
+"Les caractéristiques du miseur dans les vues conditionnées sont donc celles "
+"de la grosse blind."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's river decision after betting the flop and the turn and being "
+"called twice, with the big blind having checked. The line is exact and "
+"ordered, so the population is this history and not a pool of river bets; the "
+"check is kept as the alternative answer to the same opportunity."
+msgstr ""
+"Décision river du bouton après avoir misé le flop et la turn et reçu deux "
+"calls, la grosse blind ayant checké. La séquence exacte définit la "
+"population, sans regrouper toutes les mises river. Le check reste l’autre "
+"réponse à la même occasion."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's river decision after one barrel and a checked-back turn, with "
+"the big blind having checked again. It is the alternative line to two "
+"barrels: a smaller pot and a range the big blind has already seen give up on "
+"once."
+msgstr ""
+"Décision river du bouton après un barrel au flop et un check en position à "
+"la turn, la grosse blind ayant de nouveau checké. Cette séquence diffère des "
+"deux barrels par un pot plus petit et une range que la grosse blind a déjà "
+"vue renoncer une fois."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The caller's out-of-position response to a flop continuation bet in a single-"
+"raised pot."
+msgstr ""
+"Réponse du payeur hors position à un c-bet flop dans un pot relancé une fois."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The caller's response to a flop c-bet in a 3-bet pot, without pretending the "
+"sample supports every texture split."
+msgstr ""
+"Réponse du payeur à un c-bet flop dans un pot 3-bet, sans supposer que "
+"l’échantillon permet chaque détail de texture."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The fold, call and 3-bet responses to a single open, with position, sizing, "
+"range and results."
+msgstr ""
+"Réponses fold, call et 3-bet à une ouverture, avec position, sizing, range "
+"et résultats."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The preflop raiser's flop decisions in position in a single-raised pot: c-"
+"bet, sizing, texture, range and hand strength."
+msgstr ""
+"Décisions au flop du relanceur préflop en position dans un pot relancé une "
+"fois, selon le c-bet, le sizing, la texture, la range et la force de la main."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The preflop raiser's flop decisions out of position in a single-raised pot."
+msgstr ""
+"Décisions au flop du relanceur préflop hors position dans un pot relancé une "
+"fois."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"What actually happened when a tournament decision faced a shove: the "
+"observed call and fold frequencies, the depth they were made at, and the "
+"result. This is a record, not a solve."
+msgstr ""
+"Quand une décision en tournoi fait face à un tapis, fréquences observées de "
+"call et de fold, profondeur et résultat. Il s’agit d’un relevé des actions, "
+"sans résolution théorique."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"What the Omaha opener does against a 3-bet, by seat, size faced and stack "
+"depth."
+msgstr ""
+"Réponse de l’ouvreur en Omaha à un 3-bet selon la position, la taille "
+"affrontée et la profondeur du tapis."
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"What the original raiser does after a 3-bet: fold, call or 4-bet, with stack "
+"and range context."
+msgstr ""
+"Réponse du relanceur initial après un 3-bet, fold, call ou 4-bet, avec le "
+"contexte des tapis et de la range."
 
 #: fpdb_3_legacy/table_columns.py
 msgid "Reset columns"

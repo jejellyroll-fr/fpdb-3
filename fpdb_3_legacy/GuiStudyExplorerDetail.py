@@ -243,8 +243,8 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
             return
         study = selection.study
         self.breadcrumb.setText("  ›  ".join(breadcrumbs[:-1]))
-        self.title.setText(study.title)
-        self.description.setText(study.description)
+        self.title.setText(_(study.title))
+        self.description.setText(_(study.description))
         self.context.setText(_context_text(selection.effective_filters, default_comparison=study.default_comparison))
         effective = study.bind(selection.variable_values) if selection.variable_values else study
         from dataclasses import replace
@@ -255,11 +255,11 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
         for panel in effective.panels_compiled():
             self._readiness[panel.panel_id] = panel_readiness(panel, selection.unavailable_reason)
             spec = next(spec for spec in study.panels if spec.id == panel.panel_id)
-            item = QListWidgetItem(spec.title)
+            item = QListWidgetItem(_(spec.title))
             item.setData(Qt.ItemDataRole.UserRole, spec.id)
             reason = panel.unavailable_reason or selection.unavailable_reason
             if reason:
-                unavailable.append(_("{panel} — {reason}").format(panel=spec.title, reason=reason))
+                unavailable.append(_("{panel} — {reason}").format(panel=_(spec.title), reason=reason))
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
                 item.setToolTip(reason)
                 item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, reason)

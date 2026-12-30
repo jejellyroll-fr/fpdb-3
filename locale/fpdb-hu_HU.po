@@ -1945,6 +1945,7 @@ msgstr ""
 "Válasszon egy sort, hogy lássa a mögötte álló leosztásokat mindkét oldalon."
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Source hands"
 msgstr "Forrásleosztások"
@@ -2383,7 +2384,7 @@ msgstr "Játékosok a leosztásban"
 msgid "Position"
 msgstr "Pozíció"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Postflop"
 msgstr "Postflop"
@@ -2396,6 +2397,7 @@ msgstr "Postflop"
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Preflop"
 msgstr "Preflop"
@@ -2488,7 +2490,7 @@ msgstr ""
 msgid "Splash pots only"
 msgstr "Csak splash potok"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "Squeeze"
 msgstr "Squeeze"
@@ -12853,7 +12855,7 @@ msgstr "Draw"
 msgid "Fifth"
 msgstr ""
 
-#: fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/research_study_explorer.py
 msgid "Flop"
 msgstr "Flop"
 
@@ -12869,7 +12871,7 @@ msgstr ""
 msgid "LO winner"
 msgstr ""
 
-#: fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/research_study_explorer.py
 msgid "River"
 msgstr ""
 
@@ -12889,7 +12891,7 @@ msgstr ""
 msgid "Third"
 msgstr ""
 
-#: fpdb_3_legacy/replay_labels.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/research_study_explorer.py
 msgid "Turn"
 msgstr ""
 
@@ -12984,7 +12986,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:07+0100\n"
+"POT-Creation-Date: 2026-12-30 23:13+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -13481,6 +13483,7 @@ msgid "Against the shown hands only; not an action recommendation."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "All-in EV"
 msgstr "All-in"
@@ -13973,7 +13976,7 @@ msgstr "Megtett lépés"
 msgid "Aggressor, defender or passive."
 msgstr "Agresszor, védekező vagy passzív."
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
 msgid "All-in"
 msgstr "All-in"
@@ -14027,7 +14030,7 @@ msgstr "Vele szembeni tétméret (bázispont)"
 msgid "Bet size faced bucket"
 msgstr "Vele szembeni tétméret-sáv"
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Bet sizing"
 msgstr "Tétméretek"
@@ -14110,7 +14113,7 @@ msgstr "A lépő blokkolói (bármelyik)."
 msgid "Blockers the player being answered must have all of."
 msgstr "Blokkolók, amelyekkel a lépőnek mind rendelkeznie kell."
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Board connectivity"
 msgstr "A board összefüggése"
@@ -14316,7 +14319,7 @@ msgstr "Fájl vége"
 msgid "Hand state known"
 msgstr "Ismert kézállapot"
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Hand strength"
 msgstr "Leosztástörténetek útvonala"
@@ -14594,7 +14597,7 @@ msgstr "A tartomány kombinációi"
 msgid "Relative position"
 msgstr "Relatív pozíció"
 
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Response"
 msgstr "Válasz"
@@ -15378,11 +15381,127 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "3-bet Pots"
+msgstr "3-bet"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "4-bet Pots"
+msgstr "4-bet"
+
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
 msgstr "6 lapos PLO"
 
 #: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+#| msgid "Aggression Factor"
+msgid "Aggressor"
+msgstr "agresszió faktor"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Aggressor in position"
+msgstr "Az ellenfél pozíciója"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Aggressor out of position"
+msgstr "agresszió faktor"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Big blind faces a barrel"
+msgstr "Nyert nagyvak 100 leosztásonként"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Big blind faces a pot bet after checks"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Big blind first to act"
+msgstr "kisvakból dob lopásra %"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Blind defence"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Blind versus blind"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button after checking back"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button after two barrels"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button faces a lead"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button faces a pot bet after checks"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Button faces a probe"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Caller in position"
+msgstr "Pozícióban"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Caller out of position"
+msgstr "Kapcsolat tesztelése"
+
+#: fpdb_3_legacy/research_study_explorer.py
 msgid "Cash games"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Compare your decisions with the wider database population."
+msgstr "Összevetés a fielddel"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Database / Population"
+msgstr "A field populációja"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Defender"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Defender out of position"
+msgstr "Profilütközés"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+#| msgid "activesite set to %s"
+msgid "Facing a 3-bet"
+msgstr "aktív terem: %s"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Facing an open"
+msgstr "A field lépései"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Keep rare 4-bet-pot decisions compact and interpretable."
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Opening, defending, 3-betting and squeezing before the flop."
 msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
@@ -15396,6 +15515,38 @@ msgstr "Pot-Limit Omaha 4 lapos"
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "Pot-Limit Omaha 5c"
 msgstr "Pot-Limit Omaha 5 lapos"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Preflop raiser"
+msgstr "Preflop emelés"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Preflop raiser in position"
+msgstr "Preflop emelés"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Preflop raiser out of position"
+msgstr "Profilütközés"
+
+#: fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Raise first in"
+msgstr "% raise first in"
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Single-Raised Pots"
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Study the raiser and caller across common SRP streets."
+msgstr ""
+
+#: fpdb_3_legacy/research_study_explorer.py
+msgid "Understand aggression and defence after a 3-bet."
+msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -16559,6 +16710,808 @@ msgstr "Statisztikacsomag eltávolítása"
 msgid "User installed"
 msgstr "Felhasználó telepítette"
 
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "3-bet pot · Aggressor · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "3-bet pot · Defender · Facing flop c-bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "3-bet range"
+msgstr "3-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "3-bet sizing"
+msgstr "Tétméretek"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "4-bet pot · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "4-bet range"
+msgstr "4-bet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "4-bet sizing"
+msgstr "Tétméretek"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"A deeper tournament single-raised pot, read through SPR, stack depth and "
+"board texture."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"A deliberately compact 4-bet-pot study: flop aggression, IP/OOP split, "
+"range, result and source hands."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "All-in frequency by position"
+msgstr "all-in gyakoriság"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"An Omaha 3-bet pot, where SPR is low and the board and the sizing carry most "
+"of the decision."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "BB 3-bet sizing"
+msgstr "Tétméretek"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "BB profit"
+msgstr "Teljes nettó nyereség"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "BB response"
+msgstr "Válasz"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+#| msgid "guidb response was "
+msgid "BB response range"
+msgstr "a guidb válasza ez volt: "
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Bet frequency"
+msgstr "tétgyakoriság"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Bet the river"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Big blind's blockers"
+msgstr "Nagyvakok"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Big blind's made hand"
+msgstr "Nyert nagyvak 100 leosztásonként"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Board suit and pairing"
+msgstr "A board párosítottsága"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Button's blockers"
+msgstr "Blokkoló (mind)"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Button's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "By SPR band"
+msgstr "SPR-sáv"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "By bubble factor"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "By effective stack"
+msgstr "Effektív zsetonkészlet"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+#| msgid "activesite set to %s"
+msgid "By opening seat"
+msgstr "aktív terem: %s"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "By seat"
+msgstr "helyek"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "C-bet by board texture"
+msgstr "A board textúrája"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "C-bet frequency"
+msgstr "tétgyakoriság"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "C-bet range"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "C-bet sizing"
+msgstr "Tétméretek"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "C-bet versus check"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Call frequency"
+msgstr "megadási gyakoriság"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Call the bet"
+msgstr "Téma létrehozása"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Check"
+msgstr "Passzolt"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Check back"
+msgstr "Kártyapakli"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Check back instead"
+msgstr "Passzolt"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "First response by table size, stake and depth"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Flop aggression by IP/OOP"
+msgstr "Agressziógyakoriság a flopon"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Flop aggression range"
+msgstr "Agressziógyakoriság a flopon"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Flop sizing"
+msgstr "Bármilyen méret"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Fold / call / 4-bet"
+msgstr "% dobás preflop 4-betre"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold / call / raise"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Fold by bet size faced"
+msgstr "Vele szembeni tétméret"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Fold by the size faced"
+msgstr "Vele szembeni tétméret"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Fold frequency"
+msgstr "dobási gyakoriság"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by SPR band"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Fold rate by board connectivity"
+msgstr "A board összefüggése"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by board suit and pairing"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by multiway"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by stack"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by the bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold rate by the bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Fold to the bet"
+msgstr "% dobás preflop 3-betre"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Fold, call and 3-bet against a single Omaha open, with 3-bet sizing and the "
+"seats it came from."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Fold, call and 3-bet against a tournament open, by seat, by opener and by "
+"stack depth."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Fold, call and 4-bet after a tournament 3-bet, by stack depth and by the "
+"seats involved."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Fold, call or raise, with the opportunity count"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Frequency by position"
+msgstr "Pozícióban"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Hand strength (known cards)"
+msgstr "Leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Hand strength when facing the bet"
+msgstr "Leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Heads-up versus multiway"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How each seat enters an unopened pot in Pot-Limit Omaha, with opening size, "
+"stack depth and result."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How each seat enters an unopened pot, with the opening range and result "
+"behind the headline."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How often a tournament decision went all-in, at each depth and from each "
+"seat."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How the big blind answers a tournament open, by the seat that opened it and "
+"by stack depth."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"How the big blind defends an Omaha open: fold, call or 3-bet, against each "
+"opening seat."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Known-card defence range"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Lead sizing"
+msgstr "Tétméretek"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Lead the river"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "MTT · Facing an all-in"
+msgstr "All-innel szemben"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · Blind defence"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · Facing an open"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · First in, by stack depth"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Preflop · Opener facing a 3-bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · Defender · Facing the flop bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · PFR IP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · PFR OOP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · SRP · PFR · Turn"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "MTT · Shoving, by stack depth"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"One Omaha single-raised-pot decision, read through SPR, multiway state, "
+"board texture and sizing."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Open frequency by position"
+msgstr "Az ellenfél pozíciója"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Opener versus 3-bettor"
+msgstr "Pozícióban a tétet tevővel szemben"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Opener versus defender"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Opener × defender"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Opening an unopened tournament pot, read by seat and by how deep the stacks "
+"actually were."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Opening range"
+msgstr "Adatbázis-visszajátszó megnyitása"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Opening sizing"
+msgstr "Bármilyen méret"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Aggressor IP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Aggressor OOP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Aggressor · Turn"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · 3-bet pot · Defender · Facing the flop bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Blind defence"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Facing an open"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · First in"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Opener facing a 3-bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · Preflop · Squeeze"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BB faces the third barrel"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BB first to act after two barrels"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN bet flop and turn, BB checked"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN bet the flop, checked back the turn"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN faces the BB lead after two barrels"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · River · SRP BTN vs BB · BTN faces the probe after checking back"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · Caller IP · Facing the flop bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · Caller OOP · Facing the flop bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · PFR IP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · PFR OOP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO · SRP · PFR · Turn"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO4 · River · BB faces BTN pot after two checked streets"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "PLO4 · River · BTN faces BB pot lead after two checked streets"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · Blind versus blind"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Preflop · Facing an open"
+msgstr "Preflop emelés"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Preflop · First in"
+msgstr "Preflop emelés"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · Opener facing a 3-bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Preflop · Squeeze"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Profit by position"
+msgstr "Profilütközés"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Profit by response"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Profit by seat"
+msgstr "Nyereség leosztásonként"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Raise frequency"
+msgstr "emelési gyakoriság"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Raise sizing"
+msgstr "Tét / emelés mérete"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Raise the bet"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Realized and EV-adjusted result"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Realized result"
+msgstr "realizált nyereség"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response by bet size"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Response by board texture"
+msgstr "A board textúrája"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Response by position"
+msgstr "Az ellenfél pozíciója"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response distribution"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Response to the bet"
+msgstr "Pozíció az asztalnál"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Response to the shove"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Responses by public board texture"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+#| msgid "Results"
+msgid "Result"
+msgstr "Eredmények"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "River completed the flush"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "SRP · Defender OOP · Facing flop c-bet"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "SRP · PFR IP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "SRP · PFR OOP · Flop"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Seat breakdown"
+msgstr "Leosztásbontás"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Seat matchup"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Single-board cash SRP, BTN open and BB call, flop and turn checked through. "
+"Exact pot bets only. All-in bettors and capped facing amounts are excluded "
+"from this response population. Grouped by table size, stake and effective "
+"depth."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Size faced, with the bluff breakeven"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Sizes faced"
+msgstr "Vele szembeni tétméret"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Squeeze frequency"
+msgstr "tétgyakoriság"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Squeeze opportunities after an open and a call, with the response range and "
+"profitability behind the decision."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid "Squeeze position matrix"
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Squeeze profit"
+msgstr "realizált nyereség"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Squeeze range"
+msgstr "Squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Squeeze sizing"
+msgstr "Squeeze"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"Squeezing an Omaha open that already has callers, by seat, size and stack "
+"depth."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+#, fuzzy
+msgid "Stack depth × position"
+msgstr "Zsetonmélység-sáv"
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The 3-bettor's flop aggression split by position, sizing, board texture and "
+"range."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The big blind's answer to the button's river bet after calling two barrels. "
+"Every outcome is counted over the same opportunity, so fold, call and raise "
+"add up to the decisions the drill-down opens. The bettor's known blockers "
+"are available as a conditioned view: they are the hero's own cards when the "
+"hero is the button."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The big blind's first river decision after calling the flop and the turn. "
+"Checking and leading are two answers to one opportunity, which is why they "
+"share this population: the check rate and the lead rate are the same "
+"denominator."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The big blind's response to a small blind open, where position and ranges "
+"differ from a normal steal defence."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's answer to the big blind's river lead after the button checked "
+"back the turn. A probe bet into a capped range is a different spot from a "
+"third barrel, so it is a separate population with its own sizes faced."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's answer when the big blind leads the river instead of checking "
+"it, after calling two barrels. The big blind's lead is the bet being "
+"answered here, so the bettor whose features the conditioned views read is "
+"the big blind, not the button."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's river decision after betting the flop and the turn and being "
+"called twice, with the big blind having checked. The line is exact and "
+"ordered, so the population is this history and not a pool of river bets; the "
+"check is kept as the alternative answer to the same opportunity."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The button's river decision after one barrel and a checked-back turn, with "
+"the big blind having checked again. It is the alternative line to two "
+"barrels: a smaller pot and a range the big blind has already seen give up on "
+"once."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The caller's out-of-position response to a flop continuation bet in a single-"
+"raised pot."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The caller's response to a flop c-bet in a 3-bet pot, without pretending the "
+"sample supports every texture split."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The fold, call and 3-bet responses to a single open, with position, sizing, "
+"range and results."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The preflop raiser's flop decisions in position in a single-raised pot: c-"
+"bet, sizing, texture, range and hand strength."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"The preflop raiser's flop decisions out of position in a single-raised pot."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"What actually happened when a tournament decision faced a shove: the "
+"observed call and fold frequencies, the depth they were made at, and the "
+"result. This is a record, not a solve."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"What the Omaha opener does against a 3-bet, by seat, size faced and stack "
+"depth."
+msgstr ""
+
+#: fpdb_3_legacy/study_catalog_messages.py
+msgid ""
+"What the original raiser does after a 3-bet: fold, call or 4-bet, with stack "
+"and range context."
+msgstr ""
+
 #: fpdb_3_legacy/table_columns.py
 msgid "Reset columns"
 msgstr ""
@@ -17552,9 +18505,6 @@ msgstr ""
 #~ msgid "After import took %s seconds"
 #~ msgstr "Az import utómunka %s másodpercig tartott"
 
-#~ msgid "Aggression Factor"
-#~ msgstr "agresszió faktor"
-
 #~ msgid "Aggression Factor\n"
 #~ msgstr "agresszió faktor\n"
 
@@ -17566,10 +18516,6 @@ msgstr ""
 #~ "bet vagy raise vs fold"
 
 #~ msgid "Aggression factor"
-#~ msgstr "agresszió faktor"
-
-#, fuzzy
-#~ msgid "Aggression factor pct"
 #~ msgstr "agresszió faktor"
 
 #~ msgid "Aggression frequency 7th street"
@@ -20355,9 +21301,6 @@ msgstr ""
 
 #~ msgid "get_stats took: %4.3f seconds"
 #~ msgstr "get_stats időigény: %4.3f mp"
-
-#~ msgid "guidb response was "
-#~ msgstr "a guidb válasza ez volt: "
 
 #~ msgid ""
 #~ "has been created at:\n"

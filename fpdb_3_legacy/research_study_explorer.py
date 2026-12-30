@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import stat
 import tempfile
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,18 +24,18 @@ GLOBAL_CONTEXT_FILTERS: Final[frozenset[str]] = frozenset(
 )
 
 _CATEGORY_LABELS: Final[dict[str, str]] = {
-    "preflop": "Preflop",
-    "single-raised": "Single-Raised Pots",
-    "three-bet-pot": "3-bet Pots",
-    "four-bet-pot": "4-bet Pots",
-    "population": "Database / Population",
+    "preflop": N_("Preflop"),
+    "single-raised": N_("Single-Raised Pots"),
+    "three-bet-pot": N_("3-bet Pots"),
+    "four-bet-pot": N_("4-bet Pots"),
+    "population": N_("Database / Population"),
 }
 _CATEGORY_DESCRIPTIONS: Final[dict[str, str]] = {
-    "preflop": "Opening, defending, 3-betting and squeezing before the flop.",
-    "single-raised": "Study the raiser and caller across common SRP streets.",
-    "three-bet-pot": "Understand aggression and defence after a 3-bet.",
-    "four-bet-pot": "Keep rare 4-bet-pot decisions compact and interpretable.",
-    "population": "Compare your decisions with the wider database population.",
+    "preflop": N_("Opening, defending, 3-betting and squeezing before the flop."),
+    "single-raised": N_("Study the raiser and caller across common SRP streets."),
+    "three-bet-pot": N_("Understand aggression and defence after a 3-bet."),
+    "four-bet-pot": N_("Keep rare 4-bet-pot decisions compact and interpretable."),
+    "population": N_("Compare your decisions with the wider database population."),
 }
 _CATEGORY_ORDER: Final[tuple[str, ...]] = (
     "preflop",
@@ -45,10 +45,43 @@ _CATEGORY_ORDER: Final[tuple[str, ...]] = (
     "population",
 )
 
+_SEGMENT_LABELS: Final[dict[str, str]] = {
+    "aggressor": N_("Aggressor"),
+    "aggressor-ip": N_("Aggressor in position"),
+    "aggressor-oop": N_("Aggressor out of position"),
+    "all-in": N_("All-in"),
+    "bb-faces-barrel": N_("Big blind faces a barrel"),
+    "bb-first-to-act": N_("Big blind first to act"),
+    "blind-defence": N_("Blind defence"),
+    "blind-vs-blind": N_("Blind versus blind"),
+    "btn-after-checkback": N_("Button after checking back"),
+    "btn-faces-lead": N_("Button faces a lead"),
+    "btn-faces-probe": N_("Button faces a probe"),
+    "btn-two-barrels": N_("Button after two barrels"),
+    "caller-ip": N_("Caller in position"),
+    "caller-oop": N_("Caller out of position"),
+    "defender": N_("Defender"),
+    "defender-oop": N_("Defender out of position"),
+    "facing-3bet": N_("Facing a 3-bet"),
+    "facing-open": N_("Facing an open"),
+    "flop": N_("Flop"),
+    "pfr": N_("Preflop raiser"),
+    "pfr-ip": N_("Preflop raiser in position"),
+    "pfr-oop": N_("Preflop raiser out of position"),
+    "plo_river_srp_bb_facing_pot_after_checks": N_("Big blind faces a pot bet after checks"),
+    "plo_river_srp_btn_facing_pot_after_checks": N_("Button faces a pot bet after checks"),
+    "postflop": N_("Postflop"),
+    "rfi": N_("Raise first in"),
+    "river": N_("River"),
+    "squeeze": N_("Squeeze"),
+    "turn": N_("Turn"),
+}
+
 
 def _search_key(value: str) -> str:
-    """Make ``3bet`` and ``3-bet`` search as the same poker term."""
-    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+    """Match poker terms with or without punctuation and accents."""
+    folded = unicodedata.normalize("NFKD", value.casefold())
+    return "".join(char for char in folded if char.isalnum())
 
 
 def _category_id(study: StudySpec) -> str:
@@ -59,8 +92,8 @@ def _category_id(study: StudySpec) -> str:
 
 def _segment_label(segment: str) -> str:
     if segment in _CATEGORY_LABELS:
-        return _CATEGORY_LABELS[segment]
-    return segment.replace("-", " ").title()
+        return gettext(_CATEGORY_LABELS[segment])
+    return gettext(_SEGMENT_LABELS.get(segment, segment.replace("-", " ").title()))
 
 
 @dataclass(frozen=True)
@@ -136,7 +169,7 @@ class StudyListRow:
 def _list_row(study: StudySpec, favorite: bool, show_pack: bool = False) -> StudyListRow:
     # Remove only a redundant format/game prefix from the display title.
     # The full title and description remain available to assistive technology.
-    title = study.title
+    title = gettext(study.title)
     for prefix in ("MTT · ", "PLO · ", "PLO4 · ", "PLO5 · "):
         if title.startswith(prefix):
             title = title[len(prefix) :]
@@ -153,7 +186,7 @@ def _list_row(study: StudySpec, favorite: bool, show_pack: bool = False) -> Stud
     if show_pack and study.pack:
         parts.append(study.pack)
     context = " · ".join(parts)
-    accessible_name = " · ".join(part for part in (study.title, context, study.description) if part)
+    accessible_name = " · ".join(part for part in (gettext(study.title), context, gettext(study.description)) if part)
     return StudyListRow(study.id, title, context, accessible_name, favorite)
 
 
@@ -346,8 +379,8 @@ class StudyExplorerModel:
         return tuple(
             StudyCategory(
                 id=category_id,
-                label=_CATEGORY_LABELS.get(category_id, _segment_label(category_id)),
-                description=_CATEGORY_DESCRIPTIONS.get(category_id, _segment_label(category_id)),
+                label=gettext(_CATEGORY_LABELS.get(category_id, _segment_label(category_id))),
+                description=gettext(_CATEGORY_DESCRIPTIONS.get(category_id, _segment_label(category_id))),
                 study_count=counts.get(category_id, 0),
             )
             for category_id in (*_CATEGORY_ORDER, *sorted(set(counts) - set(_CATEGORY_ORDER)))
@@ -378,8 +411,12 @@ class StudyExplorerModel:
                 (
                     study.title,
                     study.description,
+                    gettext(study.title),
+                    gettext(study.description),
                     *study.search_terms,
+                    *(_segment_label(segment) for segment in study.path),
                     *(panel.title for panel in study.panels),
+                    *(gettext(panel.title) for panel in study.panels),
                     *(tag for panel in study.panels for tag in panel.tags),
                 ),
             )
@@ -425,7 +462,7 @@ class StudyExplorerModel:
         )
 
     def breadcrumbs(self, study: StudySpec) -> tuple[str, ...]:
-        return tuple(_segment_label(segment) for segment in study.path) + (study.title,)
+        return tuple(_segment_label(segment) for segment in study.path) + (gettext(study.title),)
 
     def open_study(
         self,
