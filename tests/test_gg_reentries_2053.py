@@ -57,16 +57,19 @@ def import_summary(tmp_path, text):
 
 def results(config):
     db = Database(config)
-    cursor = db.get_cursor()
-    cursor.execute(
-        TOURNEY_RESULTS_QUERY.replace("<nametest>", "(SELECT id FROM Players WHERE name = 'Hero')")
-        .replace("<sitetest>", "")
-        .replace("<seats_test>", "> 0")
-        .replace("<startdate_test>", "2000-01-01")
-        .replace("<enddate_test>", "2100-01-01")
-    )
-    names = [col[0] for col in cursor.description]
-    return [result_from_row(dict(zip(names, row, strict=True))) for row in cursor.fetchall()]
+    try:
+        cursor = db.get_cursor()
+        cursor.execute(
+            TOURNEY_RESULTS_QUERY.replace("<nametest>", "(SELECT id FROM Players WHERE name = 'Hero')")
+            .replace("<sitetest>", "")
+            .replace("<seats_test>", "> 0")
+            .replace("<startdate_test>", "2000-01-01")
+            .replace("<enddate_test>", "2100-01-01")
+        )
+        names = [col[0] for col in cursor.description]
+        return [result_from_row(dict(zip(names, row, strict=True))) for row in cursor.fetchall()]
+    finally:
+        db.close_connection()
 
 
 def graph(config, buyin=1000):
@@ -82,9 +85,12 @@ def graph(config, buyin=1000):
         .replace("<startdate_test>", "2000-01-01")
         .replace("<enddate_test>", "2100-01-01")
     )
-    cursor = db.get_cursor()
-    cursor.execute(query)
-    return [tuple(row) for row in cursor.fetchall()]
+    try:
+        cursor = db.get_cursor()
+        cursor.execute(query)
+        return [tuple(row) for row in cursor.fetchall()]
+    finally:
+        db.close_connection()
 
 
 def detailed(config):
@@ -95,10 +101,13 @@ def detailed(config):
         filters=SimpleNamespace(getDates=lambda: ("2000-01-01", "2100-01-01"), getTourneyFormat=lambda: "all"),
     )
     query = GuiTourneyPlayerStats.refineQuery(tab, db.sql.query["tourneyPlayerDetailedStats"], 0, [], [1], [27], None)
-    cursor = db.get_cursor()
-    cursor.execute(query)
-    names = [col[0].lower() for col in cursor.description]
-    return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
+    try:
+        cursor = db.get_cursor()
+        cursor.execute(query)
+        names = [col[0].lower() for col in cursor.description]
+        return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
+    finally:
+        db.close_connection()
 
 
 @pytest.mark.parametrize(
@@ -186,6 +195,36 @@ def test_reimport_over_an_old_single_entry_keeps_the_prize_once(tmp_path):
         importer.close()
     (row,) = results(config)
     assert (row.paid_entries, row.cost, row.won) == (3, 33, 30)
+
+
+def reimport_summary(config, path, text):
+    path.write_text(text, encoding="utf-8")
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = Database(config)
+    try:
+        assert importer.addImportFile(str(path), "auto")
+        return importer.runImport()[4]
+    finally:
+        importer.close()
+
+
+@pytest.mark.parametrize("count", [0, 1])
+def test_reimport_with_fewer_explicit_entries_is_refused_without_deleting_data(tmp_path, count):
+    config, path = import_summary(tmp_path, summary_text(2))
+    assert reimport_summary(config, path, summary_text(count)) == 1
+    (row,) = results(config)
+    assert (row.paid_entries, row.cost, row.won) == (3, 33, 30)
+
+
+@pytest.mark.parametrize("count", [2, 3])
+def test_reimport_updates_a_corrected_aggregate_prize_once(tmp_path, count):
+    config, path = import_summary(tmp_path, summary_text(2))
+    corrected = summary_text(count).replace("$30.00", "$40.00")
+    assert reimport_summary(config, path, corrected) == 0
+    assert reimport_summary(config, path, corrected) == 0
+    (row,) = results(config)
+    assert (row.paid_entries, row.cost, row.won) == (count + 1, 11 * (count + 1), 40)
+    assert [point[1] for point in graph(config)] == [(40 - 11 * (count + 1)) * 100]
 
 
 def test_ticket_without_cash_evidence_is_unknown():
@@ -310,3 +349,27 @@ def test_paid_reentries_on_disposable_server(tmp_path, backend):
         (stats,) = detailed(config)
         assert stats["net"] == pytest.approx(net)
         assert float(stats["roi"]) == pytest.approx(100 * net / cost)
+
+    corrected = summary_text(2).replace("$30.00", "$40.00")
+    assert reimport_summary(config, path, corrected) == 0
+    assert reimport_summary(config, path, summary_text(1)) == 1
+    (row,) = results(config)
+    assert (row.paid_entries, row.cost, row.won) == (3, 33, 40)
+
+
+def test_rejected_reentry_summary_does_not_update_tournament_metadata(tmp_path):
+    config, path = import_summary(tmp_path, summary_text(2))
+
+    def metadata():
+        db = Database(config)
+        try:
+            cursor = db.get_cursor()
+            cursor.execute("SELECT entries, prizepool FROM Tourneys")
+            return cursor.fetchall()
+        finally:
+            db.close_connection()
+
+    before = metadata()
+    conflicting = summary_text(1).replace("10 Players", "11 Players\nTotal Prize Pool: $99.00")
+    assert reimport_summary(config, path, conflicting) == 1
+    assert metadata() == before
