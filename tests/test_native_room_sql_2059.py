@@ -2,6 +2,7 @@
 
 import os
 from decimal import Decimal
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -9,6 +10,40 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.native_room_totals import NativeUnit, native_cash_totals, native_tourney_totals
 from tests.helpers import stake_hands
 from tests.helpers.native_wave2_sql import _config, _import, _server_settings
+
+
+@pytest.mark.parametrize("totals", [native_cash_totals, native_tourney_totals])
+def test_native_query_binds_untrusted_values(totals):
+    db = MagicMock()
+    db.sql.query = {"placeholder": "?"}
+    cursor = db.get_cursor.return_value
+    cursor.fetchall.return_value = []
+    value = "1); DROP TABLE Hands; --"
+    dates = (value, "2100-01-01")
+    if totals is native_cash_totals:
+        totals(db, [value], dates, [], [], [])
+    else:
+        totals(db, [value], dates)
+    query, parameters = cursor.execute.call_args.args
+    assert value not in query
+    assert parameters == (value, *dates)
+    assert query.count("?") == 3
+
+
+@pytest.mark.parametrize(
+    ("details", "cards"),
+    [
+        ([("hp.totalProfit OR 1=1", 0, 1)], []),
+        ([("hp.totalProfit", "0 OR 1=1", 1)], []),
+        ([], ["1=1 OR 1=1"]),
+    ],
+)
+def test_native_query_rejects_untrusted_filter_expressions(details, cards):
+    db = MagicMock()
+    db.sql.query = {"placeholder": "?"}
+    with pytest.raises(ValueError):
+        native_cash_totals(db, [1], ("2000-01-01", "2100-01-01"), [], [], [], detail_filters=details, cards_filters=cards)
+    db.get_cursor.assert_not_called()
 
 
 @pytest.mark.integration
