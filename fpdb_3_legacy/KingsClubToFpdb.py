@@ -659,6 +659,7 @@ class KingsClub(HandHistoryConverter):
         if len(boards) != 1 or boards[0][1] is None:
             raise FpdbHandPartial("Ari requires exactly one exposed community card")
         board_index, board = boards[0]
+        assert board is not None
         for line in lines:
             if line.startswith("Dealt to ") or re.search(r"\b(?:draws|discards|shows|showed|mucked)\b", line):
                 cards = re.findall(r"\b[2-9TJQKA][cdhs]\b", line)
@@ -735,7 +736,7 @@ class KingsClub(HandHistoryConverter):
 
     def _validate_ari_draw_order(self, lines, starts) -> None:
         # A draw order must remain a subsequence of the first round's order.
-        order = []
+        order: list[str] = []
         for start, end in zip(starts, starts[1:] + [len(lines)]):
             actors = []
             for line in lines[start:end]:
