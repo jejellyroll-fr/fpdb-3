@@ -49,12 +49,16 @@ LABELS = {
     },
 }
 METRICS = {
-    "vpip": ("vpip_opp", "vpip", hud.vpip), "pfr": ("pfr_opp", "pfr", hud.pfr),
-    "rfi": ("rfi_opp_0", "rfi_0", hud.rfi_total), "steal": ("steal_opp", "steal", hud.steal),
-    "three_bet": ("tb_opp_0", "tb_0", hud.three_B), "four_bet": ("fb_opp_0", "fb_0", hud.four_B),
-    "squeeze": ("sqz_opp_0", "sqz_0", hud.squeeze),
-    "open_limp": ("open_limp_opp", "open_limp", hud.open_limp),
-    "gp_limp": ("gp_limp_opp", "gp_limp", hud.gp_limp),
+    "vpip": ("vpip_opp", "vpip"), "pfr": ("pfr_opp", "pfr"),
+    "rfi": ("rfi_opp_0", "rfi_0"), "steal": ("steal_opp", "steal"),
+    "three_bet": ("tb_opp_0", "tb_0"), "four_bet": ("fb_opp_0", "fb_0"),
+    "squeeze": ("sqz_opp_0", "sqz_0"),
+    "open_limp": ("open_limp_opp", "open_limp"), "gp_limp": ("gp_limp_opp", "gp_limp"),
+}
+FORMATTERS = {
+    "vpip": hud.vpip, "pfr": hud.pfr, "rfi": hud.rfi_total, "steal": hud.steal,
+    "three_bet": hud.three_B, "four_bet": hud.four_B, "squeeze": hud.squeeze,
+    "open_limp": hud.open_limp, "gp_limp": hud.gp_limp,
 }
 
 
@@ -82,11 +86,11 @@ def _check(db, case):
         assert {players[pid] for pid in stats} == expected_rows, (grouped, {players[pid] for pid in stats})
         for pid in stats:
             name = players[pid]
-            for metric, (opp, done, formatter) in METRICS.items():
+            for metric, (opp, done) in METRICS.items():
                 eligible, successes = LABELS[case][metric]
                 expected = (int(name in eligible), int(name in successes))
                 assert (stats[pid][opp], stats[pid][done]) == expected, (case, name, metric)
-                shown = formatter(stats, pid)
+                shown = FORMATTERS[metric](stats, pid)
                 if expected[0]:
                     assert shown[0] == expected[1] and shown[4] == f"({expected[1]}/1)"
                 else:
