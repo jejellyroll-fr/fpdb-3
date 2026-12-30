@@ -49,7 +49,7 @@ def validate(item: dict) -> None:
     for key in ("entry_id", "rank", "buyin", "fee", "prize", "total_cost", "total_awards",
                 "entry_count", "extra_cost", "other_awards"):
         value = item.get(key)
-        if value is not None and (type(value) is not int or value < 0):
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
             raise ValueError(f"{key} must be a nonnegative integer or null")
     for key in ("entry_currency", "prize_currency", "roi_currency"):
         if item.get(key) is not None and not isinstance(item[key], str):

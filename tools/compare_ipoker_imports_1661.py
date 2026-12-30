@@ -9,7 +9,8 @@ import io
 import json
 import os
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404 - isolated local worker and Git
 import sys
 import tarfile
 import tempfile
@@ -27,7 +28,10 @@ FIXTURES = (
 
 
 def git(*args: str) -> bytes:
-    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+    executable = shutil.which("git")
+    if executable is None:
+        raise RuntimeError("Git is required")
+    return subprocess.check_output([executable, "-C", str(ROOT), *args])  # nosec B603 - argument list, no shell
 
 
 def evidence_for(case: tuple) -> tuple[bytes, dict]:
@@ -91,8 +95,10 @@ def run_case(source: Path, directory: Path, raw: bytes, evidence: dict) -> dict:
     env = os.environ.copy()
     env.update({"PYTHONPATH": str(source), "FPDB_DATA_DIR": str(directory / "data"),
                 "QT_QPA_PLATFORM": "offscreen"})
-    process = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],
-                             cwd=directory, env=env, capture_output=True, check=False)
+    process = subprocess.run(  # nosec B603 - fixed Python worker, no shell
+        [sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],
+        cwd=directory, env=env, capture_output=True, check=False,
+    )
     if process.returncode or not (directory / "import.json").exists():
         return {"outcome": "unresolved", "reason": "worker_failed"}
     snapshot = directory / "snapshot.sqlite3"
@@ -114,7 +120,7 @@ def main() -> None:
         worker(args.worker)
         return
     sys.path.insert(0, str(ROOT))
-    revisions = [git("rev-parse", "--verify", rev + "^{commit}").decode().strip()
+    revisions = [git("rev-parse", "--verify", "--end-of-options", rev + "^{commit}").decode().strip()
                  for rev in (args.baseline, args.current)]
     report = {"revisions": revisions, "backend": "sqlite", "sqlite_version": __import__("sqlite3").sqlite_version,
               "scope": "first hand of each native session; no cache", "cases": []}
