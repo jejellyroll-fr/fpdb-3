@@ -2074,6 +2074,16 @@ class Importer:
                         hand.insertHandsShowdown(self.database, doinsert)
                         hand.insertHandsCashout(self.database, doinsert)
 
+                    if filter_name == "Winamax":
+                        from fpdb_3_legacy.winamax_stud_evidence_store import (
+                            evidence_table_available,
+                            store_winamax_stud_evidence,
+                        )
+
+                        if evidence_table_available(self.database):
+                            for hand in ihands:
+                                store_winamax_stud_evidence(self.database, hand.dbid_hands, hand.handText)
+
                     # Cache HHC if enabled
                     if self.settings.get("cacheHHC", False):
                         self.handhistoryconverter = hhc
