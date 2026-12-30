@@ -104,6 +104,9 @@ GAME_CATEGORY_NAMES = {
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
     "ari": "Ari",
+    "drawmadugi": "Dramadugi",
+    "drawmaha_high": "Drawmaha",
+    "drawmaha_captain": "Captain",
     "aof_holdem": "All-in or Fold Hold'em",
     "aof_omaha": "All-in or Fold Omaha",
 }
@@ -943,6 +946,9 @@ class Hand:
                         mucked=mucked,
                         dealt=dealt,
                     )
+                if row.get("showed"):
+                    self.shown.add(row["name"])
+                    self.mucked.discard(row["name"])
             if row["winnings"] > 0:
                 # Use addCashOutPot for cash outs to avoid adding to totalcollected
                 if row.get("iscashout", False):  # Handle case where column might not exist yet
@@ -2959,6 +2965,9 @@ class DrawHand(Hand):
             "badeucey",
             "drawmaha",
             "ari",
+            "drawmadugi",
+            "drawmaha_high",
+            "drawmaha_captain",
         ]:
             self.streetList += ["DRAWTWO", "DRAWTHREE"]
             self.allStreets += ["DRAWTWO", "DRAWTHREE"]

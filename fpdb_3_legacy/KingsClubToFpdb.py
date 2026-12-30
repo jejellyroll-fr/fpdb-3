@@ -151,7 +151,9 @@ class KingsClub(HandHistoryConverter):
         "Badacey": ("draw", "badacey"),
         "Badeucey": ("draw", "badeucey"),
         "2-7 Drawmaha": ("draw", "drawmaha"),
-        "Captain": ("draw", "drawmaha"),
+        "Drawmaha": ("draw", "drawmaha_high"),
+        "Captain": ("draw", "drawmaha_captain"),
+        "Dramadugi": ("draw", "drawmadugi"),
         "Ari": ("draw", "ari"),
     }
     mixes = {
@@ -173,7 +175,7 @@ class KingsClub(HandHistoryConverter):
         r"""
           \#(?P<HID>[0-9]+):\s+
           (?P<LIMIT>No\sLimit|Limit|Pot\sLimit)\s
-          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Captain|Ari)\s
+          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Drawmaha|Captain|Dramadugi|Ari)\s
           \-\s(?P<SB>[,.0-9]+)/(?P<BB>[,.0-9]+)
         """.format(),
         re.MULTILINE | re.VERBOSE,
@@ -272,7 +274,7 @@ class KingsClub(HandHistoryConverter):
     )
     re_Cancelled = re.compile(r"Hand\scancelled", re.MULTILINE)
     re_Uncalled = re.compile(
-        r"Uncalled bet \({CUR}(?P<BET>[,.\d]+)\) returned to".format(**substitutions),
+        r"^Uncalled bet \({CUR}(?P<BET>[,.\d]+)\) returned to {PLYR}$".format(**substitutions),
         re.MULTILINE,
     )
     # APTEM-89 wins the $0.27 bounty for eliminating Hero
@@ -866,6 +868,14 @@ class KingsClub(HandHistoryConverter):
                     #                        hand.involved = False
                     #                    else:
                     newcards = [x for x in found.group("NEWCARDS").split(" ") if x != "X"]
+                    if hand.gametype["category"] == "drawmadugi":
+                        slots = ["0x" if card == "X" else card for card in found.group("NEWCARDS").split(" ")]
+                        if len(slots) != 5:
+                            raise FpdbParseError("Dramadugi requires five initial card slots")
+                        if not newcards:
+                            hand.addHoleCards(street, found.group("PNAME"), closed=slots, shown=False, mucked=False)
+                            continue
+                        newcards = slots
                     if len(newcards) > 0:
                         hand.hero = found.group("PNAME")
                         _street = "FLOP" if hand.gametype["category"] == "aof_omaha" else street
@@ -1013,7 +1023,11 @@ class KingsClub(HandHistoryConverter):
                     newcards = [x for x in action.group("DRAWS1").split(" ") if x != "X"]
                     discards = action.group("CARDS").split(" ")
                     laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
-                    oldcards = [x for x in hand.join_holecards(player, True, laststreet) if x not in discards]
+                    oldcards = hand.join_holecards(player, True, laststreet)
+                    for discarded in discards:
+                        slot = "0x" if discarded == "X" else discarded
+                        if slot in oldcards:
+                            oldcards.remove(slot)
                     hand.addHoleCards(
                         street,
                         player,
@@ -1035,6 +1049,11 @@ class KingsClub(HandHistoryConverter):
                 log.debug(
                     f"DEBUG: Unimplemented {'readAction'}: '{action.group('PNAME')}' '{action.group('ATYPE')}'",
                 )
+        if returned := self.re_Uncalled.search(hand.streets[s]):
+            amount = Decimal(self.clearMoneyString(returned["BET"]))
+            if hand.tourNo is not None:
+                amount *= 100
+            hand.addUncalled(s, returned["PNAME"], str(amount))
 
     def readShowdownActions(self, hand) -> None:
         pass
