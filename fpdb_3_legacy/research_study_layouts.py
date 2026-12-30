@@ -174,9 +174,10 @@ def decode_layout(data: str, registry: StudyRegistry) -> StudyLayout:
         for p in raw["panels"]:
             if not isinstance(p, dict) or set(p) != {"id", "chart", "grouping", "dimension"}:
                 raise ValueError("Invalid panel definition")
-            if (not isinstance(p["id"], str) or not isinstance(p["chart"], str)
-                    or not isinstance(p["grouping"], list) or any(not isinstance(g, str) for g in p["grouping"])
-                    or (p["dimension"] is not None and not isinstance(p["dimension"], str))):
+            valid_names = isinstance(p["id"], str) and isinstance(p["chart"], str)
+            valid_grouping = isinstance(p["grouping"], list) and all(isinstance(g, str) for g in p["grouping"])
+            valid_dimension = p["dimension"] is None or isinstance(p["dimension"], str)
+            if not (valid_names and valid_grouping and valid_dimension):
                 raise ValueError("Invalid panel definition")
             panels.append(LayoutPanel(p["id"], p["chart"], tuple(p["grouping"]), p["dimension"]))
         layout = StudyLayout(raw["name"], raw["study_id"], tuple(panels), raw["comparison"], raw["min_sample"],
