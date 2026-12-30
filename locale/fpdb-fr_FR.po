@@ -12365,6 +12365,10 @@ msgstr ""
 "vérifié"
 
 #: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board does not match the decision street"
+msgstr "Le tableau visible ne correspond pas à la rue de décision"
+
+#: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The visible board is incomplete"
 msgstr "Le tableau visible est incomplet"
 
