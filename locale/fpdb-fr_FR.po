@@ -2652,6 +2652,10 @@ msgstr ""
 msgid "Odds for all players"
 msgstr "Cotes de tous les joueurs"
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "PLO4 scenario..."
+msgstr "Scénario PLO4..."
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr "Pause"
@@ -2687,6 +2691,10 @@ msgstr "Main précédente"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Reading the hands played before this one..."
 msgstr "Lecture des mains jouées avant celle-ci..."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Review a local conditional-EV scenario for this hand"
+msgstr "Examiner un scénario local d’EV conditionnelle pour cette main"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Secondary replay controls and table options"
@@ -11304,6 +11312,64 @@ msgstr "Axe X"
 msgid "Y axis"
 msgstr "Axe Y"
 
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#| msgid "All files"
+msgid "All files (*)"
+msgstr "Tous les fichiers (*)"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#| msgid "the private note of this hand"
+msgid "Append this finding to the private note for this hand?"
+msgstr "Ajouter ce résultat à la note privée de cette main ?"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#| msgid "Choose one local sample"
+msgid "Choose a local scenario bundle"
+msgstr "Choisir un fichier de scénario local"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#| msgid "Choose one local sample"
+msgid "Choose the local export key"
+msgstr "Choisir la clé d’export locale"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Finish the current review draft first."
+msgstr "Terminez d’abord le brouillon de révision en cours."
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, python-brace-format
+msgid ""
+"PLO4 closing flop call — conditional model scenario\n"
+"Observed gross pot: {gross:.2f} BB\n"
+"Call: {call:.2f} BB\n"
+"Modeled net pot: {net:.2f} BB\n"
+"Break-even share: {break_even:.2%}\n"
+"Modeled equity: {equity:.2%}\n"
+"Incremental call vs fold: {ev:+.4f} BB\n"
+"Model: {revision}\n"
+"Model SHA-256: {digest}\n"
+"This scenario depends on the supplied ranges and rake assumptions. It does "
+"not establish an opponent's cards or certify a strategy."
+msgstr "PLO4, call final au flop — scénario de modèle conditionnel\nPot brut observé : {gross:.2f} BB\nCall : {call:.2f} BB\nPot net modélisé : {net:.2f} BB\nPart au seuil de rentabilité : {break_even:.2%}\nÉquité modélisée : {equity:.2%}\nEV supplémentaire du call face au fold : {ev:+.4f} BB\nModèle : {revision}\nSHA-256 du modèle : {digest}\nCe scénario dépend des ranges et des hypothèses de rake fournies. Il ne révèle pas les cartes adverses et ne certifie pas une stratégie."
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "PLO4 scenario"
+msgstr "Scénario PLO4"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Review PLO4 finding"
+msgstr "Examiner le résultat PLO4"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#| msgid "The graph could not be saved."
+msgid "The finding could not be saved."
+msgstr "Le résultat n’a pas pu être enregistré."
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#| msgid "The note could not be saved. Discard it and leave this hand?"
+msgid "The scenario could not be matched or saved. Review it again."
+msgstr "Le scénario n’a pas pu être associé ou enregistré. Examinez-le à nouveau."
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "%(stats)d stats translated, in %(blocks)d panels."
@@ -11766,7 +11832,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 15:39+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
