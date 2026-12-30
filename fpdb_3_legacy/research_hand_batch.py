@@ -137,7 +137,8 @@ class _BatchDatabase:
 
     def _read(self, key: str) -> tuple[Any, dict[int, list[Any]]]:
         limit = MAX_READ_IDS
-        if getlimit := getattr(self.source.connection, "getlimit", None):
+        connection = getattr(self.source, "connection", None) or getattr(self.source, "_connection", None)
+        if getlimit := getattr(connection, "getlimit", None):
             import sqlite3
 
             limit = min(limit, getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))

@@ -12,12 +12,14 @@ on:
       - 'fpdb_3_legacy/research_draw_batch.py'
       - 'fpdb_3_legacy/research_hand_batch.py'
       - 'fpdb_3_legacy/research_stud_first_in.py'
+      - 'fpdb_3_legacy/research_decision_explanations.py'
       - 'fpdb_3_legacy/research_preflop_opportunities.py'
       - 'fpdb_3_legacy/research_draw_advantage.py'
       - 'tests/test_research_batch_sql_1609.py'
       - 'tests/test_wave9_draw_batch.py'
       - 'tests/test_stud_bounded_research_1610.py'
       - 'tests/test_plo4_bounded_research_1610.py'
+      - 'tests/test_nlhe_bounded_research_1610.py'
 
 permissions:
   contents: read
@@ -83,3 +85,4 @@ jobs:
           tests/test_research_batch_sql_1609.py tests/test_wave9_draw_batch.py
           tests/test_stud_bounded_research_1610.py
           tests/test_plo4_bounded_research_1610.py
+          tests/test_nlhe_bounded_research_1610.py
