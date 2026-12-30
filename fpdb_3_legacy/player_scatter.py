@@ -132,7 +132,7 @@ def player_points(db: Any, scope: ScatterScope, cancelled: Callable[[], bool] | 
         GROUP BY S.id, P.id, S.name, P.name, P.hero ORDER BY S.name, P.name, P.id"""
     cursor = db.get_cursor()
     cursor.execute(sql, params)  # nosec B608 - fixed SQL and bound scope
-    result = []
+    result: list[PlayerPoint] = []
     while rows := cursor.fetchmany(1000):
         if cancelled and cancelled():
             raise InterruptedError("Scatter query cancelled")
@@ -160,8 +160,13 @@ def rectangle(points: list[PlayerPoint], scope: ScatterScope, x: str, y: str,
               bounds: tuple[float, float, float, float]) -> set[tuple[int, int]]:
     """Select inclusive bounds without summing overlapping or tied points."""
     left, right, bottom, top = bounds
-    return {p.key for p in points if p.eligible(scope, x, y)
-            and left <= p.value(x) <= right and bottom <= p.value(y) <= top}
+    selected = set()
+    for point in points:
+        x_value, y_value = point.value(x), point.value(y)
+        if (point.eligible(scope, x, y) and x_value is not None and y_value is not None
+                and left <= x_value <= right and bottom <= y_value <= top):
+            selected.add(point.key)
+    return selected
 
 
 def export_anonymous(path: Path, points: Iterable[PlayerPoint], x: str, y: str) -> None:
