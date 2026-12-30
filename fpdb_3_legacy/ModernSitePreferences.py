@@ -361,6 +361,8 @@ class ModernSiteCard(QFrame):
                 self.show_folder_access_needed(protected_folder)
                 return
             # A different skin cannot supply paths for this room.
+            self.show_detection_failure()
+            return
 
         elif detection_site == "PartyGaming":
             # Special handling for PartyGaming skins (including PMU Poker PartyPoker)
