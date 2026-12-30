@@ -519,7 +519,7 @@ class fpdb(QMainWindow):
         """Manage user-installed declarative stat packs (#403)."""
         from fpdb_3_legacy.stat_packs_dialog import open_stat_packs
 
-        open_stat_packs(self)
+        open_stat_packs(self, db=self.db)
 
     def dia_get_packs(self, widget=None, data=None) -> None:
         """Tools ▸ Get packs: install HUDs and stat packs from the pack gallery (#449)."""

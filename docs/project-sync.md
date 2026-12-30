@@ -46,6 +46,8 @@ Le fichier `tools/project_sync.json` fixe le dépôt, le projet, la branche,
 les bornes historiques et le plafond d’écritures. Les éléments archivés et
 les autres dépôts sont ignorés. Les absences antérieures à la borne restent
 à examiner. L’ajout automatique exige un événement de création récent.
+La collecte pagine explicitement les cartes actives et archivées afin de
+préserver les retraits et archives lors du calcul des absences.
 Une absence détectée après un événement manqué reste à vérifier afin de
 préserver les retraits volontaires. Un ajout après examen exige des numéros explicites et
 `--historical --allow-add` après vérification de leur retrait éventuel.
