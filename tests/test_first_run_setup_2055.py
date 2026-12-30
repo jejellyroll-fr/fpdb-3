@@ -19,6 +19,7 @@ def config(tmp_path):
 
 
 def test_new_profile_and_deferred_resume(config, tmp_path):
+    config.example_copy = True  # Simulate the newly created default profile.
     assert needs_setup(config)
     folder = tmp_path / "hands"
     folder.mkdir()
@@ -73,7 +74,7 @@ def test_failed_save_keeps_profile_and_live_configuration(config, tmp_path, monk
     with pytest.raises(OSError):
         save_setup(config, [RoomChoice("Winamax", "TestHero", str(folder))], "done")
     assert Path(config.file).read_bytes() == before
-    assert needs_setup(config)
+    assert not needs_setup(config)
 
 
 def test_multiple_rooms_preserve_unrelated_preferences(config, tmp_path):
