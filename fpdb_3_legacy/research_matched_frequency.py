@@ -21,7 +21,7 @@ class ActionDescriptor:
 
 
 @dataclass(frozen=True)
-class DecisionContext:
+class DecisionContext:  # pylint: disable=too-many-instance-attributes
     """Facts that must agree before one exported decision can be matched."""
 
     row_ref: str
@@ -237,6 +237,17 @@ def _compare_row(row: ObservedDecision, reply: ReferenceDecision | None, generat
     return ComparedDecision(row, probability, "" if probability is not None else "incomplete_strategy")
 
 
+def _validate_observed_context(ctx: DecisionContext, manifest_digest: str) -> None:
+    if not all((ctx.row_ref, ctx.actor, ctx.prefix_digest, ctx.variant, ctx.rake_profile, ctx.position)):
+        raise ValueError("invalid observed identity")
+    if ctx.manifest_digest != manifest_digest or ctx.action_index < 0:
+        raise ValueError("invalid observed identity")
+    if not ctx.effective_stack.is_finite() or ctx.effective_stack < 0:
+        raise ValueError("invalid observed identity")
+    if not ctx.legal_actions or len(set(ctx.legal_actions)) != len(ctx.legal_actions):
+        raise ValueError("invalid observed identity")
+
+
 def compare_matched_frequency(
     observed: Iterable[ObservedDecision], references: Iterable[ReferenceDecision], *,
     manifest_digest: str, generation: str, target: str,
@@ -253,11 +264,7 @@ def compare_matched_frequency(
     for row in observed:
         ctx = row.context
         identity = (ctx.hand_id, ctx.action_index)
-        if (not ctx.row_ref or ctx.manifest_digest != manifest_digest or ctx.action_index < 0
-                or not all((ctx.actor, ctx.prefix_digest, ctx.variant, ctx.rake_profile, ctx.position))
-                or not ctx.effective_stack.is_finite() or ctx.effective_stack < 0
-                or not ctx.legal_actions or len(set(ctx.legal_actions)) != len(ctx.legal_actions)):
-            raise ValueError("invalid observed identity")
+        _validate_observed_context(ctx, manifest_digest)
         if ctx.row_ref in source or identity in identities:
             raise ValueError("duplicate observed identity")
         if row.action not in ctx.legal_actions:
