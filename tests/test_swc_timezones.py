@@ -28,10 +28,11 @@ FIXTURE = Path(__file__).resolve().parents[1] / (
 
 
 @pytest.mark.parametrize(("wall", "expected"), [
-    ("2026/01/15 21:00:00 UTC", "2026-01-15T21:00:00+00:00"),
-    ("2026/07/15 21:00:00 UTC", "2026-07-15T21:00:00+00:00"),
-    ("2026/01/15 21:00:00 ET", "2026-01-16T02:00:00+00:00"),
-    ("2026/07/15 21:00:00 ET", "2026-07-16T01:00:00+00:00"),
+    pytest.param("2026/01/15 21:00:00 UTC", "2026-01-15T21:00:00+00:00", id="winter-utc-parser"),
+    pytest.param("2026/01/15 21:00:00 ET", "2026-01-16T02:00:00+00:00", id="winter-et-parser"),
+    pytest.param("2026/07/15 21:00:00 UTC", "2026-07-15T21:00:00+00:00", id="summer-utc-parser"),
+    pytest.param("2026/07/15 21:00:00 ET", "2026-07-16T01:00:00+00:00", id="summer-et-parser"),
+    pytest.param("2026/07/15 21:00:00 GMT", "2026-07-15T21:00:00+00:00", id="TZ-06"),
     ("2026/03/08 01:59:59 ET", "2026-03-08T06:59:59+00:00"),
     ("2026/03/08 03:00:00 ET", "2026-03-08T07:00:00+00:00"),
     ("2026/11/01 02:00:00 ET", "2026-11-01T07:00:00+00:00"),
@@ -55,18 +56,23 @@ def test_explicit_zones_are_host_independent(wall, expected, monkeypatch):
 
 
 @pytest.mark.parametrize("wall", [
-    "2026/03/08 02:30:00 ET", "2026/11/01 01:30:00 ET",
-    "2026/01/15 21:00:00", "2026/01/15 21:00:00 XYZ", "not a timestamp",
+    pytest.param("2026/03/08 02:15:00 ET", id="TZ-01"),
+    pytest.param("2026/11/01 01:15:00 ET", id="TZ-02"),
+    pytest.param("2026/01/15 21:00:00 XZT", id="TZ-03"),
+    pytest.param("2026/01/15 21:00:00", id="TZ-04"),
+    "not a timestamp",
 ])
 def test_missing_unknown_and_ambiguous_modern_times_are_rejected(wall):
     with pytest.raises(FpdbParseError):
         SealsWithClubs._parse_hand_time(wall)
 
 
-def test_legacy_preserves_historical_eastern_assumption():
-    assert SealsWithClubs._parse_hand_time("2013-04-09 19:37:28", legacy=True).isoformat() == (
-        "2013-04-09T23:37:28+00:00"
-    )
+@pytest.mark.parametrize(("wall", "expected"), [
+    pytest.param("2013/01/15 21:00:00", "2013-01-16T02:00:00+00:00", id="TZ-05"),
+    pytest.param("2013-04-09 19:37:28", "2013-04-09T23:37:28+00:00", id="legacy-april"),
+])
+def test_legacy_preserves_historical_eastern_assumption(wall, expected):
+    assert SealsWithClubs._parse_hand_time(wall, legacy=True).isoformat() == expected
     assert SealsWithClubs.re_OldGameInfo.search(
         "Hand #5223590-18 - 2013-04-09 19:37:28\n"
         "Game: NL Hold'em (40 - 200) - Blinds 1/2\n",
@@ -173,4 +179,85 @@ def test_audit_reports_only_evidenced_changes_without_writing(tmp_path):
     assert audit_copy(path, histories=[export])["hands"]["unverifiable"] == 1
     assert path.read_bytes() == conflicted
     assert assess_time(11, "2026-01-16 02:00:00", None).status == "unverifiable"
+    assert assess_time(11, "2026-01-16 02:00:00", "SwCPoker Hand #11: Game - invalid UTC").status == "unverifiable"
     assert assess_time(11, "2026-01-16 02:00:00", "SwCPoker Hand #12: Game - 2026/01/15 21:00:00 UTC").status == "unverifiable"
+
+
+@pytest.mark.parametrize(
+    ("archive", "exports", "stored", "status", "days"),
+    [
+        ([21], [], "2026-01-16 02:00:00", "affected", 1),
+        ([21], [], "2026-01-15 21:00:00", "unaffected", 0),
+        ([], [], "2026-01-16 02:00:00", "unverifiable", 0),
+        ([], [21], "2026-01-16 02:00:00", "affected", 1),
+        ([], [21, 20], "2026-01-16 02:00:00", "unverifiable", 0),
+        ([20], [21], "2026-01-16 02:00:00", "unverifiable", 0),
+        ([20, 21], [], "2026-01-16 02:00:00", "unverifiable", 0),
+        ([20, 21], [21], "2026-01-16 02:00:00", "unverifiable", 0),
+        ([21, 21], [], "2026-01-16 02:00:00", "affected", 1),
+        ([21, 20], [], "2026-01-16 02:00:00", "unverifiable", 0),
+    ],
+    ids=[f"HIST-{n:02}" for n in range(1, 9)] + ["identical-archives", "reversed-archives"],
+)
+def test_historical_evidence_matrix(tmp_path, archive, exports, stored, status, days):
+    path = tmp_path / "copy.db"
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+  CREATE TABLE Sites(id INTEGER,name TEXT);
+  CREATE TABLE Gametypes(id INTEGER,siteId INTEGER,currency TEXT);
+  CREATE TABLE Hands(id INTEGER,siteHandNo INTEGER,startTime TEXT,gametypeId INTEGER);
+  CREATE TABLE RawHands(handId INTEGER,rawHand TEXT);
+  CREATE TABLE HandsPlayers(handId INTEGER,playerId INTEGER);
+  INSERT INTO Sites VALUES(1,\x27SealsWithClubs\x27);
+  INSERT INTO Gametypes VALUES(1,1,\x27USD\x27);
+  INSERT INTO HandsPlayers VALUES(1,1);
+  """)
+        db.execute("INSERT INTO Hands VALUES(1,11,?,1)", (stored,))
+        db.executemany(
+            "INSERT INTO RawHands VALUES(1,?)",
+            [(f"SwCPoker Hand #11: Game - 2026/01/15 {h}:00:00 UTC",) for h in archive],
+        )
+    files = []
+    for i, h in enumerate(exports):
+        f = tmp_path / f"export{i}.txt"
+        f.write_text(f"SwCPoker Hand #11: Game - 2026/01/15 {h}:00:00 UTC\n")
+        files.append(f)
+    before = path.read_bytes()
+    report = audit_copy(path, histories=files)
+    assert path.read_bytes() == before
+    assert report["hands"] == {k: int(k == status) for k in ("affected", "unaffected", "unverifiable")}
+    assert report["calendar_day_changes"] == days
+    assert report["changed_session_boundary_markers"] == 0
+    assert report["players_skipped_incomplete_evidence"] == int(status == "unverifiable")
+
+
+@pytest.mark.parametrize(("wall", "expected"), [
+    pytest.param("2026/01/15 21:00:00 UTC", "2026-01-15T21:00:00+00:00", id="SWC-00"),
+    pytest.param("2026/01/15 21:00:00 ET", "2026-01-16T02:00:00+00:00", id="SWC-01"),
+    pytest.param("2026/07/15 21:00:00 UTC", "2026-07-15T21:00:00+00:00", id="SWC-02"),
+    pytest.param("2026/07/15 21:00:00 ET", "2026-07-16T01:00:00+00:00", id="SWC-03"),
+])
+def test_winter_summer_import_reload(tmp_path, wall, expected):
+    config = golden.build_config(tmp_path)
+    db = Database(config)
+    db.recreate_tables()
+    source = FIXTURE.read_text(encoding="utf-8").split("SwCPoker Hand #")[1]
+    source = "SwCPoker Hand #" + source.replace("2026/11/08 17:10:02 UTC", wall, 1)
+    path = tmp_path / "synthetic.txt"
+    path.write_text(source, encoding="utf-8")
+    for _ in range(2):
+        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        importer.database = db
+        importer.addImportFile(str(path), "SealsWithClubs")
+        importer.runImport()
+        cursor = db.get_cursor()
+        cursor.execute("SELECT startTime FROM Hands")
+        (stamp,) = cursor.fetchall()
+        assert datetime.fromisoformat(str(stamp[0])).replace(tzinfo=UTC).isoformat() == expected
+    db.disconnect()
+
+
+def test_session_threshold_and_currency_change():
+    rows = [(1, 0, 0, 0, 1, "USD"), (2, 1800, 0, 0, 1, "USD"),
+            (3, 3601, 0, 0, 1, "USD"), (4, 3602, 0, 0, 1, "EUR")]
+    assert len(build_sessions(rows)) == 3

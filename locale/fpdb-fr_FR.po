@@ -1023,7 +1023,8 @@ msgstr "Notes : 0"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Player"
@@ -1050,6 +1051,7 @@ msgid "Rule set"
 msgstr "Jeu de règles"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "Run"
 msgstr "Exécuter"
 
@@ -1063,6 +1065,7 @@ msgstr "Rechercher"
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "Site"
 msgstr "Site"
 
@@ -1288,8 +1291,9 @@ msgstr "Limite de mains"
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mains"
 
@@ -1331,6 +1335,7 @@ msgid "Replay unavailable: {message}"
 msgstr "Replay indisponible : {message}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
 msgstr "Table"
 
@@ -1713,7 +1718,7 @@ msgstr "Suiv. ▶"
 msgid "Select a row to see the hands behind both sides of it."
 msgstr "Sélectionnez une ligne pour voir les mains derrière ses deux côtés."
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
 msgid "Source hands"
 msgstr "Mains sources"
 
@@ -3083,6 +3088,7 @@ msgid "Next draw"
 msgstr "Échange suivant"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Next page"
@@ -3090,6 +3096,7 @@ msgstr "Page suivante"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "No"
 msgstr "Non"
@@ -3170,6 +3177,10 @@ msgstr "Choisissez une des réponses que cet atelier sait afficher."
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Player ID"
 msgstr "ID du joueur"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Player scatter plot…"
+msgstr "Nuage de points des joueurs…"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Player × opponent matrix"
@@ -3262,8 +3273,9 @@ msgstr ""
 msgid "Running…"
 msgstr "En cours…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -3412,6 +3424,7 @@ msgstr "Vocabulaire"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Yes"
 msgstr "Oui"
@@ -3654,7 +3667,8 @@ msgstr "Le seuil de décisions ne s’applique pas au nombre de mains."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Hero"
 msgstr "Héros"
@@ -3753,8 +3767,20 @@ msgid "Sample unavailable. Refresh to retry."
 msgstr "Échantillon indisponible. Actualisez pour réessayer."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Save layout…"
+msgstr "Enregistrer…"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Saved layouts…"
+msgstr "Dispositions enregistrées…"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Selected population"
 msgstr "Population sélectionnée"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Study layouts"
+msgstr "Dispositions d’étude"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -3888,7 +3914,8 @@ msgstr "Parcourir par situation"
 msgid "Browse studies"
 msgstr "Parcourir les études"
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
@@ -4147,15 +4174,15 @@ msgstr "Modifiez les filtres de l’étude pour continuer."
 msgid "Compatible. The sample is measured when the study opens."
 msgstr "Compatible. L’échantillon est mesuré à l’ouverture de l’étude."
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Field only"
 msgstr "Population uniquement"
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero only"
 msgstr "Héros uniquement"
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero vs Field"
 msgstr "Héros contre population"
 
@@ -4234,6 +4261,155 @@ msgid ""
 msgstr ""
 "Parcourez avec les flèches, ajoutez ou retirez un favori avec Espace et "
 "ouvrez avec Entrée."
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "A layout with this name already exists. Replace it?"
+msgstr "Une disposition porte déjà ce nom. La remplacer ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Author"
+msgstr "Auteur"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Chart type"
+msgstr "Type de graphique"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Choose submission folder"
+msgstr "Choisir le dossier de contribution"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Default visualization"
+msgstr "Visualisation par défaut"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit or duplicate"
+msgstr "Modifier ou dupliquer"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit study layout"
+msgstr "Modifier la disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Export study layout"
+msgstr "Exporter une disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Export…"
+msgstr "Exporter…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid ""
+"For matrix panels, enter one or two query dimensions separated by commas."
+msgstr ""
+"Pour les matrices, saisissez une ou deux dimensions séparées par des "
+"virgules."
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Gallery layouts are read-only. Duplicate this layout to edit it."
+msgstr ""
+"Les dispositions de la galerie sont en lecture seule. Dupliquez celle-ci "
+"pour la modifier."
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/filter_model/definitions.py
+msgid "Grouping"
+msgstr "Regroupement"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Hand strength dimension"
+msgstr "Dimension de force des mains"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Import study layout"
+msgstr "Importer une disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Import…"
+msgstr "Importer…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Layout name"
+msgstr "Nom de la disposition"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "License"
+msgstr "Licence"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/stat_editor_dialog.py
+msgid "Minimum sample"
+msgstr "Échantillon minimum"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Move down"
+msgstr "Descendre"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Move up"
+msgstr "Monter"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Open"
+msgstr "Ouvrir"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Package ID"
+msgstr "Identifiant du paquet"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panel default"
+msgstr "Valeur du panneau"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panel defaults"
+msgstr "Valeurs par défaut des panneaux"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panels · check to include, move to change order"
+msgstr "Panneaux · cochez pour inclure, déplacez pour réordonner"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/stat_editor_dialog.py
+msgid "Population"
+msgstr "Population"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Prepare gallery submission…"
+msgstr "Préparer une contribution à la galerie…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace layout?"
+msgstr "Remplacer la disposition ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace this layout with the study defaults?"
+msgstr "Remplacer cette disposition par les valeurs de l’étude ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Reset layout?"
+msgstr "Réinitialiser la disposition ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Reset to study defaults"
+msgstr "Rétablir les valeurs de l’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Saved study layouts"
+msgstr "Dispositions d’étude enregistrées"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Version"
+msgstr "Version"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"
@@ -5622,10 +5798,6 @@ msgstr "Prism 4C"
 msgid "Pro 4C"
 msgstr "Pro 4C"
 
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
-msgid "Reset"
-msgstr "Réinitialiser"
-
 #: fpdb_3_legacy/deck_picker.py
 msgid "Riviera 4C"
 msgstr "Riviera 4C"
@@ -5806,10 +5978,6 @@ msgstr "{title} : aucune sélection"
 #: fpdb_3_legacy/filter_model/definitions.py
 msgid "Graph series"
 msgstr "Séries du graphique"
-
-#: fpdb_3_legacy/filter_model/definitions.py
-msgid "Grouping"
-msgstr "Regroupement"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 msgid "Hole cards"
@@ -6107,7 +6275,9 @@ msgstr "Choisissez si vous souhaitez importer vos mains existantes maintenant."
 
 #: fpdb_3_legacy/first_run_setup.py
 msgid "Choose your rooms and the folders where they save hand histories."
-msgstr "Choisissez vos salles et les dossiers où elles enregistrent les historiques de mains."
+msgstr ""
+"Choisissez vos salles et les dossiers où elles enregistrent les historiques "
+"de mains."
 
 #: fpdb_3_legacy/first_run_setup.py
 msgid "Could not save the configuration. Please try again."
@@ -7563,7 +7733,8 @@ msgstr "Des vérifications bloquent l’aperçu."
 msgid "Preview ready for review."
 msgstr "Aperçu prêt à vérifier."
 
-#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Previous page"
 msgstr "Page précédente"
@@ -8471,11 +8642,6 @@ msgstr ""
 "Activer ou désactiver les captures qui lisent les mains dans un client de "
 "poker"
 
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/pack_gallery_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-msgid "Version"
-msgstr "Version"
-
 #: fpdb_3_legacy/menu_layout.py
 msgid "Version, packaging and runtime environment details"
 msgstr "Détails de version, d'empaquetage et d'environnement d'exécution"
@@ -9310,10 +9476,6 @@ msgid "Export panel rules"
 msgstr "Exporter les règles des panneaux"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Export…"
-msgstr "Exporter…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
 msgid ""
 "Failed to save HUD profiles:\n"
@@ -9438,10 +9600,6 @@ msgid "Imported {count} rule(s)."
 msgstr "{count} règle(s) importée(s)."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Import…"
-msgstr "Importer…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Invalid package file. The root element must be <fpdb_hud_package>."
 msgstr ""
 "Fichier de paquet invalide : l'élément racine doit être <fpdb_hud_package>."
@@ -9496,14 +9654,6 @@ msgstr "Mains minimum pour le profilage :"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Mode:"
 msgstr "Mode :"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Move down"
-msgstr "Descendre"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Move up"
-msgstr "Monter"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
@@ -10415,6 +10565,10 @@ msgid "Status"
 msgstr "Statut"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
+msgid "Study layout"
+msgstr "Disposition d’étude"
+
+#: fpdb_3_legacy/pack_gallery_dialog.py
 msgid "The gallery could not be reached; showing the copy from the last visit."
 msgstr ""
 "La galerie est injoignable ; affichage de la copie de la dernière visite."
@@ -10483,10 +10637,6 @@ msgstr ""
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "An SPDX licence identifier; the gallery requires one."
 msgstr "Un identifiant de licence SPDX ; la galerie en exige un."
-
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-msgid "Author"
-msgstr "Auteur"
 
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "For example CC-BY-4.0 or AGPL-3.0-or-later"
@@ -11006,6 +11156,117 @@ msgstr "{name} · {encoding}"
 msgid "{site} (disabled)"
 msgstr "{site} (désactivé)"
 
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Any date"
+msgstr "Toute date"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Big blinds / 100 hands"
+msgstr "Grosses blindes / 100 mains"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Cash game"
+msgstr "Cash game"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Clear selection"
+msgstr "Effacer la sélection"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Export anonymous CSV…"
+msgstr "Exporter le CSV anonyme…"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Filters and axes"
+msgstr "Filtres et axes"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "From (UTC)"
+msgstr "Depuis (UTC)"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Loading players…"
+msgstr "Chargement des joueurs…"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Minimum hands"
+msgstr "Nombre minimum de mains"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Minimum opportunities"
+msgstr "Nombre minimum d’occasions"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "No compatible cash games found."
+msgstr "Aucun cash game compatible trouvé."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "No points in the selected rectangle."
+msgstr "Aucun point dans le rectangle sélectionné."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Open selected hand"
+msgstr "Ouvrir la main sélectionnée"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Opportunities (X / Y)"
+msgstr "Occasions (X / Y)"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "PFR (%)"
+msgstr "PFR (%)"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Player scatter plot"
+msgstr "Nuage de points des joueurs"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Player table"
+msgstr "Tableau des joueurs"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Plot unavailable. Use the player table."
+msgstr "Graphique indisponible. Utilisez le tableau des joueurs."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid ""
+"Post-session cash results. Select a point or drag a rectangle to filter the "
+"table."
+msgstr ""
+"Résultats de cash game après session. Sélectionnez un point ou tracez un "
+"rectangle pour filtrer le tableau."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Save settings"
+msgstr "Enregistrer les paramètres"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Scatter settings saved."
+msgstr "Paramètres du nuage enregistrés."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, python-format
+msgid "Showing %(shown)s of %(total)s players with sufficient samples."
+msgstr ""
+"Affichage de %(shown)s joueurs sur %(total)s avec un échantillon suffisant."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Through (completed UTC day)"
+msgstr "Jusqu’au (jour UTC terminé)"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
+msgid "VPIP (%)"
+msgstr "VPIP (%)"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "X axis"
+msgstr "Axe X"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Y axis"
+msgstr "Axe Y"
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "%(stats)d stats translated, in %(blocks)d panels."
@@ -11468,7 +11729,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:46+0100\n"
+"POT-Creation-Date: 2026-12-30 13:55+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -14187,10 +14448,6 @@ msgid "Starting Hands Analysis"
 msgstr "Analyse des mains de départ"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
-msgid "VPIP (%)"
-msgstr "VPIP (%)"
-
-#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 msgid "min sample:"
 msgstr "échantillon min. :"
 
@@ -14464,10 +14721,6 @@ msgid "Metric: %s"
 msgstr "Métrique : %s"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
-msgid "Minimum sample"
-msgstr "Échantillon minimum"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
 #, python-format
 msgid ""
 "NLHE legal comparison · Candidates: %(candidates)s · Eligible: "
@@ -14498,10 +14751,6 @@ msgstr "Aucun taux pour ce seuil d’échantillon."
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Outside population"
 msgstr "Hors population"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "Population"
-msgstr "Population"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, python-format
@@ -16543,9 +16792,6 @@ msgstr ""
 #~ msgid "Offsuit connectors"
 #~ msgstr "Connecteurs dépareillés"
 
-#~ msgid "Open"
-#~ msgstr "Ouvrir"
-
 #~ msgid "Open in Parser Debugger"
 #~ msgstr "Ouvrir dans le débogueur du parseur"
 
@@ -17050,6 +17296,9 @@ msgstr ""
 
 #~ msgid "Thank you"
 #~ msgstr "Merci"
+
+#~ msgid "The failed hand-history file can no longer be read."
+#~ msgstr "Le fichier d’historique en échec n’est plus accessible."
 
 #, fuzzy
 #~ msgid "The lower, the more stable the amounts won"
