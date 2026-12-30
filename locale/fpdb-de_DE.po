@@ -897,10 +897,23 @@ msgstr "Auto-Import läuft..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr ""
+"Das Hand-Review konnte nicht gespeichert werden:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr ""
 "Das Hand-Review konnte nicht gespeichert werden:\n"
 "%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "Vorbereitung des Import dauerte %s Sekunden"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -953,6 +966,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Der Importzyklus dauert länger als üblich..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -966,6 +987,11 @@ msgstr "Protokoll"
 #, fuzzy
 msgid "Ready"
 msgstr "Bereit"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "Importfilter"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1009,9 +1035,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Zeit zwischen Importen (Sekunden):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -6829,6 +6854,123 @@ msgstr ""
 #, fuzzy
 msgid "Double-click to hide or show the filters"
 msgstr "Doppelklicken Sie auf die Zeile, um ihre Hände zu laden."
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Add room"
+msgstr "Zum Block hinzufügen"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Browse…"
+msgstr "Durchsuchen"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Check the detected rooms and screen names."
+msgstr "Keine Hand passt zu den gewählten Filtern."
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Choose a hand history folder for {room}."
+msgstr "Hände wählen…"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose an appearance, or keep your current theme."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose whether to import your existing hands now."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose your rooms and the folders where they save hand histories."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+#| msgid "Could not split tourneys"
+msgid "Could not save the configuration. Please try again."
+msgstr "Konnte Tourneys nicht aufteilen"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Each room needs a different hand history folder."
+msgstr "Hände wählen…"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Enter a screen name for {room}."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Hand history folder"
+msgstr "Hände wählen…"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Hand history folder for {room}"
+msgstr "Hände wählen…"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Import the configured folders after setup"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Keep current appearance"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "No rooms found. You can add one below."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Poker room to add"
+msgstr "Pokerraum"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Ready to import"
+msgstr "Autoimport"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Screen name"
+msgstr "Spielername:"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Screen name on {room}"
+msgstr "Spielername:"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up later"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "The hand history folder for {room} cannot be read."
+msgstr ""
+"Diese Hand konnte nicht dargestellt werden:\n"
+"%s"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Welcome to FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Where do you play?"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "You can also import later from Bulk Import."
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -12695,7 +12837,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:38+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -18911,6 +19053,10 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "Threads:"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Zeit zwischen Importen (Sekunden):"
 
 #~ msgid "Timezone conversion not supported"
 #~ msgstr "Zeitzonenumwandlung nicht unterstützt"

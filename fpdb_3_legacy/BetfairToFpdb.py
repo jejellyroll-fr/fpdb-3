@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 import datetime
 import re
+from decimal import Decimal
 from typing import Any
 
 from fpdb_3_legacy.en_datetime import parse_en_datetime
@@ -38,6 +39,7 @@ class Betfair(HandHistoryConverter):
     codepage = "cp1252"
     site_id = 7  # Needs to match id entry in Sites database
     compiledPlayers: set[str] = set()
+    re_post_dead: re.Pattern[str] = re.compile(r"(?!)")
 
     # Static regexes
     re_game_info = re.compile(
@@ -77,6 +79,10 @@ class Betfair(HandHistoryConverter):
             )
             self.re_post_bb = re.compile(
                 rf"^{player_re} posts big blind \[\$?(?P<BB>[.0-9]+)",
+                re.MULTILINE,
+            )
+            self.re_post_dead = re.compile(
+                rf"^{player_re} posts big blind \+ dead \[\$?(?P<AMOUNT>[.0-9]+)\]$",
                 re.MULTILINE,
             )
             self.re_antes = re.compile(
@@ -210,17 +216,42 @@ class Betfair(HandHistoryConverter):
 
     def readBlinds(self, hand: Any) -> None:
         """Read blind information from hand text."""
-        try:
-            m = self.re_post_sb.search(hand.handText)
-            if m is None:
-                raise AttributeError
-            hand.addBlind(m.group("PNAME"), "small blind", m.group("SB"))
-        except AttributeError:
+        small_posts = list(self.re_post_sb.finditer(hand.handText))
+        if not small_posts:
             hand.addBlind(None, None, None)
+        else:
+            if len(small_posts) > 1:
+                button = self.re_button.search(hand.handText)
+                if button is None:
+                    raise FpdbParseError("Missing button for returning blind")
+                seats = {player[1]: int(player[0]) for player in hand.players}
+                button_seat = int(button.group("BUTTON"))
+                # The live small blind is the first occupied seat after the button.
+                # Returning players can subsequently post the same amount as dead money.
+                order = [
+                    (seats[post.group("PNAME")] <= button_seat, seats[post.group("PNAME")]) for post in small_posts
+                ]
+                if (
+                    order[0] != min(order)
+                    or hand.sb is None
+                    or any(Decimal(post.group("SB")) != Decimal(str(hand.sb)) for post in small_posts[1:])
+                ):
+                    raise FpdbParseError("Unrecognized returning small blind")
+            hand.addBlind(small_posts[0].group("PNAME"), "small blind", small_posts[0].group("SB"))
+            for post in small_posts[1:]:
+                hand.addBlind(post.group("PNAME"), "secondsb", post.group("SB"), actual_post=True)
         for a in self.re_post_bb.finditer(hand.handText):
             hand.addBlind(a.group("PNAME"), "big blind", a.group("BB"))
         for a in self.re_post_both.finditer(hand.handText):
-            hand.addBlind(a.group("PNAME"), "small & big blinds", a.group("SBBB"))
+            hand.addBlind(a.group("PNAME"), "both", a.group("SBBB"), actual_post=True)
+        for post in self.re_post_dead.finditer(hand.handText):
+            if (
+                hand.sb is None
+                or hand.bb is None
+                or Decimal(post.group("AMOUNT")) != (Decimal(str(hand.sb)) + Decimal(str(hand.bb)))
+            ):
+                raise FpdbParseError("Unrecognized combined dead blind")
+            hand.addBlind(post.group("PNAME"), "both", post.group("AMOUNT"), actual_post=True)
 
     def readAntes(self, hand: Any) -> None:
         """Read ante information from hand text."""

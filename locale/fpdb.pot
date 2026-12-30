@@ -733,7 +733,19 @@ msgid "Settings"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Time between imports (seconds):"
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Save import intervals"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -759,6 +771,15 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Auto Import Ready.\n"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Could not save import intervals. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -5950,6 +5971,111 @@ msgstr ""
 msgid "Double-click to hide or show the filters"
 msgstr ""
 
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Enter a screen name for {room}."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Choose a hand history folder for {room}."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "The hand history folder for {room} cannot be read."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Each room needs a different hand history folder."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Screen name on {room}"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Hand history folder for {room}"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Browse…"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Screen name"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Hand history folder"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Where do you play?"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose your rooms and the folders where they save hand histories."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Poker room to add"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Add room"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Check the detected rooms and screen names."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "No rooms found. You can add one below."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Welcome to FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose an appearance, or keep your current theme."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Keep current appearance"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Ready to import"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose whether to import your existing hands now."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Import the configured folders after setup"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "You can also import later from Bulk Import."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up later"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Could not save the configuration. Please try again."
+msgstr ""
+
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Free Poker DB 3"
 msgstr ""
@@ -11098,7 +11224,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:38+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

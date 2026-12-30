@@ -1,0 +1,86 @@
+"""Compare converted blind walks with an explicit uncalled return."""
+
+from decimal import Decimal
+
+import pytest
+
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
+from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from tests.helpers.analytics_golden import build_config
+
+
+def walk(converted: bool) -> str:
+    # Synthetic source. Only the small blind can match 0.10 of the big blind.
+    refund = "" if converted else "Uncalled bet ($0.10) returned to Big Blind\n"
+    award = "0.30" if converted else "0.20"
+    return f"""PokerStars Hand #908172636: Hold'em No Limit ($0.10/$0.20 USD) - 2022/09/21 18:00:00 ET
+Table 'Walk Test' 3-max Seat #3 is the button
+Seat 1: Small Blind ($20 in chips)
+Seat 2: Big Blind ($20 in chips)
+Seat 3: Dealer ($20 in chips)
+Small Blind: posts small blind $0.10
+Big Blind: posts big blind $0.20
+*** HOLE CARDS ***
+Dealer: folds
+Small Blind: folds
+{refund}Big Blind collected ${award} from pot
+*** SUMMARY ***
+Total pot ${award} | Rake $0.00
+Seat 1: Small Blind (small blind) folded before Flop
+Seat 2: Big Blind (big blind) won (${award})
+Seat 3: Dealer (button) folded before Flop
+"""
+
+
+@pytest.mark.parametrize("converted", [False, True], ids=["explicit-return", "converted"])
+def test_walk_money_survives_import_and_reload(tmp_path, converted):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    source = walk(converted)
+    parsed = PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
+    assert (parsed.totalpot, parsed.rake, parsed.collectees) == (
+        Decimal("0.20"),
+        Decimal(0),
+        {"Big Blind": Decimal("0.20")},
+    )
+    assert parsed.pot.committed["Big Blind"] == Decimal("0.10")
+    assert parsed.pot.committed["Small Blind"] == Decimal("0.10")
+    path = tmp_path / "hand.txt"
+    path.write_text(source, encoding="utf-8")
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    for expected in ((1, 0), (0, 1)):
+        importer = Importer(None, {"testData": False, "threads": 1}, config)
+        try:
+            importer.addImportFile(str(path), "PokerStars")
+            assert importer.runImport()[:2] == expected
+        finally:
+            importer.close()
+    db = Database(config)
+    try:
+        [(hid,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
+        restored = hand_factory(hid, config, db)
+        assert restored is not None
+        restored.assembleHand()
+        assert (restored.totalpot, restored.rake, restored.collectees) == (
+            Decimal("0.20"),
+            Decimal(0),
+            {"Big Blind": Decimal("0.20")},
+        )
+        rows = db.connection.execute(
+            "SELECT p.name, hp.totalProfit FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId WHERE hp.handId=?",
+            (hid,),
+        ).fetchall()
+        assert dict(rows) == {"Small Blind": -10, "Big Blind": 10, "Dealer": 0}
+    finally:
+        db.close_connection()
+
+
+def test_contradictory_converted_summary_is_rejected(tmp_path):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    source = walk(True).replace("Total pot $0.30", "Total pot $9.00")
+    with pytest.raises(FpdbHandPartial):
+        PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
