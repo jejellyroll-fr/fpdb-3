@@ -67,5 +67,3 @@ def batch_read_sql(operation, placeholder, count):
     if placeholder not in ("?", "%s") or count < 1:
         raise ValueError("Invalid batch read parameters")
     return _READS[operation].format(marks=",".join([placeholder] * count))
-
-
