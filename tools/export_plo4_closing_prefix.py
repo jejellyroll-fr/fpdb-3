@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.local_map:
         _write_private_new(args.local_map, (json.dumps(lookup, sort_keys=True) + "\n").encode())
     print(f"Exported {document['coverage']['exported']} decisions; SHA-256 {hashlib.sha256(data).hexdigest()}")
+    print("Skipped " + json.dumps(document["coverage"]["skipped"], sort_keys=True))
     return 0
 
 

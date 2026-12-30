@@ -77,6 +77,7 @@ def _advance(table: _Table, raw: tuple, index: int, street: str, queue: list[str
     player, kind = raw[:2]
     call = max(Decimal(0), table.level - table.contributed[player])
     old_level = table.level
+    maximum_added = table.pot + 2 * call
     try:
         action = table.act(raw, index, street)
     except (HandReviewError, IndexError, TypeError, ArithmeticError, ValueError) as exc:
@@ -87,6 +88,8 @@ def _advance(table: _Table, raw: tuple, index: int, street: str, queue: list[str
         not call or action.amount != min(call, action.amount + table.behind[player])
     )) or (kind in ("bets", "raises") and action.to is None):
         raise PrefixRefusal("ambiguous_amount")
+    if kind in ("bets", "raises") and action.amount > maximum_added:
+        raise PrefixRefusal("over_pot")
     if kind == "raises":
         _validate_raise(raw, action.amount, call, table.level - old_level)
     if kind in ("bets", "raises"):
@@ -216,6 +219,7 @@ def export_closing_prefixes(hand_ids: Iterable[int], load_hand: Callable[[int], 
     decisions: dict[str, dict[str, Any]] = {}
     lookup: dict[str, int] = {}
     skipped: Counter[str] = Counter()
+    eligible = 0
     for hand_id in sorted(hand_ids):
         if type(hand_id) is not int or hand_id < 1:
             raise ValueError("A positive database hand ID is required")
@@ -232,6 +236,7 @@ def export_closing_prefixes(hand_ids: Iterable[int], load_hand: Callable[[int], 
         except PrefixRefusal as exc:
             skipped[str(exc)] += 1
             continue
+        eligible += 1
         reference = result.public["decision_id"]
         if reference in decisions:
             skipped["duplicate_decision"] += 1
@@ -240,7 +245,7 @@ def export_closing_prefixes(hand_ids: Iterable[int], load_hand: Callable[[int], 
         lookup[reference] = hand_id
     document = {"schema": SCHEMA, "version": VERSION,
                 "decisions": [decisions[key] for key in sorted(decisions)],
-                "coverage": {"hands_in_scope": len(seen_hands), "exported": len(decisions), "eligible": len(decisions),
+                "coverage": {"hands_in_scope": len(seen_hands), "exported": len(decisions), "eligible": eligible,
                              "skipped": dict(sorted(skipped.items()))}}
     return document, lookup
 

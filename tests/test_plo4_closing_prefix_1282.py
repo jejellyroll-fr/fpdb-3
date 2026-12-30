@@ -143,7 +143,7 @@ def test_scoped_export_is_deterministic_and_deduplicated():
     hands = {1: scenario(), 2: scenario(), 3: scenario("pending")}
     document, lookup = export_closing_prefixes([3, 2, 1, 1, 4], hands.get, hero="BTN", key=KEY)
     assert document["coverage"] == {
-        "hands_in_scope": 4, "eligible": 1, "exported": 1,
+        "hands_in_scope": 4, "eligible": 2, "exported": 1,
         "skipped": {"duplicate_decision": 1, "duplicate_hand": 1, "missing_hand": 1,
                     "missing_or_unordered_actions": 1},
     }
@@ -239,3 +239,16 @@ def test_heads_up_big_blind_acts_first_on_flop():
     result = extract_closing_prefix(hand, hero="SB", key=KEY)
     assert result.public["to_call_cents"] == 200
     assert result.public["gross_pot_cents"] == 400
+
+
+def test_over_pot_open_is_refused():
+    hand = scenario()
+    hand.actions["PREFLOP"][0] = ("BTN", "raises", D("9"), D("10"), D("1"), False)
+    with pytest.raises(PrefixRefusal, match="over_pot"):
+        extract(hand)
+
+
+def test_empty_export_reports_no_eligible_hands():
+    document, lookup = export_closing_prefixes([1], lambda _: scenario("pending"), hero="BTN", key=KEY)
+    assert document["decisions"] == [] and not lookup
+    assert document["coverage"]["eligible"] == document["coverage"]["exported"] == 0
