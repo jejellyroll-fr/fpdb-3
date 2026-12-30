@@ -9,6 +9,7 @@ from fpdb_3_legacy.native_stars_tournament import (
     capture_stars_tournament_chips,
     compare_stars_stored_pots,
     compare_stars_tournament_chips,
+    stars_tournament_pot_awards,
 )
 
 ROOT = Path(__file__).resolve().parents[1] / "regression-test-files/tour/Stars/Flop"
@@ -109,7 +110,7 @@ def test_tournament_chip_result_survives_storage_and_duplicate_import(tmp_path):
         db.close_connection()
 
 
-def test_tournament_side_pot_storage_limit_is_reported(tmp_path):
+def test_tournament_side_pot_awards_survive_storage(tmp_path):
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Hand import hand_factory
     from fpdb_3_legacy.Importer import Importer
@@ -123,12 +124,13 @@ def test_tournament_side_pot_storage_limit_is_reported(tmp_path):
     db = Database(config)
     db.recreate_tables()
     db.close_connection()
-    importer = Importer(None, {"testData": False, "threads": 1}, config)
-    try:
-        importer.addImportFile(str(path), "PokerStars")
-        assert importer.runImport()[0] == 1
-    finally:
-        importer.close()
+    for expected in [(1, 0), (0, 1)]:
+        importer = Importer(None, {"testData": False, "threads": 1}, config)
+        try:
+            importer.addImportFile(str(path), "PokerStars")
+            assert importer.runImport()[:2] == expected
+        finally:
+            importer.close()
     db = Database(config)
     try:
         [(hid,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
@@ -152,12 +154,12 @@ def test_tournament_side_pot_storage_limit_is_reported(tmp_path):
             "Player6": -10000,
             "Player7": -1608000,
         }
-        # No per-pot rows are currently stored for this hand. Its source
-        # declares both layers, so aggregate agreement cannot certify them.
-        assert pots == []
+        assert pots == [(0, 1604000, 1604000, 0), (1, 2260000, 2260000, 0)]
         restored = hand_factory(hid, config, db)
         assert restored is not None
         restored.assembleHand()
+        # A database-only reconstruction has no native source layer labels.
+        assert not restored.stats.handspots
         assert compare_stars_tournament_chips(restored, evidence).status == "totals_balanced"
         stored = db.connection.execute(
             "SELECT p.potId, hp.seatNo, p.collected FROM HandsPots p "
@@ -166,11 +168,28 @@ def test_tournament_side_pot_storage_limit_is_reported(tmp_path):
         ).fetchall()
         assert all(amount % 100 == 0 for _, _, amount in stored)
         chip_rows = [(pot, seat, amount // 100) for pot, seat, amount in stored]
-        assert compare_stars_stored_pots(evidence, chip_rows).reason == "missing_stored_pot_rows"
+        assert compare_stars_stored_pots(evidence, chip_rows).status == "balanced"
         assert compare_stars_stored_pots(evidence, [(0, 7, 16040), (1, 7, 22600)]).status == "balanced"
         assert compare_stars_stored_pots(evidence, [(0, 7, 16041), (1, 7, 22599)]).reason == "stored_pot_award_mismatch"
     finally:
         db.close_connection()
+
+
+def test_tournament_pot_awards_require_unambiguous_matching_evidence():
+    text = (ROOT / "NLHE-9max-SC-MTT-201512.txt").read_text(encoding="utf-8-sig").split("\n\n")[0]
+    hand = parse(PokerStars, text)
+    hand.playerIds = {name: seat for seat, name, *_ in hand.players}
+    assert stars_tournament_pot_awards(hand) == [(0, "Player5", 16040), (1, "Player5", 22600)]
+    hand.collected = [("Player5", "38639")]
+    assert stars_tournament_pot_awards(hand) == []
+    hand.collected = [("Player5", "38640")]
+    hand.pot.returned["Player5"] = 1
+    assert stars_tournament_pot_awards(hand) == []
+    hand.pot.returned.clear()
+    hand.handText = text.replace("| Rake 0", "| Rake 1")
+    assert stars_tournament_pot_awards(hand) == []
+    hand.handText = None
+    assert stars_tournament_pot_awards(hand) == []
 
 
 def test_numbered_layers_legacy_headers_and_bounty_seats():
@@ -203,3 +222,32 @@ def test_layer_shift_and_invalid_stored_rows_are_rejected():
     good = [(0, 7, 16040), (1, 7, 22600)]
     for invalid in [(None, 7, 1), (0, 7, None), (2, 7, 0), (False, 7, 1)]:
         assert compare_stars_stored_pots(evidence, good + [invalid]).reason == "invalid_stored_pot"
+
+
+def test_explicit_zero_rake_awards_clear_provisional_player_rake(monkeypatch):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy import native_stars_tournament
+    from fpdb_3_legacy.derived_stats_allin import DerivedStatsAllInMixin
+
+    awards = [(0, "A", 400), (1, "B", 600), (2, "C", 800)]
+    monkeypatch.setattr(native_stars_tournament, "stars_tournament_pot_awards", lambda hand: awards)
+    hand = SimpleNamespace(sitename="PokerStars", gametype={"type": "tour"}, rake=0,
+                           players=[(1, "A"), (2, "B"), (3, "C")],
+                           playerIds={"A": 1, "B": 2, "C": 3})
+    stats = SimpleNamespace(handsplayers={"A": {"rake": 20000}, "B": {"rake": 0}, "C": {"rake": -20000}},
+                            handspots=[])
+    DerivedStatsAllInMixin.assembleHandsPots(stats, hand)
+    assert all(row["rake"] == 0 for row in stats.handsplayers.values())
+    assert [row[5] for row in stats.handspots] == [40000, 60000, 80000]
+
+
+def test_oversized_pot_label_is_rejected_without_aborting():
+    text = (ROOT / "NLHE-9max-SC-MTT-201512.txt").read_text(encoding="utf-8-sig").split("\n\n")[0]
+    oversized = text.replace("Side pot", "Side pot-" + "9" * 5000).replace(
+        "from side pot", "from side pot-" + "9" * 5000
+    )
+    assert capture_stars_tournament_chips(oversized).reason == "invalid_numeric_field"
+    hand = parse(PokerStars, text)
+    hand.handText = oversized
+    assert stars_tournament_pot_awards(hand) == []
