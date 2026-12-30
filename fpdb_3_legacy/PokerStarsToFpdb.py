@@ -954,15 +954,52 @@ class PokerStars(HandHistoryConverter):
         if not converted or len(posts) != 2 or {post[1] for post in posts} != {"small blind", "big blind"}:
             return
         by_type = {post[1]: (post[0], Decimal(post[2])) for post in posts}
-        _, small = by_type["small blind"]
+        small_player, small = by_type["small blind"]
         winner, big = by_type["big blind"]
         if small != Decimal(str(hand.sb)) or big != Decimal(str(hand.bb)) or not 0 < small < big:
             return
         matched = small * 2
-        if hand.collectees != {winner: matched} or sum(hand.pot.committed.values(), Decimal(0)) != small + big:
-            return
+        # A recognized converted walk must reconcile even when the collection
+        # contradicts the blinds. Returning here would persist an invalid hand.
+        if (
+            small_player == winner
+            or hand.collectees != {winner: matched}
+            or {player: amount for player, amount in hand.pot.committed.items() if amount}
+            != {small_player: small, winner: big}
+            or hand.pot.returned
+        ):
+            raise FpdbHandPartial("Converted walk collection disagrees with the blind contributions")
         if hand.totalpot not in (small + big, matched):
             raise FpdbHandPartial("Converted walk summary disagrees with the blind contributions")
+        before_summary = hand.handText.partition("*** SUMMARY ***")[0]
+        collections = list(self.re_collect_pot2.finditer(before_summary))
+        if collections and (
+            len(collections) != 1
+            or collections[0]["PNAME"] != winner
+            or Decimal(collections[0]["POT"].replace(",", "")) not in (small + big, matched)
+        ):
+            raise FpdbHandPartial("Converted walk collection disagrees with the winner")
+        fold_actions = [action[0] for action in hand.actions.get("PREFLOP", []) if action[1] == "folds"]
+        folds = set(fold_actions)
+        other_players = {player[1] for player in hand.players} - hand.sitout - {winner}
+        if (
+            winner not in {player[1] for player in hand.players} - hand.sitout
+            or small_player not in other_players
+            or folds != other_players
+            or len(fold_actions) != len(folds)
+        ):
+            raise FpdbHandPartial("Converted walk is missing a valid fold")
+        # A seat summary can independently contradict the collection line.
+        summary = hand.handText.partition("*** SUMMARY ***")[2]
+        seats = {str(player[0]): player[1] for player in hand.players}
+        for result in re.finditer(r"(?m)^Seat\s+(\d+):\s+(.+)$", summary):
+            award = re.search(r"\b(?:won|collected)\s+\(?[$€£¥]([\d,.]+)", result[2])
+            if not award:
+                continue
+            name = seats.get(result[1])
+            amount = Decimal(award[1].replace(",", ""))
+            if name is None or name != winner or not result[2].startswith(name + " ") or amount not in (small + big, matched):
+                raise FpdbHandPartial("Converted walk seat summary disagrees with the winner")
         hand.addUncalled("PREFLOP", winner, str(big - small))
         hand.totalpot = matched
 
@@ -2644,12 +2681,14 @@ class PokerStars(HandHistoryConverter):
             and acts is not None
             and all(a[1] == "folds" for a in acts)
         ):
+            blinds_antes = hand.actions.get("BLINDSANTES") or []
+            if any(sum(a[1] == kind for a in blinds_antes) > 1 for kind in ("small blind", "big blind")):
+                return False, False, blindsantes, adjustment
             m0 = self.re_uncalled.search(hand.handText)
             if m0 and Decimal(m0.group("BET")) == Decimal(hand.bb):
                 bovada_uncalled_v2 = True
             elif m0 is None:
                 bovada_uncalled_v1 = True
-                blinds_antes = hand.actions.get("BLINDSANTES") or []
                 has_sb = any(a[1] == "small blind" for a in blinds_antes)
                 adjustment = (Decimal(hand.bb) - Decimal(hand.sb)) if has_sb else Decimal(hand.bb)
                 blindsantes = sum((Decimal(a[2]) for a in blinds_antes), Decimal("0"))
