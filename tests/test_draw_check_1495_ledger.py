@@ -114,6 +114,8 @@ def test_checked_through_and_intervening_raise_are_not_direct_opportunities(monk
     row = stats(hand)["Checker"]
     assert (row["street1CheckRaiseChanceV2"], row["street1CheckRaiseDoneV2"]) == (False, False)
     hand.players.append([3, "Third", "100.00", None, None])
+    hand._source_seats += ((3, "Third", "100.00", False),)
+    hand._verified_source_seats["Third"] = 3
     hand.actions["DRAWONE"] = [
         ("Checker", "checks"),
         ("Hero", "bets", D(2), False),
