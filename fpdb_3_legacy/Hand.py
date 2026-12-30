@@ -1515,6 +1515,12 @@ class Hand:
                         self.handid,
                         amount,
                     )
+                # Retain the explicitly parsed split for decision-time consumers.
+                # Legacy action tuples contain only the combined debit.
+                if actual_post and self.sb is not None and self.bb is not None and dead is not None and amount + dead == act[2]:
+                    if not hasattr(self, "_forced_blind_splits"):
+                        self._forced_blind_splits = {}
+                    self._forced_blind_splits[len(self.actions["BLINDSANTES"]) - 1] = (amount, dead)
                 if self.sb is not None:
                     sb = dead if dead is not None else Decimal(str(self.sb))
                     self.bets["BLINDSANTES"][player].append(sb)
