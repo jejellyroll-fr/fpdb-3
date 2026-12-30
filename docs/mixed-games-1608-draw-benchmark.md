@@ -455,3 +455,38 @@ python -m tools.verify_draw_partitions docs/benchmarks/draw-1608/sqlite-100k-par
 
 This checks the recorded evidence for internal consistency. It does not rerun
 the database measurements or establish full-population latency.
+
+## Paired SQLite boundary measurements
+
+The [raw samples](benchmarks/draw-1608/sqlite-boundary-paired-cold-20.jsonl)
+were collected on clean revision `eddcc04a9d0e55e1e2245462323e0b4dfeb6bd5b`
+on macOS 27.0.1 arm64, Python 3.13.13 and SQLite 3.55.0. The file SHA-256 is
+`956b1b8bea1454962afb1d6ae313f7698e9762314475065b46bd665a8a9a9ead`.
+Each size has 20 measured samples per mode after one warmup, with shuffled
+paired order and seed 920. The application cache was cleared for each sample.
+OS caches were retained. All four modes matched the ordered evidence digest
+at each size, and persisted hand IDs were checked independently.
+
+```sh
+python tools/benchmark_draw_stream.py --hands 127 128 129 --runs 20 --warmups 1 --cache cold --estimated-disk-budget-mib 256
+```
+
+| Hands | Mode | Summary median / p95 ms | Enumeration median / p95 ms |
+| ---: | --- | ---: | ---: |
+| 127 | materialized/individual | 488.649 / 515.268 | 562.593 / 597.003 |
+| 127 | materialized/automatic | 468.131 / 491.062 | 541.759 / 567.902 |
+| 127 | bounded/individual | 630.681 / 717.730 | 745.408 / 836.167 |
+| 127 | bounded/automatic | 619.231 / 660.434 | 729.749 / 791.538 |
+| 128 | materialized/individual | 528.332 / 561.744 | 618.135 / 646.750 |
+| 128 | materialized/automatic | 507.962 / 532.806 | 589.099 / 625.246 |
+| 128 | bounded/individual | 663.457 / 704.620 | 797.981 / 823.046 |
+| 128 | bounded/automatic | 635.243 / 719.510 | 770.876 / 854.063 |
+| 129 | materialized/individual | 499.753 / 556.808 | 574.618 / 642.472 |
+| 129 | materialized/automatic | 474.726 / 543.485 | 551.889 / 625.676 |
+| 129 | bounded/individual | 623.792 / 750.882 | 745.900 / 906.048 |
+| 129 | bounded/automatic | 593.039 / 699.384 | 711.121 / 825.750 |
+
+These measurements cover the buffer boundary with synthetic histories.
+They do not establish p95 at 10k or 100k. RSS in these samples is the
+process high-water mark, including setup and earlier modes. No isolated
+RSS or traced-allocation pass was requested for this run.
