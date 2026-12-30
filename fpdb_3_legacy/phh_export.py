@@ -39,6 +39,7 @@ UNSUPPORTED_GAME_CATEGORIES = {
     "badacey": "PHH has no Badacey mapping",
     "badeucey": "PHH has no Badeucey mapping",
     "drawmaha": "PHH has no Drawmaha mapping",
+    "drawmadugi": "PHH has no Dramadugi mapping",
 }
 _HOLE_CARD_COUNTS = {
     "FT": 2, "NT": 2, "NS": 2, "PO": 4, "FO/8": 4, "F7S": 7,

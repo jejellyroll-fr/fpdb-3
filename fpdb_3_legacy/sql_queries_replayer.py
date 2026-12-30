@@ -138,7 +138,8 @@ def replayer_queries() -> dict[str, str]:
                     round(hp.endBounty / 100.0,2) as endbounty,
                     hp.sitout,
                     hp.isCashOut,
-                    hp.drawShowdownStreet
+                    hp.drawShowdownStreet,
+                    hp.showed
                 FROM
                     HandsPlayers as hp,
                     Players as p

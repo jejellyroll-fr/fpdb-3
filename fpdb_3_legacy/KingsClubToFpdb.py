@@ -144,6 +144,7 @@ class KingsClub(HandHistoryConverter):
         "Badeucey": ("draw", "badeucey"),
         "2-7 Drawmaha": ("draw", "drawmaha"),
         "Captain": ("draw", "drawmaha"),
+        "Dramadugi": ("draw", "drawmadugi"),
     }
     mixes = {
         "HORSE": "horse",
@@ -164,7 +165,7 @@ class KingsClub(HandHistoryConverter):
         r"""
           \#(?P<HID>[0-9]+):\s+
           (?P<LIMIT>No\sLimit|Limit|Pot\sLimit)\s
-          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Captain)\s
+          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Captain|Dramadugi)\s
           \-\s(?P<SB>[,.0-9]+)/(?P<BB>[,.0-9]+)
         """.format(),
         re.MULTILINE | re.VERBOSE,
@@ -755,6 +756,14 @@ class KingsClub(HandHistoryConverter):
                     #                        hand.involved = False
                     #                    else:
                     newcards = [x for x in found.group("NEWCARDS").split(" ") if x != "X"]
+                    if hand.gametype["category"] == "drawmadugi":
+                        slots = ["0x" if card == "X" else card for card in found.group("NEWCARDS").split(" ")]
+                        if len(slots) != 5:
+                            raise FpdbParseError("Dramadugi requires five initial card slots")
+                        if not newcards:
+                            hand.addHoleCards(street, found.group("PNAME"), closed=slots, shown=False, mucked=False)
+                            continue
+                        newcards = slots
                     if len(newcards) > 0:
                         hand.hero = found.group("PNAME")
                         _street = "FLOP" if hand.gametype["category"] == "aof_omaha" else street

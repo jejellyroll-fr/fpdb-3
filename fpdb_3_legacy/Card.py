@@ -513,6 +513,9 @@ games = {  # base, category
     ),
 }
 
+# Dramadugi has five private cards and a board, distinct from four-card Badugi.
+games["drawmadugi"] = games["drawmaha"]
+
 hands = {
     "Nothing": (1, None),
     "NoPair": (2, "high card, %s"),
