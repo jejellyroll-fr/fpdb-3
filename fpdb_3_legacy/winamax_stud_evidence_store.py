@@ -16,6 +16,15 @@ from typing import Any
 from .native_settlement_evidence import _cents
 from .native_winamax_awards import AwardLine, StudFoldReconciliation, reconcile_winamax_stud_fold
 
+_SELECT_EVIDENCE = {
+    "?": "SELECT sourceDigest, payload FROM WinamaxStudEvidence WHERE handId=?",
+    "%s": "SELECT sourceDigest, payload FROM WinamaxStudEvidence WHERE handId=%s",
+}
+_INSERT_EVIDENCE = {
+    "?": "INSERT INTO WinamaxStudEvidence (handId, sourceDigest, payload) VALUES (?, ?, ?)",
+    "%s": "INSERT INTO WinamaxStudEvidence (handId, sourceDigest, payload) VALUES (%s, %s, %s)",
+}
+
 
 def schema_statement(backend: str) -> str:
     if backend not in {"sqlite", "postgresql", "mysql"}:
@@ -62,14 +71,14 @@ def store_winamax_stud_evidence(db: Any, hand_id: int, text: str) -> None:
     payload = json.dumps(asdict(proof), sort_keys=True, separators=(",", ":"))
     placeholder = db.sql.query["placeholder"]
     cursor = db.get_cursor()
-    cursor.execute(f"SELECT sourceDigest, payload FROM WinamaxStudEvidence WHERE handId={placeholder}", (hand_id,))
+    cursor.execute(_SELECT_EVIDENCE[placeholder], (hand_id,))
     existing = cursor.fetchone()
     if existing is not None:
         if tuple(existing) != (digest, payload):
             raise ValueError("conflicting Winamax evidence for existing hand")
         return
     cursor.execute(
-        f"INSERT INTO WinamaxStudEvidence (handId, sourceDigest, payload) VALUES ({placeholder}, {placeholder}, {placeholder})",
+        _INSERT_EVIDENCE[placeholder],
         (hand_id, digest, payload),
     )
 
@@ -80,7 +89,7 @@ def load_winamax_stud_evidence(db: Any, hand_id: int) -> StoredWinamaxEvidence |
         return None
     cursor = db.get_cursor()
     placeholder = db.sql.query["placeholder"]
-    cursor.execute(f"SELECT sourceDigest, payload FROM WinamaxStudEvidence WHERE handId={placeholder}", (hand_id,))
+    cursor.execute(_SELECT_EVIDENCE[placeholder], (hand_id,))
     row = cursor.fetchone()
     if row is None:
         return None
