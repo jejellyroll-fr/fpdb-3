@@ -125,7 +125,7 @@ class Cake(HandHistoryConverter):
         r"(?P<BUYIN_TYPE>CASH|TICKET|TICKETCASH)\s+\-\-\s+"
         r"(?P<BUYIN>[\$€£]?[0-9,\.]+)\s*\+\s*(?P<FEE>[\$€£]?[0-9,\.]+)\s+\-\-\s+"
         r"(?P<MAXSEATS>\d+)\s+Max\s+\-\-\s+Table\s+(?P<TABLENO>\d+)\s+\-\-\s+"
-        r"(?P<ANTE>[\-0-9,\.]+)[/,](?P<SB>[0-9,\.]+)[/,](?P<BB>[0-9,\.]+)\s+"
+        r"(?P<ANTE>[\-0-9,\.]+)[/,](?P<SB>-?[0-9,\.]+)[/,](?P<BB>-?[0-9,\.]+)\s+"
         r"(?P<LIMIT>NL|FL|PL)\s+(?P<GAME>Hold\'em|Omaha|OmahaHiLo|Omaha\sHi/Lo)\s+\-\-\s+"
         r"(?P<DATETIME>.*?)$",
         re.MULTILINE,
@@ -135,7 +135,7 @@ class Cake(HandHistoryConverter):
     re_game_info_tournament_simple = re.compile(
         r"(?:ï»¿)?Hand\#(?P<HID>[A-Z0-9]+)\s+\-\s+(?P<TOURNAMENT_INFO>.+?)\s+T(?P<TOURNO>\d+)\s+\-\-\s+"
         r"Table\s+(?P<TABLENO>\d+)\s+\-\-\s+"
-        r"(?P<ANTE>[\-0-9,\.]+)[/,](?P<SB>[0-9,\.]+)[/,](?P<BB>[0-9,\.]+)\s+"
+        r"(?P<ANTE>[\-0-9,\.]+)[/,](?P<SB>-?[0-9,\.]+)[/,](?P<BB>-?[0-9,\.]+)\s+"
         r"(?P<LIMIT>NL|FL|PL)\s+(?P<GAME>Hold\'em|Omaha|OmahaHiLo|Omaha\sHi/Lo)\s+\-\-\s+"
         r"(?P<DATETIME>.*?)$",
         re.MULTILINE,
@@ -311,6 +311,11 @@ class Cake(HandHistoryConverter):
 
         # Extract game info from match object's group dictionary
         mg = m.groupdict()
+
+        # Negative blinds are placeholders. Without independent evidence of
+        # the stakes, importing them would corrupt the chip accounting.
+        if is_tournament and any((mg.get(key) or "").startswith("-") for key in ("SB", "BB")):
+            raise FpdbHandPartial("Cake tournament has unknown blinds")
 
         # Determine limit type and store in info dictionary
         if "LIMIT" in mg:
