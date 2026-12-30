@@ -152,3 +152,34 @@ def test_native_debit_check_detects_displaced_cent(tmp_path):
     hand.pot.common["Small"] += Decimal("0.01")
     with pytest.raises(AssertionError):
         assert_native_debits(hand)
+
+
+@pytest.mark.parametrize("combined", [True, False], ids=["combined", "second-small"])
+def test_returning_post_decisions_use_live_credit_only(tmp_path, combined):
+    from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    hand = Betfair(config=config, in_path="hand.txt", autostart=False).processHand(history(combined))
+    timeline = hand_decision_timeline(hand)
+    assert timeline.unsupported_reason is None
+    assert timeline.decisions is not None
+    returning = timeline.decisions[("PREFLOP", 0)]
+    assert returning.player == "Return"
+    assert returning.live_price == Decimal("0.20")
+    assert returning.street_commitment == (Decimal("0.20") if combined else Decimal("0"))
+    assert returning.to_call == (Decimal("0") if combined else Decimal("0.20"))
+    assert returning.can_call is (not combined)
+    assert returning.can_raise is True
+    assert returning.minimum_full_raise_to == Decimal("0.40")
+
+
+@pytest.mark.parametrize("split", [None, (Decimal("0.20"), Decimal("0.09"))])
+def test_combined_post_with_untrusted_split_remains_unsupported(tmp_path, split):
+    from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    hand = Betfair(config=config, in_path="hand.txt", autostart=False).processHand(history(True))
+    hand._forced_blind_splits = {} if split is None else {1: split}
+    timeline = hand_decision_timeline(hand)
+    assert timeline.decisions is None
+    assert timeline.unsupported_reason == "unsupported_forced_post"
