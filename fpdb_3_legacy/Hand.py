@@ -345,6 +345,7 @@ class Hand:
         # unchanged-bounty default when statistics are rebuilt.
         self._missing_stored_bounty_ends: set[str] = set()
         self._stored_stars_pots = ()
+        self._stored_betfair_pots = ()
 
         # Sets of players
         self.folded: set[str] = set()
@@ -958,18 +959,29 @@ class Hand:
         # Preserve explicitly stored tournament layers for database-only rebuilds.
         # They cannot be recovered from aggregate winnings or hidden cards.
         self._stored_stars_pots = ()
-        if (
+        self._stored_betfair_pots = ()
+        stars_pots = (
             (self.sitename or "").split(".", 1)[0] == "PokerStars"
             and self.gametype.get("type") == "tour"
             and self.gametype.get("category") == "holdem"
-        ):
+        )
+        betfair_pots = (self.sitename == "Betfair" and self.gametype.get("type") == "ring"
+                        and self.gametype.get("category") in {"holdem", "omahahi"})
+        if stars_pots or betfair_pots:
             placeholder = db.sql.query["placeholder"]
             c.execute(
                 "SELECT hp.potId, hp.boardId, hp.hiLo, hp.playerId, hp.pot, hp.collected, hp.rake, p.name "
                 "FROM HandsPots hp JOIN Players p ON p.id=hp.playerId "
                 f"WHERE hp.handId={placeholder} ORDER BY hp.potId, hp.playerId", (handId,),
             )
-            self._stored_stars_pots = tuple(c.fetchall())
+            if stars_pots:
+                self._stored_stars_pots = tuple(c.fetchall())
+            else:
+                rows = tuple(c.fetchall())
+                if len(rows) > 1 and len({row[0] for row in rows}) == len(rows) and all(
+                    row[1] == 0 and row[2] == "h" for row in rows
+                ):
+                    self._stored_betfair_pots = rows
 
         # HandInfo
         q = db.sql.query["singleHand"]
