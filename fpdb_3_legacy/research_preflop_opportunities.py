@@ -204,7 +204,9 @@ def _default_loader(db: Any) -> Callable[[int], Any]:
     return load
 
 
-def _opportunity_loader(db, hand_ids, scope, use_batch):
+def _opportunity_loader(
+    db: Any, hand_ids: Sequence[int], scope: OpportunityScope, use_batch: bool,
+) -> Callable[[int], Any]:
     from .research_hand_batch import MIN_BATCH_HANDS, BatchHandLoader
 
     if use_batch and scope == DEFAULT_SCOPE and len(hand_ids) >= MIN_BATCH_HANDS:

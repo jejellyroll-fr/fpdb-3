@@ -237,8 +237,10 @@ class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
         return counts
 
     def _family_reason(self, hand_id: int) -> str | None:
-        info = self.batch.get_gameinfo_from_hid(hand_id) or {}
-        if str(info.get("category") or "").lower() not in self.allowed_variants:
+        batch, allowed_variants = self.batch, self.allowed_variants
+        assert batch is not None and allowed_variants is not None
+        info = batch.get_gameinfo_from_hid(hand_id) or {}
+        if str(info.get("category") or "").lower() not in allowed_variants:
             return "unsupported_variant"
         if self.required_limit_type and info.get("limitType") != self.required_limit_type:
             return "unsupported_limit"
@@ -247,7 +249,7 @@ class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
         if self.required_table_size is None or self._scope_error:
             return self._scope_error
         try:
-            _, rows = self.batch.rows_for("table_size", hand_id)
+            _, rows = batch.rows_for("table_size", hand_id)
         except Exception as exc:  # noqa: BLE001 - individual fallback preserves the source path.
             self._scope_error = f"scope_read_{type(exc).__name__}"
             return self._scope_error
