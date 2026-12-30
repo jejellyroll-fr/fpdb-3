@@ -36,7 +36,7 @@ def seed(connection, backend):
 
 
 @pytest.mark.parametrize("backend", ENGINES)
-def test_backfill_is_bounded_resumable_and_scoped(tmp_path, backend):
+def test_backfill_is_bounded_resumable_and_scoped(backend):
     # Unix socket paths have a short OS limit, especially on macOS.
     with tempfile.TemporaryDirectory(prefix="fpdb-id-", dir="/tmp" if os.name == "posix" else None) as temporary, \
             connection_for(backend, Path(temporary)) as (connection, _):
