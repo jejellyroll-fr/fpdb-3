@@ -84,6 +84,14 @@ def test_coverage_rounds_once_and_rejects_double_conversion():
     assert project_totals(book, [missing], "USD").rounded() is None
 
 
+@pytest.mark.parametrize(("amount", "expected"), [("1.26", "0.88"), ("-1.26", "-0.88"), ("1.242", "0.86")])
+def test_inverse_rate_preserves_half_even_ties(amount, expected):
+    book = RateBook([rate("EUR", "USD", "1.44")])
+    native = NativeAmount(Decimal(amount), "USD", STAMP)
+    assert book.project(native, "EUR").rounded() == Decimal(expected)
+    assert project_totals(book, [native], "EUR").rounded() == Decimal(expected)
+
+
 def test_cache_round_trip_and_local_rules(tmp_path):
     cache = tmp_path / "rates.csv"
     write_cache(cache, [rate("EUR", "USD", "1.25")])

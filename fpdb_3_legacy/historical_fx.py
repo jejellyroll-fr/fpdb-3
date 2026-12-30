@@ -133,11 +133,11 @@ class RateBook:
 
     def _pair(self, day, base, quote):
         if base == quote:
-            return Decimal(1), ()
+            return Decimal(1), Decimal(1), ()
         if rate := self.rates.get((day, base, quote)):
-            return rate.rate, (rate.source,)
+            return rate.rate, Decimal(1), (rate.source,)
         if rate := self.rates.get((day, quote, base)):
-            return Decimal(1) / rate.rate, (rate.source,)
+            return Decimal(1), rate.rate, (rate.source,)
         return None
 
     def project(self, native: NativeAmount, target: str) -> Projection:
@@ -165,11 +165,13 @@ class RateBook:
                         continue
                     first, second = self._pair(day, base, bridge), self._pair(day, bridge, target)
                     if first and second:
-                        pair = first[0] * second[0], first[1] + second[1]
+                        pair = first[0] * second[0], first[1] * second[1], first[2] + second[2]
                         break
             if pair is None:
                 return Projection(native, target, day, None, sources, "missing_rate")
-            return Projection(native, target, day, amount * pair[0], sources + pair[1])
+            # Divide only after applying the amount so exact half-cent values
+            # are not displaced by a rounded reciprocal.
+            return Projection(native, target, day, amount * pair[0] / pair[1], sources + pair[2])
 
 
 def project_totals(book: RateBook, amounts: Iterable[NativeAmount], target: str) -> ProjectedTotal:
