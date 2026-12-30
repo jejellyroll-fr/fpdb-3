@@ -237,6 +237,12 @@ def test_approved_plan_rejects_drift():
         sync.validate_approved_plan(approved, [*changes, {"issue": 43}])
 
 
+def test_absence_summary_hides_private_identifiers():
+    reviews = [{"issue": 42, "reason": "Absence à vérifier avant ajout"}]
+    assert "#42" in sync.absence_summary(reviews, True)
+    assert "42" not in sync.absence_summary(reviews, False)
+
+
 def test_resolved_delivery_rechecks_head_ancestry_and_application(monkeypatch):
     head = "a" * 40
     selector = {"name": "business", "app_id": 1}

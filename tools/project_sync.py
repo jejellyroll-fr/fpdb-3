@@ -519,6 +519,16 @@ def check_approved_plan(path, changes):
         validate_approved_plan(json.loads(path.read_text()), changes)
 
 
+def absence_summary(reviews, public):
+    numbers = sorted({r["issue"] for r in reviews if r["reason"] == "Absence à vérifier avant ajout"})
+    lines = [f"Absences à examiner avant ajout : {len(numbers)}."]
+    if public:
+        lines.extend(f"- [#{n}](https://github.com/{REPO}/issues/{n})" for n in numbers)
+    elif numbers:
+        lines.append("Consulter le plan local avec un compte autorisé.")
+    return "\n".join(lines)
+
+
 def validate_initial(fields, initial):
     if initial is not None:
         validate_option(fields, "Phase", initial)
