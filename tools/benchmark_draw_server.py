@@ -23,6 +23,7 @@ if __package__:
         checkout_revision,
         import_population,
         measure,
+        measure_stages,
         reference_details,
         report_digest,
         verify_persisted_identity,
@@ -33,6 +34,7 @@ else:
         checkout_revision,
         import_population,
         measure,
+        measure_stages,
         reference_details,
         report_digest,
         verify_persisted_identity,
@@ -145,6 +147,13 @@ class _Connection:
 def _instrument_workers(db, traced):
     """Include the dedicated bounded-report connection in the same trace."""
     acquire = db.worker_connection
+    return_worker = getattr(db, "_return_worker_connection", None)
+
+    def traced_return(connection):
+        if connection is None or traced.callback is None:
+            return return_worker(connection)
+        # The pool rolls back the raw connection after the borrower exits.
+        return traced.call("ROLLBACK", return_worker, connection)
 
     @contextlib.contextmanager
     def instrumented():
@@ -158,7 +167,10 @@ def _instrument_workers(db, traced):
                 traced.driver_seconds += worker.driver_seconds
                 traced.delay_seconds += worker.delay_seconds
 
-    with patch.object(db, "worker_connection", instrumented):
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(patch.object(db, "worker_connection", instrumented))
+        if return_worker is not None:
+            stack.enter_context(patch.object(db, "_return_worker_connection", traced_return))
         yield
 
 
@@ -259,7 +271,11 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                         raise RuntimeError("server and SQLite logical evidence differ")
                 finally:
                     reference.disconnect()
+                with _instrument_workers(db, traced):
+                    stages = measure_stages(db, cold_cache=True)
                 return {
+                    "bounded_stages_ms": stages,
+                    "dominant_bounded_stage": max(stages, key=stages.get),
                     "backend": backend, "server_version": version, "hands": hands,
                     "seed": seed, "runs": runs, "latency_ms_per_execute_or_transaction": latency_ms,
                     "cache": "application cold; OS and server caches retained",

@@ -431,7 +431,22 @@ def measure_stages(db, filters=None, *, cold_cache=False):
                 return
             yield page
 
+    acquire = db.worker_connection
+    return_worker = db._return_worker_connection
+
+    @contextlib.contextmanager
+    def timed_worker():
+        with acquire() as worker:
+            yield _TimedConnection(worker, stages)
+
+    def timed_return(worker):
+        with stages.stage("sql_and_transfer"):
+            return return_worker(worker)
+
     with (patch.object(db, "connection", _TimedConnection(connection, stages)),
+          patch.object(db, "cursor", _TimedCursor(db.cursor, stages)),
+          patch.object(db, "worker_connection", timed_worker),
+          patch.object(db, "_return_worker_connection", timed_return),
           patch.object(Hand, "hand_factory", timed("hand_construction", factory)),
           patch.object(research, "_hand_decisions", timed("decision_context", decisions)),
           patch.object(stream, "_selection_pages", timed_pages)):

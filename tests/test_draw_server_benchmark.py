@@ -141,3 +141,33 @@ def test_only_the_new_database_is_dropped_on_failure(monkeypatch):
         f"DROP DATABASE `{name}`",
     ]
     assert admin.closed
+
+
+def test_pool_rollback_is_traced_once_after_borrower_exits(monkeypatch):
+    from contextlib import contextmanager
+
+    raw = sqlite3.connect(":memory:")
+    traced = _Connection(raw, 1)
+    statements, waits = [], []
+    monkeypatch.setattr("tools.benchmark_draw_server.time.sleep", waits.append)
+
+    def return_worker(connection):
+        connection.rollback()
+
+    @contextmanager
+    def acquire():
+        try:
+            yield raw
+        finally:
+            db._return_worker_connection(raw)
+
+    db = SimpleNamespace(worker_connection=acquire, _return_worker_connection=return_worker)
+    traced.set_trace_callback(statements.append)
+    try:
+        with _instrument_workers(db, traced), db.worker_connection() as worker:
+            worker.execute("SELECT 1").close()
+        assert statements == ["SELECT 1", "ROLLBACK"]
+        assert waits == [0.001, 0.001]
+        assert db._return_worker_connection is return_worker
+    finally:
+        raw.close()
