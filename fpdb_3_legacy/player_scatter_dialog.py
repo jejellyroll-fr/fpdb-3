@@ -83,7 +83,7 @@ class ScatterWorker(QRunnable):
             _LIVE.discard(self)
 
 
-class PlayerTable(QAbstractTableModel):
+class PlayerTable(QAbstractTableModel):  # pylint: disable=invalid-name
     def __init__(self) -> None:
         super().__init__()
         self.points: list[scatter.PlayerPoint] = []
@@ -139,7 +139,7 @@ def make_plot(on_points: Callable, on_rectangle: Callable) -> Any:
     except ImportError:
         return None
 
-    class SelectionView(pg.ViewBox):
+    class SelectionView(pg.ViewBox):  # pylint: disable=invalid-name
         def __init__(self):
             super().__init__()
             self.band = None
@@ -179,7 +179,7 @@ def make_plot(on_points: Callable, on_rectangle: Callable) -> Any:
     return plot
 
 
-class PlayerScatterDialog(QDialog):
+class PlayerScatterDialog(QDialog):  # pylint: disable=invalid-name,too-many-instance-attributes
     """A standalone Research view over completed UTC days."""
 
     def __init__(self, db: Any, open_hands: Callable[[list[int]], Any], parent: QWidget | None = None,

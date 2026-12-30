@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
-from .analytics_query import _backend_name, _placeholder, compile_filters
+from .analytics_query import _placeholder
 from .PlayerProfiler import preflop_rate
 
 AXES = ("vpip", "pfr", "bb100", "hands")
@@ -18,7 +18,7 @@ GAMES = ("holdem", "omahahi", "omahahilo")
 
 
 @dataclass(frozen=True)
-class ScatterScope:
+class ScatterScope:  # pylint: disable=too-many-instance-attributes
     """One compatible cash-game population, ending before the current UTC day."""
 
     game: str
@@ -45,7 +45,7 @@ class ScatterScope:
 
 
 @dataclass(frozen=True)
-class PlayerPoint:
+class PlayerPoint:  # pylint: disable=too-many-instance-attributes
     site_id: int
     player_id: int
     site: str
@@ -80,21 +80,30 @@ class PlayerPoint:
                         for axis in (x, y)))
 
 
-def _population(scope: ScatterScope, placeholder: str, backend: str) -> tuple[str, list[Any]]:
+def _population(scope: ScatterScope) -> list[Any]:
     start, end = scope.bounds()
-    filters = {"tournament": False, "game": scope.game, "limit": scope.limit, "currency": scope.currency,
-               "hand_before": end, "date_from": start}
-    clauses, params, _aliases = compile_filters(filters, placeholder, backend)
-    clauses.extend(["G.type = 'ring'", "G.mix = 'none'", f"G.maxSeats = {placeholder}", f"G.ante = {placeholder}"])
-    params.extend([scope.max_seats, scope.ante])
-    return " AND ".join(clauses), params
+    return [scope.game, scope.limit, scope.currency, scope.max_seats, scope.ante, end, start]
 
 
-_JOINS = """FROM HandsPlayers HP
-JOIN Hands H ON H.id = HP.handId
-JOIN Gametypes G ON G.id = H.gametypeId
-JOIN Players P ON P.id = HP.playerId AND P.siteId = G.siteId
-JOIN Sites S ON S.id = G.siteId"""
+# These templates contain only fixed identifiers. Every scope value is bound.
+_POINT_QUERY = """SELECT S.id, P.id, S.name, P.name, P.hero, COUNT(*), COUNT(DISTINCT H.id),
+    SUM(CASE WHEN HP.street0VPIChance AND HP.street0VPI IS NOT NULL THEN 1 ELSE 0 END),
+    SUM(CASE WHEN HP.street0VPIChance AND HP.street0VPI THEN 1 ELSE 0 END),
+    SUM(CASE WHEN HP.street0AggrChance AND HP.street0Aggr IS NOT NULL THEN 1 ELSE 0 END),
+    SUM(CASE WHEN HP.street0AggrChance AND HP.street0Aggr THEN 1 ELSE 0 END),
+    SUM(CASE WHEN G.bigBlind > 0 AND HP.totalProfit IS NOT NULL THEN 1 ELSE 0 END),
+    SUM(CASE WHEN G.bigBlind > 0 AND HP.totalProfit IS NOT NULL
+             THEN HP.totalProfit * 1.0 / G.bigBlind END)
+    FROM HandsPlayers HP
+    JOIN Hands H ON H.id = HP.handId
+    JOIN Gametypes G ON G.id = H.gametypeId
+    JOIN Players P ON P.id = HP.playerId AND P.siteId = G.siteId
+    JOIN Sites S ON S.id = G.siteId
+    WHERE H.tourneyId IS NULL AND G.type = 'ring' AND G.mix = 'none'
+    AND G.category = ? AND G.limitType = ? AND G.currency = ?
+    AND G.maxSeats = ? AND G.ante = ? AND H.startTime < ?
+    AND H.startTime >= COALESCE(?, H.startTime)
+    GROUP BY S.id, P.id, S.name, P.name, P.hero ORDER BY S.name, P.name, P.id"""
 
 
 def available_games(db: Any) -> list[tuple[str, str, str, int, int]]:
@@ -119,19 +128,9 @@ def _point(row: Any) -> PlayerPoint:
 def player_points(db: Any, scope: ScatterScope, cancelled: Callable[[], bool] | None = None) -> list[PlayerPoint]:
     """Aggregate each stored hand/player once, using the native VPIP/PFR counters."""
     placeholder = _placeholder(db)
-    where, params = _population(scope, placeholder, _backend_name(db))
-    sql = f"""SELECT S.id, P.id, S.name, P.name, P.hero, COUNT(*), COUNT(DISTINCT H.id),
-        SUM(CASE WHEN HP.street0VPIChance AND HP.street0VPI IS NOT NULL THEN 1 ELSE 0 END),
-        SUM(CASE WHEN HP.street0VPIChance AND HP.street0VPI THEN 1 ELSE 0 END),
-        SUM(CASE WHEN HP.street0AggrChance AND HP.street0Aggr IS NOT NULL THEN 1 ELSE 0 END),
-        SUM(CASE WHEN HP.street0AggrChance AND HP.street0Aggr THEN 1 ELSE 0 END),
-        SUM(CASE WHEN G.bigBlind > 0 AND HP.totalProfit IS NOT NULL THEN 1 ELSE 0 END),
-        SUM(CASE WHEN G.bigBlind > 0 AND HP.totalProfit IS NOT NULL
-                 THEN HP.totalProfit * 1.0 / G.bigBlind END)
-        {_JOINS} WHERE {where}
-        GROUP BY S.id, P.id, S.name, P.name, P.hero ORDER BY S.name, P.name, P.id"""
+    params = _population(scope)
     cursor = db.get_cursor()
-    cursor.execute(sql, params)  # nosec B608 - fixed SQL and bound scope
+    cursor.execute(_POINT_QUERY.replace("?", placeholder), params)  # nosec B608 - fixed template
     result: list[PlayerPoint] = []
     while rows := cursor.fetchmany(1000):
         if cancelled and cancelled():
@@ -148,11 +147,19 @@ def source_hands(db: Any, scope: ScatterScope, key: tuple[int, int], offset: int
     if offset < 0 or not 1 <= limit <= 500:
         raise ValueError("Invalid hand page")
     placeholder = _placeholder(db)
-    where, params = _population(scope, placeholder, _backend_name(db))
+    params = _population(scope)
     cursor = db.get_cursor()
-    cursor.execute(  # nosec B608 - fixed SQL and bound values
-        f"SELECT DISTINCT H.id {_JOINS} WHERE {where} AND S.id = {placeholder} AND P.id = {placeholder} "
-        f"ORDER BY H.id LIMIT {placeholder} OFFSET {placeholder}", [*params, *key, limit, offset])
+    query = """SELECT DISTINCT H.id FROM HandsPlayers HP
+        JOIN Hands H ON H.id = HP.handId
+        JOIN Gametypes G ON G.id = H.gametypeId
+        JOIN Players P ON P.id = HP.playerId AND P.siteId = G.siteId
+        JOIN Sites S ON S.id = G.siteId
+        WHERE H.tourneyId IS NULL AND G.type = 'ring' AND G.mix = 'none'
+        AND G.category = ? AND G.limitType = ? AND G.currency = ?
+        AND G.maxSeats = ? AND G.ante = ? AND H.startTime < ?
+        AND H.startTime >= COALESCE(?, H.startTime) AND S.id = ? AND P.id = ?
+        ORDER BY H.id LIMIT ? OFFSET ?"""
+    cursor.execute(query.replace("?", placeholder), [*params, *key, limit, offset])  # nosec B608 - fixed template
     return [int(row[0]) for row in cursor.fetchall()]
 
 
