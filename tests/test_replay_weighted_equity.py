@@ -167,10 +167,13 @@ def test_earlier_street_with_betting_left_has_no_call_ev():
     assert result.equity == Decimal("0.45") and result.call_ev_bb is None
 
 
-@pytest.mark.parametrize("weight", [Decimal(-1), Decimal("NaN"), Decimal("Infinity"), "bad"])
+@pytest.mark.parametrize("weight", [Decimal(-1), Decimal("NaN"), Decimal("sNaN"), Decimal("Infinity"),
+                                    "bad", None, [], {}, "-0.1"])
 def test_invalid_weights_are_reported(weight):
     req = replace(request(), opponent_range=(WeightedPocket(("Ad", "Jc"), weight),))
-    assert evaluate_replay_range(req, FixedShare("0.5")).reason
+    result = evaluate_replay_range(req, FixedShare("0.5"))
+    assert result.reason == "Range weights must be finite and nonnegative"
+    assert result.equity is None and result.call_ev_bb is None
 
 
 def test_zero_weights_are_excluded_and_duplicates_do_not_change_mass():
