@@ -97,6 +97,33 @@ def test_completion_requires_responder_and_profile_and_street_resets():
     assert later.live_price == 0
 
 
+def test_missing_bring_in_amount_does_not_invent_completion_rights():
+    result = timeline(
+        [("P", "bringin"), ("A", "calls", D(".25")), ("B", "raises", D("1"), D("1"))],
+        fourth=[("C", "checks")],
+    )
+    before = result[(0, 2)]
+    assert before.live_price == D(".25")
+    assert before.can_complete is None
+    assert before.can_raise is None
+    assert before.completion_target == D("1")
+    assert before.completion_required is None
+    assert before.completion_reason == "bring_in_amount_unknown"
+    assert before.forced_post_amount_unknown
+    assert result[(0, 3)].can_complete is None
+    assert result[(1, 4)].can_complete is False
+
+
+def test_missing_bring_in_and_nominal_price_do_not_create_an_open_bet():
+    result = timeline(
+        [("P", "bringin"), ("A", "checks")], rules=FixedLimitRules(D("1"), 4)
+    )
+    decision = result[(0, 2)]
+    assert decision.can_bet is None
+    assert decision.can_complete is None
+    assert not decision.can_check
+
+
 @pytest.mark.parametrize("counts", [True, False])
 @pytest.mark.parametrize("kind", ["completes", "raises"])
 def test_completion_cap_policy_does_not_change_subsequent_raise(counts, kind):
@@ -275,3 +302,26 @@ def test_wager_ledger_distinguishes_poster_limp_completion_short_and_raise():
     assert opening[-1].kind == "poster_opening" and not opening[-1].first_in
     short = stud_third_street_wagers([actions[0], ("A", "raises", D(".6"), D(".6"))], variant="7stud", small_bet=D("1"))
     assert short[-1].kind == "short_increase"
+
+
+def test_missing_bring_in_preserves_definitive_actor_and_responder_blocks():
+    result = timeline(
+        [("P", "bringin", True), ("A", "calls", D(".25"))],
+        {"P": D(".25"), "A": D("10")},
+    )
+    decision = result[(0, 2)]
+    assert decision.can_complete is False
+    assert decision.completion_reason == "no_responsive_opponent"
+    assert decision.can_raise is False
+
+
+def test_missing_bring_in_does_not_reopen_a_prior_caller():
+    result = timeline([
+        ("P", "bringin"), ("A", "calls", D(".25")),
+        ("B", "raises", D(".60"), D(".60"), D(".25"), True),
+        ("C", "calls", D(".60")), ("A", "calls", D(".35")),
+    ], {"P": D("10"), "A": D("10"), "B": D(".60"), "C": D("10")},
+        rules=FixedLimitRules(D("1"), 4, stud_bring_in=D(".25"), all_in_full_bet_fraction=D("1")))
+    decision = result[(0, 5)]
+    assert decision.can_raise is False
+    assert decision.reason == "action_not_reopened"
