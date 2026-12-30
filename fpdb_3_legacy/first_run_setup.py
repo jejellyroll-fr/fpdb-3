@@ -94,7 +94,7 @@ def find_rooms(config) -> list[RoomChoice]:
             site = skin if skin in supported else {
                 "Americas Cardroom": "WinningPoker",
                 "ACR Poker": "WinningPoker",
-            }.get(skin, "WinningPoker")
+            }.get(skin, skin or "WinningPoker")
         if site in supported and info and info.get("detected") and info.get("hhpath"):
             found.setdefault(
                 site, RoomChoice(site, info.get("heroname") or "", info["hhpath"], info.get("tspath") or "")
@@ -235,7 +235,7 @@ class RoomRow(QWidget):
         )
 
 
-class RoomsPage(QWizardPage):
+class RoomsPage(QWizardPage):  # pylint: disable=too-many-instance-attributes
     def __init__(self, config, detector=find_rooms):
         super().__init__()
         self.config = config
@@ -271,7 +271,7 @@ class RoomsPage(QWizardPage):
             if is_configured(site) and site.site_name in available_rooms(config):
                 self.add_room(RoomChoice(site.site_name, site.screen_name, site.HH_path, site.TS_path, site.enabled))
 
-    def initializePage(self):
+    def initializePage(self):  # pylint: disable=invalid-name  # noqa: N802 - Qt override
         if not self.searched:
             self.searched = True
             QTimer.singleShot(0, self.detect)
@@ -306,7 +306,7 @@ class RoomsPage(QWizardPage):
     def choices(self):
         return [row.choice() for row in self.rows.values()]
 
-    def validatePage(self):
+    def validatePage(self):  # pylint: disable=invalid-name  # noqa: N802 - Qt override
         problem = validate_rooms(self.choices())
         self.problem.setText(problem or "")
         return problem is None
