@@ -49,3 +49,15 @@ sessions or account for other rooms.
 No automatic correction is performed. Reimporting a duplicate does not repair
 an existing timestamp. Many installations have no RawHands archive, so a
 historical assessment may require the original room exports.
+
+The counteraudit matrix identifies TZ-01 through TZ-06 and HIST-01 through
+HIST-08. Identical repeated headers are one piece of evidence. Different
+headers for the same hand remain unverifiable, regardless of archive order
+or a matching export. A header for another hand cannot establish a time.
+The historical tests verify byte-for-byte preservation of the SQLite copy.
+Daily reporting rates use the UTC date of the stored instant.
+
+The import/reload cases SWC-00 through SWC-03 cover winter and summer UTC
+and ET. SWC-04 through SWC-07 correspond, in order, to the four corpus
+hands in the table above. The session test covers the 30-minute threshold
+and a currency change.
