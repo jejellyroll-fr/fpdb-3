@@ -76,6 +76,7 @@ class HandHistoryBatchDialog(QDialog):
         self._closing = False
         self._page_offsets = [0]
         self._page_units = [0]
+        self._page_text_units = 0
         self._next_offset: int | None = None
 
         self.inputs = QListWidget()
@@ -597,7 +598,7 @@ class HandHistoryBatchDialog(QDialog):
     def _next_page(self) -> None:
         if self._next_offset is not None:
             self._page_offsets.append(self._next_offset)
-            self._page_units.append(self._page_units[-1] + len(self.masked.toPlainText().encode("utf-16-le")) // 2)
+            self._page_units.append(self._page_units[-1] + self._page_text_units)
             self.reveal.setChecked(False)
             self._show_file()
 
@@ -617,6 +618,7 @@ class HandHistoryBatchDialog(QDialog):
                     self._provisional_dir / f"{ordinal}.txt", self._page_offsets[-1],
                     stop=entry.end if entry is not None else None,
                 )
+                self._page_text_units = len(content.encode("utf-16-le")) // 2
                 self.masked.setPlainText(content)
                 self.page_label.setText(_("Page %d · provisional") % len(self._page_offsets))
                 self._update_controls()
@@ -632,6 +634,7 @@ class HandHistoryBatchDialog(QDialog):
                 self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1],
                 stop=entry.end if entry is not None else None,
             )
+            self._page_text_units = len(content.encode("utf-16-le")) // 2
             self.masked.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
             self.original.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
             self.masked.setPlainText(content)

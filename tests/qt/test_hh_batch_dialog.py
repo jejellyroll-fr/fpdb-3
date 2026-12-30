@@ -62,7 +62,7 @@ def test_source_changed_after_approval_cannot_publish(qtbot, tmp_path):
     dialog.close()
 
 
-def test_original_review_aligns_removed_chat_and_uses_validated_snapshot(qtbot, tmp_path):
+def test_original_review_aligns_removed_chat_and_uses_validated_snapshot(qtbot, tmp_path, monkeypatch):
     source = tmp_path / "synthetic.txt"
     text = HORSE_TRANSCRIPT.replace("*** SUMMARY ***", 'Alice said, "private chat"\n*** SUMMARY ***', 1)
     source.write_text(text, encoding="utf-8")
@@ -91,7 +91,12 @@ def test_original_review_aligns_removed_chat_and_uses_validated_snapshot(qtbot, 
     dialog.reveal.setChecked(False)
     assert not dialog.original.isVisible()
     assert "private chat" not in dialog.masked.toPlainText()
-    dialog.close()
+    unaligned_units = len(dialog.masked.toPlainText().encode("utf-16-le")) // 2
+    dialog.reveal.setChecked(True)
+    dialog._next_offset = 100
+    monkeypatch.setattr(dialog, "_show_file", lambda *_args: None)
+    dialog._next_page()
+    assert dialog._page_units[-1] == unaligned_units
 
 
 def test_preview_pages_do_not_drop_unicode(tmp_path):
