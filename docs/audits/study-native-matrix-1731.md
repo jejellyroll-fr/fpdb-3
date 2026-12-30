@@ -20,8 +20,11 @@ be selected with `--scales 1 1.25`.
 The manifests record the requested and actual client sizes, available screen
 geometry, device pixel ratio, Qt version, theme, language and source revision.
 Tests that require an exact client size are skipped when the native window
-manager cannot allocate it. A run with no executed tests fails. Review the
-per-case manifests and skip counts before interpreting the results.
+manager cannot allocate it. The summary records each case, its status and any
+reported geometry mismatch. Missing, skipped or failed required cases leave
+coverage incomplete and cause the command to fail. The required cases include
+every size, language and theme combination, the workflow variants and the
+state and negative controls.
 
 Qt scale factors on native backends do not certify operating-system display
 scaling. Real Windows display scaling and Snap layouts, and equivalent desktop
