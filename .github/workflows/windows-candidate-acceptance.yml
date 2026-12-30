@@ -12,6 +12,8 @@ on:
       - "tools/windows_candidate_recovery.py"
       - "tools/windows_candidate_endurance.py"
       - "tools/windows_candidate_tournaments.py"
+      - "tools/windows_candidate_single_board.py"
+      - "regression-test-files/cash/Stars/Flop/PLO5-Hi-Lo-USD-0.10-0.25-issue137.txt"
       - "tests/fixtures/hands/pokerstars/holdem/tournament_ko.txt"
       - "tests/fixtures/hands/pokerstars/holdem/tournament_pko.txt"
       - "tools/sqlite_endurance.py"

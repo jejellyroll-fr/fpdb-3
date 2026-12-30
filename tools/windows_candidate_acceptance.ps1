@@ -22,6 +22,8 @@ $evidence = [ordered]@{
     endurance_checks = $null
     tournament_restore = "unverified"
     tournament_checks = $null
+    single_board = "unverified"
+    single_board_checks = $null
     display_scaling = "unverified"
 }
 function Assert-CandidateHash([string]$Path, [string]$Expected) {
@@ -110,11 +112,25 @@ try {
     }
     if ($process.ExitCode -ne 0 -or $evidence.tournament_checks.status -ne "passed") { throw "Frozen tournament restore failed" }
     $evidence.tournament_restore = "passed"
+    $destination = Join-Path $bundle "_internal/windows_candidate_single_board.py"
+    if (Test-Path $destination) { throw "Unexpected single-board module in candidate" }
+    Copy-Item (Join-Path $PSScriptRoot "windows_candidate_single_board.py") $destination
+    $env:FPDB_CANDIDATE_SINGLE_BOARD_ROOT = Join-Path $WorkDirectory "single-board"
+    $env:FPDB_CANDIDATE_SINGLE_BOARD_FIXTURE = Join-Path $PSScriptRoot "../regression-test-files/cash/Stars/Flop/PLO5-Hi-Lo-USD-0.10-0.25-issue137.txt"
+    $env:FPDB_CANDIDATE_SINGLE_BOARD_RESULT = Join-Path $WorkDirectory "single-board-result.json"
+    $process = Start-Process -FilePath $exe -ArgumentList "--run-module", "windows_candidate_single_board" -WorkingDirectory $WorkDirectory -RedirectStandardOutput (Join-Path $WorkDirectory "single-board-stdout.log") -RedirectStandardError (Join-Path $WorkDirectory "single-board-stderr.log") -Wait -PassThru
+    if (Test-Path -LiteralPath $env:FPDB_CANDIDATE_SINGLE_BOARD_RESULT) {
+        $evidence.single_board_checks = Get-Content -LiteralPath $env:FPDB_CANDIDATE_SINGLE_BOARD_RESULT | ConvertFrom-Json
+        Write-Output ($evidence.single_board_checks | ConvertTo-Json -Compress)
+    }
+    if ($process.ExitCode -ne 0 -or $evidence.single_board_checks.status -ne "passed") { throw "Frozen single-board HUD failed" }
+    $evidence.single_board = "passed"
 } catch {
     if ($evidence.smoke -ne "passed") { $evidence.smoke = "failed" }
     elseif ($evidence.recovery_and_replay -ne "passed") { $evidence.recovery_and_replay = "failed" }
     elseif ($evidence.multi_table_endurance -ne "passed") { $evidence.multi_table_endurance = "failed" }
     elseif ($evidence.tournament_restore -ne "passed") { $evidence.tournament_restore = "failed" }
+    elseif ($evidence.single_board -ne "passed") { $evidence.single_board = "failed" }
     throw
 } finally {
     $evidence | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 -LiteralPath $EvidencePath

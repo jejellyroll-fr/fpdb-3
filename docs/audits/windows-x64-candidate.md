@@ -29,7 +29,9 @@ with that repository path. The default is the December 30 candidate.
 The workflow checks the artifact metadata, source dependency lock, archive
 and executable hashes before testing. The script also accepts
 `-CandidateManifest` for a local Windows run. A successful headless run leaves
-physical display scaling and interactive GUI checks unverified.
+physical display scaling and interactive GUI checks unverified. The workflow also probes the single-board
+HUD read and offscreen paint path using a checksum-pinned fixture. This does
+not establish physical visibility on a Windows desktop.
 
 ## Financial candidate · 2026-12-30
 
