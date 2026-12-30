@@ -111,3 +111,12 @@ def test_native_hand_layers_are_checked_without_mutation():
     hand.gametype = {"category": "omahahi"}
     with pytest.raises(ValueError, match="studhilo"):
         stud8_hand_showdown(hand, scale=1, charges=1, pots=(main, side))
+
+
+def test_mixed_awards_cannot_verify_a_missing_component():
+    p = pot(0, 0, 100, [1, 2], [1], [1], [(1, 50, "hi"), (1, 50, "low")])
+    result = report((p,), [(1, 50), (2, 50)], [(1, 40, "hi"), (1, 50, "low"), (1, 10)])
+    assert result.settlement.status == "insufficient"
+    assert not result.seats and result.pots == (p,)
+    duplicate = report((p, p), [(1, 100), (2, 100)], [(1, 200)])
+    assert duplicate.pots == (p, p) and not duplicate.seats

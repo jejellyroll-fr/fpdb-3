@@ -63,9 +63,12 @@ def _seat_outcome(seat: int, slices: Sequence[PotSlice], results: Sequence[Slice
 
 
 def _report(pots: Sequence[PotSlice], settlement: Reconciliation) -> Stud8Showdown:
+    try:
+        results = classify_slices(pots)
+    except ValueError:
+        results = ()
     if settlement.status != "balanced" or not settlement.seat_checked:
-        return Stud8Showdown(settlement, (), (), {})
-    results = classify_slices(pots)
+        return Stud8Showdown(settlement, tuple(pots), results, {})
     seats = {seat for pot in pots for seat in pot.eligible}
     return Stud8Showdown(settlement, tuple(pots), results,
                          {seat: _seat_outcome(seat, pots, results) for seat in sorted(seats)})

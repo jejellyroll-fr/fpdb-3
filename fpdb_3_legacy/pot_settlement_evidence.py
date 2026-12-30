@@ -224,6 +224,19 @@ def _component_award_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) 
             if missing <= allocated[seat, None]:
                 return "insufficient", "unverified_component_allocation"
             return "conflicting", "component_award_mismatch"
+    return _component_deficit_error(allocated, observed, awards)
+
+
+def _component_deficit_error(
+    allocated: Counter[tuple[int | None, str | None]], observed: Counter[tuple[int | None, str | None]],
+    awards: Sequence[Payment],
+) -> tuple[str, str] | None:
+    untagged = Counter(payment.seat for payment in awards if payment.side is None and payment.amount > 0)
+    for (seat, side), amount in allocated.items():
+        if side is not None and observed[seat, side] < amount:
+            if untagged[seat]:
+                return "insufficient", "unverified_component_allocation"
+            return "conflicting", "component_award_mismatch"
     return None
 
 
