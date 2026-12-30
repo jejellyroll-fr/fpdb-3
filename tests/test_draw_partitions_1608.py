@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.benchmark_draw_partitions import ensure_capacity, partitions, run_all
+from tools.benchmark_draw_partitions import TIMING_METRICS, ensure_capacity, partitions, run_all
 from tools.draw_benchmark_population import FIRST_HAND, expected_identity, generate_population, identity_digest
 
 
@@ -45,3 +45,34 @@ def test_disk_reserve_rejects_insufficient_space():
     ensure_capacity(1, 128, 256 * 1024 ** 2)
     with pytest.raises(RuntimeError, match="insufficient temporary space"):
         ensure_capacity(1000, 128, 256 * 1024 ** 2)
+
+
+def test_repeated_partition_samples_reconcile_to_sweep_sums():
+    rows = []
+    run_all(5, 3, 920, True, False, rows.append, runs=3, warmups=1)
+    summary = rows[-1]
+    assert summary["runs"] == 3 and summary["warmups"] == 1
+    assert summary["p95_label"].startswith("exploratory")
+    assert all(row["reference_digest"] == row["bounded"]["digest"] for row in rows[:-1])
+    for index, sums in enumerate(summary["partition_time_sums_ms"]):
+        for metric in TIMING_METRICS:
+            assert sums[metric] == sum(row["timing_samples"][index][metric] for row in rows[:-1])
+    assert "not a full-population latency" in summary["scope"]
+
+
+@pytest.mark.parametrize("runs,warmups", [(0, 0), (1, -1)])
+def test_invalid_repetition_counts(runs, warmups):
+    with pytest.raises(ValueError, match="repetition"):
+        run_all(1, 1, 920, False, False, lambda _row: None, runs=runs, warmups=warmups)
+
+
+def test_repeated_timing_rejects_missing_or_invalid_samples():
+    from tools.benchmark_draw_partitions import _accumulate_samples
+
+    sums = [{metric: 0.0 for metric in TIMING_METRICS}]
+    with pytest.raises(RuntimeError, match="count mismatch"):
+        _accumulate_samples(sums, [])
+    for bad in (-1, float("nan"), float("inf")):
+        sample = {metric: bad for metric in TIMING_METRICS}
+        with pytest.raises(RuntimeError, match="invalid partition timing"):
+            _accumulate_samples(sums, [sample])

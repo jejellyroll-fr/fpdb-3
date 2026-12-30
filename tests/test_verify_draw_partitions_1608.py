@@ -1,6 +1,8 @@
 """Regression checks for the published partition evidence verifier."""
 
+import hashlib
 import json
+import statistics
 from pathlib import Path
 
 import pytest
@@ -63,3 +65,84 @@ def test_raw_checksum_detects_byte_changes(tmp_path):
     raw.write_bytes(RAW.read_bytes().replace(b"\n", b" \n", 1))
     with pytest.raises(ValueError, match="raw checksum mismatch"):
         verify(raw, SUMMARY)
+
+
+@pytest.fixture(scope="module")
+def repeated_evidence(tmp_path_factory):
+    directory = tmp_path_factory.mktemp("draw-repetitions")
+    rows = [json.loads(line) for line in RAW.read_text(encoding="utf-8").splitlines()]
+    published = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    metrics = ("summary_ms", "first_page_ms", "enumeration_ms", "cpu_ms")
+    sums = [{metric: 0.0 for metric in metrics} for _ in range(20)]
+    for row in rows[:-1]:
+        row["timing_samples"] = [
+            {metric: row["bounded"][metric] + index for metric in metrics} for index in range(20)
+        ]
+        for index, sample in enumerate(row["timing_samples"]):
+            for metric in metrics:
+                sums[index][metric] += sample[metric]
+    fields = {
+        "runs": 20,
+        "warmups": 1,
+        "partition_time_sums_ms": sums,
+        "partition_sum_medians_ms": {metric: statistics.median(s[metric] for s in sums) for metric in metrics},
+        "partition_sum_p95_ms": {metric: sorted(s[metric] for s in sums)[18] for metric in metrics},
+        "p95_label": "nearest rank",
+    }
+    rows[-1].update(fields)
+    published["summary"] = rows[-1]
+    return directory, rows, published
+
+
+def write_repeated_evidence(directory, rows, published):
+    raw = directory / "samples.jsonl"
+    summary = directory / "summary.json"
+    raw.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    published["raw_sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
+    summary.write_text(json.dumps(published), encoding="utf-8")
+    return raw, summary
+
+
+@pytest.mark.parametrize("mutation", ["valid", "second-sample", "p95"])
+def test_repeated_timing_is_independently_verified(repeated_evidence, tmp_path, mutation):
+    import copy
+
+    _, original, original_published = repeated_evidence
+    rows, published = copy.deepcopy((original, original_published))
+    if mutation == "second-sample":
+        rows[0]["timing_samples"][1]["summary_ms"] += 1000
+    if mutation == "p95":
+        rows[-1]["partition_sum_p95_ms"]["summary_ms"] += 1000
+    published["summary"] = rows[-1]
+    raw, summary = write_repeated_evidence(tmp_path, rows, published)
+    if mutation == "valid":
+        assert verify(raw, summary)["partitions"] == 782
+        assert rows[-1]["partition_sum_p95_ms"]["summary_ms"] < max(
+            row["summary_ms"] for row in rows[-1]["partition_time_sums_ms"]
+        )
+    else:
+        with pytest.raises(ValueError):
+            verify(raw, summary)
+
+
+@pytest.mark.parametrize("value", [-1, True, float("nan"), float("inf"), None])
+def test_invalid_repeated_timing_values_are_rejected(repeated_evidence, tmp_path, value):
+    import copy
+
+    _, original, original_published = repeated_evidence
+    rows, published = copy.deepcopy((original, original_published))
+    rows[0]["timing_samples"][1]["cpu_ms"] = value
+    raw, summary = write_repeated_evidence(tmp_path, rows, published)
+    with pytest.raises(ValueError):
+        verify(raw, summary)
+
+
+def test_partial_repetition_is_rejected(repeated_evidence, tmp_path):
+    import copy
+
+    _, original, original_published = repeated_evidence
+    rows, published = copy.deepcopy((original, original_published))
+    del rows[0]["timing_samples"][1]["cpu_ms"]
+    raw, summary = write_repeated_evidence(tmp_path, rows, published)
+    with pytest.raises(ValueError):
+        verify(raw, summary)
