@@ -53,7 +53,8 @@ def project_scenario_prefix(public):
             _require(name in SEATS, "unsupported_seat")
             return SEATS[name]
 
-        preflop, flop = [], []
+        preflop: list[dict[str, int | str]] = []
+        flop: list[dict[str, int | str]] = []
         prior = dict.fromkeys(SEATS, 0)
         for post in public["posts"]:
             name, added = post["seat"], post["added_cents"]

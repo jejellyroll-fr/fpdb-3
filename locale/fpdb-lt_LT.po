@@ -1384,7 +1384,7 @@ msgstr ""
 msgid "All games"
 msgstr "Visą laiką"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/historical_fx_dialog.py
 #, fuzzy
 msgid "Amount"
 msgstr "Sumos"
@@ -8871,6 +8871,38 @@ msgstr ""
 msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Historical currency projection"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "Load rates"
+msgstr "Rankos"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "Load unit rules"
+msgstr "Rankos"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Native"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "Source or reason"
+msgstr "Jūsų veiksmai"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "UTC date"
+msgstr "Atnaujinti taisyklę"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unit"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
 msgstr ""
@@ -12877,7 +12909,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:41+0100\n"
+"POT-Creation-Date: 2026-12-30 18:07+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"

@@ -33,6 +33,19 @@ def test_wpn_native_totals_and_seats_detect_balanced_shift():
     assert check.ledger_differences == ((2, 8000, 8000, 19850, 19849), (3, 12000, 12000, 23850, 23851))
 
 
+def test_wpn_seat_check_rejects_unattributed_and_invalid_payments():
+    source = SOURCE.read_text(encoding="utf-8")
+    summary = capture_native_summary("WinningPoker", source)
+    hand = parse(Winning, source)
+    hand.collectees["Unmapped"] = Decimal("0.01")
+    check = compare_wpn_seats(hand, summary)
+    assert (check.status, check.reason) == ("insufficient", "unresolved_seat")
+    del hand.collectees["Unmapped"]
+    hand.collectees["Player0"] = Decimal("198.501")
+    check = compare_wpn_seats(hand, summary)
+    assert (check.status, check.reason) == ("conflicting", "invalid_parsed_amount")
+
+
 def test_wpn_missing_conflicting_and_unsupported_evidence():
     source = SOURCE.read_text(encoding="utf-8")
     missing = source.replace("Bets: 80. Collects: 198.50. Wins: 118.50.", "Bets: 80.")

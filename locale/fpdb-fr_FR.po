@@ -1297,7 +1297,7 @@ msgstr ""
 msgid "All games"
 msgstr "Toutes les parties"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/historical_fx_dialog.py
 msgid "Amount"
 msgstr "Montant"
 
@@ -8163,6 +8163,34 @@ msgstr "Distribution privée ambiguë — bloquée"
 msgid "HORSE — Razz, Stud and Hold’em"
 msgstr "HORSE — Razz, Stud et Hold’em"
 
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Historical currency projection"
+msgstr "Projection monétaire historique"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Load rates"
+msgstr "Charger les taux"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Load unit rules"
+msgstr "Charger les règles d’unité"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Native"
+msgstr "Natif"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Source or reason"
+msgstr "Source ou motif"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "UTC date"
+msgstr "Date UTC"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unit"
+msgstr "Unité"
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
 msgstr "0,1x à 10x"
@@ -11893,7 +11921,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:41+0100\n"
+"POT-Creation-Date: 2026-12-30 18:07+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

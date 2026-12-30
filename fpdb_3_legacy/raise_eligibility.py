@@ -781,6 +781,7 @@ def _initialize_hand_state(
         if len(action) >= 2 and str(action[1]).strip().lower() == "straddle":
             return None
         split = (forced_blind_splits or {}).get(index)
+        forced_posts: tuple[BettingAction, ...] | None
         if len(action) >= 3 and str(action[1]).strip().lower() == "both" and split is not None:
             player = str(action[0])
             live, dead = split

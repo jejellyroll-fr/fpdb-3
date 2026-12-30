@@ -328,6 +328,10 @@ class DecisionContext:
     # Canonical contexts own the event prefix, including its absence.
     draw_observations_authoritative: bool = False
     facing_wager: WagerSource | None = None
+    # Rule-timeline amounts in the hand's native units. The legacy to_call
+    # field remains the normalized action amount in minor units.
+    legal_to_call: Decimal | None = None
+    legal_call_amount: Decimal | None = None
 
     @property
     def decision_key(self) -> tuple[int, str, int, int, int]:
@@ -475,6 +479,8 @@ def decision_contexts(
                 draw_observations=draw_observations,
                 draw_observations_authoritative=True,
                 facing_wager=situation.facing_wager,
+                legal_to_call=getattr(legal, "to_call", None),
+                legal_call_amount=getattr(legal, "call_amount", None),
             )
         )
     return tuple(contexts)

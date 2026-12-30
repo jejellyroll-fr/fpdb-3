@@ -311,11 +311,12 @@ def compare_wpn_seats(hand: Any, summary: NativeSummary) -> SeatCheck | None:
         return SeatCheck("insufficient", "unresolved_seat", summary.source)
     differences = []
     try:
+        amounts = _parsed_award_components(hand, set(players.values()), summary)
+        if isinstance(amounts, SeatCheck):
+            return amounts
         for seat, (name, bets, collects) in sorted(expected.items()):
             actual_bet = sum(observed[seat])
-            paid = Decimal(str(hand.collectees.get(name, 0))) * summary.scale
-            if not paid.is_finite() or paid < 0 or paid != paid.to_integral_value():
-                raise ValueError("invalid amount")
+            paid = amounts.get(("award", name), 0)
             if (bets, collects) != (actual_bet, int(paid)):
                 differences.append((seat, bets, actual_bet, collects, int(paid)))
     except (ValueError, ArithmeticError):
