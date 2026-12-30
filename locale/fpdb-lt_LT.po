@@ -918,8 +918,18 @@ msgstr "Vyksta automatinis importas..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "Failas nerastas %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr "Failas nerastas %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -969,6 +979,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Importo ciklas trunka ilgiau nei įprastai..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -982,6 +1000,11 @@ msgstr "Žurnalas"
 #, fuzzy
 msgid "Ready"
 msgstr "Paruošta"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "Importo filtrai"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1027,9 +1050,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Laikas tarp importų (sekundės):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12750,7 +12772,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -17391,6 +17413,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "This spot"
 #~ msgstr "Ankstesnis veiksmas"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Laikas tarp importų (sekundės):"
 
 #~ msgid "To cancel just close this tab."
 #~ msgstr "Norėdami nutraukti, uždarykite šį langelį"

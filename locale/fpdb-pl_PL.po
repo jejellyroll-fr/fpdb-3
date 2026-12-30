@@ -895,8 +895,19 @@ msgstr "Automatyczny import w toku..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "Nie znaleziono pliku %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr "Nie znaleziono pliku %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "przygotowanie do importu zajęło %s sekund"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -949,6 +960,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Cykl importu trwa dłużej niż zwykle..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -962,6 +981,11 @@ msgstr "Dziennik"
 #, fuzzy
 msgid "Ready"
 msgstr "Gotowy"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "Filtry importu"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1005,9 +1029,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Czas między importami (sekundy):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12773,7 +12796,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -18469,6 +18492,10 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "Wątki: "
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Czas między importami (sekundy):"
 
 #~ msgid "Timezone conversion not supported"
 #~ msgstr "Konwersja stref czasowych nie jest obsługiwana."

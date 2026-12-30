@@ -410,7 +410,7 @@ def reconcile_hand(
     )
     if getattr(hand, "cashOutAmounts", None):
         return replace(check, status="unsupported", reason="cashout_requires_separate_evidence", seat_checked=False)
-    if check.reason == "invalid_pot_allocation":
+    if check.reason in {"invalid_pot_allocation", "unresolved_seat"}:
         return check
     return _check_hand_layers(check, hand, pots, charges, units, seat_for)
 
