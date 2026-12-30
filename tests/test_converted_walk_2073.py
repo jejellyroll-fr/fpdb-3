@@ -88,6 +88,58 @@ def test_contradictory_converted_summary_is_rejected(tmp_path):
         PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
 
 
+def test_converted_walk_rejects_contradictory_seat_award(tmp_path):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    source = walk(True).replace("won ($0.30)", "won ($0.29)")
+    with pytest.raises(FpdbHandPartial):
+        PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
+
+
+@pytest.mark.parametrize(
+    "collection",
+    ["Big Blind collected $0.29", "Small Blind collected $0.30"],
+    ids=["one-cent-short", "folded-recipient"],
+)
+def test_contradictory_walk_does_not_consume_hand_id(tmp_path, collection):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    healthy = walk(True)
+    invalid = healthy.replace("Big Blind collected $0.30", collection)
+    path = tmp_path / "hand.txt"
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    for source, expected in ((invalid, (0, 0)), (healthy, (1, 0)), (healthy, (0, 1))):
+        path.write_text(source, encoding="utf-8")
+        importer = Importer(None, {"testData": False, "threads": 1}, config)
+        try:
+            importer.addImportFile(str(path), "PokerStars")
+            assert importer.runImport()[:2] == expected
+        finally:
+            importer.close()
+        if source == invalid:
+            db = Database(config)
+            try:
+                for table in ("Hands", "HandsPlayers", "HandsActions"):
+                    assert db.connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
+            finally:
+                db.close_connection()
+    db = Database(config)
+    try:
+        [(hid,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
+        restored = hand_factory(hid, config, db)
+        assert restored is not None
+        restored.assembleHand()
+        assert restored.totalpot == Decimal("0.20")
+        assert restored.pot.returned == {"Big Blind": Decimal("0.10")}
+        rows = db.connection.execute(
+            "SELECT p.name, hp.totalProfit FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId WHERE hp.handId=?",
+            (hid,),
+        ).fetchall()
+        assert dict(rows) == {"Small Blind": -10, "Big Blind": 10, "Dealer": 0}
+    finally:
+        db.close_connection()
+
+
 @pytest.mark.parametrize("missing_fold", ["Small Blind", "Dealer"])
 def test_converted_walk_requires_each_other_player_to_fold(tmp_path, missing_fold):
     config = build_config(tmp_path, config_file="HUD_config.xml.example")
