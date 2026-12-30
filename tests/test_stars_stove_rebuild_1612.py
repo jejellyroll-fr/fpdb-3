@@ -38,6 +38,8 @@ def test_stored_layers_preserve_stove_on_rebuild(tmp_path):
         restored.assembleHand()
         assert len(restored.handspots) == 2
         assert sorted(tuple(row[1:8]) for row in restored.handsstove) == stored
+        restored.assembleHand()
+        assert sorted(tuple(row[1:8]) for row in restored.handsstove) == stored
 
         # A conflicting pot row must remain unavailable without suppressing Stove.
         invalid = hand_factory(hand_id, config, db)

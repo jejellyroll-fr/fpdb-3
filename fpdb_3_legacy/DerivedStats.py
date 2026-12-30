@@ -116,6 +116,7 @@ class DerivedStats(
 
         can_evaluate = pokereval and hand.gametype["category"] in Card.games and getattr(hand, "playerIds", None)
         if can_evaluate:
+            self.handsstove.clear()
             self.assembleHandsStove(hand)
 
         stored_pots = getattr(hand, "_stored_stars_pots", ())
