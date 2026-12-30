@@ -80,3 +80,48 @@ Cette exécution ne certifie aucun paquet Windows ou Linux. Le smoke empaqueté
 est aussi exécuté par la construction PyInstaller dans la CI. La reprise Windows
 est suivie dans #1751. Vérifier les résultats des builds concernés avant de
 conclure sur ces plateformes.
+
+## Nouvelle vérification macOS · révision e8b04e8c2
+
+Le 30 décembre 2026, le paquet PyInstaller macOS arm64 a été reconstruit
+depuis `e8b04e8c2dfe8d295eb38092431a78a9a9300c6e` avec Python 3.13.13,
+PySide6 6.12.1 et PyInstaller 6.22.3. Le smoke a été exécuté sur le véritable
+`fpdb.app` produit, depuis un répertoire temporaire, sans `PYTHONPATH` ni
+`PYTHONHOME`. Le convertisseur, la publication, l’annulation et le nettoyage
+ont réussi. Le paquet n’a pas été distribué ni signé pour publication.
+
+Avec les dépendances de l’application et PyInstaller installés, depuis la
+racine du dépôt
+
+```sh
+root="$PWD"
+build_root=$(mktemp -d)
+python -m PyInstaller --noconfirm --onedir --windowed --name fpdb \
+  --distpath "$build_root/dist" --workpath "$build_root/build" --specpath "$build_root" \
+  --paths="$root/fpdb_3_legacy" --paths="$root" \
+  --additional-hooks-dir="$root/tools/pyinstaller_hooks" \
+  --copy-metadata pypoker-eval --hidden-import numpy --hidden-import pokereval \
+  --hidden-import fpdb_3_legacy.equity_smoke --hidden-import fpdb_3_legacy.Aux_Hud \
+  --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked \
+  --hidden-import fpdb_3_legacy.help_manifest --icon="$root/gfx/fpdb-mac-icon.icns" \
+  --add-data "$root/fpdb_3_legacy:fpdb_3_legacy" --add-data "$root/gfx:gfx" \
+  --add-data "$root/icons:icons" --add-data "$root/fonts:fonts" \
+  --add-data "$root/locale:locale" --add-data "$root/HUD_config.xml:." \
+  "$root/fpdb_3_legacy/fpdb.pyw"
+python tools/hh_wave3_frozen_smoke.py --bundle "$build_root/dist/fpdb.app"
+```
+
+Résultat observé
+
+```json
+{"cancel": "passed", "cleanup": "passed", "parser_probe": "passed", "preview": "validated_and_saved", "status": "passed"}
+```
+
+Les 38 tests Qt de la matrice et des parcours de dialogue ont réussi avec
+`QT_QPA_PLATFORM=offscreen python -m pytest -q -m qt tests/test_hh_batch_qt.py tests/test_hh_batch_qt_privacy.py tests/qt/test_hh_batch_roundtrip_1626.py tests/qt/test_hh_batch_dialog.py`.
+Les 38 tests de lancement, CLI et smoke source ont également réussi avec
+`python -m pytest -q -m 'qt or not qt' tests/test_hh_batch_frozen_smoke.py tests/test_subprocess_launch.py tests/test_anonymize_hh.py`.
+La suite `python -m pytest -q tests/test_hh_batch*.py tests/test_subprocess_launch.py tests/test_anonymize_hh.py`
+a donné 310 réussites et 3 tests ignorés. Ces derniers exigent les règles
+Windows de partage ou de verrouillage des fichiers et du répertoire courant.
+Cette exécution locale ne certifie pas Windows ou Linux.
