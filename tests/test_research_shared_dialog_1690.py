@@ -68,7 +68,7 @@ def test_shared_dialog_real_import_and_replay(importer, fresh_db, tmp_path, lega
     replay.close()
     assert not browser._open_in_replayer([dialog._rows[0].hand_id],
                                        shared_decision=("Hero", action, "folds"))
-    dialog.window.setCurrentIndex(1)
+    dialog.sample_window.setCurrentIndex(1)
     assert dialog.table.rowCount() == 0 and not dialog.open_button.isEnabled()
     dialog.hand_edit.setText("invalid")
     dialog.load_button.click()
