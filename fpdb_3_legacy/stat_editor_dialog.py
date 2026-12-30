@@ -75,7 +75,8 @@ class FilterEditor(QWidget):
         self.table.itemChanged.connect(lambda _item: self.changed.emit())
         add = QPushButton(_("Add filter"))
         remove = QPushButton(_("Remove selected filter"))
-        add.clicked.connect(lambda: self.add_row())  # pylint: disable=unnecessary-lambda - clicked supplies a bool
+        # Discard clicked's boolean so it cannot become the filter key.
+        add.clicked.connect(lambda: self.add_row())  # pylint: disable=unnecessary-lambda
         remove.clicked.connect(self.remove_row)
         buttons = QHBoxLayout()
         buttons.addWidget(add)

@@ -155,11 +155,12 @@ def _explain_action(hand: Any, hid: int, player: str, action_no: int, index: int
     state, reason, event = _classification(metric, decision, valid, kind, timeline.unsupported_reason)
     facts = {}
     if decision and valid:
-        facts = dict(facing_action=decision.facing_source_action, facing_seat=decision.facing_seat,
-                     live_price=_money(decision.live_price), to_call=_money(decision.to_call),
-                     remaining_stack=_money(decision.remaining_stack), responders=decision.responders,
-                     can_fold=decision.can_fold, can_raise=decision.can_raise,
-                     legality_version=decision.rule_version)
+        facts = {
+            "facing_action": decision.facing_source_action, "facing_seat": decision.facing_seat,
+            "live_price": _money(decision.live_price), "to_call": _money(decision.to_call),
+            "remaining_stack": _money(decision.remaining_stack), "responders": decision.responders,
+            "can_fold": decision.can_fold, "can_raise": decision.can_raise, "legality_version": decision.rule_version,
+        }
     return Explanation(ref, hid, player, action_no, state, reason, kind, event, **facts)
 
 
