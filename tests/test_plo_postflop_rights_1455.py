@@ -1,5 +1,7 @@
 """Opt-in PLO4 re-raise rights on synthetic parsed histories."""
 
+from decimal import Decimal
+
 import pytest
 
 from fpdb_3_legacy.DerivedStats import DerivedStats
@@ -89,3 +91,92 @@ Btn collected $3.70 from pot"""
         })
     assert results[0] == results[1]
     assert results[0]["Btn"]["street1_3BChance"] is True
+
+
+def test_future_river_does_not_change_turn_rights():
+    line = """Small: checks
+Big: checks
+Btn: bets $0.40
+Small: raises $0.80 to $1.20
+Big: folds
+Btn: calls $0.80
+*** RIVER *** [2s 7d 9c Jh] [Qs]
+Small: checks
+Btn: checks
+Btn collected $3.70 from pot"""
+    history = _plo(_hand(street="TURN", line=line, total="3.70", winner="Btn"))
+    changed = history.replace("[Qs]", "[6h]")
+    results = []
+    for source in (history, changed):
+        hand, parsed = _parsed_stats(source)
+        stats = _with_policy_stats(hand, parsed)
+        stats.calc3BetPostflop(hand, pot_limit_policy=POLICY)
+        stats.calc4BetPostflop(hand, pot_limit_policy=POLICY)
+        results.append({
+            player: {key: value for key, value in values.items() if key.startswith("street2_")}
+            for player, values in stats.handsplayers.items()
+        })
+    assert results[0] == results[1]
+    assert results[0]["Btn"]["street2_3BChance"] is True
+
+
+@pytest.mark.parametrize(("street", "number"), [("FLOP", 1), ("TURN", 2), ("RIVER", 3)])
+@pytest.mark.parametrize(("stack", "can_raise"), [("2.10", False), ("2.30", False), ("10", True)])
+def test_plo_cold_caller_stack_after_four_bet(street, number, stack, can_raise):
+    line = """Small: checks
+Big: checks
+Btn: bets $0.40
+Small: raises $0.80 to $1.20
+Big: calls $1.20
+Btn: raises $0.80 to $2.00
+Big: calls $0.80
+Small: calls $0.80
+Btn collected $6.90 from pot"""
+    history = _hand(street=street, line=line, total="6.90", winner="Btn").replace(
+        "Seat 3: Big ($10", f"Seat 3: Big (${stack}"
+    )
+    if stack == "2.10":
+        history = history.replace("Big: calls $0.80", "Big: calls $0.60 and is all-in").replace("$6.90", "$6.70")
+    elif stack == "2.30":
+        history = history.replace("Big: calls $0.80", "Big: calls $0.80 and is all-in")
+    hand, parsed = _parsed_stats(_plo(history))
+    decisions = hand_decision_timeline(hand, pot_limit_policy=POLICY).decisions
+    indices = [i for i, row in enumerate(hand.actions[street]) if row[:2] == ("Big", "calls")]
+    caller = decisions[(street, indices[1])]
+    assert caller.to_call == Decimal("0.80")
+    assert caller.remaining_stack == Decimal(stack) - Decimal("1.50")
+    assert caller.can_call and caller.can_raise is can_raise
+    assert caller.responders == ("Btn", "Small")
+    stats = _with_policy_stats(hand, parsed)
+    stats.calc3BetPostflop(hand, pot_limit_policy=POLICY)
+    stats.calc4BetPostflop(hand, pot_limit_policy=POLICY)
+    assert bool(stats.handsplayers["Big"][f"street{number}_4BChance"]) is can_raise
+    assert not stats.handsplayers["Big"][f"street{number}_4BDone"]
+
+
+@pytest.mark.parametrize(("street", "number"), [("FLOP", 1), ("TURN", 2), ("RIVER", 3)])
+def test_plo_later_fold_does_not_count_as_fold_to_earlier_raise(street, number):
+    line = """Small: checks
+Big: checks
+Btn: bets $0.40
+Small: raises $0.80 to $1.20
+Big: calls $1.20
+Btn: raises $0.80 to $2.00
+Small: calls $0.80
+Big: raises $0.80 to $2.80
+Btn: raises $0.80 to $3.60
+Small: calls $1.60
+Big: raises $0.80 to $4.40
+Btn: folds
+Small: folds
+Uncalled bet ($0.80) returned to Big
+Big collected $11.70 from pot"""
+    hand, parsed = _parsed_stats(_plo(_hand(street=street, line=line, total="11.70", winner="Big")))
+    assert hand_decision_timeline(hand, pot_limit_policy=POLICY).decisions is not None
+    stats = _with_policy_stats(hand, parsed)
+    stats.calc3BetPostflop(hand, pot_limit_policy=POLICY)
+    stats.calc4BetPostflop(hand, pot_limit_policy=POLICY)
+    for player, response in (("Small", "FoldTo3B"), ("Btn", "FoldTo4B")):
+        values = stats.handsplayers[player]
+        assert values[f"street{number}_{response}Chance"]
+        assert not values[f"street{number}_{response}Done"]
