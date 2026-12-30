@@ -133,8 +133,8 @@ def audit_copy(path: Path, display_zone: str = "UTC", histories: Iterable[Path] 
             skipped += 1
             continue
         compared += 1
-        before = _boundaries([(hid, result.stored, currency) for hid, result, currency in entries])
-        after = _boundaries([(hid, result.expected, currency) for hid, result, currency in entries])
+        before = _boundaries([(hid, result.stored, currency) for hid, result, currency in entries if result.stored is not None])
+        after = _boundaries([(hid, result.expected, currency) for hid, result, currency in entries if result.expected is not None])
         changed += len(before ^ after)
     return {
         "hands": {key: counts[key] for key in ("affected", "unaffected", "unverifiable")},
