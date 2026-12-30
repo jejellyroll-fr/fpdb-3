@@ -17,6 +17,7 @@ from decimal import Decimal
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
+from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_to_legacy
 
 _HEADER = re.compile(r"^Phenom Poker Hand #(?P<id>[0-9a-f]{12}):", re.MULTILINE)
 _CASH = re.compile(
@@ -151,7 +152,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             raise FpdbHandPartial("Incomplete Phenom hand metadata")
         # The site emits fixed-width 12-digit hexadecimal IDs. BIGINT storage
         # is reversible with format(id, "012x"), including leading zeroes.
-        hand.handid = str(int(header["id"], 16))
+        hand.handid = str(phenom_hand_id_to_legacy(header["id"]))
         try:
             parsed_date = datetime.datetime.strptime(date["date"], "%Y/%m/%d %H:%M:%S")
         except ValueError as exc:

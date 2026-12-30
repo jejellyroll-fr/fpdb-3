@@ -1,0 +1,58 @@
+# Room-scoped external identifiers
+
+## Current storage
+
+`Hands.siteHandNo` and `Tourneys.siteTourneyNo` are numeric. Internal `Hands.id`
+and `Tourneys.id` are the targets of existing foreign keys. The site is reached
+through `Gametypes` or `TourneyTypes`. The hand unique index also includes the
+game type and, for public databases, the hero seat. `Database.isDuplicate`
+uses the site and hand number, adding the hero seat for public databases.
+PostgreSQL bulk preloading uses bigint arrays. See `sql_indexes.py`,
+`sql_queries_game_types.py` and `Database.preload_duplicate_check`.
+
+Tournament lookup and insertion use `sql_queries_tournament_persistence.py`.
+Bookmarks retain the internal hand ID plus site and hand number and check all
+three on read, as shown in `sql_queries_bookmarks.py`. Replay and reports also
+expose the numeric value. Text export in `Hand.py` currently formats the stored
+hand and tournament numbers. These paths need explicit compatibility work before
+an opaque identifier can be enabled.
+
+## Phenom hand IDs
+
+The observed Phenom hand header contains exactly 12 lowercase hexadecimal digits.
+The existing numeric representation fits in 48 bits and is reversible with a
+fixed width. `phenom_hand_id.py` validates both directions. For example,
+`0000000000ab` maps to 171 and back to the same token. This recovery applies
+only when the source format is known to have that width. It does not establish
+any encoding for tournament UUIDs. The converter continues to refuse tournament
+imports before writing rows.
+
+## Proposed migration
+
+Prefer additive mapping tables for hands and tournaments over replacing numeric
+columns. Each mapping would reference its own internal primary key and store the
+site, format, documented scope, exact source token and a separately defined
+comparison key. Preserve the raw token. Compare binary keys to avoid backend
+collation differences. Define normalization only for a proven format. Reject
+oversized or unsupported tokens explicitly. Never truncate or hash them into a
+numeric ID. The hand lookup must preserve the public database hero-seat behavior.
+Room aliases and any additional scope require documented evidence before assigning
+the unique key. A hand and a tournament may share a token without colliding.
+
+Adding typed columns directly to the root tables would simplify some reads, but
+would require coordinated changes to existing numeric constraints, indexes and
+bookmark checks. Neither approach may change internal IDs or foreign keys.
+
+Stage the migration with nullable or absent mappings, then backfill in bounded
+primary-key ranges only where a format proves a reversible conversion. Leave
+unknown legacy tokens absent. Persist checkpoints, check conflicts before commit,
+and retry a failed transaction from the last committed range. Keep legacy reads
+available during rollout. Rollback must retain the mapping tables and new tokens
+until a verified export exists. Do not enable UUID writes until lookup, import,
+summary, export, replay and bookmark paths support them together.
+
+Before rollout, compare query plans and timings on disposable SQLite, PostgreSQL,
+MariaDB and MySQL 8.4 databases. Exercise concurrent duplicates, both orders of
+hand and summary import, interrupted backfill, retry, rollback and foreign keys.
+These migration and database checks remain outstanding. This change only adds
+the reversible Phenom hand codec and its tests.
