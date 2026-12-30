@@ -4,10 +4,11 @@ import argparse
 import json
 import os
 import platform
-import subprocess
+import subprocess  # nosec B404
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from defusedxml.ElementTree import parse
 
 PLATFORMS = ("windows", "cocoa", "xcb")
 SCALES = ("1", "1.25", "1.5", "2")
@@ -19,7 +20,7 @@ TESTS = (
 
 def junit_counts(path):
     """Count actual test cases, including skips and failures."""
-    root = ET.parse(path).getroot()  # noqa: S314 - locally generated pytest report
+    root = parse(path).getroot()  # noqa: S314 - locally generated pytest report
     cases = list(root.iter("testcase"))
     return {
         "tests": len(cases),
@@ -35,7 +36,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--scales", nargs="+", choices=SCALES, default=list(SCALES))
     args = parser.parse_args()
-    revision = subprocess.run(  # noqa: S603, S607 - fixed git command
+    revision = subprocess.run(  # noqa: S603, S607  # nosec B603, B607 - fixed git command
         ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True
     ).stdout.strip()
     args.output = args.output.resolve()
@@ -57,7 +58,7 @@ def main():
             "FPDB_STUDY_QA_SCREENSHOTS": "1" if scale == "1" else "0",
             "FPDB_STUDY_QA_REVISION": revision,
         }
-        run = subprocess.run(  # noqa: S603 - fixed pytest command, no shell
+        run = subprocess.run(  # noqa: S603  # nosec B603 - fixed pytest command, no shell
             [
                 sys.executable,
                 "-m",
