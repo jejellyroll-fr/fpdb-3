@@ -267,3 +267,19 @@ def test_native_settlement_rejects_mixed_currency_even_if_copies_agree():
     original.handText = original.handText.replace("Alpha collected $60", "Alpha collected €60")
     findings = compare_pokerstars_copies([original], [original]).differences
     assert "native_settlement_unverified" in {item.field for item in findings}
+
+
+def test_native_all_in_marker_is_not_lost_by_converter(tmp_path):
+    from tests.helpers.hh_synthetic import HOLDEM_HAND
+
+    source = HOLDEM_HAND.replace("Seat 3: Charlie (1500 in chips)", "Seat 3: Charlie (60 in chips)")
+    source = source.replace("Charlie: bets 30", "Charlie: bets 30 and is all-in")
+    copied = source.replace(" and is all-in", "")
+    paths = [tmp_path / "source.txt", tmp_path / "copy.txt"]
+    for path, text in zip(paths, (source, copied), strict=True):
+        path.write_text(text, encoding="utf-8")
+    parsed = [_parse(get_parser_class("PokerStars"), _temp_config(tmp_path), path) for path in paths]
+    assert all(not result.failed and len(result.hands) == 1 for result in parsed)
+    assert compare_parsed_copies(parsed[0].hands, parsed[1].hands).matches
+    findings = compare_pokerstars_copies(parsed[0].hands, parsed[1].hands).differences
+    assert {item.field for item in findings} == {"native_actions"}
