@@ -131,3 +131,18 @@ def test_draw_rules_do_not_conflate_high_low_and_unqualified_captain():
     if engine is not None:
         assert engine.winners(game="5draw_std", pockets=[first, second], board=[]) == {"hi": [0]}
     assert evaluate_lowball(second, "27").key < evaluate_lowball(first, "27").key
+
+
+@pytest.mark.parametrize("category", ["drawmaha", "drawmaha_high", "drawmaha_captain"])
+def test_recorded_draw_count_remains_available_to_analytics(category):
+    import sqlite3
+
+    from fpdb_3_legacy.analytics_query import _DRAW_CARDS_DRAWN_CASE
+
+    with sqlite3.connect(":memory:") as db:
+        result = db.execute(
+            f"SELECT {_DRAW_CARDS_DRAWN_CASE} FROM (SELECT ? AS base, ? AS category) G "
+            "CROSS JOIN (SELECT ? AS actionType, ? AS numDiscarded) A",
+            ("draw", category, "discards", 3),
+        ).fetchone()
+    assert result == (3,)
