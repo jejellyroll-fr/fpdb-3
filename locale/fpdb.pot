@@ -382,6 +382,10 @@ msgid "7 Card Stud Hi/Lo"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
+msgid "Super Stud Hi-Lo"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "5 Card Omaha"
 msgstr ""
 
@@ -11401,7 +11405,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:34+0100\n"
+"POT-Creation-Date: 2026-12-31 00:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

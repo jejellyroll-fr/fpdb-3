@@ -734,6 +734,10 @@ msgid "Suited"
 msgstr "同花"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Super Stud Hi-Lo"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "The last load failed."
 msgstr "档案网格"
@@ -12835,7 +12839,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:34+0100\n"
+"POT-Creation-Date: 2026-12-31 00:40+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"

@@ -659,6 +659,10 @@ msgid "Suited"
 msgstr "Suité"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Super Stud Hi-Lo"
+msgstr "Super Stud Hi-Lo"
+
+#: fpdb_3_legacy/Filters.py
 msgid "The last load failed."
 msgstr "Le dernier chargement a échoué."
 
@@ -11939,7 +11943,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:34+0100\n"
+"POT-Creation-Date: 2026-12-31 00:40+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
