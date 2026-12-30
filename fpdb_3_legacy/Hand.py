@@ -337,6 +337,9 @@ class Hand:
         # koCount * koBounty, so mixing the two double-counts or loses the money.
         self.koWinnings: dict[str, int] = {}
         self.endBounty: dict[str, Decimal] = {}
+        # A reloaded SQL NULL must not be replaced by the parser's usual
+        # unchanged-bounty default when statistics are rebuilt.
+        self._missing_stored_bounty_ends: set[str] = set()
 
         # Sets of players
         self.folded: set[str] = set()
@@ -855,6 +858,8 @@ class Hand:
                 hero_name = row["name"]
                 break
         self.hero = hero_name or ""
+        self._missing_stored_bounty_ends.clear()
+        self.endBounty.clear()
 
         for row in player_rows:
             self.addPlayer(
@@ -869,6 +874,8 @@ class Hand:
             # In hundredths, as the parsers keep endBounty.
             if row.get("endbounty") is not None and row["endbounty"] != row["bounty"]:
                 self.endBounty[row["name"]] = Decimal(str(row["endbounty"])) * 100
+            elif row.get("endbounty") is None:
+                self._missing_stored_bounty_ends.add(row["name"])
             cardlist = [Card.valueSuitFromCard(row[f"card{i}"]) for i in range(1, 21)]
             # mucked/shown/dealt is not in the database, use mucked for villain and dealt for hero
             if row["seatno"] == heroSeat:

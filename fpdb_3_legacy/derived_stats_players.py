@@ -70,6 +70,8 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                 player_stats["endBounty"] = int(CENTS_MULTIPLIER * Decimal(player[4]))
             if player_name in hand.endBounty:
                 player_stats["endBounty"] = int(hand.endBounty.get(player_name))
+            elif player_name in getattr(hand, "_missing_stored_bounty_ends", ()):
+                player_stats["endBounty"] = None
             if player_name in hand.sitout:
                 player_stats["sitout"] = True
             else:
