@@ -189,6 +189,11 @@ class StudyDashboardModel:
         """The exact population every panel starts from."""
         return self._state.base_filters
 
+    @property
+    def minimum_override(self) -> int | None:
+        """Return the explicit threshold, preserving per-panel defaults otherwise."""
+        return self._minimum_override
+
     def panel_ids(self) -> tuple[str, ...]:
         return tuple(panel.id for panel in self._study.panels)
 

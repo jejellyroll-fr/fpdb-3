@@ -1437,6 +1437,7 @@ msgid "Replay unavailable: {message}"
 msgstr "更新预览"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
 msgstr ""
 
@@ -3622,8 +3623,9 @@ msgstr "将同一问题运行两次 — 你的和对手池的 — 并排显示�
 msgid "Running…"
 msgstr "正在运行…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Save"
 msgstr "保存"
@@ -4139,8 +4141,23 @@ msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Save layout…"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Saved layouts…"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Selected population"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Study layouts"
+msgstr "保存手牌"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -4272,7 +4289,8 @@ msgstr "浏览"
 msgid "Browse studies"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
@@ -4538,15 +4556,15 @@ msgstr "没有手牌匹配所选筛选。"
 msgid "Compatible. The sample is measured when the study opens."
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Field only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero vs Field"
 msgstr ""
 
@@ -4624,6 +4642,176 @@ msgstr ""
 msgid ""
 "Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "A layout with this name already exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Author"
+msgstr "作者"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Chart type"
+msgstr "底池类型"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Choose submission folder"
+msgstr "选择手牌…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Default visualization"
+msgstr "局面类别"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Edit or duplicate"
+msgstr "📋 复制"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit study layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Export study layout"
+msgstr "导出统计包"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Export…"
+msgstr "导出…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid ""
+"For matrix panels, enter one or two query dimensions separated by commas."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Gallery layouts are read-only. Duplicate this layout to edit it."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+msgid "Grouping"
+msgstr "分组:"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Hand strength dimension"
+msgstr "牌力"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Import study layout"
+msgstr "导入统计包"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Import…"
+msgstr "导入…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Layout name"
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "License"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Minimum sample"
+msgstr "最小样本"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Move down"
+msgstr "下移"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Move up"
+msgstr "上移"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Open"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Package ID"
+msgstr "打包方式"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Panel default"
+msgstr "保存为默认"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Panel defaults"
+msgstr "保存为默认"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panels · check to include, move to change order"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Population"
+msgstr "你的样本群体"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Prepare gallery submission…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Replace layout?"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace this layout with the study defaults?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Reset"
+msgstr "上一个行动"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Reset layout?"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Reset to study defaults"
+msgstr "恢复默认"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Saved study layouts"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Version"
+msgstr "版本"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"
@@ -6116,11 +6304,6 @@ msgstr ""
 msgid "Pro 4C"
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Reset"
-msgstr "上一个行动"
-
 #: fpdb_3_legacy/deck_picker.py
 msgid "Riviera 4C"
 msgstr ""
@@ -6285,11 +6468,6 @@ msgstr ""
 #, fuzzy
 msgid "Graph series"
 msgstr "图表"
-
-#: fpdb_3_legacy/filter_model/definitions.py
-#, fuzzy
-msgid "Grouping"
-msgstr "分组:"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9030,12 +9208,6 @@ msgstr "锦标赛统计"
 msgid "Turn on or off the captures that read hands from a poker client itself"
 msgstr ""
 
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/pack_gallery_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Version"
-msgstr "版本"
-
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Version, packaging and runtime environment details"
@@ -9937,11 +10109,6 @@ msgid "Export panel rules"
 msgstr "导出面板规则"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Export…"
-msgstr "导出…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
 msgid ""
 "Failed to save HUD profiles:\n"
@@ -10073,11 +10240,6 @@ msgid "Imported {count} rule(s)."
 msgstr "已导入 {count} 条规则。"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Import…"
-msgstr "导入…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Invalid package file. The root element must be <fpdb_hud_package>."
 msgstr ""
 
@@ -10137,16 +10299,6 @@ msgstr "分类所需的最少手数:"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Mode:"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Move down"
-msgstr "下移"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Move up"
-msgstr "上移"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
@@ -11132,6 +11284,11 @@ msgid "Status"
 msgstr "状态"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
+#, fuzzy
+msgid "Study layout"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/pack_gallery_dialog.py
 msgid "The gallery could not be reached; showing the copy from the last visit."
 msgstr ""
 
@@ -11205,11 +11362,6 @@ msgstr ""
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "An SPDX licence identifier; the gallery requires one."
 msgstr ""
-
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Author"
-msgstr "作者"
 
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "For example CC-BY-4.0 or AGPL-3.0-or-later"
@@ -15599,11 +15751,6 @@ msgid "Metric: %s"
 msgstr "指标"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Minimum sample"
-msgstr "最小样本"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
 #, python-format
 msgid ""
 "NLHE legal comparison · Candidates: %(candidates)s · Eligible: "
@@ -15633,11 +15780,6 @@ msgstr ""
 #, fuzzy
 msgid "Outside population"
 msgstr "对手池样本群体"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Population"
-msgstr "你的样本群体"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, python-format

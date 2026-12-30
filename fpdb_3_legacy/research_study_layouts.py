@@ -1,0 +1,221 @@
+"""Portable, declarative layouts over registered Study Explorer panels.
+
+Layouts reference the installed catalogue. They never contain query results or
+personal population filters. Import is validated before any local file changes.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any
+
+from .Configuration import CONFIG_PATH
+from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
+from .research_studies import StudyRegistry
+from .research_study_dashboard import COMPARISON_MODES, CrossFilter, StudyDashboardModel
+from .research_study_explorer import StudySelection
+from .sizing_buckets import DEFAULT_BUCKETS, UNKNOWN_BUCKET
+
+LAYOUT_VERSION = 1
+LAYOUT_SUFFIX = ".fpdbstudy"
+MAX_LAYOUT_BYTES = 64 * 1024
+CHART_TYPES = ("native", "table")
+# Only closed vocabularies may cross the sharing boundary. In particular,
+# player names, dates, hand IDs, review tags and local cohorts are never saved.
+SHARED_FILTERS = {
+    "street": frozenset({"preflop", "flop", "turn", "river"}),
+    "sizing_bucket": frozenset((*DEFAULT_BUCKETS.labels, UNKNOWN_BUCKET)),
+    "facing_sizing_bucket": frozenset((*DEFAULT_BUCKETS.labels, UNKNOWN_BUCKET)),
+}
+
+
+@dataclass(frozen=True)
+class LayoutPanel:
+    id: str
+    chart: str = "native"
+    grouping: tuple[str, ...] = ()
+    dimension: str | None = None
+
+
+@dataclass(frozen=True)
+class StudyLayout:
+    name: str
+    study_id: str
+    panels: tuple[LayoutPanel, ...]
+    comparison: str = "hero"
+    min_sample: int | None = None
+    filters: tuple[CrossFilter, ...] = ()
+
+
+def _integer(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 1_000_000_000
+
+
+def _validate_panels(layout: StudyLayout, study: Any) -> None:
+    if not layout.panels or len({p.id for p in layout.panels}) != len(layout.panels):
+        raise ValueError("Choose at least one panel with unique IDs")
+    originals = {p.id: p for p in study.panels}
+    for panel in layout.panels:
+        if panel.id not in originals:
+            raise ValueError(f"Missing panel or metric: {panel.id}")
+        if panel.chart not in CHART_TYPES:
+            raise ValueError(f"Unsupported chart type: {panel.chart}")
+        original = originals[panel.id]
+        if panel.grouping != original.group_by:
+            # Grouping changes are supported for matrix panels only.
+            if original.kind not in {"position_matrix", "board_matrix"} or len(panel.grouping) not in (1, 2):
+                raise ValueError(f"Unsupported grouping for {panel.id}")
+        if panel.dimension is not None and (
+            original.kind != "hand_strength" or panel.dimension not in COMPOSITION_DIMENSIONS
+        ):
+            raise ValueError(f"Unsupported dimension for {panel.id}")
+
+
+def _validate_filters(layout: StudyLayout, study: Any) -> None:
+    if len({f.name for f in layout.filters}) != len(layout.filters):
+        raise ValueError("Duplicate linked filter")
+    for item in layout.filters:
+        if item.name not in SHARED_FILTERS or not isinstance(item.value, str) or item.value not in SHARED_FILTERS[item.name]:
+            raise ValueError(f"Filter cannot be shared: {item.name}")
+        if item.name in study.base_filters and study.base_filters[item.name] != item.value:
+            raise ValueError(f"Filter conflicts with study: {item.name}")
+
+
+def validate_layout(layout: StudyLayout, registry: StudyRegistry) -> StudyLayout:
+    """Resolve all references and validate against the installed study engine."""
+    if (not isinstance(layout.name, str) or not layout.name.strip() or len(layout.name) > 80
+            or any(c in layout.name for c in "/\\") or any(ord(c) < 32 for c in layout.name)):
+        raise ValueError("Layout name must contain 1–80 characters without path separators")
+    if not isinstance(layout.study_id, str):
+        raise ValueError("Invalid study ID")
+    try:
+        study = registry.get(layout.study_id)
+    except KeyError:
+        raise ValueError(f"Missing study: {layout.study_id}") from None
+    if layout.comparison not in COMPARISON_MODES:
+        raise ValueError("Invalid Hero/Field comparison")
+    if layout.min_sample is not None and not _integer(layout.min_sample):
+        raise ValueError("Invalid minimum sample")
+    _validate_panels(layout, study)
+    _validate_filters(layout, study)
+    # Validate new groupings and metric compatibility through the existing engine.
+    originals = {p.id: p for p in study.panels}
+    panels = tuple(replace(originals[p.id], group_by=p.grouping) for p in layout.panels)
+    resolved = replace(study, panels=panels, default_panel=panels[0].id).validate()
+    for panel in panels:
+        filters = resolved.panel(panel.id).query.filters
+        for item in layout.filters:
+            if item.name in filters and filters[item.name] != item.value:
+                raise ValueError(f"Filter conflicts with panel {panel.id}: {item.name}")
+    return layout
+
+
+def layout_from_model(model: StudyDashboardModel, name: str, charts: dict[str, str] | None = None) -> StudyLayout:
+    """Capture only portable state. Refuse private filters instead of dropping them."""
+    state = model.state
+    # Context chosen on the landing page can contain private information.
+    extra = {k: v for k, v in state.base_filters.items()
+             if k not in model.selection.study.base_filters or model.selection.study.base_filters[k] != v}
+    if extra or state.variable_values:
+        raise ValueError("Clear personal study context and variables before sharing a layout")
+    panels = tuple(
+        LayoutPanel(p.id, (charts or {}).get(p.id, "native"), p.group_by, state.dimension_overrides.get(p.id))
+        for p in model.study.panels
+    )
+    return StudyLayout(name.strip(), state.study_id, panels, state.comparison, model.minimum_override,
+                       state.cross_filters)
+
+
+def open_layout(layout: StudyLayout, registry: StudyRegistry) -> StudyDashboardModel:
+    """Create independent state, leaving the built-in study unchanged."""
+    validate_layout(layout, registry)
+    study = registry.get(layout.study_id)
+    originals = {p.id: p for p in study.panels}
+    panels = tuple(replace(originals[p.id], group_by=p.grouping) for p in layout.panels)
+    study = replace(study, panels=panels, default_panel=panels[0].id)
+    selection = StudySelection(study, effective_filters=study.base_filters)
+    model = StudyDashboardModel(selection, min_sample=layout.min_sample)
+    model.set_comparison(layout.comparison)
+    for panel in layout.panels:
+        if panel.dimension is not None:
+            model.set_panel_dimension(panel.id, panel.dimension)
+    for item in layout.filters:
+        model.add_cross_filter(item.name, item.value)
+    return model
+
+
+def encode_layout(layout: StudyLayout, registry: StudyRegistry) -> str:
+    validate_layout(layout, registry)
+    return json.dumps({
+        "version": LAYOUT_VERSION, "name": layout.name, "study_id": layout.study_id,
+        "panels": [{"id": p.id, "chart": p.chart, "grouping": list(p.grouping), "dimension": p.dimension}
+                   for p in layout.panels],
+        "comparison": layout.comparison, "min_sample": layout.min_sample,
+        "filters": {f.name: f.value for f in layout.filters},
+    }, ensure_ascii=False, indent=2) + "\n"
+
+
+def decode_layout(data: str, registry: StudyRegistry) -> StudyLayout:
+    if len(data.encode("utf-8")) > MAX_LAYOUT_BYTES:
+        raise ValueError("Layout file is too large")
+    try:
+        raw = json.loads(data)
+        if not isinstance(raw, dict) or set(raw) != {
+            "version", "name", "study_id", "panels", "comparison", "min_sample", "filters"
+        } or not _integer(raw["version"]) or raw["version"] != LAYOUT_VERSION:
+            raise ValueError("Unsupported layout version or fields")
+        if not isinstance(raw["panels"], list) or not isinstance(raw["filters"], dict):
+            raise ValueError("Invalid layout panels or filters")
+        panels = []
+        for p in raw["panels"]:
+            if not isinstance(p, dict) or set(p) != {"id", "chart", "grouping", "dimension"}:
+                raise ValueError("Invalid panel definition")
+            valid_names = isinstance(p["id"], str) and isinstance(p["chart"], str)
+            valid_grouping = isinstance(p["grouping"], list) and all(isinstance(g, str) for g in p["grouping"])
+            valid_dimension = p["dimension"] is None or isinstance(p["dimension"], str)
+            if not (valid_names and valid_grouping and valid_dimension):
+                raise ValueError("Invalid panel definition")
+            panels.append(LayoutPanel(p["id"], p["chart"], tuple(p["grouping"]), p["dimension"]))
+        layout = StudyLayout(raw["name"], raw["study_id"], tuple(panels), raw["comparison"], raw["min_sample"],
+                             tuple(CrossFilter(k, v, k) for k, v in raw["filters"].items()))
+        return validate_layout(layout, registry)
+    except (TypeError, KeyError) as exc:
+        raise ValueError("Invalid layout definition") from exc
+
+
+class StudyLayoutStore:
+    """Local named layouts, atomically replaced only after successful validation."""
+
+    def __init__(self, registry: StudyRegistry, path: Path | None = None) -> None:
+        self.registry = registry
+        self.path = path or Path(CONFIG_PATH) / "study_layouts.json"
+
+    def read(self) -> dict[str, str]:
+        if not self.path.exists():
+            return {}
+        raw = json.loads(self.path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or any(not isinstance(v, str) for v in raw.values()):
+            raise ValueError("Invalid local layout store")
+        # Keep unresolved entries for recovery after a dependency is restored.
+        return raw
+
+    def save(self, layout: StudyLayout, *, overwrite: bool = False) -> None:
+        data = encode_layout(layout, self.registry)
+        entries = self.read()
+        key = layout.name.casefold()
+        if key in entries and not overwrite:
+            raise ValueError("A layout with this name already exists")
+        entries[key] = data
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".study-layouts-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(entries, stream, ensure_ascii=False, indent=2)
+            os.replace(tmp, self.path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)

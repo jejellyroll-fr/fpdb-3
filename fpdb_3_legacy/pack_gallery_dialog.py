@@ -42,7 +42,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 log = get_logger("pack_gallery_dialog")
 
 _COLUMNS = (N_("Pack"), N_("Kind"), N_("Version"), N_("Installed"), N_("Status"))
-_KINDS = {"hud": N_("HUD"), "stats": N_("Stat pack")}
+_KINDS = {"hud": N_("HUD"), "stats": N_("Stat pack"), "study": N_("Study layout")}
 _RESTART_NOTICE = N_("Restart fpdb and the HUD to use the change everywhere.")
 NOT_INSTALLED, INSTALLED, UPDATE, TOO_NEW = "not_installed", "installed", "update", "too_new"
 _STATUS_LABELS = {

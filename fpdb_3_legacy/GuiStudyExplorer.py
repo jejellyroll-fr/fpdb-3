@@ -136,6 +136,8 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.discovery_menu.addSeparator()
         self.reset_discovery_action = self.discovery_menu.addAction(_("Reset discovery preferences"))
         self.reset_discovery_action.triggered.connect(self._reset_discovery)
+        self.saved_layouts_action = self.discovery_menu.addAction(_("Saved layouts…"))
+        self.saved_layouts_action.triggered.connect(self._browse_layouts)
         layout.addLayout(self.toolbar)
         self.discovery_notice = QLabel()
         self.discovery_notice.setWordWrap(True)
@@ -669,6 +671,11 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def selected_panel_id(self) -> str | None:
         return self.detail.selected_panel_id()
+
+    def _browse_layouts(self) -> None:
+        from .GuiStudyLayouts import browse_layouts  # noqa: PLC0415
+
+        browse_layouts(self, self.model.registry, self.conf, self.sql, self.main_window, self.db)
 
     def _open_selected(self) -> None:
         if (self._selected is None or self.selected_panel_id() is None
