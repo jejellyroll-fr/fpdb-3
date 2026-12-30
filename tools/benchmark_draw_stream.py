@@ -411,6 +411,7 @@ def measure_stages(db, filters=None, *, cold_cache=False):
 
     stages = _ExclusiveStages()
     connection = db.connection
+    acquire_worker = db.worker_connection
     if cold_cache:
         db._gameinfo_cache.clear()
     factory, decisions, pages = Hand.hand_factory, research._hand_decisions, stream._selection_pages
@@ -431,7 +432,14 @@ def measure_stages(db, filters=None, *, cold_cache=False):
                 return
             yield page
 
+    @contextlib.contextmanager
+    def timed_worker():
+        # Server snapshots read through a dedicated worker connection.
+        with acquire_worker() as worker:
+            yield _TimedConnection(worker, stages)
+
     with (patch.object(db, "connection", _TimedConnection(connection, stages)),
+          patch.object(db, "worker_connection", timed_worker),
           patch.object(Hand, "hand_factory", timed("hand_construction", factory)),
           patch.object(research, "_hand_decisions", timed("decision_context", decisions)),
           patch.object(stream, "_selection_pages", timed_pages)):

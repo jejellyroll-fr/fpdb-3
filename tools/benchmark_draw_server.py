@@ -23,6 +23,7 @@ if __package__:
         checkout_revision,
         import_population,
         measure,
+        measure_stages,
         reference_details,
         report_digest,
         verify_persisted_identity,
@@ -33,6 +34,7 @@ else:
         checkout_revision,
         import_population,
         measure,
+        measure_stages,
         reference_details,
         report_digest,
         verify_persisted_identity,
@@ -141,14 +143,36 @@ class _Connection:
         return getattr(self.connection, name)
 
 
+class _PoolReturnConnection:
+    """Observe the pool's rollback while retaining the underlying connection."""
+
+    def __init__(self, connection, traced):
+        self.connection = connection
+        self.traced = traced
+
+    def rollback(self):
+        return self.traced.call("ROLLBACK", self.connection.rollback)
+
+    def __getattr__(self, name):
+        return getattr(self.connection, name)
+
+
 @contextlib.contextmanager
 def _instrument_workers(db, traced):
     """Include the dedicated bounded-report connection in the same trace."""
     acquire = db.worker_connection
+    return_connection = db._return_worker_connection
+
+    def observed_return(connection):
+        if connection is not None and not isinstance(connection, _PoolReturnConnection):
+            connection = _PoolReturnConnection(connection, traced)
+        return return_connection(connection)
 
     @contextlib.contextmanager
     def instrumented():
         with acquire() as connection:
+            if isinstance(connection, _PoolReturnConnection):
+                connection = connection.connection
             worker = _Connection(connection, traced.latency * 1000)
             worker.callback = traced.callback
             try:
@@ -158,7 +182,9 @@ def _instrument_workers(db, traced):
                 traced.driver_seconds += worker.driver_seconds
                 traced.delay_seconds += worker.delay_seconds
 
-    with patch.object(db, "worker_connection", instrumented):
+    with patch.object(db, "worker_connection", instrumented), patch.object(
+        db, "_return_worker_connection", observed_return
+    ):
         yield
 
 
@@ -215,7 +241,7 @@ def portable_digest(db):
     return report_digest(report, lambda kind: reference_details(report, kind), portable=True)
 
 
-def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
+def run(backend, host, port, user, password, hands, seed, runs, latency_ms, *, stages=False):
     rng = random.Random(seed)  # nosec B311  # deterministic measurement order
     with disposable_database(backend, host, port, user, password) as (params, version):
         with TemporaryDirectory(prefix="fpdb-draw-server-") as temp:
@@ -247,6 +273,10 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                         samples.setdefault(f"{mode}/{loader}", []).append(result)
                 if len(digests) != 1:
                     raise RuntimeError("paired evidence digests differ")
+                stage_times = None
+                if stages:
+                    with _instrument_workers(db, traced):
+                        stage_times = measure_stages(db, cold_cache=True)
                 # This independent reference pass is outside the timing samples.
                 logical = portable_digest(db)
                 reference, reference_manifest = import_population(Path(temp) / "sqlite-reference", hands, seed)
@@ -266,6 +296,7 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                     "revision": checkout_revision(), "python": platform.python_version(),
                     "platform": platform.platform(), "manifest_sha256": manifest_digest(manifest),
                     "persisted_identity": identity,
+                    "bounded_stages_ms": stage_times,
                     "samples": samples, "sqlite_reference_logical_sha256": logical,
                 }
             finally:
@@ -287,11 +318,12 @@ def main():
     parser.add_argument("--seed", type=int, default=920)
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--latency-ms", type=float, default=0)
+    parser.add_argument("--stages", action="store_true", help="Profile bounded stages in a separate pass")
     args = parser.parse_args()
     if not 0 < args.hands <= args.max_hands or args.runs < 1 or not math.isfinite(args.latency_ms) or args.latency_ms < 0:
         parser.error("invalid size, ceiling, runs or latency")
     result = run(args.backend, args.host, args.port, args.user, os.environ.get("FPDB_BENCH_PASSWORD", ""),
-                 args.hands, args.seed, args.runs, args.latency_ms)
+                 args.hands, args.seed, args.runs, args.latency_ms, stages=args.stages)
     print(json.dumps(result, sort_keys=True))
 
 
