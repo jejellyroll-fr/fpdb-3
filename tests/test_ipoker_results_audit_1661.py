@@ -81,6 +81,20 @@ def test_roi_excludes_mixed_units_and_inconsistent_totals():
     assert financials({**evidence(), "roi_currency": "PTS"}, stored)["excluded_reason"] == "incompatible_currency"
     assert financials({**evidence(), "total_cost": 1}, stored)["excluded_reason"] == "inconsistent_components"
     assert financials({**evidence(), "total_cost": 0}, stored)["excluded_reason"] == "missing_or_nonpositive_cost"
+    assert financials({**evidence(), "prize": None, "total_cost": 1}, stored)["excluded_reason"] == "inconsistent_components"
+    assert financials({**evidence(), "buyin": None, "total_awards": 1}, stored)["excluded_reason"] == "inconsistent_components"
+
+
+def test_numbered_and_unnumbered_evidence_share_one_entry(snapshot):
+    with closing(sqlite3.connect(snapshot)) as db:
+        db.execute("UPDATE TourneysPlayers SET entryId=1 WHERE id=1")
+        db.commit()
+    with closing(open_snapshot(snapshot)) as db:
+        report = audit(db, [evidence(), {**evidence(), "entry_id": 1}])
+        assert report["counts"]["different"] == 1
+        assert report["comparable_profit_deltas"]["USD"]["entries"] == 1
+        conflict = audit(db, [evidence(), {**evidence(), "entry_id": 1, "prize": 0}])
+        assert conflict["findings"][0]["reason"] == "conflicting_evidence"
 
 
 def test_snapshot_with_sidecars_is_refused(snapshot):

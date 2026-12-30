@@ -85,9 +85,14 @@ def financials(item: dict, stored: dict) -> dict:
         reason = "stored_currency_mismatch"
     elif cost is None or awards is None or cost <= 0:
         reason = "missing_or_nonpositive_cost"
-    elif all(item.get(key) is not None for key in ("entry_count", "buyin", "fee", "extra_cost", "prize", "other_awards")):
-        if (item["entry_count"] <= 0 or item["entry_count"] * (item["buyin"] + item["fee"]) + item["extra_cost"] != cost
-                or item["prize"] + item["other_awards"] != awards):
+    else:
+        costs_known = all(item.get(key) is not None for key in ("entry_count", "buyin", "fee", "extra_cost"))
+        awards_known = all(item.get(key) is not None for key in ("prize", "other_awards"))
+        costs_wrong = costs_known and (
+            item["entry_count"] <= 0 or item["entry_count"] * (item["buyin"] + item["fee"]) + item["extra_cost"] != cost
+        )
+        awards_wrong = awards_known and item["prize"] + item["other_awards"] != awards
+        if costs_wrong or awards_wrong:
             reason = "inconsistent_components"
     stored_profit = stored_roi = stored_cost = None
     if not reason:
@@ -111,7 +116,7 @@ def financials(item: dict, stored: dict) -> dict:
 
 def assess(connection: sqlite3.Connection, key: tuple, items: list[dict]) -> dict:
     # Repeated session headers contribute one observation, never repeated prizes.
-    unique = {json.dumps(item, sort_keys=True) for item in items}
+    unique = {json.dumps({**item, "entry_id": key[3]}, sort_keys=True) for item in items}
     public_key = {"site": key[0], "tournament": key[1],
                   "player_ref": hashlib.sha256(key[2].encode()).hexdigest()[:16], "entry_id": key[3]}
     finding = {"identity": public_key, "evidence_records": len(items)}
@@ -136,7 +141,7 @@ def assess(connection: sqlite3.Connection, key: tuple, items: list[dict]) -> dic
             )
     outcome = "different" if changes else "unresolved" if unknown else "unchanged"
     return {**finding, "outcome": outcome, "differences": changes, "unknown_fields": unknown,
-            "entry_match": "unique_unnumbered" if key[3] is None else "explicit",
+            "entry_match": "unique_unnumbered" if any(item["entry_id"] is None for item in items) else "explicit",
             "shared_tournaments": stored["shared_tournaments"], "financials": financials(expected, stored)}
 
 
@@ -144,7 +149,12 @@ def audit(connection: sqlite3.Connection, evidence: list[dict]) -> dict:
     groups: dict[tuple, list[dict]] = {}
     for item in evidence:
         validate(item)
-        groups.setdefault(identity(item), []).append(item)
+        key = identity(item)
+        if key[3] is None:
+            rows = lookup(connection, key)
+            if len(rows) == 1 and rows[0]["stored_entry"] == 1:
+                key = (*key[:3], 1)
+        groups.setdefault(key, []).append(item)
     findings = [assess(connection, key, items) for key, items in groups.items()]
     counts = Counter(item["outcome"] for item in findings)
     totals: dict[str, dict] = {}
