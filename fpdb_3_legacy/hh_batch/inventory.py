@@ -195,6 +195,9 @@ _STATUS_OF_REASON = {
 
 def _read_source(path: Path) -> bytes | SourceItem:
     """Read a bounded regular file, rejecting changes during the scan."""
+    def identity(info: os.stat_result) -> tuple[int, ...]:
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
     try:
         # A file may change after traversal. Check the opened descriptor and
         # cap the read itself so a growing file cannot bypass the size limit.
@@ -210,6 +213,8 @@ def _read_source(path: Path) -> bytes | SourceItem:
             if len(raw) > MAX_FILE_SIZE:
                 return SourceItem(0, path, InputStatus.UNSUPPORTED, "inventory.too_large", size=len(raw))
             if len(raw) != info.st_size:
+                return SourceItem(0, path, InputStatus.UNREADABLE, "inventory.source_changed")
+            if identity(info) != identity(os.fstat(stream.fileno())) or identity(info) != identity(path.stat()):
                 return SourceItem(0, path, InputStatus.UNREADABLE, "inventory.source_changed")
     except OSError:
         return SourceItem(0, path, InputStatus.UNREADABLE, "inventory.unreadable")

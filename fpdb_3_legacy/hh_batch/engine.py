@@ -242,10 +242,9 @@ def _game(hand: Any) -> str:
 
 def _read_source(file: _File) -> bytes | None:
     """The bytes the inventory saw, or None with the file rejected."""
-    try:
-        raw = file.item.path.read_bytes()
-    except OSError:
-        file.reject("inventory.unreadable")
+    raw = inventory._read_source(file.item.path)
+    if isinstance(raw, SourceItem):
+        file.reject(raw.reason)
         return None
     if _digest(raw) != file.item.sha256:
         file.reject("inventory.source_changed")
