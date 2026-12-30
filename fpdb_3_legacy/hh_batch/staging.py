@@ -174,10 +174,24 @@ def create_job() -> Job:
                 logging.getLogger(__name__).warning("worker.cleanup_failed")
             path = root / f"job-{secrets.token_hex(8)}"
             handle = os.open(lock_path(path), os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
-            _lock(handle, blocking=True)
             job = Job(path, handle)
-            for directory in (job.path, job.stage, job.data, job.tmp):
-                directory.mkdir(mode=0o700)
+            created = False
+            try:
+                _lock(handle, blocking=True)
+                job.path.mkdir(mode=0o700)
+                created = True
+                for directory in (job.stage, job.data, job.tmp):
+                    directory.mkdir(mode=0o700)
+            except OSError:
+                # Only remove a directory created by this attempt. If cleanup
+                # fails, leave it for the next guarded sweep.
+                if created:
+                    shutil.rmtree(job.path, ignore_errors=True)
+                os.close(handle)
+                if not created or not job.path.exists():
+                    with contextlib.suppress(OSError):
+                        lock_path(path).unlink(missing_ok=True)
+                raise
     except OSError:
         raise BatchError("worker.staging_unavailable") from None
     return job
