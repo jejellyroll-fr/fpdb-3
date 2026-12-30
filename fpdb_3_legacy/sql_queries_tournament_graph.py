@@ -44,7 +44,9 @@ def tournament_graph_queries() -> dict[str, str]:
              <currency_test>
         GROUP BY t.startTime, tp.tourneyId, tp.playerId, tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
         HAVING COUNT(tp.winnings) = COUNT(*)
-           AND COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
+           AND (COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
+                OR (tt.currency = 'FREE' AND COALESCE(tt.buyIn, 0) = 0
+                    AND COALESCE(tt.fee, 0) = 0 AND COUNT(DISTINCT tp.winningsCurrency) = 1))
         ORDER BY t.startTime"""
 
     # AND   gt.type = 'ring'
@@ -66,7 +68,9 @@ def tournament_graph_queries() -> dict[str, str]:
              <currency_test>
         GROUP BY t.startTime, tp.tourneyId, tp.playerId, tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
         HAVING COUNT(tp.winnings) = COUNT(*)
-           AND COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
+           AND (COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
+                OR (tt.currency = 'FREE' AND COALESCE(tt.buyIn, 0) = 0
+                    AND COALESCE(tt.fee, 0) = 0 AND COUNT(DISTINCT tp.winningsCurrency) = 1))
         ORDER BY t.startTime"""
 
     # AND   gt.type = 'ring'

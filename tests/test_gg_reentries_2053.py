@@ -13,7 +13,9 @@ from fpdb_3_legacy.GGPokerSummary import GGPokerSummary
 from fpdb_3_legacy.GuiTourneyPlayerStats import GuiTourneyPlayerStats
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.tourney_results import (
+    BY_BUYIN,
     TOURNEY_RESULTS_QUERY,
+    group_key,
     result_from_row,
     running_curves,
     summarize,
@@ -67,7 +69,7 @@ def results(config):
     return [result_from_row(dict(zip(names, row, strict=True))) for row in cursor.fetchall()]
 
 
-def graph(config):
+def graph(config, buyin=1000):
     db = Database(config)
     query = (
         db.sql.query["tourneyGraphType"]
@@ -75,7 +77,7 @@ def graph(config):
         .replace("<site_test>", "(27)")
         .replace("<tourney_cat>", "('holdem')")
         .replace("<tourney_lim>", "('nl')")
-        .replace("<tourney_buyin>", "(1000)")
+        .replace("<tourney_buyin>", f"({buyin})")
         .replace("<currency_test>", "")
         .replace("<startdate_test>", "2000-01-01")
         .replace("<enddate_test>", "2100-01-01")
@@ -116,11 +118,24 @@ def test_paid_reentries_after_import_and_reload(tmp_path, reentries, ranked, net
     assert rows[0].paid_entries == reentries + 1
     assert running_curves(rows).net[-1] == pytest.approx(net)
     assert [row[1] for row in graph(config)] == [net * 100]
+    assert group_key(BY_BUYIN, rows[0]) == ("USD", 11)
     (stats,) = detailed(config)
     assert stats["spent"] == pytest.approx(11 * (1 + reentries))
     assert stats["won"] == pytest.approx(30)
     assert stats["net"] == pytest.approx(net)
     assert stats["roi"] == pytest.approx(total.roi)
+
+
+def test_freeroll_cash_prize_is_not_a_currency_mismatch(tmp_path):
+    config, _ = import_summary(tmp_path, summary_text(0))
+    db = Database(config)
+    cursor = db.get_cursor()
+    cursor.execute("UPDATE TourneyTypes SET currency = 'FREE', buyIn = 0, fee = 0")
+    db.commit()
+    (row,) = results(config)
+    assert (row.currency, row.cost, row.won, row.known) == ("USD", 0, 30, True)
+    assert [point[1] for point in graph(config, 0)] == [3000]
+    assert summarize([row])["USD"].roi is None
 
 
 @pytest.mark.parametrize("order", ["hands-first", "summary-first"])

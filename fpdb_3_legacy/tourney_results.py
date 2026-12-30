@@ -54,7 +54,9 @@ TOURNEY_RESULTS_QUERY = """
           ,tp.playerId          AS playerId
           ,p.name               AS playerName
           ,s.name               AS siteName
-          ,tt.currency          AS currency
+          ,CASE WHEN tt.currency = 'FREE' AND COALESCE(tt.buyIn, 0) = 0
+                     AND COALESCE(tt.fee, 0) = 0 AND COUNT(DISTINCT tp.winningsCurrency) = 1
+                THEN MIN(tp.winningsCurrency) ELSE tt.currency END AS currency
           ,tt.buyIn             AS buyIn
           ,tt.fee               AS fee
           ,tt.category          AS category
@@ -70,7 +72,9 @@ TOURNEY_RESULTS_QUERY = """
           ,t.endTime            AS endTime
           ,MIN(CASE WHEN tp.rank > 0 THEN tp.rank END) AS finish
           ,CASE WHEN COUNT(tp.winnings) = COUNT(*)
-                 AND COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
+                 AND (COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
+                      OR (tt.currency = 'FREE' AND COALESCE(tt.buyIn, 0) = 0
+                          AND COALESCE(tt.fee, 0) = 0 AND COUNT(DISTINCT tp.winningsCurrency) = 1))
                 THEN SUM(tp.winnings) END AS winnings
           ,SUM(COALESCE(tp.koWinnings, tp.koCount * tt.koBounty, 0)) AS bounties
           ,COUNT(*)             AS paidEntries
@@ -384,7 +388,7 @@ def group_key(mode: str, result: TourneyResult) -> tuple[Any, ...]:
     if mode == BY_DESCRIPTION:
         return (result.tourney_type_id, result.player_id)
     if mode == BY_BUYIN:
-        return (result.currency, round(result.cost, 2))
+        return (result.currency, round(result.buy_in + result.fee, 2))
     if mode == BY_DATE:
         day = result.local_day
         return (day.isoformat() if day else "", result.currency)
