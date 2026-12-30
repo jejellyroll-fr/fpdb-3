@@ -221,7 +221,8 @@ def test_report_inherits_the_application_font_and_keeps_links(version_tab):
     assert "BlinkMacSystemFont" not in html
     assert "font-family" not in html
     assert "3.6.4" in version_tab.browser.toPlainText()
-    assert version_info.REPOSITORY_URL in version_tab.browser.toHtml()
+    assert f'href="{version_info.REPOSITORY_URL}"' in html
+    assert f'href="{version_info.REPOSITORY_URL}"' in version_tab.browser.toHtml()
     assert version_tab.browser.openExternalLinks()
 
 
