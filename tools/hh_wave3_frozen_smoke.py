@@ -125,7 +125,7 @@ def _cancel(source):
         raise AssertionError("cancellation cleanup failed")
 
 
-def _publish_checked(job, count, target):
+def _publish_checked(job, count, target, hero, expected_names):
     from fpdb_3_legacy.hh_batch.contracts import InputStatus
 
     _wait(job)
@@ -134,14 +134,21 @@ def _publish_checked(job, count, target):
         raise AssertionError("multi-file inputs were not recognised")
     if not preview.report.ready or preview.staging_dir is None:
         raise AssertionError("multi-file preview did not validate")
+    names = preview.mapping.get("names", {})
+    if set(names) != set(expected_names) or names.get(hero) != "Hero" or len(set(names.values())) != len(names):
+        raise AssertionError("multi-file mapping crossed batch boundaries or has colliding aliases")
     job.save(target)
-    outputs = list(target.iterdir())
+    outputs = sorted(target.iterdir())
     if len(outputs) != count:
         raise AssertionError("multi-file publication count differs")
-    for output in outputs:
+    for output, opponent in zip(outputs, expected_names[1:], strict=True):
         text = output.read_text(encoding="utf-8")
-        if any(marker in text for marker in ("PrivateHero", "PrivateBob", "90000000091", "990000001")):
+        if any(marker in text for marker in (*expected_names, "90000000091", "990000001")):
             raise AssertionError("multi-file publication was not masked")
+        if "Dealt to Hero [" not in text:
+            raise AssertionError("multi-file hero alias changed")
+        if f"Seat 2: {names[opponent]} " not in text:
+            raise AssertionError("multi-file opponent alias does not match the batch mapping")
 
 
 def _multi_preview(folder):
@@ -152,7 +159,8 @@ def _multi_preview(folder):
     sources = []
     for index in range(3):
         source = folder / f"multi-{index}.txt"
-        content = (_HAND.replace("SmokeAlice", "PrivateHero")
+        hero = "PrivateHero" if index < 2 else "PrivateOtherHero"
+        content = (_HAND.replace("SmokeAlice", hero)
                    .replace("SmokeBob", f"PrivateBob{index}")
                    .replace("900000000901", str(900000000910 + index))
                    .replace("9900000009", str(9900000010 + index)))
@@ -168,8 +176,10 @@ def _multi_preview(folder):
             private.append(job._session.job.path)
         if private[0] == private[1]:
             raise AssertionError("independent workers share a private directory")
-        for job, count, destination in zip(jobs, (2, 1), ("multi-published", "other-published"), strict=True):
-            _publish_checked(job, count, folder / destination)
+        _publish_checked(jobs[0], 2, folder / "multi-published", "PrivateHero",
+                         ("PrivateHero", "PrivateBob0", "PrivateBob1"))
+        _publish_checked(jobs[1], 1, folder / "other-published", "PrivateOtherHero",
+                         ("PrivateOtherHero", "PrivateBob2"))
     finally:
         for job in jobs:
             job.close()
