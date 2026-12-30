@@ -7,7 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from fpdb_3_legacy.Hand import hand_factory
-from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, _draw_action_prefixes, run_draw_advantage_research
+from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
 from fpdb_3_legacy.research_draw_batch import BatchHandLoader
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/triple_draw.txt"
@@ -86,14 +86,12 @@ def test_prefix_index_excludes_future_and_other_streets():
         1: {"actionNo": 2, "street": 1, "player": "A", "actionType": "checks"},
         2: {"actionNo": 4, "street": 2, "player": "C", "actionType": "bets"},
     }
-    from bisect import bisect_left
+    from fpdb_3_legacy.research_action_index import ResearchActionIndex
 
-    index = _draw_action_prefixes(rows)
-    numbers, actions = index[1]
-    assert numbers == (2, 9)
-    assert [(a.action_no, a.player_id, a.action_type) for a in actions[:bisect_left(numbers, 9)]] == [
-        (2, "A", "checks"),
-    ]
+    index = ResearchActionIndex(42, list(rows.values()))
+    assert [event.action_no for event in index.streets[1]] == [2, 9]
+    assert [(event.action_no, event.player, event.source["actionType"])
+            for event in index.before_street((42, "B", 1, 1, 9))] == [(2, "A", "checks")]
 
 
 def test_batch_preserves_persisted_action_order(importer, fresh_db, tmp_path):

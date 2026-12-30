@@ -350,6 +350,8 @@ def decision_contexts(
     handsplayers: dict[str, dict[str, Any]] | None = None,
     handsactions: dict[Any, dict[str, Any]] | Sequence[dict[str, Any]] | None = None,
     legal_decisions: dict[tuple[Any, ...], Any] | None = None,
+    *,
+    normalized_rows: Sequence[dict[str, Any]] | None = None,
 ) -> tuple[DecisionContext, ...]:
     """Expose a decision-time view without creating a second action walker.
 
@@ -365,7 +367,7 @@ def decision_contexts(
     stats = getattr(hand, "stats", None)
     players = handsplayers if handsplayers is not None else (stats.getHandsPlayers() if stats else {})
     actions = handsactions if handsactions is not None else (stats.getHandsActions() if stats else {})
-    rows = _betting_prefix_rows(hand, _ordered_rows(actions))
+    rows = normalized_rows if normalized_rows is not None else _betting_prefix_rows(hand, _ordered_rows(actions))
     action_streets = _action_streets(hand)
     street_names = _street_names(hand)
     draw_streets = [name.lower() for name in action_streets if name.upper() in {"DRAWONE", "DRAWTWO", "DRAWTHREE"}]

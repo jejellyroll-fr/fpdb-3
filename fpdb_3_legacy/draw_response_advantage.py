@@ -8,12 +8,14 @@ UNKNOWN; this module does not infer a room cap or reopening rule.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from itertools import pairwise
 from typing import cast
 
 from .draw_evidence import MAX_DRAW_BY_VARIANT, EvidenceState, resolve_hero_draw, resolve_opponent_draw
+from .research_action_index import PrefixView
 
 _RESPONSES = frozenset({"calls", "folds", "raises"})
 
@@ -144,10 +146,10 @@ def classify_raise_pat_vs_draw(context, action_type: str) -> DrawResponseResult:
     return DrawResponseResult(True, action_type == "raises", rule_version=rule_version)
 
 
-def _strict_action_prefix(context) -> tuple[DrawBettingAction, ...] | DrawResponseResult:
+def _strict_action_prefix(context) -> Sequence[DrawBettingAction] | DrawResponseResult:
     actions = getattr(context, "prior_actions", None)
     target_no = getattr(context, "action_no", None)
-    if not isinstance(actions, (tuple, list)) or not isinstance(target_no, int) or isinstance(target_no, bool):
+    if not isinstance(actions, (tuple, list, PrefixView)) or not isinstance(target_no, int) or isinstance(target_no, bool):
         return _unknown("action_prefix")
     if any(not isinstance(action, DrawBettingAction) for action in actions):
         return _unknown("action_prefix")
@@ -156,6 +158,8 @@ def _strict_action_prefix(context) -> tuple[DrawBettingAction, ...] | DrawRespon
         return _unknown("action_prefix")
     if len(action_nos) != len(set(action_nos)):
         return _unknown("action_prefix")
+    if isinstance(actions, PrefixView) and all(a < b for a, b in pairwise(action_nos)):
+        return actions
     return tuple(sorted(actions, key=lambda action: action.action_no))
 
 
