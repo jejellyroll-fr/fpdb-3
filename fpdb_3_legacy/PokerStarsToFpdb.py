@@ -908,6 +908,7 @@ class PokerStars(HandHistoryConverter):
 
     def readOther(self, hand: Hand) -> None:
         """Read other information from hand text."""
+        self._reconcile_converted_blind_walk(hand)
         # A side-pot summary and its collections can survive a missing action.
         # Restrict this check to explicit side-pot totals, since legacy
         # single-pot exports can have incomplete action ledgers.
@@ -932,6 +933,38 @@ class PokerStars(HandHistoryConverter):
             and not hand.gametype.get("split")
         ):
             self._validate_declared_side_pots(hand)
+
+    def _reconcile_converted_blind_walk(self, hand: Hand) -> None:
+        """Return the unmatched big-blind excess on a fully evidenced walk."""
+        if (
+            hand.gametype.get("base") != "hold"
+            or hand.gametype.get("type") != "ring"
+            or not getattr(hand, "rake_parsed", False)
+            or hand.rake != 0
+            or hand.totalpot is None
+            or hand.sb is None
+            or hand.bb is None
+            or hand.pot.stp
+            or getattr(hand, "cashedOut", False)
+            or hand.runItTimes
+        ):
+            return
+        converted, _, _, _ = self._calculateBovadaAdjustments(hand)
+        posts = hand.actions.get("BLINDSANTES", [])
+        if not converted or len(posts) != 2 or {post[1] for post in posts} != {"small blind", "big blind"}:
+            return
+        by_type = {post[1]: (post[0], Decimal(post[2])) for post in posts}
+        _, small = by_type["small blind"]
+        winner, big = by_type["big blind"]
+        if small != Decimal(str(hand.sb)) or big != Decimal(str(hand.bb)) or not 0 < small < big:
+            return
+        matched = small * 2
+        if hand.collectees != {winner: matched} or sum(hand.pot.committed.values(), Decimal(0)) != small + big:
+            return
+        if hand.totalpot not in (small + big, matched):
+            raise FpdbHandPartial("Converted walk summary disagrees with the blind contributions")
+        hand.addUncalled("PREFLOP", winner, str(big - small))
+        hand.totalpot = matched
 
     def _validate_declared_side_pots(self, hand: Hand) -> None:
         """Check independent evidence in ordinary single-board cash exports."""
