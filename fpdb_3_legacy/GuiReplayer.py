@@ -3375,8 +3375,8 @@ class GuiReplayer(QWidget):
         if request is None:
             QMessageBox.information(
                 self, _("Weighted range equity"),
-                _("Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot Limit Omaha cash call "
-                  "on one board with one eligible pot."),
+                _("Weighted range analysis requires a verified No Limit Hold’em or Pot Limit Omaha cash call "
+                  "on one board with eligible live opponents."),
             )
             return
         if self.playing:
