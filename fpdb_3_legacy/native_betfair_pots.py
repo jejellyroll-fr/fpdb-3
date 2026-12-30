@@ -81,11 +81,18 @@ def _valid_stored_amount(hand, expected, name, player_id, gross, paid, rake):
 
 def _valid_stored_keys(pot_id, board, hilo, player_id, seen):
     return (pot_id >= 0 and board == 0 and hilo == "h" and player_id > 0
-            and (pot_id, player_id) not in seen)
+            and pot_id not in seen)
+
+
+def _matches_reconstructed_layer(hand, pot_id, name, gross):
+    if pot_id >= len(hand.pot.pots):
+        return False
+    layer_gross, eligible = hand.pot.pots[pot_id]
+    return gross == _cents(layer_gross) and name in eligible and name not in hand.folded
 
 
 def _matching_totals(restored, observed, expected, hand):
-    return (len({row[1] for row in restored}) >= 2 and observed == expected
+    return (len(restored) == len(hand.pot.pots) >= 2 and observed == expected
             and sum(row[7] for row in restored) == _cents(hand.rake)
             and sum(row[5] for row in restored) == _cents(hand.totalpot))
 
@@ -96,7 +103,7 @@ def restore_betfair_pot_rows(hand, rows):
         return PotRestore("unsupported", "unsupported_hand", [])
     observed: Counter[str] = Counter()
     restored: list[list[Any]] = []
-    seen: set[tuple[int, int]] = set()
+    seen: set[int] = set()
     try:
         expected = {name: _cents(value) for name, value in hand.collectees.items()}
         for pot_id, board, hilo, player_id, gross, paid, rake, name in rows:
@@ -106,7 +113,9 @@ def restore_betfair_pot_rows(hand, rows):
                 return PotRestore("conflicting", "invalid_row", [])
             if not _valid_stored_amount(hand, expected, name, player_id, gross, paid, rake):
                 return PotRestore("conflicting", "invalid_amount", [])
-            seen.add((pot_id, player_id))
+            if not _matches_reconstructed_layer(hand, pot_id, name, gross):
+                return PotRestore("conflicting", "layer_mismatch", [])
+            seen.add(pot_id)
             observed[name] += paid
             restored.append([None, pot_id, board, hilo, player_id, gross, paid, rake])
         if not _matching_totals(restored, observed, expected, hand):
