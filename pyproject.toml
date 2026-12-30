@@ -382,6 +382,17 @@ module = [
 disallow_untyped_defs = true
 warn_return_any = true
 
+[[tool.mypy.overrides]]
+module = [
+    "fpdb_3_legacy.research_action_index",
+    "fpdb_3_legacy.research_decision_dialog",
+    "fpdb_3_legacy.research_decision_explanations",
+    "fpdb_3_legacy.research_stud8_public",
+    "fpdb_3_legacy.research_stud8_report",
+]
+disallow_untyped_defs = true
+warn_return_any = true
+
 # No module is excused from type checking (`ignore_errors = true`). Should one
 # ever need to be, it has to be listed in IGNORE_BASELINE in
 # tests/test_mypy_config.py, which fails otherwise.

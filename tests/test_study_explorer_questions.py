@@ -14,7 +14,7 @@ def test_shipped_questions_cover_the_catalogue_without_changing_variants():
     assert sum(s.tournament is True for s in registry.studies) == 10
     assert sum("omahahi" in s.games for s in registry.studies) == 22
     assert sum({"omahahi", "5_omahahi"} <= set(s.games) for s in registry.studies) == 14
-    assert {q.id for q in registry.guided_questions()} == set(studies.QUESTION_LABELS)
+    assert {q.id for q in registry.guided_questions()} == set(studies.QUESTION_LABELS) - {"mixed-game"}
     assert "srp_pfr_ip_flop" in {s.id for s in registry.question_studies("cbet", game="holdem", tournament=False)}
     assert [s.id for s in registry.question_studies("first-in", game="holdem", tournament=True)] == ["mtt_preflop_rfi"]
     assert all(s.tournament is False for s in registry.question_studies("omaha-river", game="omahahi"))

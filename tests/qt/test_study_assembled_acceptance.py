@@ -38,6 +38,12 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 SIZES = [(2048, 1152), (1920, 1080), (1440, 900), (1366, 768), (1024, 768), (960, 1040), (768, 900), (705, 920)]
 
 
+@pytest.fixture(autouse=True)
+def require_requested_platform(qapp):
+    if expected := os.environ.get("FPDB_STUDY_QA_EXPECT_PLATFORM"):
+        assert qapp.platformName() == expected
+
+
 @pytest.fixture(scope="module")
 def study_config(tmp_path_factory):
     directory = tmp_path_factory.mktemp("study-assembled")
@@ -240,7 +246,10 @@ def test_study_layout_breakpoints_preserve_selection(qtbot, tmp_path, monkeypatc
             height = host.height() + target - explorer.height() if axis == "height" else 1300
             host.resize(width, height)
             qtbot.wait(30)
-            assert (explorer.width() if axis == "width" else explorer.height()) == target
+            measured = explorer.width() if axis == "width" else explorer.height()
+            if QApplication.platformName() != "offscreen" and measured != target:
+                pytest.skip(f"Window manager allocated {axis} {measured} for breakpoint {target}")
+            assert measured == target
             assert explorer.pane_switcher.is_switching() == (
                 explorer.width() < width_boundary or explorer.height() < height_boundary
             )
@@ -259,6 +268,7 @@ def test_study_layout_breakpoints_preserve_selection(qtbot, tmp_path, monkeypatc
 )
 def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_config, game, tournament, study_id, panels):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    _require_client_size(host, 1024, 768)
     explorer = host.nb.currentWidget()
     explorer.game_combo.setCurrentIndex(explorer.game_combo.findData(game))
     explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(tournament))
@@ -266,6 +276,7 @@ def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_confi
     assert len(rows) == 1
     explorer.study_list.setCurrentRow(rows[0])
     explorer.pane_switcher.set_active(1)
+    qtbot.wait(30)
     _open_selected_study(explorer, host, study_id)
     dashboard = host.nb.currentWidget()
     assert isinstance(dashboard, GuiStudyDashboard)
@@ -333,6 +344,7 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
 
 def test_study_acceptance_detects_clipping_and_lost_selection(qtbot, tmp_path, monkeypatch, study_config):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    _require_client_size(host, 1024, 768)
     explorer = host.nb.currentWidget()
     explorer.search_edit.setText("First in")
     qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
@@ -362,6 +374,7 @@ def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch
         switch_theme_like_the_app("light_blue.xml")
         light = app.styleSheet()
         host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+        _require_client_size(host, 1024, 768)
         explorer = host.nb.currentWidget()
         qapp.processEvents()
         light_base = _view_background(explorer.study_list)
@@ -381,6 +394,7 @@ def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch
 
 def test_guided_route_returns_to_same_study_in_host(qtbot, tmp_path, monkeypatch, study_config):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    _require_client_size(host, 1024, 768)
     explorer = host.nb.currentWidget()
     explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("holdem"))
     explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(False))

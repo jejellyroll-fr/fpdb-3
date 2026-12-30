@@ -65,7 +65,7 @@ def _assert_transition_groups(report):
         kind, outcome = row["kind"], row["outcome"]
         if kind == "call_then_pat":
             metrics = [(kind, row["facing_kind"] or "unknown")]
-            key = (*common, row["facing_kind"], row["previous_count"], row["bettor_next_count"])
+            key = (*common, row["facing_kind"], row["previous_count"], row["bettor_next_count"], row["bettor_final_action"])
             counts = breakdown[key]
             counts["decisions"] += 1
             counts["numerator"] += outcome == "pat"
@@ -86,7 +86,7 @@ def _assert_transition_groups(report):
     }
     actual_breakdown = {
         tuple(r[k] for k in ("variant", "rule_version", "draw_number", "facing_kind",
-                             "previous_count", "bettor_next_count")): r
+                             "previous_count", "bettor_next_count", "bettor_final_action")): r
         for r in report.transition_breakdown
     }
     for expected, actual in ((rates, actual_rates), (breakdown, actual_breakdown)):

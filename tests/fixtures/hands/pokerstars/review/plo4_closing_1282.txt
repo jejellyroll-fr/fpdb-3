@@ -1,0 +1,31 @@
+PokerStars Hand #98600001282:  Omaha Pot Limit ($0.50/$1.00 USD) - 2026/09/01 20:05:00 ET
+Table 'Synthetic Closing' 3-max Seat #1 is the button
+Seat 1: BTN ($50.00 in chips)
+Seat 2: SB ($50.00 in chips)
+Seat 3: BB ($50.00 in chips)
+SB: posts small blind $0.50
+BB: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to BTN [Ah Kh Qd Jc]
+BTN: raises $2.50 to $3.50
+SB: calls $3.00
+BB: calls $2.50
+*** FLOP *** [Ks 9d 6d]
+SB: bets $10.50
+BB: raises $15.80 to $26.30
+BTN: calls $26.30
+SB: raises $20.20 to $46.50 and is all-in
+BB: folds
+BTN: calls $20.20 and is all-in
+*** TURN *** [Ks 9d 6d] [2c]
+*** RIVER *** [Ks 9d 6d 2c] [3c]
+*** SHOW DOWN ***
+BTN: shows [Ah Kh Qd Jc]
+SB: shows [As Ac 8h 8s]
+BTN collected $129.80 from pot
+*** SUMMARY ***
+Total pot $129.80 | Rake $0
+Board [Ks 9d 6d 2c 3c]
+Seat 1: BTN (button) showed [Ah Kh Qd Jc] and won ($129.80)
+Seat 2: SB (small blind) showed [As Ac 8h 8s] and lost
+Seat 3: BB (big blind) folded on the Flop

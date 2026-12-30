@@ -10,8 +10,7 @@ msgstr ""
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py
 #, fuzzy, python-format
-msgid ""
-"AbsoluteToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid "AbsoluteToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py
@@ -47,9 +46,7 @@ msgid "reading antes"
 msgstr "antek olvasása"
 
 #: fpdb_3_legacy/Aux_Hud.py
-msgid ""
-"Bookmark the last completed hand of this table, to find it again in the Hand "
-"Viewer"
+msgid "Bookmark the last completed hand of this table, to find it again in the Hand Viewer"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -173,8 +170,7 @@ msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, fuzzy, python-format
-msgid ""
-"BossToFpdb.calculateAntes(): '%s': Major failure while calculating pot: '%s'"
+msgid "BossToFpdb.calculateAntes(): '%s': Major failure while calculating pot: '%s'"
 msgstr "Komoly hiba a kassza számítása közben: '%s'"
 
 #: fpdb_3_legacy/BossToFpdb.py
@@ -236,8 +232,7 @@ msgstr ""
 #: fpdb_3_legacy/EnetToFpdb.py
 #, fuzzy, python-format
 msgid "EnetToFpdb.determineGameType: '%s'"
-msgstr ""
-"determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
+msgstr "determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
 
 #: fpdb_3_legacy/EnetToFpdb.py
 #, fuzzy, python-format
@@ -276,14 +271,12 @@ msgstr "Nem sikerült a pénznem felismerése."
 
 #: fpdb_3_legacy/EntractionToFpdb.py
 #, fuzzy, python-format
-msgid ""
-"PokerStarsToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid "PokerStarsToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #: fpdb_3_legacy/EverestToFpdb.py
 #, fuzzy, python-format
-msgid ""
-"EverestToFpdb.determineGameType: Unable to recognise gametype from: '%s'"
+msgid "EverestToFpdb.determineGameType: Unable to recognise gametype from: '%s'"
 msgstr "determineGameType: Nem sikerült felismerni a játéktípust innen: '%s'"
 
 #: fpdb_3_legacy/EverestToFpdb.py
@@ -298,8 +291,7 @@ msgstr ""
 
 #: fpdb_3_legacy/EverleafToFpdb.py
 #, fuzzy, python-format
-msgid ""
-"EverleafToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid "EverleafToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #: fpdb_3_legacy/EverleafToFpdb.py
@@ -392,17 +384,17 @@ msgstr "AoF Omaha"
 msgid "Back to every value; nothing is loaded until you apply."
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 #, fuzzy
 msgid "Badacey"
 msgstr "Badacey"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 #, fuzzy
 msgid "Badeucey"
 msgstr "Badeucey"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Badugi"
 msgstr "Badugi"
 
@@ -612,7 +604,7 @@ msgstr "Pozíció"
 msgid "Preset"
 msgstr "Előző lépés"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Razz"
 msgstr "Razz"
 
@@ -750,8 +742,7 @@ msgstr ""
 
 #: fpdb_3_legacy/FulltiltToFpdb.py
 #, fuzzy, python-format
-msgid ""
-"FulltiltToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid "FulltiltToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #: fpdb_3_legacy/FulltiltToFpdb.py
@@ -772,8 +763,7 @@ msgstr "A(z) '%s' leosztást nem osztották ki (halott leosztás)."
 #: fpdb_3_legacy/FulltiltToFpdb.py
 #, fuzzy, python-format
 msgid "Hand is not cleanly split into pre and post Summary %s."
-msgstr ""
-"A leosztás nincs tisztán szétválasztva a(z) %s összegzés előtt és után."
+msgstr "A leosztás nincs tisztán szétválasztva a(z) %s összegzés előtt és után."
 
 #: fpdb_3_legacy/FulltiltToFpdb.py
 #, python-format
@@ -789,9 +779,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
-"Database damaged. Auto Import stopped; no hand history was moved or marked "
-"as read. Back up the .db, -wal and -shm files together, then repair or "
-"restore the database and start Auto Import again."
+"Database damaged. Auto Import stopped; no hand history was moved or marked as read. Back up the .db, -wal and -shm files together, then repair or restore the database and start Auto Import again."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -810,15 +798,13 @@ msgid ""
 "Database unreachable. Auto Import paused, retrying..."
 msgstr ""
 "\n"
-"Az adatbázis nem érhető el. Az automatikus importálás szünetel, "
-"újrapróbálás..."
+"Az adatbázis nem érhető el. Az automatikus importálás szünetel, újrapróbálás..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid ""
 "\n"
-"Stop requested while an import was still running; it will finish in the "
-"background."
+"Stop requested while an import was still running; it will finish in the background."
 msgstr ""
 "\n"
 "Leállítás kérve, miközben egy importálás még futott; a háttérben befejeződik."
@@ -827,10 +813,7 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "\n"
-"SwC is already running (pid {pids}). On macOS the capture tap is loaded only "
-"when SwC starts, so this client cannot be newly attached. The raw-file "
-"reader will monitor for data; if the archive does not grow, close SwC after "
-"the game and start it again through FPDB."
+"SwC is already running (pid {pids}). On macOS the capture tap is loaded only when SwC starts, so this client cannot be newly attached. The raw-file reader will monitor for data; if the archive does not grow, close SwC after the game and start it again through FPDB."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -843,47 +826,37 @@ msgstr ""
 #, fuzzy
 msgid ""
 "\n"
-"SwC live capture is not available on this platform. Importing SwC files "
-"still works."
+"SwC live capture is not available on this platform. Importing SwC files still works."
 msgstr ""
 "\n"
-"Az SwC élő rögzítés ezen a platformon nem érhető el. Az SwC fájlok "
-"importálása továbbra is működik."
+"Az SwC élő rögzítés ezen a platformon nem érhető el. Az SwC fájlok importálása továbbra is működik."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid ""
 "\n"
-"SwC live capture is off: it loads code into the SwC client. Turn it on in "
-"Tools ▸ Live capture… after reading what it does. Importing SwC hand history "
-"files still works."
-msgstr ""
-"Az SwC élő rögzítés nem tudott csatlakozni: {reason}. Az SwC "
-"leosztástörténetek importálása továbbra is működik."
+"SwC live capture is off: it loads code into the SwC client. Turn it on in Tools ▸ Live capture… after reading what it does. Importing SwC hand history files still works."
+msgstr "Az SwC élő rögzítés nem tudott csatlakozni: {reason}. Az SwC leosztástörténetek importálása továbbra is működik."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy, python-brace-format
 msgid ""
 "\n"
-"SwC live capture unavailable: {reason}. Importing SwC hand history files "
-"still works."
+"SwC live capture unavailable: {reason}. Importing SwC hand history files still works."
 msgstr ""
 "\n"
-"Az SwC élő rögzítés nem érhető el: {reason}. Az SwC leosztástörténetek "
-"importálása továbbra is működik."
+"Az SwC élő rögzítés nem érhető el: {reason}. Az SwC leosztástörténetek importálása továbbra is működik."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
-"SwC raw-file reader started; this alone does not confirm that the client tap "
-"is writing."
+"SwC raw-file reader started; this alone does not confirm that the client tap is writing."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
-"SwC tap built. Linux must start SwC with the capture preload; the raw-file "
-"reader alone does not confirm capture."
+"SwC tap built. Linux must start SwC with the capture preload; the raw-file reader alone does not confirm capture."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -954,12 +927,8 @@ msgstr "Automatikus importálás leállítása..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy, python-brace-format
-msgid ""
-"SwC live capture could not attach: {reason}. Importing SwC hand history "
-"files still works."
-msgstr ""
-"Az SwC élő rögzítés nem tudott csatlakozni: {reason}. Az SwC "
-"leosztástörténetek importálása továbbra is működik."
+msgid "SwC live capture could not attach: {reason}. Importing SwC hand history files still works."
+msgstr "Az SwC élő rögzítés nem tudott csatlakozni: {reason}. Az SwC leosztástörténetek importálása továbbra is működik."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -973,9 +942,7 @@ msgid ""
 "macOS does not let fpdb read this folder:\n"
 "%s\n"
 "\n"
-"Allow the app that launches fpdb (your terminal, or fpdb itself) in System "
-"Settings > Privacy & Security > Full Disk Access, then restart fpdb. Until "
-"then, its hands cannot be imported."
+"Allow the app that launches fpdb (your terminal, or fpdb itself) in System Settings > Privacy & Security > Full Disk Access, then restart fpdb. Until then, its hands cannot be imported."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNoteRules.py
@@ -1176,11 +1143,7 @@ msgid "Folder access needed"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
-msgid ""
-"GGPoker prohibits third-party import or conversion from tables or "
-"PokerCraft. Closing the client does not grant permission. CoinPoker supports "
-"personal study subject to its rules. Neither room supports the fpdb HUD or "
-"Auto Import."
+msgid "GGPoker prohibits third-party import or conversion from tables or PokerCraft. Closing the client does not grant permission. CoinPoker supports personal study subject to its rules. Neither room supports the fpdb HUD or Auto Import."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1225,13 +1188,11 @@ msgstr "Importált fájlok áthelyezése ide:"
 msgid ""
 "No importable hand-history files were found in the selected directories.\n"
 "\n"
-"Check that the configured paths contain hand histories (plain text files), "
-"not just archives or exports."
+"Check that the configured paths contain hand histories (plain text files), not just archives or exports."
 msgstr ""
 "A kiválasztott mappákban nem található importálható leosztástörténet.\n"
 "\n"
-"Ellenőrizze, hogy a beállított útvonalak leosztástörténeteket "
-"(szövegfájlokat) tartalmaznak-e, nem csak archívumokat vagy exportokat."
+"Ellenőrizze, hogy a beállított útvonalak leosztástörténeteket (szövegfájlokat) tartalmaznak-e, nem csak archívumokat vagy exportokat."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, fuzzy, python-brace-format
@@ -1368,18 +1329,13 @@ msgstr "Nincs szabály"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy, python-brace-format
-msgid ""
-"Note Template (Tags: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, {spr}):"
-msgstr ""
-"Jegyzetsablon (címkék: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, "
-"{spr}):"
+msgid "Note Template (Tags: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, {spr}):"
+msgstr "Jegyzetsablon (címkék: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, {spr}):"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
 msgid "Paste raw GGPoker or PokerStars hand history text here to test..."
-msgstr ""
-"Illesszen be ide egy nyers GGPoker vagy PokerStars leosztástörténetet a "
-"teszteléshez..."
+msgstr "Illesszen be ide egy nyers GGPoker vagy PokerStars leosztástörténetet a teszteléshez..."
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -1630,12 +1586,8 @@ msgstr "Port:"
 
 #: fpdb_3_legacy/GuiDatabase.py
 #, fuzzy
-msgid ""
-"SQLite databases are created automatically. Use 'Create tables' to "
-"initialise the schema."
-msgstr ""
-"Az SQLite adatbázisok automatikusan létrejönnek. A séma létrehozásához "
-"használja a „Táblák létrehozása” lehetőséget."
+msgid "SQLite databases are created automatically. Use 'Create tables' to initialise the schema."
+msgstr "Az SQLite adatbázisok automatikusan létrejönnek. A séma létrehozásához használja a „Táblák létrehozása” lehetőséget."
 
 #: fpdb_3_legacy/GuiDatabase.py
 #, fuzzy
@@ -1650,17 +1602,12 @@ msgstr "Kapcsolat tesztelése"
 #: fpdb_3_legacy/GuiDatabase.py
 #, fuzzy
 msgid "There is no other database to migrate into. Add one first."
-msgstr ""
-"Nincs másik adatbázis, amelybe átköltöztethetne. Előbb adjon hozzá egyet."
+msgstr "Nincs másik adatbázis, amelybe átköltöztethetne. Előbb adjon hozzá egyet."
 
 #: fpdb_3_legacy/GuiDatabase.py
 #, fuzzy
-msgid ""
-"This is the only configured database and cannot be deleted — fpdb needs at "
-"least one. Add another database first."
-msgstr ""
-"Ez az egyetlen beállított adatbázis, ezért nem törölhető — az fpdb-nek "
-"legalább egy kell. Előbb adjon hozzá egy másik adatbázist."
+msgid "This is the only configured database and cannot be deleted — fpdb needs at least one. Add another database first."
+msgstr "Ez az egyetlen beállított adatbázis, ezért nem törölhető — az fpdb-nek legalább egy kell. Előbb adjon hozzá egy másik adatbázist."
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/tracker_notes_dialog.py
@@ -1697,8 +1644,7 @@ msgstr "Következő ▶"
 #: fpdb_3_legacy/GuiDrillDown.py
 #, fuzzy
 msgid "Select a row to see the hands behind both sides of it."
-msgstr ""
-"Válasszon egy sort, hogy lássa a mögötte álló leosztásokat mindkét oldalon."
+msgstr "Válasszon egy sort, hogy lássa a mögötte álló leosztásokat mindkét oldalon."
 
 #: fpdb_3_legacy/GuiDrillDown.py
 #, fuzzy
@@ -1707,12 +1653,8 @@ msgstr "Forrásleosztások"
 
 #: fpdb_3_legacy/GuiDrillDown.py
 #, fuzzy
-msgid ""
-"These hands use the same filters as the other side; only the population "
-"differs."
-msgstr ""
-"Ezek a leosztások ugyanazokat a szűrőket használják, mint a másik oldal; "
-"csak a populáció más."
+msgid "These hands use the same filters as the other side; only the population differs."
+msgstr "Ezek a leosztások ugyanazokat a szűrőket használják, mint a másik oldal; csak a populáció más."
 
 #: fpdb_3_legacy/GuiDrillDown.py
 #, fuzzy
@@ -2118,11 +2060,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
-msgid ""
-"No hands were queried, to avoid presenting an incomplete result as empty."
-msgstr ""
-"Nem kérdeztünk le leosztásokat, hogy egy hiányos eredményt ne mutassunk "
-"üresként."
+msgid "No hands were queried, to avoid presenting an incomplete result as empty."
+msgstr "Nem kérdeztünk le leosztásokat, hogy egy hiányos eredményt ne mutassunk üresként."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Offsuit"
@@ -2214,9 +2153,7 @@ msgid "Remove from favorites"
 msgstr "Szűrő eltávolítása"
 
 #: fpdb_3_legacy/GuiHandViewer.py
-msgid ""
-"Room hand number (as in the hand history) or fpdb hand id; searches every "
-"loaded page"
+msgid "Room hand number (as in the hand history) or fpdb hand id; searches every loaded page"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
@@ -2299,14 +2236,8 @@ msgstr "Játékosok a leosztásban"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
-msgid ""
-"The analytics status needed by these filters could not be verified. No "
-"results were queried; check the database and rebuild analytics data before "
-"retrying."
-msgstr ""
-"A szűrők által igényelt elemzési adatok állapotát nem sikerült ellenőrizni. "
-"Nem történt lekérdezés; ellenőrizze az adatbázist, és építse újra az "
-"elemzési adatokat, mielőtt újrapróbálja."
+msgid "The analytics status needed by these filters could not be verified. No results were queried; check the database and rebuild analytics data before retrying."
+msgstr "A szűrők által igényelt elemzési adatok állapotát nem sikerült ellenőrizni. Nem történt lekérdezés; ellenőrizze az adatbázist, és építse újra az elemzési adatokat, mielőtt újrapróbálja."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -2316,14 +2247,12 @@ msgstr "A minimum nem haladhatja meg a maximumot ennél: {}."
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
 msgid "These analytics rows were created by a newer fpdb version: {names}."
-msgstr ""
-"Ezeket az elemzési sorokat az fpdb egy újabb verziója hozta létre: {names}."
+msgstr "Ezeket az elemzési sorokat az fpdb egy újabb verziója hozta létre: {names}."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
 msgid "These filters need missing or outdated analytics data: {names}."
-msgstr ""
-"Ezeknek a szűrőknek hiányzó vagy elavult elemzési adatok kellenek: {names}."
+msgstr "Ezeknek a szűrőknek hiányzó vagy elavult elemzési adatok kellenek: {names}."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
@@ -2352,11 +2281,9 @@ msgstr "Frissítse az fpdb-t, mielőtt ezeket a szűrőket használja."
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Use Database → Rebuild Analytics Data, then retry the filter."
-msgstr ""
-"Használja az Adatbázis → Elemzési adatok újraépítése menüt, majd próbálja "
-"újra a szűrőt."
+msgstr "Használja az Adatbázis → Elemzési adatok újraépítése menüt, majd próbálja újra a szűrőt."
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -2565,9 +2492,7 @@ msgid "%s (wins)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
-"each figure's assumptions"
+msgid "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and each figure's assumptions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2597,8 +2522,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Copy or save this hand as text, Markdown or forum code"
-msgstr ""
-"A leosztás másolása vagy mentése szövegként, Markdownként vagy fórumkódként"
+msgstr "A leosztás másolása vagy mentése szövegként, Markdownként vagy fórumkódként"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -2654,10 +2578,7 @@ msgid "HUD profile"
 msgstr "HUD-profil"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"HUD profile shown on the replayed table. The panels it has in HUD "
-"Preferences > Dynamic Panels follow the hand here, even when they are off at "
-"the tables."
+msgid "HUD profile shown on the replayed table. The panels it has in HUD Preferences > Dynamic Panels follow the hand here, even when they are off at the tables."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2715,9 +2636,7 @@ msgstr "Következő lépés"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
-msgid ""
-"No HUD: this hand has no start time, so the hands played before it are "
-"unknown"
+msgid "No HUD: this hand has no start time, so the hands played before it are unknown"
 msgstr "Ebben a játékban nincs nagyvak, amelyben számolni lehetne."
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2786,9 +2705,7 @@ msgid "Show Dynamic HUD"
 msgstr "🧩 Dinamikus panelek"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Show SPR, bet sizing, pot odds, MDF and fold equity for every player, not "
-"only the hero"
+msgid "Show SPR, bet sizing, pot odds, MDF and fold equity for every player, not only the hero"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2796,9 +2713,7 @@ msgid "Show stacks, bets and pots in big blinds"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Show your HUD on the replayed table, with the statistics each player had "
-"before this hand was dealt"
+msgid "Show your HUD on the replayed table, with the statistics each player had before this hand was dealt"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2858,9 +2773,7 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Három vagy több játékos látta a döntést."
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
-"call on one board with one eligible pot."
+msgid "Weighted range analysis requires a verified heads-up No Limit Hold’em cash call on one board with one eligible pot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
@@ -2872,8 +2785,7 @@ msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Write the choice to the shared card deck setting instead of this screen only"
+msgid "Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -2917,9 +2829,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "A gap is only as good as the smaller of the two samples beside it."
-msgstr ""
-"Egy eltérés csak annyit ér, amennyit a mellette lévő két minta közül a "
-"kisebbik."
+msgstr "Egy eltérés csak annyit ér, amennyit a mellette lévő két minta közül a kisebbik."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
@@ -3047,10 +2957,7 @@ msgid "Double-click a cell to load the hands behind it."
 msgstr "Kattintson duplán egy cellára a mögötte álló leosztások betöltéséhez."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"Double-click a rate for its decision ledger. Rates require proven legal "
-"opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not "
-"0%."
+msgid "Double-click a rate for its decision ledger. Rates require proven legal opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not 0%."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3059,33 +2966,23 @@ msgid "Double-click a result row to load its hands."
 msgstr "Kattintson duplán egy eredménysorra a leosztásai betöltéséhez."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"Double-click a row to inspect its decisions. Rates require verified room "
-"rules. Unknown rights do not count as zero."
+msgid "Double-click a row to inspect its decisions. Rates require verified room rules. Unknown rights do not count as zero."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid ""
-"Double-click a row to load its hands. Numerator/denominator are shown per "
-"row."
-msgstr ""
-"Kattintson duplán egy sorra a leosztásai betöltéséhez. A számláló/nevező "
-"soronként látható."
+msgid "Double-click a row to load its hands. Numerator/denominator are shown per row."
+msgstr "Kattintson duplán egy sorra a leosztásai betöltéséhez. A számláló/nevező soronként látható."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a row to open its source hand in the replayer."
-msgstr ""
-"Kattintson duplán egy sorra, hogy egymás mellett lássa a saját és a field "
-"leosztásait."
+msgstr "Kattintson duplán egy sorra, hogy egymás mellett lássa a saját és a field leosztásait."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a row to see your hands and the field's, side by side."
-msgstr ""
-"Kattintson duplán egy sorra, hogy egymás mellett lássa a saját és a field "
-"leosztásait."
+msgstr "Kattintson duplán egy sorra, hogy egymás mellett lássa a saját és a field leosztásait."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3129,8 +3026,7 @@ msgid "Excluded"
 msgstr "Belefoglalás"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"Explained opener rates do not support group-by, numerator or comparison."
+msgid "Explained opener rates do not support group-by, numerator or comparison."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3163,7 +3059,7 @@ msgstr "A field mintája"
 msgid "Filters"
 msgstr "Szűrők"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "First page"
 msgstr "Cserélt lapok"
@@ -3242,14 +3138,12 @@ msgstr "Következő lépés"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Következő lépés"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
 msgid "No"
 msgstr "Nem"
 
@@ -3259,8 +3153,7 @@ msgid "No matching Triple Draw hands were found."
 msgstr "Egyik populációra sem található egyező leosztás."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"No matching Triple Draw hands. Adjust the player, game, or date filters."
+msgid "No matching Triple Draw hands. Adjust the player, game, or date filters."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3290,7 +3183,7 @@ msgstr "A Research Browser gyors útmutatójának megnyitása"
 msgid "Opening bets / choices"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Opponent"
 msgstr "Ellenféljelentés"
@@ -3318,17 +3211,13 @@ msgid "Pairwise cells"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"Pairwise rows retain one cell per opponent. Multiway totals count one result "
-"per player decision; double-click a row to open its hand in the replayer."
+msgid "Pairwise rows retain one cell per opponent. Multiway totals count one result per player decision; double-click a row to open its hand in the replayer."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Pick one of the answers this workbench knows how to show."
-msgstr ""
-"Válasszon egyet azok közül a válaszok közül, amelyeket ez a munkapad meg tud "
-"jeleníteni."
+msgstr "Válasszon egyet azok közül a válaszok közül, amelyeket ez a munkapad meg tud jeleníteni."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3350,8 +3239,7 @@ msgid ""
 "Poker labels use the terminology most readers see at the table.\n"
 "Technical names expose the analytics engine's fields and values."
 msgstr ""
-"A pókerkifejezések azt a szóhasználatot követik, amelyet a legtöbb játékos "
-"az asztalnál lát.\n"
+"A pókerkifejezések azt a szóhasználatot követik, amelyet a legtöbb játékos az asztalnál lát.\n"
 "A technikai nevek az elemzőmotor mezőit és értékeit mutatják."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3434,9 +3322,7 @@ msgstr "FPDB verzió"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Run the same question twice -- yours and the field's -- side by side."
-msgstr ""
-"Ugyanazt a kérdést kétszer teszi fel -- az Önét és a fieldét -- egymás "
-"mellett."
+msgstr "Ugyanazt a kérdést kétszer teszi fel -- az Önét és a fieldét -- egymás mellett."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3456,17 +3342,7 @@ msgstr "Előbeállítás mentése"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Saved as \"{saved}\". The built-in preset \"{original}\" is unchanged."
-msgstr ""
-"Mentve „{saved}” néven. A beépített „{original}” előbeállítás nem változott."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Shared history"
-msgstr "Leosztástörténet másolása"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
-msgid "Shared history · Reverse HUD"
-msgstr ""
+msgstr "Mentve „{saved}” néven. A beépített „{original}” előbeállítás nem változott."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3507,35 +3383,18 @@ msgstr "Technikai nevek"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid ""
-"The Research Browser answers questions about the hands in your database. "
-"Pick a question below, change any value that should be different for you, "
-"then press Run. The sample size is always shown, and every row can be opened "
-"as the hands behind it."
-msgstr ""
-"A Research Browser az adatbázisában lévő leosztásokról szóló kérdésekre "
-"válaszol. Válasszon egy kérdést lent, módosítsa azokat az értékeket, "
-"amelyeknek Önnél mások kell legyenek, majd nyomja meg a Futtatás gombot. A "
-"mintanagyság mindig látható, és minden sor megnyitható a mögötte álló "
-"leosztásokra."
+msgid "The Research Browser answers questions about the hands in your database. Pick a question below, change any value that should be different for you, then press Run. The sample size is always shown, and every row can be opened as the hands behind it."
+msgstr "A Research Browser az adatbázisában lévő leosztásokról szóló kérdésekre válaszol. Válasszon egy kérdést lent, módosítsa azokat az értékeket, amelyeknek Önnél mások kell legyenek, majd nyomja meg a Futtatás gombot. A mintanagyság mindig látható, és minden sor megnyitható a mögötte álló leosztásokra."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
-msgid ""
-"The analytics data for {names} has never been built. A question that reads "
-"it answers zero until it is: Database -> Rebuild Analytics Data."
-msgstr ""
-"A(z) {names} elemzési adatai sosem készültek el. Az ezeket olvasó kérdés "
-"nullát ad, amíg el nem készülnek: Adatbázis -> Elemzési adatok újraépítése."
+msgid "The analytics data for {names} has never been built. A question that reads it answers zero until it is: Database -> Rebuild Analytics Data."
+msgstr "A(z) {names} elemzési adatai sosem készültek el. Az ezeket olvasó kérdés nullát ad, amíg el nem készülnek: Adatbázis -> Elemzési adatok újraépítése."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
-msgid ""
-"The analytics data for {names} was derived by older rules, so a question "
-"that reads it may answer zero: Database -> Rebuild Analytics Data."
-msgstr ""
-"A(z) {names} elemzési adatai régebbi szabályok szerint készültek, így az "
-"ezeket olvasó kérdés nullát adhat: Adatbázis -> Elemzési adatok újraépítése."
+msgid "The analytics data for {names} was derived by older rules, so a question that reads it may answer zero: Database -> Rebuild Analytics Data."
+msgstr "A(z) {names} elemzési adatai régebbi szabályok szerint készültek, így az ezeket olvasó kérdés nullát adhat: Adatbázis -> Elemzési adatok újraépítése."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3549,13 +3408,8 @@ msgstr "A kérdés, amelyet a fenti vezérlők most feltesznek."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
-msgid ""
-"These questions need the analytics tables rebuilt before they can answer: "
-"{subsystems}. Rebuild them from the database menu, then run a question."
-msgstr ""
-"Ezek a kérdések csak az elemzési táblák újraépítése után tudnak válaszolni: "
-"{subsystems}. Építse újra őket az adatbázis menüből, majd futtasson egy "
-"kérdést."
+msgid "These questions need the analytics tables rebuilt before they can answer: {subsystems}. Rebuild them from the database menu, then run a question."
+msgstr "Ezek a kérdések csak az elemzési táblák újraépítése után tudnak válaszolni: {subsystems}. Építse újra őket az adatbázis menüből, majd futtasson egy kérdést."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -3569,14 +3423,12 @@ msgstr "Próbálja ki ezek egyikét:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Előnézet frissítése"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3608,7 +3460,6 @@ msgstr "Szókincs"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Yes"
 msgstr "Igen"
 
@@ -3689,9 +3540,7 @@ msgstr "Ismeretlen terem"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid ""
-"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
-"opening-bet unknown"
+msgid "{count} candidate hands; {known} known opening-bet opportunities; {unknown} opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3736,12 +3585,8 @@ msgstr "＋ Bontás hozzáadása"
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
-msgid ""
-"Cells without enough of a sample stay uncoloured; hover one to read its "
-"count."
-msgstr ""
-"A kellő minta nélküli cellák színtelenek maradnak; vigye föléjük az egeret a "
-"darabszám leolvasásához."
+msgid "Cells without enough of a sample stay uncoloured; hover one to read its count."
+msgstr "A kellő minta nélküli cellák színtelenek maradnak; vigye föléjük az egeret a darabszám leolvasásához."
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -3755,11 +3600,8 @@ msgstr "Egyik cella sincs a mintaküszöb alatt."
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
-msgid ""
-"Realized {realized} over {hands} hands; EV-adjusted {ev} ({luck} of it luck)."
-msgstr ""
-"Realizált {realized} {hands} leosztás alatt; EV-korrigált {ev} (ebből {luck} "
-"szerencse)."
+msgid "Realized {realized} over {hands} hands; EV-adjusted {ev} ({luck} of it luck)."
+msgstr "Realizált {realized} {hands} leosztás alatt; EV-korrigált {ev} (ebből {luck} szerencse)."
 
 #: fpdb_3_legacy/GuiResearchViews.py fpdb_3_legacy/pack_share_dialog.py
 #, fuzzy
@@ -3768,18 +3610,13 @@ msgstr "Arány"
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
-msgid ""
-"{decisions} decisions in this selection have no known hole cards and are not "
-"in the grid; {share} of the decisions are drawn."
-msgstr ""
-"A kijelölés {decisions} döntéséhez nincsenek ismert kézben tartott lapok, "
-"így nincsenek a rácsban; a döntések {share} része látható."
+msgid "{decisions} decisions in this selection have no known hole cards and are not in the grid; {share} of the decisions are drawn."
+msgstr "A kijelölés {decisions} döntéséhez nincsenek ismert kézben tartott lapok, így nincsenek a rácsban; a döntések {share} része látható."
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
 msgid "{label}: {classified} classified decisions of {total} ({share} covered)"
-msgstr ""
-"{label}: {classified} osztályozott döntés ennyiből: {total} ({share} lefedve)"
+msgstr "{label}: {classified} osztályozott döntés ennyiből: {total} ({share} lefedve)"
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
@@ -3812,14 +3649,8 @@ msgstr "Session"
 
 #: fpdb_3_legacy/GuiSessionViewer.py
 #, fuzzy, python-brace-format
-msgid ""
-"Sessions: {sessions} · Hands: {hands} · Playing time: {duration} · Profit: "
-"{profit_bb} BB · bb/100: {bb100} · BB/hour: {bb_hour} · BB hands: {bb_hands}/"
-"{hands}"
-msgstr ""
-"Sessionök: {sessions} · Leosztások: {hands} · Játékidő: {duration} · "
-"Nyereség: {profit_bb} BB · bb/100: {bb100} · BB/óra: {bb_hour} · BB-"
-"leosztások: {bb_hands}/{hands}"
+msgid "Sessions: {sessions} · Hands: {hands} · Playing time: {duration} · Profit: {profit_bb} BB · bb/100: {bb100} · BB/hour: {bb_hour} · BB hands: {bb_hands}/{hands}"
+msgstr "Sessionök: {sessions} · Leosztások: {hands} · Játékidő: {duration} · Nyereség: {profit_bb} BB · bb/100: {bb100} · BB/óra: {bb_hour} · BB-leosztások: {bb_hands}/{hands}"
 
 #: fpdb_3_legacy/GuiSessionViewer.py
 #, fuzzy, python-brace-format
@@ -3865,7 +3696,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hero"
 msgstr "Hős"
@@ -3984,9 +3814,7 @@ msgstr "hány lépés"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
-msgid ""
-"{classified}/{total} classified decisions ({coverage}% coverage; "
-"{unclassified} without hand state)"
+msgid "{classified}/{total} classified decisions ({coverage}% coverage; {unclassified} without hand state)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -4465,8 +4293,7 @@ msgid "Not a favorite"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
-msgid ""
-"Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
+msgid "Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
@@ -4504,9 +4331,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
-msgid ""
-"The results with the luck of every priced all-in taken out, in prize equity. "
-"Slower: each all-in hand is rebuilt and priced."
+msgid "The results with the luck of every priced all-in taken out, in prize equity. Slower: each all-in hand is rebuilt and priced."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4625,9 +4450,7 @@ msgstr "Cash"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #, fuzzy
-msgid ""
-"Choose a hero and the tournaments to include on the left, then press Refresh "
-"Stats."
+msgid "Choose a hero and the tournaments to include on the left, then press Refresh Stats."
 msgstr "Jelöljön be legalább egy pénznemet bal oldalon, majd frissítsen."
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4694,10 +4517,7 @@ msgid "ITM %"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid ""
-"Imported from their hands only: no prize was recorded. They are left out of "
-"the buy-ins, net won, ROI and ITM rather than counted as losses. Import the "
-"tournament summaries to complete them."
+msgid "Imported from their hands only: no prize was recorded. They are left out of the buy-ins, net won, ROI and ITM rather than counted as losses. Import the tournament summaries to complete them."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4737,8 +4557,7 @@ msgid "No tournament matches these filters."
 msgstr "Egyetlen leosztás sem felel meg a kiválasztott szűrőknek."
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid ""
-"Not available in this drill-down: computed over every tournament of the type"
+msgid "Not available in this drill-down: computed over every tournament of the type"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4877,9 +4696,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #, python-format
-msgid ""
-"%(hands)d hands and %(summaries)d tournament summaries read from the "
-"database."
+msgid "%(hands)d hands and %(summaries)d tournament summaries read from the database."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -4899,9 +4716,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #, python-format
-msgid ""
-"%d of them were stored with the wrong character set (a euro sign read as Ä); "
-"fpdb restores the room's own text."
+msgid "%d of them were stored with the wrong character set (a euro sign read as Ä); fpdb restores the room's own text."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -5047,15 +4862,11 @@ msgstr "Levelezőkiszolgáló"
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #, python-format
-msgid ""
-"Set your screen name for %s in Configure > Site Settings before importing, "
-"or your own stats will not be told apart from your opponents'."
+msgid "Set your screen name for %s in Configure > Site Settings before importing, or your own stats will not be told apart from your opponents'."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid ""
-"Stats, the HUD and player notes are not part of this import; see the "
-"migration guide in the docs."
+msgid "Stats, the HUD and player notes are not part of this import; see the migration guide in the docs."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -5068,10 +4879,7 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid ""
-"The files do not say which iPoker room these names played on. Choose the "
-"room of each one. Setting the name as that room's screen name in Configure > "
-"Site Settings spares you this question."
+msgid "The files do not say which iPoker room these names played on. Choose the room of each one. Setting the name as that room's screen name in Configure > Site Settings spares you this question."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -5108,16 +4916,11 @@ msgid "Which tracker are you coming from?"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid ""
-"fpdb imports the hands it kept. Stats, HUD and notes come over separately."
+msgid "fpdb imports the hands it kept. Stats, HUD and notes come over separately."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid ""
-"fpdb reads the hands PokerTracker 4 keeps in its PostgreSQL database. The "
-"connection is read-only: fpdb never writes to it. PokerTracker 4 shows these "
-"settings in Database > Database Management. The password is used for this "
-"import only and is not saved."
+msgid "fpdb reads the hands PokerTracker 4 keeps in its PostgreSQL database. The connection is read-only: fpdb never writes to it. PokerTracker 4 shows these settings in Database > Database Management. The password is used for this import only and is not saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -5374,14 +5177,8 @@ msgstr "%s hős-álnevei:"
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, fuzzy
-msgid ""
-"A data source such as PHH is not a poker room: it has no screen name. Name "
-"the players that are you in its hands, and the reports read them as one "
-"hero, as a room's aliases are."
-msgstr ""
-"Egy olyan adatforrás, mint a PHH, nem pókerterem: nincs játékosneve. Nevezze "
-"meg, mely játékosok Ön a leosztásaiban, és a jelentések egy hősként kezelik "
-"őket, mint egy terem álneveit."
+msgid "A data source such as PHH is not a poker room: it has no screen name. Name the players that are you in its hands, and the reports read them as one hero, as a room's aliases are."
+msgstr "Egy olyan adatforrás, mint a PHH, nem pókerterem: nincs játékosneve. Nevezze meg, mely játékosok Ön a leosztásaiban, és a jelentések egy hősként kezelik őket, mint egy terem álneveit."
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, fuzzy
@@ -5526,15 +5323,13 @@ msgstr ""
 
 #: fpdb_3_legacy/OnGameToFpdb.py
 #, fuzzy, python-format
-msgid ""
-"OnGameToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid "OnGameToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #: fpdb_3_legacy/OnGameToFpdb.py
 #, fuzzy, python-format
 msgid "OnGameToFpdb.determineGameType: Limit not found in '%s'"
-msgstr ""
-"determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
+msgstr "determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
 
 #: fpdb_3_legacy/OnGameToFpdb.py
 #, fuzzy, python-format
@@ -5783,9 +5578,7 @@ msgid "Cancelling the check…"
 msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
-msgid ""
-"Check the current SQLite database. The check runs on a working copy and does "
-"not change it."
+msgid "Check the current SQLite database. The check runs on a working copy and does not change it."
 msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
@@ -5947,15 +5740,11 @@ msgid "Kyoto 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid ""
-"List of complete card face sets. Use the up and down arrow keys to change "
-"the selection."
+msgid "List of complete card face sets. Use the up and down arrow keys to change the selection."
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid ""
-"List of usable card backs. Use the up and down arrow keys to change the "
-"selection."
+msgid "List of usable card backs. Use the up and down arrow keys to change the selection."
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
@@ -5973,9 +5762,7 @@ msgid "Pop! 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid ""
-"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
-"back, and an overlapping six-card hand."
+msgid "Preview of the selected deck: A, K, Q, J and the ten at real size, the card back, and an overlapping six-card hand."
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -6045,40 +5832,23 @@ msgid "Dynamic HUD panels"
 msgstr "🧩 Dinamikus panelek"
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
-msgid ""
-"With dynamic panels on, the HUD changes which of a player's statistics it "
-"shows with the hand being played: preflop panels preflop, c-bet panels when "
-"a c-bet is made. The statistics are still the player's history; fpdb never "
-"shows a recommended action."
+msgid "With dynamic panels on, the HUD changes which of a player's statistics it shows with the hand being played: preflop panels preflop, c-bet panels when a c-bet is made. The statistics are still the player's history; fpdb never shows a recommended action."
 msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
-msgid ""
-"Your room's terms prevail. Read them, and turn this on only if they allow "
-"it. Help ▸ What fpdb does while you play says what each room's page says."
+msgid "Your room's terms prevail. Read them, and turn this on only if they allow it. Help ▸ What fpdb does while you play says what each room's page says."
 msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
-msgid ""
-"fpdb shows dynamic panels only at tables of rooms whose rules were reviewed "
-"and allow them, and your yes does not change that. PokerStars forbids in-"
-"game statistics that change automatically with the game state. Winamax lists "
-"dynamic range software and certain dynamic features of Hand2Note as "
-"prohibited, so the panels stay off there until its integrity team approves "
-"them. They stay off on the iPoker network, whose skins are documented as "
-"allowing neither positional nor dynamic HUDs, and in every room not reviewed "
-"yet. Until then, the panels can be set up and previewed in Preferences."
+msgid "fpdb shows dynamic panels only at tables of rooms whose rules were reviewed and allow them, and your yes does not change that. PokerStars forbids in-game statistics that change automatically with the game state. Winamax lists dynamic range software and certain dynamic features of Hand2Note as prohibited, so the panels stay off there until its integrity team approves them. They stay off on the iPoker network, whose skins are documented as allowing neither positional nor dynamic HUDs, and in every room not reviewed yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid ""
-"Hold'em hands at the no limit stakes this database holds. Cash screens only."
+msgid "Hold'em hands at the no limit stakes this database holds. Cash screens only."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid ""
-"Knockout tournaments of the month so far, on the screens that can tell a "
-"knockout from a freezeout."
+msgid "Knockout tournaments of the month so far, on the screens that can tell a knockout from a freezeout."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
@@ -6096,9 +5866,7 @@ msgid "No Limit Hold'em"
 msgstr "AoF Hold'em"
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid ""
-"Omaha High hands at the pot limit stakes this database holds. Cash screens "
-"only."
+msgid "Omaha High hands at the pot limit stakes this database holds. Cash screens only."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
@@ -6108,9 +5876,7 @@ msgid "Pot Limit Omaha"
 msgstr "Pot-Limit Omaha 4 lapos"
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid ""
-"The hands and tournaments of the poker day you are in, from your day start "
-"hour."
+msgid "The hands and tournaments of the poker day you are in, from your day start hour."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
@@ -6118,8 +5884,7 @@ msgid "The last seven poker days, including today."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid ""
-"The poker days since the first of the month. A starting point for a review."
+msgid "The poker days since the first of the month. A starting point for a review."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
@@ -6501,12 +6266,8 @@ msgid "Cal"
 msgstr "Napt."
 
 #: fpdb_3_legacy/fpdb.pyw
-msgid ""
-"Cannot open Database Maintenance window because other windows have been "
-"opened. Re-start fpdb to use this option."
-msgstr ""
-"Nem tudom megnyitni az adatbázis karbantartó ablakot, mert más ablakok is "
-"nyitva vannak. Indítsd újra az fpdb-t a funkció használatához."
+msgid "Cannot open Database Maintenance window because other windows have been opened. Re-start fpdb to use this option."
+msgstr "Nem tudom megnyitni az adatbázis karbantartó ablakot, mert más ablakok is nyitva vannak. Indítsd újra az fpdb-t a funkció használatához."
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
@@ -6642,8 +6403,7 @@ msgstr "Válassz napot"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
-msgstr ""
-"Kérlek erősítsd meg, hogy valóban újra akarod generálni a HUD gyorstárat."
+msgstr "Kérlek erősítsd meg, hogy valóban újra akarod generálni a HUD gyorstárat."
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Blind Opportunities"
@@ -6714,10 +6474,7 @@ msgstr "Nem mentett beállításváltozásai vannak."
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
-msgid ""
-"{count} hand(s) hold wrong bet and raise counts per street. They are "
-"recomputed from the actions of each player already stored: no hand history "
-"files are needed. It can take a while on a large database."
+msgid "{count} hand(s) hold wrong bet and raise counts per street. They are recomputed from the actions of each player already stored: no hand history files are needed. It can take a while on a large database."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -6727,22 +6484,12 @@ msgstr "{count} limit elérve"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
-msgid ""
-"{count} player row(s) are missing a VPIP opportunity: a blind who folded was "
-"not counted, so the small blind's VPIP reads 100% and everyone's is too "
-"high. They are corrected from the data already stored, then the statistics "
-"caches are rebuilt: no hand history files are needed. It can take a while on "
-"a large database."
+msgid "{count} player row(s) are missing a VPIP opportunity: a blind who folded was not counted, so the small blind's VPIP reads 100% and everyone's is too high. They are corrected from the data already stored, then the statistics caches are rebuilt: no hand history files are needed. It can take a while on a large database."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
-msgid ""
-"{count} player row(s) hold a VPIP or aggression opportunity they never had: "
-"the big blind of a hand everyone folded to, a player sitting out, or one all-"
-"in from posting a blind or an ante. They are corrected from the data already "
-"stored, then the statistics caches are rebuilt: no hand history files are "
-"needed. It can take a while on a large database."
+msgid "{count} player row(s) hold a VPIP or aggression opportunity they never had: the big blind of a hand everyone folded to, a player sitting out, or one all-in from posting a blind or an ante. They are corrected from the data already stored, then the statistics caches are rebuilt: no hand history files are needed. It can take a while on a large database."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -6761,12 +6508,8 @@ msgstr ""
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
-msgid ""
-"Check the hero selected in the Heroes filter and make sure hands for that "
-"player were imported for the selected site."
-msgstr ""
-"Ellenőrizze a Hősök szűrőben kiválasztott hőst, és hogy a játékos "
-"leosztásait importálták-e a kiválasztott teremhez."
+msgid "Check the hero selected in the Heroes filter and make sure hands for that player were imported for the selected site."
+msgstr "Ellenőrizze a Hősök szűrőben kiválasztott hőst, és hogy a játékos leosztásait importálták-e a kiválasztott teremhez."
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -6806,17 +6549,13 @@ msgstr "A szűrőkben nincs kiválasztva terem."
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
 msgid ""
-"Nothing has been imported into this database — that is normal right after "
-"creating or recreating the tables.\n"
+"Nothing has been imported into this database — that is normal right after creating or recreating the tables.\n"
 "\n"
-"Import hand histories first (Import > Bulk Import, or start the auto-"
-"import), then refresh this tab."
+"Import hand histories first (Import > Bulk Import, or start the auto-import), then refresh this tab."
 msgstr ""
-"Ebbe az adatbázisba még semmit sem importáltak — ez a táblák létrehozása "
-"vagy újralétrehozása után normális.\n"
+"Ebbe az adatbázisba még semmit sem importáltak — ez a táblák létrehozása vagy újralétrehozása után normális.\n"
 "\n"
-"Előbb importáljon leosztástörténeteket (Importálás > Tömeges importálás, "
-"vagy indítsa el az automatikus importálást), majd frissítse ezt a lapot."
+"Előbb importáljon leosztástörténeteket (Importálás > Tömeges importálás, vagy indítsa el az automatikus importálást), majd frissítse ezt a lapot."
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -6825,8 +6564,7 @@ msgid ""
 "\n"
 "Widen the filters (dates, limits, games, seats) and refresh."
 msgstr ""
-"Az adatbázisban vannak leosztások, de egyik sem felel meg ennek a "
-"kiválasztásnak.\n"
+"Az adatbázisban vannak leosztások, de egyik sem felel meg ennek a kiválasztásnak.\n"
 "\n"
 "Bővítse a szűrőket (dátumok, limitek, játékok, helyek), és frissítsen."
 
@@ -6848,8 +6586,7 @@ msgstr "Jelöljön be legalább egy limitet (tétet) bal oldalon, majd frissíts
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
 msgid "Tick at least one site in the Sites section on the left, then refresh."
-msgstr ""
-"Jelöljön be legalább egy termet a bal oldali Termek részben, majd frissítsen."
+msgstr "Jelöljön be legalább egy termet a bal oldali Termek részben, majd frissítsen."
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -6898,8 +6635,7 @@ msgid "Tagging a hand also adds it to your favorites"
 msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
-msgid ""
-"The annotations of this hand changed in another window; nothing was deleted."
+msgid "The annotations of this hand changed in another window; nothing was deleted."
 msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py
@@ -7058,9 +6794,7 @@ msgstr "Törlés"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, python-brace-format
-msgid ""
-"Delete the tag '{name}'? It is removed from every hand that has it; the "
-"hands stay favorites."
+msgid "Delete the tag '{name}'? It is removed from every hand that has it; the hands stay favorites."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -7277,12 +7011,8 @@ msgstr "Megnyitás a PreflopAdvisorban"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
-msgid ""
-"Open it in PreflopAdvisor, or save the file and load it there with Review "
-"Hands > Load a hand review."
-msgstr ""
-"Nyissa meg a PreflopAdvisorban, vagy mentse a fájlt, és töltse be ott a "
-"Review Hands > Load a hand review menüvel."
+msgid "Open it in PreflopAdvisor, or save the file and load it there with Review Hands > Load a hand review."
+msgstr "Nyissa meg a PreflopAdvisorban, vagy mentse a fájlt, és töltse be ott a Review Hands > Load a hand review menüvel."
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy, python-format
@@ -7507,9 +7237,7 @@ msgid "GIF export cancelled."
 msgstr "Lekérdezés megszakítva."
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid ""
-"GIF export requires Pillow. From a source checkout, install the replay-gif "
-"extra. For a packaged app, reinstall the matching distribution."
+msgid "GIF export requires Pillow. From a source checkout, install the replay-gif extra. For a packaged app, reinstall the matching distribution."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
@@ -7635,15 +7363,11 @@ msgid "Table name"
 msgstr "Játékváltás."
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid ""
-"The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged "
-"app."
+msgid "The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged app."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid ""
-"The Pillow native image module could not be loaded. Reinstall Pillow or the "
-"packaged app."
+msgid "The Pillow native image module could not be loaded. Reinstall Pillow or the packaged app."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
@@ -7700,17 +7424,14 @@ msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 #, fuzzy, python-format
-msgid ""
-"The file %(filename)s is part of this installation but could not be opened."
+msgid "The file %(filename)s is part of this installation but could not be opened."
 msgstr ""
 "A leosztás nem jeleníthető meg:\n"
 "%s"
 
 #: fpdb_3_legacy/help_reader.py
 #, python-format
-msgid ""
-"The guide %(filename)s is not part of this installation, so there is nothing "
-"to read here yet."
+msgid "The guide %(filename)s is not part of this installation, so there is nothing to read here yet."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
@@ -7883,8 +7604,7 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Developer fixtures retain original IDs and timestamps. Keep them private."
+msgid "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7928,8 +7648,7 @@ msgid "Include file %s as %s?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Individual hand preview is unavailable for this format. Review the full file."
+msgid "Individual hand preview is unavailable for this format. Review the full file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8140,9 +7859,7 @@ msgid "Scanning"
 msgstr "Figyelmeztetés:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Select a hand from the validated snapshot. Changes to inputs or settings "
-"require a new preview."
+msgid "Select a hand from the validated snapshot. Changes to inputs or settings require a new preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8158,9 +7875,7 @@ msgid "Skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Skipping files changes the batch. Replace the input selection with the "
-"included files and build a new preview?"
+msgid "Skipping files changes the batch. Replace the input selection with the included files and build a new preview?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8214,9 +7929,7 @@ msgid "ZIP archives (*.zip)"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
-msgid ""
-"Cards, stakes and distinctive play may still identify a hand. Keep the "
-"package private."
+msgid "Cards, stakes and distinctive play may still identify a hand. Keep the package private."
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -8251,14 +7964,11 @@ msgid "Package selection"
 msgstr "Lépés"
 
 #: fpdb_3_legacy/hh_package_dialog.py
-msgid ""
-"Prepare a short offer with case, PokerStars and tournament for manual review"
+msgid "Prepare a short offer with case, PokerStars and tournament for manual review"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
-msgid ""
-"Select files and whole hand numbers, for example 1-3,5. M02 requires two to "
-"five consecutive hands across a game change."
+msgid "Select files and whole hand numbers, for example 1-3,5. M02 requires two to five consecutive hands across a game change."
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -8300,15 +8010,13 @@ msgstr "Leosztáselemzés mentése"
 msgid "Reset sample"
 msgstr "Figyelmeztetések visszaállítása"
 
-#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py
 #, fuzzy
 msgid "Sample"
 msgstr "Min. minta"
 
 #: fpdb_3_legacy/hh_sample_dialog.py
-msgid ""
-"Sample blocked. Multiple private deals make Hero ambiguous. Choose the "
-"original history with one account."
+msgid "Sample blocked. Multiple private deals make Hero ambiguous. Choose the original history with one account."
 msgstr ""
 
 #: fpdb_3_legacy/hh_sample_dialog.py
@@ -8316,9 +8024,7 @@ msgid "Sample unverified. Check the source format and identity evidence."
 msgstr ""
 
 #: fpdb_3_legacy/hh_sample_dialog.py
-msgid ""
-"Samples use a separate local preview. Reset clears the local sample and "
-"leaves your batch unchanged."
+msgid "Samples use a separate local preview. Reset clears the local sample and leaves your batch unchanged."
 msgstr ""
 
 #: fpdb_3_legacy/hh_sample_dialog.py
@@ -8420,9 +8126,7 @@ msgid "Opponents"
 msgstr "Ellenféljelentés"
 
 #: fpdb_3_legacy/hud_options_panel.py
-msgid ""
-"Period is independent from blind level. All time does not change the "
-"selected blind range."
+msgid "Period is independent from blind level. All time does not change the selected blind range."
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -8432,8 +8136,7 @@ msgid "Seats"
 msgstr "Helyek"
 
 #: fpdb_3_legacy/hud_options_panel.py
-msgid ""
-"Select which blind levels are included; Any blind level includes every level."
+msgid "Select which blind levels are included; Any blind level includes every level."
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -8441,8 +8144,7 @@ msgid "This level"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
-msgid ""
-"Used by tables opened from now on. Open tables keep their current options."
+msgid "Used by tables opened from now on. Open tables keep their current options."
 msgstr ""
 
 #: fpdb_3_legacy/i18n.py
@@ -8456,22 +8158,15 @@ msgid "Stack (bb)"
 msgstr "Zsetonkészlet (bb)"
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid ""
-"Anti-cheat systems look for software that loads into a poker client or reads "
-"its traffic. A room may treat it as a breach of its terms and restrict or "
-"close the account, whatever fpdb does with the data."
+msgid "Anti-cheat systems look for software that loads into a poker client or reads its traffic. A room may treat it as a breach of its terms and restrict or close the account, whatever fpdb does with the data."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid ""
-"Live capture is not part of this install. From a source install: pip install "
-"-e '.[capture]'."
+msgid "Live capture is not part of this install. From a source install: pip install -e '.[capture]'."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid ""
-"Not turned on: run this command from a terminal to answer, or use Tools ▸ "
-"Live capture…"
+msgid "Not turned on: run this command from a terminal to answer, or use Tools ▸ Live capture…"
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
@@ -8483,18 +8178,11 @@ msgid "Type yes to turn it on: "
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid ""
-"Your room's terms prevail. Read them, and turn this on only if they allow "
-"it. fpdb never shows a recommended action and never acts in the client."
+msgid "Your room's terms prevail. Read them, and turn this on only if they allow it. fpdb never shows a recommended action and never acts in the client."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid ""
-"fpdb loads a small library of its own into the SwC Poker client: injected "
-"into the running client on Windows, preloaded when fpdb launches the client "
-"on macOS and Linux. Inside the client, it reads the table traffic after the "
-"client has decrypted it, and writes it to a file fpdb imports. It stays "
-"loaded until the client exits."
+msgid "fpdb loads a small library of its own into the SwC Poker client: injected into the running client on Windows, preloaded when fpdb launches the client on macOS and Linux. Inside the client, it reads the table traffic after the client has decrypted it, and writes it to a file fpdb imports. It stays loaded until the client exits."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
@@ -8506,9 +8194,7 @@ msgstr "Igen"
 
 #: fpdb_3_legacy/live_capture_consent.py
 #, python-brace-format
-msgid ""
-"{title} is off. Turn it on in Tools ▸ Live capture… after reading what it "
-"does."
+msgid "{title} is off. Turn it on in Tools ▸ Live capture… after reading what it does."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_dialog.py
@@ -8521,10 +8207,7 @@ msgid "Turn on live capture?"
 msgstr "CoinPoker élő rögzítés"
 
 #: fpdb_3_legacy/live_capture_dialog.py
-msgid ""
-"fpdb imports the hand histories your rooms write. For a room that writes "
-"none, these captures read the hands from the client itself. Each is off "
-"until you turn it on."
+msgid "fpdb imports the hand histories your rooms write. For a room that writes none, these captures read the hands from the client itself. Each is off until you turn it on."
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8538,17 +8221,13 @@ msgid "About the program"
 msgstr "A program névjegye"
 
 #: fpdb_3_legacy/menu_layout.py
-msgid ""
-"Add PokerTracker 4 player notes and tags to fpdb's notes, never overwriting "
-"one"
+msgid "Add PokerTracker 4 player notes and tags to fpdb's notes, never overwriting one"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Add, edit, test and select the database (SQLite / PostgreSQL / MySQL)"
-msgstr ""
-"Az adatbázis hozzáadása, szerkesztése, tesztelése és kiválasztása (SQLite / "
-"PostgreSQL / MySQL)"
+msgstr "Az adatbázis hozzáadása, szerkesztése, tesztelése és kiválasztása (SQLite / PostgreSQL / MySQL)"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8557,11 +8236,8 @@ msgstr "Speciális naplókezelő"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid ""
-"Alerts for the session being played: loss, win, duration, hands, drawdown"
-msgstr ""
-"Figyelmeztetések a futó sessionhöz: veszteség, nyereség, időtartam, "
-"leosztások, visszaesés"
+msgid "Alerts for the session being played: loss, win, duration, hands, drawdown"
+msgstr "Figyelmeztetések a futó sessionhöz: veszteség, nyereség, időtartam, leosztások, visszaesés"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8634,9 +8310,7 @@ msgid "Convert PT4 HUD to .fpdbhud…"
 msgstr "PT4 HUD importálása (.pt4hud)"
 
 #: fpdb_3_legacy/menu_layout.py
-msgid ""
-"Count the blinds a player folded in their VPIP, for hands imported by older "
-"versions"
+msgid "Count the blinds a player folded in their VPIP, for hands imported by older versions"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8718,15 +8392,12 @@ msgstr "PT4 statisztikák importálása (.pt4stat)"
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Import PokerTracker 4 custom statistics as declarative stat descriptors"
-msgstr ""
-"Egyéni PokerTracker 4 statisztikák importálása deklaratív "
-"statisztikaleírásként"
+msgstr "Egyéni PokerTracker 4 statisztikák importálása deklaratív statisztikaleírásként"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Import a PokerTracker 4 HUD layout (stats + range charts)"
-msgstr ""
-"PokerTracker 4 HUD-elrendezés importálása (statisztikák + tartománydiagramok)"
+msgstr "PokerTracker 4 HUD-elrendezés importálása (statisztikák + tartománydiagramok)"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8736,9 +8407,7 @@ msgstr "Importálási szűrők"
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Import, enable, disable, uninstall and export declarative stat packs"
-msgstr ""
-"Deklaratív statisztikacsomagok importálása, engedélyezése, letiltása, "
-"eltávolítása és exportálása"
+msgstr "Deklaratív statisztikacsomagok importálása, engedélyezése, letiltása, eltávolítása és exportálása"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Install HUDs and stat packs shared by other players"
@@ -8809,11 +8478,8 @@ msgstr "Kilépés a programból"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid ""
-"Re-derive the situations and hand states the Research Browser and HUD read"
-msgstr ""
-"A Research Browser és a HUD által olvasott helyzetek és leosztásállapotok "
-"újraszámítása"
+msgid "Re-derive the situations and hand states the Research Browser and HUD read"
+msgstr "A Research Browser és a HUD által olvasott helyzetek és leosztásállapotok újraszámítása"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8833,9 +8499,7 @@ msgid "Recompute the bets and raises per street stored with each hand"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
-msgid ""
-"Remove the VPIP and aggression opportunities of players who were never asked "
-"to act"
+msgid "Remove the VPIP and aggression opportunities of players who were never asked to act"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8864,10 +8528,8 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid ""
-"Save a PokerTracker 4 HUD layout as a package you can share or re-import"
-msgstr ""
-"PokerTracker 4 HUD-elrendezés importálása (statisztikák + tartománydiagramok)"
+msgid "Save a PokerTracker 4 HUD layout as a package you can share or re-import"
+msgstr "PokerTracker 4 HUD-elrendezés importálása (statisztikák + tartománydiagramok)"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8962,17 +8624,53 @@ msgstr "Adatbázis-statisztikák megtekintése"
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "What every filter is for in a four-card game, and the two that are not"
-msgstr ""
-"Mire való az egyes szűrők egy négylapos játékban, és a kettő, amelyik nem"
+msgstr "Mire való az egyes szűrők egy négylapos játékban, és a kettő, amelyik nem"
 
 #: fpdb_3_legacy/menu_layout.py
-msgid ""
-"What runs during play, what only runs afterwards, and where rooms draw the "
-"line"
+msgid "What runs during play, what only runs afterwards, and where rooms draw the line"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Write a HUD profile or a stat pack ready to submit to the pack gallery"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+msgid "Ace to Five Single Draw"
+msgstr "A-5 Single Draw"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Ace to Five Triple Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Deuce to Seven Single Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Deuce to Seven Triple Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+#| msgid "5 Card Draw"
+msgid "Five Card Draw"
+msgstr "5 Card Draw"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+#| msgid "5 Card Stud"
+msgid "Five Card Stud"
+msgstr "5 Card Stud"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+#| msgid "7 Card Stud Hi/Lo"
+msgid "Seven Card Stud High"
+msgstr "7 Card Stud Hi/Lo"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Stud Eight-or-Better"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/design_canvas.py
@@ -9013,9 +8711,7 @@ msgid "Drag to move; drop on another item to swap them. Double-click to edit."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/design_canvas.py
-msgid ""
-"Drag to reorder: the item takes the place it is dropped on. Double-click to "
-"edit."
+msgid "Drag to reorder: the item takes the place it is dropped on. Double-click to edit."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/design_canvas.py
@@ -9090,9 +8786,7 @@ msgid "Automatic"
 msgstr "Automatikus jegyzetek"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-msgid ""
-"Below the low threshold the value takes the low colour, above the high one "
-"the high colour"
+msgid "Below the low threshold the value takes the low colour, above the high one the high colour"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
@@ -9170,11 +8864,8 @@ msgstr "Középső szín:"
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"Minimum width of each statistic cell; Automatic keeps the legacy default"
-msgstr ""
-"Minden statisztikacella minimális szélessége; az Automatikus megtartja a "
-"régi alapértéket"
+msgid "Minimum width of each statistic cell; Automatic keeps the legacy default"
+msgstr "Minden statisztikacella minimális szélessége; az Automatikus megtartja a régi alapértéket"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
@@ -9237,8 +8928,7 @@ msgstr "Felugró ablak:"
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
 msgid "Preview shows how statistic colors will change based on values"
-msgstr ""
-"Az előnézet mutatja, hogyan változnak a statisztika színei az értékekkel"
+msgstr "Az előnézet mutatja, hogyan változnak a statisztika színei az értékekkel"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9269,8 +8959,7 @@ msgstr "Mutatás a pozíciós statisztikákban"
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
 msgid "Show this panel only for a villain in this position (blank = always)"
-msgstr ""
-"Ez a panel csak az ezen a pozíción lévő ellenfélnél látszik (üres = mindig)"
+msgstr "Ez a panel csak az ezen a pozíción lévő ellenfélnél látszik (üres = mindig)"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
@@ -9504,20 +9193,17 @@ msgstr "Új panel (blokk) hozzáadása egy többpaneles HUD-hoz"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add a stat, a text label, a separator line or a panel"
-msgstr ""
-"Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
+msgstr "Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add a text label (column/row header or caption) to a panel"
-msgstr ""
-"Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
+msgstr "Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add an empty column on the right of the panel"
-msgstr ""
-"Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
+msgstr "Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Add an empty row at the bottom of the panel"
@@ -9562,12 +9248,8 @@ msgstr "Elemzésre épülő statisztikák"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"Append the profile emoji (e.g. 🐟, 🐌, 🎯) and color the player's name in "
-"the HUD."
-msgstr ""
-"Hozzáfűzi a profil emojiját (pl. 🐟, 🐌, 🎯), és kiszínezi a játékos nevét a "
-"HUD-ban."
+msgid "Append the profile emoji (e.g. 🐟, 🐌, 🎯) and color the player's name in the HUD."
+msgstr "Hozzáfűzi a profil emojiját (pl. 🐟, 🐌, 🎯), és kiszínezi a játékos nevét a HUD-ban."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy, python-brace-format
@@ -9711,15 +9393,11 @@ msgid "Disabled: this rule never matches."
 msgstr "Letiltva: ez a szabály sosem illik."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"Do you want to include custom table coordinates (Layout Sets) in this HUD "
-"package?"
+msgid "Do you want to include custom table coordinates (Layout Sets) in this HUD package?"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"Do you want to overwrite your existing layout coordinates for this site with "
-"the imported ones?"
+msgid "Do you want to overwrite your existing layout coordinates for this site with the imported ones?"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9732,16 +9410,11 @@ msgid "Drag a stat into the popup, or double-click it to add it at the end."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"Drag an item to move it, onto another to swap them. Drop a stat from "
-"Available Stats on an empty cell. Arrows select, Alt+arrows move, Delete "
-"removes; right-click a cell for rows and columns."
+msgid "Drag an item to move it, onto another to swap them. Drop a stat from Available Stats on an empty cell. Arrows select, Alt+arrows move, Delete removes; right-click a cell for rows and columns."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"Drag an item to move it; drop a stat from Available Stats where it should "
-"go. Arrows select, Alt+arrows move, Delete removes, double-click edits."
+msgid "Drag an item to move it; drop a stat from Available Stats where it should go. Arrows select, Alt+arrows move, Delete removes, double-click edits."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9785,12 +9458,8 @@ msgstr "Játékosprofilozás (kategorizálás) engedélyezése"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"Enable auto-classification of players into Nit, Calling Station, Fish, "
-"Maniac, LAG, Reg, TAG."
-msgstr ""
-"A játékosok automatikus besorolása: Nit, Calling Station, Fish, Maniac, LAG, "
-"Reg, TAG."
+msgid "Enable auto-classification of players into Nit, Calling Station, Fish, Maniac, LAG, Reg, TAG."
+msgstr "A játékosok automatikus besorolása: Nit, Calling Station, Fish, Maniac, LAG, Reg, TAG."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
@@ -9908,9 +9577,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"HUD window: no game is mapped to this profile (a profile rule may still pick "
-"it). The window handler is set per game, not here."
+msgid "HUD window: no game is mapped to this profile (a profile rule may still pick it). The window handler is set per game, not here."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9992,8 +9659,7 @@ msgstr "Elem tulajdonságai"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Label text (e.g. column header, caption):"
-msgstr ""
-"Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
+msgstr "Szöveges felirat (oszlop-/sorfejléc vagy képaláírás) hozzáadása egy panelhez"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -10083,17 +9749,13 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"No HUD profile of this name exists; the game default will be used instead."
-msgstr ""
-"Ilyen nevű HUD-profil nem létezik; helyette a játék alapértelmezettje lesz "
-"használva."
+msgid "No HUD profile of this name exists; the game default will be used instead."
+msgstr "Ilyen nevű HUD-profil nem létezik; helyette a játék alapértelmezettje lesz használva."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "No HUD profile of this name exists; this rule will be ignored."
-msgstr ""
-"Ilyen nevű HUD-profil nem létezik; ezt a szabályt figyelmen kívül hagyjuk."
+msgstr "Ilyen nevű HUD-profil nem létezik; ezt a szabályt figyelmen kívül hagyjuk."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Nothing to redo."
@@ -10105,12 +9767,8 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"Off by default. When it is on, the panels a rule names are shown and every "
-"other block keeps the position rule it has always had."
-msgstr ""
-"Alapból kikapcsolva. Bekapcsolva a szabály által megnevezett panelek "
-"jelennek meg, minden más blokk megtartja a korábbi pozíciószabályát."
+msgid "Off by default. When it is on, the panels a rule names are shown and every other block keeps the position rule it has always had."
+msgstr "Alapból kikapcsolva. Bekapcsolva a szabály által megnevezett panelek jelennek meg, minden más blokk megtartja a korábbi pozíciószabályát."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Only an empty row or column can be deleted."
@@ -10123,9 +9781,7 @@ msgstr "Az ellenfél pozíciója"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
-msgid ""
-"Only {rich} draws rich text: {handlers} will show this profile as standard "
-"text."
+msgid "Only {rich} draws rich text: {handlers} will show this profile as standard text."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -10149,9 +9805,7 @@ msgid "Overwrite"
 msgstr "Felülírás megerősítése"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"PT4 HUD Layouts (*.pt4hud);;XML Files (*.xml);;FPDB HUD Files "
-"(*.fpdbhud);;All Files (*)"
+msgid "PT4 HUD Layouts (*.pt4hud);;XML Files (*.xml);;FPDB HUD Files (*.fpdbhud);;All Files (*)"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -10192,9 +9846,7 @@ msgstr "Panel"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Pick a Game (and Format) to see the default that would apply."
-msgstr ""
-"Válasszon egy játékot (és formátumot), hogy lássa az érvényes "
-"alapértelmezettet."
+msgstr "Válasszon egy játékot (és formátumot), hogy lássa az érvényes alapértelmezettet."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -10210,9 +9862,7 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"Point size of this profile's cells. The lowest value uses the HUD window's "
-"size."
+msgid "Point size of this profile's cells. The lowest value uses the HUD window's size."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -10310,8 +9960,7 @@ msgid "Rich text"
 msgstr "Egyszerű szöveg"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"Rich text draws each value in bold with a smaller, dimmed prefix and suffix."
+msgid "Rich text draws each value in bold with a smaller, dimmed prefix and suffix."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -10364,9 +10013,7 @@ msgstr "Ezen HUD kilövése"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Show profile emoji and color code directly on player name labels"
-msgstr ""
-"A profil emojijának és színkódjának megjelenítése közvetlenül a "
-"játékosnevekben"
+msgstr "A profil emojijának és színkódjának megjelenítése közvetlenül a játékosnevekben"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -10374,11 +10021,7 @@ msgid "Show the panels that fit the hand"
 msgstr "A leosztáshoz illő panelek megjelenítése"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"Some rooms forbid statistics that change with the hand: fpdb asks once "
-"before turning them on, and shows them only in rooms whose reviewed rules "
-"allow them. None does yet: you can build and preview rules here, and tables "
-"keep the static HUD."
+msgid "Some rooms forbid statistics that change with the hand: fpdb asks once before turning them on, and shows them only in rooms whose reviewed rules allow them. None does yet: you can build and preview rules here, and tables keep the static HUD."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -10399,9 +10042,7 @@ msgstr "Statisztikák"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Stats whose value comes from the analytics layer rather than a column."
-msgstr ""
-"Olyan statisztikák, amelyek értéke az elemzési rétegből jön, nem egy "
-"oszlopból."
+msgstr "Olyan statisztikák, amelyek értéke az elemzési rétegből jön, nem egy oszlopból."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -10436,41 +10077,22 @@ msgstr "Szöveg"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"The HUD profile was imported and saved, but the application could not "
-"refresh its configuration. Restart fpdb to apply it. You do not need to "
-"import the file again."
-msgstr ""
-"A HUD-profilt importáltuk és mentettük, de az alkalmazás nem tudta "
-"frissíteni a beállításait. Indítsa újra az fpdb-t az alkalmazásához. A fájlt "
-"nem kell újra importálni."
+msgid "The HUD profile was imported and saved, but the application could not refresh its configuration. Restart fpdb to apply it. You do not need to import the file again."
+msgstr "A HUD-profilt importáltuk és mentettük, de az alkalmazás nem tudta frissíteni a beállításait. Indítsa újra az fpdb-t az alkalmazásához. A fájlt nem kell újra importálni."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"The HUDs fpdb ships, as a seat would see them. Pick a context to watch the "
-"Dynamic package change panel, and read the popup paths to find where a "
-"number lives before you go looking for it at a table."
-msgstr ""
-"Az fpdb-vel szállított HUD-ok, ahogy egy hely látná őket. Válasszon egy "
-"környezetet, hogy lássa a Dynamic csomag panelváltását, és olvassa el a "
-"felugró ablakok útvonalait, hogy tudja, hol van egy szám, mielőtt az "
-"asztalnál keresné."
+msgid "The HUDs fpdb ships, as a seat would see them. Pick a context to watch the Dynamic package change panel, and read the popup paths to find where a number lives before you go looking for it at a table."
+msgstr "Az fpdb-vel szállított HUD-ok, ahogy egy hely látná őket. Válasszon egy környezetet, hogy lássa a Dynamic csomag panelváltását, és olvassa el a felugró ablakok útvonalait, hogy tudja, hol van egy szám, mielőtt az asztalnál keresné."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid ""
-"The current profile is not saved to the configuration yet. Please save your "
-"changes before exporting."
+msgid "The current profile is not saved to the configuration yet. Please save your changes before exporting."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid ""
-"The minimum number of hands tracked on an opponent before profiling is "
-"computed."
-msgstr ""
-"Egy ellenfélnél követett leosztások minimális száma a profil kiszámítása "
-"előtt."
+msgid "The minimum number of hands tracked on an opponent before profiling is computed."
+msgstr "Egy ellenfélnél követett leosztások minimális száma a profil kiszámítása előtt."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -10557,9 +10179,7 @@ msgstr ""
 #, fuzzy
 #| msgid "If you change the config you must save before importing"
 msgid "You have unsaved changes. Do you want to save before closing?"
-msgstr ""
-"Ha megváltoztatod a beállításokat, akkor importálás előtt előbb el kell "
-"mentened őket."
+msgstr "Ha megváltoztatod a beállításokat, akkor importálás előtt előbb el kell mentened őket."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -10599,8 +10219,7 @@ msgstr "{profile} — a(z) {selectors} szabály alapján"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy, python-brace-format
 msgid "{profile} — no rule matches, so the game default applies"
-msgstr ""
-"{profile} — egyik szabály sem illik, ezért a játék alapértelmezettje érvényes"
+msgstr "{profile} — egyik szabály sem illik, ezért a játék alapértelmezettje érvényes"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "—"
@@ -10746,14 +10365,8 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, fuzzy
-msgid ""
-"Every popup a cell of this package opens, and everything those popups "
-"navigate to. A row ending in an arrow leaves the package for the shipped "
-"popup library."
-msgstr ""
-"Minden felugró ablak, amelyet a csomag egy cellája megnyit, és minden, ahová "
-"ezek vezetnek. A nyíllal végződő sor kilép a csomagból a mellékelt "
-"felugróablak-könyvtár felé."
+msgid "Every popup a cell of this package opens, and everything those popups navigate to. A row ending in an arrow leaves the package for the shipped popup library."
+msgstr "Minden felugró ablak, amelyet a csomag egy cellája megnyit, és minden, ahová ezek vezetnek. A nyíllal végződő sor kilép a csomagból a mellékelt felugróablak-könyvtár felé."
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, python-brace-format
@@ -10773,11 +10386,7 @@ msgstr "HUD beállítások"
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, python-brace-format
-msgid ""
-"Sample: under {low} hands a number is marked thin, over {high} it is solid, "
-"and a contextual stat needs {contextual} before it is shown at all. The "
-"colour is never the only signal — every cell carries its prefix and its "
-"tooltip."
+msgid "Sample: under {low} hands a number is marked thin, over {high} it is solid, and a contextual stat needs {contextual} before it is shown at all. The colour is never the only signal — every cell carries its prefix and its tooltip."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
@@ -10796,10 +10405,7 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, python-brace-format
-msgid ""
-"{package} — the resolver has selected “{title}”. At a table this panel "
-"appears when the rule that names it matches, and disappears again when the "
-"spot changes."
+msgid "{package} — the resolver has selected “{title}”. At a table this panel appears when the rule that names it matches, and disappears again when the spot changes."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
@@ -10873,6 +10479,15 @@ msgstr "Osztály:"
 #, fuzzy
 msgid "stats.d"
 msgstr "Statisztikák"
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+#, fuzzy
+msgid "All stats"
+msgstr "Statisztika hozzáadása"
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "Filter optional mixed-game stats by variant"
+msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "HUD Stats Guide"
@@ -11038,9 +10653,7 @@ msgstr "Csomag"
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
 msgid "Restart fpdb and the HUD to use the change everywhere."
-msgstr ""
-"Indítsa újra az fpdb-t és a HUD-ot, hogy a változás mindenhol érvényes "
-"legyen."
+msgstr "Indítsa újra az fpdb-t és a HUD-ot, hogy a változás mindenhol érvényes legyen."
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 msgid "Share yours…"
@@ -11124,9 +10737,7 @@ msgid "Updated %s."
 msgstr "Mentve"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
-msgid ""
-"Updating replaces the profiles and popups this pack installed, with any "
-"change you made to them. Continue?"
+msgid "Updating replaces the profiles and popups this pack installed, with any change you made to them. Continue?"
 msgstr ""
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
@@ -11177,9 +10788,7 @@ msgstr ""
 msgid ""
 "Written to %(folder)s.\n"
 "\n"
-"To submit it, copy the folder's content into your copy of the packs "
-"repository (%(repository)s), add the entry in %(entry)s to index.json, and "
-"open a pull request."
+"To submit it, copy the folder's content into your copy of the packs repository (%(repository)s), add the entry in %(entry)s to index.json, and open a pull request."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11279,9 +10888,7 @@ msgid "Copy bug report"
 msgstr "Jelentés másolása"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid ""
-"Could not assign distinct aliases. Check the player names and Hero in the "
-"original hand, then try again."
+msgid "Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11332,9 +10939,7 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
-msgid ""
-"Fixture saved to {path}. Review the anonymized text before committing it. If "
-"it changes generated statistics, regenerate the stats guide."
+msgid "Fixture saved to {path}. Review the anonymized text before committing it. If it changes generated statistics, regenerate the stats guide."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11347,7 +10952,6 @@ msgid "Found"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Leosztás"
@@ -11472,9 +11076,7 @@ msgid "Paste a hand history here, or open a file"
 msgstr "A leosztástörténetek útvonala"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid ""
-"Player names to replace, one per line. Review the list and add any names the "
-"parser missed."
+msgid "Player names to replace, one per line. Review the list and add any names the parser missed."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11572,9 +11174,7 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
-msgid ""
-"The saved text does not reproduce this hand ({expected}); validation "
-"returned {actual}."
+msgid "The saved text does not reproduce this hand ({expected}); validation returned {actual}."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11583,9 +11183,7 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
-msgid ""
-"These real names or account tokens are still present: {values}. Add them to "
-"the list or review the text."
+msgid "These real names or account tokens are still present: {values}. Add them to the list or review the text."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11745,9 +11343,7 @@ msgstr "Exportálva ide: %s."
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
-msgid ""
-"Not in the package: %s. Import the .pt4hud itself to get the range charts "
-"and info popups."
+msgid "Not in the package: %s. Import the .pt4hud itself to get the range charts and info popups."
 msgstr ""
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
@@ -11780,9 +11376,7 @@ msgstr ""
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
-msgid ""
-"This package was converted from PokerTracker 4: %d of its stats have no fpdb "
-"equivalent and are not in it:"
+msgid "This package was converted from PokerTracker 4: %d of its stats have no fpdb equivalent and are not in it:"
 msgstr ""
 
 #: fpdb_3_legacy/quick_filter_bar.py
@@ -11805,8 +11399,7 @@ msgid "Chips"
 msgstr "zseton"
 
 #: fpdb_3_legacy/replay_chip_graph.py
-msgid ""
-"Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgid "Click a point to jump the replayer to that hand. Drag or scroll to zoom."
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
@@ -11820,9 +11413,7 @@ msgid "Hand #%(number)s: %(stack)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
-msgid ""
-"Keep the graph above the replayer, to click on it while the replayer is "
-"behind"
+msgid "Keep the graph above the replayer, to click on it while the replayer is behind"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
@@ -12188,7 +11779,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 07:46+0100\n"
+"POT-Creation-Date: 2026-12-30 09:56+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -12205,9 +11796,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
-msgid ""
-"After public and dead cards: %(base)s combinations. Hero removes %(removed)s "
-"(%(share)s%% of baseline weight). Remaining: %(remaining)s."
+msgid "After public and dead cards: %(base)s combinations. Hero removes %(removed)s (%(share)s%% of baseline weight). Remaining: %(remaining)s."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12241,8 +11830,7 @@ msgid "Call EV vs fold: %(value)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
-msgid ""
-"Card removal could not be calculated from the supplied cards and weights."
+msgid "Card removal could not be calculated from the supplied cards and weights."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12259,9 +11847,7 @@ msgid "Enter an explicit range to calculate equity."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
-msgid ""
-"Enter two cards and a nonnegative weight per line. Rake must be a "
-"nonnegative integer."
+msgid "Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12289,8 +11875,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
-msgid ""
-"Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgid "Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12607,10 +12192,7 @@ msgid "%(value)s%%"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"A hand history never carries the payout structure, and a tournament summary "
-"often lists only your own result: out of the money, it settles nothing. "
-"Enter the lobby's payouts, or apply a preset, while you review the hand."
+msgid "A hand history never carries the payout structure, and a tournament summary often lists only your own result: out of the money, it settles nothing. Enter the lobby's payouts, or apply a preset, while you review the hand."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12663,8 +12245,7 @@ msgid "Chip EV"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Chip EV plus the bounty EV converted to chips at the buy-in's chip value."
+msgid "Chip EV plus the bounty EV converted to chips at the buy-in's chip value."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12711,17 +12292,11 @@ msgid "Estimated hand equity"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Estimated hand equity less the required equity, in percentage points. It "
-"describes the spot; it is not a fold, call or raise recommendation, and it "
-"leaves out later betting and prize equity."
+msgid "Estimated hand equity less the required equity, in percentage points. It describes the spot; it is not a fold, call or raise recommendation, and it leaves out later betting and prize equity."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Everything the call can win, the call included. An all-in caller only wins "
-"as much of each bet as they match: the rest is returned uncalled or goes to "
-"a side pot."
+msgid "Everything the call can win, the call included. An all-in caller only wins as much of each bet as they match: the rest is returned uncalled or goes to a side pot."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12741,16 +12316,11 @@ msgid "Heads-up all-in, priced with the stored payouts."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"How often the hand wins the pot, ties counted as shares, against the other "
-"hands shown in this history if every card were dealt now. Known only after "
-"the hand: these cards were hidden at the table."
+msgid "How often the hand wins the pot, ties counted as shares, against the other hands shown in this history if every card were dealt now. Known only after the hand: these cards were hidden at the table."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"How often the opponent must fold for a bet that never wins when called to "
-"break even. Same simplified heads-up model as MDF, not a solver prescription."
+msgid "How often the opponent must fold for a bet that never wins when called to break even. Same simplified heads-up model as MDF, not a solver prescription."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12763,9 +12333,7 @@ msgid "ICM result"
 msgstr "Nettó eredmény (BB)"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Independent Chip Model: the prize equity expected after the all-in less the "
-"prize equity the stacks held before the hand, in the payout's unit."
+msgid "Independent Chip Model: the prize equity expected after the all-in less the prize equity the stacks held before the hand, in the payout's unit."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12782,10 +12350,7 @@ msgid "MDF and fold equity: heads-up only."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Minimum defence frequency: how often the opponent must continue so that a "
-"bet that never wins when called makes no profit. Simplified heads-up model, "
-"not a solver prescription."
+msgid "Minimum defence frequency: how often the opponent must continue so that a bet that never wins when called makes no profit. Simplified heads-up model, not a solver prescription."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12794,23 +12359,16 @@ msgid "Model status"
 msgstr "Statisztika hozzáadása"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Money on the table the call cannot win: the part of a bet larger than the "
-"caller's stack, which goes back uncalled, or a side pot between other "
-"players."
+msgid "Money on the table the call cannot win: the part of a bet larger than the caller's stack, which goes back uncalled, or a side pot between other players."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Multiway all-in on a single pot: split pots are split evenly among the "
-"players left."
+msgid "Multiway all-in on a single pot: split pots are split evenly among the players left."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 #, python-format
-msgid ""
-"Multiway pot: %(n)s opponents live; the odds and equity are against all of "
-"them."
+msgid "Multiway pot: %(n)s opponents live; the odds and equity are against all of them."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12827,17 +12385,11 @@ msgid "Pot odds"
 msgstr "Kasszaesély"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Pot odds in chips: the share of the final pot the call costs. In a "
-"tournament chips are not prize money, so this is not an ICM calling "
-"threshold."
+msgid "Pot odds in chips: the share of the final pot the call costs. In a tournament chips are not prize money, so this is not an ICM calling threshold."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Pot odds: the share of the final pot the call costs. A hand that wins at "
-"least this often breaks even in chips if it goes to showdown with no more "
-"betting."
+msgid "Pot odds: the share of the final pot the call costs. A hand that wins at least this often breaks even in chips if it goes to showdown with no more betting."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12846,21 +12398,15 @@ msgid "Pot on the table"
 msgstr "Pozíció az asztalnál"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Priced as if this table were the whole field: the other stacks are unknown."
+msgid "Priced as if this table were the whole field: the other stacks are unknown."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Prize equity of the all-in under the Independent Chip Model, with the "
-"existing payout structure and stacks. Separate from chip EV and from any "
-"bounty."
+msgid "Prize equity of the all-in under the Independent Chip Model, with the existing payout structure and stacks. Separate from chip EV and from any bounty."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Progressive knockout: what winning adds to the player's own bounty on "
-"average, paid later if at all."
+msgid "Progressive knockout: what winning adds to the player's own bounty on average, paid later if at all."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12881,11 +12427,7 @@ msgid "Simplified model: one opponent, a bluff that never wins when called."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"Stack-to-pot ratio: the effective stack at the start of the street divided "
-"by the pot then. A range when the opponents' stacks differ. Below 3 the "
-"stack is shallow against the pot, above 10 it is deep: descriptive bands, "
-"not advice."
+msgid "Stack-to-pot ratio: the effective stack at the start of the street divided by the pot then. A range when the opponents' stacks differ. Below 3 the stack is shallow against the pot, above 10 it is deep: descriptive bands, not advice."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12899,26 +12441,19 @@ msgid "The bet or raise, in percent of the pot before it."
 msgstr "A megtett tét mérete, a kassza százalékában."
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"The bounty cash the all-in wins on average: the chance to win the whole pot "
-"times the bounty paid now."
+msgid "The bounty cash the all-in wins on average: the chance to win the whole pot times the bounty paid now."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"The bounty the all-in can win. Separate from ICM $EV: the two are not added."
+msgid "The bounty the all-in can win. Separate from ICM $EV: the two are not added."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"The hand's equity share of the pot less what the player put in, in chips. "
-"Chip EV is not tournament money."
+msgid "The hand's equity share of the pot less what the player put in, in chips. Chip EV is not tournament money."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"The pot drawn on the table: every chip put in so far, including any bet the "
-"caller cannot match."
+msgid "The pot drawn on the table: every chip put in so far, including any bet the caller cannot match."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12926,9 +12461,7 @@ msgid "The pot on the table less the money the call cannot win."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"The prize equity the hand actually moved: read it next to ICM $EV as "
-"winnings next to chip EV."
+msgid "The prize equity the hand actually moved: read it next to ICM $EV as winnings next to chip EV."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12941,9 +12474,7 @@ msgid "Uncalled or side money"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid ""
-"What the call can win from the others against what it costs: 3:1 wins three "
-"times the call."
+msgid "What the call can win from the others against what it costs: 3:1 wins three times the call."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -13306,12 +12837,8 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid ""
-"Cards discarded at the draw; zero means stand pat and unknown discard counts "
-"stay unclassified."
-msgstr ""
-"A cserénél eldobott lapok; a nulla állva maradást jelent, az ismeretlen "
-"cserék besorolatlanok maradnak."
+msgid "Cards discarded at the draw; zero means stand pat and unknown discard counts stay unclassified."
+msgstr "A cserénél eldobott lapok; a nulla állva maradást jelent, az ismeretlen cserék besorolatlanok maradnak."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13382,20 +12909,12 @@ msgstr "Effektív zsetonkészlet (zseton)"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack in the bands a tournament is played in."
-msgstr ""
-"Effektív zsetonkészlet azokban a sávokban, amelyekben egy versenyt játszanak."
+msgstr "Effektív zsetonkészlet azokban a sávokban, amelyekben egy versenyt játszanak."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid ""
-"Every situation the decision matched, not only the most specific one. Use "
-"this to ask how often an opportunity was taken: raising an open makes the "
-"decision a 3-bet, so only this keeps it among the opens faced."
-msgstr ""
-"Minden helyzet, amelynek a döntés megfelelt, nem csak a legszűkebb. Ezzel "
-"kérdezhető meg, milyen gyakran élt valaki egy lehetőséggel: egy nyitásra "
-"adott emelés 3-betté teszi a döntést, és csak ez a szűrő tartja meg a "
-"szemben lévő nyitások között."
+msgid "Every situation the decision matched, not only the most specific one. Use this to ask how often an opportunity was taken: raising an open makes the decision a 3-bet, so only this keeps it among the opens faced."
+msgstr "Minden helyzet, amelynek a döntés megfelelt, nem csak a legszűkebb. Ezzel kérdezhető meg, milyen gyakran élt valaki egy lehetőséggel: egy nyitásra adott emelés 3-betté teszi a döntést, és csak ez a szűrő tartja meg a szemben lévő nyitások között."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Exact limit type and big blind pairs."
@@ -13479,9 +12998,7 @@ msgstr "Leosztások ez előtt"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero's own decisions, or everyone except hero. Any keeps both."
-msgstr ""
-"A hős saját döntései, vagy mindenkié a hős kivételével. A „Bármelyik” "
-"mindkettőt megtartja."
+msgstr "A hős saját döntései, vagy mindenkié a hős kivételével. A „Bármelyik” mindkettőt megtartja."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13509,9 +13026,7 @@ msgid "How many raises came before this decision."
 msgstr "Hány emelés volt e döntés előtt."
 
 #: fpdb_3_legacy/research_labels.py
-msgid ""
-"How much more prize equity an all-in risks than it wins (sit-and-gos and "
-"Spins with a known payout structure)."
+msgid "How much more prize equity an all-in risks than it wins (sit-and-gos and Spins with a known payout structure)."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13592,8 +13107,7 @@ msgstr "Többszereplős"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Named texture flags such as monotone or connected (any of them)."
-msgstr ""
-"Megnevezett textúrajelzők, például egyszínű vagy összefüggő (bármelyik)."
+msgstr "Megnevezett textúrajelzők, például egyszínű vagy összefüggő (bármelyik)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13622,16 +13136,12 @@ msgstr "Csak az ezen a napon vagy korábban hozott döntések."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid ""
-"Only decisions played strictly before this instant, as a point-in-time read "
-"needs."
+msgid "Only decisions played strictly before this instant, as a point-in-time read needs."
 msgstr "Csak az ezen a napon vagy korábban hozott döntések."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid ""
-"Only decisions where the player being answered held none of the named "
-"blockers."
+msgid "Only decisions where the player being answered held none of the named blockers."
 msgstr "Csak a megnevezett blokkolók nélküli döntések."
 
 #: fpdb_3_legacy/research_labels.py
@@ -13863,9 +13373,7 @@ msgid "Stud completion"
 msgstr "Leosztások ez után"
 
 #: fpdb_3_legacy/research_labels.py
-msgid ""
-"Stud decisions nobody had voluntarily called, completed or raised before on "
-"the street."
+msgid "Stud decisions nobody had voluntarily called, completed or raised before on the street."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13918,9 +13426,7 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "A döntés egységesítve: dobás, passz, megadás, tét vagy emelés."
 
 #: fpdb_3_legacy/research_labels.py
-msgid ""
-"The exact ordered action history before the decision, named line by line. A "
-"decision only matches the actions it had already seen."
+msgid "The exact ordered action history before the decision, named line by line. A decision only matches the actions it had already seen."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -14064,10 +13570,8 @@ msgstr "Ő volt az előző agresszor"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid ""
-"What the actor did, including draw-game discards and stand-pat decisions."
-msgstr ""
-"Mit tett a lépő, beleértve a cseréket és az állva maradást a draw játékokban."
+msgid "What the actor did, including draw-game discards and stand-pat decisions."
+msgstr "Mit tett a lépő, beleértve a cseréket és az állva maradást a draw játékokban."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -14144,9 +13648,7 @@ msgid "Whether the hand was a splash pot."
 msgstr "Pozícióban volt-e a lépő."
 
 #: fpdb_3_legacy/research_labels.py
-msgid ""
-"Whether the number of cards discarded is known; zero is a known stand-pat "
-"count."
+msgid "Whether the number of cards discarded is known; zero is a known stand-pat count."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -14161,12 +13663,8 @@ msgstr "Három vagy több játékos látta a döntést."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid ""
-"Which draw round the player reached; only recorded discard or stand-pat "
-"actions count."
-msgstr ""
-"Melyik cserekörig jutott a játékos; csak a rögzített cserék vagy állva "
-"maradások számítanak."
+msgid "Which draw round the player reached; only recorded discard or stand-pat actions count."
+msgstr "Melyik cserekörig jutott a játékos; csak a rögzített cserék vagy állva maradások számítanak."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -14188,9 +13686,7 @@ msgid "Yes for hands played on one board, No for multiple boards."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
-msgid ""
-"Yes for hands you marked as favorites, No for the others. A hand counts once "
-"however many tags it has."
+msgid "Yes for hands you marked as favorites, No for the others. A hand counts once however many tags it has."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -14214,9 +13710,7 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Igen csak azoknál a döntéseknél, amelyek lapjait felfedték."
 
 #: fpdb_3_legacy/research_labels.py
-msgid ""
-"Yes only for the actor's first decision on its street -- the chance to bet "
-"or check, not the answer to a raise later on the same street."
+msgid "Yes only for the actor's first decision on its street -- the chance to bet or check, not the answer to a raise later on the same street."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -14225,9 +13719,7 @@ msgid "Yes only where the cards were known and classified."
 msgstr "Igen csak ott, ahol a lapok ismertek és besoroltak voltak."
 
 #: fpdb_3_legacy/research_labels.py
-msgid ""
-"Yes only where the player being answered had known, classified cards on the "
-"same hand and street."
+msgid "Yes only where the player being answered had known, classified cards on the same hand and street."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -14362,125 +13854,8 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid " · Small sample"
-msgstr "Az Ön mintája"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "All earlier shared hands"
-msgstr "Minden kezdőkéz"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Database hand ID"
-msgstr "Adatbázis leosztásai"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Enter a positive database hand ID."
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "First action"
-msgstr "Előző lépés"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid ""
-"Hero room sample, same filters and own window ({hands} hands) · VPIP "
-"{vpip} · PFR {pfr}"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "I have verified these room identities are unambiguous"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Last 1,000"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Last 100"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Last 500"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Load seats"
-msgstr "Jegyzetek betöltése"
-
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Loading…"
-msgstr "Leosztások"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid ""
-"Local post-session estimate for cash NLHE. Choose a stored hand to set the "
-"cutoff and room. The opponent's actual HUD and filters are unknown."
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "No opportunity"
-msgstr "Top N ellenfél:"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "No shared history loaded."
-msgstr "A leosztástörténetek útvonala"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Open selected action"
-msgstr "Kijelölt frissítése"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "PFR"
-msgstr "SPR"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid ""
-"Remove the unsupported Research filter before opening shared history: {name}"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy, python-brace-format
-msgid "Research filters: {filters}"
-msgstr "Figyelmeztetések visszaállítása"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Shared history requires cash NLHE filters."
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Show shared history"
-msgstr "Leosztástörténet másolása"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "The saved action could not be verified. Reload the report."
-msgstr ""
-"A leosztás nem jeleníthető meg:\n"
-"%s"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid ""
-"{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid "{site} · cutoff {time}"
+#: fpdb_3_legacy/research_studies.py
+msgid "How do I study a mixed-game decision?"
 msgstr ""
 
 #: fpdb_3_legacy/research_studies.py
@@ -14513,9 +13888,7 @@ msgstr ""
 
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
-msgid ""
-"Field includes only non-Hero decisions for {player}. If this name identifies "
-"Hero, the Field population is empty."
+msgid "Field includes only non-Hero decisions for {player}. If this name identifies Hero, the Field population is empty."
 msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
@@ -14581,10 +13954,13 @@ msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
 #, python-brace-format
-msgid ""
-"Hands: {hands} · Profit: {profit} · All-in EV: {ev} · BB/100: {bb100} · EV "
-"BB/100: {ev100} · Days played: {days} ({winning} winning)"
+msgid "Hands: {hands} · Profit: {profit} · All-in EV: {ev} · BB/100: {bb100} · EV BB/100: {ev100} · Days played: {days} ({winning} winning)"
 msgstr ""
+
+#: fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Loading…"
+msgstr "Leosztások"
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "Months"
@@ -14716,9 +14092,7 @@ msgid "To review"
 msgstr "HUD előnézet"
 
 #: fpdb_3_legacy/review_filter_bar.py
-msgid ""
-"Which favorite hands to show, by where they are in your review. Not the "
-"splash-pot filter."
+msgid "Which favorite hands to show, by where they are in your review. Not the splash-pot filter."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
@@ -14758,15 +14132,11 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid ""
-"Showing the hand report: the filtered range does not apply the detailed "
-"filters."
+msgid "Showing the hand report: the filtered range does not apply the detailed filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid ""
-"Showing the hand report: the filtered range needs a selection of Hold'em "
-"games only."
+msgid "Showing the hand report: the filtered range needs a selection of Hold'em games only."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
@@ -14936,8 +14306,7 @@ msgid "All-in EV in big blinds per 100 hands"
 msgstr "Nyert nagyvak 100 leosztásonként"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid ""
-"All-in hands for which equity was successfully calculated (new imports only)"
+msgid "All-in hands for which equity was successfully calculated (new imports only)"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14961,9 +14330,7 @@ msgid "Game type (Hold'em, Omaha, etc.)"
 msgstr "Játéktípus (Hold'em, Omaha stb.)"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid ""
-"Net profit adjusted for all-in equity; uncalculated hands retain realized "
-"results"
+msgid "Net profit adjusted for all-in equity; uncalculated hands retain realized results"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14981,9 +14348,7 @@ msgid "Player name"
 msgstr "Játékosok"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid ""
-"Player-hands marked all-in or included in a successful all-in equity "
-"calculation"
+msgid "Player-hands marked all-in or included in a successful all-in equity calculation"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -15017,9 +14382,7 @@ msgid "Profit per hand excluding rake"
 msgstr "Nyereség leosztásonként rake nélkül"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid ""
-"Realized net profit minus all-in EV; positive means results ran above all-in "
-"equity"
+msgid "Realized net profit minus all-in EV; positive means results ran above all-in equity"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -15028,9 +14391,7 @@ msgid "River aggression frequency"
 msgstr "Agressziógyakoriság a riveren"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid ""
-"Standard deviation of per-hand net results in the selected currency; this is "
-"not session volatility"
+msgid "Standard deviation of per-hand net results in the selected currency; this is not session volatility"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -15039,9 +14400,7 @@ msgid "Starting cards (Hole cards)"
 msgstr "Kezdőlapok (kézben tartott lapok)"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid ""
-"Successful all-in equity calculations divided by all-in or successfully "
-"evaluated player-hands (new imports only)"
+msgid "Successful all-in equity calculations divided by all-in or successfully evaluated player-hands (new imports only)"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -15090,8 +14449,7 @@ msgid "Profit over time"
 msgstr "Nyereség leosztásonként"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
-msgid ""
-"Results in several currencies are shown side by side, never added together."
+msgid "Results in several currencies are shown side by side, never added together."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
@@ -15164,12 +14522,8 @@ msgstr "min. minta:"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, fuzzy, python-brace-format
-msgid ""
-"{0} decisions in this selection have no known hole cards and are not in the "
-"grid"
-msgstr ""
-"A kijelölés {0} döntéséhez nincsenek ismert kézben tartott lapok, így "
-"nincsenek a rácsban"
+msgid "{0} decisions in this selection have no known hole cards and are not in the grid"
+msgstr "A kijelölés {0} döntéséhez nincsenek ismert kézben tartott lapok, így nincsenek a rácsban"
 
 #: fpdb_3_legacy/ring_stats/views/table_view.py
 msgid "Essentials"
@@ -15218,14 +14572,8 @@ msgstr "Tudomásul vettem"
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
-msgid ""
-"Alerts only: fpdb never closes, sits out or otherwise touches a poker "
-"client. The session is the Session Viewer's: cash hands, ended by a 30-"
-"minute pause."
-msgstr ""
-"Csak figyelmeztetések: az fpdb soha nem zár be, nem ültet ki és semmilyen "
-"más módon nem nyúl a pókerkliensekhez. A session a sessionnézőé: cash "
-"leosztások, amelyet egy 30 perces szünet zár le."
+msgid "Alerts only: fpdb never closes, sits out or otherwise touches a poker client. The session is the Session Viewer's: cash hands, ended by a 30-minute pause."
+msgstr "Csak figyelmeztetések: az fpdb soha nem zár be, nem ültet ki és semmilyen más módon nem nyúl a pókerkliensekhez. A session a sessionnézőé: cash leosztások, amelyet egy 30 perces szünet zár le."
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
@@ -15343,20 +14691,13 @@ msgstr ""
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
-msgid ""
-"“{identifier}” names several stats: {candidates}. Use the code identifier to "
-"open one page."
+msgid "“{identifier}” names several stats: {candidates}. Use the code identifier to open one page."
 msgstr ""
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
-msgid ""
-"A stat pack adds declarative stats, and optionally Research presets, without "
-"changing fpdb. Packs are data only: no Python, no SQL."
-msgstr ""
-"Egy statisztikacsomag deklaratív statisztikákat és opcionálisan Research "
-"előbeállításokat ad hozzá az fpdb módosítása nélkül. A csomagok csak adatok: "
-"se Python, se SQL."
+msgid "A stat pack adds declarative stats, and optionally Research presets, without changing fpdb. Packs are data only: no Python, no SQL."
+msgstr "Egy statisztikacsomag deklaratív statisztikákat és opcionálisan Research előbeállításokat ad hozzá az fpdb módosítása nélkül. A csomagok csak adatok: se Python, se SQL."
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
@@ -15614,8 +14955,7 @@ msgid "Your tags"
 msgstr "Az Ön lépései"
 
 #: fpdb_3_legacy/tourney_payouts.py
-msgid ""
-"knockout winnings include bounties, so the results do not give the payouts"
+msgid "knockout winnings include bounties, so the results do not give the payouts"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts.py
@@ -15648,11 +14988,7 @@ msgid "9-max sit-and-go: 50 / 30 / 20"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
-msgid ""
-"A hand history never carries the payout structure, and a tournament summary "
-"often lists only your own result: out of the money, it settles nothing. "
-"Enter the lobby's payouts, or apply a preset, while you review: ICM prices "
-"this tournament's hands with them."
+msgid "A hand history never carries the payout structure, and a tournament summary often lists only your own result: out of the money, it settles nothing. Enter the lobby's payouts, or apply a preset, while you review: ICM prices this tournament's hands with them."
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -15688,9 +15024,7 @@ msgid "Not saved: %s"
 msgstr "Mentve"
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
-msgid ""
-"One place per line (\"1st  $45.00\", \"2: 30%\"), or on one line: 45, 27, 18 "
-"or 50% 30% 20%"
+msgid "One place per line (\"1st  $45.00\", \"2: 30%\"), or on one line: 45, 27, 18 or 50% 30% 20%"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -15723,49 +15057,33 @@ msgid "preset: %s"
 msgstr "Hibák: %s"
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid ""
-"Choose that folder below: fpdb reads those files as they are, room by room."
+msgid "Choose that folder below: fpdb reads those files as they are, room by room."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid ""
-"Holdem Manager 3 can move the hand histories it imports to an archive "
-"folder, in the room's own format. Its import settings show where that folder "
-"is."
+msgid "Holdem Manager 3 can move the hand histories it imports to an archive folder, in the room's own format. Its import settings show where that folder is."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid ""
-"PokerTracker 4 archives every hand history it imports, in the room's own "
-"format. Its archive folder is set in Configure > Site & Import Options > "
-"Preferences."
+msgid "PokerTracker 4 archives every hand history it imports, in the room's own format. Its archive folder is set in Configure > Site & Import Options > Preferences."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid ""
-"Without the archive, Database > Export Hands writes the hands out again. "
-"Check the summary afterwards for any file fpdb could not read."
+msgid "Without the archive, Database > Export Hands writes the hands out again. Check the summary afterwards for any file fpdb could not read."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid ""
-"Without the archive, export the hands from Holdem Manager 3 to a folder. "
-"Check the summary afterwards for any file fpdb could not read."
+msgid "Without the archive, export the hands from Holdem Manager 3 to a folder. Check the summary afterwards for any file fpdb could not read."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes.py
 #, python-format
-msgid ""
-"%(added)d notes added, %(appended)d appended, %(updated)d updated, "
-"%(already)d already in fpdb, %(skipped)d skipped, %(unmatched)d not matched."
+msgid "%(added)d notes added, %(appended)d appended, %(updated)d updated, %(already)d already in fpdb, %(skipped)d skipped, %(unmatched)d not matched."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes.py
 #, python-format
-msgid ""
-"Preview, nothing written: %(added)d notes to add, %(appended)d to append, "
-"%(updated)d to update, %(already)d already in fpdb, %(skipped)d to skip, "
-"%(unmatched)d not matched."
+msgid "Preview, nothing written: %(added)d notes to add, %(appended)d to append, %(updated)d to update, %(already)d already in fpdb, %(skipped)d to skip, %(unmatched)d not matched."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes.py
@@ -15817,26 +15135,18 @@ msgstr "Kiszolgáló:"
 #: fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Import PokerTracker 4 notes"
-msgstr ""
-"PokerTracker 4 HUD-elrendezés importálása (statisztikák + tartománydiagramok)"
+msgstr "PokerTracker 4 HUD-elrendezés importálása (statisztikák + tartománydiagramok)"
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
 msgid "Leave players who already have an fpdb note alone"
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
-msgid ""
-"PT4 rewrites its automatic notes as it imports hands, so fpdb keeps them in "
-"a section of their own and replaces that section on each import. Your own "
-"text stays as it is."
+msgid "PT4 rewrites its automatic notes as it imports hands, so fpdb keeps them in a section of their own and replaces that section on each import. Your own text stays as it is."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
-msgid ""
-"fpdb reads the notes and player tags from PokerTracker 4's database, read-"
-"only. An fpdb note is never overwritten: the PT4 note is added after it. "
-"Notes on players fpdb has no hands of are listed, not imported: import the "
-"hands first."
+msgid "fpdb reads the notes and player tags from PokerTracker 4's database, read-only. An fpdb note is never overwritten: the PT4 note is added after it. Notes on players fpdb has no hands of are listed, not imported: import the hands first."
 msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
@@ -15869,17 +15179,132 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid ""
-"fpdb can check once a day whether a newer release is available on GitHub, "
-"and tell you in the status bar.\n"
+"fpdb can check once a day whether a newer release is available on GitHub, and tell you in the status bar.\n"
 "\n"
-"The check is a single anonymous request to the GitHub releases page: it "
-"sends nothing about you or your hands, and fpdb never downloads or installs "
-"anything by itself.\n"
+"The check is a single anonymous request to the GitHub releases page: it sends nothing about you or your hands, and fpdb never downloads or installs anything by itself.\n"
 "\n"
-"You can change this later in File > Preferences (general: "
-"check_for_updates), and check by hand with Help > Check for updates.\n"
+"You can change this later in File > Preferences (general: check_for_updates), and check by hand with Help > Check for updates.\n"
 "\n"
 "Check for updates automatically?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Shared history"
+msgstr "Leosztástörténet másolása"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history · Reverse HUD"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid " · Small sample"
+msgstr "Az Ön mintája"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "All earlier shared hands"
+msgstr "Minden kezdőkéz"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Database hand ID"
+msgstr "Adatbázis leosztásai"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Enter a positive database hand ID."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "First action"
+msgstr "Előző lépés"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "Hero room sample, same filters and own window ({hands} hands) · VPIP {vpip} · PFR {pfr}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "I have verified these room identities are unambiguous"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 1,000"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 100"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 500"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Load seats"
+msgstr "Jegyzetek betöltése"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Local post-session estimate for cash NLHE. Choose a stored hand to set the cutoff and room. The opponent's actual HUD and filters are unknown."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No opportunity"
+msgstr "Top N ellenfél:"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No shared history loaded."
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Open selected action"
+msgstr "Kijelölt frissítése"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "PFR"
+msgstr "SPR"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "Remove the unsupported Research filter before opening shared history: {name}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy, python-brace-format
+msgid "Research filters: {filters}"
+msgstr "Figyelmeztetések visszaállítása"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history requires cash NLHE filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Show shared history"
+msgstr "Leosztástörténet másolása"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "The saved action could not be verified. Reload the report."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "{site} · cutoff {time}"
 msgstr ""
 
 #~ msgid ""
@@ -16209,11 +15634,8 @@ msgstr ""
 #~ msgstr "%s feldolgozva"
 
 #, fuzzy
-#~ msgid ""
-#~ "%s server reports: Access denied. Are your permissions set correctly?"
-#~ msgstr ""
-#~ "MySQL szerver jelenti: A hozzáférés megtagadva. Biztosan megfelelőek a "
-#~ "jogosultságaid?"
+#~ msgid "%s server reports: Access denied. Are your permissions set correctly?"
+#~ msgstr "MySQL szerver jelenti: A hozzáférés megtagadva. Biztosan megfelelőek a jogosultságaid?"
 
 #~ msgid "%s to %s * Current Blinds"
 #~ msgstr "A jelenlegi * %s-%s"
@@ -16227,12 +15649,8 @@ msgstr ""
 #~ msgid "'%s' fail on hand number %s"
 #~ msgstr "'%s' nem létezik a következő leosztásban: %s"
 
-#~ msgid ""
-#~ "(add _0 to name to display with 0 decimal places, _1 to display with 1, "
-#~ "etc)"
-#~ msgstr ""
-#~ "(írj a név után _0-t tizedesjegy nélküli megjelenítéshez, _1-et az egy "
-#~ "tizedesjegyhez, stb.)"
+#~ msgid "(add _0 to name to display with 0 decimal places, _1 to display with 1, etc)"
+#~ msgstr "(írj a név után _0-t tizedesjegy nélküli megjelenítéshez, _1-et az egy tizedesjegyhez, stb.)"
 
 #~ msgid "(btw, the key was %s and statd is %s"
 #~ msgstr "(ja, a kulcs %s volt, a statd pedig %s)"
@@ -16263,12 +15681,8 @@ msgstr ""
 #~ msgid "*** Database get_last_insert_id error: "
 #~ msgstr "*** get_last_insert_id adatbázis hiba: "
 
-#~ msgid ""
-#~ "*** ERROR - HAND: calling writeGameLine with unexpected STARTTIME value, "
-#~ "expecting datetime.date object, received:"
-#~ msgstr ""
-#~ "*** ERROR - HAND: writeGameLine hívása nem várt STARTTIME értékkel, "
-#~ "datetime.date objektumot vár, ezt kapta:"
+#~ msgid "*** ERROR - HAND: calling writeGameLine with unexpected STARTTIME value, expecting datetime.date object, received:"
+#~ msgstr "*** ERROR - HAND: writeGameLine hívása nem várt STARTTIME értékkel, datetime.date objektumot vár, ezt kapta:"
 
 #~ msgid "*** ERROR: UNABLE TO CREATE OUTPUT DIRECTORY"
 #~ msgstr "*** ERROR: A KIMENETI KÖNYVTÁR NEM HOZHATÓ LÉTRE"
@@ -16288,19 +15702,11 @@ msgstr ""
 #~ msgid "*** GuiAutoImport Error opening pipe:"
 #~ msgstr "*** GuiAutoImport Hiba a cső nyitásakor:"
 
-#~ msgid ""
-#~ "*** Make sure your HandHistoryConverter is setting hand.startTime "
-#~ "properly!"
-#~ msgstr ""
-#~ "*** Győződj meg róla, hogy a feldolgozód helyesen állítja be a "
-#~ "hand.startTime értékét!"
+#~ msgid "*** Make sure your HandHistoryConverter is setting hand.startTime properly!"
+#~ msgstr "*** Győződj meg róla, hogy a feldolgozód helyesen állítja be a hand.startTime értékét!"
 
-#~ msgid ""
-#~ "*** Parse error reading blinds (check compilePlayerRegexs as a likely "
-#~ "culprit)"
-#~ msgstr ""
-#~ "*** Feldolgozási hiba a vakok beolvasása közben (valószínűleg a "
-#~ "compilePlayerRegex-eket kell ellenőrizni)"
+#~ msgid "*** Parse error reading blinds (check compilePlayerRegexs as a likely culprit)"
+#~ msgstr "*** Feldolgozási hiba a vakok beolvasása közben (valószínűleg a compilePlayerRegex-eket kell ellenőrizni)"
 
 #~ msgid "*** RIVER ***"
 #~ msgstr "*** RIVER ***"
@@ -16359,8 +15765,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "./GuiTourneyImport.py -k 'Full Tilt Poker' -f <filename>"
-#~ msgstr ""
-#~ "Full Tilt átalakító: ./GuiBulkImport.py -c \"Full Tilt Poker\" -f fájlnév"
+#~ msgstr "Full Tilt átalakító: ./GuiBulkImport.py -c \"Full Tilt Poker\" -f fájlnév"
 
 #, fuzzy
 #~ msgid "./GuiTourneyImport.py -k PokerStars -f <filename>"
@@ -16442,8 +15847,7 @@ msgstr ""
 #~ msgstr "Az Absolute terem readStudPlayerCards funkciója csak egy csonk."
 
 #, fuzzy
-#~ msgid ""
-#~ "AbsoluteToFpdb.readHandInfo: File name didn't match re_*InfoFromFilename"
+#~ msgid "AbsoluteToFpdb.readHandInfo: File name didn't match re_*InfoFromFilename"
 #~ msgstr "A fájlnév nem illeszkedik re_*InfoFromFilename-re"
 
 #~ msgid "Add %s import directory %s"
@@ -16501,9 +15905,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Also start HUD_main (uncheck if HUD/Auto Import is already running)."
-#~ msgstr ""
-#~ "A HUD_main indítása is (vegye ki a pipát, ha a HUD/automatikus importálás "
-#~ "már fut)."
+#~ msgstr "A HUD_main indítása is (vegye ki a pipát, ha a HUD/automatikus importálás már fut)."
 
 #~ msgid "Amount Won when Show Down seen"
 #~ msgstr "nyeremény, amikor terítésig ment"
@@ -16548,9 +15950,7 @@ msgstr ""
 #~ msgstr "NEVEZÉSI DÍJ PÉNZNEME"
 
 #, fuzzy
-#~ msgid ""
-#~ "BetOnlineToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
-#~ "'%s'"
+#~ msgid "BetOnlineToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
@@ -16578,13 +15978,10 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "BovadaToFpdb.determineGameType: '%s'"
-#~ msgstr ""
-#~ "determineGameType: limit nem található ebben: self.limits(%s). leosztás: "
-#~ "'%s'"
+#~ msgstr "determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
 
 #, fuzzy
-#~ msgid ""
-#~ "BovadaToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid "BovadaToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
@@ -16602,24 +15999,17 @@ msgstr ""
 #~ msgid "Bringin: %s, %s"
 #~ msgstr "Nyitó hívás: %s, %s"
 
-#~ msgid ""
-#~ "Bulk import done: Stored: %d, Duplicates: %d, Partial: %d, Errors: %d, "
-#~ "Time: %s seconds, Stored/second: %.0f"
-#~ msgstr ""
-#~ "Importálás kész: Tárolt: %d, Duplikáció: %d, Részleges: %d, Hibák: %d, "
-#~ "Idő: %s mp, Sebesség: %.0f/mp"
+#~ msgid "Bulk import done: Stored: %d, Duplicates: %d, Partial: %d, Errors: %d, Time: %s seconds, Stored/second: %.0f"
+#~ msgstr "Importálás kész: Tárolt: %d, Duplikáció: %d, Részleges: %d, Hibák: %d, Idő: %s mp, Sebesség: %.0f/mp"
 
 #~ msgid "BuyIn"
 #~ msgstr "Beülő"
 
 #~ msgid "CLI for fpdb_import is now available as CliFpdb.py"
-#~ msgstr ""
-#~ "az fpdb_import már parancssorból is elérhető a CliFpdb.py segítségével"
+#~ msgstr "az fpdb_import már parancssorból is elérhető a CliFpdb.py segítségével"
 
 #~ msgid "CLI for importing hands is GuiBulkImport.py"
-#~ msgstr ""
-#~ "Parancssorból a GuiBulkImport.py segítségével tudsz leosztásokat "
-#~ "importálni"
+#~ msgstr "Parancssorból a GuiBulkImport.py segítségével tudsz leosztásokat importálni"
 
 #~ msgid "COLLECTEES"
 #~ msgstr "BEGYŰJTŐK"
@@ -16652,8 +16042,7 @@ msgstr ""
 #~ msgstr "PÉNZNEM"
 
 #, fuzzy
-#~ msgid ""
-#~ "CakeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid "CakeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
@@ -16737,14 +16126,11 @@ msgstr ""
 #~ msgid "Confirm deleting and recreating tables"
 #~ msgstr "Erősítsd meg a táblák törlését és újra létrehozását"
 
-#~ msgid ""
-#~ "Conflict between buyins read in top line (%s) and in BuyIn field (%s)"
-#~ msgstr ""
-#~ "Eltérés a beülők mértéke között a fejlécben (%s) és a Beülő mezőben (%s)"
+#~ msgid "Conflict between buyins read in top line (%s) and in BuyIn field (%s)"
+#~ msgstr "Eltérés a beülők mértéke között a fejlécben (%s) és a Beülő mezőben (%s)"
 
 #~ msgid "Conflict between fees read in top line (%s) and in Fee field (%s)"
-#~ msgstr ""
-#~ "Eltérés a díjak mértéke között a fejlécben (%s) és a díj mezőben (%s)"
+#~ msgstr "Eltérés a díjak mértéke között a fejlécben (%s) és a díj mezőben (%s)"
 
 #~ msgid "Connected to SQLite: %s"
 #~ msgstr "Kapcsolódva az SQLite adatbázishoz: %s"
@@ -16773,23 +16159,14 @@ msgstr ""
 #~ msgid "Converting starsArchive format to readable"
 #~ msgstr "starsArchive formátum konvertálása olvashatóra"
 
-#~ msgid ""
-#~ "Copyright 2008-2011, Steffen, Eratosthenes, Carl Gherardi, Eric Blade, "
-#~ "_mt, sqlcoder, Bostik, and others"
-#~ msgstr ""
-#~ "Copyright 2008-2011, Steffen, Eratosthenes, Carl Gherardi, Eric Blade, "
-#~ "_mt, sqlcoder, Bostik, és mások"
+#~ msgid "Copyright 2008-2011, Steffen, Eratosthenes, Carl Gherardi, Eric Blade, _mt, sqlcoder, Bostik, and others"
+#~ msgstr "Copyright 2008-2011, Steffen, Eratosthenes, Carl Gherardi, Eric Blade, _mt, sqlcoder, Bostik, és mások"
 
 #~ msgid "Copyright 2008-2011. See contributors.txt for details"
-#~ msgstr ""
-#~ "Copyright 2008-2011. Nézd meg a contributors.txt fájlt a részletekért"
+#~ msgstr "Copyright 2008-2011. Nézd meg a contributors.txt fájlt a részletekért"
 
-#~ msgid ""
-#~ "Could not connect to mailserver: check mailserver and use SSL settings "
-#~ "and internet connectivity"
-#~ msgstr ""
-#~ "Nem sikerült a csatlakozás a levelezőkiszolgálóhoz: ellenőrizd a "
-#~ "levelezőkiszolgáló és az SSL beállításait, illetve az internetkapcsolatot."
+#~ msgid "Could not connect to mailserver: check mailserver and use SSL settings and internet connectivity"
+#~ msgstr "Nem sikerült a csatlakozás a levelezőkiszolgálóhoz: ellenőrizd a levelezőkiszolgáló és az SSL beállításait, illetve az internetkapcsolatot."
 
 #~ msgid "Could not convert: \"%s\""
 #~ msgstr "Nem sikerült konvertálni: \"%s\""
@@ -16802,9 +16179,7 @@ msgstr ""
 #~ msgstr "Nem található helyezés %s számára."
 
 #~ msgid "Could not retrieve XID from table xwininfo. xwininfo is %s"
-#~ msgstr ""
-#~ "Nem sikerült az XID meghatározása az asztal xwininfo-jából. Az xwininfo: "
-#~ "%s"
+#~ msgstr "Nem sikerült az XID meghatározása az asztal xwininfo-jából. Az xwininfo: %s"
 
 #~ msgid "Create foreign key failed:"
 #~ msgstr "Idegen kulcs létrehozása sikertelen:"
@@ -16911,16 +16286,11 @@ msgstr ""
 #~ msgid "Debug failed import"
 #~ msgstr "Email import"
 
-#~ msgid ""
-#~ "Default encoding set to US-ASCII, defaulting to CP1252 instead -- If "
-#~ "you're not on a Mac, please report this problem."
-#~ msgstr ""
-#~ "US-ASCII az alapértelmezett karakterkódolás, CP1252 használata ehelyett. "
-#~ "Ha nem Mac-et használsz, akkor kérlek jelentsd ezt a problémát."
+#~ msgid "Default encoding set to US-ASCII, defaulting to CP1252 instead -- If you're not on a Mac, please report this problem."
+#~ msgstr "US-ASCII az alapértelmezett karakterkódolás, CP1252 használata ehelyett. Ha nem Mac-et használsz, akkor kérlek jelentsd ezt a problémát."
 
 #~ msgid "Default encoding set to US-ASCII, defaulting to CP1252 instead."
-#~ msgstr ""
-#~ "US-ASCII az alapértelmezett karakterkódolás, CP1252 használata ehelyett."
+#~ msgstr "US-ASCII az alapértelmezett karakterkódolás, CP1252 használata ehelyett."
 
 #, fuzzy
 #~ msgid "Default game:"
@@ -16954,19 +16324,11 @@ msgstr ""
 #~ msgid "Display Player"
 #~ msgstr "Játékost mutat"
 
-#~ msgid ""
-#~ "Do the required conversion for %s archive format (ie. as provided by "
-#~ "support)"
-#~ msgstr ""
-#~ "A kiválasztott konverzió elvégzése Stars Archívum formátumra (ahogy az "
-#~ "ügyfélszolgálattól jön)"
+#~ msgid "Do the required conversion for %s archive format (ie. as provided by support)"
+#~ msgstr "A kiválasztott konverzió elvégzése Stars Archívum formátumra (ahogy az ügyfélszolgálattól jön)"
 
-#~ msgid ""
-#~ "Do the required conversion for FTP Archive format (ie. as provided by "
-#~ "support)"
-#~ msgstr ""
-#~ "A kiválasztott konverzió elvégzése FTP Archívum formátumra (ahogy az "
-#~ "ügyfélszolgálattól jön)"
+#~ msgid "Do the required conversion for FTP Archive format (ie. as provided by support)"
+#~ msgstr "A kiválasztott konverzió elvégzése FTP Archívum formátumra (ahogy az ügyfélszolgálattól jön)"
 
 #~ msgid "Do you want to try again?"
 #~ msgstr "Meg akarod próbálni újból?"
@@ -17011,19 +16373,14 @@ msgstr ""
 #~ msgstr "NEVEZÉSEK SZÁMA"
 
 #~ msgid "ERROR: query %s result does not have player_id as first column"
-#~ msgstr ""
-#~ "ERROR: a(z) %s lekérdezés eredményének nem a player_id az első oszlopa"
+#~ msgstr "ERROR: a(z) %s lekérdezés eredményének nem a player_id az első oszlopa"
 
 #, fuzzy
 #~ msgid "Edit the selected panel's title/border colours, position and label"
-#~ msgstr ""
-#~ "A kiválasztott panel címének, keretszíneinek, pozíciójának és feliratának "
-#~ "szerkesztése"
+#~ msgstr "A kiválasztott panel címének, keretszíneinek, pozíciójának és feliratának szerkesztése"
 
 #~ msgid "Edit your screen_name and hand history path in the supported_sites "
-#~ msgstr ""
-#~ "Állítsd be az asztalnál látható nevedet és a leosztástörténetek helyét a "
-#~ "támogatott termek"
+#~ msgstr "Állítsd be az asztalnál látható nevedet és a leosztástörténetek helyét a támogatott termek"
 
 #~ msgid "Either 0 or more than one site matched (%s) - EEK"
 #~ msgstr "Vagy egynél több, vagy egy terem sem illeszkedik (%s) - EEK"
@@ -17040,20 +16397,11 @@ msgstr ""
 #~ msgid "Enter the tourney number you want to display:"
 #~ msgstr "Add meg a megjelenítendő verseny azonosítóját:"
 
-#~ msgid ""
-#~ "Enter your screen_name and hand history path in the Site Preferences "
-#~ "window (Main menu) before trying to import hands."
-#~ msgstr ""
-#~ "Állítsd be a képernyőneved és a leosztástörténetek útvonalát "
-#~ "Terembeállítások ablakban (Főmenü) mielőtt megpróbálnál leosztásokat "
-#~ "importálni."
+#~ msgid "Enter your screen_name and hand history path in the Site Preferences window (Main menu) before trying to import hands."
+#~ msgstr "Állítsd be a képernyőneved és a leosztástörténetek útvonalát Terembeállítások ablakban (Főmenü) mielőtt megpróbálnál leosztásokat importálni."
 
-#~ msgid ""
-#~ "Error No.%s please send the hand causing this to fpdb-"
-#~ "main@lists.sourceforge.net so we can fix the problem."
-#~ msgstr ""
-#~ "%s számú hiba. Kérlek küldd el az ezt okozó leosztást az fpdb-"
-#~ "main@lists.sourceforge.net címre, hogy ki tudjuk javítani a hibát."
+#~ msgid "Error No.%s please send the hand causing this to fpdb-main@lists.sourceforge.net so we can fix the problem."
+#~ msgstr "%s számú hiba. Kérlek küldd el az ezt okozó leosztást az fpdb-main@lists.sourceforge.net címre, hogy ki tudjuk javítani a hibát."
 
 #~ msgid "Error aquiring hero ids:"
 #~ msgstr "Hiba a játékosazonosítók meghatározása közben:"
@@ -17065,9 +16413,7 @@ msgstr ""
 #~ msgstr "Hiba a(z) '%s' összefoglaló fájl konvertálása közben (%.3f mp)"
 
 #~ msgid "Error copying .example config file, cannot fall back. Exiting."
-#~ msgstr ""
-#~ "Hiba a .example konfigurációs fájl másolása közben, nem tudom folytatni. "
-#~ "Kilépés."
+#~ msgstr "Hiba a .example konfigurációs fájl másolása közben, nem tudom folytatni. Kilépés."
 
 #~ msgid "Error creating HUD for hand %s."
 #~ msgstr "Hiba a HUD létrehozása közben erre a leosztásra: %s."
@@ -17129,10 +16475,8 @@ msgstr ""
 #~ msgstr "Hiba:"
 
 #, fuzzy
-#~ msgid ""
-#~ "EverestToFpdb.determineGameType: Unable to recognise hand info from: '%s'"
-#~ msgstr ""
-#~ "determineGameType: Nem sikerült felismerni a játéktípust innen: '%s'"
+#~ msgid "EverestToFpdb.determineGameType: Unable to recognise hand info from: '%s'"
+#~ msgstr "determineGameType: Nem sikerült felismerni a játéktípust innen: '%s'"
 
 #~ msgid "Everleaf   converter: ./GuiBulkImport.py -c Everleaf -f filename"
 #~ msgstr "Everleaf átalakító: ./GuiBulkImport.py -c Everleaf -f fájlnév"
@@ -17181,21 +16525,14 @@ msgstr ""
 #~ "Nem sikerült a grafikonokhoz szükséges libraryk betöltése.\n"
 #~ "A grafikonokhoz telepítsd a numpy-t és a matplotlib-et."
 
-#~ msgid ""
-#~ "Failed to load libs for graphing, graphing will not function. Please "
-#~ "install numpy and matplotlib if you want to use graphs."
-#~ msgstr ""
-#~ "Nem sikerült a grafikonokhoz szükséges libraryk betöltése. A grafikonok "
-#~ "használatához telepítsd a numpy-t és a matplotlib-et."
+#~ msgid "Failed to load libs for graphing, graphing will not function. Please install numpy and matplotlib if you want to use graphs."
+#~ msgstr "Nem sikerült a grafikonokhoz szükséges libraryk betöltése. A grafikonok használatához telepítsd a numpy-t és a matplotlib-et."
 
 #~ msgid "Failed to load numpy and/or matplotlib in Session Viewer"
-#~ msgstr ""
-#~ "Nem sikerült a numpy és/vagy a matplotlib betöltése a Session nézetben"
+#~ msgstr "Nem sikerült a numpy és/vagy a matplotlib betöltése a Session nézetben"
 
 #~ msgid "Failed to read settings table - please recreate tables"
-#~ msgstr ""
-#~ "Nem sikerült az olvasás a beállítások táblából - kérlek hozd létre újra a "
-#~ "táblákat"
+#~ msgstr "Nem sikerült az olvasás a beállítások táblából - kérlek hozd létre újra a táblákat"
 
 #~ msgid "Failed to read settings table."
 #~ msgstr "Nem sikerült az olvasás a beállítások táblából."
@@ -17227,12 +16564,8 @@ msgstr ""
 #~ msgid "Fee"
 #~ msgstr "Díj"
 
-#~ msgid ""
-#~ "Feel free to use the viewer, but there is no guarantee that the data is "
-#~ "accurate.\n"
-#~ msgstr ""
-#~ "Használd nyugodtan a nézetet, de nincs rá garancia, hogy az adatok "
-#~ "pontosak.\n"
+#~ msgid "Feel free to use the viewer, but there is no guarantee that the data is accurate.\n"
+#~ msgstr "Használd nyugodtan a nézetet, de nincs rá garancia, hogy az adatok pontosak.\n"
 
 #~ msgid "Fetch Type"
 #~ msgstr "Fogadás módja"
@@ -17303,70 +16636,45 @@ msgstr ""
 
 #~ msgid ""
 #~ "Fpdb needs translators!\n"
-#~ "If you speak another language and have a few minutes or more to spare get "
-#~ "in touch by emailing steffen@schaumburger.info\n"
+#~ "If you speak another language and have a few minutes or more to spare get in touch by emailing steffen@schaumburger.info\n"
 #~ "\n"
 #~ "Welcome to Fpdb!\n"
-#~ "To be notified of new snapshots and releases go to https://"
-#~ "lists.sourceforge.net/lists/listinfo/fpdb-announce and subscribe.\n"
-#~ "If you want to follow development more closely go to https://"
-#~ "lists.sourceforge.net/lists/listinfo/fpdb-main and subscribe.\n"
+#~ "To be notified of new snapshots and releases go to https://lists.sourceforge.net/lists/listinfo/fpdb-announce and subscribe.\n"
+#~ "If you want to follow development more closely go to https://lists.sourceforge.net/lists/listinfo/fpdb-main and subscribe.\n"
 #~ "\n"
-#~ "This program is currently in an alpha-state, so our database format is "
-#~ "still sometimes changed.\n"
-#~ "You should therefore always keep your hand history files so that you can "
-#~ "re-import after an update, if necessary.\n"
+#~ "This program is currently in an alpha-state, so our database format is still sometimes changed.\n"
+#~ "You should therefore always keep your hand history files so that you can re-import after an update, if necessary.\n"
 #~ "\n"
-#~ "For documentation please visit our website/wiki at http://"
-#~ "fpdb.sourceforge.net/.\n"
+#~ "For documentation please visit our website/wiki at http://fpdb.sourceforge.net/.\n"
 #~ "If you need help click on Contact - Get Help on our website.\n"
-#~ "Please note that default.conf is no longer needed nor used, all "
-#~ "configuration now happens in HUD_config.xml.\n"
+#~ "Please note that default.conf is no longer needed nor used, all configuration now happens in HUD_config.xml.\n"
 #~ "\n"
-#~ "This program is free/libre open source software licensed partially under "
-#~ "the AGPL3, and partially under GPL2 or later.\n"
-#~ "The Windows installer package includes code licensed under the MIT "
-#~ "license.\n"
-#~ "You can find the full license texts in agpl-3.0.txt, gpl-2.0.txt, "
-#~ "gpl-3.0.txt and mit.txt in the fpdb installation directory."
+#~ "This program is free/libre open source software licensed partially under the AGPL3, and partially under GPL2 or later.\n"
+#~ "The Windows installer package includes code licensed under the MIT license.\n"
+#~ "You can find the full license texts in agpl-3.0.txt, gpl-2.0.txt, gpl-3.0.txt and mit.txt in the fpdb installation directory."
 #~ msgstr ""
 #~ "Az fpdb fordítókat keres!\n"
-#~ "Ha beszélsz egy olyan nyelvet, amit az fpdb még nem, és van legalább pár "
-#~ "perced,\n"
-#~ "amit erre fordítanál, akkor vedd fel a kapcsolatot velünk a következő "
-#~ "emailcímen:\n"
+#~ "Ha beszélsz egy olyan nyelvet, amit az fpdb még nem, és van legalább pár perced,\n"
+#~ "amit erre fordítanál, akkor vedd fel a kapcsolatot velünk a következő emailcímen:\n"
 #~ "steffen@schaumburger.info\n"
 #~ "\n"
 #~ "Üdvözöl az fpdb!\n"
-#~ "Iratkozz fel az új kiadásokról való értesítésekre a https://"
-#~ "lists.sourceforge.net/lists/listinfo/fpdb-announce oldalon.\n"
-#~ "Ha közelebbről követnéd a fejlesztést, akkor iratkozz fel a https://"
-#~ "lists.sourceforge.net/lists/listinfo/fpdb-main oldalon.\n"
+#~ "Iratkozz fel az új kiadásokról való értesítésekre a https://lists.sourceforge.net/lists/listinfo/fpdb-announce oldalon.\n"
+#~ "Ha közelebbről követnéd a fejlesztést, akkor iratkozz fel a https://lists.sourceforge.net/lists/listinfo/fpdb-main oldalon.\n"
 #~ "\n"
-#~ "Ez a szoftver jelenleg alpha állapotú, tehát a használt adatbázis "
-#~ "szerkezete még változhat.\n"
-#~ "Emiatt mindig őrizd meg a leosztástörténeteidet, hogy újra importálni "
-#~ "tudd őket egy frissítés után, ha szükséges.\n"
+#~ "Ez a szoftver jelenleg alpha állapotú, tehát a használt adatbázis szerkezete még változhat.\n"
+#~ "Emiatt mindig őrizd meg a leosztástörténeteidet, hogy újra importálni tudd őket egy frissítés után, ha szükséges.\n"
 #~ "\n"
-#~ "A dokumentációért nézd meg a honlapot/wikit a http://"
-#~ "fpdb.sourceforge.net/ címen.\n"
-#~ "Ha segítségre van szükséged használd a Contact - Get Help részt a "
-#~ "weboldalon.\n"
-#~ "Megjegyzendő, hogy a default.conf már nincs használatban, minden "
-#~ "beállítás a HUD_config.xml fájlban történik.\n"
+#~ "A dokumentációért nézd meg a honlapot/wikit a http://fpdb.sourceforge.net/ címen.\n"
+#~ "Ha segítségre van szükséged használd a Contact - Get Help részt a weboldalon.\n"
+#~ "Megjegyzendő, hogy a default.conf már nincs használatban, minden beállítás a HUD_config.xml fájlban történik.\n"
 #~ "\n"
-#~ "Ez a program ingyenes/szabad nyílt forrású szoftver részben AGPL3, "
-#~ "részben GPL2 vagy újabb licensszel.\n"
-#~ "A Windows telepítő csomag tartalmaz MIT licensz hatálya alá eső részeket "
-#~ "is.\n"
-#~ "A licenszek szövegét megtalálod az fpdb főkönyvtárában az agpl-3.0.txt, "
-#~ "gpl-2.0.txt, gpl-3.0.txt és mit.txt fájlokban."
+#~ "Ez a program ingyenes/szabad nyílt forrású szoftver részben AGPL3, részben GPL2 vagy újabb licensszel.\n"
+#~ "A Windows telepítő csomag tartalmaz MIT licensz hatálya alá eső részeket is.\n"
+#~ "A licenszek szövegét megtalálod az fpdb főkönyvtárában az agpl-3.0.txt, gpl-2.0.txt, gpl-3.0.txt és mit.txt fájlokban."
 
-#~ msgid ""
-#~ "Fpdb only supports MySQL, Postgres and SQLITE, what are you trying to use?"
-#~ msgstr ""
-#~ "Fpdb csak a MySQL-t, a Postgres-t és az SQLite-ot támogatja. Mit "
-#~ "próbáltál használni?"
+#~ msgid "Fpdb only supports MySQL, Postgres and SQLITE, what are you trying to use?"
+#~ msgstr "Fpdb csak a MySQL-t, a Postgres-t és az SQLite-ot támogatja. Mit próbáltál használni?"
 
 #, fuzzy
 #~ msgid "FpdbParseError for file '%s'"
@@ -17421,18 +16729,11 @@ msgstr ""
 #~ msgid "Grid Position:"
 #~ msgstr "Pozíció"
 
-#~ msgid ""
-#~ "GuiBulkImport.load done: Stored: %d \tDuplicates: %d \tPartial: %d "
-#~ "\tErrors: %d in %s seconds - %.0f/sec"
-#~ msgstr ""
-#~ "GuiBulkImport.load kész: Tárolt: %d \tDuplikáció: %d \tRészleges: %d "
-#~ "\tHibák: %d %s másodperc alatt - %.0f/mp"
+#~ msgid "GuiBulkImport.load done: Stored: %d \tDuplicates: %d \tPartial: %d \tErrors: %d in %s seconds - %.0f/sec"
+#~ msgstr "GuiBulkImport.load kész: Tárolt: %d \tDuplikáció: %d \tRészleges: %d \tHibák: %d %s másodperc alatt - %.0f/mp"
 
-#~ msgid ""
-#~ "GuiStove not found. If you want to use it please install pypoker-eval."
-#~ msgstr ""
-#~ "GuiStove nem található. Ha szeretnéd használni, kérlek telepítsd a "
-#~ "pypoker-eval-t."
+#~ msgid "GuiStove not found. If you want to use it please install pypoker-eval."
+#~ msgstr "GuiStove nem található. Ha szeretnéd használni, kérlek telepítsd a pypoker-eval-t."
 
 #~ msgid "HAND NO."
 #~ msgstr "LEOSZTÁS"
@@ -17444,8 +16745,7 @@ msgstr ""
 #~ msgstr "HHC.start(): processHand meghiúsult: A hibaüzenet szövege: '%s'"
 
 #~ msgid "HHC.start(follow): processHand failed: Exception msg: '%s'"
-#~ msgstr ""
-#~ "HHC.start(follow): processHand meghiúsult: A hibaüzenet szövege: '%s'"
+#~ msgstr "HHC.start(follow): processHand meghiúsult: A hibaüzenet szövege: '%s'"
 
 #~ msgid "HOLE STREETS"
 #~ msgstr "HOLE UTCÁK"
@@ -17493,12 +16793,8 @@ msgstr ""
 #~ msgid "HUD_main.exe Log"
 #~ msgstr "HUD napló"
 
-#~ msgid ""
-#~ "HUD_main.read_stdin: hand read in %4.3f seconds (%4.3f,%4.3f,%4.3f,%4.3f,"
-#~ "%4.3f,%4.3f)"
-#~ msgstr ""
-#~ "HUD_main.read_stdin: leosztás beolvasva %4.3f mp alatt (%4.3f,%4.3f,%4.3f,"
-#~ "%4.3f,%4.3f,%4.3f)"
+#~ msgid "HUD_main.read_stdin: hand read in %4.3f seconds (%4.3f,%4.3f,%4.3f,%4.3f,%4.3f,%4.3f)"
+#~ msgstr "HUD_main.read_stdin: leosztás beolvasva %4.3f mp alatt (%4.3f,%4.3f,%4.3f,%4.3f,%4.3f,%4.3f)"
 
 #~ msgid "HUD_main: starting ...\n"
 #~ msgstr "HUD_main: indítás ...\n"
@@ -17573,12 +16869,8 @@ msgstr ""
 #~ msgid "Hello World"
 #~ msgstr "Helló Világ"
 
-#~ msgid ""
-#~ "Here is the first line of the hand so you can identify it. Please mention "
-#~ "that the error was a ValueError:"
-#~ msgstr ""
-#~ "Itt az első sora a leosztásnak azonosítás céljából. Kérlek említsd majd "
-#~ "meg, hogy a hiba ValueError volt:"
+#~ msgid "Here is the first line of the hand so you can identify it. Please mention that the error was a ValueError:"
+#~ msgstr "Itt az első sora a leosztásnak azonosítás céljából. Kérlek említsd majd meg, hogy a hiba ValueError volt:"
 
 #~ msgid "Hero cards %s: %s"
 #~ msgstr "Saját lapok %s: %s"
@@ -17587,11 +16879,8 @@ msgstr ""
 #~ msgid "HoldemOmaha hand initialised for %s"
 #~ msgstr "Alapértelmezett naplózó előkészítve ehhez: %s"
 
-#~ msgid ""
-#~ "HoldemOmahaHand.__init__:Can't assemble hand from db without a handid"
-#~ msgstr ""
-#~ "HoldemOmahaHand.__init__: nem lehet a leosztást összeállítani az "
-#~ "adatbázisból a leosztás azonosítója nélkül"
+#~ msgid "HoldemOmahaHand.__init__:Can't assemble hand from db without a handid"
+#~ msgstr "HoldemOmahaHand.__init__: nem lehet a leosztást összeállítani az adatbázisból a leosztás azonosítója nélkül"
 
 #~ msgid "Host Computer"
 #~ msgstr "Kiszolgáló"
@@ -17599,11 +16888,8 @@ msgstr ""
 #~ msgid "How many hands do you want saved to each file. Default is 100"
 #~ msgstr "Ennyi leosztásonként daraboljon. Alapértelmezetten 100"
 
-#~ msgid ""
-#~ "How often to print a one-line status report (0 (default) means never)"
-#~ msgstr ""
-#~ "Egysoros státuszriportok megjelenítési gyakorisága (az alapértelmezett 0 "
-#~ "szerint soha)"
+#~ msgid "How often to print a one-line status report (0 (default) means never)"
+#~ msgstr "Egysoros státuszriportok megjelenítési gyakorisága (az alapértelmezett 0 szerint soha)"
 
 #~ msgid "INFO: No games returned from database"
 #~ msgstr "INFO: nem található játék az adatbázisban"
@@ -17634,38 +16920,20 @@ msgstr ""
 #~ msgid "Idle."
 #~ msgstr "Tétlen."
 
-#~ msgid ""
-#~ "If there already are tables in the database %s on %s they will be deleted "
-#~ "and you will have to re-import your histories."
-#~ msgstr ""
-#~ "Ha már vannak táblák a(z) %s adatbázisban a(z) %s kiszolgálón, akkor azok "
-#~ "törölve lesznek, és újra kell majd importálnod a leosztástörténeteket."
+#~ msgid "If there already are tables in the database %s on %s they will be deleted and you will have to re-import your histories."
+#~ msgstr "Ha már vannak táblák a(z) %s adatbázisban a(z) %s kiszolgálón, akkor azok törölve lesznek, és újra kell majd importálnod a leosztástörténeteket."
 
-#~ msgid ""
-#~ "If this option is used it quits with an extended error message if it "
-#~ "encounters any error"
-#~ msgstr ""
-#~ "Ha ez az opció ki van választva, akkor az fpdb kilép egy bővebb "
-#~ "hibaüzenettel, ha bármilyen hibát észlel."
+#~ msgid "If this option is used it quits with an extended error message if it encounters any error"
+#~ msgstr "Ha ez az opció ki van választva, akkor az fpdb kilép egy bővebb hibaüzenettel, ha bármilyen hibát észlel."
 
-#~ msgid ""
-#~ "If you are interested in developing the code further please contact us "
-#~ "via the usual channels.\n"
-#~ msgstr ""
-#~ "Ha szeretnél segíteni a kód továbbfejlesztésében, akkor vedd fel velünk a "
-#~ "kapcsolatot a szokásos csatornákon.\n"
+#~ msgid "If you are interested in developing the code further please contact us via the usual channels.\n"
+#~ msgstr "Ha szeretnél segíteni a kód továbbfejlesztésében, akkor vedd fel velünk a kapcsolatot a szokásos csatornákon.\n"
 
-#~ msgid ""
-#~ "If you are interested in developing the code further see GuiStove.py and "
-#~ "Stove.py."
+#~ msgid "If you are interested in developing the code further see GuiStove.py and Stove.py."
 #~ msgstr "Ebben az esetben nézz bele a GuiStove.py és Stove.py fájlokba"
 
-#~ msgid ""
-#~ "If you had previously opened any tabs they cannot use the new settings "
-#~ "without restart."
-#~ msgstr ""
-#~ "Ha nyitottál már meg füleket, akkor azok csak újraindítás után fogják "
-#~ "tudni használni az új beállításokat."
+#~ msgid "If you had previously opened any tabs they cannot use the new settings without restart."
+#~ msgstr "Ha nyitottál már meg füleket, akkor azok csak újraindítás után fogják tudni használni az új beállításokat."
 
 #~ msgid "Import database module: MySQLdb not found"
 #~ msgstr "Nem található a következő adatbázis-modul: MySQLdb"
@@ -17683,11 +16951,8 @@ msgstr ""
 #~ msgid "Increment player winnings: name: %s, add winnings: %s"
 #~ msgstr "incrementPlayerWinnings: név: '%s' - plusz nyeremény (%s)"
 
-#~ msgid ""
-#~ "Indicates program was restarted with a different path (only allowed once)."
-#~ msgstr ""
-#~ "Jelzi a program más útvonallal való újraindítását (csak egyszer "
-#~ "engedélyezett)"
+#~ msgid "Indicates program was restarted with a different path (only allowed once)."
+#~ msgstr "Jelzi a program más útvonallal való újraindítását (csak egyszer engedélyezett)"
 
 #~ msgid "Initialising UltimateBetconverter class"
 #~ msgstr "UltimateBetconverter osztály inicializálása"
@@ -17711,28 +16976,17 @@ msgstr ""
 #~ msgid "Invalid config value for %s, defaulting to %s"
 #~ msgstr "Érvénytelen %s beállítás, az alapértelmezett %s használata"
 
-#~ msgid ""
-#~ "Invalid config value for raw_hands.compression, defaulting to \"none\""
-#~ msgstr ""
-#~ "Érvénytelen raw_hands.compression beállítás, az alapértelmezett \"none\" "
-#~ "használata"
+#~ msgid "Invalid config value for raw_hands.compression, defaulting to \"none\""
+#~ msgstr "Érvénytelen raw_hands.compression beállítás, az alapértelmezett \"none\" használata"
 
-#~ msgid ""
-#~ "Invalid config value for raw_tourneys.compression, defaulting to \"none\""
-#~ msgstr ""
-#~ "Érvénytelen raw_tourneys.compression beállítás, az alapértelmezett "
-#~ "\"none\" használata"
+#~ msgid "Invalid config value for raw_tourneys.compression, defaulting to \"none\""
+#~ msgstr "Érvénytelen raw_tourneys.compression beállítás, az alapértelmezett \"none\" használata"
 
 #~ msgid "Invalid config value for raw_tourneys.save, defaulting to \"error\""
-#~ msgstr ""
-#~ "Érvénytelen raw_tourneys.save beállítás, az alapértelmezett \"error\" "
-#~ "használata"
+#~ msgstr "Érvénytelen raw_tourneys.save beállítás, az alapértelmezett \"error\" használata"
 
-#~ msgid ""
-#~ "It is not currently possible to select \"empty\" or anything else to that "
-#~ "end."
-#~ msgstr ""
-#~ "Jelenleg nem lehetséges olyat választani, hogy \"üres\" vagy hasonló."
+#~ msgid "It is not currently possible to select \"empty\" or anything else to that end."
+#~ msgstr "Jelenleg nem lehetséges olyat választani, hogy \"üres\" vagy hasonló."
 
 #, fuzzy
 #~ msgid "Items"
@@ -17744,13 +16998,8 @@ msgstr ""
 #~ msgid "KO BOUNTY"
 #~ msgstr "FEJVADÁSZ"
 
-#~ msgid ""
-#~ "KeyError at the start of the for loop in update in hud_main. How this can "
-#~ "possibly happen is totally beyond my comprehension. Your HUD may be about "
-#~ "to get really weird. -Eric"
-#~ msgstr ""
-#~ "KeyError a for ciklus kezdeténél a hud_main-ben. Fogalmam sincs, hogy ez "
-#~ "hogyan lehetséges. A HUD-od valószínűleg nagyon furcsa lesz. -Eric"
+#~ msgid "KeyError at the start of the for loop in update in hud_main. How this can possibly happen is totally beyond my comprehension. Your HUD may be about to get really weird. -Eric"
+#~ msgstr "KeyError a for ciklus kezdeténél a hud_main-ben. Fogalmam sincs, hogy ez hogyan lehetséges. A HUD-od valószínűleg nagyon furcsa lesz. -Eric"
 
 #~ msgid "LAST BET"
 #~ msgstr "UTOLSÓ TÉT"
@@ -17764,8 +17013,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Less than 2 players - Assuming hand '%s' was cancelled."
-#~ msgstr ""
-#~ "Az utcák nem egyeznek - A(z) %s leosztás érvénytelenítését feltételezem"
+#~ msgstr "Az utcák nem egyeznek - A(z) %s leosztás érvénytelenítését feltételezem"
 
 #~ msgid "Less than 2 players found in hand %s."
 #~ msgstr "Kettőnél kevesebb játékost található a(z) %s leosztásban."
@@ -17788,11 +17036,8 @@ msgstr ""
 #~ msgid "Logfile is %s"
 #~ msgstr "A naplófájl: %s"
 
-#~ msgid ""
-#~ "Login to mailserver failed: please check mailserver, username and password"
-#~ msgstr ""
-#~ "A bejelentkezés a levelezőkiszolgálóra meghiúsult: kérlek ellenőrizd a "
-#~ "megadott levelezőkiszolgálót, a felhasználónevet és a jelszót."
+#~ msgid "Login to mailserver failed: please check mailserver, username and password"
+#~ msgstr "A bejelentkezés a levelezőkiszolgálóra meghiúsult: kérlek ellenőrizd a megadott levelezőkiszolgálót, a felhasználónevet és a jelszót."
 
 #~ msgid "MATRIX"
 #~ msgstr "MÁTRIX"
@@ -17822,8 +17067,7 @@ msgstr ""
 #~ msgstr "Bizonytalanság mértéke"
 
 #, fuzzy
-#~ msgid ""
-#~ "MergeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid "MergeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
@@ -17839,24 +17083,14 @@ msgstr ""
 #~ msgid "More than 1 Database ID found for %s"
 #~ msgstr "Több azonosító található a(z) %s teremhez"
 
-#~ msgid ""
-#~ "MySQL Server reports: Access denied. Are your permissions set correctly?"
-#~ msgstr ""
-#~ "MySQL szerver jelenti: A hozzáférés megtagadva. Biztosan megfelelőek a "
-#~ "jogosultságaid?"
+#~ msgid "MySQL Server reports: Access denied. Are your permissions set correctly?"
+#~ msgstr "MySQL szerver jelenti: A hozzáférés megtagadva. Biztosan megfelelőek a jogosultságaid?"
 
 #~ msgid "MySQL client reports: 2002 or 2003 error. Unable to connect - "
-#~ msgstr ""
-#~ "MySQL kliens jelenti: 2002-es vagy 2003-as hiba. Nem sikerült a "
-#~ "kapcsolódás - "
+#~ msgstr "MySQL kliens jelenti: 2002-es vagy 2003-as hiba. Nem sikerült a kapcsolódás - "
 
-#~ msgid ""
-#~ "MySQL client reports: 2002 or 2003 error. Unable to connect - Please "
-#~ "check that the MySQL service has been started"
-#~ msgstr ""
-#~ "MySQL kliens jelenti: 2002-es vagy 2003-as hiba. Nem sikerült a "
-#~ "kapcsolódás - Kérlek ellenőrizd, hogy a MySQL szolgáltatás el van-e "
-#~ "indítva"
+#~ msgid "MySQL client reports: 2002 or 2003 error. Unable to connect - Please check that the MySQL service has been started"
+#~ msgstr "MySQL kliens jelenti: 2002-es vagy 2003-as hiba. Nem sikerült a kapcsolódás - Kérlek ellenőrizd, hogy a MySQL szolgáltatás el van-e indítva"
 
 #~ msgid "N/A"
 #~ msgstr "N/A"
@@ -17983,12 +17217,8 @@ msgstr ""
 #~ msgid "Nope, will not work (fileno=%d)"
 #~ msgstr "Nem, nem fog működni (fileno=%d)"
 
-#~ msgid ""
-#~ "Not doing this will likely lead to misbehaviour including fpdb crashes, "
-#~ "corrupt data etc."
-#~ msgstr ""
-#~ "Ha ez nem történik meg akkor az fpdb valószínűleg hibásan fog működni, "
-#~ "kiléphet, tönkretehet adatokat, stb."
+#~ msgid "Not doing this will likely lead to misbehaviour including fpdb crashes, corrupt data etc."
+#~ msgstr "Ha ez nem történik meg akkor az fpdb valószínűleg hibásan fog működni, kiléphet, tönkretehet adatokat, stb."
 
 #, fuzzy
 #~ msgid "Not read yet for this seat."
@@ -18000,41 +17230,23 @@ msgstr ""
 #~ msgid "Not using sqlalchemy connection pool."
 #~ msgstr "SQLAlchemy connection pool használatának kihagyása."
 
-#~ msgid ""
-#~ "Note that this dialogue will overwrite an existing config if one has been "
-#~ "made already. "
-#~ msgstr ""
-#~ "Megj.: ez a funkció felülírja az esetleg már létező konfigurációs fájlt."
+#~ msgid "Note that this dialogue will overwrite an existing config if one has been made already. "
+#~ msgstr "Megj.: ez a funkció felülírja az esetleg már létező konfigurációs fájlt."
 
-#~ msgid ""
-#~ "Note that this does not load existing settings, but overwrites them (if "
-#~ "you click save)."
-#~ msgstr ""
-#~ "Vedd figyelembe, hogy ez nem betölti a meglévő beállításokat, hanem "
-#~ "felülírja őket (ha a mentésre kattintasz)."
+#~ msgid "Note that this does not load existing settings, but overwrites them (if you click save)."
+#~ msgstr "Vedd figyelembe, hogy ez nem betölti a meglévő beállításokat, hanem felülírja őket (ha a mentésre kattintasz)."
 
-#~ msgid ""
-#~ "Note that you may not select any stat more than once or it will crash."
-#~ msgstr ""
-#~ "Egy statisztikát ne válassz ki többször, mert nem fog működni (ki fog "
-#~ "lépni)."
+#~ msgid "Note that you may not select any stat more than once or it will crash."
+#~ msgstr "Egy statisztikát ne válassz ki többször, mert nem fog működni (ki fog lépni)."
 
 #~ msgid "Note: error output is being diverted to %s."
 #~ msgstr "Megjegyzés: a hibakimenet ide van átirányítva: %s."
 
-#~ msgid ""
-#~ "Note: error output is being diverted to fpdb-error-log.txt and HUD-"
-#~ "error.txt. Any major error will be reported there _only_."
-#~ msgstr ""
-#~ "Megjegyzés: a hibakimenet átirányítva az fpdb-errors.txt és HUD-"
-#~ "errors.txt fájlokba. Bármilyen nagyobb hiba _csak_oda_ kerül kiírásra."
+#~ msgid "Note: error output is being diverted to fpdb-error-log.txt and HUD-error.txt. Any major error will be reported there _only_."
+#~ msgstr "Megjegyzés: a hibakimenet átirányítva az fpdb-errors.txt és HUD-errors.txt fájlokba. Bármilyen nagyobb hiba _csak_oda_ kerül kiírásra."
 
-#~ msgid ""
-#~ "Note: error output is being diverted to fpdb-errors.txt and HUD-"
-#~ "errors.txt in: %s"
-#~ msgstr ""
-#~ "Megjegyzés: a hibakimenet átirányítva az fpdb-errors.txt és HUD-"
-#~ "errors.txt fájlokba itt: %s"
+#~ msgid "Note: error output is being diverted to fpdb-errors.txt and HUD-errors.txt in: %s"
+#~ msgstr "Megjegyzés: a hibakimenet átirányítva az fpdb-errors.txt és HUD-errors.txt fájlokba itt: %s"
 
 #~ msgid "Note: error output is being diverted to:\n"
 #~ msgstr "Megjegyzés: a hibakimenet ide van átirányítva:\n"
@@ -18149,15 +17361,11 @@ msgstr ""
 #~ msgstr "PartyPoker átalakító: ./GuiBulkImport.py -c PartyPoker -f fájlnév"
 
 #, fuzzy
-#~ msgid ""
-#~ "PartyPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
-#~ "'%s'"
+#~ msgid "PartyPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
-#~ msgid ""
-#~ "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for "
-#~ "'%s' - '%s'"
+#~ msgid "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
@@ -18165,9 +17373,7 @@ msgstr ""
 #~ msgstr "readHandInfo nem illeszkedik: '%s'"
 
 #, fuzzy
-#~ msgid ""
-#~ "PartyPokerToFpdb.readHandInfo: Failed to detect currency Hand ID: '%s' - "
-#~ "'%s'"
+#~ msgid "PartyPokerToFpdb.readHandInfo: Failed to detect currency Hand ID: '%s' - '%s'"
 #~ msgstr "Nem sikerült a pénznem meghatározása. Leosztás: %s: '%s'"
 
 #, fuzzy
@@ -18177,12 +17383,8 @@ msgstr ""
 #~ msgid "Player finishing stats unreadable : %s"
 #~ msgstr "A következő játékos helyezési adata nem olvasható : %s"
 
-#~ msgid ""
-#~ "Player or tourney not found - please ensure you imported it and selected "
-#~ "the correct site"
-#~ msgstr ""
-#~ "A játékos vagy a verseny nem található - kérlek ellenőrizd, hogy "
-#~ "importáltad-e már, és hogy a helyes termet választottad-e"
+#~ msgid "Player or tourney not found - please ensure you imported it and selected the correct site"
+#~ msgstr "A játékos vagy a verseny nem található - kérlek ellenőrizd, hogy importáltad-e már, és hogy a helyes termet választottad-e"
 
 #~ msgid "Player1:"
 #~ msgstr "Játékos1:"
@@ -18211,28 +17413,19 @@ msgstr ""
 #~ msgstr "Válaszd ki a lenti táblázatból a megjelenítendő statisztikákat."
 
 #~ msgid "Please confirm that you want to (re-)create the tables."
-#~ msgstr ""
-#~ "Kérlek erősítsd meg, hogy valóban (újra) létre akarod hozni a táblákat."
+#~ msgstr "Kérlek erősítsd meg, hogy valóban (újra) létre akarod hozni a táblákat."
 
-#~ msgid ""
-#~ "Please confirm that you want to (re-)create the tables. If there already "
-#~ "are tables in the database "
-#~ msgstr ""
-#~ "Kérlek erősítsd meg, hogy valóban (újra) létre akarod hozni a táblákat. "
-#~ "Ha már vannak táblák az adatbázisban ("
+#~ msgid "Please confirm that you want to (re-)create the tables. If there already are tables in the database "
+#~ msgstr "Kérlek erősítsd meg, hogy valóban (újra) létre akarod hozni a táblákat. Ha már vannak táblák az adatbázisban ("
 
 #~ msgid "Please confirm that you want to rebuild the database indexes."
-#~ msgstr ""
-#~ "Kérlek erősítsd meg, hogy valóban újra akarod építeni az adatbázis "
-#~ "indexeit."
+#~ msgstr "Kérlek erősítsd meg, hogy valóban újra akarod építeni az adatbázis indexeit."
 
 #~ msgid "Please copy the config file from the docs folder to:"
 #~ msgstr "Kérlek másold át a konfigurációs fájlt a docs könyvtárból ide:"
 
 #~ msgid "Please ensure you imported it and selected the correct site."
-#~ msgstr ""
-#~ "Kérlek ellenőrizd, hogy importáltad-e már, és hogy a helyes termet "
-#~ "választottad-e."
+#~ msgstr "Kérlek ellenőrizd, hogy importáltad-e már, és hogy a helyes termet választottad-e."
 
 #~ msgid "Please enter 1 or 2"
 #~ msgstr "Kérlek 1-et vagy 2-t adj meg"
@@ -18240,26 +17433,17 @@ msgstr ""
 #~ msgid "Please report this problem."
 #~ msgstr "Kérlek jelentsd be ezt a problémát."
 
-#~ msgid ""
-#~ "Please right click fpdb.exe and HUD_main.exe, select properties, and set "
-#~ "them both to run as admin."
-#~ msgstr ""
-#~ "Kattints jobb gombbal az fpdb.exe-n és HUD_main.exe-n, válaszd ki a "
-#~ "tulajdonságokat, és állítsd be mindkettőt úgy, hogy rendszergazdaként "
-#~ "fussanak."
+#~ msgid "Please right click fpdb.exe and HUD_main.exe, select properties, and set them both to run as admin."
+#~ msgstr "Kattints jobb gombbal az fpdb.exe-n és HUD_main.exe-n, válaszd ki a tulajdonságokat, és állítsd be mindkettőt úgy, hogy rendszergazdaként fussanak."
 
 #~ msgid "Please see the help screen for license information"
 #~ msgstr "Licensz információkért tekintsd meg az fpdb súgóját."
 
-#~ msgid ""
-#~ "Please select the game category for which you want to configure HUD stats:"
-#~ msgstr ""
-#~ "Válassz játéktípust, amelyre vonatkozóan be akarod állítani a HUD-ot:"
+#~ msgid "Please select the game category for which you want to configure HUD stats:"
+#~ msgstr "Válassz játéktípust, amelyre vonatkozóan be akarod állítani a HUD-ot:"
 
 #~ msgid "Please select which sites you play on and enter your usernames."
-#~ msgstr ""
-#~ "Kérlek válaszd ki, hogy melyik termekben játszol, és írd be a "
-#~ "felhasználóneveidet."
+#~ msgstr "Kérlek válaszd ki, hogy melyik termekben játszol, és írd be a felhasználóneveidet."
 
 #~ msgid "Pocket pairs"
 #~ msgstr "Osztott párok"
@@ -18274,14 +17458,10 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "PokerTrackerToFpdb.determineGameType: '%s'"
-#~ msgstr ""
-#~ "determineGameType: limit nem található ebben: self.limits(%s). leosztás: "
-#~ "'%s'"
+#~ msgstr "determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
 
 #, fuzzy
-#~ msgid ""
-#~ "PokerTrackerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
-#~ "'%s'"
+#~ msgid "PokerTrackerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
@@ -18306,33 +17486,21 @@ msgstr ""
 #~ msgid "Positional Stats page displayed in %4.2f seconds"
 #~ msgstr "Pozíciós statisztikák megjelenítve %4.2f mp alatt"
 
-#~ msgid ""
-#~ "PostgreSQL Server reports: Access denied. Are your permissions set "
-#~ "correctly?"
-#~ msgstr ""
-#~ "PostgreSQL szerver jelenti: A hozzáférés megtagadva. Megfelelőek a "
-#~ "jogosultságaid?"
+#~ msgid "PostgreSQL Server reports: Access denied. Are your permissions set correctly?"
+#~ msgstr "PostgreSQL szerver jelenti: A hozzáférés megtagadva. Megfelelőek a jogosultságaid?"
 
 #~ msgid "PostgreSQL client reports: Unable to connect - "
 #~ msgstr "PostgreSQL kliens jelenti: Nem sikerült a kapcsolódás - "
 
-#~ msgid ""
-#~ "Postgres Server reports: Access denied. Are your permissions set "
-#~ "correctly?"
-#~ msgstr ""
-#~ "Postgres szerver jelenti: A hozzáférés megtagadva. Biztosan megfelelőek a "
-#~ "jogosultságaid?"
+#~ msgid "Postgres Server reports: Access denied. Are your permissions set correctly?"
+#~ msgstr "Postgres szerver jelenti: A hozzáférés megtagadva. Biztosan megfelelőek a jogosultságaid?"
 
 #, fuzzy
 #~ msgid "Postgres client reports: Unable to connect - "
 #~ msgstr "Postgres kliens jelenti: Nem sikerült a kapcsolódás - "
 
-#~ msgid ""
-#~ "Postgres client reports: Unable to connect - Please check that the "
-#~ "Postgres service has been started"
-#~ msgstr ""
-#~ "Postgres kliens jelenti: Nem sikerült a kapcsolódás. .Kérlek ellenőrizd, "
-#~ "hogy a Postgres szolgáltatás el van-e indítva"
+#~ msgid "Postgres client reports: Unable to connect - Please check that the Postgres service has been started"
+#~ msgstr "Postgres kliens jelenti: Nem sikerült a kapcsolódás. .Kérlek ellenőrizd, hogy a Postgres szolgáltatás el van-e indítva"
 
 #, fuzzy
 #~ msgid "Pot.end(): '%s': Major failure while calculating pot: '%s'"
@@ -18359,16 +17527,11 @@ msgstr ""
 #~ msgid "Python %s found."
 #~ msgstr "Python verzió: %s."
 
-#~ msgid ""
-#~ "Python 2.5-2.7 not found, please install python 2.5, 2.6 or 2.7 for fpdb."
-#~ msgstr ""
-#~ "Python 2.5-2.7 nem található, kérlek telepítsd a Python 2.5-öt, 2.6-ot, "
-#~ "vagy 2.7-et az fpdb számára"
+#~ msgid "Python 2.5-2.7 not found, please install python 2.5, 2.6 or 2.7 for fpdb."
+#~ msgstr "Python 2.5-2.7 nem található, kérlek telepítsd a Python 2.5-öt, 2.6-ot, vagy 2.7-et az fpdb számára"
 
 #~ msgid "Python 2.6-2.7 not found, please install python 2.6 or 2.7 for fpdb."
-#~ msgstr ""
-#~ "Python 2.6-2.7 nem található, kérlek telepítsd a Python 2.6-ot vagy 2.7-"
-#~ "et az fpdb számára."
+#~ msgstr "Python 2.6-2.7 nem található, kérlek telepítsd a Python 2.6-ot vagy 2.7-et az fpdb számára."
 
 #~ msgid "Quitting normally"
 #~ msgstr "Normál kilépés"
@@ -18438,8 +17601,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
-#~ msgstr ""
-#~ "Jogosultságok kérése… fogadja el a kérést, majd játsszon a CoinPokeren."
+#~ msgstr "Jogosultságok kérése… fogadja el a kérést, majd játsszon a CoinPokeren."
 
 #, fuzzy
 #~ msgid "Restart This HUD"
@@ -18510,9 +17672,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "SealsWithClubsToFpdb.determineGameType: '%s'"
-#~ msgstr ""
-#~ "determineGameType: limit nem található ebben: self.limits(%s). leosztás: "
-#~ "'%s'"
+#~ msgstr "determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
 
 #, fuzzy
 #~ msgid "SealsWithClubsToFpdb.readHandInfo: '%s'"
@@ -18530,11 +17690,8 @@ msgstr ""
 #~ msgid "Send error messages to the console rather than the log file."
 #~ msgstr "A hibaüzenetek konzolra irányítása a naplófájl helyett."
 
-#~ msgid ""
-#~ "Session Viewer is proof of concept code only, and contains many bugs.\n"
-#~ msgstr ""
-#~ "A session nézet csak megvalósíthatósági próbálkozás, és sok hibát "
-#~ "tartalmaz.\n"
+#~ msgid "Session Viewer is proof of concept code only, and contains many bugs.\n"
+#~ msgstr "A session nézet csak megvalósíthatósági próbálkozás, és sok hibát tartalmaz.\n"
 
 #~ msgid "Session candlestick graph"
 #~ msgstr "Session gyertya grafikon"
@@ -18595,9 +17752,7 @@ msgstr ""
 
 # FIXME: would need a different word ordering in Hungarian
 #~ msgid "Status: Connected to %s database named %s on host %s"
-#~ msgstr ""
-#~ "Állapot: Kapcsolódva a(z) %s adatbázis-kezelő %s nevű adatbázisához a(z) "
-#~ "%s kiszolgálón"
+#~ msgstr "Állapot: Kapcsolódva a(z) %s adatbázis-kezelő %s nevű adatbázisához a(z) %s kiszolgálón"
 
 #, fuzzy
 #~ msgid "Stopping…"
@@ -18606,11 +17761,8 @@ msgstr ""
 #~ msgid "Stove"
 #~ msgstr "EV kalkulátor"
 
-#~ msgid ""
-#~ "Stove is a GUI mockup of a EV calculation page, and completely non "
-#~ "functional."
-#~ msgstr ""
-#~ "A stove egy EV számítási oldal GUI vázlata, és még nem funkcionális."
+#~ msgid "Stove is a GUI mockup of a EV calculation page, and completely non functional."
+#~ msgstr "A stove egy EV számítási oldal GUI vázlata, és még nem funkcionális."
 
 #, fuzzy
 #~ msgid "Street 'DEAL' is empty. Was hand '%s' cancelled?"
@@ -18618,8 +17770,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Streets didn't match - Assuming hand '%s' was cancelled."
-#~ msgstr ""
-#~ "Az utcák nem egyeznek - A(z) %s leosztás érvénytelenítését feltételezem"
+#~ msgstr "Az utcák nem egyeznek - A(z) %s leosztás érvénytelenítését feltételezem"
 
 #, fuzzy
 #~ msgid "Strong Warning - Local configuration out of date"
@@ -18711,20 +17862,12 @@ msgstr ""
 #~ msgid "There is an error in your config file %s"
 #~ msgstr "Hiba van a konfigurációs fájlodban %s"
 
-#~ msgid ""
-#~ "This error is not necessarily fatal but it is strongly recommended that "
-#~ "you recreate the tables by using the Database menu."
-#~ msgstr ""
-#~ "Ez a hiba nem feltétlenül végzetes, de erősen javasolt a táblák "
-#~ "újragenerálása az Adatbázis menü használatával."
+#~ msgid "This error is not necessarily fatal but it is strongly recommended that you recreate the tables by using the Database menu."
+#~ msgstr "Ez a hiba nem feltétlenül végzetes, de erősen javasolt a táblák újragenerálása az Adatbázis menü használatával."
 
 #, fuzzy
-#~ msgid ""
-#~ "This error is not necessarily fatal but it is strongly recommended that "
-#~ "you update the configuration."
-#~ msgstr ""
-#~ "Ez a hiba nem feltétlenül végzetes, de erősen javasolt a táblák "
-#~ "újragenerálása az Adatbázis menü használatával."
+#~ msgid "This error is not necessarily fatal but it is strongly recommended that you update the configuration."
+#~ msgstr "Ez a hiba nem feltétlenül végzetes, de erősen javasolt a táblák újragenerálása az Adatbázis menü használatával."
 
 #~ msgid ""
 #~ "This is of no consequence for other parts of the program, e.g. import \n"
@@ -18733,22 +17876,14 @@ msgstr ""
 #~ "A program más részeit, pl. az importálást vagy a HUD-ot,\n"
 #~ "nem érinti ez a probléma."
 
-#~ msgid ""
-#~ "This is of no consequence for other parts of the program, e.g. import and "
-#~ "HUD are NOT affected by this problem."
-#~ msgstr ""
-#~ "A program más részeit, pl. az importálást vagy a HUD-ot, nem érinti ez a "
-#~ "probléma."
+#~ msgid "This is of no consequence for other parts of the program, e.g. import and HUD are NOT affected by this problem."
+#~ msgstr "A program más részeit, pl. az importálást vagy a HUD-ot, nem érinti ez a probléma."
 
 #~ msgid "This may take a while."
 #~ msgstr "Ez eltarthat egy darabig."
 
-#~ msgid ""
-#~ "This module was developed and tested with version 2.8.18 of gtk.  You are "
-#~ "using version %d.%d.%d.  Your milage may vary."
-#~ msgstr ""
-#~ "Ez a modul a gtk 2.8.18 verziójával lett fejlesztve és tesztelve.  Te "
-#~ "most a %d.%d.%d verziót használod.  Lehet, hogy máshogy fog működni."
+#~ msgid "This module was developed and tested with version 2.8.18 of gtk.  You are using version %d.%d.%d.  Your milage may vary."
+#~ msgstr "Ez a modul a gtk 2.8.18 verziójával lett fejlesztve és tesztelve.  Te most a %d.%d.%d verziót használod.  Lehet, hogy máshogy fog működni."
 
 #~ msgid "This script is only for Windows."
 #~ msgstr "Ez a szkript csak Windowson használható."
@@ -18766,13 +17901,8 @@ msgstr ""
 #~ msgid "To cancel just close this tab."
 #~ msgstr "A megszakításhoz csukd be ezt a fület."
 
-#~ msgid ""
-#~ "To configure things like colouring you will still have to use the "
-#~ "Advanced Preferences dialogue or manually edit your HUD_config.xml."
-#~ msgstr ""
-#~ "Bizonyos dolgok (pl. színezés) beállításához egyelőre még a Haladó "
-#~ "beállítások menüpontot kell használnod, vagy kézzel kell szerkesztened a "
-#~ "HUD_config.xml fájlt."
+#~ msgid "To configure things like colouring you will still have to use the Advanced Preferences dialogue or manually edit your HUD_config.xml."
+#~ msgstr "Bizonyos dolgok (pl. színezés) beállításához egyelőre még a Haladó beállítások menüpontot kell használnod, vagy kézzel kell szerkesztened a HUD_config.xml fájlt."
 
 #~ msgid "Too many deadlocks - failed to store hand"
 #~ msgstr "Túl sok deadlock - nem sikerült tárolni a leosztást"
@@ -18807,24 +17937,18 @@ msgstr ""
 #~ msgstr "Verseny típusa"
 
 #~ msgid "Tourney import done: Stored: %d, Errors: %d in %s seconds - %.0f/sec"
-#~ msgstr ""
-#~ "Verseny importálás kész: Tárolva: %d, Hibák: %d; %s másodperc alatt - "
-#~ "%.0f/mp"
+#~ msgstr "Verseny importálás kész: Tárolva: %d, Hibák: %d; %s másodperc alatt - %.0f/mp"
 
 #~ msgid "Tourney import parse error in file: %s"
 #~ msgstr "Verseny import értelmezési hiba a(z) %s fájlban"
 
 #, fuzzy
 #~ msgid "TourneyImport: Removing text < 100 characters from end of file"
-#~ msgstr ""
-#~ "Verseny import: 100 karakternél rövidebb szöveg eltávolítása a(z) %s fájl "
-#~ "végéről"
+#~ msgstr "Verseny import: 100 karakternél rövidebb szöveg eltávolítása a(z) %s fájl végéről"
 
 #, fuzzy
 #~ msgid "TourneyImport: Removing text < 100 characters from start of file"
-#~ msgstr ""
-#~ "Verseny import: 100 karakternél rövidebb szöveg eltávolítása a(z) %s fájl "
-#~ "elejéről"
+#~ msgstr "Verseny import: 100 karakternél rövidebb szöveg eltávolítása a(z) %s fájl elejéről"
 
 #, fuzzy
 #~ msgid "TourneySummary: Tried to add info for unknown player: '%s'"
@@ -18850,9 +17974,7 @@ msgstr ""
 #~ msgstr "A %s kimeneti könyvtár nem hozható létre a feldolgozó számára!"
 
 #~ msgid "Unable to detect a buyin to this tournament : assume it's a freeroll"
-#~ msgstr ""
-#~ "Nem sikerült beülőt meghatározni ehhez a versenyhez: freeroll "
-#~ "feltételezése"
+#~ msgstr "Nem sikerült beülőt meghatározni ehhez a versenyhez: freeroll feltételezése"
 
 #~ msgid ""
 #~ "Unable to find site  '%s'\n"
@@ -18867,22 +17989,13 @@ msgstr ""
 #~ msgstr "Nem sikerült megtalálni a(z) '%s' termet"
 
 #~ msgid "Unable to get a valid Tournament ID -- File rejected"
-#~ msgstr ""
-#~ "Nem sikerült érvényes versenyazonosítót találni --- A fájl elutasítva"
+#~ msgstr "Nem sikerült érvényes versenyazonosítót találni --- A fájl elutasítva"
 
-#~ msgid ""
-#~ "Unable to import PYTZ library. Please install PYTZ from http://"
-#~ "pypi.python.org/pypi/pytz/"
-#~ msgstr ""
-#~ "Nem sikerült a PYTZ library betöltése. Kérlek telepítsd innen: http://"
-#~ "pypi.python.org/pypi/pytz/"
+#~ msgid "Unable to import PYTZ library. Please install PYTZ from http://pypi.python.org/pypi/pytz/"
+#~ msgstr "Nem sikerült a PYTZ library betöltése. Kérlek telepítsd innen: http://pypi.python.org/pypi/pytz/"
 
-#~ msgid ""
-#~ "Unable to load PyGTK modules required for GUI. Please install PyCairo, "
-#~ "PyGObject, and PyGTK from www.pygtk.org."
-#~ msgstr ""
-#~ "Nem sikerült a GUI által igényelt PyGTK modulok betöltése. Kérlek "
-#~ "telepítsd a PyCairo-t, a PyGObject-et és a PyGTK-t a www.pygtk.org címről."
+#~ msgid "Unable to load PyGTK modules required for GUI. Please install PyCairo, PyGObject, and PyGTK from www.pygtk.org."
+#~ msgstr "Nem sikerült a GUI által igényelt PyGTK modulok betöltése. Kérlek telepítsd a PyCairo-t, a PyGObject-et és a PyGTK-t a www.pygtk.org címről."
 
 #~ msgid "Unable to recognise Tourney Info: '%s'"
 #~ msgstr "Nem sikerült felismerni a verseny információt: '%s'"
@@ -18906,11 +18019,8 @@ msgstr ""
 #~ msgid "Unimplemented readAction: hid:%s '%s' '%s'"
 #~ msgstr "Nem ismert readAction: '%s' '%s'"
 
-#~ msgid ""
-#~ "Unimplemented: Save Profile (try saving a HUD layout, that should do it)"
-#~ msgstr ""
-#~ "Még nincs kész: Profil mentése (addig használd a HUD elrendezésének "
-#~ "mentését, az jó)"
+#~ msgid "Unimplemented: Save Profile (try saving a HUD layout, that should do it)"
+#~ msgstr "Még nincs kész: Profil mentése (addig használd a HUD elrendezésének mentését, az jó)"
 
 #~ msgid "Unknown Database Type selected"
 #~ msgstr "Ismeretlen adatbázis típus lett kiválasztva"
@@ -18927,20 +18037,14 @@ msgstr ""
 #~ msgid "Unknown limit '%s'"
 #~ msgstr "Ismeretlen limit: '%s'"
 
-#~ msgid ""
-#~ "Unless you are interested in developing this feature, please ignore this "
-#~ "page."
-#~ msgstr ""
-#~ "Kérlek hagyd figyelmen kívül ezt az oldalt, kivéve ha érdekel a funkció "
-#~ "továbbfejlesztése."
+#~ msgid "Unless you are interested in developing this feature, please ignore this page."
+#~ msgstr "Kérlek hagyd figyelmen kívül ezt az oldalt, kivéve ha érdekel a funkció továbbfejlesztése."
 
 #~ msgid "Unsupported target timezone: "
 #~ msgstr "Nem támogatott időzóna: "
 
 #~ msgid "Updated preferences have not been loaded because windows are open."
-#~ msgstr ""
-#~ "A megváltoztatott beállítások még nem léptek érvénybe, mert vannak "
-#~ "nyitott ablakok."
+#~ msgstr "A megváltoztatott beállítások még nem léptek érvénybe, mert vannak nyitott ablakok."
 
 #~ msgid "Updating config file"
 #~ msgstr "Konfigurációs fájl frissítése"
@@ -18977,12 +18081,8 @@ msgstr ""
 #~ msgid "Voluntarily put in preflop/3rd street %%"
 #~ msgstr "önként befizet preflop %"
 
-#~ msgid ""
-#~ "WARNING: Unable to create hand output directory. Importing is not likely "
-#~ "to work until this is fixed."
-#~ msgstr ""
-#~ "FIGYELEM: Nem sikerült a leosztásarchívum könyvtárának létrehozása. Az "
-#~ "importálás valószínűleg nem fog működni."
+#~ msgid "WARNING: Unable to create hand output directory. Importing is not likely to work until this is fixed."
+#~ msgstr "FIGYELEM: Nem sikerült a leosztásarchívum könyvtárának létrehozása. Az importálás valószínűleg nem fog működni."
 
 #~ msgid ""
 #~ "WARNING: Unable to find output hand history directory %s\n"
@@ -18991,8 +18091,7 @@ msgstr ""
 #~ msgstr ""
 #~ "FIGYELEM: Nem található a leosztásarchívum könyvtára (%s)\n"
 #~ "\n"
-#~ " Kattints az IGEN gombra a könyvtár létrehozásához, vagy a NEM gombra egy "
-#~ "másik könyvtár választásához."
+#~ " Kattints az IGEN gombra a könyvtár létrehozásához, vagy a NEM gombra egy másik könyvtár választásához."
 
 #~ msgid "WINNINGS"
 #~ msgstr "NYEREMÉNY"
@@ -19000,14 +18099,8 @@ msgstr ""
 #~ msgid "WINNINGS CURRENCY"
 #~ msgstr "NYEREMÉNY PÉNZNEME"
 
-#~ msgid ""
-#~ "We appear to be running in Windows, but the Windows Python Extensions are "
-#~ "not loading. Please install the PYWIN32 package from http://"
-#~ "sourceforge.net/projects/pywin32/"
-#~ msgstr ""
-#~ "Úgy tűnik, hogy Windowson történt az indítás, de a Windows Python "
-#~ "Bővítmények nem töltődnek be. Kérlek telepítsd a PYWIN32 csomagot innen: "
-#~ "http://sourceforge.net/projects/pywin32/"
+#~ msgid "We appear to be running in Windows, but the Windows Python Extensions are not loading. Please install the PYWIN32 package from http://sourceforge.net/projects/pywin32/"
+#~ msgstr "Úgy tűnik, hogy Windowson történt az indítás, de a Windows Python Bővítmények nem töltődnek be. Kérlek telepítsd a PYWIN32 csomagot innen: http://sourceforge.net/projects/pywin32/"
 
 #, fuzzy
 #~ msgid "Went To Showdown When Saw Flop"
@@ -19015,9 +18108,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "WinamaxToFpdb.determineGameType: Limit not found in %s."
-#~ msgstr ""
-#~ "determineGameType: limit nem található ebben: self.limits(%s). leosztás: "
-#~ "'%s'"
+#~ msgstr "determineGameType: limit nem található ebben: self.limits(%s). leosztás: '%s'"
 
 #, fuzzy
 #~ msgid "WinamaxToFpdb.readHandInfo: '%s'"
@@ -19038,13 +18129,8 @@ msgstr ""
 #~ msgid "YOUR NAME HERE"
 #~ msgstr "A TE NEVED"
 
-#~ msgid ""
-#~ "You are free to change, and distribute original or changed versions of "
-#~ "fpdb within the rules set out by the license"
-#~ msgstr ""
-#~ "Szabadon megváltoztathatod és terjesztheted az eredeti vagy már "
-#~ "megváltoztatott fpdb verziókat a licenszben szabályozott feltételek "
-#~ "mellett"
+#~ msgid "You are free to change, and distribute original or changed versions of fpdb within the rules set out by the license"
+#~ msgstr "Szabadon megváltoztathatod és terjesztheted az eredeti vagy már megváltoztatott fpdb verziókat a licenszben szabályozott feltételek mellett"
 
 #~ msgid "You have to select a site with the -c parameter. E.g.:"
 #~ msgstr "Választanod kell egy termet a -c paraméterrel. Pl.:"
@@ -19058,12 +18144,8 @@ msgstr ""
 #~ msgid "Your config file is: "
 #~ msgstr "Konfigurációs fájl:"
 
-#~ msgid ""
-#~ "[ERROR] More than 1 Database ID found for %s - Multiple currencies not "
-#~ "implemented yet"
-#~ msgstr ""
-#~ "[ERROR] Egynél több azonosítót találtam a(z) %s teremhez - Termenként "
-#~ "több pénznem még nem támogatott"
+#~ msgid "[ERROR] More than 1 Database ID found for %s - Multiple currencies not implemented yet"
+#~ msgstr "[ERROR] Egynél több azonosítót találtam a(z) %s teremhez - Termenként több pénznem még nem támogatott"
 
 #~ msgid "[ERROR] Tried to add holecards for unknown player: %s"
 #~ msgstr "[ERROR] Kezdőkéz hozzáadása ismeretlen játékoshoz: %s"
@@ -19081,12 +18163,8 @@ msgstr ""
 #~ msgid "addShownCards %s hole=%s all=%s"
 #~ msgstr "addShownCards %s játékos kézben=%s mind=%s"
 
-#~ msgid ""
-#~ "and edit it according to the install documentation at http://"
-#~ "fpdb.sourceforge.net"
-#~ msgstr ""
-#~ "majd szerkeszd a http://fpdb.sourceforge.net címen található telepítési "
-#~ "útmutató szerint"
+#~ msgid "and edit it according to the install documentation at http://fpdb.sourceforge.net"
+#~ msgstr "majd szerkeszd a http://fpdb.sourceforge.net címen található telepítési útmutató szerint"
 
 #~ msgid "attach to window"
 #~ msgstr "csatolás ezen ablakhoz: "
@@ -19170,9 +18248,7 @@ msgstr ""
 #~ msgstr "adatbázis hiba: kihagyásra kerül a(z)"
 
 #~ msgid "db writer finished: stored %d hands (%d fails) in %.1f seconds"
-#~ msgstr ""
-#~ "adatbázisba írás befejeződött: %d leosztás tárolva (%d sikertelen) %.1f "
-#~ "mp alatt"
+#~ msgstr "adatbázisba írás befejeződött: %d leosztás tárolva (%d sikertelen) %.1f mp alatt"
 
 #~ msgid "deadlock detected - trying again ..."
 #~ msgstr "deadlock történt - újrapróbálás ..."
@@ -19280,8 +18356,7 @@ msgstr ""
 #~ msgstr "hud_main: Asztalváltás."
 
 #, fuzzy
-#~ msgid ""
-#~ "iPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid "iPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds nem tartalmazza ezt: '%s'"
 
 #, fuzzy
@@ -19303,12 +18378,8 @@ msgstr ""
 #~ msgid "join_holcards: holecards(%s): %s"
 #~ msgstr "join_holecards: holecards(%s): %s"
 
-#~ msgid ""
-#~ "join_holecards: # of holecards should be either < 4, 4 or 7 - 5 and 6 "
-#~ "should be impossible for anyone who is not a hero"
-#~ msgstr ""
-#~ "join_holecards: a kézbe kapott lapok száma kisebb, mint 4, pont 4 vagy 7 "
-#~ "- 5 és 6 a saját játékos számára lehetetlen"
+#~ msgid "join_holecards: # of holecards should be either < 4, 4 or 7 - 5 and 6 should be impossible for anyone who is not a hero"
+#~ msgstr "join_holecards: a kézbe kapott lapok száma kisebb, mint 4, pont 4 vagy 7 - 5 és 6 a saját játékos számára lehetetlen"
 
 #~ msgid "join_holecards: Player '%s' appears not to have been dealt a card"
 #~ msgstr "join_holecards: a '%s' játékos úgy tűnik, hogy nem kapott lapot"
@@ -19403,8 +18474,7 @@ msgstr ""
 #~ msgstr "readHandInfo: FpdbParseError"
 
 #~ msgid "readHandInfo: Unable to recognise handinfo from: '%s'"
-#~ msgstr ""
-#~ "readHandInfo: Nem sikerült felismerni a leosztásinformációkat innen: '%s'"
+#~ msgstr "readHandInfo: Nem sikerült felismerni a leosztásinformációkat innen: '%s'"
 
 #~ msgid "readShowdownActions %s %s"
 #~ msgstr "readShowdownActions %s %s"
@@ -19417,8 +18487,7 @@ msgstr ""
 #~ msgstr "válasz a bejelentkezésre:"
 
 #~ msgid "result: %s expecting: 0.666666 (result-expecting ~= 0.0): %s"
-#~ msgstr ""
-#~ "eredmény: %s várt érték: 0.666666 (eredmény - várt érték ~= 0.0): %s"
+#~ msgstr "eredmény: %s várt érték: 0.666666 (eredmény - várt érték ~= 0.0): %s"
 
 #~ msgid "row %d"
 #~ msgstr "%d sor"
@@ -19490,9 +18559,7 @@ msgstr ""
 #~ msgstr "%s_%s_idx index eldobása sikertelen: %s, folytatás ..."
 
 #~ msgid "warning: drop pg fk %s_%s_fkey failed: %s, continuing ..."
-#~ msgstr ""
-#~ "figyelem: a(z) %s_%s_fkey pg idegen kulcs eldobása nem sikerült: %s, "
-#~ "folytatás ..."
+#~ msgstr "figyelem: a(z) %s_%s_fkey pg idegen kulcs eldobása nem sikerült: %s, folytatás ..."
 
 #, fuzzy
 #~ msgid "warning: index %s_%s_idx not dropped %s, continuing ..."

@@ -49,6 +49,7 @@ QUESTION_LABELS: Final[dict[str, str]] = {
     "facing-cbet": N_("How should I respond to a c-bet?"),
     "mtt-all-in": N_("How should I play MTT all-ins?"),
     "omaha-river": N_("How should I play the Omaha river?"),
+    "mixed-game": N_("How do I study a mixed-game decision?"),
 }
 STUDY_PACK_FIELDS: Final[frozenset[str]] = frozenset(
     {"schema_version", "pack", "label", "description", "studies"},
@@ -126,6 +127,12 @@ def _outcome_responses(situation: str) -> set[str]:
     }
 
 
+def _validate_numerator_population(query: Query, filters: Mapping[str, Any]) -> None:
+    for name in set(query.numerator) & set(filters) - {"response", "action_taken"}:
+        if query.numerator[name] == filters[name]:
+            raise StudyValidationError(f"frequency numerator {name!r} already selects the entire population")
+
+
 def _validate_opportunity_metric(query: Query) -> None:
     """Reject a frequency whose population already is its numerator.
 
@@ -139,10 +146,11 @@ def _validate_opportunity_metric(query: Query) -> None:
         return
 
     responses = _tokens(numerator.get("response")) if "response" in numerator else set()
-    if query.metric == "frequency" and not responses:
+    if query.metric == "frequency" and not query.numerator:
         raise StudyValidationError(
-            "frequency panels must declare a response numerator or use a named frequency metric",
+            "frequency panels must declare a response or another numerator, or use a named frequency metric",
         )
+    _validate_numerator_population(query, filters)
 
     for name in ("response", "action_taken"):
         selected = _normalized_response_tokens(filters[name]) if name in filters else set()

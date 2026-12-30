@@ -17,7 +17,13 @@ from .research_draw_advantage import (
     _selected_database_hand_id,
     _verify_persisted_actions,
 )
-from .research_stud8_public import Stud8PublicDecision, stud8_research_decisions
+from .research_stud8_public import (
+    Stud8LowSegment,
+    Stud8PublicDecision,
+    stud8_low_segment,
+    stud8_research_decisions,
+    summarize_stud8_low_segments,
+)
 from .research_stud_first_in import StudRate, _rate
 
 RateKey = tuple[str, int, int | None, int | None]
@@ -32,6 +38,11 @@ class Stud8ResearchReport:
     ledger: tuple[Stud8PublicDecision, ...]
     rates: Mapping[RateKey, StudRate]
     exclusions: Mapping[str, int] = field(default_factory=dict)
+    low_segments: Mapping[Stud8LowSegment, StudRate] = field(default_factory=dict)
+
+    def low_segment_decisions(self, segment: Stud8LowSegment) -> tuple[Stud8PublicDecision, ...]:
+        """Return matching source decisions, including unresolved and excluded rows."""
+        return tuple(row for row in self.ledger if stud8_low_segment(row) == segment)
 
 
 def run_stud8_research(
@@ -57,6 +68,7 @@ def run_stud8_research(
     return Stud8ResearchReport(
         dict(filters), len(ids), unavailable, sum(map(len, selected.values())), tuple(ledger),
         {key: _rate(choices) for key, choices in groups.items()}, dict(exclusions),
+        summarize_stud8_low_segments(ledger),
     )
 
 
