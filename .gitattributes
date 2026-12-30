@@ -34,3 +34,6 @@ docs/examples/plo4-checkthrough-observations-v1.json -text
 "regression-test-files/cash/Winning/Flop/PLO8-6max-USD-40-80-201610.disconnected.allin.HH00000000 G0.txt" -text
 tests/fixtures/hands/pokerstars/holdem/tournament_ko.txt -text
 tests/fixtures/hands/pokerstars/holdem/tournament_pko.txt -text
+
+# Preserve the byte-pinned Windows candidate fixture on autocrlf checkouts.
+regression-test-files/cash/Stars/Flop/PLO5-Hi-Lo-USD-0.10-0.25-issue137.txt -text
