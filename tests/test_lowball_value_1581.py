@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.lowball_value import evaluate_lowball
+from fpdb_3_legacy.lowball_value import evaluate_lowball, evaluate_lowball_evidence
 
 
 def test_rules_distinguish_aces_straights_flushes_and_qualifiers():
@@ -34,6 +34,34 @@ def test_seven_cards_select_the_best_five_and_reject_missing_evidence():
     assert evaluate_lowball([*cards[:4], "0x"], "a5") is None
     assert evaluate_lowball([*cards[:4], cards[0]], "a5") is None
     assert evaluate_lowball(cards, "stud8") is None
+
+
+def test_evidence_keeps_rule_cutoff_component_and_provenance():
+    cards = "As 2d 3c 4h 5s 7c Kd".split()
+    evidence = evaluate_lowball_evidence(
+        cards, "27", variant="27_razz", cutoff=4, component_id="low", source="known_cards"
+    )
+    assert (evidence.variant, evidence.rule, evidence.cutoff, evidence.component_id) == ("27_razz", "27", 4, "low")
+    assert (evidence.source, evidence.engine, evidence.revision) == ("known_cards", "fpdb", "fpdb-lowball-1")
+    assert (evidence.status, evidence.reason, evidence.qualifier) == ("known", None, "not_required")
+    assert evidence.result == evaluate_lowball(cards, "27")
+
+
+@pytest.mark.parametrize(
+    ("cards", "rule", "status", "reason", "qualifier"),
+    [
+        (None, "a5", "missing", "incomplete_cards", "not_required"),
+        ("As 2d 3c 4h 0x".split(), "a5", "missing", "incomplete_cards", "not_required"),
+        ("As As 3c 4h 5s".split(), "a5", "invalid", "invalid_cards", "not_required"),
+        ("As 2d 3c 4h 5s".split(), "stud8", "unsupported", "unsupported_rule", "unknown"),
+    ],
+)
+def test_evidence_does_not_turn_missing_or_unsupported_into_a_loss(cards, rule, status, reason, qualifier):
+    evidence = evaluate_lowball_evidence(
+        cards, rule, variant="test", cutoff=1, component_id="low", source="known_cards"
+    )
+    assert (evidence.status, evidence.reason, evidence.qualifier) == (status, reason, qualifier)
+    assert evidence.result is None
 
 
 @pytest.mark.parametrize(("rule", "game"), [("27", "27_triple_draw"), ("a5", "lowball")])

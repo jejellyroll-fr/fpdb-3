@@ -7,6 +7,7 @@ key so a qualified eight-or-better result cannot be mistaken for this result.
 from collections import Counter
 from dataclasses import dataclass
 from itertools import combinations
+from typing import Literal
 
 _RANKS = "23456789TJQKA"
 _SHAPES = {(1, 1, 1, 1, 1): 0, (2, 1, 1, 1): 1, (2, 2, 1): 2, (3, 1, 1): 3,
@@ -34,6 +35,47 @@ class LowballValue:
         for rank in self.key[1:]:
             value = value * 16 + rank - offset
         return value
+
+
+@dataclass(frozen=True)
+class LowballEvidence:  # pylint: disable=too-many-instance-attributes  # evidence record fields
+    """A low component evaluated at a specific known-card cutoff.
+
+    `source` identifies the evidence kind (for example, room or known cards),
+    not a translated display label. An absent value is never a loss or a
+    non-qualifying eight-or-better result. These rules are unrestricted.
+    """
+
+    variant: str
+    rule: str
+    cutoff: int
+    component_id: str
+    source: str
+    status: Literal["known", "missing", "unsupported", "invalid"]
+    reason: str | None
+    result: LowballValue | None
+    revision: str = "fpdb-lowball-1"
+    engine: str = "fpdb"
+    qualifier: str = "not_required"
+
+
+def evaluate_lowball_evidence(
+    cards, rule, *, variant: str, cutoff: int, component_id: str, source: str
+) -> LowballEvidence:
+    """Describe the evidence used for an unrestricted low, including failures."""
+    status: Literal["known", "missing", "unsupported", "invalid"]
+    reason: str | None
+    if rule not in {"a5", "27"}:
+        status, reason, result = "unsupported", "unsupported_rule", None
+    elif cards is None or len(cards) < 5 or "0x" in cards:
+        status, reason, result = "missing", "incomplete_cards", None
+    else:
+        result = evaluate_lowball(cards, rule)
+        status, reason = ("known", None) if result is not None else ("invalid", "invalid_cards")
+    return LowballEvidence(
+        variant, rule, cutoff, component_id, source, status, reason, result,
+        qualifier="unknown" if status == "unsupported" else "not_required",
+    )
 
 
 def _five(cards, rule):

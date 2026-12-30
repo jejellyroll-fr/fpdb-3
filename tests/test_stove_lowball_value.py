@@ -49,6 +49,15 @@ def test_seven_card_27_razz_uses_best_five(monkeypatch):
     assert rows and all(row[4:8] == ["l", 2, 0x53210, "75432"] for row in rows)
 
 
+@pytest.mark.parametrize("category", ["27_3draw", "27_razz", "a5_3draw"])
+def test_known_low_values_survive_without_external_evaluator(monkeypatch, category):
+    cards = "As 2d 3c 4h 5s".split()
+    expected = _rows(monkeypatch, category, cards)
+    assert expected
+    monkeypatch.setattr(allin, "pokereval", None)
+    assert _rows(monkeypatch, category, cards) == expected
+
+
 def test_stud_eight_or_better_still_requires_a_qualifier(monkeypatch):
     rows = _rows(monkeypatch, "studhilo", "9s 2d 3c 4h 5s 9d Kc".split())
     assert any(row[4] == "h" and row[5] > 1 for row in rows)
