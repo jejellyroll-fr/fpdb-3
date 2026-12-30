@@ -45,10 +45,10 @@ class Pkr(HandHistoryConverter):
     # dollar sign, so the action regexes need the same symbol as USD. Without the
     # entry compilePlayerRegexs raised KeyError('play') and no hand of a
     # play-money file could be read at all.
-    sym = {"USD": "\\$", "T$": "", "EUR": "\u20ac", "GBP": "\\£", "play": "\\$"}
+    sym = {"USD": "\\$", "T$": "", "EUR": "\u20ac", "GBP": "\\£", "play": "(?:\\$|●)"}
     substitutions = {
         "LEGAL_ISO": "USD|EUR|GBP",  # legal ISO currency codes
-        "LS": "\\$|\xe2\x82\xac|\u20ac|\\£|",  # legal currency symbols - Euro(cp1252, utf-8)
+        "LS": "\\$|\xe2\x82\xac|\u20ac|\\£|●|",  # includes PKR's play-money token
         "NUM": ".,\\d",
     }
 
@@ -97,7 +97,7 @@ class Pkr(HandHistoryConverter):
           Game\\sType:\\s(?P<GAME>HOLD'EM|OMAHA|OMAHA\\sHI/LO)\\s
           Limit\\sType:\\s(?P<LIMIT>NO\\sLIMIT|LIMIT|POT\\sLIMIT)\\s
           Table\\sType:\\s(RING|TOURNAMENT)\\s
-          Money\\sType:\\s(?P<MONEY>PLAY\\sMONEY|REAL\\sMONEY|TOURNAMENT\\sCHIPS|Real\\smoney|Tournament\\schips)\\s
+          Money\\sType:\\s(?P<MONEY>(?i:PLAY\\sMONEY|REAL\\sMONEY|TOURNAMENT\\sCHIPS))\\s
           Blinds\\sare\\snow\\s(?P<CURRENCY>{LS}|)?
           (?P<SB>[{NUM}]+)\\s?/\\s?({LS})?
           (?P<BB>[{NUM}]+)
@@ -191,6 +191,14 @@ class Pkr(HandHistoryConverter):
             ["tour", "hold", "fl"],
         ]
 
+    def _header_currency(self, groups):
+        if groups.get("MONEY", "").upper() == "PLAY MONEY":
+            return "play"
+        symbol = groups.get("CURRENCY")
+        if symbol not in self.currencies:
+            raise FpdbParseError("Unsupported PKR currency symbol")
+        return self.currencies[symbol]
+
     def determineGameType(self, handText):
         info = {}
         m = self.re_GameInfo.search(handText)
@@ -215,12 +223,7 @@ class Pkr(HandHistoryConverter):
             info["sb"] = self.clearMoneyString(mg["SB"])
         if "BB" in mg:
             info["bb"] = self.clearMoneyString(mg["BB"])
-        if mg.get("MONEY", "").upper() == "PLAY MONEY":
-            # Play money tables state a currency symbol like real money ones,
-            # so the money type is the only thing that tells them apart.
-            info["currency"] = "play"
-        elif "CURRENCY" in mg:
-            info["currency"] = self.currencies[mg["CURRENCY"]]
+        info["currency"] = self._header_currency(mg)
         if "TOURNO" in mg and mg["TOURNO"] is not None:
             info["type"] = "tour"
         else:

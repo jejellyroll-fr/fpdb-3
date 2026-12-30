@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 
 from fpdb_3_legacy.CakeToFpdb import Cake
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
 
 
 @pytest.mark.parametrize(
@@ -20,10 +21,11 @@ def test_tournament_header_blinds(blinds, positive):
         f"$9 + $0.9 -- 10 Max -- Table 1 -- {blinds} NL Hold'em -- 2012/02/07 - 23:01:32\n"
         "***SHOW DOWN***\n"
     )
-    info = Cake.__new__(Cake).determineGameType(header)
+    parser = Cake.__new__(Cake)
+    if not positive:
+        with pytest.raises(FpdbHandPartial, match="unknown blinds"):
+            parser.determineGameType(header)
+        return
+    info = parser.determineGameType(header)
     assert info["type"] == "tour"
-    if positive:
-        assert (Decimal(info["sb"]), Decimal(info["bb"])) == (Decimal(10), Decimal(20))
-    else:
-        assert Decimal(info.get("sb") or 0) <= 0
-        assert Decimal(info.get("bb") or 0) <= 0
+    assert (Decimal(info["sb"]), Decimal(info["bb"])) == (Decimal(10), Decimal(20))

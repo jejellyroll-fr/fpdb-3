@@ -26,13 +26,17 @@ from fpdb_3_legacy.BetfairToFpdb import Betfair
 def test_blind_debits(lines, expected_cents):
     class RecordingHand:
         players = [(1, "Small"), (2, "Big"), (3, "Third")]
-        handText = lines
+        handText = "Seat 6 is the button\n" + lines
+        sb = Decimal("0.10")
+        bb = Decimal("0.20")
 
         def __init__(self):
             self.posts = []
 
-        def addBlind(self, name, kind, amount):
+        def addBlind(self, name, kind, amount, *, actual_post=False):
             if name is not None:
+                if kind in ("secondsb", "both"):
+                    assert actual_post
                 self.posts.append((name, kind, Decimal(amount)))
 
     parser = Betfair.__new__(Betfair)
