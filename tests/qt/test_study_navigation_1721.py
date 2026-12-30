@@ -4,8 +4,10 @@ import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFont
 
+from fpdb_3_legacy.color_contrast import contrast_ratio, readable_on, theme_ink
 from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
 from fpdb_3_legacy.GuiStudyExplorerList import _wrapped_lines
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from tests.helpers.qt_application_state import application_state, switch_theme_like_the_app
 
 pytestmark = pytest.mark.qt
@@ -99,3 +101,32 @@ def test_theme_switch_preserves_populated_navigation(explorer):
             assert explorer.study_rows.selected_id() == selected
             assert explorer.study_list.count() > 0
             assert not explorer.grab().isNull()
+
+
+def test_panel_rows_keep_readable_theme_pairs_after_switch(explorer, qtbot):
+    with application_state():
+        explorer.search_edit.setText("c-bet")
+        assert explorer.study_rows.select_id("srp_pfr_ip_flop")
+        panels = explorer.detail.panels
+        assert panels.count() >= 3
+        panels.setCurrentRow(0)
+        qtbot.mouseMove(explorer.search_edit)
+        for theme in ("light_blue.xml", "dark_teal.xml", "light_blue.xml"):
+            switch_theme_like_the_app(theme)
+            qtbot.wait(20)
+            palette = get_theme_palette()
+            ink = readable_on(theme_ink(palette, "text"), (palette["base"], palette["panel"]), 5)
+            selected = readable_on(palette["highlighted_text"], palette["selection"])
+            assert contrast_ratio(ink, palette["base"]) >= 5
+            assert contrast_ratio(ink, palette["panel"]) >= 5
+            assert contrast_ratio(selected, palette["selection"]) >= 4.5
+            assert ink in panels.styleSheet()
+            assert selected in panels.styleSheet()
+            image = panels.viewport().grab().toImage()
+            for row, expected in ((0, palette["selection"]), (1, palette["panel"]), (2, palette["base"])):
+                rect = panels.visualItemRect(panels.item(row))
+                assert rect.isValid()
+                point = rect.center()
+                point.setX(rect.right() - 10)
+                scale = image.devicePixelRatio()
+                assert image.pixelColor(round(point.x() * scale), round(point.y() * scale)).name() == expected
