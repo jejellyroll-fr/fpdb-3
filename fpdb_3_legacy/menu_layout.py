@@ -316,6 +316,7 @@ def menu_layout() -> tuple[Menu, ...]:
             N_("Help"),
             (
                 MenuItem(N_("Help Tab"), "tab_main_help"),
+                MenuItem(N_("Desktop setup"), "desktop_setup", tip=N_("Configure rooms and import your first hand")),
                 MenuItem(
                     N_("Version"),
                     "tab_version_info",

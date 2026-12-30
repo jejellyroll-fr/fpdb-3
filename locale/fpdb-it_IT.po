@@ -1908,6 +1908,185 @@ msgstr "Utente"
 msgid "User:"
 msgstr "Utente:"
 
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Add room"
+msgstr "Aggiungi al blocco"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Another import is running. Stop it and try again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Appearance"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "Indietro"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Browse folder"
+msgstr "Scegli le mani…"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Cancel"
+msgstr "Annulla"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Choose an appearance if you like, then configure your poker rooms."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Choose folder"
+msgstr "Scegli le mani…"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Complete setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/menu_layout.py
+msgid "Desktop setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid ""
+"Detect local folders or add rooms manually. Names and paths stay in your "
+"local profile."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "Detect Directories"
+msgid "Detect rooms"
+msgstr "Rileva Cartelle"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Detecting local rooms…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "First import"
+msgstr "Azione precedente"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Hand-history folder"
+msgstr "Origine degli storici"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Hero name"
+msgstr "Nome giocatore"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import a hand first, or skip setup to finish later."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Import cancelled."
+msgstr "Query annullata."
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "Import"
+msgid "Import now"
+msgstr "Importazione"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import the configured folders when you are ready. The HUD stays off."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Importing…"
+msgstr "Importazione..."
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Next"
+msgstr "Successivo"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "No matching rooms found. Add a room manually."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "Hand Viewer"
+msgid "Open Hand Viewer"
+msgstr "Hand Viewer"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Poker rooms"
+msgstr "Sala da poker"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Ready to import."
+msgstr "Importazione automatica"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove selected"
+msgstr "Aggiorna selezionata"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Review the detected names and folders before continuing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/quick_filter_bar.py
+msgid "Room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Select a hand-history or summary cell first."
+msgstr "Seleziona prima una regola da aggiornare."
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Skip setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy, python-brace-format
+msgid ""
+"Stored: {stored} · Duplicates: {duplicates} · Partial: {partial} · Skipped: "
+"{skipped} · Errors: {errors}"
+msgstr ""
+"Importazione completata.\n"
+"\n"
+"File elaborati: {files}\n"
+"Salvate: {stored}\n"
+"Duplicati: {dups}\n"
+"Parziali: {partial}\n"
+"Saltate: {skipped}\n"
+"Errori: {errs}\n"
+"Tempo: {elapsed} s"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Summary folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Welcome to fpdb"
+msgstr ""
+
 #: fpdb_3_legacy/GuiDrillDown.py
 #, fuzzy
 msgid "Field actions"
@@ -2915,11 +3094,6 @@ msgstr ""
 #, fuzzy
 msgid "More options…"
 msgstr "Cerca siti..."
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
-#, fuzzy
-msgid "Next"
-msgstr "Successivo"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -4311,17 +4485,6 @@ msgstr "Sfoglia"
 msgid "Browse studies"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
-#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Cancel"
-msgstr "Annulla"
-
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "Check the selected filter."
@@ -5218,10 +5381,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 msgid "Reading the folder…"
-msgstr ""
-
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
-msgid "Room"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -6227,6 +6386,39 @@ msgstr ""
 #: fpdb_3_legacy/deck_picker.py
 msgid "White"
 msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Add at least one room."
+msgstr "Scegli almeno un limite da sorvegliare."
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy, python-brace-format
+msgid "Cannot read the selected folder: {folder}"
+msgstr "Impossibile aggiornare questa regola"
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Choose a hand-history folder for each room."
+msgstr "Percorso degli storici delle mani"
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Choose a supported room."
+msgstr "Scegli le mani…"
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Each room can be configured only once."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Enter the hero name for each room."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Two rooms use the same hand-history folder."
+msgstr "Scegli le mani…"
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 #, fuzzy
@@ -7857,10 +8049,6 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
-msgid "Back"
-msgstr "Indietro"
-
-#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -8251,11 +8439,6 @@ msgstr "Salva revisione di mano"
 #, fuzzy
 msgid "Rejected"
 msgstr "{} classi selezionate"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Remove selected"
-msgstr "Aggiorna selezionata"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8818,6 +9001,10 @@ msgstr ""
 #, fuzzy
 msgid "Configure"
 msgstr "File di Configurazione"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Configure rooms and import your first hand"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -12432,7 +12619,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:44+0100\n"
+"POT-Creation-Date: 2026-12-30 13:22+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -16861,10 +17048,6 @@ msgstr ""
 #~ msgid "Cat."
 #~ msgstr "Cat."
 
-#, fuzzy
-#~ msgid "Choose the hand-history file to inspect:"
-#~ msgstr "Percorso degli storici delle mani"
-
 #~ msgid "Closed, no graph exported"
 #~ msgstr "Fermato,Nessun grafico esportato"
 
@@ -17016,9 +17199,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Default game:"
 #~ msgstr "Gioco predefinito:"
-
-#~ msgid "Detect Directories"
-#~ msgstr "Rileva Cartelle"
 
 #~ msgid "Detecting hand history directory for site: '%s'"
 #~ msgstr "Rilavazione cartella hand history per il sito: '%s'"

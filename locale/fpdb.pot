@@ -1637,6 +1637,156 @@ msgstr ""
 msgid "Migrating database"
 msgstr ""
 
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/menu_layout.py
+msgid "Desktop setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Skip setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/hand_preview.py
+msgid "Next"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Complete setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Cancel"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Welcome to fpdb"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Choose an appearance if you like, then configure your poker rooms."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Appearance"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Poker rooms"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid ""
+"Detect local folders or add rooms manually. Names and paths stay in your "
+"local profile."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Hand-history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Hero name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/quick_filter_bar.py
+msgid "Room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Summary folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Detect rooms"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Add room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/hh_batch_dialog.py
+msgid "Remove selected"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Browse folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "First import"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import the configured folders when you are ready. The HUD stays off."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Ready to import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import now"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Open Hand Viewer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Select a hand-history or summary cell first."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Choose folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Detecting local rooms…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Review the detected names and folders before continuing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "No matching rooms found. Add a room manually."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Another import is running. Stop it and try again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Importing…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import cancelled."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, python-brace-format
+msgid ""
+"Stored: {stored} · Duplicates: {duplicates} · Partial: {partial} · Skipped: "
+"{skipped} · Errors: {errors}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import a hand first, or skip setup to finish later."
+msgstr ""
+
 #: fpdb_3_legacy/GuiDrillDown.py
 msgid "Your population"
 msgstr ""
@@ -2410,10 +2560,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Space"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
-msgid "Next"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
@@ -3784,16 +3930,6 @@ msgstr ""
 msgid "Apply filters"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
-#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/replay_skin_picker.py
-msgid "Cancel"
-msgstr ""
-
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Remove criterion"
 msgstr ""
@@ -4487,10 +4623,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 msgid "Hero in the files"
-msgstr ""
-
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
-msgid "Room"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -5423,6 +5555,35 @@ msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 msgid "Reset"
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+#, python-brace-format
+msgid "Cannot read the selected folder: {folder}"
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Add at least one room."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Choose a supported room."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Each room can be configured only once."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Enter the hero name for each room."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Choose a hand-history folder for each room."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Two rooms use the same hand-history folder."
 msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
@@ -6806,10 +6967,6 @@ msgid "FPDB Help"
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
-msgid "Back"
-msgstr ""
-
-#: fpdb_3_legacy/help_reader.py
 msgid "Forward"
 msgstr ""
 
@@ -6886,10 +7043,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Add folder…"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Remove selected"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7902,6 +8055,10 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Help Tab"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Configure rooms and import your first hand"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/pack_gallery_dialog.py
@@ -10867,7 +11024,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:44+0100\n"
+"POT-Creation-Date: 2026-12-30 13:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

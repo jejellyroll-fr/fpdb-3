@@ -230,7 +230,6 @@ class fpdb(QMainWindow):
     closeq: queue.Queue[Any]
     quitting: bool
     custom_title_bar: Any
-    display_config_created_dialogue: bool
     # def launch_ppt(self):
     #     path = os.getcwd()
     #     if os.name == "nt":
@@ -1942,19 +1941,8 @@ class fpdb(QMainWindow):
 
         log.info(f"Logfile is {os.path.join(self.config.dir_log, 'fpdb-log.txt')}")
         log.info(f"load profiles {self.config.example_copy}")
-        log.info(f"{self.display_config_created_dialogue}")
         log.info(f"{self.config.wrongConfigVersion}")
 
-        if self.config.example_copy or self.display_config_created_dialogue:
-            self.info_box(
-                "Config file",
-                [
-                    "Config file has been created at " + self.config.file + ".",
-                    "Enter your screen_name and hand history path in the Site Preferences window"
-                    " (Main menu) before trying to import hands.",
-                ],
-            )
-            self.display_config_created_dialogue = False
         if self.config.wrongConfigVersion or self.config.config_reference_errors:
             warning = QMessageBox(self)
             warning.setIcon(QMessageBox.Warning)
@@ -2315,6 +2303,26 @@ class fpdb(QMainWindow):
             dialog.deleteLater()
 
         dialog.accepted.connect(accepted)
+        dialog.finished.connect(finished)
+        dialog.show()
+
+    def desktop_setup(self, _checked=False) -> None:
+        """Open or resume the local desktop setup without resetting the profile."""
+        from fpdb_3_legacy.GuiDesktopSetup import DesktopSetup
+
+        if getattr(self, "_desktop_setup", None) is not None:
+            self._desktop_setup.raise_()
+            return
+        dialog = DesktopSetup(self.config, self.settings, self.sql, self)
+        self._desktop_setup = dialog
+        dialog.setWindowModality(Qt.WindowModality.WindowModal)
+
+        def finished(_result):
+            self._desktop_setup = None
+            if dialog.open_viewer:
+                self.tab_hand_viewer(None)
+            dialog.deleteLater()
+
         dialog.finished.connect(finished)
         dialog.show()
 
@@ -2902,13 +2910,6 @@ class fpdb(QMainWindow):
         # Logger level is now controlled by Logger Dev Tool configuration
         # No need to override the level here as get_logger() handles this automatically
 
-        if options.initialRun:
-            self.display_config_created_dialogue = True
-            self.display_site_preferences = True
-        else:
-            self.display_config_created_dialogue = False
-            self.display_site_preferences = False
-
         if options.xloc is not None or options.yloc is not None:
             if options.xloc is None:
                 options.xloc = 0
@@ -2969,21 +2970,19 @@ class fpdb(QMainWindow):
         # Register GUI observer (ConfigurationManager already initialized dans load_profile)
         self._register_gui_observer()
 
-        if self.config.install_method == "app":
-            for site in list(self.config.supported_sites.values()):
-                if site.screen_name != "YOUR SCREEN NAME HERE":
-                    break
-            else:
-                options.initialRun = True
-                self.display_config_created_dialogue = True
-                self.display_site_preferences = True
+        from fpdb_3_legacy.ConfigInitializer import ConfigInitializer
+        from fpdb_3_legacy.desktop_setup import is_new_profile, save_setup_state, should_start_setup
 
-        if options.initialRun and self.display_site_preferences:
-            self.dia_site_preferences(None, None)
-            self.display_site_preferences = False
-
-        if options.initialRun and not options.hidden:
-            QTimer.singleShot(0, self.choose_navigation_layout)
+        bootstrap = ConfigInitializer.get_config()
+        if should_start_setup(
+            self.config, forced=options.initialRun, hidden=options.hidden or options.autoimport, bootstrap=bootstrap
+        ):
+            if is_new_profile(self.config, bootstrap) and self.config.general.get("desktop_setup") is None:
+                try:
+                    save_setup_state(self.config, "pending")
+                except (OSError, ValueError):
+                    log.exception("Could not save pending desktop setup state")
+            QTimer.singleShot(0, self.desktop_setup)
 
         if not options.errorsToConsole:
             fileName = os.path.join(self.config.dir_log, "fpdb-errors.txt")

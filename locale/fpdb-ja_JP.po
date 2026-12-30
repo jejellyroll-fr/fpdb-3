@@ -1894,6 +1894,187 @@ msgstr "ユーザー"
 msgid "User:"
 msgstr "ユーザー:"
 
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Add room"
+msgstr "ブロックに追加"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Another import is running. Stop it and try again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Appearance"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/help_reader.py
+msgid "Back"
+msgstr "戻る"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Browse folder"
+msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Choose an appearance if you like, then configure your poker rooms."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Choose folder"
+msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Complete setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/menu_layout.py
+msgid "Desktop setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid ""
+"Detect local folders or add rooms manually. Names and paths stay in your "
+"local profile."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "Detect Directories"
+msgid "Detect rooms"
+msgstr "ディレクトリ自動判別"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Detecting local rooms…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "First import"
+msgstr "前のアクション"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Hand-history folder"
+msgstr "ハンド履歴のソース"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "Player name"
+msgid "Hero name"
+msgstr "プレイヤー名"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import a hand first, or skip setup to finish later."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Import cancelled."
+msgstr "クエリをキャンセルしました。"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "Import"
+msgid "Import now"
+msgstr "インポート"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Import the configured folders when you are ready. The HUD stays off."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Importing…"
+msgstr "インポート中..."
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/hand_preview.py
+#, fuzzy
+msgid "Next"
+msgstr "次"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "No matching rooms found. Add a room manually."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "Hand Viewer"
+msgid "Open Hand Viewer"
+msgstr "ハンドビューア"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Poker rooms"
+msgstr "ポーカールーム"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+#| msgid "HUD and Auto Import"
+msgid "Ready to import."
+msgstr "HUDと自動インポート"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove selected"
+msgstr "選択を更新"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Review the detected names and folders before continuing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/quick_filter_bar.py
+msgid "Room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy
+msgid "Select a hand-history or summary cell first."
+msgstr "先に更新するルールを選択してください。"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Skip setup"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+#, fuzzy, python-brace-format
+msgid ""
+"Stored: {stored} · Duplicates: {duplicates} · Partial: {partial} · Skipped: "
+"{skipped} · Errors: {errors}"
+msgstr ""
+"インポート完了。\n"
+"\n"
+"処理したファイル: {files}\n"
+"保存: {stored}\n"
+"重複: {dups}\n"
+"部分的: {partial}\n"
+"スキップ: {skipped}\n"
+"エラー: {errs}\n"
+"時間: {elapsed} 秒"
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Summary folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiDesktopSetup.py
+msgid "Welcome to fpdb"
+msgstr ""
+
 #: fpdb_3_legacy/GuiDrillDown.py
 #, fuzzy
 msgid "Field actions"
@@ -2902,11 +3083,6 @@ msgstr ""
 #, fuzzy
 msgid "More options…"
 msgstr "サイトを検索..."
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
-#, fuzzy
-msgid "Next"
-msgstr "次"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -4285,17 +4461,6 @@ msgstr "参照"
 msgid "Browse studies"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
-#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Cancel"
-msgstr "キャンセル"
-
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "Check the selected filter."
@@ -5195,10 +5360,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 msgid "Reading the folder…"
-msgstr ""
-
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
-msgid "Room"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -6201,6 +6362,39 @@ msgstr ""
 #: fpdb_3_legacy/deck_picker.py
 msgid "White"
 msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Add at least one room."
+msgstr "監視する上限を少なくとも 1 つ選んでください。"
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy, python-brace-format
+msgid "Cannot read the selected folder: {folder}"
+msgstr "このルールを更新できません"
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Choose a hand-history folder for each room."
+msgstr "ハンド履歴ファイルのパス"
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Choose a supported room."
+msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Each room can be configured only once."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+msgid "Enter the hero name for each room."
+msgstr ""
+
+#: fpdb_3_legacy/desktop_setup.py
+#, fuzzy
+msgid "Two rooms use the same hand-history folder."
+msgstr "ハンドを選択…"
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 #, fuzzy
@@ -7835,10 +8029,6 @@ msgid "This step waits for no action: there is no decision to export."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
-msgid "Back"
-msgstr "戻る"
-
-#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
 msgstr ""
 
@@ -8230,11 +8420,6 @@ msgstr "ハンドレビューを保存"
 #, fuzzy
 msgid "Rejected"
 msgstr "選択されたクラス: {}"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Remove selected"
-msgstr "選択を更新"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8795,6 +8980,10 @@ msgstr ""
 #: fpdb_3_legacy/menu_layout.py
 msgid "Configure"
 msgstr "設定"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Configure rooms and import your first hand"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -12374,7 +12563,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:44+0100\n"
+"POT-Creation-Date: 2026-12-30 13:22+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -16733,10 +16922,6 @@ msgstr ""
 #~ msgid "Capture failed to start — see the log above."
 #~ msgstr "キャプチャを開始できませんでした — 上のログを参照してください。"
 
-#, fuzzy
-#~ msgid "Choose the hand-history file to inspect:"
-#~ msgstr "ハンド履歴ファイルのパス"
-
 #~ msgid "Click OK to close Fpdb"
 #~ msgstr "FPDBを閉じるにはOKをクリック"
 
@@ -16843,9 +17028,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Default game:"
 #~ msgstr "デフォルトのゲーム:"
-
-#~ msgid "Detect Directories"
-#~ msgstr "ディレクトリ自動判別"
 
 #~ msgid "Detecting hand history directory for site: '%s'"
 #~ msgstr "ハンド履歴ディレクトリを自動判別しています。ポーカーサイト: '%s'"
