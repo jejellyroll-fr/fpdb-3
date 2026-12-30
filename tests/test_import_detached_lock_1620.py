@@ -16,13 +16,6 @@ from fpdb_3_legacy.GuiAutoImport import GuiAutoImport
 from fpdb_3_legacy.GuiBulkImport import GuiBulkImport, _BulkResultRelay
 
 
-class Worker:
-    running = True
-
-    def isRunning(self):
-        return self.running
-
-
 @pytest.mark.parametrize("tab_type", [GuiAutoImport, GuiBulkImport], ids=["auto", "bulk"])
 def test_detached_close_failure_releases_only_after_worker_finishes(tmp_path, monkeypatch, tab_type):
     monkeypatch.setattr(interlocks, "LOCK_FILE_DIRECTORY", str(tmp_path))
@@ -40,7 +33,8 @@ def test_detached_close_failure_releases_only_after_worker_finishes(tmp_path, mo
     tab = SimpleNamespace(importer=importer, settings={"global_lock": shared}, pipe_to_hud=pipe)
     tab._bulk_lease = interlocks.ImportLockLease(shared)
     tab._auto_lease = tab._bulk_lease
-    worker = Worker()
+    worker = Mock()
+    worker.isRunning.return_value = True
 
     assert shared.acquire(source="first import")
     try:
@@ -49,7 +43,7 @@ def test_detached_close_failure_releases_only_after_worker_finishes(tmp_path, mo
         assert not contender.acquire(source="contender")
         importer.close.assert_not_called()
 
-        worker.running = False
+        worker.isRunning.return_value = False
         Importer.reap_orphaned_imports()
         importer.close.assert_called_once_with()
         if tab_type is GuiAutoImport:
