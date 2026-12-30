@@ -46,10 +46,10 @@ def fetch_all(database, query):
         cursor.close()
 
 
-def execute(database, query):
+def execute(database, query, params=()):
     cursor = database.get_cursor()
     try:
-        cursor.execute(query)
+        cursor.execute(query, params)
         database.commit()
     finally:
         cursor.close()
@@ -73,15 +73,15 @@ def import_twice(database, config, tmp_path, room, filename, source):
 
 def check_mutation(database, expected, check):
     first, second = list(expected)[:2]
-    execute(database, f"UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo={first}")
-    execute(database, f"UPDATE HandsPlayers SET totalProfit=totalProfit-1 WHERE seatNo={second}")
+    execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo=%s", (first,))
+    execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit-1 WHERE seatNo=%s", (second,))
     try:
         database.rebuild_cache(None, None, "HudCache")
         with pytest.raises(AssertionError):
             check()
     finally:
-        execute(database, f"UPDATE HandsPlayers SET totalProfit=totalProfit-1 WHERE seatNo={first}")
-        execute(database, f"UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo={second}")
+        execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit-1 WHERE seatNo=%s", (first,))
+        execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo=%s", (second,))
         database.rebuild_cache(None, None, "HudCache")
     check()
 
