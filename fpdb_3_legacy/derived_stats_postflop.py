@@ -522,10 +522,6 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         if draw_decision is not None:
                             # The observed response must actually face a wager.
                             decision = draw_decision if draw_decision.to_call > 0 else None
-                        # A response to an intervening raise is outside the
-                        # opening-bet opportunity regardless of raise rights.
-                        if intervening_raise:
-                            break
                         if decision is None or decision.can_raise is None:
                             # Eligibility is unknown for this response. Keep it
                             # NULL so an observed raise cannot selectively prove
@@ -533,6 +529,10 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             # measured non-opportunities.
                             self.handsplayers[player][chance_key] = None
                             self.handsplayers[player][done_key] = None
+                        elif intervening_raise:
+                            # A verified response to an intervening raise is
+                            # outside the opening-bet opportunity.
+                            break
                         elif decision.can_raise:
                             self.handsplayers[player][chance_key] = True
                             self.handsplayers[player][done_key] = action_type == "raises"
