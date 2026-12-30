@@ -101,7 +101,7 @@ def test_walk_with_a_second_big_blind_keeps_the_matched_post(tmp_path):
     source = walk(True).replace("*** HOLE CARDS ***", "Dealer: posts big blind $0.20\n*** HOLE CARDS ***")
     source = source.replace("$0.30", "$0.50")
     hand = PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
-    assert hand.pot.returned == {}
+    assert not hand.pot.returned
     assert sum(hand.pot.committed.values()) == hand.totalpot == Decimal("0.50")
     assert hand.collectees == {"Big Blind": Decimal("0.50")}
     assert hand.rake == 0
