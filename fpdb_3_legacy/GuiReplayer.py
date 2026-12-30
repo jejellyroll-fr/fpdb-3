@@ -262,7 +262,7 @@ def replay_hero_estimate(
 
     board: list[str] = []
     visible_streets = set(frame.render_board or ())
-    for street in ("FLOP", "TURN", "RIVER"):
+    for street in ("FLOPET", "FLOP", "TURN", "RIVER"):
         if street in visible_streets:
             board.extend(card for card in (frame.board.get(street) or []) if _is_real_card(card))
     try:
@@ -3025,7 +3025,7 @@ class GuiReplayer(QWidget):
                 game,
                 tuple((player.name, tuple(player.holecards), player.action) for player in frame.players),
                 tuple(sorted(frame.render_board)),
-                tuple((street, tuple(frame.board.get(street) or [])) for street in ("FLOP", "TURN", "RIVER")),
+                tuple((street, tuple(frame.board.get(street) or [])) for street in ("FLOPET", "FLOP", "TURN", "RIVER")),
             )
             if key not in cache:
                 cache[key] = replay_hero_estimate(frame, self.Heroes, game)
@@ -4566,6 +4566,8 @@ class TableState:
         self.street = phase
         self.newpot = self.newpot
         self.returned_now = {}
+        if phase == "DEAL" and self.gamebase == "draw" and self.board.get("FLOPET"):
+            self.renderBoard.add("FLOPET")
         if phase in ("BLINDSANTES", "PREFLOP", "DEAL"):
             return
 

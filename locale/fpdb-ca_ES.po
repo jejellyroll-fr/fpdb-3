@@ -395,6 +395,10 @@ msgid "AoF Omaha"
 msgstr "Omaha AoF"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Ari"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Back to every value; nothing is loaded until you apply."
 msgstr ""
 
