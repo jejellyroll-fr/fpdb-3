@@ -1,0 +1,94 @@
+[
+  {
+    "revision": "d585fc66a714c941ef44cc431ef2fa7b711b3322",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "cocoa",
+    "theme": "dark_teal.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": ".AppleSystemUIFont,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      1512,
+      859
+    ]
+  },
+  {
+    "revision": "d585fc66a714c941ef44cc431ef2fa7b711b3322",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "cocoa",
+    "theme": "dark_teal.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": ".AppleSystemUIFont,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      1512,
+      859
+    ]
+  },
+  {
+    "revision": "d585fc66a714c941ef44cc431ef2fa7b711b3322",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "cocoa",
+    "theme": "light_blue.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": ".AppleSystemUIFont,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      1512,
+      859
+    ]
+  },
+  {
+    "revision": "d585fc66a714c941ef44cc431ef2fa7b711b3322",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "cocoa",
+    "theme": "light_blue.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": ".AppleSystemUIFont,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      1512,
+      859
+    ]
+  }
+]
