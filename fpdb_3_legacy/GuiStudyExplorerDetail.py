@@ -23,10 +23,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.color_contrast import readable_on, theme_ink
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_study_availability import PanelReadiness, panel_readiness
 from fpdb_3_legacy.research_study_explorer import StudySelection, game_label
 from fpdb_3_legacy.responsive_layout import refresh_theme_inks, set_theme_ink
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 def _context_text(filters: Mapping[str, Any], *, default_comparison: bool) -> str:
@@ -64,6 +66,28 @@ class _PanelPicker(QListWidget):
     """Activate the selected panel with Return on every desktop platform."""
 
     panel_requested = Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.refresh_theme()
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Keep both row backgrounds and their text in the active theme."""
+        palette = colors or get_theme_palette()
+        base, alternate = palette["base"], palette["panel"]
+        ink = readable_on(theme_ink(palette, "text"), (base, alternate), 5)
+        disabled = readable_on(palette["muted_text"], (base, alternate))
+        selected = readable_on(palette["highlighted_text"], palette["selection"])
+        self.setStyleSheet(f"""
+            QListWidget {{ background-color: {base}; alternate-background-color: {alternate};
+                color: {ink}; selection-background-color: {palette['selection']};
+                selection-color: {selected}; }}
+            QListWidget::item {{ color: {ink}; }}
+            QListWidget::item:alternate {{ background-color: {alternate}; color: {ink}; }}
+            QListWidget::item:disabled {{ color: {disabled}; }}
+            QListWidget::item:selected, QListWidget::item:selected:focus {{
+                background-color: {palette['selection']}; color: {selected}; }}
+        """)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -303,3 +327,4 @@ class GuiStudyExplorerDetail(QWidget):  # pylint: disable=too-many-instance-attr
 
     def refresh_theme(self, colors=None, _theme_colors=None) -> None:
         refresh_theme_inks(self._ink_sites, colors)
+        self.panels.refresh_theme(colors)
