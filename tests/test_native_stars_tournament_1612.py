@@ -158,6 +158,8 @@ def test_tournament_side_pot_awards_survive_storage(tmp_path):
         restored = hand_factory(hid, config, db)
         assert restored is not None
         restored.assembleHand()
+        # A database-only reconstruction has no native source layer labels.
+        assert not restored.stats.handspots
         assert compare_stars_tournament_chips(restored, evidence).status == "totals_balanced"
         stored = db.connection.execute(
             "SELECT p.potId, hp.seatNo, p.collected FROM HandsPots p "
