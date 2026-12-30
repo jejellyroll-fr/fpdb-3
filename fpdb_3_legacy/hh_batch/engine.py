@@ -759,7 +759,7 @@ def _fixture_stages(run: _Run) -> tuple[Any, Any] | None:
 
 def _fixture_hero(run: _Run, anonymizer: Any, readable: list[_File], hero_alias: str) -> None:
     """Check the CLI mapping and converted hands agree on a single hero."""
-    if run.options.hero and run.options.hero not in anonymizer.mapping.names:
+    if run.options.hero and run.options.hero not in anonymizer.mapping.reserved_names:
         run.block("identity.unknown_hero")
         return
     heroes = [real for real, alias in anonymizer.mapping.names.items() if alias == hero_alias]

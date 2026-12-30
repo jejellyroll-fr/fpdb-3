@@ -54,4 +54,23 @@ def test_fixture_profile_rejects_unknown_hero(tmp_path):
         tmp_path / "stage",
     )
     assert not result.report.ready
-    assert any(f.code == "identity.unknown_hero" for f in result.report.findings)
+    assert any(f.code == "identity.unknown_hero" for f in result.report.findings), [f.code for f in result.report.findings]
+
+
+def test_fixture_hero_must_appear_in_current_inputs(tmp_path):
+    import json
+
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HOLDEM_HAND, encoding="utf-8")
+    mapping = tmp_path / "mapping.json"
+    mapping.write_text(json.dumps({
+        "names": {"PriorPlayer": "anonnine"},
+    }), encoding="utf-8")
+    result = build_preview(
+        [source],
+        BatchOptions(profile=Profile.DEVELOPER_FIXTURE, room="PokerStars",
+                     hero="PriorPlayer", mapping_path=mapping),
+        tmp_path / "stage",
+    )
+    assert not result.report.ready
+    assert any(f.code == "identity.unknown_hero" for f in result.report.findings), [f.code for f in result.report.findings]
