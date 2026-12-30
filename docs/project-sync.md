@@ -58,6 +58,10 @@ donc aucune écriture de Done n’est effectuée. Les fermetures comme terminée
 sont relues avant de corriger Phase. Une fermeture ne prouve aucune recette.
 Les parents et épiques restent sous contrôle humain. Les exceptions,
 blocages, réserves et phases inconnues sont conservés.
+Les identifiants de `protected_content_ids` désignent les épiques dont le
+pilotage reste manuel, y compris avant la création de carte. Leur ajout ne
+renseigne aucune phase. Toute modification de cette liste demande une
+vérification de la décision de pilotage.
 
 Les liens natifs des PR ouvertes établissent le travail actif. Une PR en
 brouillon ou demandant des modifications prévaut sur une PR prête à revoir.
@@ -72,6 +76,10 @@ Une entrée `deliveries` exige les mêmes éléments, un `sha` et les PR
 de tout le périmètre. Chaque SHA de fusion doit être ancêtre du SHA suivi,
 qui doit correspondre à la tête actuelle de development. Cette règle
 conservatrice exige une nouvelle validation lorsque la branche avance.
+`resolve_head: true` permet à une politique de périmètre approuvée de suivre
+la tête courante. Les ancêtres et le contrôle métier sont alors vérifiés à
+nouveau sur cette tête. `certification_check` doit désigner un couple nom et
+application autorisé.
 `certification_checks` contient les couples `name` et `app_id` des
 contrôles métier explicitement approuvés. Une livraison peut préciser
 `certification_check_id`. Le contrôle doit réussir sur le SHA suivi et

@@ -9,6 +9,7 @@ from fpdb_3_legacy.draw_transitions import (
     classify_draw_transitions,
     summarize_draw_transitions,
 )
+from fpdb_3_legacy.research_draw_advantage import _transition_breakdown
 
 
 def event(no, street, player, action, count=None, price=None, all_in=False):
@@ -116,6 +117,27 @@ def test_call_then_pat_requires_same_actor_position_and_final_draw():
     assert next(r for r in transitions(events) if r.kind == "call_then_pat").outcome == "unknown_position"
     missing = [e for e in events if e.action_no != 6]
     assert next(r for r in transitions(missing, {4: True}) if r.kind == "call_then_pat").outcome == "unknown"
+
+
+def test_call_then_pat_retains_bettors_last_observed_final_action():
+    events = [
+        event(1, 2, "A", "discards", 1), event(2, 2, "B", "stands pat"),
+        event(3, 2, "B", "bets", price=0), event(4, 2, "A", "calls", price=2),
+        event(5, 3, "B", "discards", 2), event(6, 3, "A", "stands pat"),
+        event(7, 3, "B", "checks", price=0), event(8, 3, "A", "bets", price=0),
+        event(9, 3, "B", "calls", price=2),
+    ]
+    call = next(r for r in transitions(events, {4: True}) if r.kind == "call_then_pat")
+    assert (call.bettor_next_count, call.evidence.bettor_final_action_no,
+            call.evidence.bettor_final_action) == (2, 9, "calls")
+    without_bettor_draw = [e for e in events if e.action_no != 5]
+    unknown = next(r for r in transitions(without_bettor_draw, {4: True}) if r.kind == "call_then_pat")
+    assert unknown.evidence.bettor_final_action is None
+    no_final_action = next(r for r in transitions(events[:6], {4: True}) if r.kind == "call_then_pat")
+    assert no_final_action.evidence.bettor_final_action_no is None
+    ledger = [{"variant": "27_3draw", "rule_version": "test", **row.as_dict()} for row in (call, unknown)]
+    groups = _transition_breakdown(ledger)
+    assert {(g["bettor_final_action"], g["decisions"]) for g in groups} == {("calls", 1), (None, 1)}
 
 
 def test_call_then_pat_uses_last_qualifying_call_per_actor_round():

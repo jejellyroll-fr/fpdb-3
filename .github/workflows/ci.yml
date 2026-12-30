@@ -575,9 +575,11 @@ jobs:
           with psycopg.connect(host="127.0.0.1", dbname="fpdb", user="fpdb", password="fpdb", autocommit=True) as db:
               db.execute("CREATE DATABASE fpdb_financial_wpn_ci")
               db.execute("CREATE DATABASE fpdb_financial_ipoker_ci")
+              db.execute("CREATE DATABASE fpdb_financial_everest_nlhe_ci")
+              db.execute("CREATE DATABASE fpdb_financial_everest_lhe_ci")
           PY
           docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
-            "CREATE DATABASE fpdb_financial_wpn_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_wpn_ci.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_financial_ipoker_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_ipoker_ci.* TO 'fpdb'@'%';"
+            "CREATE DATABASE fpdb_financial_wpn_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_wpn_ci.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_financial_ipoker_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_ipoker_ci.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_financial_everest_nlhe_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_everest_nlhe_ci.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_financial_everest_lhe_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_everest_lhe_ci.* TO 'fpdb'@'%';"
       - name: Certify native financial HUD reads across SQL backends
         env:
           FPDB_FINANCIAL_HUD_CERT: "1"
@@ -593,6 +595,64 @@ jobs:
         run: >-
           python -m pytest -q -rs -p no:pytest-qt
           tests/test_financial_native_hud_backends_1447.py
+          tests/test_financial_native_everest_backends_1447.py
+      # The database guard discovers these opt-in tests too. Give each
+      # campaign its own empty databases, as its dedicated workflow does.
+      - name: Create isolated research integration databases
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          python - <<'PY'
+          import psycopg
+          from psycopg import sql
+
+          with psycopg.connect(host="127.0.0.1", dbname="fpdb", user="fpdb", password="fpdb", autocommit=True) as db:
+              for name in ("fpdb_wave10_1280_pg", "fpdb_wave10_1282_pg", "fpdb_wave10_1609_pg", "fpdb_wave10_1690_pg"):
+                  db.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+          PY
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
+            "CREATE DATABASE fpdb_wave10_1280_mysql CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_wave10_1280_mysql.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_wave10_1609_mysql CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_wave10_1609_mysql.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_wave10_1690_mysql CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_wave10_1690_mysql.* TO 'fpdb'@'%';"
+      - name: Verify isolated research reads across database backends
+        env:
+          FPDB_TEST_DATABASES: postgresql,mysql
+          FPDB_1282_DATABASES: postgresql
+          FPDB_1282_POSTGRES_DB: fpdb_wave10_1282_pg
+          FPDB_1282_POSTGRES_PORT: "5432"
+          FPDB_1282_POSTGRES_USER: fpdb
+          FPDB_1282_POSTGRES_PASSWORD: fpdb
+          FPDB_PREFLOP_TEST_DATABASES: postgresql,mysql
+          FPDB_PREFLOP_POSTGRES_DB: fpdb_wave10_1280_pg
+          FPDB_PREFLOP_POSTGRES_PORT: "5432"
+          FPDB_PREFLOP_POSTGRES_USER: fpdb
+          FPDB_PREFLOP_POSTGRES_PASSWORD: fpdb
+          FPDB_PREFLOP_MYSQL_DB: fpdb_wave10_1280_mysql
+          FPDB_PREFLOP_MYSQL_PORT: "3306"
+          FPDB_PREFLOP_MYSQL_USER: fpdb
+          FPDB_PREFLOP_MYSQL_PASSWORD: fpdb
+          FPDB_BATCH_TEST_DATABASES: postgresql,mysql
+          FPDB_BATCH_POSTGRES_DB: fpdb_wave10_1609_pg
+          FPDB_BATCH_POSTGRES_PORT: "5432"
+          FPDB_BATCH_POSTGRES_USER: fpdb
+          FPDB_BATCH_POSTGRES_PASSWORD: fpdb
+          FPDB_BATCH_MYSQL_DB: fpdb_wave10_1609_mysql
+          FPDB_BATCH_MYSQL_PORT: "3306"
+          FPDB_BATCH_MYSQL_USER: fpdb
+          FPDB_BATCH_MYSQL_PASSWORD: fpdb
+          FPDB_SHARED_TEST_DATABASES: postgresql,mysql
+          FPDB_SHARED_POSTGRES_DB: fpdb_wave10_1690_pg
+          FPDB_SHARED_POSTGRES_PORT: "5432"
+          FPDB_SHARED_POSTGRES_USER: fpdb
+          FPDB_SHARED_POSTGRES_PASSWORD: fpdb
+          FPDB_SHARED_MYSQL_DB: fpdb_wave10_1690_mysql
+          FPDB_SHARED_MYSQL_PORT: "3306"
+          FPDB_SHARED_MYSQL_USER: fpdb
+          FPDB_SHARED_MYSQL_PASSWORD: fpdb
+        run: >-
+          python -m pytest -q -rs -p no:pytest-qt
+          tests/test_plo4_closing_prefix_1282.py
+          tests/test_preflop_reader_contract_1280.py
+          tests/test_research_batch_sql_1609.py
+          tests/test_research_shared_history_1690.py
       # Wave 10 refuses to initialize a nonempty database. Keep its scratch
       # databases separate from the shared schemas used by the other tests.
       - name: Create empty Wave 10 scratch databases

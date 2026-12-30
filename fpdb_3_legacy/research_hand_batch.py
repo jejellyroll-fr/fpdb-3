@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 from .database_queries import DatabaseQueriesMixin
 from .loggingFpdb import get_logger
@@ -100,12 +100,15 @@ class _BatchConnection:
         return _BatchCursor(self.owner)
 
 
-class _BatchDatabase:
+class _BatchDatabase:  # pylint: disable=too-many-instance-attributes
     # Reuse the application's decoding and legacy handling for these reads.
-    get_gameinfo_from_hid = DatabaseQueriesMixin.get_gameinfo_from_hid
     get_hands_showdown = DatabaseQueriesMixin.get_hands_showdown
     get_hands_cashout = DatabaseQueriesMixin.get_hands_cashout
     get_hands_splash = DatabaseQueriesMixin.get_hands_splash
+
+    def get_gameinfo_from_hid(self, hand_id: int) -> Any:
+        # The mixin only uses the connection, SQL and cache provided by this adapter.
+        return DatabaseQueriesMixin.get_gameinfo_from_hid(cast(DatabaseQueriesMixin, self), hand_id)
 
     def __init__(self, source: Any, hand_ids: Sequence[int]):
         self.source = source
@@ -192,7 +195,7 @@ class _BatchDatabase:
         return description, rows[:1] if key == "get_gameinfo_from_hid" else rows
 
 
-class BatchHandLoader:
+class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
     """Keep at most one batch of raw rows for this Research request."""
 
     def __init__(
@@ -241,9 +244,7 @@ class BatchHandLoader:
             return "unsupported_limit"
         if self.required_game_type and info.get("type") != self.required_game_type:
             return "unsupported_format"
-        if self.required_table_size is None:
-            return None
-        if self._scope_error:
+        if self.required_table_size is None or self._scope_error:
             return self._scope_error
         try:
             _, rows = self.batch.rows_for("table_size", hand_id)

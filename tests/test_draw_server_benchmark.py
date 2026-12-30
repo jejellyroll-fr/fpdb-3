@@ -178,3 +178,46 @@ def test_bounded_profile_rejects_population_above_resource_ceiling():
 
     with pytest.raises(ValueError, match="resource ceiling"):
         profile_bounded("mysql", "127.0.0.1", 3306, "user", "", 100000, 920, 10000, 4096)
+
+
+def test_real_pool_return_rollback_is_traced_once_on_reuse(monkeypatch):
+    from contextlib import contextmanager
+    from queue import Queue
+    from types import MethodType
+
+    from fpdb_3_legacy.Database import Database
+
+    raw = sqlite3.connect(":memory:")
+    db = SimpleNamespace(_worker_conn_pool=Queue())
+    db._return_worker_connection = MethodType(Database._return_worker_connection, db)
+    db._worker_conn_pool.put(raw)
+
+    @contextmanager
+    def acquire():
+        connection = db._worker_conn_pool.get_nowait()
+        try:
+            yield connection
+        finally:
+            db._return_worker_connection(connection)
+
+    db.worker_connection = acquire
+    traced = _Connection(raw, 1)
+    statements, waits = [], []
+    monkeypatch.setattr("tools.benchmark_draw_server.time.sleep", waits.append)
+    traced.set_trace_callback(statements.append)
+    try:
+        with _instrument_workers(db, traced):
+            for _ in range(2):
+                with db.worker_connection() as worker:
+                    cursor = worker.cursor()
+                    cursor.execute("SELECT 42")
+                    assert cursor.fetchone() == (42,)
+                    cursor.close()
+        assert statements == ["SELECT 42", "ROLLBACK", "SELECT 42", "ROLLBACK"]
+        assert waits == [0.001] * 4
+        assert traced.rows == 2
+        traced.set_trace_callback(None)
+        db._return_worker_connection(db._worker_conn_pool.get_nowait())
+        assert len(statements) == 4
+    finally:
+        raw.close()
