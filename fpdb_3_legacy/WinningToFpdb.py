@@ -76,6 +76,7 @@ class Winning(HandHistoryConverter):
         "Omaha": ("hold", "omahahi"),
         "Omaha H/L": ("hold", "omahahilo"),
         "Omaha Reshuffle": ("hold", "omahahi"),
+        "Omaha H/L Reshuffle": ("hold", "omahahilo"),
         "5Card Omaha H/L": ("hold", "5_omaha8"),
         "5Card Omaha": ("hold", "5_omahahi"),
         "4Card Omaha H/L": ("hold", "4_omaha8"),
@@ -172,11 +173,12 @@ class Winning(HandHistoryConverter):
         r"""
         (Game\s)?Hand\s\#(?P<HID>\d+)\s-\s
         (?:(?P<TOUR>(?P<GTD>[\$.,\dK]+\sGTD\s)?Tournament\s\#(?P<TOURNO>\d+)\s-\s))?
-        (?P<GAME>Holdem|Omaha|Omaha\sH/L|4Card\sOmaha\sH/L|4Card\sOmaha|5Card\sOmaha\sH/L|5Card\sOmaha|
+        (?P<GAME>Holdem|Omaha|Omaha\sH/L\sReshuffle|Omaha\sH/L|4Card\sOmaha\sH/L|4Card\sOmaha|5Card\sOmaha\sH/L|5Card\sOmaha|
         Omaha\sReshuffle|4Card\sOmaha\sH/L\sReshuffle|4Card\sOmaha\sReshuffle|5Card\sOmaha\sH/L\sReshuffle|5Card\sOmaha\sReshuffle|7Stud|7Stud\sH/L)\s?
         \((?P<LIMIT>No\sLimit|Fixed\sLimit|Pot\sLimit|All\-in\sor\sFold\sLimit)\)\s-\s
         (Level\s(?P<LEVEL>[IVXLC\d]+)\s)?
-        \(?(?P<CURRENCY>\$)?(?P<SB>[.0-9]+)/\$?(?P<BB>[.0-9]+)\)?\s?-\s?
+        \(?(?P<CURRENCY>\$)?(?P<SB>[.0-9]+)/(?P<BB_CURRENCY>\$)?(?P<BB>[.0-9]+)\)?
+        (?:,\sAnte\s(?P<ANTE_CURRENCY>\$)?(?P<ANTE>[0-9]+(?:\.[0-9]+)?))?\s?-\s?
         (?P<DATETIME>\d{4}/\d{2}/\d{2}\s\d{2}:\d{2}:\d{2}\sUTC)
         """,
         re.MULTILINE | re.VERBOSE,
@@ -590,6 +592,14 @@ class Winning(HandHistoryConverter):
         if "CURRENCY" in mg and mg["CURRENCY"] is not None:
             info["currency"] = self.currencies[mg["CURRENCY"]]
             log.debug(f"Determined currency: {info['currency']}")
+
+        if mg.get("ANTE") is not None:
+            if not (mg["CURRENCY"] == mg["BB_CURRENCY"] == mg["ANTE_CURRENCY"]):
+                raise FpdbParseError("Inconsistent currency in ante header")
+            ante = Decimal(mg["ANTE"])
+            if ante <= 0:
+                raise FpdbParseError("Invalid ante in header")
+            info["ante"] = ante
 
         if "TYPE" in mg and mg["TYPE"] == "RUSHID":
             info["fast"] = True
@@ -1166,6 +1176,9 @@ class Winning(HandHistoryConverter):
 
     def _readAntes2(self, hand) -> None:
         log.debug("Executing _readAntes2")
+        header = self.re_GameInfo2.search(hand.handText)
+        declared_ante = Decimal(header["ANTE"]) if header and header["ANTE"] is not None else None
+        posted_players: set[str] = set()
         m = self.re_Antes2.finditer(hand.handText)
         for player in m:
             pname = player.group("PNAME")
@@ -1178,6 +1191,15 @@ class Winning(HandHistoryConverter):
                     seat += 1
                 hand.addPlayer(seat, pname, "0.00", source_seat=None)
             ante = player.group("ANTE")
+            if declared_ante is not None:
+                if pname in posted_players:
+                    raise FpdbParseError("Duplicate posted ante")
+                posted_players.add(pname)
+                posted = Decimal(self.clearMoneyString(ante))
+                stack = hand.stacks.get(pname)
+                expected = min(declared_ante, stack) if stack is not None else declared_ante
+                if posted != expected:
+                    raise FpdbParseError("Posted ante conflicts with header")
             hand.addAnte(pname, ante)
             log.debug(f"Added ante for player: {pname}, Ante: {ante}")
 
@@ -2049,3 +2071,32 @@ class Winning(HandHistoryConverter):
             None
 
         """
+        if self.version != 2 or not (header := self.re_GameInfo2.search(hand.handText)):
+            return
+        if not header["GAME"].endswith("Reshuffle"):
+            return
+        # A preflop fold returns cards to the deck in ACR Reshuffle. Cards
+        # still held when the board is dealt cannot also appear on the board.
+        from fpdb_3_legacy.parser_contract import hole_cards_by_player
+
+        folded_preflop = {
+            action[0] for action in hand.actions.get("PREFLOP", []) if action[1] == "folds"
+        }
+        holes = hole_cards_by_player(hand)
+        live_cards: set[str] = set()
+        for player, cards in holes.items():
+            if player in folded_preflop:
+                continue
+            known = set(cards)
+            if live_cards & known:
+                raise FpdbParseError("Duplicate cards held by active WPN Reshuffle players")
+            live_cards.update(known)
+        for player in folded_preflop:
+            if live_cards.intersection(holes.get(player, [])):
+                log.warning("WPN Reshuffle card reuse has no explicit deal order for folded player %s", player)
+        board_cards: set[str] = set()
+        for street in ("FLOP", "TURN", "RIVER"):
+            cards = hand.board.get(street, [])
+            if len(set(cards)) != len(cards) or board_cards.intersection(cards) or live_cards.intersection(cards):
+                raise FpdbParseError("Duplicate live card on WPN Reshuffle board")
+            board_cards.update(cards)

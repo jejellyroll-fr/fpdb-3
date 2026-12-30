@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.WinningToFpdb import Winning
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,9 +49,11 @@ def test_omaha_reshuffle_hand_is_imported(config: Config) -> None:
         ("Omaha", "omahahi"),
         ("Omaha Reshuffle", "omahahi"),
         ("Omaha H/L", "omahahilo"),
+        ("Omaha H/L Reshuffle", "omahahilo"),
         # The header regex accepts any whitespace between the words.
         ("Omaha\tReshuffle", "omahahi"),
         ("5Card Omaha Reshuffle", "5_omahahi"),
+        ("5Card Omaha H/L Reshuffle", "5_omaha8"),
     ],
 )
 def test_reshuffle_suffix_keeps_the_game(config: Config, game: str, category: str) -> None:
@@ -58,6 +61,32 @@ def test_reshuffle_suffix_keeps_the_game(config: Config, game: str, category: st
     parser = Winning(config=config, in_path=str(PLO_RESHUFFLE), autostart=False)
 
     assert parser.determineGameType(header)["category"] == category
+
+
+def test_unknown_reshuffle_suffix_is_rejected(config: Config) -> None:
+    parser = Winning(config=config, in_path=str(PLO_RESHUFFLE), autostart=False)
+    with pytest.raises(FpdbParseError):
+        parser.determineGameType(
+            "Hand #1 - Omaha H/L Reshuffle Unknown (Pot Limit) - $0.02/$0.05 - 2026/01/01 12:00:00 UTC\n"
+        )
+
+
+@pytest.mark.parametrize("ante", ["", ", Ante $0.50"])
+def test_stud_hilo_header_ante(config: Config, ante: str) -> None:
+    parser = Winning(config=config, in_path=str(PLO_RESHUFFLE), autostart=False)
+    header = f"Hand #2 - 7Stud H/L (Fixed Limit) - $2.00/$4.00{ante} - 2026/01/01 12:00:00 UTC\n"
+    assert parser.re_identify.search(header)
+    game = parser.determineGameType(header)
+    assert (game["base"], game["category"], game["limitType"]) == ("stud", "studhilo", "fl")
+    assert (game["type"], game["currency"]) == ("ring", "USD")
+    assert game.get("ante") == (Decimal("0.50") if ante else None)
+
+
+@pytest.mark.parametrize("stakes", ["$2.00/$4.00, Ante $0..50", "$2.00/$4.00, Ante 0.50", "2.00/4.00, Ante $0.50"])
+def test_invalid_stud_ante_header(config: Config, stakes: str) -> None:
+    parser = Winning(config=config, in_path=str(PLO_RESHUFFLE), autostart=False)
+    with pytest.raises(FpdbParseError):
+        parser.determineGameType(f"Hand #2 - 7Stud H/L (Fixed Limit) - {stakes} - 2026/01/01 12:00:00 UTC\n")
 
 
 def test_tab_in_the_limit_does_not_stop_the_file(config: Config, tmp_path: Path) -> None:
