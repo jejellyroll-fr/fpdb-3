@@ -1,0 +1,50 @@
+# Winamax blind accounting audit
+
+This is a bounded SQLite audit for #1662. It imports the first hand of each
+of the three #1591 Winamax fixtures and a separately labelled synthetic
+version with out-of-position posts moved first. It never opens an existing
+profile or database. Each import runs in its own process and temporary
+directory, with Auto Import and the HUD disabled.
+
+## Reproduce
+
+From a Git checkout with the FPDB Python dependencies installed, run
+
+```sh
+python tools/audit_winamax_blinds_1662.py \
+  --baseline 11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3 \
+  --current eb776191ad77553bac9dedb51d21850ca68041b9 > audit-1662.json
+```
+
+Both commits must be available locally. The script archives their Python
+packages into a temporary directory. A third import uses the old Winamax
+parser with the current package, so that the hand accounting and statistical
+rules are held constant in the parser-only comparison. The report also
+includes the full revision comparison, input hashes, SQLite version,
+seat-level differences and replay forced-post checks against the source.
+Names and raw histories are excluded from the report. An unresolved
+comparison exits with status 1.
+
+## Observed results
+
+The run above used SQLite on Python 3.13. The three native controls were
+unchanged in both comparisons and their reconstructed forced debits matched
+the posts. All three synthetic reorderings differed in both comparisons.
+The old parser's replay debits disagreed with the source in each synthetic
+case; the current parser matched it. These are three generated cases,
+with zero confirmed native failures in this selected sample. They cannot
+establish historical prevalence.
+
+The synthetic differences include committed amounts, profit and position.
+Some also change steal and blind-defence opportunities or outcomes.
+The JSON retains per-seat counters and denominators, including undefined
+rates, and profit in cents and big blinds. A difference alone does not
+establish which historical rows need reimporting.
+
+## Remaining coverage
+
+This run does not certify PostgreSQL or MySQL, imports with saved actions
+disabled, HUD cache reconciliation, duplicate imports or reconnects.
+The non-Winamax negative control and additional ordinary, short-post and
+missing-blind cohorts remain to be tested. No source database was inspected
+or repaired.

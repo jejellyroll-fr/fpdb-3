@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Compare pinned FPDB revisions on isolated SQLite imports of repository fixtures.
+
+The report contains seat numbers and amounts, never player names or raw histories.
+No existing database or user configuration is opened.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import xml.etree.ElementTree as ET
+from decimal import Decimal
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BASELINE = "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3"
+FIXTURES = (
+    "PLO-5max-EUR-2.00-4.00-201412.sb.oop.txt",
+    "5-Card-PLO-6max-EUR-2.00-4.00-201611.raiseTo.txt",
+    "PLO-5max-EUR-1.00-2.00-201611.post.both.txt",
+)
+METRICS = (
+    "position", "common", "committed", "winnings", "totalProfit",
+    "street0VPIChance", "street0VPI", "street0AggrChance", "street0Aggr",
+    "raiseFirstInChance", "raisedFirstIn", "stealChance", "stealDone",
+    "foldBbToStealChance", "foldedBbToSteal", "foldSbToStealChance", "foldedSbToSteal",
+)
+RATE_FIELDS = {
+    "vpip": ("street0VPIChance", "street0VPI"),
+    "pfr": ("street0AggrChance", "street0Aggr"),
+    "rfi": ("raiseFirstInChance", "raisedFirstIn"),
+    "steal": ("stealChance", "stealDone"),
+    "sb_defence": ("foldSbToStealChance", "foldedSbToSteal"),
+    "bb_defence": ("foldBbToStealChance", "foldedBbToSteal"),
+}
+
+
+def git(*args: str) -> bytes:
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def reorder(text: str) -> str:
+    """Move out-of-position posts first, as in the #1591 synthetic control."""
+    start = text.index("*** ANTE/BLINDS ***")
+    end = text.index("Dealt to ", start)
+    lines = text[start:end].splitlines(keepends=True)
+    posts = lines[1:]
+    return text[:start] + lines[0] + "".join(
+        [line for line in posts if " out of position" in line]
+        + [line for line in posts if " out of position" not in line]
+    ) + text[end:]
+
+
+def expected_posts(text: str) -> dict[str, int]:
+    """Read the actual posted amounts from the source, in cents per seat."""
+    seats = {name: seat for seat, name in re.findall(r"^Seat (\d+): (.*?) \(", text, re.MULTILINE)}
+    amounts: dict[str, int] = {}
+    for name, value in re.findall(r"^(.+?) posts (?:small|big) blind ([\d.]+)", text, re.MULTILINE):
+        if name not in seats:
+            raise ValueError("Unmatched source seat")
+        cents = Decimal(value) * 100
+        if cents != cents.to_integral_value():
+            raise ValueError("Unsupported fractional cent")
+        seat = seats[name]
+        amounts[seat] = amounts.get(seat, 0) + int(cents)
+    if not amounts:
+        raise ValueError("No supported source posts")
+    return amounts
+
+
+def replay_matches(posts: dict[str, int], result: dict) -> bool | None:
+    if result.get("outcome") != "imported" or result.get("replay_forced") is None:
+        return None
+    replay = {seat: int(Decimal(value) * 100) for seat, value in result["replay_forced"].items()
+              if Decimal(value) != 0}
+    return replay == {seat: value for seat, value in posts.items() if value}
+
+
+def player_summary(result: dict, big_blind_cents: int) -> dict | None:
+    """Keep denominators and missing values visible alongside currency and BB."""
+    if result.get("outcome") != "imported":
+        return None
+    summary = {}
+    for seat, player in result["players"].items():
+        metrics = player["metrics"]
+        rates = {}
+        for name, (chance_key, done_key) in RATE_FIELDS.items():
+            chance, done = metrics.get(chance_key), metrics.get(done_key)
+            rate = str((Decimal(done) / Decimal(chance)).quantize(Decimal("0.0001"))) if chance and done is not None else None
+            rates[name] = {"opportunities": chance, "actions": done, "fraction": rate}
+        profit = metrics.get("totalProfit")
+        summary[seat] = {"position": metrics.get("position"), "profit_cents": profit,
+                         "profit_bb": str(Decimal(profit) / big_blind_cents) if profit is not None else None,
+                         "rates": rates}
+    return summary
+
+
+def worker(directory: Path) -> None:
+    """Run only inside the child, whose data directory is set before imports."""
+    if not (directory / ".fpdb-audit-worker").is_file() or (directory / "audit.sqlite3").exists():
+        raise ValueError("Worker requires a fresh audit directory")
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    config = Config(file=str(directory / "HUD_config.xml"))
+    # IdentifySite uses the built-in converter list, even for disabled sites.
+    config.hhcs = {name: hhc for name, hhc in config.hhcs.items()
+                   if hhc.converter == "WinamaxToFpdb"}
+    params = config.get_db_parameters()
+    params.update({"db-server": "sqlite", "db-backend": Database.SQLITE,
+                   "db-databaseName": str(directory / "audit.sqlite3"), "db-path": ""})
+    config.get_db_parameters = lambda: params
+    settings = config.get_import_parameters()
+    settings.update({"cacheSessions": True, "callFpdbHud": False, "saveActions": True})
+    config.get_import_parameters = lambda: settings
+    db = Database(config)
+    try:
+        db.recreate_tables()
+    finally:
+        db.disconnect()
+    importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
+    importer.setCallHud(False)
+    importer.set_progress_callbacks(lambda _: None, lambda _path, _count: None, lambda: None)
+    importer.addImportFile(str(directory / "hand.txt"), "auto")
+    try:
+        result = importer.runImport()
+    finally:
+        importer.close()
+    db = Database(config)
+    try:
+        output = snapshot(db, config, result)
+    finally:
+        db.disconnect()
+    (directory / "result.json").write_text(json.dumps(output), encoding="utf8")
+
+
+def snapshot(db, config, result):
+    from fpdb_3_legacy import Hand
+    from fpdb_3_legacy.replay_render import build_replay_model
+
+    cursor = db.get_cursor()
+    cursor.execute("SELECT h.id,h.siteHandNo,g.siteId,g.category FROM Hands h "
+                   "JOIN Gametypes g ON g.id=h.gametypeId")
+    hands = cursor.fetchall()
+    if len(hands) != 1:
+        output = {"outcome": "missing_or_duplicate", "rows": len(hands), "import": list(result[:2])}
+    else:
+        hand_id, native_id, site, category = hands[0]
+        cursor.execute("PRAGMA table_info(HandsPlayers)")
+        available = {row[1].lower() for row in cursor.fetchall()}
+        fields = [name for name in METRICS if name.lower() in available]
+        cursor.execute("SELECT hp.seatNo,p.name," + ",".join("hp." + name for name in fields)
+                       + " FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId "
+                         "WHERE hp.handId=? ORDER BY hp.seatNo", (hand_id,))
+        players = {}
+        for seat, name, *values in cursor.fetchall():
+            # Identity is verified across runs without publishing names.
+            players[str(seat)] = {"identity": hashlib.sha256(name.encode()).hexdigest(),
+                                  "metrics": dict(zip(fields, values, strict=True))}
+        cursor.execute("SELECT hp.seatNo,ha.street,ha.actionNo,a.name,ha.amount,ha.raiseTo,ha.amountCalled "
+                       "FROM HandsActions ha "
+                       "JOIN HandsPlayers hp ON hp.handId=ha.handId AND hp.playerId=ha.playerId "
+                       "JOIN Actions a ON a.id=ha.actionId WHERE ha.handId=? "
+                       "ORDER BY ha.actionNo", (hand_id,))
+        actions = [list(row) for row in cursor.fetchall()]
+        hand = Hand.hand_factory(hand_id, config, db)
+        model = build_replay_model(hand, info="")
+        forced = [i for i, step in enumerate(model.steps) if step.action_street == "BLINDSANTES"]
+        replay = None
+        if forced:
+            before, after = model.states[0], model.states[forced[-1]]
+            replay = {str(seat): str(before.players[name].stack - after.players[name].stack)
+                      for seat, name, *_ in hand.players if name in before.players and name in after.players}
+        output = {"outcome": "imported", "site": site, "native_id": native_id,
+                  "category": category, "players": players, "actions": actions, "replay_forced": replay}
+    return output
+
+
+def compare(old: dict, new: dict) -> dict:
+    """Compare only verified native identities and seats."""
+    if old.get("outcome") != "imported" or new.get("outcome") != "imported":
+        return {"outcome": "unresolved", "baseline": old.get("outcome"), "current": new.get("outcome")}
+    if (old["site"], old["native_id"]) != (new["site"], new["native_id"]):
+        return {"outcome": "unresolved", "reason": "identity_mismatch"}
+    if {s: p["identity"] for s, p in old["players"].items()} != {
+        s: p["identity"] for s, p in new["players"].items()
+    }:
+        return {"outcome": "unresolved", "reason": "seat_identity_mismatch"}
+    differences = {}
+    for seat, player in old["players"].items():
+        a, b = player["metrics"], new["players"][seat]["metrics"]
+        changes = {key: [a.get(key), b.get(key)] for key in a.keys() | b.keys() if a.get(key) != b.get(key)}
+        if changes:
+            differences[seat] = changes
+    return {"outcome": "different" if differences or old["category"] != new["category"] or old["actions"] != new["actions"]
+            or old["replay_forced"] != new["replay_forced"] else "unchanged",
+            "category": [old["category"], new["category"]], "seat_differences": differences,
+            "actions_differ": old["actions"] != new["actions"],
+            "replay_forced": [old["replay_forced"], new["replay_forced"]]}
+
+
+def run_worker(source: Path, directory: Path, text: str) -> dict:
+    from tools.make_demo_db import write_config
+
+    directory.mkdir()
+    (directory / ".fpdb-audit-worker").touch()
+    config_path = write_config(directory, ROOT / "HUD_config.xml.example")
+    tree = ET.parse(config_path)
+    sites = tree.getroot().find("supported_sites")
+    if sites is None:
+        raise RuntimeError("Missing supported_sites in configuration template")
+    # The older revision must not see parsers introduced later.
+    for site in list(sites):
+        if site.get("site_name") != "Winamax":
+            sites.remove(site)
+    tree.write(config_path, encoding="utf-8", xml_declaration=True)
+    (directory / "hand.txt").write_text(text, encoding="utf8")
+    env = os.environ.copy()
+    env.update({"PYTHONPATH": str(source), "FPDB_DATA_DIR": str(directory / "data"),
+                "QT_QPA_PLATFORM": "offscreen"})
+    process = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],
+                             cwd=directory, env=env, capture_output=True, check=False)
+    result_path = directory / "result.json"
+    if process.returncode or not result_path.exists():
+        return {"outcome": "worker_failed"}
+    else:
+        return json.loads(result_path.read_text(encoding="utf8"))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline", default=BASELINE)
+    parser.add_argument("--current", default="HEAD")
+    parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.worker:
+        worker(args.worker)
+        return
+    # Configuration is generated from the repository template only.
+    sys.path.insert(0, str(ROOT))
+    revisions = [git("rev-parse", "--verify", rev + "^{commit}").decode().strip()
+                 for rev in (args.baseline, args.current)]
+    report = {"revisions": revisions, "backend": "sqlite", "sqlite_version": __import__("sqlite3").sqlite_version,
+              "scope": "repository fixtures; native first hand and synthetic reordered posts", "cases": []}
+    with tempfile.TemporaryDirectory(prefix="fpdb-audit-1662-") as tmp:
+        root = Path(tmp)
+        sources = []
+        for i, revision in enumerate(revisions):
+            source = root / f"source-{i}"
+            source.mkdir()
+            archive = git("archive", revision, "fpdb_3_legacy")
+            with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+                tar.extractall(source, filter="data")
+            sources.append(source)
+        # A third run isolates the old Winamax parser on the current codebase,
+        # including the same Hand and DerivedStats implementations.
+        hybrid = root / "source-parser-only"
+        shutil.copytree(sources[1], hybrid)
+        shutil.copyfile(sources[0] / "fpdb_3_legacy/WinamaxToFpdb.py",
+                        hybrid / "fpdb_3_legacy/WinamaxToFpdb.py")
+        for filename in FIXTURES:
+            raw = (ROOT / "regression-test-files/cash/Winamax/Flop" / filename).read_text(encoding="utf8")
+            raw = raw.split("\n\n")[0] + "\n"
+            for cohort, text in (("native", raw), ("synthetic", reorder(raw))):
+                results = []
+                for i, source in enumerate([*sources, hybrid]):
+                    directory = root / f"run-{len(report['cases'])}-{i}"
+                    results.append(run_worker(source, directory, text))
+                old, current, parser_only = results
+                posts = expected_posts(text)
+                stakes = re.search(r"\(([\d.]+)€/([\d.]+)€\)", text.splitlines()[0])
+                if not stakes:
+                    raise ValueError("Unsupported stakes")
+                big_blind_cents = int(Decimal(stakes.group(2)) * 100)
+                if big_blind_cents <= 0:
+                    raise ValueError("Invalid big blind")
+                report["cases"].append({
+                    "fixture": filename, "cohort": cohort,
+                    "input_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                    "expected_post_cents": posts,
+                    "replay_matches_source": {
+                        "baseline": replay_matches(posts, old),
+                        "current": replay_matches(posts, current),
+                        "baseline_parser_on_current": replay_matches(posts, parser_only),
+                    },
+                    "revisions_comparison": compare(old, current),
+                    "parser_only_comparison": compare(parser_only, current),
+                    "player_summary": {
+                        "baseline_parser_on_current": player_summary(parser_only, big_blind_cents),
+                        "current": player_summary(current, big_blind_cents),
+                    },
+                })
+    report["counts"] = {
+        cohort: {
+            outcome: sum(c["cohort"] == cohort and c["parser_only_comparison"]["outcome"] == outcome
+                         for c in report["cases"])
+            for outcome in ("different", "unchanged", "unresolved")
+        }
+        for cohort in ("native", "synthetic")
+    }
+    print(json.dumps(report, indent=2, sort_keys=True))
+    if any(c["parser_only_comparison"]["outcome"] == "unresolved" for c in report["cases"]):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
