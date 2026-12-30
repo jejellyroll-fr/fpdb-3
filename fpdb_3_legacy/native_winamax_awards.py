@@ -38,6 +38,154 @@ class AwardComparison:
     differences: tuple[tuple[int, int, int, int, int], ...] = ()
 
 
+@dataclass(frozen=True)
+class StudFoldReconciliation:
+    """Source evidence and economic totals for a proven heads-up final fold."""
+
+    status: str
+    reason: str
+    lines: tuple[AwardLine, ...] = ()
+    gross: int | None = None
+    returned: int | None = None
+    contested: int | None = None
+    rake: int | None = None
+    net: int | None = None
+    winner_seat: int | None = None
+    # Native labels alone do not allocate the uncalled wager to a component.
+    components: None = None
+
+
+def _fold_street(
+    lines: list[str], names: dict[str, int],
+) -> list[tuple[str, str, int]] | None:
+    actions = []
+    for line in lines:
+        if not line:
+            continue
+        if any(re.fullmatch(rf"Dealt to {re.escape(name)}(?: \[[^\]]+\])+", line) for name in names):
+            continue
+        for name in names:
+            match = re.fullmatch(
+                rf"{re.escape(name)} (brings in|calls|bets) ([\d.]+)€|"
+                rf"{re.escape(name)} (checks|folds)", line,
+            )
+            if match:
+                try:
+                    actions.append((name, match[1] or match[3], _cents(match[2]) if match[2] else 0))
+                except (ValueError, ArithmeticError):
+                    return None
+                break
+        else:
+            return None
+    return actions
+
+
+class _FoldEvidenceError(ValueError):
+    def __init__(self, status: str, reason: str) -> None:
+        super().__init__(reason)
+        self.status = status
+        self.reason = reason
+
+
+def _source_antes(lines: list[str], names: dict[str, int]) -> int:
+    antes: dict[str, int] = {}
+    for line in filter(None, lines):
+        for name in names:
+            match = re.fullmatch(rf"{re.escape(name)} posts ante ([\d.]+)€", line)
+            if match and name not in antes:
+                try:
+                    antes[name] = _cents(match[1])
+                except (ValueError, ArithmeticError) as exc:
+                    raise _FoldEvidenceError("insufficient", "invalid_ante") from exc
+                break
+        else:
+            raise _FoldEvidenceError("insufficient", "ambiguous_antes")
+    if len(antes) != 2 or not all(antes.values()):
+        raise _FoldEvidenceError("insufficient", "missing_antes")
+    return sum(antes.values())
+
+
+def _source_streets(text: str, names: dict[str, int]) -> tuple[int, list[list[tuple[str, str, int]]]]:
+    lines = text.splitlines()
+    markers = ["*** ANTE/BLINDS ***", "*** 3rd STREET ***", "*** 4th STREET ***",
+               "*** 5th STREET ***", "*** 6th STREET ***", "*** 7th STREET ***", "*** SUMMARY ***"]
+    if any(lines.count(marker) != 1 for marker in markers):
+        raise _FoldEvidenceError("insufficient", "missing_street")
+    positions = [lines.index(marker) for marker in markers]
+    if positions != sorted(positions) or len(names) != 2:
+        raise _FoldEvidenceError("insufficient", "unsupported_sequence")
+    antes = _source_antes(lines[positions[0] + 1:positions[1]], names)
+    streets = []
+    for start, end in zip(positions[1:6], positions[2:7], strict=True):
+        block = lines[start + 1:end]
+        if end == positions[6]:
+            first = next((i for i, line in enumerate(block) if " collected " in line), None)
+            if first is None or any(line and " collected " not in line for line in block[first:]):
+                raise _FoldEvidenceError("insufficient", "unexpected_settlement")
+            block = block[:first]
+        actions = _fold_street(block, names)
+        if actions is None:
+            raise _FoldEvidenceError("insufficient", "unrecognized_action")
+        streets.append(actions)
+    return antes, streets
+
+
+def _matched_street(actions: list[tuple[str, str, int]], third: bool) -> int:
+    kinds = [action for _, action, _ in actions]
+    allowed = (["brings in", "calls"],) if third else (
+        ["checks", "checks"], ["bets", "calls"], ["checks", "bets", "calls"],
+    )
+    if kinds not in allowed:
+        raise _FoldEvidenceError("insufficient", "unsupported_betting")
+    if len({name for name, _, _ in actions}) != 2 or (
+        len(actions) == 3 and actions[0][0] != actions[2][0]
+    ):
+        raise _FoldEvidenceError("conflicting", "action_actor_mismatch")
+    wager = [amount for _, kind, amount in actions if kind in {"brings in", "bets", "calls"}]
+    if wager and (len(wager) != 2 or wager[0] <= 0 or wager[0] != wager[1]):
+        raise _FoldEvidenceError("conflicting", "unmatched_prior_street")
+    return sum(wager)
+
+
+def _final_fold(actions: list[tuple[str, str, int]]) -> tuple[str, int]:
+    if [kind for _, kind, _ in actions] not in (["bets", "folds"], ["checks", "bets", "folds"]):
+        raise _FoldEvidenceError("insufficient", "final_fold_unproven")
+    bettor, _, returned = actions[-2]
+    folder = actions[-1][0]
+    if returned <= 0 or bettor == folder or (len(actions) == 3 and actions[0][0] != folder):
+        raise _FoldEvidenceError("conflicting", "final_actor_mismatch")
+    return bettor, returned
+
+
+def reconcile_winamax_stud_fold(text: str) -> StudFoldReconciliation:
+    """Reconcile a narrow heads-up final fold without allocating native sides."""
+    evidence = capture_winamax_stud_awards(text)
+    if evidence.status != "captured":
+        return StudFoldReconciliation(evidence.status, evidence.reason, evidence.lines)
+    names = {name: seat for seat, name in evidence.seats}
+    try:
+        gross, streets = _source_streets(text, names)
+        gross += sum(_matched_street(actions, index == 0) for index, actions in enumerate(streets[:4]))
+        bettor, returned = _final_fold(streets[4])
+        gross += returned
+    except _FoldEvidenceError as exc:
+        return StudFoldReconciliation(exc.status, exc.reason, evidence.lines)
+    winner = names[bettor]
+    if any(line.seat != winner for line in evidence.lines) or {line.side for line in evidence.lines} != {"HI", "LO"}:
+        return StudFoldReconciliation("conflicting", "award_recipient_mismatch", evidence.lines)
+    totals = re.findall(r"^Total pot ([\d.]+)€ \| Rake ([\d.]+)€\r?$", text, re.M)
+    if len(totals) != 1:
+        return StudFoldReconciliation("insufficient", "missing_total", evidence.lines)
+    try:
+        native_total, rake = (_cents(value) for value in totals[0])
+    except (ValueError, ArithmeticError):
+        return StudFoldReconciliation("insufficient", "invalid_total", evidence.lines)
+    if gross != native_total + rake or returned > native_total:
+        return StudFoldReconciliation("conflicting", "ledger_mismatch", evidence.lines)
+    return StudFoldReconciliation("reconciled_unknown_components", "final_uncalled_fold", evidence.lines,
+                                  gross, returned, gross - returned, rake, native_total - returned, winner)
+
+
 def capture_winamax_stud_awards(text: str) -> WinamaxAwards:
     """Capture EUR cash stud HI/LO payments before parser adjustments."""
     if not text.startswith("Winamax Poker - CashGame") or "7-Card Stud Hi/Lo" not in text.splitlines()[0]:
@@ -107,6 +255,8 @@ def _finish_awards(
         return WinamaxAwards("insufficient", "invalid_native_total")
     if sum(line.amount for line in lines) != total:
         return WinamaxAwards("conflicting", "native_total_mismatch", lines, seats)
+    if len({(line.seat, line.side) for line in lines}) != len(lines):
+        return WinamaxAwards("conflicting", "duplicate_native_side", lines, seats)
     observed = Counter((line.seat, name, line.amount) for line, (name, _, _) in zip(lines, raw, strict=True))
     if declared != observed:
         return WinamaxAwards("conflicting", "native_summary_mismatch", lines, seats)
