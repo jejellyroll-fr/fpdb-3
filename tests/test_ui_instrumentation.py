@@ -40,11 +40,13 @@ def test_profiler_records_each_phase_separately() -> None:
 def test_profiler_times_a_phase_that_raises() -> None:
     """A tab that fails to open must still say where it got to."""
     profiler = TabOpenProfiler("Graphs")
+    profiler.watch_ui_stalls()
 
     with pytest.raises(ValueError, match="boom"), profiler.phase("construct"):
         raise ValueError("boom")
 
     assert "construct" in profiler.result().phases
+    assert profiler._stall_monitor._expected is None
 
 
 def test_profiler_reports_no_paint_when_nothing_was_watched() -> None:

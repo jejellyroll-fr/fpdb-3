@@ -172,6 +172,10 @@ class TabOpenProfiler:
         started = time.perf_counter()
         try:
             yield
+        except BaseException:
+            if self._stall_monitor is not None:
+                self._stall_monitor.stop()
+            raise
         finally:
             self._timing.phases[phase] = (time.perf_counter() - started) * 1000
 
