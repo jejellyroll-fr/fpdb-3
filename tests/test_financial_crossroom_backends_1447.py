@@ -166,8 +166,9 @@ def test_crossroom_financial_reload(tmp_path, backend, case):
 
         names = {name: seat for seat, name, *_ in restored.players}
         profits = {name: expected[seat][2] for name, seat in names.items()}
-        check_mutation(database, expected, (check, lambda: check_report(database, profits),
-                                           lambda: check_cache(database, profits)))
+        check_mutation(
+            database, expected, (check, lambda: check_report(database, profits), lambda: check_cache(database, profits))
+        )
 
     finally:
         database.close_connection()
