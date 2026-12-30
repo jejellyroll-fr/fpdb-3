@@ -60,6 +60,8 @@ hand and summary import, interrupted backfill, retry, rollback and foreign keys.
 lookup, binding and reverse lookup. It retains the original UTF-8 token and
 rejects oversized values before SQL execution. Hand and tournament namespaces
 are separate. The hand key includes the public hero seat when applicable.
+Phenom hex comparison keys are lowercase. A source token and a comparison key
+can each identify only one owner within their scope.
 The caller owns transactions and must roll back and retry on a concurrent
 uniqueness violation. New databases create the tables with the root schema.
 Existing databases install them through the bounded feature migration pass.
@@ -68,6 +70,8 @@ transactions.
 
 `backfill_phenom_hands` accepts at most 1,000 explicitly selected and verified
 legacy rows per transaction. It is idempotent and uses the fixed-width codec.
+Backfilled tokens are marked as derived in reverse lookups so exporters can
+distinguish them from tokens observed in a source history.
 The caller must establish the format and seat scope and checkpoint each committed
 batch. Unknown legacy formats must remain unmapped.
 

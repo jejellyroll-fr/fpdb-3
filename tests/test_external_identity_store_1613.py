@@ -55,10 +55,12 @@ def connection_for(backend, directory):
 def test_mapping_schema_and_transaction_contract(tmp_path, backend):
     with connection_for(backend, tmp_path) as (connection, integrity_error):
         cursor = connection.cursor()
-        hand_type = "BIGINT UNSIGNED" if backend in ("mysql", "mariadb") else "BIGINT"
-        tour_type = "INT UNSIGNED" if backend in ("mysql", "mariadb") else "INTEGER"
-        cursor.execute(f"CREATE TABLE Hands (id {hand_type} PRIMARY KEY)")
-        cursor.execute(f"CREATE TABLE Tourneys (id {tour_type} PRIMARY KEY)")
+        if backend in ("mysql", "mariadb"):
+            cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)")
+            cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+        else:
+            cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY)")
+            cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
         for statement in schema_statements(backend):
             cursor.execute(statement)
         cursor.execute("INSERT INTO Hands (id) VALUES (1), (2)")
@@ -73,7 +75,8 @@ def test_mapping_schema_and_transaction_contract(tmp_path, backend):
         store.bind(replace(hand, hero_seat=2), 2)
         store.bind(replace(hand, site_id=155), 2)
         store.bind(replace(hand, scope="network-2"), 2)
-        store.bind(replace(hand, token="0000000000AB"), 2)
+        with pytest.raises(ExternalIdentityConflict):
+            store.bind(replace(hand, token="0000000000AB"), 2)
         connection.commit()
         assert store.lookup(hand) == store.lookup(tour) == 1
         assert store.lookup(replace(hand, hero_seat=2)) == 2
@@ -83,8 +86,10 @@ def test_mapping_schema_and_transaction_contract(tmp_path, backend):
         assert store.lookup(replace(tour, token=tour.token[:-1] + "d")) is None
         with pytest.raises(ExternalIdentityConflict):
             store.bind(hand, 2)
-        with pytest.raises(ExternalIdentityConflict):
-            store.lookup(replace(hand, token="0000000000AB", comparison=hand.token))
+        assert store.lookup(replace(hand, token="0000000000AB", comparison=hand.token)) == 1
+        store.bind(replace(hand, token="0000000000AB"), 1)
+        assert hand in store.for_owner("hand", 1)
+        check_opaque_token(store, tour)
         other = replace(tour, token=tour.token[:-1] + "d")
         store.bind(other, 2)
         connection.rollback()
@@ -99,16 +104,29 @@ def test_mapping_schema_and_transaction_contract(tmp_path, backend):
         cursor.close()
 
 
+def check_opaque_token(store, tour):
+    opaque = replace(tour, token="opaque-α", comparison="first")
+    store.bind(opaque, 1)
+    store.bind(opaque, 1)
+    with pytest.raises(ExternalIdentityConflict):
+        store.bind(replace(opaque, comparison="second"), 2)
+
+
 def check_backfill(store, connection, hand):
-    assert backfill_phenom_hands(store, 154, [LegacyPhenomHand(1, 171), LegacyPhenomHand(2, 172)]) == 2
+    hand = replace(hand, site_id=156)
+    assert backfill_phenom_hands(store, 156, [LegacyPhenomHand(1, 171), LegacyPhenomHand(2, 172)]) == 2
     connection.commit()
+    assert store.lookup(hand) == 1
+    assert replace(hand, derived=True) in store.for_owner("hand", 1)
     assert store.lookup(replace(hand, token="0000000000ac")) == 2
-    assert backfill_phenom_hands(store, 154, [LegacyPhenomHand(1, 171)]) == 1
+    assert backfill_phenom_hands(store, 156, [LegacyPhenomHand(1, "171")]) == 1
     connection.commit()
     with pytest.raises(ValueError):
-        backfill_phenom_hands(store, 154, [LegacyPhenomHand(2, 173), LegacyPhenomHand(2, 2**48)])
+        backfill_phenom_hands(store, 156, [LegacyPhenomHand(2, 173), LegacyPhenomHand(2, 2**48)])
     connection.rollback()
     assert store.lookup(replace(hand, token="0000000000ad")) is None
+    assert backfill_phenom_hands(store, 156, [LegacyPhenomHand(2, 2**48 - 1)]) == 1
+    assert store.lookup(replace(hand, token="ffffffffffff")) == 2
 
 
 @pytest.mark.parametrize(
@@ -186,8 +204,8 @@ def test_concurrent_bind_retries_after_unique_conflict(tmp_path):
     results = []
 
     class RacingStore(ExternalIdentityStore):
-        def lookup(self, key):
-            found = super().lookup(key)
+        def lookup(self, identity):
+            found = super().lookup(identity)
             barrier.wait()
             return found
 

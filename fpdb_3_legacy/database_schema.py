@@ -137,7 +137,8 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         # legacy numeric root constraints and their readers are migrated.
         from fpdb_3_legacy.external_identity_store import schema_statements
 
-        for statement in schema_statements(self.db_server):
+        backend = {self.SQLITE: "sqlite", self.PGSQL: "postgresql", self.MYSQL_INNODB: "mysql"}[self.backend]
+        for statement in schema_statements(backend):
             c.execute(statement)
 
         # Create unique indexes:
