@@ -62,6 +62,7 @@ NAVIGATION: tuple[NavGroup, ...] = (
         (
             NavEntry(N_("Player stats"), "tab_ring_player_stats", "Ring Player Stats"),
             NavEntry(N_("Graphs"), "tabGraphViewer", "Graphs"),
+            NavEntry(N_("Chip flows"), "tab_chip_flows", "Chip flows"),
             NavEntry(N_("Hands"), "tab_hand_viewer", "Hand Viewer"),
             NavEntry(N_("Sessions"), "tab_session_stats", "Session Stats"),
             NavEntry(N_("Calendar"), "tab_results_viewer", "Results Calendar"),

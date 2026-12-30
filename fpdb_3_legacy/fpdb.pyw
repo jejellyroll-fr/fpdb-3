@@ -519,7 +519,7 @@ class fpdb(QMainWindow):
         """Manage user-installed declarative stat packs (#403)."""
         from fpdb_3_legacy.stat_packs_dialog import open_stat_packs
 
-        open_stat_packs(self)
+        open_stat_packs(self, db=self.db)
 
     def dia_get_packs(self, widget=None, data=None) -> None:
         """Tools ▸ Get packs: install HUDs and stat packs from the pack gallery (#449)."""
@@ -2740,6 +2740,14 @@ class fpdb(QMainWindow):
         from fpdb_3_legacy.ThemeManager import ThemeManager
 
         return ThemeManager().get_theme_colors()
+
+    def tab_chip_flows(self, widget, data=None) -> None:
+        """Open the read-only post-session chip-flow report."""
+        self.open_tab(
+            "Chip flows",
+            lambda module: module.GuiChipFlows(self.config, self.sql, self),
+            module="fpdb_3_legacy.GuiChipFlows",
+        )
 
     def tabGraphViewer(self, widget, data=None) -> None:
         """Opens a graph viewer tab."""

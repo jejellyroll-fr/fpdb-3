@@ -61,7 +61,7 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "Schließen"
@@ -420,6 +420,7 @@ msgid "Buyin"
 msgstr "Buy-in"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Category"
 msgstr "Kategorie"
@@ -464,7 +465,7 @@ msgstr "Euro"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/filter_model/definitions.py
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Format"
 msgstr "Format"
 
@@ -1094,7 +1095,8 @@ msgstr "Datei"
 msgid "Folder"
 msgstr "Ordner"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Von"
@@ -1136,6 +1138,7 @@ msgstr "Notizen: 0"
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Player"
 msgstr "Spieler"
@@ -1184,7 +1187,8 @@ msgstr "Suchen"
 msgid "Site"
 msgstr "Seite"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "To"
 msgstr "Bis:"
@@ -1345,6 +1349,157 @@ msgstr ""
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "All games"
+msgstr "Alle Dateien"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Amount"
+msgstr "Beträge"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "Board"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Cash"
+msgstr "Cash"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Choose a sample and load flows."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chord"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Contributing hands · double-click to replay"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Add Tournament"
+msgid "Currency or tournament"
+msgstr "Tournament Hinzufügen"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
+"transfers · Charges {charge} · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Flows unavailable: {message}"
+msgstr "Zwischenablage nicht verfügbar"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Gametype"
+msgid "Game type"
+msgstr "Spiel"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Hand limit"
+msgstr "Hand"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+msgid "Hands"
+msgstr "Hände"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Load flows"
+msgstr "Notizen laden"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Loading flows…"
+msgstr "Hände werden geladen…"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No resolved flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Player net changes"
+msgstr "Spieler in der Hand"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Post-session chip flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Pot"
+msgstr "Port:"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "not connected but no exception"
+msgid "Pot contributions and collections"
+msgstr "Nicht verbunden aber keine Exception"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Replay unavailable: {message}"
+msgstr "Vorschau aktualisieren"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Through"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+msgid "Tournament"
+msgstr "Tournamente"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Tournaments"
+msgstr "Tournamente"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Use the table to inspect these flows."
+msgstr "Doppelklicken Sie auf die Zeile, um ihre Hände zu laden."
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "chips"
+msgstr "Chips"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -1612,6 +1767,7 @@ msgstr "Erstellen des Indexes fehlgeschlagen: "
 
 #: fpdb_3_legacy/GuiDatabase.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Default"
 msgstr "Standard"
@@ -1817,15 +1973,6 @@ msgstr "Exportieren"
 msgid "Graph export"
 msgstr "Graphen"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
-msgid "Hands"
-msgstr "Hände"
-
 #: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
 msgid "Net profit excluding splash"
@@ -1970,12 +2117,6 @@ msgstr "Bet"
 #, fuzzy
 msgid "Bet / raise sizing"
 msgstr "Bet-/Raise-Größe"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Board"
-msgstr "Board"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3289,7 +3430,7 @@ msgstr "Passende Hände"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "Kennzahl"
@@ -3314,7 +3455,7 @@ msgstr "Nächste Aktion"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Nächste Aktion"
@@ -3340,7 +3481,7 @@ msgstr ""
 msgid "No matching hands were found for either population."
 msgstr "Für keine der beiden Populationen wurden passende Hände gefunden."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Numerator"
 msgstr ""
 
@@ -3422,11 +3563,6 @@ msgid ""
 msgstr ""
 "Poker-Begriffe verwenden die Terminologie, die die meisten am Tisch sehen.\n"
 "Technische Namen zeigen die Felder und Werte der Analyse-Engine."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Pot"
-msgstr "Port:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3512,7 +3648,7 @@ msgid "Running…"
 msgstr "Läuft…"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Speichern"
 
@@ -4383,10 +4519,6 @@ msgid "Subject"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "Table"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "The end of the range must be on or after the start."
 msgstr "Der Anteil der Range, den die Hand schlägt."
@@ -4432,12 +4564,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "All table sizes"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
-msgid "Cash"
-msgstr "Cash"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
@@ -4503,12 +4629,6 @@ msgstr ""
 #, python-brace-format
 msgid "Table size {size}"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-msgid "Tournament"
-msgstr "Tournamente"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Try another search or clear the spot filter."
@@ -4713,7 +4833,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
-#: fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -4908,12 +5028,6 @@ msgstr "Tournamente"
 #| msgid "Tournament Results Import"
 msgid "Tournament results"
 msgstr "Import von Tournament-Ergebnissen"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
-msgid "Tournaments"
-msgstr "Tournamente"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Tournaments imported without their result (no summary)"
@@ -6404,7 +6518,7 @@ msgstr "Profilname"
 msgid "Detach from preset"
 msgstr "Löschen"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Duplicate"
 msgstr "📋 Duplizieren"
@@ -8077,6 +8191,7 @@ msgid "Preview ready for review."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Previous page"
 msgstr "Vorherige Aktion"
@@ -8681,6 +8796,11 @@ msgstr "Datenbanken…"
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/update_notice.py
 msgid "Check for updates"
 msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Chip flows"
+msgstr "Chips"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
@@ -10354,6 +10474,7 @@ msgid "Positional panels:"
 msgstr "Positions-Panels:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Presentation"
 msgstr "Vorherige Aktion"
@@ -11162,7 +11283,7 @@ msgid "Share yours…"
 msgstr ""
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
 msgid "Stat pack"
 msgstr "Stat-Paket"
@@ -11462,7 +11583,7 @@ msgid "Found"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Hand"
@@ -12300,7 +12421,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:35+0100\n"
+"POT-Creation-Date: 2026-12-30 12:44+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -12513,7 +12634,8 @@ msgstr ""
 msgid "Open a hand to see a preview."
 msgstr "Handhistorie kopieren"
 
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Preview"
 msgstr "HUD-Vorschau"
@@ -13091,6 +13213,7 @@ msgid "Decision identity is unavailable."
 msgstr "Ein Datenbankname ist erforderlich."
 
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Eligible"
 msgstr ""
 
@@ -14396,11 +14519,6 @@ msgstr "Check-Häufigkeit"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "chips"
-msgstr "Chips"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "fold frequency"
 msgstr "Fold-Häufigkeit"
 
@@ -15456,6 +15574,252 @@ msgstr ""
 msgid "{value} BB"
 msgstr "{value} BB"
 
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Add filter"
+msgstr "Diesen Filter hinzufügen"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cancel preview"
+msgstr "Hand-Review speichern"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+#| msgid "Unknown Site"
+msgid "Cannot express this statistic: %s"
+msgstr "Unbekannte Seite"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Cannot preview statistic"
+msgstr "Unbekannte Seite"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Cannot save statistic"
+msgstr "Unbekannte Seite"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Classification"
+msgstr "Klasse:"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Compare legal rule"
+msgstr "Panel-Regeln"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid ""
+"Compare the population with a source-bound NLHE rule. This comparison does "
+"not change the saved statistic."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Compare with a wider reference population"
+msgstr "Mit dem Field vergleichen"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Decimal places"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Decision"
+msgstr "Entscheidungen"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Duplicate filter: %s"
+msgstr "Doppelte Regel"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Examples of values: \"preflop\", true, 3, [\"flop\", \"turn\"]."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Export saved pack…"
+msgstr "Stat-Paket exportieren"
+
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Export stat pack"
+msgstr "Stat-Paket exportieren"
+
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Export..."
+msgstr "Exportieren..."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Filters"
+msgid "Filter"
+msgstr "Filter"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Frequency = 100 × matching %(unit)s / population %(unit)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Grouping:"
+msgid "Group by"
+msgstr "Gruppieren:"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Identifier"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+#| msgid "Invalid config value for %s, defaulting to %s"
+msgid "Invalid JSON value for %s"
+msgstr "Unerlaubter Konfigurationswert für %s, verwende Default %s"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Label"
+msgstr "Beschriftung hinzufügen"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Label language"
+msgstr "Sprache"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Load or clone"
+msgstr "Notizen laden"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Loading preview…"
+msgstr "Hände werden geladen…"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid ""
+"Metric results use the full statistic population. Reference counts use the "
+"preview filters."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Metric: %s"
+msgstr "Kennzahl"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Minimum sample"
+msgstr "Min. Stichprobe"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid ""
+"NLHE legal comparison · Candidates: %(candidates)s · Eligible: "
+"%(eligible)s · Numerator: %(numerator)s · Excluded: %(excluded)s · Unknown: "
+"%(unknown)s · Unsupported: %(unsupported)s · Distinct hands: %(hands)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "NLHE opener 4-bet"
+msgstr "% Pre Flop Raise"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "NLHE opener fold to 3-bet"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "New statistic"
+msgstr "Unbekannte Seite"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "No rate at the current minimum sample."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Outside population"
+msgstr "Population des Fields"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Population"
+msgstr "Ihre Population"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Population: %(population)s · Numerator filters: %(numerator)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Site Preferences"
+msgid "Preview reference"
+msgstr "Seiten-Einstellungen"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Preview results"
+msgstr "Hand speichern"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Rate: %.1f%%"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid ""
+"Reference decisions: %(candidates)s · Eligible: %(eligible)s · Numerator: "
+"%(numerator)s · Outside population: %(excluded)s · Distinct hands: %(hands)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Remove selected filter"
+msgstr "Auswahl aktualisieren"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Saved. Restart fpdb and the HUD to use the statistic everywhere."
+msgstr "fpdb und das HUD neu starten, um die Änderung überall zu nutzen."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Stat editor"
+msgstr "Statistiken"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Stat Name"
+msgid "Statistic formula"
+msgstr "Stat-Name"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Value (JSON)"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "decisions"
+msgstr "Entscheidungen"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Hände"
+
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
 msgid "No glossary page knows the stat “{identifier}”."
@@ -15517,16 +15881,6 @@ msgid "Enabled %s."
 msgstr "%s aktiviert."
 
 #: fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Export stat pack"
-msgstr "Stat-Paket exportieren"
-
-#: fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Export..."
-msgstr "Exportieren..."
-
-#: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy, python-format
 msgid "Exported to %s."
 msgstr "Exportiert nach %s."
@@ -15550,6 +15904,16 @@ msgstr "Ungültig"
 #, fuzzy
 msgid "Location:"
 msgstr "Ort:"
+
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Stat editor closed."
+msgstr ""
+
+#: fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+#| msgid "Statistics"
+msgid "Stat editor…"
+msgstr "Statistiken"
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
@@ -16049,6 +16413,9 @@ msgstr ""
 
 #~ msgid "    set_isolation_level failed: "
 #~ msgstr "    set_isolation_level fehlgeschlagen: "
+
+#~ msgid "  Start Auto Import  "
+#~ msgstr "  Starte Autoimport  "
 
 #~ msgid " - press return to continue\n"
 #~ msgstr " - drücke Enter um fortzufahren\n"
@@ -17258,6 +17625,9 @@ msgstr ""
 #~ msgid "HUD Preferences - please choose your stats"
 #~ msgstr "HUD-Einstellungen - Statistikauswahl"
 
+#~ msgid "HUD Test mode"
+#~ msgstr "HUD-Testmodus"
+
 #~ msgid "HUD already terminated."
 #~ msgstr "HUD ist bereits beendet."
 
@@ -17266,6 +17636,9 @@ msgstr ""
 
 #~ msgid "HUD process overloaded, skipping this hand."
 #~ msgstr "HUD-Prozess überladen, überspringe diese Hand."
+
+#~ msgid "HUD_main starting"
+#~ msgstr "HUD_main startet"
 
 #, fuzzy
 #~ msgid "HUD_main.exe Log"
@@ -17496,6 +17869,10 @@ msgstr ""
 
 #~ msgid "Main"
 #~ msgstr "Hauptmenü"
+
+#, fuzzy
+#~ msgid "Maximum recent hands"
+#~ msgstr "Quellhände"
 
 #~ msgid "Measure of uncertainty"
 #~ msgstr "Ungenauigkeit"
@@ -18689,6 +19066,9 @@ msgstr ""
 
 #~ msgid "parseSummary: Unable to recognise Tourney Info: '%s'"
 #~ msgstr "parseSummary: Konnte Tourney Info nicht erkennen: '%s'"
+
+#~ msgid "prepare import took %s seconds"
+#~ msgstr "Vorbereitung des Import dauerte %s Sekunden"
 
 #~ msgid "press enter to end"
 #~ msgstr "Drücke Enter um zu Beenden"

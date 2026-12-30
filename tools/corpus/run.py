@@ -2082,11 +2082,18 @@ def _report(
     categories: Counter[str] = Counter()
     diagnostics: Counter[tuple[str, str]] = Counter()
     files = warned = 0
+    from tools.corpus.source_partition import PartitionSummary
+
+    partition_summary = PartitionSummary()
     previous = None
     for file, record, found in rows:
         files += file != previous  # the rows of a file follow each other
         previous = file
         statuses[record["status"]] += 1
+        opportunities = (record.get("decisions") or {}).get("opportunities") or {}
+        partition = opportunities.get("partition")
+        if partition is not None:
+            partition_summary.add(partition)
         if record["category"]:
             categories[f"{record['status']}/{record['category']}"] += 1
         warned += bool(found)
@@ -2119,6 +2126,8 @@ def _report(
                 for code in sorted({code for code, _ in diagnostics})
             },
         }
+    if partition_summary.identified_hands or partition_summary.unavailable:
+        report["decision_partition"] = partition_summary.report()
     report["cases"] = cases
     return report
 
