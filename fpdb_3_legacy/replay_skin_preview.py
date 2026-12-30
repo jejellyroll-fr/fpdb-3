@@ -43,6 +43,11 @@ GAP = 12
 class SyntheticHand(SimpleNamespace):
     """The part of a parsed hand the replay model reads, with invented players."""
 
+    def __init__(self, **fields: Any) -> None:
+        # All synthetic board games deal their private cards preflop.
+        fields.setdefault("holeStreets", ["PREFLOP"])
+        super().__init__(**fields)
+
     # The name of the real hand's argument: the replay model passes it.
     def join_holecards(
         self,
