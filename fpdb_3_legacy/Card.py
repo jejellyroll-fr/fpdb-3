@@ -513,6 +513,10 @@ games = {  # base, category
     ),
 }
 
+# The variants share a board and draw structure, but have distinct IDs.
+games["drawmaha_high"] = games["drawmaha"]
+games["drawmaha_captain"] = games["drawmaha"]
+
 hands = {
     "Nothing": (1, None),
     "NoPair": (2, "high card, %s"),
@@ -3609,7 +3613,11 @@ def encodeRazzStartHand(cards: list[tuple[str, str]]) -> int:
 # hands carry a board like a flop game (#1157). SwC's Drawmadugi and Sviten
 # Special are the same shape; they are capture-only today, and named here so
 # their board is read the day one is stored.
-BOARD_DRAW_CATEGORIES = frozenset({"drawmaha", "drawmaha_high", "drawmadugi", "sviten"})
+BOARD_DRAW_CATEGORIES = frozenset({"drawmaha", "drawmaha_high", "drawmaha_captain", "drawmadugi", "sviten"})
+
+# Draw-side rules only. Captain's KingsClub label alone does not establish
+# its ranking rule. A missing rule must never be treated as a loss.
+DRAWMAHA_DRAW_RULES = {"drawmaha": "27", "drawmaha_high": "high", "drawmaha_captain": None}
 
 # Parser categories dealt with a flop, turn and river: every flop game of the
 # "hold" base, All-in or Fold included (its board is dealt after the preflop

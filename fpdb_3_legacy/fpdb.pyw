@@ -792,6 +792,8 @@ class fpdb(QMainWindow):
             "badacey": "Badacey",
             "badeucey": "Badeucey",
             "drawmaha": "Drawmaha",
+            "drawmaha_high": "Drawmaha",
+            "drawmaha_captain": "Captain",
         }
 
         GROUPS = {
@@ -820,6 +822,8 @@ class fpdb(QMainWindow):
                 "badacey",
                 "badeucey",
                 "drawmaha",
+                "drawmaha_high",
+                "drawmaha_captain",
             ],
         }
 

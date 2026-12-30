@@ -375,7 +375,7 @@ _FIVE_CARD_DRAW_CATEGORIES: Final = tuple(
     category
     for category in _SINGLE_DRAW_CATEGORIES + _TRIPLE_DRAW_CATEGORIES
     if category not in _FOUR_CARD_DRAW_CATEGORIES
-) + ("drawmaha", "drawmaha_high")
+) + ("drawmaha", "drawmaha_high", "drawmaha_captain")
 
 
 def _sql_values(values: tuple[str, ...]) -> str:

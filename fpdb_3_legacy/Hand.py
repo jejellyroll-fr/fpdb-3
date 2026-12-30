@@ -103,6 +103,8 @@ GAME_CATEGORY_NAMES = {
     "badacey": "Badacey",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
+    "drawmaha_high": "Drawmaha",
+    "drawmaha_captain": "Captain",
     "aof_holdem": "All-in or Fold Hold'em",
     "aof_omaha": "All-in or Fold Omaha",
 }
@@ -2954,6 +2956,8 @@ class DrawHand(Hand):
             "badacey",
             "badeucey",
             "drawmaha",
+            "drawmaha_high",
+            "drawmaha_captain",
         ]:
             self.streetList += ["DRAWTWO", "DRAWTHREE"]
             self.allStreets += ["DRAWTWO", "DRAWTHREE"]
