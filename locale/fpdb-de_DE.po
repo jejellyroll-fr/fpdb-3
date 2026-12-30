@@ -7763,6 +7763,10 @@ msgid "Add folder…"
 msgstr "Hände wählen…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Aligned local review is unavailable for this page."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "All files skipped. Choose inputs to build a new preview."
 msgstr ""
 
