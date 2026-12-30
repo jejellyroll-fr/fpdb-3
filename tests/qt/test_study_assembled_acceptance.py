@@ -120,6 +120,22 @@ def _require_client_size(host, width, height):
     assert (host.width(), host.height()) == (width, height)
 
 
+def _assert_primary_action(explorer, host):
+    button = explorer.open_button
+    assert button.isVisibleTo(host) and not button.visibleRegion().isEmpty(), "primary action is hidden"
+    assert button.width() >= button.fontMetrics().horizontalAdvance(button.text()), "primary action text is clipped"
+    assert button.accessibleName() or button.text(), "primary action has no accessible label"
+
+
+def _assert_selected_study(explorer, study_id):
+    item = explorer.study_list.currentItem()
+    assert item is not None and item.data(256) == study_id, "study selection was lost"
+
+
+def _assert_theme_sheet(app, expected):
+    assert app.styleSheet() == expected, "application theme is stale"
+
+
 @pytest.mark.parametrize(("width", "height"), SIZES)
 def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_config, width, height):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, width, height)
@@ -153,8 +169,7 @@ def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_con
     selected_id = explorer.study_list.currentItem().data(256)
     explorer.pane_switcher.set_active(1)
     qtbot.wait(20)
-    assert explorer.open_button.isVisibleTo(host) and not explorer.open_button.visibleRegion().isEmpty()
-    assert explorer.open_button.accessibleName() or explorer.open_button.text()
+    _assert_primary_action(explorer, host)
     qtbot.keyClick(explorer.study_list, Qt.Key.Key_Space)
     assert explorer.model.is_favorite(selected_id)
     explorer.open_button.setFocus()
@@ -179,7 +194,7 @@ def test_study_navigation_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_con
     host.resize(width, height)
     qtbot.wait(20)
     assert explorer.search_edit.text() == "First in"
-    assert explorer.study_list.currentItem().data(256) == selected_id
+    _assert_selected_study(explorer, selected_id)
     dashboard.shutdown_workers()
 
 
@@ -284,8 +299,72 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
             assert host.grab().save(str(directory / f"{name}.png"))
             (directory / f"{name}.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         _require_client_size(host, 1024, 768)
-        assert explorer.open_button.isVisibleTo(host)
-        assert not explorer.open_button.visibleRegion().isEmpty()
+        _assert_primary_action(explorer, host)
     finally:
         app.setStyleSheet(old_style)
         app.setPalette(old_palette)
+
+
+def test_study_acceptance_detects_clipping_and_lost_selection(qtbot, tmp_path, monkeypatch, study_config):
+    host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    explorer = host.nb.currentWidget()
+    explorer.search_edit.setText("First in")
+    qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
+    selected_id = explorer.study_list.currentItem().data(256)
+    explorer.pane_switcher.set_active(1)
+    qtbot.wait(30)
+    _assert_primary_action(explorer, host)
+    _assert_selected_study(explorer, selected_id)
+
+    explorer.open_button.setFixedWidth(8)
+    qtbot.wait(30)
+    with pytest.raises(AssertionError, match="clipped"):
+        _assert_primary_action(explorer, host)
+    explorer.study_list.setCurrentRow(-1)
+    with pytest.raises(AssertionError, match="selection was lost"):
+        _assert_selected_study(explorer, selected_id)
+
+
+def test_study_acceptance_detects_stale_theme():
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    app = QApplication.instance()
+    original, palette = app.styleSheet(), app.palette()
+    try:
+        manager = ThemeManager()
+        assert manager._apply_theme_to_application("light_blue.xml")
+        light = app.styleSheet()
+        assert manager._apply_theme_to_application("dark_teal.xml")
+        dark = app.styleSheet()
+        assert light != dark
+        _assert_theme_sheet(app, dark)
+        app.setStyleSheet(light)
+        with pytest.raises(AssertionError, match="theme is stale"):
+            _assert_theme_sheet(app, dark)
+    finally:
+        app.setStyleSheet(original)
+        app.setPalette(palette)
+
+
+def test_guided_route_returns_to_same_study_in_host(qtbot, tmp_path, monkeypatch, study_config):
+    host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    explorer = host.nb.currentWidget()
+    explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("holdem"))
+    explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(False))
+    explorer.guided_mode_action.trigger()
+    explorer.question_combo.setCurrentIndex(explorer.question_combo.findData("cbet"))
+    assert explorer.study_rows.select_id("srp_pfr_ip_flop")
+    explorer._select_study("srp_pfr_ip_flop")
+    explorer.pane_switcher.set_active(1)
+    qtbot.wait(30)
+    _assert_primary_action(explorer, host)
+    explorer.open_button.click()
+    dashboard = host.nb.currentWidget()
+    assert isinstance(dashboard, GuiStudyDashboard)
+    assert dashboard.model.study.id == "srp_pfr_ip_flop"
+    qtbot.waitUntil(lambda: bool(dashboard._results), timeout=15000)
+    host.nb.setCurrentWidget(explorer)
+    qtbot.wait(30)
+    assert explorer._mode == "guided" and explorer._question_id == "cbet"
+    _assert_selected_study(explorer, "srp_pfr_ip_flop")
+    dashboard.shutdown_workers()
