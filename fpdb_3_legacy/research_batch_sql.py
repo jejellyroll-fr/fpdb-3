@@ -3,6 +3,12 @@
 # Keep projections in the same order as the corresponding single-hand reads.
 # The first column identifies the internal hand and is removed by the buffer.
 _READS = {
+    "table_size": """
+        SELECT h.id, COUNT(CASE WHEN hp.sitout = FALSE THEN 1 END)
+        FROM Hands h JOIN HandsPlayers hp ON hp.handId = h.id
+        WHERE h.id IN ({marks})
+        GROUP BY h.id
+    """,
     "hero_seat": "SELECT id, heroseat FROM Hands WHERE id IN ({marks})",
     "get_gameinfo_from_hid": """
         SELECT h.id, s.name, g.category, g.base, g.type, g.limitType, g.hilo,

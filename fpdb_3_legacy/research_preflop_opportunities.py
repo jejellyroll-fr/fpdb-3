@@ -176,6 +176,7 @@ class OpportunitySelection:
     spots: tuple[str, ...]
     scope: OpportunityScope
     hero: str | None
+    read_diagnostics: Mapping[str, Any] = field(default_factory=dict, compare=False)
 
 
 @dataclass
@@ -201,6 +202,17 @@ def _default_loader(db: Any) -> Callable[[int], Any]:
         return hand_factory(hand_id, config, db)
 
     return load
+
+
+def _opportunity_loader(db, hand_ids, scope, use_batch):
+    from .research_hand_batch import MIN_BATCH_HANDS, BatchHandLoader
+
+    if use_batch and scope == DEFAULT_SCOPE and len(hand_ids) >= MIN_BATCH_HANDS:
+        return BatchHandLoader(
+            db, hand_ids, allowed_variants=frozenset({"omahahi"}), required_limit_type="pl",
+            required_game_type="ring", required_table_size=6,
+        )
+    return _default_loader(db)
 
 
 def _load_hand(load_hand: Callable[[int], Any], hand_id: int, tally: _Tally) -> Any | None:
@@ -240,6 +252,7 @@ def select_opportunities(
     scope: OpportunityScope = DEFAULT_SCOPE,
     load_hand: Callable[[int], Any] | None = None,
     hero: str | None = None,
+    use_batch: bool = True,
 ) -> OpportunitySelection:
     """The qualifying decisions of the population the filters name.
 
@@ -250,9 +263,11 @@ def select_opportunities(
     hands and unmatched decisions are counted, never silently dropped.
     """
     _check_spots(spots)
+    hand_ids = tuple(run_hand_ids(db, Query(metric="opportunities", filters=dict(filters))))
+    from .research_hand_batch import BatchHandLoader
+
     if load_hand is None:
-        load_hand = _default_loader(db)
-    hand_ids = run_hand_ids(db, Query(metric="opportunities", filters=dict(filters)))
+        load_hand = _opportunity_loader(db, hand_ids, scope, use_batch)
     tally = _Tally()
     decisions: list[OpportunityDecision] = []
     reviews: dict[int, HandReview] = {}
@@ -299,6 +314,15 @@ def select_opportunities(
         spots=tuple(spots),
         scope=scope,
         hero=hero,
+        read_diagnostics=(
+            {
+                "batch_queries": dict(load_hand.read_counts),
+                "fallbacks": [
+                    {"operation": operation, "reason": reason, "count": count}
+                    for (operation, reason), count in sorted(load_hand.fallback_counts.items())
+                ],
+            } if isinstance(load_hand, BatchHandLoader) else {}
+        ),
     )
 
 
@@ -502,6 +526,7 @@ def build_opportunities_export(
     scope: OpportunityScope = DEFAULT_SCOPE,
     load_hand: Callable[[int], Any] | None = None,
     hero: str | None = None,
+    use_batch: bool = True,
 ) -> OpportunitiesExport:
     """The versioned export of one filtered population's qualifying decisions.
 
@@ -509,7 +534,9 @@ def build_opportunities_export(
     opt-in step, and not calling it is the cancellation.
     """
     config = config or OpportunityExportConfig()
-    selection = select_opportunities(db, filters, spots=spots, scope=scope, load_hand=load_hand, hero=hero)
+    selection = select_opportunities(
+        db, filters, spots=spots, scope=scope, load_hand=load_hand, hero=hero, use_batch=use_batch
+    )
     echoed_filters, filter_redactions = _redact_filters(selection.filters, config)
     decisions_doc: list[dict[str, Any]] = []
     redactions: list[dict[str, str]] = list(filter_redactions)
