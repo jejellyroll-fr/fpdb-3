@@ -1133,7 +1133,8 @@ msgstr "Notities: 0"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -1166,6 +1167,7 @@ msgid "Rule set"
 msgstr "Regelset"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Run"
 msgstr "Uitvoeren"
@@ -1181,6 +1183,7 @@ msgstr "Zoeken"
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Site"
 msgstr "Site"
@@ -1421,8 +1424,9 @@ msgstr "Hand"
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
 msgstr "Handen"
@@ -1925,7 +1929,7 @@ msgstr "Volgende ▶"
 msgid "Select a row to see the hands behind both sides of it."
 msgstr "Kies een rij om de handen achter beide kanten te zien."
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Source hands"
 msgstr "Bronhanden"
@@ -3474,6 +3478,7 @@ msgid "Next draw"
 msgstr "Volgende actie"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -3482,6 +3487,7 @@ msgstr "Volgende actie"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "No"
@@ -3566,6 +3572,10 @@ msgstr "Kies een van de antwoorden die deze werkbank kan tonen."
 #, fuzzy
 msgid "Player ID"
 msgstr "Speler"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Player scatter plot…"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Player × opponent matrix"
@@ -3836,6 +3846,7 @@ msgstr "Woordenschat"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Yes"
@@ -4095,7 +4106,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hero"
@@ -8166,7 +8178,8 @@ msgstr ""
 msgid "Preview ready for review."
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Previous page"
@@ -11855,6 +11868,129 @@ msgstr ""
 msgid "{site} (disabled)"
 msgstr "Uitgeschakeld"
 
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Any date"
+msgstr "Regel bijwerken"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Big blinds / 100 hands"
+msgstr "Gewonnen big blinds per 100 handen"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Cash game"
+msgstr "Cash"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Clear selection"
+msgstr "Verbinding testen"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Export anonymous CSV…"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Filters and axes"
+msgstr "Filters"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "From (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Loading players…"
+msgstr "Handen laden…"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Minimum hands"
+msgstr "Overeenkomende handen"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Minimum opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "No compatible cash games found."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "No points in the selected rectangle."
+msgstr "Geen hand past bij de gekozen filters."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Open selected hand"
+msgstr "Selectie bijwerken"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Opportunities (X / Y)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "PFR (%)"
+msgstr "VPIP"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Player scatter plot"
+msgstr "Cash-spelersstatistieken"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Player table"
+msgstr "Gebruikersnaam"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Plot unavailable. Use the player table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid ""
+"Post-session cash results. Select a point or drag a rectangle to filter the "
+"table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Save settings"
+msgstr "Stoelinstellingen"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Scatter settings saved."
+msgstr "Stoelinstellingen"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, python-format
+msgid "Showing %(shown)s of %(total)s players with sufficient samples."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Through (completed UTC day)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
+#, fuzzy
+msgid "VPIP (%)"
+msgstr "VPIP"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "X axis"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Y axis"
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "%(stats)d stats translated, in %(blocks)d panels."
@@ -15294,11 +15430,6 @@ msgstr "Omaha-textuuranalyse"
 #, fuzzy
 msgid "Starting Hands Analysis"
 msgstr "Starthandanalyse"
-
-#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
-#, fuzzy
-msgid "VPIP (%)"
-msgstr "VPIP"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, fuzzy
