@@ -2379,7 +2379,7 @@ msgstr ""
 "Используйте База данных → Перестроить аналитические данные, затем повторите "
 "фильтр."
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3200,7 +3200,7 @@ msgstr "Выборка поля"
 msgid "Filters"
 msgstr "Фильтры"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "First page"
 msgstr "Обменянные карты"
@@ -3280,6 +3280,7 @@ msgstr "Следующее действие"
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Следующее действие"
@@ -3287,6 +3288,7 @@ msgstr "Следующее действие"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "No"
 msgstr "Нет"
 
@@ -3327,7 +3329,7 @@ msgstr "Открыть краткое руководство по Research Brows
 msgid "Opening bets / choices"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Opponent"
 msgstr "Статы по кэш игрокам"
@@ -3497,6 +3499,15 @@ msgstr "Сохранено как «{saved}». Встроенный пресет
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Shared history"
+msgstr "Копировать историю раздачи"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history · Reverse HUD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Show technical query controls"
 msgstr "Показать технические элементы запроса"
 
@@ -3596,12 +3607,14 @@ msgstr "Попробуйте один из этих:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Обновить предпросмотр"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown"
@@ -3634,6 +3647,7 @@ msgstr "Словарь"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Yes"
 msgstr "Да"
 
@@ -3892,6 +3906,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hero"
 msgstr "Герой"
@@ -8283,7 +8298,7 @@ msgstr "Сохранить разбор раздачи"
 msgid "Reset sample"
 msgstr "Сбросить оповещения"
 
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Sample"
 msgstr "Мин. выборка"
@@ -11340,6 +11355,7 @@ msgid "Found"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Раздача"
@@ -12291,7 +12307,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:14+0100\n"
+"POT-Creation-Date: 2026-12-30 11:32+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -14456,6 +14472,127 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid " · Small sample"
+msgstr "Ваша выборка"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "All earlier shared hands"
+msgstr "Все стартовые руки"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Database hand ID"
+msgstr "Раздачи из базы"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Enter a positive database hand ID."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "First action"
+msgstr "Предыдущее действие"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Hero room sample, same filters and own window ({hands} hands) · VPIP "
+"{vpip} · PFR {pfr}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "I have verified these room identities are unambiguous"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 1,000"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 100"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 500"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Load seats"
+msgstr "Руки"
+
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Loading…"
+msgstr "Руки"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid ""
+"Local post-session estimate for cash NLHE. Choose a stored hand to set the "
+"cutoff and room. The opponent's actual HUD and filters are unknown."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No opportunity"
+msgstr "Топ N соперников:"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No shared history loaded."
+msgstr "Путь к историям раздач"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Open selected action"
+msgstr "Обновить выбранное"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "PFR"
+msgstr "SPR"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Remove the unsupported Research filter before opening shared history: {name}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy, python-brace-format
+msgid "Research filters: {filters}"
+msgstr "Сбросить оповещения"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history requires cash NLHE filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Show shared history"
+msgstr "Копировать историю раздачи"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "The saved action could not be verified. Reload the report."
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "{site} · cutoff {time}"
+msgstr ""
+
 #: fpdb_3_legacy/research_studies.py
 msgid "How do I study a mixed-game decision?"
 msgstr ""
@@ -14561,11 +14698,6 @@ msgid ""
 "Hands: {hands} · Profit: {profit} · All-in EV: {ev} · BB/100: {bb100} · EV "
 "BB/100: {ev100} · Days played: {days} ({winning} winning)"
 msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Loading…"
-msgstr "Руки"
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "Months"
@@ -16550,6 +16682,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "No currencies returned from database"
 #~ msgstr "База данный не вернула тип игры"
+
+#, fuzzy
+#~ msgid "No games found"
+#~ msgstr "Не найдены лимиты"
 
 #~ msgid "No games returned from database"
 #~ msgstr "База данный не вернула тип игры"

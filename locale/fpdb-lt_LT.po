@@ -2388,7 +2388,7 @@ msgstr ""
 "Naudokite Duomenų bazė → Atkurti analitinius duomenis, tada pakartokite "
 "filtrą."
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3214,7 +3214,7 @@ msgstr "Lauko imtis"
 msgid "Filters"
 msgstr "Filtrai"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "First page"
 msgstr "Pakeistos kortos"
@@ -3294,6 +3294,7 @@ msgstr "Kitas veiksmas"
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Kitas veiksmas"
@@ -3301,6 +3302,7 @@ msgstr "Kitas veiksmas"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "No"
 msgstr "Ne"
 
@@ -3341,7 +3343,7 @@ msgstr "Atidaryti tyrimų naršyklės greitąją pradžią"
 msgid "Opening bets / choices"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Opponent"
 msgstr "Varžovų ataskaita"
@@ -3512,6 +3514,15 @@ msgstr "Įrašyta kaip „{saved}“. Integruotas šablonas „{original}“ nep
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Shared history"
+msgstr "Kopijuoti rankos istoriją"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history · Reverse HUD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Show technical query controls"
 msgstr "Rodyti techninius užklausos valdiklius"
 
@@ -3610,12 +3621,14 @@ msgstr "Išbandykite vieną iš šių:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Atnaujinti peržiūrą"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "Nežinoma svetainė"
@@ -3647,6 +3660,7 @@ msgstr "Žodynas"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Yes"
 msgstr "Taip"
 
@@ -3905,6 +3919,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hero"
 msgstr "Herojus"
@@ -8291,7 +8306,7 @@ msgstr "Įrašyti rankos peržiūrą"
 msgid "Reset sample"
 msgstr "Atstatyti įspėjimus"
 
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Sample"
 msgstr "Min. imtis"
@@ -11357,6 +11372,7 @@ msgid "Found"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Ranka"
@@ -12299,7 +12315,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:14+0100\n"
+"POT-Creation-Date: 2026-12-30 11:32+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -14462,6 +14478,127 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid " · Small sample"
+msgstr "Jūsų imtis"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "All earlier shared hands"
+msgstr "Visos pradinės rankos"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Database hand ID"
+msgstr "Duomenų bazės rankos"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Enter a positive database hand ID."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "First action"
+msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Hero room sample, same filters and own window ({hands} hands) · VPIP "
+"{vpip} · PFR {pfr}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "I have verified these room identities are unambiguous"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 1,000"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 100"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 500"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Load seats"
+msgstr "Rankos"
+
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Loading…"
+msgstr "Rankos"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid ""
+"Local post-session estimate for cash NLHE. Choose a stored hand to set the "
+"cutoff and room. The opponent's actual HUD and filters are unknown."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No opportunity"
+msgstr "Top N varžovų:"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No shared history loaded."
+msgstr "Kelias iki rankų istorijų failų"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Open selected action"
+msgstr "Atnaujinti pasirinktą"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "PFR"
+msgstr "SPR"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Remove the unsupported Research filter before opening shared history: {name}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy, python-brace-format
+msgid "Research filters: {filters}"
+msgstr "Atstatyti įspėjimus"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history requires cash NLHE filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Show shared history"
+msgstr "Kopijuoti rankos istoriją"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "The saved action could not be verified. Reload the report."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "{site} · cutoff {time}"
+msgstr ""
+
 #: fpdb_3_legacy/research_studies.py
 msgid "How do I study a mixed-game decision?"
 msgstr ""
@@ -14568,11 +14705,6 @@ msgid ""
 "Hands: {hands} · Profit: {profit} · All-in EV: {ev} · BB/100: {bb100} · EV "
 "BB/100: {ev100} · Days played: {days} ({winning} winning)"
 msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Loading…"
-msgstr "Rankos"
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "Months"
