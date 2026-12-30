@@ -5,6 +5,7 @@ Merge's zero is an observed count, not proof of a voluntary stand pat.
 """
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -71,8 +72,7 @@ SOURCES = (
         [
             ("", "6c 3c Ad 2s 9s"),
             ("", "6c 3c Ad 2s 2h"),
-            # The last stored holding can come from showdown alone.
-            ("", "6c 3c Ad 2s 2h"),
+            ("", "6c 3c Ad 2s 8h"),
         ],
         [
             ("Player3", "checks"),
@@ -173,3 +173,41 @@ def _check_draw_frames(widget, seats, draws, hero_cards, draw_steps):
         widget.select_frame(0)
         assert not widget._discard_anim
     return frames
+
+
+def test_merge_missing_draw_holding_is_only_revealed_at_showdown(tmp_path, qtbot, importer, fresh_db, legacy_config):
+    source = SOURCES[1][1].read_text(encoding="utf-8")
+    lines = source.splitlines(keepends=True)
+    lines = [line for line in lines if not ("DRAW_DRAWN_CARDS" in line and "2s,8h" in line)]
+    path = tmp_path / "merge-missing-draw.txt"
+    path.write_text("".join(lines), encoding="utf-8")
+    importer.addImportFile(str(path), "Merge")
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Hands")
+    ((hand_id,),) = cursor.fetchall()
+    widget = GuiReplayer(legacy_config, fresh_db.sql, MagicMock(), [hand_id], db=fresh_db)
+    qtbot.addWidget(widget)
+    widget.play_hand(0)
+    assert widget.shared_hand.drawShowdownStreet["Hero"] == 4
+    index = next(i for i, step in enumerate(widget.replay_model.steps)
+                 if step.kind == STEP_ACTION and step.street == "DRAWTHREE" and step.actor == "Hero"
+                 and step.action == "discards")
+    frame = widget._frame_from_state(widget.states[index])
+    hero = next(p for p in frame.players if p.name == "Hero")
+    assert set(hero.holecards) == set("6c 3c Ad 2s 2h".split())
+    final = widget._frame_from_state(widget.states[-1])
+    hero = next(p for p in final.players if p.name == "Hero")
+    assert set(hero.holecards) == set("6c 3c Ad 2s 8h".split())
+    widget.close()
+
+
+@pytest.mark.parametrize(("filename", "button"), [
+    ("Flop/NLHE-6max-USD-0.10-0.25-201208.player.not.in.preamble.txt", 3),
+    ("Stud/7-Stud-USD-0.50-1.00-201102.Sample.txt", 8),
+])
+def test_merge_non_draw_button_uses_one_based_seats(filename, button):
+    source = ROOT / "regression-test-files/cash/Merge" / filename
+    hand = SimpleNamespace(handText=source.read_text(encoding="utf-8"), buttonpos=None)
+    Merge.__new__(Merge).readButton(hand)
+    assert hand.buttonpos == button

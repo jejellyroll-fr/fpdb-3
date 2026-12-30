@@ -4495,6 +4495,8 @@ class TableState:
         self.last_action_street = next(
             (street for street in reversed(hand.actionStreets) if hand.actions.get(street)), None
         )
+        self.draw_showdown_streets = getattr(hand, "drawShowdownStreet", {})
+        self.hole_streets = hand.holeStreets
         self.pot = Decimal(0)
         self.street: str | None = None
         self.board = hand.board
@@ -4627,7 +4629,12 @@ class TableState:
                 # cards. Reveal the hero's recorded holding when the draw is
                 # applied, while keeping opponents' showdown cards private.
                 cards = player.streetcards.get(self.street, [])
-                if player.is_hero and self.street != self.last_action_street and cards and "0x" not in cards:
+                showdown_street = self.draw_showdown_streets.get(player.name)
+                street_index = self.hole_streets.index(self.street) + 1 if self.street in self.hole_streets else 0
+                known_at_draw = (
+                    showdown_street != street_index if showdown_street is not None else self.street != self.last_action_street
+                )
+                if player.is_hero and known_at_draw and cards and "0x" not in cards:
                     player.holecards = cards
         elif action[1] == "stands pat":
             pass

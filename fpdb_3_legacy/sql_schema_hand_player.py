@@ -205,6 +205,7 @@ def hand_player_schema_queries(db_server: str) -> dict[str, str]:
                                 street0OpenLimpChance BOOLEAN,
 
                                  handString TEXT,
+                                drawShowdownStreet INT,
                                 actionString VARCHAR(15),
                                 cashOutFee BIGINT DEFAULT 0,
                                 isCashOut BOOLEAN DEFAULT FALSE,
@@ -563,6 +564,7 @@ def hand_player_schema_queries(db_server: str) -> dict[str, str]:
                                 street0OpenLimpChance BOOLEAN,
 
                                  handString TEXT,
+                                drawShowdownStreet INT,
                                 actionString VARCHAR(15),
                                 cashOutFee BIGINT DEFAULT 0,
                                 isCashOut BOOLEAN DEFAULT FALSE,
@@ -917,6 +919,7 @@ def hand_player_schema_queries(db_server: str) -> dict[str, str]:
                                  street3Discards INT,
 
                                  handString TEXT,
+                                drawShowdownStreet INT,
                                  street0Limp INT,
                                  street0OpenLimp INT,
                                 street0OpenLimpChance INT,

@@ -208,6 +208,7 @@ class Hand:
         self.gametype.setdefault("split", False)
         self.gametype.setdefault("currency", "USD")
         self.startTime: datetime.datetime | int = 0
+        self.drawShowdownStreet: dict[str, int | None] = {}
         self.handText = handText
         self.handid = 0
         self.in_path: str | None = None
@@ -876,6 +877,8 @@ class Hand:
                 self.endBounty[row["name"]] = Decimal(str(row["endbounty"])) * 100
             elif row.get("endbounty") is None:
                 self._missing_stored_bounty_ends.add(row["name"])
+            if self.gametype["base"] == "draw":
+                self.drawShowdownStreet[row["name"]] = row.get("drawshowdownstreet")
             cardlist = [Card.valueSuitFromCard(row[f"card{i}"]) for i in range(1, 21)]
             # mucked/shown/dealt is not in the database, use mucked for villain and dealt for hero
             if row["seatno"] == heroSeat:
@@ -2974,6 +2977,14 @@ class DrawHand(Hand):
 
         if target_street == "BLINDSANTES":
             target_street = "DEAL"
+
+        # Store which street received cards only at showdown. Zero means the
+        # holding was already observed; NULL on reload denotes a legacy row.
+        existing = self.holecards.get(target_street, {}).get(player)
+        if not existing or set(existing[0] + existing[1]) != set(cards):
+            self.drawShowdownStreet[player] = (
+                self.holeStreets.index(target_street) + 1 if target_street in self.holeStreets else 0
+            )
 
         self.addHoleCards(
             target_street,

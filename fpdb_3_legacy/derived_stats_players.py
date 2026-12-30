@@ -212,6 +212,8 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
             hcs = hand.join_holecards(player_name, asList=True)
             hcs = hcs + ["0x"] * 18
             player_stats = self.handsplayers[player_name]
+            if hand.gametype["base"] == "draw":
+                player_stats["drawShowdownStreet"] = hand.drawShowdownStreet.get(player_name, 0)
             if player_stats["sawShowdown"]:
                 player_stats["showdownWinnings"] = player_stats["totalProfit"]
             else:
