@@ -191,6 +191,10 @@
     "hand_count": 1,
     "sha256": "c3d9a0468191b2bad23467f61e087249bccb534627f1f56ece1b605822377947"
   },
+  "pokerstars/review/plo4_closing_1282.txt": {
+    "hand_count": 1,
+    "sha256": "dce92bb6dfb90d7660e295e4d05b0f2da0007d9065a0f4f3c8bb4cb3b0d94ae4"
+  },
   "pokerstars/review/plo_3bet_6max.txt": {
     "hand_count": 1,
     "sha256": "55f629def7131aaa361b0b642e5f78ed0a1dae3bb52752ad7ab4ae9dd7a69da7"

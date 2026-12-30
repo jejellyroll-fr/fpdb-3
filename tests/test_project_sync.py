@@ -143,6 +143,16 @@ def test_pagination_and_incomplete(monkeypatch):
         sync.normalize_item({"fieldValues": {"pageInfo": {"hasNextPage": True}}})
 
 
+def test_project_collection_includes_archived_and_active(monkeypatch):
+    def connection(query, path):
+        assert "archivedStates:[ARCHIVED,NOT_ARCHIVED]" in query
+        assert path == ["node", "items"]
+        return []
+
+    monkeypatch.setattr(sync, "connection", connection)
+    assert sync.project_items() == []
+
+
 def test_graphql_errors_even_on_success(monkeypatch):
     monkeypatch.setattr(
         sync.subprocess,
@@ -235,6 +245,12 @@ def test_approved_plan_rejects_drift():
         sync.validate_approved_plan(approved, [{**changes[0], "initial": "Backlog"}])
     with pytest.raises(sync.Failure):
         sync.validate_approved_plan(approved, [*changes, {"issue": 43}])
+
+
+def test_absence_summary_hides_private_identifiers():
+    reviews = [{"issue": 42, "reason": "Absence à vérifier avant ajout"}]
+    assert "#42" in sync.absence_summary(reviews, True)
+    assert "42" not in sync.absence_summary(reviews, False)
 
 
 def test_resolved_delivery_rechecks_head_ancestry_and_application(monkeypatch):
