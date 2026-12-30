@@ -91,7 +91,22 @@ jobs:
               args.append("--confirm-closed")
           if not manual or os.environ.get("APPLY") == "true":
               args += ["--apply", "--journal", os.path.join(os.environ["RUNNER_TEMP"], "project-journal.jsonl")]
+          plan = os.path.join(os.environ["RUNNER_TEMP"], "project-plan.json")
+          args += ["--plan", plan]
           subprocess.run(args, check=True)
+          # Only publish issue numbers when both the repository and project are public.
+          import sys
+          sys.path.insert(0, "tools")
+          import project_sync as sync
+          public = False
+          try:
+              repo = sync.command("repos/" + sync.REPO)
+              project = sync.graphql('{ node(id:"' + sync.PROJECT + '") { ... on ProjectV2 { public } } }')["node"]
+              public = repo["private"] is False and project["public"] is True
+          except (sync.Failure, KeyError, TypeError):
+              pass
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(sync.absence_summary(json.load(open(plan))["reviews"], public) + "\n")
           PY
       - name: Retain limited write journal
         if: always()

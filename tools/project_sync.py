@@ -113,7 +113,9 @@ def normalize_item(item):
 
 def project_items():
     query = f"""query($cursor:String) {{ node(id:"{PROJECT}") {{ ... on ProjectV2 {{
-      items(first:100,after:$cursor) {{ pageInfo {{ hasNextPage endCursor }} nodes {{ {ITEM} }} }}
+      items(first:100,after:$cursor,archivedStates:[ARCHIVED,NOT_ARCHIVED]) {{
+        pageInfo {{ hasNextPage endCursor }} nodes {{ {ITEM} }}
+      }}
     }} }} }}"""
     return [normalize_item(i) for i in connection(query, ["node", "items"])]
 
@@ -517,6 +519,16 @@ def validate_approved_plan(approved, changes):
 def check_approved_plan(path, changes):
     if path:
         validate_approved_plan(json.loads(path.read_text()), changes)
+
+
+def absence_summary(reviews, public):
+    numbers = sorted({r["issue"] for r in reviews if r["reason"] == "Absence à vérifier avant ajout"})
+    lines = [f"Absences à examiner avant ajout : {len(numbers)}."]
+    if public:
+        lines.extend(f"- [#{n}](https://github.com/{REPO}/issues/{n})" for n in numbers)
+    elif numbers:
+        lines.append("Consulter le plan local avec un compte autorisé.")
+    return "\n".join(lines)
 
 
 def validate_initial(fields, initial):

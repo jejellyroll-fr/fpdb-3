@@ -63,7 +63,7 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "关闭"
@@ -427,6 +427,7 @@ msgid "Buyin"
 msgstr "买入"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Category"
 msgstr "类别"
@@ -475,7 +476,7 @@ msgstr "欧元"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/filter_model/definitions.py
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Format"
 msgstr "格式"
@@ -1099,6 +1100,7 @@ msgstr "笔记: 0"
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Player"
 msgstr "文件名：%s"
@@ -1726,6 +1728,7 @@ msgstr "创建数据表"
 
 #: fpdb_3_legacy/GuiDatabase.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Default"
 msgstr "默认"
@@ -3391,7 +3394,7 @@ msgstr "匹配的手牌"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "指标"
@@ -3416,7 +3419,7 @@ msgstr "下一个行动"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "下一个行动"
@@ -3443,7 +3446,7 @@ msgstr ""
 msgid "No matching hands were found for either population."
 msgstr "两个样本群体都没有找到匹配的手牌。"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Numerator"
 msgstr ""
 
@@ -3610,7 +3613,7 @@ msgid "Running…"
 msgstr "正在运行…"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Save"
 msgstr "保存"
@@ -4781,7 +4784,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
-#: fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Description"
 msgstr "位置"
@@ -6441,7 +6444,7 @@ msgstr "文件名：%s"
 msgid "Detach from preset"
 msgstr "删除"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Duplicate"
 msgstr "📋 复制"
@@ -8079,6 +8082,7 @@ msgid "Preview ready for review."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Previous page"
 msgstr "上一个行动"
@@ -10318,6 +10322,7 @@ msgid "Positional panels:"
 msgstr "位置面板:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Presentation"
 msgstr "上一个行动"
@@ -11097,7 +11102,7 @@ msgid "Share yours…"
 msgstr ""
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
 msgid "Stat pack"
 msgstr "统计包"
@@ -11396,7 +11401,7 @@ msgid "Found"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "手牌"
@@ -12208,7 +12213,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:02+0100\n"
+"POT-Creation-Date: 2026-12-30 12:18+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -12420,7 +12425,8 @@ msgstr ""
 msgid "Open a hand to see a preview."
 msgstr "处理输入历史记录"
 
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Preview"
 msgstr "HUD 预览"
@@ -12994,6 +13000,7 @@ msgid "Decision identity is unavailable."
 msgstr "需要数据库名称。"
 
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Eligible"
 msgstr ""
 
@@ -15326,6 +15333,242 @@ msgstr "{label}: 不可用（有手牌没有大盲注）/ {threshold}"
 msgid "{value} BB"
 msgstr "{value} BB"
 
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Add filter"
+msgstr "添加此筛选"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cancel preview"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Cannot express this statistic: %s"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cannot preview statistic"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cannot save statistic"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Classification"
+msgstr "类:"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Compare legal rule"
+msgstr "面板规则"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid ""
+"Compare the population with a source-bound NLHE rule. This comparison does "
+"not change the saved statistic."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Compare with a wider reference population"
+msgstr "与对手池比较"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Decimal places"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Decision"
+msgstr "决策"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Duplicate filter: %s"
+msgstr "规则重复"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Examples of values: \"preflop\", true, 3, [\"flop\", \"turn\"]."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Export saved pack…"
+msgstr "导出统计包"
+
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Export stat pack"
+msgstr "导出统计包"
+
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Export..."
+msgstr "导出..."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Filter"
+msgstr "筛选"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Frequency = 100 × matching %(unit)s / population %(unit)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Group by"
+msgstr "分组:"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Identifier"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Invalid JSON value for %s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Label"
+msgstr "添加标签"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Label language"
+msgstr "语言"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Load or clone"
+msgstr "加载笔记"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Loading preview…"
+msgstr "正在加载手牌…"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid ""
+"Metric results use the full statistic population. Reference counts use the "
+"preview filters."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Metric: %s"
+msgstr "指标"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Minimum sample"
+msgstr "最小样本"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid ""
+"NLHE legal comparison · Candidates: %(candidates)s · Eligible: "
+"%(eligible)s · Numerator: %(numerator)s · Excluded: %(excluded)s · Unknown: "
+"%(unknown)s · Unsupported: %(unsupported)s · Distinct hands: %(hands)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "NLHE opener 4-bet"
+msgstr "% 翻牌 4-bet"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "NLHE opener fold to 3-bet"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "New statistic"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "No rate at the current minimum sample."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Outside population"
+msgstr "对手池样本群体"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Population"
+msgstr "你的样本群体"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Population: %(population)s · Numerator filters: %(numerator)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Preview reference"
+msgstr "站点偏好"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Preview results"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Rate: %.1f%%"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid ""
+"Reference decisions: %(candidates)s · Eligible: %(eligible)s · Numerator: "
+"%(numerator)s · Outside population: %(excluded)s · Distinct hands: %(hands)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Remove selected filter"
+msgstr "更新所选"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Saved. Restart fpdb and the HUD to use the statistic everywhere."
+msgstr "重启 fpdb 和 HUD 以使更改在所有地方生效。"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Stat editor"
+msgstr "统计"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Statistic formula"
+msgstr "统计名称"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Value (JSON)"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "decisions"
+msgstr "决策"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "hands"
+msgstr "手牌"
+
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
 msgid "No glossary page knows the stat “{identifier}”."
@@ -15387,16 +15630,6 @@ msgid "Enabled %s."
 msgstr "已启用 %s。"
 
 #: fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Export stat pack"
-msgstr "导出统计包"
-
-#: fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Export..."
-msgstr "导出..."
-
-#: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy, python-format
 msgid "Exported to %s."
 msgstr "已导出到 %s。"
@@ -15420,6 +15653,15 @@ msgstr "无效"
 #, fuzzy
 msgid "Location:"
 msgstr "位置:"
+
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Stat editor closed."
+msgstr ""
+
+#: fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Stat editor…"
+msgstr "统计"
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
