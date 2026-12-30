@@ -62,9 +62,11 @@ def _source_row(context: DecisionContext, actions: Mapping[int, Mapping[str, Any
     if source is None or source.street != context.street or source.player != context.facing_player:
         return None
     row = actions.get(source.action_no)
-    if (source.action_no >= context.action_no or not row or row.get("street") != source.street
-            or row.get("player") != source.player or row.get("actionNo") != source.action_no
-            or row.get("actionType") != source.kind):
+    if not row or source.action_no >= context.action_no:
+        return None
+    if (row.get("street"), row.get("player"), row.get("actionNo"), row.get("actionType")) != (
+        source.street, source.player, source.action_no, source.kind,
+    ):
         return None
     return row
 
@@ -94,8 +96,9 @@ def _facing_observations(context: DecisionContext, action: str, source_row: Mapp
     )
     opening = (len(earlier_wagers) == 1 and earlier_wagers[0].get("actionType") == "bets"
                and earlier_wagers[0].get("amount") == big_bet_cents)
-    if (source_row and source and source.kind == "raises" and source_row.get("raiseTo") == 2 * big_bet_cents
-            and opening and context.live_price is not None
+    if not source_row or not source or not opening or context.live_price is None:
+        return result
+    if (source.kind == "raises" and source_row.get("raiseTo") == 2 * big_bet_cents
             and context.live_price * 100 == 2 * big_bet_cents):
         result.append(StudLateObservation(context.decision_key, "stud_7th_3bet", board, bettor_board,
                                           context.can_raise, choice, "facing_full_first_raise"))
