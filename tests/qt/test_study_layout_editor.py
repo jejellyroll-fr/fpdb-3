@@ -80,3 +80,53 @@ def test_keyboard_can_exclude_and_reorder_panels(qtbot):
     assert editor.result_layout is not None
     assert editor.result_layout.panels[0].id == initial.panels[1].id
     assert initial.panels[0].id not in {p.id for p in editor.result_layout.panels}
+
+
+def test_layout_window_stops_dashboard_workers_on_close(qtbot, monkeypatch):
+    from PySide6.QtWidgets import QWidget
+
+    from fpdb_3_legacy import GuiStudyDashboard as dashboard_module
+    from fpdb_3_legacy.GuiStudyLayouts import show_layout_window
+
+    stopped = []
+
+    class Dashboard(QWidget):
+        def __init__(self, *_args, **_kwargs):
+            super().__init__()
+
+        def shutdown_workers(self):
+            stopped.append(True)
+
+    monkeypatch.setattr(dashboard_module, "GuiStudyDashboard", Dashboard)
+    owner = QWidget()
+    qtbot.addWidget(owner)
+    registry = builtin_studies()
+    layout = default_layout(registry, "srp_pfr_ip_flop", "Layout")
+    show_layout_window(owner, layout, registry, None, None, None, None)
+    window = next(iter(owner._study_layout_windows))
+    window.close()
+    assert stopped == [True]
+
+
+def test_layout_window_stops_workers_when_owner_is_destroyed(qtbot, monkeypatch):
+    from PySide6.QtWidgets import QWidget
+
+    from fpdb_3_legacy import GuiStudyDashboard as dashboard_module
+    from fpdb_3_legacy.GuiStudyLayouts import show_layout_window
+
+    stopped = []
+
+    class Dashboard(QWidget):
+        def __init__(self, *_args, **_kwargs):
+            super().__init__()
+
+        def shutdown_workers(self):
+            stopped.append(True)
+
+    monkeypatch.setattr(dashboard_module, "GuiStudyDashboard", Dashboard)
+    owner = QWidget()
+    registry = builtin_studies()
+    layout = default_layout(registry, "srp_pfr_ip_flop", "Layout")
+    show_layout_window(owner, layout, registry, None, None, None, None)
+    owner.deleteLater()
+    qtbot.waitUntil(lambda: bool(stopped))

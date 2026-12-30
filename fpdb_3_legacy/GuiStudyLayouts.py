@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import weakref
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -222,12 +223,15 @@ def show_layout_window(
     window.setWindowTitle(layout.name)
     window.resize(1100, 760)
     body = QVBoxLayout(window)
-    body.addWidget(GuiStudyDashboard(config, querylist, mainwin, db, model=model, layout_registry=registry,
-                                    layout_charts={p.id: p.chart for p in layout.panels}))
+    dashboard = GuiStudyDashboard(config, querylist, mainwin, db, model=model, layout_registry=registry,
+                                  layout_charts={p.id: p.chart for p in layout.panels})
+    body.addWidget(dashboard)
+    # Closing a parent dialog does not deliver closeEvent to its child widget.
+    window.finished.connect(dashboard.shutdown_workers)
+    owner.destroyed.connect(dashboard.shutdown_workers)
     if not hasattr(owner, "_study_layout_windows"):
-        owner._study_layout_windows = set()
+        owner._study_layout_windows = weakref.WeakSet()
     owner._study_layout_windows.add(window)
-    window.destroyed.connect(lambda: owner._study_layout_windows.discard(window))
     window.show()
 
 
