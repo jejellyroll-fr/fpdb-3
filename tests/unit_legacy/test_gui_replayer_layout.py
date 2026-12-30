@@ -79,6 +79,9 @@ class _FakeHand:
 
     def __init__(self, players, stacks):
         self.board = {}
+        self.actionStreets = []
+        self.holeStreets = []
+        self.actions = {}
         self.maxseats = len(players)
         self.gametype = {"category": "omahahi", "base": "hold"}
         # hand.players rows are (seat, name, stack, ...)
