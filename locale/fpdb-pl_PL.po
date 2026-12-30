@@ -389,17 +389,17 @@ msgstr "AoF Omaha"
 msgid "Back to every value; nothing is loaded until you apply."
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 #, fuzzy
 msgid "Badacey"
 msgstr "Badacey"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 #, fuzzy
 msgid "Badeucey"
 msgstr "Badeucey"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Badugi"
 msgstr "Badugi"
 
@@ -609,7 +609,7 @@ msgstr "Pozycja"
 msgid "Preset"
 msgstr "Poprzednia akcja"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Razz"
 msgstr "Razz"
 
@@ -8927,6 +8927,45 @@ msgstr ""
 msgid "Write a HUD profile or a stat pack ready to submit to the pack gallery"
 msgstr ""
 
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+msgid "Ace to Five Single Draw"
+msgstr "A-5 Single Draw"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Ace to Five Triple Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Deuce to Seven Single Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Deuce to Seven Triple Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+#| msgid "5 Card Draw"
+msgid "Five Card Draw"
+msgstr "5-kartowy dobierany"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+#| msgid "5 Card Stud"
+msgid "Five Card Stud"
+msgstr "5 Card Stud"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+#, fuzzy
+#| msgid "7 Card Stud Hi/Lo"
+msgid "Seven Card Stud High"
+msgstr "7 Card Stud Hi / Lo"
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Stud Eight-or-Better"
+msgstr ""
+
 #: fpdb_3_legacy/modern_hud_preferences/design_canvas.py
 #, fuzzy
 msgid "(label)"
@@ -10813,6 +10852,15 @@ msgid "stats.d"
 msgstr "Statystyki"
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+#, fuzzy
+msgid "All stats"
+msgstr "Dodaj statystykę"
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "Filter optional mixed-game stats by variant"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "HUD Stats Guide"
 msgstr ""
 
@@ -12125,7 +12173,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 00:11+0100\n"
+"POT-Creation-Date: 2026-12-30 09:56+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -14297,6 +14345,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "the last hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_studies.py
+msgid "How do I study a mixed-game decision?"
 msgstr ""
 
 #: fpdb_3_legacy/research_studies.py

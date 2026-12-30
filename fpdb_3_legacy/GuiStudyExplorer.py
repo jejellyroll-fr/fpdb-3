@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy.GuiStudyExplorerDetail import GuiStudyExplorerDetail
 from fpdb_3_legacy.GuiStudyExplorerList import GuiStudyExplorerList
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.localized_formats import get_format_locale
+from fpdb_3_legacy.mixed_game_studies import study_explorer_registry
 from fpdb_3_legacy.research_studies import StudyRegistry, StudySpec
 from fpdb_3_legacy.research_study_context import ContextDraft, ContextEditor, ContextError
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel, StudySelection
@@ -54,6 +56,8 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     ) -> None:
         super().__init__()
         self.conf, self.sql, self.main_window, self.db = config, querylist, mainwin, db
+        if registry is None:
+            registry = study_explorer_registry(get_format_locale())
         self.model = StudyExplorerModel(registry, state_path)
         history_path = self.model.history.path
         preference_path = (Path(discovery_path) if discovery_path is not None

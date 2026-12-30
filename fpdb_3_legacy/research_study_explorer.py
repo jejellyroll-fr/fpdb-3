@@ -15,7 +15,7 @@ from typing import Any, Final
 from .analytics_query import FILTERS
 from .Configuration import CONFIG_PATH
 from .i18n import N_, gettext
-from .research_studies import StudyRegistry, StudySpec, builtin_studies
+from .research_studies import StudyRegistry, StudySpec
 
 HISTORY_VERSION: Final[int] = 1
 MAX_RECENT: Final[int] = 8
@@ -266,7 +266,11 @@ class StudyExplorerModel:
     """Navigation, search and context logic independent of Qt."""
 
     def __init__(self, registry: StudyRegistry | None = None, state_path: str | Path | None = None) -> None:
-        self.registry = registry or builtin_studies()
+        if registry is None:
+            from .mixed_game_studies import study_explorer_registry  # noqa: PLC0415
+
+            registry = study_explorer_registry()
+        self.registry = registry
         self.history = StudyHistory(state_path)
 
     def games(self) -> tuple[StudyGame, ...]:
