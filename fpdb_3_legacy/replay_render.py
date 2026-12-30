@@ -117,6 +117,7 @@ _GAME_NAMES = {
     "razz": "Razz",
     "studhi": "7 Card Stud",
     "studhilo": "7 Card Stud Hi/Lo",
+    "sstudhilo": "Super Stud Hi-Lo",
     "5_omahahi": "5 Card Omaha",
     "5_omaha8": "5 Card Omaha Hi/Lo",
     "cour_hi": "Courchevel",
@@ -328,9 +329,9 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
             # exposed cards as the winning hand. Recompute the exact
             # five-card high/low result below instead of highlighting all
             # seven cards from that ambiguous payload.
-            if explicit and category.lower() != "studhilo":
+            if explicit and category.lower() not in ("studhilo", "sstudhilo"):
                 winning_cards = frozenset(normalized_cards(explicit))
-            elif is_winner and category.lower() != "studhilo":
+            elif is_winner and category.lower() not in ("studhilo", "sstudhilo"):
                 # Best hand per run (Omaha = 2 hole + 3 board), unioned so
                 # the highlight reflects every run the winner contests.
                 for run in board_runs:

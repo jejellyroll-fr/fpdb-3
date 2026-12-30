@@ -698,6 +698,10 @@ msgid "Suited"
 msgstr "W kolorze"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Super Stud Hi-Lo"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "The last load failed."
 msgstr "siatka profilu"
@@ -12951,7 +12955,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:34+0100\n"
+"POT-Creation-Date: 2026-12-31 00:40+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"

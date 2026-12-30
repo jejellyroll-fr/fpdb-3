@@ -32,6 +32,7 @@ UNSUPPORTED_GAME_CATEGORIES = {
     "5_omaha8": "PHH's Omaha Hi/Lo mapping has exactly four hole cards",
     "6_omaha8": "PHH's Omaha Hi/Lo mapping has exactly four hole cards",
     "5_studhi": "PHH maps seven-card stud, not five-card stud",
+    "sstudhilo": "PHH has no Super Stud selection mapping",
     "fivedraw": "PHH has no five-card draw mapping",
     "a5_3draw": "PHH has no ace-to-five triple-draw mapping",
     "a5_1draw": "PHH has no ace-to-five single-draw mapping",
