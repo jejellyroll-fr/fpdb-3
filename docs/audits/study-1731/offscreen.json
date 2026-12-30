@@ -1,0 +1,386 @@
+[
+  {
+    "qt_scale_factor": "1",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      800,
+      800
+    ]
+  },
+  {
+    "qt_scale_factor": "1",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      800,
+      800
+    ]
+  },
+  {
+    "qt_scale_factor": "1",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      800,
+      800
+    ]
+  },
+  {
+    "qt_scale_factor": "1",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      800,
+      800
+    ]
+  },
+  {
+    "qt_scale_factor": "1.25",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.25,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      640,
+      640
+    ]
+  },
+  {
+    "qt_scale_factor": "1.25",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.25,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      640,
+      640
+    ]
+  },
+  {
+    "qt_scale_factor": "1.25",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.25,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      640,
+      640
+    ]
+  },
+  {
+    "qt_scale_factor": "1.25",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.25,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      640,
+      640
+    ]
+  },
+  {
+    "qt_scale_factor": "1.5",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.5,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      533,
+      533
+    ]
+  },
+  {
+    "qt_scale_factor": "1.5",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.5,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      533,
+      533
+    ]
+  },
+  {
+    "qt_scale_factor": "1.5",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.5,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      533,
+      533
+    ]
+  },
+  {
+    "qt_scale_factor": "1.5",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 1.5,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      533,
+      533
+    ]
+  },
+  {
+    "qt_scale_factor": "2",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      400,
+      400
+    ]
+  },
+  {
+    "qt_scale_factor": "2",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "dark_teal.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      400,
+      400
+    ]
+  },
+  {
+    "qt_scale_factor": "2",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "en",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      400,
+      400
+    ]
+  },
+  {
+    "qt_scale_factor": "2",
+    "revision": "a473c3c4feba76f2866b93be6dc25575d4fb58e6",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "qt": "6.12.1",
+    "platform": "offscreen",
+    "theme": "light_blue.xml",
+    "language": "fr_FR",
+    "qt_locale": "fr_FR",
+    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+    "dpr": 2.0,
+    "requested": [
+      1024,
+      768
+    ],
+    "client": [
+      1024,
+      768
+    ],
+    "screen_available": [
+      400,
+      400
+    ]
+  }
+]
