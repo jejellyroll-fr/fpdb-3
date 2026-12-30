@@ -16,12 +16,14 @@ import secrets
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 if __package__:
     from tools.benchmark_draw_stream import (
         checkout_revision,
         import_population,
         measure,
+        measure_stages,
         reference_details,
         report_digest,
         verify_persisted_identity,
@@ -32,6 +34,7 @@ else:
         checkout_revision,
         import_population,
         measure,
+        measure_stages,
         reference_details,
         report_digest,
         verify_persisted_identity,
@@ -141,6 +144,37 @@ class _Connection:
 
 
 @contextlib.contextmanager
+def _instrument_workers(db, traced):
+    """Include the dedicated bounded-report connection in the same trace."""
+    acquire = db.worker_connection
+    return_worker = getattr(db, "_return_worker_connection", None)
+
+    def traced_return(connection):
+        if connection is None or traced.callback is None:
+            return return_worker(connection)
+        # The pool rolls back the raw connection after the borrower exits.
+        return traced.call("ROLLBACK", return_worker, connection)
+
+    @contextlib.contextmanager
+    def instrumented():
+        with acquire() as connection:
+            worker = _Connection(connection, traced.latency * 1000)
+            worker.callback = traced.callback
+            try:
+                yield worker
+            finally:
+                traced.rows += worker.rows
+                traced.driver_seconds += worker.driver_seconds
+                traced.delay_seconds += worker.delay_seconds
+
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(patch.object(db, "worker_connection", instrumented))
+        if return_worker is not None:
+            stack.enter_context(patch.object(db, "_return_worker_connection", traced_return))
+        yield
+
+
+@contextlib.contextmanager
 def disposable_database(backend, host, port, user, password):
     """Create and later drop only the unpredictable database created here."""
     if host not in ("127.0.0.1", "::1") and not (backend == "postgresql" and Path(host).is_absolute()):
@@ -214,7 +248,8 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                     rng.shuffle(order)
                     for mode, loader in order:
                         db._gameinfo_cache.clear()
-                        result = measure(db, mode, loader)
+                        with _instrument_workers(db, traced):
+                            result = measure(db, mode, loader)
                         digests.add(result["digest"])
                         result["server_io"] = {
                             "rows_fetched": traced.rows,
@@ -236,7 +271,11 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                         raise RuntimeError("server and SQLite logical evidence differ")
                 finally:
                     reference.disconnect()
+                with _instrument_workers(db, traced):
+                    stages = measure_stages(db, cold_cache=True)
                 return {
+                    "bounded_stages_ms": stages,
+                    "dominant_bounded_stage": max(stages, key=stages.get),
                     "backend": backend, "server_version": version, "hands": hands,
                     "seed": seed, "runs": runs, "latency_ms_per_execute_or_transaction": latency_ms,
                     "cache": "application cold; OS and server caches retained",
@@ -248,6 +287,47 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
             finally:
                 db.cursor.close()
                 db.connection, db.cursor = original, original_cursor
+                db.disconnect()
+
+
+def profile_bounded(backend, host, port, user, password, hands, seed, max_hands, budget_mib):
+    """Run one exploratory bounded profile within an explicit disk budget."""
+    import shutil
+    from tempfile import gettempdir
+
+    from fpdb_3_legacy.research_draw_stream import _process_peak_rss
+    from tools.benchmark_draw_stream import disk_capacity
+
+    if hands < 1 or hands > max_hands or budget_mib < 1:
+        raise ValueError("population exceeds the configured resource ceiling")
+    capacity = disk_capacity([hands], shutil.disk_usage(gettempdir()).free, budget_mib)
+    if not capacity["within_free_space"] or not capacity["within_budget"]:
+        raise ValueError("population exceeds the configured disk budget")
+    with disposable_database(backend, host, port, user, password) as (params, version):
+        with TemporaryDirectory(prefix="fpdb-draw-profile-") as temp:
+            db, manifest = import_population(Path(temp) / "import", hands, seed, server_params=params, import_batch_size=100)
+            try:
+                identity = verify_persisted_identity(db, 0, hands)
+                original, cursor = db.connection, db.cursor
+                traced = _Connection(original, 0)
+                db.connection, db.cursor = traced, traced.cursor()
+                try:
+                    with _instrument_workers(db, traced):
+                        sample = measure(db, "bounded", "automatic")
+                        sample["server_io"] = {"rows_fetched": traced.rows,
+                                               "driver_ms": round(traced.driver_seconds * 1000, 3)}
+                        stages = measure_stages(db, cold_cache=True)
+                finally:
+                    db.cursor.close()
+                    db.connection, db.cursor = original, cursor
+                return {"backend": backend, "server_version": version, "hands": hands, "seed": seed,
+                        "revision": checkout_revision(), "python": platform.python_version(),
+                        "platform": platform.platform(), "manifest_sha256": manifest_digest(manifest),
+                        "persisted_identity": identity, "resource_ceiling_hands": max_hands,
+                        "disk_capacity": capacity, "sample_count": 1, "sample": sample,
+                        "stages_ms": stages, "dominant_stage": max(stages, key=stages.get),
+                        "process_peak_rss_bytes_including_setup": _process_peak_rss()}
+            finally:
                 db.disconnect()
 
 
@@ -264,11 +344,18 @@ def main():
     parser.add_argument("--seed", type=int, default=920)
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--latency-ms", type=float, default=0)
+    parser.add_argument("--profile-bounded", action="store_true", help="Run one exploratory bounded profile")
+    parser.add_argument("--disk-budget-mib", type=int, default=4096)
     args = parser.parse_args()
     if not 0 < args.hands <= args.max_hands or args.runs < 1 or not math.isfinite(args.latency_ms) or args.latency_ms < 0:
         parser.error("invalid size, ceiling, runs or latency")
-    result = run(args.backend, args.host, args.port, args.user, os.environ.get("FPDB_BENCH_PASSWORD", ""),
-                 args.hands, args.seed, args.runs, args.latency_ms)
+    password = os.environ.get("FPDB_BENCH_PASSWORD", "")
+    if args.profile_bounded:
+        result = profile_bounded(args.backend, args.host, args.port, args.user, password,
+                                 args.hands, args.seed, args.max_hands, args.disk_budget_mib)
+    else:
+        result = run(args.backend, args.host, args.port, args.user, password,
+                     args.hands, args.seed, args.runs, args.latency_ms)
     print(json.dumps(result, sort_keys=True))
 
 

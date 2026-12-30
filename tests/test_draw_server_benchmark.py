@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools.benchmark_draw_server import _Connection, disposable_database
+from tools.benchmark_draw_server import _Connection, _instrument_workers, disposable_database
 from tools.benchmark_draw_stream import _portable_evidence
 
 
@@ -66,6 +66,36 @@ def test_trace_counts_calls_rows_and_transactions_only_during_measurement(monkey
         raw.close()
 
 
+def test_dedicated_worker_is_traced_and_delayed(monkeypatch):
+    from contextlib import contextmanager
+
+    raw = sqlite3.connect(":memory:")
+
+    @contextmanager
+    def acquire():
+        yield raw
+
+    db = SimpleNamespace(worker_connection=acquire)
+    traced = _Connection(raw, 1)
+    statements, waits = [], []
+    monkeypatch.setattr("tools.benchmark_draw_server.time.sleep", waits.append)
+    traced.set_trace_callback(statements.append)
+    try:
+        with _instrument_workers(db, traced), db.worker_connection() as worker:
+            cursor = worker.cursor()
+            cursor.execute("SELECT 42")
+            assert cursor.fetchone() == (42,)
+            cursor.close()
+            worker.rollback()
+        assert db.worker_connection is acquire
+        assert statements == ["SELECT 42", "ROLLBACK"]
+        assert waits == [0.001, 0.001]
+        assert traced.rows == 1
+        assert traced.delay_seconds > 0
+    finally:
+        raw.close()
+
+
 @pytest.mark.parametrize("host", ["example.com", "192.168.1.1", "localhost"])
 def test_server_benchmark_refuses_non_explicit_local_targets(host):
     with pytest.raises(ValueError, match="loopback"):
@@ -111,3 +141,40 @@ def test_only_the_new_database_is_dropped_on_failure(monkeypatch):
         f"DROP DATABASE `{name}`",
     ]
     assert admin.closed
+
+
+def test_pool_rollback_is_traced_once_after_borrower_exits(monkeypatch):
+    from contextlib import contextmanager
+
+    raw = sqlite3.connect(":memory:")
+    traced = _Connection(raw, 1)
+    statements, waits = [], []
+    monkeypatch.setattr("tools.benchmark_draw_server.time.sleep", waits.append)
+
+    def return_worker(connection):
+        connection.rollback()
+
+    @contextmanager
+    def acquire():
+        try:
+            yield raw
+        finally:
+            db._return_worker_connection(raw)
+
+    db = SimpleNamespace(worker_connection=acquire, _return_worker_connection=return_worker)
+    traced.set_trace_callback(statements.append)
+    try:
+        with _instrument_workers(db, traced), db.worker_connection() as worker:
+            worker.execute("SELECT 1").close()
+        assert statements == ["SELECT 1", "ROLLBACK"]
+        assert waits == [0.001, 0.001]
+        assert db._return_worker_connection is return_worker
+    finally:
+        raw.close()
+
+
+def test_bounded_profile_rejects_population_above_resource_ceiling():
+    from tools.benchmark_draw_server import profile_bounded
+
+    with pytest.raises(ValueError, match="resource ceiling"):
+        profile_bounded("mysql", "127.0.0.1", 3306, "user", "", 100000, 920, 10000, 4096)
