@@ -650,14 +650,39 @@ def read_validated_outputs(
 def _read_output(preview: PreviewResult, ordinal: int, name: str, should_cancel: Callable[[], bool] | None) -> bytes:
     assert preview.staging_dir is not None  # nosec B101
     staged = preview.staging_dir / "out" / name
+
+    def identity(info: os.stat_result) -> tuple[int, ...]:
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
     try:
-        if not stat.S_ISREG(os.lstat(staged).st_mode):
+        before = os.lstat(staged)
+        if not stat.S_ISREG(before.st_mode):
             raise BatchError("save.staging_invalid", file_ordinal=ordinal)
-        blocks = []
-        with staged.open("rb") as stream:
-            while block := stream.read(1 << 20):
+        # A path can be replaced after lstat. Do not follow links or block on
+        # a substituted FIFO, and read only the size we actually inspected.
+        flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+        fd = os.open(staged, flags)
+        try:
+            opened = os.fstat(fd)
+            if not stat.S_ISREG(opened.st_mode) or identity(opened) != identity(before):
+                raise BatchError("save.staging_invalid", file_ordinal=ordinal)
+            blocks = []
+            remaining = opened.st_size
+            while remaining:
                 _check_cancel(should_cancel)
+                block = os.read(fd, min(1 << 20, remaining))
+                if not block:
+                    raise BatchError("save.staging_changed", file_ordinal=ordinal)
                 blocks.append(block)
+                remaining -= len(block)
+            if (
+                os.read(fd, 1)
+                or identity(os.fstat(fd)) != identity(opened)
+                or identity(os.lstat(staged)) != identity(opened)
+            ):
+                raise BatchError("save.staging_changed", file_ordinal=ordinal)
+        finally:
+            os.close(fd)
         data = b"".join(blocks)
     except OSError:
         raise BatchError("save.staging_invalid", file_ordinal=ordinal) from None

@@ -29,3 +29,25 @@ The PyInstaller build follows the resource and hidden-import recipe in
 [the Qt certification report](../hh-anonymization-qt-certification.md#paquets).
 The local build is not a signed distribution. Windows and Linux packaged
 multi-file execution remain unverified. CI runs the same smoke after building.
+
+## macOS ARM64 · 30 December 2026
+
+The application code at `7e58eaafaaa2460dee7b3233bc5bff999ab58ede`
+was built with Python 3.11.16, PySide6 6.12.1 and PyInstaller 6.22.3.
+The PyInstaller onedir/windowed recipe in the [Qt report](../hh-anonymization-qt-certification.md#paquets)
+was used with the macOS icon and the output directories outside the checkout.
+The build emitted warnings about optional OpenGL, a psycopg binary submodule
+and a Linux libc lookup. The resulting unsigned `fpdb.app` passed
+
+```sh
+python tools/hh_wave3_frozen_smoke.py --bundle /path/to/disposable/fpdb.app
+```
+
+```json
+{"cancel":"passed","cleanup":"passed","multifile":"independent_batches_validated_and_saved","parser_probe":"passed","preview":"validated_and_saved","status":"passed"}
+```
+
+The probe ran from a temporary directory with `PYTHONPATH` and
+`PYTHONHOME` removed and isolated data, home and temporary directories.
+This result covers the macOS application at the code revision above.
+Windows and Linux packaged execution still require their own results.

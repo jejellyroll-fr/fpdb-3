@@ -100,6 +100,67 @@ def test_source_hash_respects_size_limit(reviewed, monkeypatch):
         staging.check_sources(preview)
 
 
+def test_staged_output_replaced_before_open_is_rejected(reviewed, monkeypatch):
+    preview, _source, output, _mapping = reviewed
+    replacement = output.with_suffix(".replacement")
+    replacement.write_bytes(output.read_bytes())
+    open_file = os.open
+
+    def replace_before_open(path, flags, *args, **kwargs):
+        if Path(path) == output:
+            replacement.replace(output)
+        return open_file(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", replace_before_open)
+    with pytest.raises(BatchError, match="save.staging_invalid") as error:
+        staging.read_validated_outputs(preview)
+    assert error.value.params == {"file_ordinal": 0}
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX FIFOs")
+def test_staged_output_replaced_by_fifo_does_not_block(reviewed, monkeypatch):
+    preview, _source, output, _mapping = reviewed
+    open_file = os.open
+
+    def replace_before_open(path, flags, *args, **kwargs):
+        if Path(path) == output:
+            assert flags & os.O_NONBLOCK
+            output.unlink()
+            os.mkfifo(output)
+        return open_file(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", replace_before_open)
+    with pytest.raises(BatchError, match="save.staging_invalid"):
+        staging.read_validated_outputs(preview)
+
+
+@pytest.mark.parametrize("change", ["grow", "replace"])
+def test_staged_output_changed_during_read_is_rejected(reviewed, monkeypatch, change):
+    if change == "replace" and os.name == "nt":
+        pytest.skip("Windows may deny replacing an open file")
+    preview, _source, output, _mapping = reviewed
+    read = os.read
+    changed = False
+
+    def mutate_after_read(fd, size):
+        nonlocal changed
+        data = read(fd, size)
+        if not changed:
+            changed = True
+            if change == "grow":
+                with output.open("ab") as stream:
+                    stream.write(b"extra")
+            else:
+                replacement = output.with_suffix(".replacement")
+                replacement.write_bytes(data)
+                replacement.replace(output)
+        return data
+
+    monkeypatch.setattr(os, "read", mutate_after_read)
+    with pytest.raises(BatchError, match="save.staging_changed"):
+        staging.read_validated_outputs(preview)
+
+
 def test_save_checks_sources_only_in_worker(tmp_path, reviewed, monkeypatch):
     preview, source, output, mapping = reviewed
     original_open = Path.open
