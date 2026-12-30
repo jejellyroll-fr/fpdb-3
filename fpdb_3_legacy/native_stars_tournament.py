@@ -152,26 +152,29 @@ def compare_stars_stored_pots(evidence: ChipEvidence, rows: list[tuple[int, int,
     return ChipCheck("balanced", "stored_pot_awards_match")
 
 
+def _eligible_tournament_awards(hand: Any) -> bool:
+    return (
+        hand.sitename.split(".", 1)[0] == "PokerStars"
+        and hand.gametype.get("type") == "tour"
+        and hand.gametype.get("category") == "holdem"
+        and not hand.runItTimes
+        and not hand.cashedOut
+        and not hand.rake
+        and bool(getattr(hand, "handText", None))
+    )
+
+
 def stars_tournament_pot_awards(hand: Any) -> list[tuple[int, str, int]]:
     """Return evidenced multi-pot awards for zero-rake, single-board tournaments.
 
     Each returned amount is in whole chips. An empty result leaves the usual
     pot calculation in charge when the source or parsed attribution is unclear.
     """
-    if (
-        hand.sitename.split(".", 1)[0] != "PokerStars"
-        or hand.gametype.get("type") != "tour"
-        or hand.gametype.get("category") != "holdem"
-        or hand.runItTimes
-        or hand.cashedOut
-        or hand.rake
-        or not getattr(hand, "handText", None)
-    ):
+    if not _eligible_tournament_awards(hand):
         return []
     evidence = capture_stars_tournament_chips(hand.handText)
-    if evidence.status != "captured" or evidence.rake != 0:
-        return []
-    if compare_stars_tournament_chips(hand, evidence).status != "totals_balanced":
+    if (evidence.status != "captured" or evidence.rake != 0
+            or compare_stars_tournament_chips(hand, evidence).status != "totals_balanced"):
         return []
     labels = {label for _, _, label in evidence.awards}
     if "pot" in labels or "side pot" in labels and "side pot-1" in labels:
