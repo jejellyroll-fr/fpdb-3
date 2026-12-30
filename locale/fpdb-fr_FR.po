@@ -2716,7 +2716,7 @@ msgstr "Lecture des mains jouées avant celle-ci..."
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Review a local conditional-EV scenario for this hand"
-msgstr "Examiner un scénario local de valeur espérée conditionnelle pour cette main"
+msgstr "Examiner un scénario local d’EV conditionnelle pour cette main"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Secondary replay controls and table options"
@@ -11335,34 +11335,27 @@ msgid "Y axis"
 msgstr "Axe Y"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-#, fuzzy
-#| msgid "All files"
 msgid "All files (*)"
-msgstr "Tous les fichiers"
+msgstr "Tous les fichiers (*)"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-#, fuzzy
-#| msgid "the private note of this hand"
 msgid "Append this finding to the private note for this hand?"
-msgstr "la note privée de cette main"
+msgstr "Ajouter ce résultat à la note privée de cette main ?"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-#, fuzzy
-#| msgid "Choose one local sample"
 msgid "Choose a local scenario bundle"
-msgstr "Choisir un exemple local"
+msgstr "Choisir un fichier de scénario local"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-#, fuzzy
-#| msgid "Choose one local sample"
 msgid "Choose the local export key"
-msgstr "Choisir un exemple local"
+msgstr "Choisir la clé d’export locale"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "Finish the current review draft first."
-msgstr "Terminez d’abord le brouillon de l’analyse en cours."
+msgstr "Terminez d’abord le brouillon de révision en cours."
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
+#, python-brace-format
 msgid ""
 "PLO4 closing flop call — conditional model scenario\n"
 "Observed gross pot: {gross:.2f} BB\n"
@@ -11375,7 +11368,18 @@ msgid ""
 "Model SHA-256: {digest}\n"
 "This scenario depends on the supplied ranges and rake assumptions. It does "
 "not establish an opponent's cards or certify a strategy."
-msgstr "PLO4, dernier call au flop — scénario du modèle conditionnel\nPot brut observé : {gross:.2f} BB\nCall : {call:.2f} BB\nPot net modélisé : {net:.2f} BB\nÉquité nécessaire : {break_even:.2%}\nÉquité modélisée : {equity:.2%}\nGain marginal du call face au fold : {ev:+.4f} BB\nModèle : {revision}\nSHA-256 du modèle : {digest}\nCe scénario dépend des ranges et des hypothèses de rake fournies. Il ne détermine pas les cartes adverses et ne certifie aucune stratégie."
+msgstr ""
+"PLO4, call final au flop — scénario de modèle conditionnel\n"
+"Pot brut observé : {gross:.2f} BB\n"
+"Call : {call:.2f} BB\n"
+"Pot net modélisé : {net:.2f} BB\n"
+"Part au seuil de rentabilité : {break_even:.2%}\n"
+"Équité modélisée : {equity:.2%}\n"
+"EV supplémentaire du call face au fold : {ev:+.4f} BB\n"
+"Modèle : {revision}\n"
+"SHA-256 du modèle : {digest}\n"
+"Ce scénario dépend des ranges et des hypothèses de rake fournies. Il ne "
+"révèle pas les cartes adverses et ne certifie pas une stratégie."
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "PLO4 scenario"
@@ -11386,17 +11390,13 @@ msgid "Review PLO4 finding"
 msgstr "Examiner le résultat PLO4"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-#, fuzzy
-#| msgid "The graph could not be saved."
 msgid "The finding could not be saved."
-msgstr "Le graphique n'a pas pu être enregistré."
+msgstr "Le résultat n’a pas pu être enregistré."
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-#, fuzzy
-#| msgid "The note could not be saved. Discard it and leave this hand?"
 msgid "The scenario could not be matched or saved. Review it again."
 msgstr ""
-"La note n'a pas pu être enregistrée. L'abandonner et quitter cette main ?"
+"Le scénario n’a pas pu être associé ou enregistré. Examinez-le à nouveau."
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
@@ -11860,7 +11860,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:47+0100\n"
+"POT-Creation-Date: 2026-12-30 15:50+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

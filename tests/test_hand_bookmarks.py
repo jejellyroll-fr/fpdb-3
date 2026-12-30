@@ -646,3 +646,20 @@ def test_a_failed_tag_id_migration_rolls_back_and_keeps_the_tags(db, monkeypatch
     cursor = db.get_cursor()
     cursor.execute(statements["tags"])
     assert [tuple(row) for row in cursor.fetchall()] == [(5, "Bluff")]
+
+def test_confirmed_finding_does_not_overwrite_a_concurrent_note(db: Database, monkeypatch) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.mark(hand_id)
+    repo.set_note(hand_id, "original")
+    run = repo._run
+
+    def change_before_update(name, params=()):
+        if name == "bookmark_set_note_if_unchanged":
+            repo.set_note(hand_id, "changed elsewhere")
+        return run(name, params)
+
+    monkeypatch.setattr(repo, "_run", change_before_update)
+    with pytest.raises(BookmarkError):
+        repo.append_note_if_unchanged(hand_id, "original", "finding")
+    assert repo.get(hand_id).note == "changed elsewhere"
