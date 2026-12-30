@@ -313,6 +313,48 @@ def _stars_draw_ledger(hand: Any, transforms: CopyTransforms) -> tuple | None:
     return tuple(rows) if not street or actors else None
 
 
+_BETTING_ACTION = re.compile(
+    r"^(?P<name>.+?): (?P<action>folds|checks|calls|bets|raises|completes|brings in for|posts)\b.*$"
+)
+_BETTING_STREET = re.compile(
+    r"^\*\*\* (?:HOLE CARDS|DEALING HANDS|[3-7](?:rd|th) STREET|FLOP|TURN|RIVER|"
+    r"FIRST DRAW|SECOND DRAW|THIRD DRAW|DRAW) \*\*\*"
+)
+
+
+def _stars_action_ledger(hand: Any, transforms: CopyTransforms) -> tuple | None:
+    """Preserve ordered native betting actions, including explicit all-in markers."""
+    names = {player[1] for player in hand.players}
+    street = ""
+    rows = []
+    for line in hand.handText.splitlines():
+        line = line.strip()
+        if line == "*** SUMMARY ***":
+            break
+        if re.match(r"^Seat \d+:", line):
+            continue  # Seat declarations are not betting actions.
+        marker = _BETTING_STREET.match(line)
+        if marker:
+            street = marker[0]
+            continue
+        action = _BETTING_ACTION.fullmatch(line.strip())
+        if action:
+            name = action["name"]
+            if name not in names:
+                return None
+            rows.append((street, transforms.names.get(name, name), line.strip()[len(name) + 2:]))
+    return tuple(rows)
+
+
+def _native_actions_match(original: Any, copied: Any, transforms: CopyTransforms) -> bool:
+    try:
+        before = _stars_action_ledger(original, transforms)
+        after = _stars_action_ledger(copied, CopyTransforms())
+        return before is not None and after is not None and before == after
+    except (AttributeError, IndexError, TypeError, ValueError):
+        return False
+
+
 def compare_pokerstars_copies(
     source: Sequence[Any], copy: Sequence[Any], transforms: CopyTransforms | None = None
 ) -> CopyComparison:
@@ -333,6 +375,8 @@ def compare_pokerstars_copies(
             actual = _stars_settlement(copied, CopyTransforms())
         except (AttributeError, TypeError, ValueError, ArithmeticError):
             expected = actual = None
+        if not _native_actions_match(original, copied, transforms):
+            differences.append(CopyDifference(index, "native_actions"))
         if original.gametype.get("category") == "27_3draw":
             before_draws = _stars_draw_ledger(original, transforms)
             after_draws = _stars_draw_ledger(copied, CopyTransforms())

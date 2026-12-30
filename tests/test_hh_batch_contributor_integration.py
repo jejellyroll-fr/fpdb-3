@@ -60,6 +60,24 @@ def test_changed_staged_rake_prevents_release(tmp_path, monkeypatch):
     assert "integrity.copy_mismatch" in repr(result.report)
 
 
+def test_removed_native_all_in_prevents_release(tmp_path, monkeypatch):
+    transform = PokerStarsPolicy.transform
+
+    def damaged(self, text, context, ordinal):
+        result = transform(self, text, context, ordinal)
+        assert result.text and " and is all-in" in result.text
+        return replace(result, text=result.text.replace(" and is all-in", ""))
+
+    monkeypatch.setattr(PokerStarsPolicy, "transform", damaged)
+    source = tmp_path / "private.txt"
+    history = HOLDEM_HAND.replace("Seat 3: Charlie (1500 in chips)", "Seat 3: Charlie (60 in chips)")
+    source.write_text(history.replace("Charlie: bets 30", "Charlie: bets 30 and is all-in"), encoding="utf-8")
+    result = build_preview([source], BatchOptions(), tmp_path / "stage")
+    assert not result.report.ready
+    assert not list((tmp_path / "stage" / "out").iterdir())
+    assert "native_actions" in repr(result.report)
+
+
 def test_transcript_titles_must_link_to_the_next_tournament(tmp_path):
     other = "9900000002"
     second = HOLDEM_HAND.replace(TOURNAMENT_ID, other)
