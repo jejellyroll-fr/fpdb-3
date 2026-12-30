@@ -200,6 +200,7 @@ class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
     def __init__(
         self, db: Any, hand_ids: Sequence[int], batch_size: int = BATCH_SIZE, *,
         allowed_variants: frozenset[str] | None = None, required_limit_type: str | None = None,
+        required_game_type: str | None = None, required_table_size: int | None = None,
     ):
         if batch_size < 1:
             raise ValueError("batch size must be positive")
@@ -209,11 +210,14 @@ class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
         self.batch_size = batch_size
         self.allowed_variants = allowed_variants
         self.required_limit_type = required_limit_type
+        self.required_game_type = required_game_type
+        self.required_table_size = required_table_size
         self.batch_number: int | None = None
         self.batch: _BatchDatabase | None = None
         self._completed_fallbacks: Counter[tuple[str, str]] = Counter()
         self._family_fallbacks: Counter[tuple[str, str]] = Counter()
         self._completed_reads: Counter[str] = Counter()
+        self._scope_error: str | None = None
 
     @property
     def read_counts(self) -> Counter[str]:
@@ -231,6 +235,23 @@ class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
             counts.update(self.batch.fallback_counts)
         return counts
 
+    def _family_reason(self, hand_id: int) -> str | None:
+        info = self.batch.get_gameinfo_from_hid(hand_id) or {}
+        if str(info.get("category") or "").lower() not in self.allowed_variants:
+            return "unsupported_variant"
+        if self.required_limit_type and info.get("limitType") != self.required_limit_type:
+            return "unsupported_limit"
+        if self.required_game_type and info.get("type") != self.required_game_type:
+            return "unsupported_format"
+        if self.required_table_size is None or self._scope_error:
+            return self._scope_error
+        try:
+            _, rows = self.batch.rows_for("table_size", hand_id)
+        except Exception as exc:  # noqa: BLE001 - individual fallback preserves the source path.
+            self._scope_error = f"scope_read_{type(exc).__name__}"
+            return self._scope_error
+        return None if rows and rows[0][0] == self.required_table_size else "unsupported_table_size"
+
     def __call__(self, hand_id: int) -> Any:
         from .Hand import hand_factory
 
@@ -242,14 +263,8 @@ class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
             start = batch_number * self.batch_size
             self.batch = _BatchDatabase(self.db, self.ids[start:start + self.batch_size])
             self.batch_number = batch_number
-        if self.allowed_variants is not None:
-            info = self.batch.get_gameinfo_from_hid(hand_id) or {}
-            reason = None
-            if str(info.get("category") or "").lower() not in self.allowed_variants:
-                reason = "unsupported_variant"
-            elif self.required_limit_type and info.get("limitType") != self.required_limit_type:
-                reason = "unsupported_limit"
-            if reason:
-                self._family_fallbacks[("family", reason)] += 1
-                return hand_factory(hand_id, self.db.config, self.db)
+            self._scope_error = None
+        if self.allowed_variants is not None and (reason := self._family_reason(hand_id)):
+            self._family_fallbacks[("family", reason)] += 1
+            return hand_factory(hand_id, self.db.config, self.db)
         return hand_factory(hand_id, self.db.config, self.batch)
