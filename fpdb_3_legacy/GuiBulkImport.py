@@ -156,6 +156,7 @@ class GuiBulkImport(QWidget):
     """Widget for bulk importing hand history files."""
 
     review_batch: ImportReviewBatch | None
+    _bulk_lease: interlocks.ImportLockLease | None
 
     def load_clicked(self) -> None:
         """Handle load button click event by spawning a background thread."""
@@ -280,7 +281,8 @@ class GuiBulkImport(QWidget):
         self.review_button.setVisible(count > 0)
 
         self.importer.clearFileList()
-        self._bulk_lease.release()
+        if self._bulk_lease is not None:
+            self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -386,7 +388,8 @@ class GuiBulkImport(QWidget):
         if hasattr(self, "progress_dialog"):
             self.progress_dialog.reject()
         self.importer.clearFileList()
-        self._bulk_lease.release()
+        if self._bulk_lease is not None:
+            self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -650,7 +653,8 @@ class GuiBulkImport(QWidget):
                 importer.close()
             finally:
                 with suppress(Exception):
-                    lease.release()
+                    if lease is not None:
+                        lease.release()
 
         return _cleanup
 
@@ -821,10 +825,10 @@ def main(argv=None) -> int:
     settings.update(config.get_db_parameters())
     settings.update(config.get_import_parameters())
     settings.update(config.get_default_paths())
-    settings["global_lock"] = interlocks.InterProcessLock(name="fpdb_global_lock")
+    lock = interlocks.InterProcessLock(name="fpdb_global_lock")
+    settings["global_lock"] = lock
     settings["cl_options"] = ".".join(sys.argv[1:])
 
-    lock = settings["global_lock"]
     try:
         acquired = lock.acquire(wait=False, source="Bulk import CLI")
     except interlocks.LockUndeterminedError:

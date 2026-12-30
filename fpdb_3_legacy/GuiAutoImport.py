@@ -566,7 +566,7 @@ class GuiAutoImport(QWidget):
         # worker really exits. The importer, its database connection and the
         # global lock must remain exclusively owned by that worker meanwhile.
         self._stop_cleanup_pending = False
-        self._auto_lease = None
+        self._auto_lease: interlocks.ImportLockLease | None = None
         self.settings = settings
         self.config = config
         self.sql = sql
@@ -923,9 +923,9 @@ class GuiAutoImport(QWidget):
         with suppress(RuntimeError, TypeError):
             attacher.attached.disconnect(self._on_swc_tap_attached)
 
-    def _wait_for_import_worker_stop(self, lease=None) -> None:
+    def _wait_for_import_worker_stop(self, lease: interlocks.ImportLockLease | None = None) -> None:
         """Finish a pending Stop once the import worker has really exited."""
-        if lease is not None and (lease is not self._auto_lease or not lease.active):
+        if lease is not None and (not lease.active or lease is not self._auto_lease):
             return
         if not self._stop_cleanup_pending:
             return
@@ -1731,7 +1731,8 @@ class GuiAutoImport(QWidget):
                 importer.close()
             finally:
                 with suppress(Exception):
-                    lease.release()
+                    if lease is not None:
+                        lease.release()
                 if pipe is not None and pipe.poll() is None:
                     with suppress(Exception):
                         pipe.terminate()
