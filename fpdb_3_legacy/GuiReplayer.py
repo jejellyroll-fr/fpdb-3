@@ -4618,6 +4618,12 @@ class TableState:
                 player.holecards = player.streetcards[self.street]
             else:
                 player.discardCards = []
+                # Some rooms record the new holding without listing discarded
+                # cards. Reveal the hero's recorded holding when the draw is
+                # applied, while keeping opponents' showdown cards private.
+                cards = player.streetcards.get(self.street, [])
+                if player.is_hero and cards and "0x" not in cards:
+                    player.holecards = cards
         elif action[1] == "stands pat":
             pass
         elif action[1] == "bringin":
@@ -4756,6 +4762,7 @@ class Player:
         self.returned = Decimal(0)
         self.seat = seat
         self.name = name
+        self.is_hero = name == (hero_name or getattr(hand, "hero", None))
         self.action: str | None = None
         self.justacted = False
         self.allin = False

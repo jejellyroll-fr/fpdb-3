@@ -193,7 +193,7 @@ class KingsClub(HandHistoryConverter):
     re_identify = re.compile(r"^\#\d+:")
     re_SplitHands = re.compile("(?:\\s?\n){2,}")
     re_TailSplitHands = re.compile("(\n\n\n+)")
-    re_Button = re.compile(r"Seat #(?P<BUTTON>\d+) is the button", re.MULTILINE)
+    re_Button = re.compile(r"Seat #?(?P<BUTTON>\d+) is the button", re.MULTILINE)
     re_Board = re.compile(r"\[(?P<CARDS>.+)\]")
     re_Board2 = re.compile(r"\[(?P<C1>\S\S)\] \[(\S\S)?(?P<C2>\S\S) (?P<C3>\S\S)\]")
     re_DateTime = re.compile(

@@ -692,7 +692,8 @@ class Merge(HandHistoryConverter):
         button_match = self.re_Button.search(hand.handText)
         if button_match is None:
             raise FpdbHandPartial("Could not identify button position")
-        hand.buttonpos = int(button_match.group("BUTTON"))
+        # Match the one-based seats passed to addPlayer in readPlayerStacks.
+        hand.buttonpos = int(button_match.group("BUTTON")) + 1
 
     def readHoleCards(self, hand) -> None:
         #    streets PREFLOP, PREDRAW, and THIRD are special cases beacause
