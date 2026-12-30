@@ -72,29 +72,33 @@ CASES = {
 }
 
 METRICS = {
-    "rfi": ("rfi_opp_0", "rfi_0", hud.rfi_total),
-    "steal": ("steal_opp", "steal", hud.steal),
-    "three_bet": ("tb_opp_0", "tb_0", hud.three_B),
-    "four_bet": ("fb_opp_0", "fb_0", hud.four_B),
-    "squeeze": ("sqz_opp_0", "sqz_0", hud.squeeze),
-    "open_limp": ("open_limp_opp", "open_limp", hud.open_limp),
-    "gp_limp": ("gp_limp_opp", "gp_limp", hud.gp_limp),
+    "rfi": ("rfi_opp_0", "rfi_0"),
+    "steal": ("steal_opp", "steal"),
+    "three_bet": ("tb_opp_0", "tb_0"),
+    "four_bet": ("fb_opp_0", "fb_0"),
+    "squeeze": ("sqz_opp_0", "sqz_0"),
+    "open_limp": ("open_limp_opp", "open_limp"),
+    "gp_limp": ("gp_limp_opp", "gp_limp"),
+}
+FORMATTERS = {
+    "rfi": hud.rfi_total, "steal": hud.steal, "three_bet": hud.three_B, "four_bet": hud.four_B,
+    "squeeze": hud.squeeze, "open_limp": hud.open_limp, "gp_limp": hud.gp_limp,
 }
 
 
 def check(stats, names, expected):
     for player, name in names.items():
-        for metric, formatter, opp, done, success in (
+        for metric, basic_formatter, opp, done, success in (
             ("vpip", hud.vpip, "vpip_opp", "vpip", name in expected["voluntary"]),
             ("pfr", hud.pfr, "pfr_opp", "pfr", name in expected["raises"]),
         ):
             assert (stats[player][opp], stats[player][done]) == (1, int(success)), (metric, name)
-            assert formatter(stats, player)[4] == f"({int(success)}/1)"
-        for metric, (opp, done, formatter) in METRICS.items():
+            assert basic_formatter(stats, player)[4] == f"({int(success)}/1)"
+        for metric, (opp, done) in METRICS.items():
             eligible, successes = expected[metric]
             pair = (int(name in eligible), int(name in successes))
             assert (stats[player][opp], stats[player][done]) == pair, (metric, name)
-            display = formatter(stats, player)
+            display = FORMATTERS[metric](stats, player)
             if pair[0]:
                 assert display[4] == f"({pair[1]}/1)", (metric, name)
             else:
