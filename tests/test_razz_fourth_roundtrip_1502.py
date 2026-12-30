@@ -61,3 +61,45 @@ def test_synthetic_response_reconciles_after_import(response, importer, fresh_db
     assert all(r.database_hand_id and r.site for r in actual)
     fresh_db.rebuild_cache(None, None, "HudCache")
     assert report() == initial
+
+
+def test_private_and_future_cards_do_not_change_persisted_fourth_street(importer, fresh_db, legacy_config, tmp_path):
+    from dataclasses import replace
+
+    original = SOURCE.read_text(encoding="utf-8")
+    mutated = (original.replace("#9250793-444-1478990340", "#9250794-445-1478990341")
+               .replace("4s", "6s").replace("Ad", "Ac").replace("3s", "5c").replace("Qd", "Jd"))
+    paths = [tmp_path / "original.txt", tmp_path / "mutated.txt"]
+    for path, content in zip(paths, (original, mutated), strict=True):
+        path.write_text(content, encoding="utf-8")
+        importer.addImportFile(str(path), "Winamax")
+    assert importer.runImport()[0] == 2
+
+    def fourth_rows(report):
+        by_hand = {}
+        for row in report.ledger:
+            if row.street == 1:
+                by_hand.setdefault(row.database_hand_id, []).append(
+                    replace(row, hand_id=0, database_hand_id=None, site=None)
+                )
+        assert len(by_hand) == 2
+        return list(by_hand.values())
+
+    def report():
+        return run_razz_research(
+            fresh_db, {}, load_hand=lambda hid: hand_factory(hid, legacy_config, fresh_db), rules_for_hand=_rules
+        )
+
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id, siteHandNo FROM Hands")
+    hands = {str(site_id): hand_factory(hand_id, legacy_config, fresh_db) for hand_id, site_id in cursor.fetchall()}
+    original_hand = hands["9250793444"]
+    mutated_hand = hands["9250794445"]
+    assert original_hand.holecards["THIRD"]["Hero"][1] != mutated_hand.holecards["THIRD"]["Hero"][1]
+    assert original_hand.holecards["FIFTH"]["Hero"][0] != mutated_hand.holecards["FIFTH"]["Hero"][0]
+    initial = report()
+    first, second = fourth_rows(initial)
+    assert first == second
+    assert any(r.metric == "razz_call_brick_4th" and r.occurred for r in first)
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    assert report() == initial
