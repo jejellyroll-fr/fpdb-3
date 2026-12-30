@@ -290,6 +290,47 @@ def run(backend, host, port, user, password, hands, seed, runs, latency_ms):
                 db.disconnect()
 
 
+def profile_bounded(backend, host, port, user, password, hands, seed, max_hands, budget_mib):
+    """Run one exploratory bounded profile within an explicit disk budget."""
+    import shutil
+    from tempfile import gettempdir
+
+    from fpdb_3_legacy.research_draw_stream import _process_peak_rss
+    from tools.benchmark_draw_stream import disk_capacity
+
+    if hands < 1 or hands > max_hands or budget_mib < 1:
+        raise ValueError("population exceeds the configured resource ceiling")
+    capacity = disk_capacity([hands], shutil.disk_usage(gettempdir()).free, budget_mib)
+    if not capacity["within_free_space"] or not capacity["within_budget"]:
+        raise ValueError("population exceeds the configured disk budget")
+    with disposable_database(backend, host, port, user, password) as (params, version):
+        with TemporaryDirectory(prefix="fpdb-draw-profile-") as temp:
+            db, manifest = import_population(Path(temp) / "import", hands, seed, server_params=params, import_batch_size=100)
+            try:
+                identity = verify_persisted_identity(db, 0, hands)
+                original, cursor = db.connection, db.cursor
+                traced = _Connection(original, 0)
+                db.connection, db.cursor = traced, traced.cursor()
+                try:
+                    with _instrument_workers(db, traced):
+                        sample = measure(db, "bounded", "automatic")
+                        sample["server_io"] = {"rows_fetched": traced.rows,
+                                               "driver_ms": round(traced.driver_seconds * 1000, 3)}
+                        stages = measure_stages(db, cold_cache=True)
+                finally:
+                    db.cursor.close()
+                    db.connection, db.cursor = original, cursor
+                return {"backend": backend, "server_version": version, "hands": hands, "seed": seed,
+                        "revision": checkout_revision(), "python": platform.python_version(),
+                        "platform": platform.platform(), "manifest_sha256": manifest_digest(manifest),
+                        "persisted_identity": identity, "resource_ceiling_hands": max_hands,
+                        "disk_capacity": capacity, "sample_count": 1, "sample": sample,
+                        "stages_ms": stages, "dominant_stage": max(stages, key=stages.get),
+                        "process_peak_rss_bytes_including_setup": _process_peak_rss()}
+            finally:
+                db.disconnect()
+
+
 def main():
     import json
 
@@ -303,11 +344,18 @@ def main():
     parser.add_argument("--seed", type=int, default=920)
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--latency-ms", type=float, default=0)
+    parser.add_argument("--profile-bounded", action="store_true", help="Run one exploratory bounded profile")
+    parser.add_argument("--disk-budget-mib", type=int, default=4096)
     args = parser.parse_args()
     if not 0 < args.hands <= args.max_hands or args.runs < 1 or not math.isfinite(args.latency_ms) or args.latency_ms < 0:
         parser.error("invalid size, ceiling, runs or latency")
-    result = run(args.backend, args.host, args.port, args.user, os.environ.get("FPDB_BENCH_PASSWORD", ""),
-                 args.hands, args.seed, args.runs, args.latency_ms)
+    password = os.environ.get("FPDB_BENCH_PASSWORD", "")
+    if args.profile_bounded:
+        result = profile_bounded(args.backend, args.host, args.port, args.user, password,
+                                 args.hands, args.seed, args.max_hands, args.disk_budget_mib)
+    else:
+        result = run(args.backend, args.host, args.port, args.user, password,
+                     args.hands, args.seed, args.runs, args.latency_ms)
     print(json.dumps(result, sort_keys=True))
 
 

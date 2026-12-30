@@ -171,3 +171,10 @@ def test_pool_rollback_is_traced_once_after_borrower_exits(monkeypatch):
         assert db._return_worker_connection is return_worker
     finally:
         raw.close()
+
+
+def test_bounded_profile_rejects_population_above_resource_ceiling():
+    from tools.benchmark_draw_server import profile_bounded
+
+    with pytest.raises(ValueError, match="resource ceiling"):
+        profile_bounded("mysql", "127.0.0.1", 3306, "user", "", 100000, 920, 10000, 4096)
