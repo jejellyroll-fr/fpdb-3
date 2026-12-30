@@ -224,3 +224,18 @@ def test_postgresql_rebuilt_parity(tmp_path, legacy_config, monkeypatch):
     finally:
         importer.close()
         database.disconnect()
+
+
+def test_heads_up_big_blind_acts_first_on_flop():
+    hand = make_hand(
+        seats=[(1, "SB"), (2, "BB")], stacks={"SB": "3", "BB": "3"},
+        hero="SB", sb="0.5", bb="1", small_blind="SB", big_blind="BB",
+        preflop=[("SB", "calls", D("0.5"), False), ("BB", "checks")],
+        cards={"SB": ["Ah", "Kh", "Qd", "Jc"]}, hand_id="synthetic-hu-1282",
+        category="omahahi", limit="pl", button=1,
+        streets={"FLOP": [("BB", "bets", D("2"), True), ("SB", "calls", D("2"), True)]},
+        board={"FLOP": ["Ks", "9d", "6d"]}, stored_id=42,
+    )
+    result = extract_closing_prefix(hand, hero="SB", key=KEY)
+    assert result.public["to_call_cents"] == 200
+    assert result.public["gross_pot_cents"] == 400

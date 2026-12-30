@@ -190,7 +190,8 @@ def extract_closing_prefix(hand: Any, *, hero: str, key: bytes) -> ClosingPrefix
     if (len(board) != 3 or len(set(cards)) != 7
             or any(len(card) != 2 or card[0] not in "23456789TJQKA" or card[1] not in "cdhs" for card in cards)):
         raise PrefixRefusal("missing_or_invalid_board")
-    order = state.order[-2:] + state.order[:-2]
+    order = (state.order[::-1] if len(state.order) == 2
+             else state.order[-2:] + state.order[:-2])
     queue = [name for name in order if name not in table.folded and table.behind[name] > 0]
     minimum = state.review.big_blind
     for index, raw in enumerate(hand.actions.get("FLOP", []) or []):
