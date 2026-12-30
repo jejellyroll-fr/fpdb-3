@@ -98,7 +98,7 @@ def test_ari_draws_board_and_all_in(tmp_path, legacy_config):
     ],
 )
 def test_ari_rejects_ambiguous_evidence(tmp_path, legacy_config, old, new):
-    assert parse_text(tmp_path, legacy_config, ARI.replace(old, new, 1)) == []
+    assert not parse_text(tmp_path, legacy_config, ARI.replace(old, new, 1))
 
 
 def test_ari_import_duplicate_and_board(tmp_path, importer, fresh_db):
@@ -172,3 +172,14 @@ def test_ari_incomplete_settlement_is_not_imported(tmp_path, importer, fresh_db)
     assert importer.runImport()[0] == 0
     with sqlite3.connect(fresh_db.database) as connection:
         assert connection.execute("SELECT COUNT(*) FROM Hands").fetchone()[0] == 0
+
+
+def test_ari_settlement_excludes_uncalled_bets(legacy_config):
+    source = ARI.replace(
+        "Alpha checks\nCharlie checks\nDelta checks\n*** SUMMARY ***",
+        "Alpha bets 200\nCharlie folds\nDelta folds\nUncalled bet (200) returned to Alpha\n*** SUMMARY ***",
+        1,
+    )
+    hand = KingsClub(config=legacy_config, in_path="synthetic.txt", autostart=False).processHand(source)
+    assert hand.pot.returned == {"Alpha": Decimal("200")}
+    assert hand.totalpot == Decimal("1153.48")

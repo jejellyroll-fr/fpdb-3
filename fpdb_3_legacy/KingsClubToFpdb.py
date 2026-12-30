@@ -1115,6 +1115,9 @@ class KingsClub(HandHistoryConverter):
                     all_in.add(name)
         if "rake" not in hand.rakes or not hand.collectees:
             raise FpdbHandPartial("Ari requires explicit rake and award evidence")
+        # Finalize unmatched bets before comparing the native settlement.
+        # The normal Hand lifecycle calls totalPot after readOther.
+        hand.totalPot()
         contributions = {
             seat: hand.pot.committed.get(name, Decimal(0)) + hand.pot.common.get(name, Decimal(0))
             for seat, name, *_ in hand.players
