@@ -1401,6 +1401,13 @@ def run_draw_advantage_research(
     coverage = dict(report.coverage)
     coverage["selected_action_ids"] = len(selected_ids)
     coverage["selected_hands"] = len(candidate_ids)
+    from .research_draw_batch import BatchHandLoader
+
+    if isinstance(loader, BatchHandLoader) and loader.fallback_counts:
+        coverage["batch_read_fallbacks"] = [
+            {"operation": operation, "reason": reason, "count": count}
+            for (operation, reason), count in sorted(loader.fallback_counts.items())
+        ]
     return DrawAdvantageResearchReport(
         filters=report.filters,
         min_sample=report.min_sample,

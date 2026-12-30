@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from fpdb_3_legacy.db_reconnect import reconnect_on_connection_loss
+from fpdb_3_legacy.hand_read import execute_hand_read
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.table_info import TableInfo
 
@@ -223,7 +224,7 @@ class DatabaseQueriesMixin:
         c = self.connection.cursor()
         q = self.sql.query["get_gameinfo_from_hid"]
         q = q.replace("%s", self.sql.query["placeholder"])
-        c.execute(q, (hand_id,))  # nosemgrep
+        execute_hand_read(c, "get_gameinfo_from_hid", q, (hand_id,))
         row = c.fetchone()
 
         if row is None:
@@ -441,7 +442,7 @@ class DatabaseQueriesMixin:
         result = {}
         try:
             c = self.get_cursor()
-            c.execute(self.sql.query["get_hands_showdown"], (hand_id,))  # nosemgrep
+            execute_hand_read(c, "get_hands_showdown", self.sql.query["get_hands_showdown"], (hand_id,))
             for name, combo, cards in c.fetchall():
                 result[name] = (combo, cards)
         except Exception:  # noqa: BLE001 - missing table / legacy DB: no showdown info.
@@ -453,7 +454,7 @@ class DatabaseQueriesMixin:
         result = {}
         try:
             c = self.get_cursor()
-            c.execute(self.sql.query["get_hands_cashout"], (hand_id,))  # nosemgrep
+            execute_hand_read(c, "get_hands_cashout", self.sql.query["get_hands_cashout"], (hand_id,))
             for name, amount, fee in c.fetchall():
                 result[name] = (amount, fee)
         except Exception:  # noqa: BLE001 - missing table / legacy DB: no cashout info.
@@ -465,7 +466,7 @@ class DatabaseQueriesMixin:
         result = {}
         try:
             c = self.get_cursor()
-            c.execute(self.sql.query["get_hands_splash"], (hand_id,))  # nosemgrep
+            execute_hand_read(c, "get_hands_splash", self.sql.query["get_hands_splash"], (hand_id,))
             for name, amount in c.fetchall():
                 result[name] = amount
         except Exception:  # noqa: BLE001 - column absent on a database predating the splash work.

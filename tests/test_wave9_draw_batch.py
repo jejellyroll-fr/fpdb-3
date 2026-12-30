@@ -110,6 +110,7 @@ def test_batch_preserves_persisted_action_order(importer, fresh_db, tmp_path):
 
 
 def test_postgres_optional_fallback_restores_transaction():
+    from collections import Counter
     from types import SimpleNamespace
 
     import pytest
@@ -139,11 +140,11 @@ def test_postgres_optional_fallback_restores_transaction():
     cursor = Cursor()
     owner = SimpleNamespace(
         source=SimpleNamespace(backend=3, get_cursor=lambda: cursor),
-        query_keys={"select optional": "get_hands_showdown"},
+        failure_reasons={"get_hands_showdown": "RuntimeError"}, fallback_counts=Counter(),
         ordered_ids=(1,), disabled={"get_hands_showdown"},
     )
     with pytest.raises(RuntimeError, match="missing optional table"):
-        _BatchCursor(owner).execute("SELECT optional", (1,))
+        _BatchCursor(owner).execute_hand_read("get_hands_showdown", "SELECT optional", (1,))
     cursor.execute("SELECT next")
     assert cursor.statements == [
         "SAVEPOINT wave9_draw_fallback", "SELECT optional",
@@ -239,7 +240,7 @@ def _check_committed_edit(db, config, before):
 def test_automatic_batch_thresholds_and_committed_edit(importer, fresh_db, legacy_config, tmp_path):
     source = FIXTURE.read_text(encoding="utf-8")
     previous = 0
-    for size, selects in ((39, 313), (40, 9), (127, 9), (128, 9), (129, 17)):
+    for size, selects in ((1, 9), (39, 313), (40, 9), (127, 9), (128, 9), (129, 17), (257, 25)):
         path = tmp_path / f"increment-{size}.txt"
         hands = [source.replace("35839001292", str(98_000_000_000 + i), 1) for i in range(previous, size)]
         path.write_text("\n\n".join(hands), encoding="utf-8")
@@ -263,6 +264,12 @@ def test_missing_splash_column_preserves_caller_transaction(fresh_db, monkeypatc
     key = "get_hands_splash"
     query = fresh_db.sql.query[key].replace("hp.splashWinnings", "hp.missing_splash")
     monkeypatch.setitem(fresh_db.sql.query, key, query)
+    original_query = _BatchDatabase._query
+    monkeypatch.setattr(
+        _BatchDatabase, "_query",
+        lambda self, operation: original_query(self, operation).replace("hp.splashWinnings", "hp.missing_splash")
+        if operation == key else original_query(self, operation),
+    )
     batch = _BatchDatabase(fresh_db, (1,))
     result = batch.get_hands_splash(1)
     assert isinstance(result, dict) and not result

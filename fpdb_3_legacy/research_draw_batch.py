@@ -7,34 +7,18 @@ checks remain the authority for reconstruction.
 
 from __future__ import annotations
 
-import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from typing import Any
 
 from .database_queries import DatabaseQueriesMixin
 from .loggingFpdb import get_logger
+from .research_batch_sql import batch_read_sql
 
 log = get_logger("research_draw_batch")
 BATCH_SIZE = 128
 MIN_BATCH_HANDS = 40
-
-# Each predicate occurs once in the corresponding repository SQL template.
-# The first expression is also the key projected into the buffered result.
-_QUERIES = {
-    "get_gameinfo_from_hid": ("h.id", r"\bh\.id\s*=\s*%s"),
-    "playerHand": ("hp.handId", r"\bhp\.handId\s*=\s*%s"),
-    "singleHand": ("h.id", r"\bid\s*=\s*%s"),
-    "handActions": ("h.id", r"\bh\.id\s*=\s*%s"),
-    "get_hands_showdown": ("hs.handId", r"\bhs\.handId\s*=\s*%s"),
-    "get_hands_cashout": ("hc.handId", r"\bhc\.handId\s*=\s*%s"),
-    "get_hands_splash": ("hp.handId", r"\bhp\.handId\s*=\s*%s"),
-}
-_HERO_SEAT = re.compile(r"\s*select\s+heroseat\s+from\s+Hands\s+where\s+id\s*=\s*(\d+)\s*", re.I)
-
-
-def _normalized(sql: str) -> str:
-    return " ".join(sql.casefold().split())
+MAX_READ_IDS = 900
 
 
 class _BatchCursor:
@@ -46,11 +30,10 @@ class _BatchCursor:
         self._cursor: Any = None
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> Any:
-        hero = _HERO_SEAT.fullmatch(sql)
-        key = self.owner.query_keys.get(_normalized(sql))
-        hand_id = int(hero.group(1)) if hero else (params[0] if len(params) == 1 else None)
-        if hero:
-            key = "hero_seat"
+        return self.execute_hand_read(None, sql, params)
+
+    def execute_hand_read(self, key: str | None, sql: str, params: Sequence[Any]) -> Any:
+        hand_id = params[0] if len(params) == 1 else None
         if key and hand_id in self.owner.ordered_ids and key not in self.owner.disabled:
             try:
                 description, rows = self.owner.rows_for(key, hand_id)
@@ -59,7 +42,10 @@ class _BatchCursor:
                 return self
             except Exception as exc:  # noqa: BLE001 - fall back to the original query.
                 self.owner.disabled.add(key)
+                self.owner.failure_reasons[key] = type(exc).__name__
                 log.warning("Draw batch read unavailable for %s (%s); using individual reads", key, type(exc).__name__)
+        if key in self.owner.disabled:
+            self.owner.fallback_counts[(key, self.owner.failure_reasons.get(key, "disabled"))] += 1
         self._cursor = self.owner.source.get_cursor()
         self._execute_original(sql, params, key)
         self.description = self._cursor.description
@@ -123,12 +109,13 @@ class _BatchDatabase:
 
     def __init__(self, source: Any, hand_ids: Sequence[int]):
         self.source = source
-        self.ordered_ids = tuple(hand_ids)
+        self.ordered_ids = tuple(dict.fromkeys(hand_ids))
         self._gameinfo_cache: dict[int, Any] = {}
         self.connection = _BatchConnection(self)
         self.disabled: set[str] = set()
+        self.failure_reasons: dict[str, str] = {}
+        self.fallback_counts: Counter[tuple[str, str]] = Counter()
         self._buffers: dict[str, tuple[Any, dict[int, list[Any]]]] = {}
-        self.query_keys = {_normalized(source.sql.query[key]): key for key in _QUERIES}
 
     def _rollback_after_failed_read(self) -> None:
         """Keep the caller's transaction intact on a missing splash column.
@@ -145,31 +132,31 @@ class _BatchDatabase:
         return _BatchCursor(self)
 
     def _query(self, key: str) -> str:
-        placeholder = self.sql.query["placeholder"]
-        if placeholder not in ("?", "%s"):
-            raise ValueError("unrecognized SQL parameter marker")
-        if key == "hero_seat":
-            marks = ",".join([placeholder] * len(self.ordered_ids))
-            return f"SELECT id, heroseat FROM Hands WHERE id IN ({marks})"  # nosec B608 - bound markers only
-        column, predicate = _QUERIES[key]
-        sql = self.sql.query[key]
-        # Templates are finalized for the backend, so match their actual marker.
-        marker = re.escape(placeholder)
-        predicate = predicate.replace("%s", marker)
-        marks = ",".join([placeholder] * len(self.ordered_ids))
-        # Columns and templates come from repository SQL definitions. IDs remain bound parameters.
-        sql, replacements = re.subn(predicate, f"{column} IN ({marks})", sql, count=1, flags=re.I)  # nosec B608
-        if replacements != 1:
-            raise ValueError("unrecognized hand read predicate")
-        sql, replacements = re.subn(r"\bselect\b", f"SELECT {column} AS wave9_hand_id,", sql, count=1, flags=re.I)
-        if replacements != 1:
-            raise ValueError("unrecognized hand read projection")
-        if key == "get_gameinfo_from_hid":
-            sql = re.sub(r"\blimit\s+1\s*$", "", sql, flags=re.I)
-        return sql
+        return batch_read_sql(key, self.sql.query["placeholder"], len(self.ordered_ids))
 
     def _read(self, key: str) -> tuple[Any, dict[int, list[Any]]]:
-        sql = self._query(key)
+        limit = MAX_READ_IDS
+        if getlimit := getattr(self.source.connection, "getlimit", None):
+            import sqlite3
+
+            limit = min(limit, getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
+        if limit < 1:
+            raise ValueError("Database does not permit bound parameters")
+        grouped: dict[int, list[Any]] = defaultdict(list)
+        description = None
+        for start in range(0, len(self.ordered_ids), limit):
+            ids = self.ordered_ids[start:start + limit]
+            sql = self._query(key) if len(ids) == len(self.ordered_ids) else batch_read_sql(
+                key, self.sql.query["placeholder"], len(ids)
+            )
+            columns, rows = self._read_lot(sql, ids)
+            if description is None:
+                description = columns
+            for hand_id, values in rows.items():
+                grouped[hand_id].extend(values)
+        return description, grouped
+
+    def _read_lot(self, sql: str, ids: Sequence[int]) -> tuple[Any, dict[int, list[Any]]]:
         cursor = self.source.get_cursor()
         # PostgreSQL aborts a transaction on a failed statement. Protect the
         # optional batch read so the original single-hand fallback can run.
@@ -178,7 +165,7 @@ class _BatchDatabase:
             cursor.execute("SAVEPOINT wave9_draw_batch")
         try:
             # Only repository templates and validated markers form SQL; IDs are bound.
-            cursor.execute(sql, self.ordered_ids)  # nosec B608  # nosemgrep
+            cursor.execute(sql, ids)  # nosec B608  # nosemgrep
             description = cursor.description[1:]
             grouped: dict[int, list[Any]] = defaultdict(list)
             for row in cursor.fetchall():
@@ -214,12 +201,23 @@ class BatchHandLoader:
         self.batch_size = batch_size
         self.batch_number: int | None = None
         self.batch: _BatchDatabase | None = None
+        self._completed_fallbacks: Counter[tuple[str, str]] = Counter()
+
+    @property
+    def fallback_counts(self) -> Counter[tuple[str, str]]:
+        """Counts by operation and exception type, without SQL or hand data."""
+        counts = self._completed_fallbacks.copy()
+        if self.batch is not None:
+            counts.update(self.batch.fallback_counts)
+        return counts
 
     def __call__(self, hand_id: int) -> Any:
         from .Hand import hand_factory
 
         batch_number = self.index[hand_id] // self.batch_size
         if self.batch is None or self.batch_number != batch_number:
+            if self.batch is not None:
+                self._completed_fallbacks.update(self.batch.fallback_counts)
             start = batch_number * self.batch_size
             self.batch = _BatchDatabase(self.db, self.ids[start:start + self.batch_size])
             self.batch_number = batch_number
