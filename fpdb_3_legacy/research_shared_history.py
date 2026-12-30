@@ -13,6 +13,7 @@ from .analytics_query import _backend_name, _placeholder, bound_value, compile_f
 
 _FILTERS = frozenset({"site", "stakes", "big_blind", "seats", "max_seats", "date_from", "date_to", "position"})
 _WINDOWS = (None, 100, 500, 1000)
+SHARED_FILTERS = _FILTERS
 
 
 def _require_post_session(db: Any, hero_id: int) -> None:
@@ -64,7 +65,7 @@ class SharedHistory:
 
 
 @dataclass(frozen=True)
-class SharedHand:
+class SharedHand:  # pylint: disable=too-many-instance-attributes
     hand_id: int
     start_time: Any
     first_action_no: int | None
@@ -72,22 +73,71 @@ class SharedHand:
     vpip: bool | None
     pfr_opportunity: bool | None
     pfr: bool | None
+    first_action_type: str | None = None
 
 
-def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any]) -> tuple[str, tuple[Any, ...]]:
+@dataclass(frozen=True)
+class SharedSeat:
+    player_id: int
+    name: str
+
+
+@dataclass(frozen=True)
+class SharedContext:
+    hand_id: int
+    site_id: int
+    site_name: str
+    cutoff: datetime
+    seats: tuple[SharedSeat, ...]
+
+
+def shared_context(db: Any, hand_id: int) -> SharedContext:
+    """Resolve the stored hand and room-scoped seats for explicit selection."""
+    if not isinstance(hand_id, int) or isinstance(hand_id, bool) or hand_id < 1:
+        raise ValueError("A positive hand ID is required")
+    marker = _placeholder(db)
+    cursor = db.get_cursor()
+    try:
+        cursor.execute(
+            "SELECT H.startTime, G.siteId, S.name FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId "  # nosec B608 - bound values
+            f"JOIN Sites S ON S.id = G.siteId WHERE H.id = {marker} AND G.category = 'holdem' "
+            "AND G.limitType = 'nl' AND H.tourneyId IS NULL", (hand_id,),
+        )
+        row = cursor.fetchone()
+        if row is None or row[0] is None:
+            raise ValueError("Choose a dated cash NLHE hand")
+        cutoff, site_id, site_name = row
+        if isinstance(cutoff, str):
+            cutoff = datetime.fromisoformat(cutoff)
+        cursor.execute(
+            "SELECT P.id, P.name FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId "  # nosec B608 - bound values
+            f"WHERE HP.handId = {marker} AND P.siteId = {marker} AND HP.sitout = FALSE ORDER BY HP.seatNo",
+            (hand_id, site_id),
+        )
+        seats = tuple(SharedSeat(int(pid), str(name)) for pid, name in cursor.fetchall())
+        return SharedContext(hand_id, int(site_id), str(site_name), cutoff, seats)
+    finally:
+        cursor.close()
+
+
+def _date_end(end: Any) -> date | None:
+    if isinstance(end, date) and not isinstance(end, datetime):
+        return end
+    if isinstance(end, str) and len(end) == 10:
+        try:
+            return date.fromisoformat(end)
+        except ValueError:
+            pass
+    return None
+
+
+def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], *,
+                shared: bool = True) -> tuple[str, tuple[Any, ...]]:
     if set(filters) - _FILTERS:
         raise ValueError("Unsupported shared-history filters")
     marker, backend = _placeholder(db), _backend_name(db)
     public = {key: value for key, value in filters.items() if key != "position"}
-    end_day = None
-    end = public.get("date_to")
-    if isinstance(end, date) and not isinstance(end, datetime):
-        end_day = end
-    elif isinstance(end, str) and len(end) == 10:
-        try:
-            end_day = date.fromisoformat(end)
-        except ValueError:
-            pass
+    end_day = _date_end(public.get("date_to"))
     if end_day is not None:
         public.pop("date_to")
     public.update({"game": ["holdem"], "limit": ["nl"], "tournament": False})
@@ -100,11 +150,12 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any]) 
     if end_day is not None:
         conditions.append(f"H.startTime < {marker}")
         values.append(bound_value(datetime.combine(end_day + timedelta(days=1), datetime.min.time())))
-    conditions.append(
-        "EXISTS (SELECT 1 FROM HandsPlayers opponent WHERE opponent.handId = H.id "
-        f"AND opponent.playerId = {marker} AND opponent.sitout = FALSE)"  # nosec B608 - bound values
-    )
-    values.append(scope.opponent_id)
+    if shared:
+        conditions.append(
+            "EXISTS (SELECT 1 FROM HandsPlayers opponent WHERE opponent.handId = H.id "  # nosec B608 - bound values
+            f"AND opponent.playerId = {marker} AND opponent.sitout = FALSE)"
+        )
+        values.append(scope.opponent_id)
     conditions.append(
         "H.startTime < (SELECT currentHand.startTime FROM Hands currentHand "
         "JOIN Gametypes currentGame ON currentGame.id = currentHand.gametypeId "
@@ -147,7 +198,17 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any]) 
 
 def shared_history(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any]) -> SharedHistory:
     """Count the existing stored VPIP/PFR flags over the intersection."""
-    sql, params = _shared_sql(db, scope, filters)
+    return _history_summary(db, scope, filters, shared=True)
+
+
+def hero_history(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any]) -> SharedHistory:
+    """Compare Hero's room history using the same filters and its own last-N window."""
+    return _history_summary(db, scope, filters, shared=False)
+
+
+def _history_summary(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], *,
+                     shared: bool) -> SharedHistory:
+    sql, params = _shared_sql(db, scope, filters, shared=shared)
     _require_post_session(db, scope.hero_id)
     cursor = db.get_cursor()
     try:
@@ -183,17 +244,22 @@ def shared_hand_page(db: Any, scope: SharedHistoryScope, filters: Mapping[str, A
         params += (after[0], after[0], after[1])
     cursor = db.get_cursor()
     try:
+        action_filter = (
+            f"WHERE a.handId = shared.handId AND a.playerId = {marker} AND a.street = 0 "
+            "AND lower(a.actionType) IN ('folds', 'checks', 'calls', 'raises', 'bets', 'completes') "
+        )
         cursor.execute(  # nosemgrep - compiled SQL and bound values
             "SELECT shared.*, (SELECT MIN(a.actionNo) FROM HandsActions a "  # nosec B608  # nosemgrep
-            f"WHERE a.handId = shared.handId AND a.playerId = {marker} AND a.street = 0 "
-            "AND lower(a.actionType) IN ('folds', 'checks', 'calls', 'raises', 'bets', 'completes')) "
+            f"{action_filter}), (SELECT a.actionType FROM HandsActions a "
+            f"{action_filter}ORDER BY a.actionNo LIMIT 1) "
             f"FROM ({sql}) shared{where} ORDER BY startTime DESC, handId DESC LIMIT {marker}",
-            (scope.hero_id, *params, limit),  # nosec B608 - compiled SQL and bound values
+            (scope.hero_id, scope.hero_id, *params, limit),  # nosec B608 - compiled SQL and bound values
         )
         def flag(value: Any) -> bool | None:
             return None if value is None else bool(value)
 
-        return tuple(SharedHand(int(hid), time, action, flag(vc), flag(ve), flag(pc), flag(pe))
-                     for hid, time, vc, ve, pc, pe, action in cursor.fetchall())
+        return tuple(SharedHand(int(hid), time, action, flag(vc), flag(ve), flag(pc), flag(pe),
+                                str(kind).lower() if kind is not None else None)
+                     for hid, time, vc, ve, pc, pe, action, kind in cursor.fetchall())
     finally:
         cursor.close()
