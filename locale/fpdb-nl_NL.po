@@ -922,6 +922,21 @@ msgid "Auto Import Running..."
 msgstr "Automatisch importeren bezig..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "Kan bestand %s niet vinden"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "Kan bestand %s niet vinden"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -932,8 +947,34 @@ msgstr "Database onbereikbaar - nieuwe poging"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Do not start HUD with Auto Import"
+msgstr "Automatisch importeren starten"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "FPDB automatisch importeren"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Niet actief."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD starting…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -941,8 +982,12 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "De importcyclus duurt langer dan gewoonlijk..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Alleen importeren (zonder HUD)"
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -961,6 +1006,11 @@ msgstr "Gereed"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Save import intervals"
+msgstr "Importfilters"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Settings"
 msgstr "Instellingen"
 
@@ -971,8 +1021,18 @@ msgstr "Automatisch importeren starten"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Start HUD"
+msgstr "Begin"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Stop Auto Import"
 msgstr "Automatisch importeren stoppen"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Stoppen"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -989,9 +1049,12 @@ msgstr ""
 "handgeschiedenissen werkt nog steeds."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Tijd tussen imports (seconden):"
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12699,7 +12762,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -16745,6 +16808,9 @@ msgstr ""
 #~ msgid "Idle."
 #~ msgstr "Inactief."
 
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Alleen importeren (zonder HUD)"
+
 #, fuzzy
 #~ msgid "Interface:"
 #~ msgstr "Interface:"
@@ -16875,6 +16941,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "This spot"
 #~ msgstr "Vorige actie"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Tijd tussen imports (seconden):"
 
 #~ msgid "USAGE:"
 #~ msgstr "GEBRUIK:"

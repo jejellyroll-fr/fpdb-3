@@ -930,6 +930,21 @@ msgid "Auto Import Running..."
 msgstr "自动导入运行中..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -940,8 +955,34 @@ msgstr "数据库不可用 - 正在重试"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Do not start HUD with Auto Import"
+msgstr "开始自动导入"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "FPDB 自动导入"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "未运行。"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD starting…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -949,8 +990,12 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "导入周期耗时比平常长..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "仅导入（无 HUD）"
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -969,6 +1014,11 @@ msgstr "就绪"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Save import intervals"
+msgstr "导入筛选"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Settings"
 msgstr "设置"
 
@@ -979,8 +1029,18 @@ msgstr "开始自动导入"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Start HUD"
+msgstr "开头"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Stop Auto Import"
 msgstr "停止自动导入"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "停止"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -995,9 +1055,12 @@ msgid ""
 msgstr "SwC 实时捕获无法连接: {reason}。SwC 手牌历史导入仍然可用。"
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "导入间隔（秒）:"
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12617,7 +12680,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -16680,6 +16743,9 @@ msgstr ""
 #~ msgid "Idle."
 #~ msgstr "空闲。"
 
+#~ msgid "Import only (no HUD)"
+#~ msgstr "仅导入（无 HUD）"
+
 #, fuzzy
 #~ msgid "Interface:"
 #~ msgstr "网络接口:"
@@ -16794,6 +16860,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "This spot"
 #~ msgstr "上一个行动"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "导入间隔（秒）:"
 
 #, fuzzy
 #~ msgid "Tournament not found."

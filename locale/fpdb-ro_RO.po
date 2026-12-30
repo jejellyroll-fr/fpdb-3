@@ -911,6 +911,22 @@ msgid "Auto Import Running..."
 msgstr "Import automat în curs..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "Nu se gaseste fisierul %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "Nu se gaseste fisierul %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "pregatirea importarii a durat %s secunde"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -921,8 +937,39 @@ msgstr "Baza de date inaccesibilă - nouă încercare"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "  Start Auto Import  "
+msgid "Do not start HUD with Auto Import"
+msgstr "  Pornire Auto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "Import automat FPDB"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Nu rulează."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "Pornire HUD_main"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "HUD Mod de testare"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -930,8 +977,12 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Ciclul de import durează mai mult decât de obicei..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Doar import (fără HUD)"
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -950,6 +1001,11 @@ msgstr "Pregătit"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Save import intervals"
+msgstr "Filtre de import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Settings"
 msgstr "Setări"
 
@@ -958,8 +1014,18 @@ msgid "Start Auto Import"
 msgstr "Pornire Auto Importare"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Început"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Opreste Auto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Oprește"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -976,9 +1042,12 @@ msgstr ""
 "mâini SwC funcționează în continuare."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Timp între importuri (secunde):"
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12750,7 +12819,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -18088,6 +18157,9 @@ msgstr ""
 #~ msgid "Import database module: psycopg2 not found"
 #~ msgstr "Importare modul baza de date: psycopg2 nu a fost gasit"
 
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Doar import (fără HUD)"
+
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Importare prin eMail/IMAP"
 
@@ -19027,6 +19099,10 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "Procese:"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Timp între importuri (secunde):"
 
 #~ msgid "To cancel just close this tab."
 #~ msgstr "Pentru a opri inchideti aceasta fereastra."

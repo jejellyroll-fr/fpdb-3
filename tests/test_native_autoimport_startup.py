@@ -200,63 +200,65 @@ def test_startup_error_cleans_up_and_can_retry(desktop):
     tab = window.threads[0]
     assert not tab.startButton.isChecked()
     assert not tab.doAutoImportBool
-    assert tab.pipe_to_hud is None
+    assert tab.pipe_to_hud is not None
     window.settings["global_lock"].release.assert_called_once()
     tab.startButton.setChecked(True)
     assert tab.doAutoImportBool
-    assert launch.call_count == 2
+    assert launch.call_count == 1
 
 
-def test_failed_hud_launch_releases_own_lock_and_can_retry(desktop):
+def test_failed_hud_launch_keeps_import_running_and_can_retry(desktop):
     window, options, launch = desktop
     lock = window.settings["global_lock"]
     launch.side_effect = OSError("HUD unavailable")
     options.autoimport = True
     window.tab_auto_import(None)
     tab = window.threads[0]
-    assert not tab.startButton.isChecked()
-    assert not tab.doAutoImportBool
-    assert tab.importtimer is None
-    assert "HUD unavailable" in tab.textview.toPlainText()
-    lock.release.assert_called_once()
+    assert tab.startButton.isChecked()
+    assert tab.doAutoImportBool
+    assert tab.importtimer.isActive()
+    assert not tab.hudButton.isChecked()
+    assert "Could not start HUD" in tab.textview.toPlainText()
+    lock.release.assert_not_called()
 
     launch.side_effect = lambda tab: setattr(tab, "pipe_to_hud", MagicMock())
-    tab.startButton.setChecked(True)
+    tab.hudButton.setChecked(True)
     assert tab.doAutoImportBool
     tab.pipe_to_hud.poll.return_value = None
     tab.startButton.setChecked(False)
-    assert lock.release.call_count == 2
+    assert lock.release.call_count == 1
+    assert tab.pipe_to_hud is not None
 
 
-def test_early_hud_exit_stops_and_allows_retry(desktop):
+def test_early_hud_exit_keeps_import_running_and_allows_retry(desktop):
     window, options, launch = desktop
     options.autoimport = True
     window.tab_auto_import(None)
     tab = window.threads[0]
     tab.pipe_to_hud.poll.return_value = 7
     tab._check_hud_process_started()
-    assert not tab.startButton.isChecked()
-    assert not tab.doAutoImportBool
-    assert tab.importtimer is None
+    assert tab.startButton.isChecked()
+    assert tab.doAutoImportBool
+    assert tab.importtimer.isActive()
     assert tab.pipe_to_hud is None
-    window.settings["global_lock"].release.assert_called_once()
-    tab.startButton.setChecked(True)
+    window.settings["global_lock"].release.assert_not_called()
+    tab.hudButton.setChecked(True)
     assert tab.doAutoImportBool
     assert launch.call_count == 2
 
 
-def test_unexpected_hud_error_releases_lock_and_allows_retry(desktop):
+def test_unexpected_hud_error_does_not_stop_import(desktop):
     window, options, launch = desktop
     lock = window.settings["global_lock"]
     launch.side_effect = RuntimeError("unexpected launch failure")
     options.autoimport = True
     window.tab_auto_import(None)
     tab = window.threads[0]
-    assert not tab.startButton.isChecked()
-    assert not tab.doAutoImportBool
-    lock.release.assert_called_once()
+    assert tab.startButton.isChecked()
+    assert tab.doAutoImportBool
+    lock.release.assert_not_called()
     launch.side_effect = lambda tab: setattr(tab, "pipe_to_hud", MagicMock())
-    tab.startButton.setChecked(True)
+    tab.hudButton.setChecked(True)
     assert tab.doAutoImportBool
 
 
@@ -270,8 +272,8 @@ def test_summary_failure_still_releases_resources_and_allows_retry(desktop):
     tab.importer.autoSummaryGrab.side_effect = RuntimeError("summary read failed")
     tab.startButton.setChecked(False)
     lock.release.assert_called_once()
-    process.terminate.assert_called_once()
-    assert tab.pipe_to_hud is None
+    process.terminate.assert_not_called()
+    assert tab.pipe_to_hud is process
     assert not tab.doAutoImportBool
     assert tab.startButton.isEnabled()
     tab.importer.autoSummaryGrab.side_effect = None
@@ -319,6 +321,7 @@ def test_import_only_then_normal_and_back(desktop):
     tab.importer.setCallHud.assert_called_with(True)
     launch.assert_called_once()
     tab.startButton.setChecked(False)
+    tab.hudButton.setChecked(False)
     tab.import_only_check.setChecked(True)
     tab.startButton.setChecked(True)
     tab.importer.setCallHud.assert_called_with(False)
@@ -345,3 +348,57 @@ def test_import_only_busy_lock_can_retry(desktop):
     tab.startButton.setChecked(False)
     lock.release.assert_called_once()
     launch.assert_not_called()
+
+
+def test_hud_and_import_can_run_independently(desktop):
+    window, _, launch = desktop
+    window.tab_auto_import(None)
+    tab = window.threads[0]
+    tab.hudButton.setChecked(True)
+    hud = tab.pipe_to_hud
+    assert hud is not None
+    assert not tab.doAutoImportBool
+    tab.startButton.setChecked(True)
+    assert tab.doAutoImportBool and tab.pipe_to_hud is hud
+    launch.assert_called_once()
+    tab.hudButton.setChecked(False)
+    assert tab.doAutoImportBool and tab.pipe_to_hud is None
+    hud.terminate.assert_called_once()
+    tab.startButton.setChecked(False)
+    assert not tab.doAutoImportBool
+    assert tab.pipe_to_hud is None
+
+
+def test_hud_launch_inherits_parent_session_and_private_token(monkeypatch):
+    from fpdb_3_legacy.hud_diagnostics import SESSION_ENV_VAR
+    from fpdb_3_legacy.hud_lifecycle import HUD_TOKEN_ENV
+
+    monkeypatch.setenv(SESSION_ENV_VAR, "temporary")
+    monkeypatch.delenv(SESSION_ENV_VAR)
+    tab = SimpleNamespace(
+        importer=SimpleNamespace(),
+        config=SimpleNamespace(install_method="source"),
+        settings={"cl_options": []},
+        _hud_base_path=lambda: str(Path(GuiAutoImport.__file__).parent),
+    )
+    with patch.object(GuiAutoImport.subprocess, "Popen", return_value=MagicMock()) as spawn:
+        GuiAutoImport.GuiAutoImport._launch_hud(tab)
+    env = spawn.call_args.kwargs["env"]
+    assert env[SESSION_ENV_VAR] == GuiAutoImport.session_id()
+    assert env[HUD_TOKEN_ENV] == tab.importer.hud_notification_token
+    assert HUD_TOKEN_ENV not in GuiAutoImport.os.environ
+
+
+def test_native_hand_notifications_obey_hud_ownership(desktop):
+    window, _, _ = desktop
+    window.tab_auto_import(None)
+    tab = window.threads[0]
+    tab.hudButton.setChecked(True)
+    tab.importer.callHud = True
+    tab.importer.hud_notification_token = "launch-a"
+    tab.importer.hud_notification_guard = lambda: False
+    tab._notify_hud_of_hand(123)
+    tab.importer.zmq_sender.send_hand_id.assert_not_called()
+    tab.importer.hud_notification_guard = lambda: True
+    tab._notify_hud_of_hand(123)
+    tab.importer.zmq_sender.send_hand_id.assert_called_once_with(123, "launch-a")

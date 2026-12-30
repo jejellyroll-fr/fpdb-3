@@ -54,7 +54,9 @@ TOURNEY_RESULTS_QUERY = """
           ,tp.playerId          AS playerId
           ,p.name               AS playerName
           ,s.name               AS siteName
-          ,tt.currency          AS currency
+          ,CASE WHEN tt.currency = 'FREE' AND COALESCE(tt.buyIn, 0) = 0
+                     AND COALESCE(tt.fee, 0) = 0 AND COUNT(DISTINCT tp.winningsCurrency) = 1
+                THEN MIN(tp.winningsCurrency) ELSE tt.currency END AS currency
           ,tt.buyIn             AS buyIn
           ,tt.fee               AS fee
           ,tt.category          AS category
@@ -68,9 +70,14 @@ TOURNEY_RESULTS_QUERY = """
           ,t.entries            AS entries
           ,t.startTime          AS startTime
           ,t.endTime            AS endTime
-          ,tp.rank              AS finish
-          ,tp.winnings          AS winnings
-          ,COALESCE(tp.koWinnings, tp.koCount * tt.koBounty, 0) AS bounties
+          ,MIN(CASE WHEN tp.rank > 0 THEN tp.rank END) AS finish
+          ,CASE WHEN COUNT(tp.winnings) = COUNT(*)
+                 AND (COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
+                      OR (tt.currency = 'FREE' AND COALESCE(tt.buyIn, 0) = 0
+                          AND COALESCE(tt.fee, 0) = 0 AND COUNT(DISTINCT tp.winningsCurrency) = 1))
+                THEN SUM(tp.winnings) END AS winnings
+          ,SUM(COALESCE(tp.koWinnings, tp.koCount * tt.koBounty, 0)) AS bounties
+          ,COUNT(*)             AS paidEntries
           ,(SELECT COUNT(*) FROM Hands h WHERE h.tourneyId = t.id) AS handCount
     FROM TourneysPlayers tp
          INNER JOIN Tourneys t       ON (t.id = tp.tourneyId)
@@ -81,6 +88,10 @@ TOURNEY_RESULTS_QUERY = """
     AND   (tt.maxSeats <seats_test> OR COALESCE(tt.maxSeats, 0) = 0)
     AND   ((t.startTime > '<startdate_test>' AND t.startTime < '<enddate_test>')
            OR t.startTime is NULL)
+    GROUP BY t.id, t.siteTourneyNo, t.tourneyTypeId, tp.playerId, p.name, s.name,
+             tt.currency, tt.buyIn, tt.fee, tt.category, tt.limitType, tt.speed,
+             tt.maxSeats, tt.knockout, tt.reEntry, tt.sng, tt.koBounty,
+             t.tourneyName, t.entries, t.startTime, t.endTime
     ORDER BY t.startTime, t.id"""
 
 
@@ -112,15 +123,17 @@ class TourneyResult:  # pylint: disable=too-many-instance-attributes  # one colu
     knockout: bool = False
     re_entry: bool = False
     sng: bool = False
+    paid_entries: int = 1
+    cost_known: bool = True
 
     @property
     def known(self) -> bool:
         """Whether the result was recorded (a summary was imported)."""
-        return self.prize is not None
+        return self.prize is not None and self.cost_known
 
     @property
     def cost(self) -> float:
-        return self.buy_in + self.fee
+        return (self.buy_in + self.fee) * self.paid_entries
 
     @property
     def won(self) -> float:
@@ -228,6 +241,8 @@ def result_from_row(row: dict[str, Any]) -> TourneyResult:
         knockout=bool(r.get("knockout")),
         re_entry=bool(r.get("reentry")),
         sng=bool(r.get("sng")),
+        paid_entries=_as_int(r.get("paidentries")) or 1,
+        cost_known=r.get("buyin") is not None and (play or r.get("fee") is not None),
     )
 
 
@@ -373,7 +388,7 @@ def group_key(mode: str, result: TourneyResult) -> tuple[Any, ...]:
     if mode == BY_DESCRIPTION:
         return (result.tourney_type_id, result.player_id)
     if mode == BY_BUYIN:
-        return (result.currency, round(result.cost, 2))
+        return (result.currency, round(result.buy_in + result.fee, 2))
     if mode == BY_DATE:
         day = result.local_day
         return (day.isoformat() if day else "", result.currency)

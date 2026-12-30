@@ -894,6 +894,22 @@ msgid "Auto Import Running..."
 msgstr "Automatyczny import w toku..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "Nie znaleziono pliku %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "Nie znaleziono pliku %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "przygotowanie do importu zajęło %s sekund"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -904,8 +920,39 @@ msgstr "Baza danych niedostępna - ponawianie"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "Start Auto Import"
+msgid "Do not start HUD with Auto Import"
+msgstr "Rozpocznij auto-import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "Automatyczny import FPDB"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Nie działa."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "włączanie HUD_main"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "Tryb testowy HUD-a"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -913,8 +960,12 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Cykl importu trwa dłużej niż zwykle..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Tylko import (bez HUD)"
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -933,6 +984,11 @@ msgstr "Gotowy"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Save import intervals"
+msgstr "Filtry importu"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Settings"
 msgstr "Ustawienia"
 
@@ -941,8 +997,18 @@ msgid "Start Auto Import"
 msgstr "Rozpocznij auto-import"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Początek"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Zatrzymaj auto-import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Zatrzymaj"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -959,9 +1025,12 @@ msgstr ""
 "historii rozdań SwC nadal działa."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Czas między importami (sekundy):"
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12727,7 +12796,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -17675,6 +17744,9 @@ msgstr ""
 #~ "Poprzednio otwarte karty nie będą korzystać z nowych ustawień, dopóki "
 #~ "program nie zostanie zrestartowany."
 
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Tylko import (bez HUD)"
+
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Import przez pocztę"
 
@@ -18420,6 +18492,10 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "Wątki: "
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Czas między importami (sekundy):"
 
 #~ msgid "Timezone conversion not supported"
 #~ msgstr "Konwersja stref czasowych nie jest obsługiwana."

@@ -376,7 +376,8 @@ def test_launch_hud_pyoxidizer_reuses_main_executable(monkeypatch, tmp_path):
 
     command = mock_popen.call_args.args[0]
     assert command == [str(fpdb_executable), "--hud", "--config", "bundled.xml"]
-    assert "env" not in mock_popen.call_args.kwargs
+    assert mock_popen.call_args.kwargs["env"][gui_mod.HUD_TOKEN_ENV]
+    assert "PYINSTALLER_RESET_ENVIRONMENT" not in mock_popen.call_args.kwargs["env"]
 
 
 def test_launch_hud_pyoxidizer_non_macos_does_not_request_macos_permissions(monkeypatch, tmp_path):
@@ -392,7 +393,8 @@ def test_launch_hud_pyoxidizer_non_macos_does_not_request_macos_permissions(monk
     with patch.object(gui_mod.subprocess, "Popen", return_value=MagicMock()) as mock_popen:
         gui._launch_hud()
 
-    assert "env" not in mock_popen.call_args.kwargs
+    assert mock_popen.call_args.kwargs["env"][gui_mod.HUD_TOKEN_ENV]
+    assert "PYINSTALLER_RESET_ENVIRONMENT" not in mock_popen.call_args.kwargs["env"]
 
 
 def test_check_hud_process_started_clears_terminated_process():
@@ -405,7 +407,7 @@ def test_check_hud_process_started_clears_terminated_process():
 
     gui._check_hud_process_started()
 
-    gui.addText.assert_called_once_with("\n*** HUD_main exited during startup with code 7", "error")
+    gui.addText.assert_called_once_with("\n*** HUD_main exited with code 7", "error")
     assert gui.pipe_to_hud is None
 
 
@@ -482,6 +484,7 @@ def test_run_headless_launches_and_stops_hud():
     gui.updatePaths = MagicMock()
 
     fake_hud = MagicMock()
+    fake_hud.poll.return_value = None
 
     def fake_launch():
         gui.pipe_to_hud = fake_hud

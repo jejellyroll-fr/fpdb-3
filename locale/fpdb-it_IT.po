@@ -900,6 +900,26 @@ msgid "Auto Import Running..."
 msgstr "Importazione automatica in corso..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr ""
+"Impossibile salvare la revisione di mano:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr ""
+"Impossibile salvare la revisione di mano:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "Preparazione importo ha impiegato %s secondi"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -910,8 +930,39 @@ msgstr "Database irraggiungibile - nuovo tentativo"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "Start Auto Import"
+msgid "Do not start HUD with Auto Import"
+msgstr "StartAuto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "Importazione automatica FPDB"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Non in esecuzione."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "HUD_main starting"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "HUD modalità Test"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -919,8 +970,12 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Il ciclo di importazione sta durando più del solito..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Solo importazione (senza HUD)"
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -939,6 +994,11 @@ msgstr "Pronto"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Save import intervals"
+msgstr "Filtri di importazione"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Settings"
 msgstr "Impostazioni"
 
@@ -947,8 +1007,18 @@ msgid "Start Auto Import"
 msgstr "StartAuto Import"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Inizio"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Stop Importazione Automatica"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Ferma"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -965,9 +1035,12 @@ msgstr ""
 "L'importazione delle mani SwC funziona ancora."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Tempo tra le importazioni (secondi):"
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12775,7 +12848,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -17841,6 +17914,9 @@ msgstr ""
 #~ "Se avete già aperto un tab non possono utilizzare le nuove impostazioni "
 #~ "senza riavviare."
 
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Solo importazione (senza HUD)"
+
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Importazione da eMail/IMAP"
 
@@ -18689,6 +18765,10 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "Threads: "
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Tempo tra le importazioni (secondi):"
 
 #~ msgid "Timezone conversion not supported"
 #~ msgstr "Conversione fuso orario non supportata"

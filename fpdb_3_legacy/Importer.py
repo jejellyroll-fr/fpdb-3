@@ -41,6 +41,7 @@ from fpdb_3_legacy.Exceptions import (
     FpdbParseError,
     FpdbSummaryNotFound,
 )
+from fpdb_3_legacy.hud_lifecycle import encode_hand
 from fpdb_3_legacy.import_failure_cache import SIDECAR_EXTENSIONS, FailureCache
 from fpdb_3_legacy.import_review import MAX_FILE_BYTES, ImportReviewBatch, file_digest, source_stamp
 from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path as get_ipoker_parser_class_for_path
@@ -222,14 +223,14 @@ class ZMQSender:
         self.socket.connect(f"tcp://127.0.0.1:{port}")
         log.info(f"ZMQ sender connected to port {port}")
 
-    def send_hand_id(self, hand_id) -> None:
+    def send_hand_id(self, hand_id, token: str | None = None) -> None:
         """Send a hand ID to the connected ZMQ server.
 
         Args:
             hand_id: The hand ID to send.
         """
         try:
-            self.socket.send_string(str(hand_id), zmq.NOBLOCK)
+            self.socket.send_string(encode_hand(hand_id, token), zmq.NOBLOCK)
             log.debug(f"Sent hand ID {hand_id} via ZMQ")
         except zmq.Again:
             log.warning(f"ZMQ queue full, dropping hand ID {hand_id}")
@@ -444,6 +445,8 @@ class Importer:
 
         # Configuration of default parameters
         self.callHud = self.config.get_import_parameters().get("callFpdbHud")
+        self.hud_notification_token: str | None = None
+        self.hud_notification_guard: Callable[[], bool] | None = None
         self.settings.setdefault("handCount", 0)
         self.settings.setdefault("writeQSize", 1000)
         self.settings.setdefault("writeQMaxWait", 10)
@@ -2105,7 +2108,12 @@ class Importer:
                     for hid in to_hud:
                         try:
                             log.info(f"Sending hand ID {hid} to HUD via ZMQ socket")
-                            zmq_sender.send_hand_id(hid)
+                            guard = self.hud_notification_guard
+                            if guard is None or guard():
+                                if self.hud_notification_token:
+                                    zmq_sender.send_hand_id(hid, self.hud_notification_token)
+                                else:
+                                    zmq_sender.send_hand_id(hid)
                         except OSError as e:
                             log.exception(f"Failed to send hand ID to HUD via socket: {e}")
         elif self.mode == "auto":
