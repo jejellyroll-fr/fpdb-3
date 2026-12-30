@@ -151,13 +151,15 @@ def _check_imported(importer, database, tmp_path):
     assert importer.runImport()[0] == 3
     cursor = database.get_cursor()
     marker = database.sql.query["placeholder"]
-    cursor.execute(f"SELECT id, siteId FROM Players WHERE name IN ({marker}, {marker}) ORDER BY name", ("Hero", "Player1"))
+    cursor.execute(  # nosemgrep - placeholders only, names are bound
+        f"SELECT id, siteId FROM Players WHERE name IN ({marker}, {marker}) ORDER BY name", ("Hero", "Player1")
+    )
     (hero, site), (opponent, opponent_site) = cursor.fetchall()
     assert site == opponent_site
     cursor.execute("SELECT id FROM Hands ORDER BY id")
     ids = [row[0] for row in cursor.fetchall()]
     # Give the synthetic records distinct stored start times for the cutoff.
-    cursor.executemany(f"UPDATE Hands SET startTime = {marker} WHERE id = {marker}",
+    cursor.executemany(f"UPDATE Hands SET startTime = {marker} WHERE id = {marker}",  # nosec B608 - bound values
                        [(f"2026-09-02 00:0{i}:00", hid) for i, hid in enumerate(ids)])
     database.connection.commit()
     request = SharedHistoryScope(hero, opponent, site, ids[-1], datetime(2027, 1, 1), identities_verified=True)
@@ -205,3 +207,17 @@ def test_shared_history_on_disposable_server(backend, tmp_path, monkeypatch):
     finally:
         importer.close()
         database.disconnect()
+
+
+def test_duplicate_hero_rows_are_counted_once_and_conflicts_are_unknown(db):
+    db.connection.execute("INSERT INTO HandsPlayers VALUES (1,1,0,1,1,1,0)")
+    assert shared_history(db, scope(), {}).shared_hands == 3
+    db.connection.execute("INSERT INTO HandsPlayers VALUES (1,1,0,1,0,1,0)")
+    result = shared_history(db, scope(), {})
+    assert result.shared_hands == 3 and result.vpip_unknown == 1
+    assert shared_hand_page(db, scope(), {})[-1].vpip is None
+
+
+def test_date_only_end_includes_the_whole_day(db):
+    assert shared_history(db, scope(), {"date_to": "2026-01-02"}).shared_hands == 3
+    assert shared_history(db, scope(), {"date_to": "2026-01-01"}).shared_hands == 1

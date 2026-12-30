@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from time import time
 from typing import Any
 
@@ -37,7 +37,7 @@ class SharedHistoryScope:
 
     def __post_init__(self) -> None:
         ids = (self.hero_id, self.opponent_id, self.site_id, self.current_hand_id)
-        if any(type(value) is not int or value < 1 for value in ids) or self.hero_id == self.opponent_id:
+        if any(not isinstance(value, int) or isinstance(value, bool) or value < 1 for value in ids) or self.hero_id == self.opponent_id:
             raise ValueError("Distinct, positive player and hand identities are required")
         if not self.identities_verified:
             raise ValueError("Verified room-scoped player identities are required")
@@ -126,6 +126,17 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], 
         raise ValueError("Unsupported shared-history filters")
     marker, backend = _placeholder(db), _backend_name(db)
     public = {key: value for key, value in filters.items() if key != "position"}
+    end_day = None
+    end = public.get("date_to")
+    if isinstance(end, date) and not isinstance(end, datetime):
+        end_day = end
+    elif isinstance(end, str) and len(end) == 10:
+        try:
+            end_day = date.fromisoformat(end)
+        except ValueError:
+            pass
+    if end_day is not None:
+        public.pop("date_to")
     public.update({"game": ["holdem"], "limit": ["nl"], "tournament": False})
     conditions, values, _ = compile_filters(public, marker, backend)
     conditions += [f"G.siteId = {marker}", f"heroPlayer.siteId = {marker}",
@@ -133,6 +144,9 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], 
                    f"H.startTime < {marker}", f"H.id <> {marker}", "hp.sitout = FALSE"]
     values.extend((scope.site_id, scope.site_id, scope.site_id, scope.hero_id,
                    bound_value(scope.cutoff), scope.current_hand_id))
+    if end_day is not None:
+        conditions.append(f"H.startTime < {marker}")
+        values.append(bound_value(datetime.combine(end_day + timedelta(days=1), datetime.min.time())))
     if shared:
         conditions.append(
             "EXISTS (SELECT 1 FROM HandsPlayers opponent WHERE opponent.handId = H.id "
@@ -142,13 +156,13 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], 
     conditions.append(
         "H.startTime < (SELECT currentHand.startTime FROM Hands currentHand "
         "JOIN Gametypes currentGame ON currentGame.id = currentHand.gametypeId "
-        f"WHERE currentHand.id = {marker} AND currentGame.siteId = {marker})"
+        f"WHERE currentHand.id = {marker} AND currentGame.siteId = {marker})"  # nosec B608 - bound values
     )
     values.extend((scope.current_hand_id, scope.site_id))
     if filters.get("position") is not None:
         position, args, _ = compile_filters({"position": filters["position"]}, marker, backend)
         conditions.append("EXISTS (SELECT 1 FROM HandsActions A WHERE A.handId = H.id "
-                          f"AND A.playerId = {marker} AND A.street = 0 AND " + " AND ".join(position) + ")")
+                          f"AND A.playerId = {marker} AND A.street = 0 AND " + " AND ".join(position) + ")")  # nosec B608 - compiled filters
         values.extend((scope.hero_id, *args))
     # Same-time hands have no reliable chronological ordering. The id only
     # provides a stable tie break for a last-N sample and for pagination.
@@ -156,15 +170,24 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], 
     if scope.last_hands is not None:
         limit = f" LIMIT {marker}"
         values.append(scope.last_hands)
+    # Duplicate player rows must not multiply hands. Conflicting or missing
+    # flags remain unknown rather than selecting one of the stored values.
+    def agreed(column: str, alias: str) -> str:
+        return (f"CASE WHEN COUNT({column}) = COUNT(*) AND COUNT(DISTINCT {column}) = 1 "  # nosec B608
+                f"THEN COUNT(CASE WHEN {column} THEN 1 END) > 0 ELSE NULL END AS {alias}")
+
+    flags = ", ".join(agreed(column, alias) for column, alias in (
+        ("hp.street0VPIChance", "vChance"), ("hp.street0VPI", "vEvent"),
+        ("hp.street0AggrChance", "pChance"), ("hp.street0Aggr", "pEvent"),
+    ))
     sql = (
-        "SELECT H.id AS handId, H.startTime AS startTime, hp.street0VPIChance AS vChance, "
-        "hp.street0VPI AS vEvent, hp.street0AggrChance AS pChance, hp.street0Aggr AS pEvent "
+        "SELECT H.id AS handId, H.startTime AS startTime, " + flags + " "
         "FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId JOIN Sites S ON S.id = G.siteId "
         "JOIN HandsPlayers hp ON hp.handId = H.id "
         "JOIN Players heroPlayer ON heroPlayer.id = hp.playerId "
         f"JOIN Players oppPlayer ON oppPlayer.id = {marker} WHERE "
         + " AND ".join(f"({condition})" for condition in conditions)
-        + " ORDER BY H.startTime DESC, H.id DESC" + limit
+        + " GROUP BY H.id, H.startTime ORDER BY H.startTime DESC, H.id DESC" + limit
     )
     # The opponent join appears before the WHERE parameters.
     return sql, (scope.opponent_id, *values)
@@ -186,7 +209,7 @@ def _history_summary(db: Any, scope: SharedHistoryScope, filters: Mapping[str, A
     _require_post_session(db, scope.hero_id)
     cursor = db.get_cursor()
     try:
-        cursor.execute(
+        cursor.execute(  # nosemgrep - compiled SQL and bound values
             "SELECT COUNT(*), "
             "SUM(CASE WHEN vChance AND vEvent IS NOT NULL THEN 1 ELSE 0 END), "
             "SUM(CASE WHEN vChance AND vEvent THEN 1 ELSE 0 END), "
@@ -222,7 +245,7 @@ def shared_hand_page(db: Any, scope: SharedHistoryScope, filters: Mapping[str, A
             f"WHERE a.handId = shared.handId AND a.playerId = {marker} AND a.street = 0 "
             "AND lower(a.actionType) IN ('folds', 'checks', 'calls', 'raises', 'bets', 'completes') "
         )
-        cursor.execute(
+        cursor.execute(  # nosemgrep - compiled SQL and bound values
             "SELECT shared.*, (SELECT MIN(a.actionNo) FROM HandsActions a "
             f"{action_filter}), (SELECT a.actionType FROM HandsActions a "
             f"{action_filter}ORDER BY a.actionNo LIMIT 1) "
