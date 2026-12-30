@@ -3,6 +3,8 @@
 from decimal import Decimal
 from types import SimpleNamespace
 
+import pytest
+
 from fpdb_3_legacy.all_rooms import ALL_ROOMS, all_rooms_profile
 from fpdb_3_legacy.Filters import Filters
 from fpdb_3_legacy.native_room_totals import NativeUnit, _cash_totals, native_cash_totals, native_tourney_totals
@@ -152,6 +154,7 @@ def test_native_dialog_shows_separate_units(qtbot, monkeypatch):
     from fpdb_3_legacy.native_room_totals import NativeTotal
 
     parent = QWidget()
+    parent.end_read_transaction = lambda: None
     qtbot.addWidget(parent)
     monkeypatch.setattr(
         dialog,
@@ -171,3 +174,60 @@ def test_native_dialog_shows_separate_units(qtbot, monkeypatch):
     monkeypatch.setattr(QDialog, "exec", inspect)
     dialog.show_native_totals(parent)
     assert seen == [("EUR", ""), ("USD", "1.20")]
+
+
+def test_unknown_tournament_buyin_is_preserved(monkeypatch):
+    from fpdb_3_legacy import native_room_totals_dialog as dialog
+    from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY
+
+    calls = []
+    monkeypatch.setattr(dialog, "native_tourney_totals", lambda *args: calls.append(args) or {})
+    filters = SimpleNamespace(
+        get_selected_players=lambda: [(1, 2)],
+        getDates=lambda: ("2026-01-01", "2026-12-31"),
+        display={},
+        cbTourneyCat=False,
+        cbTourneyLim=False,
+        cbTourneyBuyin=True,
+        getTourneyBuyin=lambda: [UNKNOWN_BUYIN_KEY, "100,20,USD"],
+        cbTourney=False,
+        getTourneyFormat=lambda: "all",
+        getSeats=lambda: {},
+        db=None,
+    )
+    assert dialog._selected_totals(filters) == {}
+    assert calls[0][5] == {(None, None, None), (100, 20, "USD")}
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_native_dialog_releases_read_transaction_before_display(monkeypatch, fails):
+    from fpdb_3_legacy import native_room_totals_dialog as dialog
+
+    events = []
+    filters = SimpleNamespace(end_read_transaction=lambda: events.append("release"))
+
+    def load(_filters):
+        events.append("load")
+        if fails:
+            raise RuntimeError("query failed")
+        return {}
+
+    def warning(*_args):
+        events.append("warning")
+
+    class StopBeforeDialog(Exception):
+        pass
+
+    def open_dialog(*_args):
+        events.append("dialog")
+        raise StopBeforeDialog
+
+    monkeypatch.setattr(dialog, "_selected_totals", load)
+    monkeypatch.setattr(dialog.QMessageBox, "warning", warning)
+    monkeypatch.setattr(dialog, "QDialog", open_dialog)
+    if fails:
+        dialog.show_native_totals(filters)
+    else:
+        with pytest.raises(StopBeforeDialog):
+            dialog.show_native_totals(filters)
+    assert events == ["load", "release", "warning" if fails else "dialog"]

@@ -145,7 +145,8 @@ def native_tourney_totals(
         if categories is not None and category not in categories or limits is not None and limit not in limits:
             continue
         if buyins is not None and (buyin, fee, currency) not in buyins:
-            continue
+            if not (buyin is None and fee is None and (None, None, None) in buyins):
+                continue
         if currencies is not None and currency not in currencies or names is not None and name not in names:
             continue
         if seats and size and not seats["from"] <= size <= seats["to"]:

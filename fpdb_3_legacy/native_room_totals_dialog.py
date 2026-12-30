@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from PySide6.QtWidgets import QDialog, QLabel, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout
 
+from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.native_room_totals import native_cash_totals, native_tourney_totals
@@ -26,7 +27,10 @@ def _selected_totals(filters):
     limits = filters.getTourneyLim() if filters.cbTourneyLim else None
     buyins = None
     if filters.cbTourneyBuyin:
-        buyins = {parse_tourney_buyin_key(key) for key in filters.getTourneyBuyin()}
+        buyins = {
+            (None, None, None) if key == UNKNOWN_BUYIN_KEY else parse_tourney_buyin_key(key)
+            for key in filters.getTourneyBuyin()
+        }
     names = filters.getTourneyTypes() if filters.cbTourney else None
     currencies = filters.getCurrencies() if filters.display.get("Currencies") else None
     return native_tourney_totals(
@@ -46,7 +50,10 @@ def _selected_totals(filters):
 def show_native_totals(filters):
     """Show sidebar totals without changing the report or its saved settings."""
     try:
-        totals = _selected_totals(filters)
+        try:
+            totals = _selected_totals(filters)
+        finally:
+            filters.end_read_transaction()
     except Exception:  # Database failures must be surfaced to the user.
         log.exception("Could not read native room totals")
         QMessageBox.warning(filters, _("Native totals"), _("Could not read native totals."))
