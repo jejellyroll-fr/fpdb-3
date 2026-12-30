@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy import SQL, Card, Configuration, Database
 from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy.active_filter_bar import ActiveFilterBar
+from fpdb_3_legacy.all_rooms import ALL_ROOMS, all_rooms_profile
 from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
 from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_chip
 from fpdb_3_legacy.filter_density import metrics_for
@@ -1723,7 +1724,7 @@ class Filters(QWidget):
         via :meth:`get_selected_hero_profile`).
         """
         data, _text = self._hero_selection()
-        if isinstance(data, tuple) and data and data[0] == "profile":
+        if data == ALL_ROOMS or isinstance(data, tuple) and data and data[0] == "profile":
             return {}
         if isinstance(data, tuple) and data and data[0] == "site":
             site = data[1]
@@ -1745,7 +1746,10 @@ class Filters(QWidget):
     def get_selected_hero_profile(self):
         """Return the selected multiroom :class:`HeroProfile`, or ``None``."""
         data, _text = self._hero_selection()
+        if data == ALL_ROOMS:
+            return all_rooms_profile(self.conf, getattr(self, "_all_rooms_profile_name", None))
         if isinstance(data, tuple) and data and data[0] == "profile":
+            self._all_rooms_profile_name = data[1]
             getter = getattr(self.conf, "get_hero_profiles", None)
             if callable(getter):
                 return getter().get(data[1])
@@ -2133,9 +2137,18 @@ class Filters(QWidget):
         if callable(getter):
             for name in getter():
                 self.heroList.addItem(f"[Profile] {name}", ("profile", name))
+            self.heroList.addItem(_("All rooms"), ALL_ROOMS)
 
         vbox.addWidget(self.heroList)
         self.heroList.currentTextChanged.connect(self.update_filters_for_hero)
+        if self.display.get("UseType") == "ring":
+            native_totals = QPushButton(_("Native totals"))
+            native_totals.setEnabled(self.heroList.currentData() == ALL_ROOMS)
+            self.heroList.currentIndexChanged.connect(
+                lambda _index: native_totals.setEnabled(self.heroList.currentData() == ALL_ROOMS)
+            )
+            native_totals.clicked.connect(self.show_native_totals)
+            vbox.addWidget(native_totals)
 
         if display.get("GroupsAll"):
             self.cbGroups["allplayers"] = QCheckBox(self.filterText["groupsall"])
@@ -2150,6 +2163,13 @@ class Filters(QWidget):
         refresh_button = WrappingButton(_("Refresh Filters"))
         refresh_button.clicked.connect(self.update_filters_for_hero)
         vbox.addWidget(refresh_button)
+
+    def show_native_totals(self):
+        """Open the offline breakdown for the selected All rooms profile."""
+        from fpdb_3_legacy.native_room_totals_dialog import show_native_totals
+
+        if self._hero_selection()[0] == ALL_ROOMS:
+            show_native_totals(self)
 
     def fillSitesFrame(self, frame: QGroupBox) -> None:
         """Fill the sites frame with site selection checkboxes."""
@@ -2756,12 +2776,15 @@ class Filters(QWidget):
                 # The profile's players on the sites still checked, as the reports read
                 # them (#434); every one of them when no site is.
                 hero_ids = [pid for _site, pid in self.get_selected_players()]
-                hero_ids = hero_ids or self.db.get_hero_player_ids(profile=profile)
+                if self._hero_selection()[0] != ALL_ROOMS:
+                    hero_ids = hero_ids or self.db.get_hero_player_ids(profile=profile)
             else:
                 heroes = self.getHeroes()
                 hero_ids = self.get_hero_ids(heroes) if heroes else []
             if hero_ids:
                 player_test = f"AND hp.playerId IN ({','.join(map(str, hero_ids))})"
+            elif self._hero_selection()[0] == ALL_ROOMS:
+                player_test = "AND 1=0"
             else:
                 player_test = ""
             query = query.replace("<player_test>", player_test)
