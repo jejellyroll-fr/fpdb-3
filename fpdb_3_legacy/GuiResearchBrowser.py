@@ -844,6 +844,7 @@ class GuiResearchBrowser(QWidget):
         self._draw_handle: DrawResearchHandle | None = None
         self._explanation_handle: ExplanationHandle | None = None
         self._explanation_dialog: ResearchExplanationDialog | None = None
+        self._shared_history_dialog = None
         self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
@@ -1021,6 +1022,9 @@ class GuiResearchBrowser(QWidget):
         buttons_layout = QHBoxLayout()
         self._build_run_buttons(buttons_layout, muted)
         filters_layout.addLayout(buttons_layout)
+        self.shared_history_button = QPushButton(_("Shared history · Reverse HUD"))
+        self.shared_history_button.clicked.connect(self._open_shared_history)
+        filters_layout.addWidget(self.shared_history_button)
 
         self.summary_label = QLabel("")
         self.summary_label.setWordWrap(True)
@@ -1048,6 +1052,25 @@ class GuiResearchBrowser(QWidget):
         filters_layout.addWidget(self.preset_note)
         filters_layout.addStretch(1)
         return filters_pane
+
+    def _open_shared_history(self):
+        from .research_shared_dialog import SharedHistoryDialog
+
+        if self._shared_history_dialog is not None:
+            self._shared_history_dialog.raise_()
+            self._shared_history_dialog.activateWindow()
+            return
+        try:
+            dialog = SharedHistoryDialog(
+                self, self.db, self.current_preset()["filters"], _QueryWorker, self._retire_worker,
+                lambda hand, actor, action, kind: self._open_in_replayer([hand], shared_decision=(actor, action, kind)),
+            )
+        except ValueError as exc:
+            QMessageBox.information(self, _("Shared history"), str(exc))
+            return
+        self._shared_history_dialog = dialog
+        dialog.destroyed.connect(lambda: setattr(self, "_shared_history_dialog", None))
+        dialog.show()
 
     def _build_vocabulary_row(self, filters_layout: QVBoxLayout) -> None:
         """Choose readable poker labels or the engine's technical names."""
@@ -2715,13 +2738,15 @@ texture*. The label already existed; nothing called it. Technical names
         self._open_in_replayer([hand_id])
 
     def _open_in_replayer(self, hand_ids: list[int], *, decision: DrawDecisionReference | None = None,
-                          research_decision: DecisionReference | None = None) -> bool:
+                          research_decision: DecisionReference | None = None,
+                          shared_decision: tuple[str, int, str | None] | None = None) -> bool:
         replayer = None
         try:
             from fpdb_3_legacy import GuiReplayer
 
             replayer = GuiReplayer.GuiReplayer(
-                self.conf, self.sql, self.main_window, hand_ids, db=self.db, show_window=decision is None and research_decision is None,
+                self.conf, self.sql, self.main_window, hand_ids, db=self.db,
+                show_window=decision is None and research_decision is None and shared_decision is None,
             )
             replayer.play_hand(0)
             available = decision is None or (
@@ -2733,11 +2758,20 @@ texture*. The label already existed; nothing called it. Technical names
                 available = (hand_ids == [research_decision.database_hand_id]
                              and verify_reference(replayer.shared_hand, research_decision)
                              and replayer.seek_before_action(research_decision.action_no, research_decision.player))
+            if available and shared_decision is not None:
+                from .draw_decision_reference import persisted_identities
+                from .Hand import Hand
+
+                actor, action, kind = shared_decision
+                row = persisted_identities(replayer.shared_hand).get(action)
+                available = bool(row and row[2] == 0 and row[3] == actor and kind in Hand.ACTION
+                                 and row[5] == Hand.ACTION[kind]
+                                 and replayer.seek_before_action(action, actor))
             if not available:
                 replayer.close()
                 replayer.deleteLater()
                 return False
-            if decision is not None or research_decision is not None:
+            if decision is not None or research_decision is not None or shared_decision is not None:
                 replayer.show()
             replayer.raise_()
             replayer.activateWindow()
