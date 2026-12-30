@@ -23,3 +23,10 @@ Run the disposable SQLite and off-screen dialog checks with
 ```sh
 QT_QPA_PLATFORM=offscreen python -m pytest -q tests/test_all_rooms_2059.py
 ```
+
+The independent synthetic ledger also runs on SQLite with
+`python -m pytest -q tests/test_native_room_sql_2059.py`. PostgreSQL and
+MySQL require `FPDB_2059_SQL_CERT=1` and the disposable loopback settings
+documented in `tests/helpers/native_wave2_sql.py`. The test refuses databases
+containing any tables. It checks repeated imports, two cash stakes, weighted
+BB/100 and a tournament with two paid re-entries.

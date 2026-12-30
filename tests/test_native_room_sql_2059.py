@@ -1,0 +1,75 @@
+"""Compare native report totals with a synthetic ledger on disposable SQL engines."""
+
+import os
+from decimal import Decimal
+
+import pytest
+
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.native_room_totals import NativeUnit, native_cash_totals, native_tourney_totals
+from tests.helpers import stake_hands
+from tests.helpers.native_wave2_sql import _config, _import, _server_settings
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql"])
+def test_native_sql_report_parity(tmp_path, backend):
+    if backend != "sqlite":
+        if os.environ.get("FPDB_2059_SQL_CERT") != "1":
+            pytest.skip("requires a fresh disposable SQL certification database")
+        host, name, user, password, port = _server_settings(backend)
+        if backend == "postgresql":
+            import psycopg
+
+            connection = psycopg.connect(host=host, dbname=name, user=user, password=password, port=port)
+            catalogue = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'"
+        else:
+            import pymysql
+
+            connection = pymysql.connect(host=host, database=name, user=user, password=password, port=port)
+            catalogue = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(catalogue)
+                assert cursor.fetchone()[0] == 0, "refusing to replace an existing database"
+        finally:
+            connection.close()
+
+    config = _config(tmp_path, backend, False)
+    db = Database(config)
+    try:
+        db.recreate_tables()
+        cash = tmp_path / "cash.txt"
+        cash.write_text(
+            "\n\n\n".join(
+                [
+                    stake_hands.cash_hand(9100000001, "nl", "0.01", "0.02").strip(),
+                    stake_hands.cash_hand(9100000002, "nl", "0.05", "0.10").strip(),
+                ]
+            ) + "\n",
+            encoding="utf-8",
+        )
+        summary = tmp_path / "summary.txt"
+        summary.write_text(
+            "Tournament #900000034, Daily, Hold'em No Limit\n"
+            "Buy-in: $10+$1\n10 Players\nTournament started 2026/01/15 21:00:00\n"
+            "2nd : Hero, $30.00\nYou finished in 2nd place.\n"
+            "You made 2 re-entries and received a total of $30.00.\n",
+            encoding="utf-8",
+        )
+        for path in (cash, summary, cash, summary):
+            _import(config, path)
+        cursor = db.get_cursor()
+        cursor.execute("SELECT id FROM Players WHERE name = 'Player1'")
+        cash_player = cursor.fetchone()[0]
+        cursor.execute("SELECT id FROM Players WHERE name = 'Hero'")
+        tour_player = cursor.fetchone()[0]
+        dates = ("2000-01-01", "2100-01-01")
+        cash_total = native_cash_totals(db, [cash_player], dates, ["2nl", "10nl"], ["holdem"], ["USD"])
+        cash_usd = cash_total[NativeUnit("cash", "USD")]
+        # Player1 paid 3 + 4 + 20 + 20 dollars in each hand and lost.
+        assert (cash_usd.count, cash_usd.amount, cash_usd.bb_per_100) == (2, -9400, Decimal(-141000))
+        tour_total = native_tourney_totals(db, [tour_player], dates)[NativeUnit("tournament", "USD")]
+        assert (tour_total.count, tour_total.amount, tour_total.unknown) == (1, -300, 0)
+    finally:
+        db.disconnect()
