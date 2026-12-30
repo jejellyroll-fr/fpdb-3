@@ -50,7 +50,7 @@ class ClosingPrefix:
 
 
 @dataclass
-class _Prepared:
+class _Prepared:  # pylint: disable=too-many-instance-attributes
     review: Any
     table: _Table
     position: dict[str, str]
@@ -70,6 +70,20 @@ def _validate_raise(raw: tuple, amount: Decimal, call: Decimal, increment: Decim
         raise PrefixRefusal("ambiguous_amount")
 
 
+def _validate_action_size(action: Any, kind: str, call: Decimal, behind: Decimal,
+                          old_level: Decimal, maximum_added: Decimal) -> None:
+    if (action.all_in and behind != 0) or (kind == "bets" and old_level != 0):
+        raise PrefixRefusal("ambiguous_amount")
+    if kind == "checks" and call:
+        raise PrefixRefusal("ambiguous_amount")
+    if kind == "calls" and (not call or action.amount != min(call, action.amount + behind)):
+        raise PrefixRefusal("ambiguous_amount")
+    if kind in ("bets", "raises") and action.to is None:
+        raise PrefixRefusal("ambiguous_amount")
+    if kind in ("bets", "raises") and action.amount > maximum_added:
+        raise PrefixRefusal("over_pot")
+
+
 def _advance(table: _Table, raw: tuple, index: int, street: str, queue: list[str],
              order: list[str], minimum: Decimal) -> tuple[Any, list[str], Decimal]:
     if not raw or len(raw) < 2 or not queue or raw[0] != queue[0]:
@@ -82,14 +96,7 @@ def _advance(table: _Table, raw: tuple, index: int, street: str, queue: list[str
         action = table.act(raw, index, street)
     except (HandReviewError, IndexError, TypeError, ArithmeticError, ValueError) as exc:
         raise PrefixRefusal("ambiguous_amount") from exc
-    if (action.all_in and table.behind[player] != 0) or (kind == "bets" and old_level != 0):
-        raise PrefixRefusal("ambiguous_amount")
-    if (kind == "checks" and call) or (kind == "calls" and (
-        not call or action.amount != min(call, action.amount + table.behind[player])
-    )) or (kind in ("bets", "raises") and action.to is None):
-        raise PrefixRefusal("ambiguous_amount")
-    if kind in ("bets", "raises") and action.amount > maximum_added:
-        raise PrefixRefusal("over_pot")
+    _validate_action_size(action, kind, call, table.behind[player], old_level, maximum_added)
     if kind == "raises":
         _validate_raise(raw, action.amount, call, table.level - old_level)
     if kind in ("bets", "raises"):
@@ -221,7 +228,7 @@ def export_closing_prefixes(hand_ids: Iterable[int], load_hand: Callable[[int], 
     skipped: Counter[str] = Counter()
     eligible = 0
     for hand_id in sorted(hand_ids):
-        if type(hand_id) is not int or hand_id < 1:
+        if not isinstance(hand_id, int) or isinstance(hand_id, bool) or hand_id < 1:
             raise ValueError("A positive database hand ID is required")
         if hand_id in seen_hands:
             skipped["duplicate_hand"] += 1
