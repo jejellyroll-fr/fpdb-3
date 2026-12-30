@@ -31,7 +31,7 @@ def git(*args: str) -> bytes:
     executable = shutil.which("git")
     if executable is None:
         raise RuntimeError("Git is required")
-    return subprocess.check_output([executable, "-C", str(ROOT), *args])  # nosec B603 - argument list, no shell
+    return subprocess.check_output([executable, "-C", str(ROOT), *args])  # nosec B603  # nosemgrep
 
 
 def evidence_for(case: tuple) -> tuple[bytes, dict]:
@@ -95,8 +95,8 @@ def run_case(source: Path, directory: Path, raw: bytes, evidence: dict) -> dict:
     env = os.environ.copy()
     env.update({"PYTHONPATH": str(source), "FPDB_DATA_DIR": str(directory / "data"),
                 "QT_QPA_PLATFORM": "offscreen"})
-    process = subprocess.run(  # nosec B603 - fixed Python worker, no shell
-        [sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],
+    process = subprocess.run(  # nosec B603  # nosemgrep
+        [sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],  # nosemgrep
         cwd=directory, env=env, capture_output=True, check=False,
     )
     if process.returncode or not (directory / "import.json").exists():
