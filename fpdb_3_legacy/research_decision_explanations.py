@@ -18,7 +18,7 @@ from .Hand import hand_factory
 from .raise_eligibility import _decision_source_context, hand_decision_timeline
 from .research_draw_advantage import _DRAW_EVIDENCE_FILTERS
 from .research_draw_stream import _consistent_draw_read, _selection_pages
-from .research_hand_batch import BATCH_SIZE, MIN_BATCH_HANDS, BatchHandLoader
+from .research_hand_batch import BATCH_SIZE, MIN_BATCH_HANDS, BatchHandLoader, _BatchDatabase
 
 OPENER_FOUR_BET = "explained_opener_four_bet"
 OPENER_FOLD_TO_THREE_BET = "explained_opener_fold_to_three_bet"
@@ -261,10 +261,13 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
                         pinned, tuple(selected), min(batch_size, BATCH_SIZE),
                         allowed_variants=frozenset({"holdem"}), required_limit_type="nl",
                     ) if batched else None
+                    # Individual reads need the same optional-query rollback
+                    # protection as batched reads while the snapshot is open.
+                    individual = _BatchDatabase(pinned, ()) if loader is None else None
                     for hid, actions in selected.items():
                         if cancelled and cancelled():
                             raise InterruptedError("Research cancelled")
-                        hand = loader(hid) if loader else hand_factory(hid, pinned.config, pinned)
+                        hand = loader(hid) if loader else hand_factory(hid, pinned.config, individual)
                         records = explain_hand(hand, hid, actions, metric, self.snapshot)
                         self.hands += bool(records)
                         for record in records:

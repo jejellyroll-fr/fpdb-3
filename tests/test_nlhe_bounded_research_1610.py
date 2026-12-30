@@ -184,3 +184,23 @@ def test_nlhe_batch_benchmark(importer, fresh_db, tmp_path):
     print("NLHE_BATCH_BENCHMARK " + json.dumps({"hands": 172, "backend": "sqlite",
           "python": platform.python_version(), "os": platform.platform(), "tracemalloc": True,
           "results": results}, sort_keys=True))
+
+
+def test_legacy_splash_read_keeps_callers_savepoint(importer, fresh_db, tmp_path):
+    _populate(importer, tmp_path, count=8)
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SAVEPOINT caller_pending")
+        cursor.execute("ALTER TABLE HandsPlayers RENAME COLUMN splashWinnings TO legacySplash")
+        cursor.execute("UPDATE Hands SET tableName = ? WHERE id = (SELECT MIN(id) FROM Hands)", ("pending",))
+        handle = ExplanationHandle(fresh_db, {}, OPENER_FOUR_BET, use_batch=False)
+        try:
+            assert handle.candidates > 0
+            cursor.execute("SELECT COUNT(*) FROM Hands WHERE tableName = ?", ("pending",))
+            assert cursor.fetchone()[0] == 1
+        finally:
+            handle.close()
+        cursor.execute("ROLLBACK TO SAVEPOINT caller_pending")
+        cursor.execute("RELEASE SAVEPOINT caller_pending")
+    finally:
+        cursor.close()
