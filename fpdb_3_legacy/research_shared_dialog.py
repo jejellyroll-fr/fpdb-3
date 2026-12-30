@@ -56,7 +56,7 @@ def shared_view_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     return result
 
 
-class SharedHistoryDialog(QDialog):
+class SharedHistoryDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """Resolve a hand's seats, then read a selected pair on a worker."""
 
     def __init__(self, parent: Any, db: Any, filters: Mapping[str, Any], worker_factory: Callable[..., Any],  # noqa: PLR0915
