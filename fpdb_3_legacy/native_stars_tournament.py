@@ -43,6 +43,14 @@ class ChipCheck:
 
 
 def capture_stars_tournament_chips(text: str) -> ChipEvidence:
+    """Capture source chips, rejecting invalid numeric fields safely."""
+    try:
+        return _capture_stars_tournament_chips(text)
+    except (ValueError, OverflowError):
+        return ChipEvidence("insufficient", "invalid_numeric_field")
+
+
+def _capture_stars_tournament_chips(text: str) -> ChipEvidence:
     """Capture explicit integer chip amounts without reading the buy-in."""
     text = text.removeprefix("\ufeff")
     if not _single_supported_hand(text):

@@ -220,3 +220,32 @@ def test_layer_shift_and_invalid_stored_rows_are_rejected():
     good = [(0, 7, 16040), (1, 7, 22600)]
     for invalid in [(None, 7, 1), (0, 7, None), (2, 7, 0), (False, 7, 1)]:
         assert compare_stars_stored_pots(evidence, good + [invalid]).reason == "invalid_stored_pot"
+
+
+def test_explicit_zero_rake_awards_clear_provisional_player_rake(monkeypatch):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy import native_stars_tournament
+    from fpdb_3_legacy.derived_stats_allin import DerivedStatsAllInMixin
+
+    awards = [(0, "A", 400), (1, "B", 600), (2, "C", 800)]
+    monkeypatch.setattr(native_stars_tournament, "stars_tournament_pot_awards", lambda hand: awards)
+    hand = SimpleNamespace(sitename="PokerStars", gametype={"type": "tour"}, rake=0,
+                           players=[(1, "A"), (2, "B"), (3, "C")],
+                           playerIds={"A": 1, "B": 2, "C": 3})
+    stats = SimpleNamespace(handsplayers={"A": {"rake": 20000}, "B": {"rake": 0}, "C": {"rake": -20000}},
+                            handspots=[])
+    DerivedStatsAllInMixin.assembleHandsPots(stats, hand)
+    assert all(row["rake"] == 0 for row in stats.handsplayers.values())
+    assert [row[5] for row in stats.handspots] == [40000, 60000, 80000]
+
+
+def test_oversized_pot_label_is_rejected_without_aborting():
+    text = (ROOT / "NLHE-9max-SC-MTT-201512.txt").read_text(encoding="utf-8-sig").split("\n\n")[0]
+    oversized = text.replace("Side pot", "Side pot-" + "9" * 5000).replace(
+        "from side pot", "from side pot-" + "9" * 5000
+    )
+    assert capture_stars_tournament_chips(oversized).reason == "invalid_numeric_field"
+    hand = parse(PokerStars, text)
+    hand.handText = oversized
+    assert stars_tournament_pot_awards(hand) == []

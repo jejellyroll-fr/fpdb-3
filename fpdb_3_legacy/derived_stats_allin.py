@@ -295,6 +295,11 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
 
             awards = stars_tournament_pot_awards(hand)
             if awards:
+                # Earlier winnings assembly can provisionally split rake by
+                # average payout. Explicit zero-rake awards supersede that split.
+                for player in hand.players:
+                    self.handsplayers[player[1]]["rake"] = 0
+                hand.rake = 0
                 self.handspots.extend(
                     [None, pot, 0, "h", hand.playerIds[name], amount * 100, amount * 100, 0]
                     for pot, name, amount in awards
