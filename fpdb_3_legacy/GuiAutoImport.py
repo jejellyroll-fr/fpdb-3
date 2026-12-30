@@ -868,8 +868,10 @@ class GuiAutoImport(QWidget):
 
     def _reload_intervals(self) -> None:
         changed = getattr(self.config, "changed_on_disk", None)
-        if not callable(changed) or not changed() or self.config.reload() is False:
+        if callable(changed) and changed() and self.config.reload() is False:
             return
+        # Another configuration consumer may already have reloaded the file.
+        # Refresh the controls even when its disk fingerprint is current.
         if not getattr(self, "_intervals_dirty", False):
             settings = self.config.get_import_parameters()
             intervals = ImportIntervals.from_settings(settings)
@@ -2014,6 +2016,8 @@ class GuiAutoImport(QWidget):
 
         if hasattr(self.config, "reload"):
             self.config.reload()
+        if not self.cli:
+            self._reload_intervals()
 
         desired = self._configured_import_directories()
         current = dict(getattr(self.importer, "dirlist", {}))

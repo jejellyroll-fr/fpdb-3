@@ -317,3 +317,24 @@ def test_gui_and_headless_polling_have_equal_hand_totals_and_latency(qapp, confi
     assert gui[1] == arrivals
     assert gui[2]  # Idle cycles do not import a hand twice.
     assert all(any(hand <= start <= hand + 5 for start in gui[0]) for hand in arrivals)
+
+
+def test_controls_follow_an_already_reloaded_config_without_losing_edits(qapp, config):
+    settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
+    with (
+        patch.object(GuiAutoImport.Importer, "Importer", return_value=MagicMock()),
+        patch.object(GuiAutoImport.GuiAutoImport, "_setup_config_observer"),
+    ):
+        gui = GuiAutoImport.GuiAutoImport(settings, config)
+    other = Config(file=config.file)
+    other.set_import_intervals(7, 45)
+    config.reload()
+    assert not config.changed_on_disk()
+    gui._reload_intervals()
+    assert (gui.intervalEntry.value(), gui.backgroundIntervalEntry.value()) == (7, 45)
+    gui.intervalEntry.setValue(9)
+    other.set_import_intervals(8, 50)
+    config.reload()
+    gui._reload_intervals()
+    assert gui.intervalEntry.value() == 9
+    gui.close()
