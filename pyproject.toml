@@ -428,6 +428,7 @@ fpdb_3_legacy = [
     "pt4_mapping.d/*.json",
     "research_presets.d/*.json",
     "research_studies.d/*.json",
+    "ranking_profiles.d/*.json",
     "stats.d/*.toml",
     # The themes fpdb ships beside qt_material's own (#950).
     "themes/*.xml",

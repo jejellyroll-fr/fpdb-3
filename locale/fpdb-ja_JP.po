@@ -3081,8 +3081,8 @@ msgstr "3 人以上のプレイヤーがその判断を見た。"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
-"call on one board with one eligible pot."
+"Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot "
+"Limit Omaha cash call on one board with one eligible pot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
@@ -6939,7 +6939,7 @@ msgstr "スクリーンネーム:"
 msgid "Screen name on {room}"
 msgstr "スクリーンネーム:"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr ""
 
@@ -12832,7 +12832,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:47+0100\n"
+"POT-Creation-Date: 2026-12-30 16:58+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -12856,6 +12856,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Assumed range · four cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12900,6 +12904,12 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Enter an explicit range to calculate equity."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid ""
+"Enter four cards and a nonnegative weight per line. Rake must be a "
+"nonnegative integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -13164,7 +13174,7 @@ msgid "One eligible pot and one opponent are required"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
-msgid "Only heads-up No Limit Hold’em cash is supported"
+msgid "Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
@@ -13187,7 +13197,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 #, fuzzy
-msgid "The cash No Limit Hold’em decision could not be verified"
+msgid "The cash game decision could not be verified"
 msgstr ""
 "このハンドを表示できませんでした:\n"
 "%s"
@@ -18260,6 +18270,12 @@ msgstr ""
 
 #~ msgid "Thank you"
 #~ msgstr "ありがとうございました"
+
+#, fuzzy
+#~ msgid "The cash No Limit Hold’em decision could not be verified"
+#~ msgstr ""
+#~ "このハンドを表示できませんでした:\n"
+#~ "%s"
 
 #~ msgid "There is an error in your config file %s"
 #~ msgstr "あなたの設定ファイル %s にエラーがあります"

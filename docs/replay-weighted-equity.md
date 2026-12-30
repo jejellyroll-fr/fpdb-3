@@ -8,7 +8,8 @@ It never reads the opponent's recorded pocket or a later board.
 The caller supplies the effective call price and the eligible pot in cents.
 The call price is checked against the pre-action decision and Hero's stack.
 The caller must establish that one eligible pot exists. Unverified economics,
-multiway decisions, tournaments and other games are refused. Rake can be
+multiway decisions, tournaments and other games are refused. Supported games
+are heads-up No Limit Hold’em and Pot Limit Omaha (four hole cards). Rake can be
 unknown. In that case the result contains equity without call EV or a
 rake-adjusted threshold.
 
@@ -25,7 +26,10 @@ persistence callback performs no writes.
 
 In the Replayer, select a frame where Hero faces a call and choose **Explore
 weighted range…** in the Action inspector. Enter one concrete pocket and its
-relative weight per line, such as `As Kd 1` or `Qh Qc 0.5`. Cards use ranks
+relative weight per line, such as `As Kd 1` or `Qh Qc 0.5` for Hold’em.
+For PLO4 enter four cards, such as `As Kd Qh Jc 1`. The PLO4 route uses
+the Omaha evaluator, which requires exactly two hole cards and three board cards.
+Cards use ranks
 `23456789TJQKA` and suits `cdhs`. The input is an assumption and is never
 prefilled from the opponent's recorded cards. Enter rake in cents when known.
 Calculate to see legal and blocked combinations, equity, the required equity,
@@ -33,3 +37,12 @@ and the call EV when betting is closed and rake is known.
 
 The dialog closes on a frame or hand change. Unsupported calls explain the
 scope when the control is selected. The existing showdown view stays unchanged.
+
+## PLO4 scope
+
+The PLO4 route is limited to cash, one visible board, one eligible pot and two
+live seats. Opponent cards are always explicit assumptions. The same blocker,
+cancellation and stale-result checks apply as for Hold’em. The native evaluator
+is exercised by a complete-board control and the Qt test opens the editor from
+a parsed PLO4 replay. Multiway joint ranges, PLO5/6 and Hi/Lo remain outside
+this delivery. See #1911 for the remaining certification work.

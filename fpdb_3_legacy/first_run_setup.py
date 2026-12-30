@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import config_xml as cx
+from fpdb_3_legacy.config_write_lock import config_write_lock
 from fpdb_3_legacy.DetectInstalledSites import DetectInstalledSites
 from fpdb_3_legacy.disabled_sites import is_site_disabled, is_site_import_only
 from fpdb_3_legacy.i18n import gettext as _
@@ -46,16 +47,53 @@ class RoomChoice:
     enabled: bool = True
 
 
-def needs_setup(config) -> bool:
-    """Existing profiles and deferred setups are never changed on startup."""
-    if config.general.get("first_run_setup") in {"done", "deferred"}:
-        return False
-    return not any(is_configured(site) for site in config.supported_sites.values())
+def needs_setup(config, bootstrap=None) -> bool:
+    """Resume new profiles and leave existing profiles alone."""
+    state = config.general.get("first_run_setup")
+    if state is not None:
+        return state == "pending"
+    if config.example_copy:
+        return True
+    return bool(
+        bootstrap is not None
+        and bootstrap.example_copy
+        and os.path.realpath(config.file) == os.path.realpath(bootstrap.file)
+    )
+
+
+def save_pending(config):
+    """Remember an interrupted first run without changing any room settings."""
+    with config_write_lock(config.file):
+        database = config.db_selected
+        if config.reload() is False:
+            raise OSError("Could not reload the configuration")
+        original_general = config.general.copy()
+        for node in cx.find_all(config.doc, "general"):
+            cx.set_attr(node, "first_run_setup", "pending")
+        config.general["first_run_setup"] = "pending"
+        try:
+            config.save()
+        except Exception:
+            config.reload()
+            config.general.clear()
+            config.general.update(original_general)
+            raise
+        finally:
+            if database in config.supported_databases:
+                config.db_selected = database
+
+
+def is_template_site(site) -> bool:
+    return (
+        site.screen_name.strip() in PLACEHOLDERS
+        or "YOUR_OS_USER" in (site.HH_path or "")
+        or "YOUR_SCREEN_NAME" in (site.HH_path or "")
+    )
 
 
 def is_configured(site) -> bool:
     name = site.screen_name.strip()
-    return name not in PLACEHOLDERS and (site.enabled or name != "Hero")
+    return not is_template_site(site) and (site.enabled or name != "Hero")
 
 
 def available_rooms(config) -> list[str]:
@@ -133,7 +171,7 @@ def _disable_template_rooms(config, rooms):
         return
     selected = {room.site for room in rooms}
     for site in config.supported_sites.values():
-        if site.enabled and site.screen_name.strip() in PLACEHOLDERS and site.site_name not in selected:
+        if site.enabled and is_template_site(site) and site.site_name not in selected:
             cx.set_attr(config.get_site_node(site.site_name), "enabled", "False")
 
 
@@ -164,6 +202,11 @@ def save_setup(
     config, rooms: list[RoomChoice], state: str, theme: str | None = None, popup_theme: str | None = None
 ) -> None:
     """Save only selected room fields and the setup state in one config write."""
+    with config_write_lock(config.file):
+        _save_setup_locked(config, rooms, state, theme, popup_theme)
+
+
+def _save_setup_locked(config, rooms, state, theme, popup_theme):
     if state not in {"done", "deferred"}:
         raise ValueError("Invalid setup state")
     database = config.db_selected
