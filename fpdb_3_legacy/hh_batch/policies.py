@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from .encoding import decode_source as decode_source
+from . import encoding
 
 
 class PolicyError(ValueError):
@@ -194,6 +194,11 @@ class PreviewWriter:
         text = raw.replace("\r\n", "\n").replace("\r", "\n")
         spans = tuple(PreviewSpan(category, positions[start], positions[end]) for category, start, end in self._spans)
         return LocalPreview(text, spans, tuple(sorted(self._counts.items())), tuple(sorted(self._removed.items())))
+
+
+def decode_source(raw: bytes) -> str:
+    """Decode contributor histories using the shared strict policy."""
+    return encoding.decode_source(raw)
 
 
 def encode_output(text: str) -> bytes:
