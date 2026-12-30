@@ -1,0 +1,16 @@
+{
+  "source_sha": "9caa63adeec81e09c1f9732d485df4dfa80678a0",
+  "run_id": "52554766611",
+  "artifact_id": "18162433463",
+  "artifact_name": "fpdb-pyinstaller-windows-x64",
+  "artifact_zip_sha256": "3c1e4abca6e55424555f59ffeff1481c914feb7323ecb756dbf54701529044d5",
+  "archive_sha256": "3d6d3efd21d175373e0cc844191902c4b85f451a7962ba8e790274a842e9a3f2",
+  "uv_lock_sha256": "15bed920c32092497c9576d5a9a1575bd5f596de2c143760a134f808e577dd77",
+  "recovery_fixture_sha256": "8b01d1480776a79fbca786aa2266fe2dd3dd2b72629914a652463fff4045036d",
+  "tournament_fixture_sha256": {
+    "tournament_ko.txt": "2b228557f8eabc8860f4b0fb48a05dcddfd24ce94c0d965954bd547a45d24a67",
+    "tournament_pko.txt": "db1bfc436e580771b22f86a9fd035c2ffffbdda01e0bfc1e665dc91ec382b2f0"
+  },
+  "fpdb_exe_sha256": "358aa25a51b7304221bb08dc91ff6a817510590abeedefb5c125ac109fbd4877",
+  "hud_exe_sha256": "d4c007b349107ddbecb72806338a8cc38e3484dd3adb4aa4011e610355ba9b61"
+}

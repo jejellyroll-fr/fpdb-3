@@ -22,6 +22,29 @@ values with the candidate's checkout path and recorded metadata.
 The script records the Windows build when run on Windows. A null build means
 the record was captured elsewhere. The output must be a new file.
 
+To test a new candidate, commit its manifest as
+`docs/audits/windows-x64-candidate-YYYYMMDD.json` (an optional lowercase
+suffix is supported). The Windows candidate smoke workflow can be dispatched
+with that repository path. The default is the December 30 candidate.
+The workflow checks the artifact metadata, source dependency lock, archive
+and executable hashes before testing. The script also accepts
+`-CandidateManifest` for a local Windows run. A successful headless run leaves
+physical display scaling and interactive GUI checks unverified.
+
+## Financial candidate · 2026-12-30
+
+The [pinned candidate](windows-x64-candidate-20261230.json) uses source
+`9caa63adeec81e09c1f9732d485df4dfa80678a0` from
+[run 52554766611](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52554766611),
+which contains the financial fixes for #1747, #1748 and #1749. The Windows
+build and Windows tests passed. The run has an unrelated database integration
+failure, so overall CI is not green. The archive and both executable hashes
+were independently computed from the downloaded artifact. The Windows
+acceptance workflow must run against these exact bytes before any native
+result is recorded. Earlier native results apply only to the December 29
+candidate. Interactive launches, display scaling and the offline single-board
+control remain unverified.
+
 Use a disposable Windows profile and database with no live poker client.
 Follow the [SQLite recovery guide](../sqlite-backup-and-recovery.md) and
 [endurance guide](../sqlite-endurance.md). Keep a verified source backup,
