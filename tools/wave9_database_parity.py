@@ -406,13 +406,15 @@ def _check_postgresql_recovery(db: Any) -> None:
 
 
 def _check_postgresql_optional_recovery(db: Any) -> None:
+    from fpdb_3_legacy.research_batch_sql import _READS
     from fpdb_3_legacy.research_draw_batch import _BatchDatabase
 
     # Exercise the actual high-level readers, including the splash handler.
     ids = _batch_loader(db).ids
     for key in ("get_hands_showdown", "get_hands_cashout", "get_hands_splash"):
         missing = db.sql.query[key].replace("p.name", "p.nonexistent_wave9_column")
-        with patch.dict(db.sql.query, {key: missing}):
+        batch_missing = _READS[key].replace("p.name", "p.nonexistent_wave9_column")
+        with patch.dict(db.sql.query, {key: missing}), patch.dict(_READS, {key: batch_missing}):
             batch = _BatchDatabase(db, ids)
             result = getattr(batch, key)(ids[0])
             _require(isinstance(result, dict) and not result, f"Expected an empty optional result for {key}")

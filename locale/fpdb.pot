@@ -301,15 +301,15 @@ msgstr ""
 msgid "5 Card Stud"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Badugi"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Badacey"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Badeucey"
 msgstr ""
 
@@ -353,7 +353,7 @@ msgstr ""
 msgid "Omaha Hi/Lo"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/mixed_game_catalog.py
 msgid "Razz"
 msgstr ""
 
@@ -7019,6 +7019,10 @@ msgid "Page %d"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Aligned local review is unavailable for this page."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The local preview could not be read. Build a new preview."
 msgstr ""
 
@@ -7772,6 +7776,38 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "About the program"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Seven Card Stud High"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Stud Eight-or-Better"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Five Card Stud"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Ace to Five Triple Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Deuce to Seven Triple Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Five Card Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Ace to Five Single Draw"
+msgstr ""
+
+#: fpdb_3_legacy/mixed_game_catalog.py
+msgid "Deuce to Seven Single Draw"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/design_canvas.py
@@ -9373,6 +9409,14 @@ msgid "Search stats"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "All stats"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "Filter optional mixed-game stats by variant"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "Open the glossary page of the selected stat"
 msgstr ""
 
@@ -10644,7 +10688,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 00:11+0100\n"
+"POT-Creation-Date: 2026-12-30 09:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12437,6 +12481,10 @@ msgstr ""
 msgid "How should I play the Omaha river?"
 msgstr ""
 
+#: fpdb_3_legacy/research_studies.py
+msgid "How do I study a mixed-game decision?"
+msgstr ""
+
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
 msgid ""
@@ -13631,8 +13679,4 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Aligned local review is unavailable for this page."
 msgstr ""

@@ -207,6 +207,39 @@ class Reconciliation:
     seat_checked: bool = False
 
 
+def _component_award_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) -> tuple[str, str] | None:
+    if not any(payment.side is not None for payment in awards):
+        return None
+    allocated: Counter[tuple[int | None, str | None]] = Counter()
+    observed: Counter[tuple[int | None, str | None]] = Counter()
+    for pot in pots:
+        for payment in pot.payments:
+            allocated[payment.seat, payment.side] += payment.amount
+    for payment in awards:
+        if payment.side is not None:
+            observed[payment.seat, payment.side] += payment.amount
+    for (seat, side), amount in observed.items():
+        missing = amount - allocated[seat, side]
+        if missing > 0:
+            if missing <= allocated[seat, None]:
+                return "insufficient", "unverified_component_allocation"
+            return "conflicting", "component_award_mismatch"
+    return _component_deficit_error(allocated, observed, awards)
+
+
+def _component_deficit_error(
+    allocated: Counter[tuple[int | None, str | None]], observed: Counter[tuple[int | None, str | None]],
+    awards: Sequence[Payment],
+) -> tuple[str, str] | None:
+    untagged = Counter(payment.seat for payment in awards if payment.side is None and payment.amount > 0)
+    for (seat, side), amount in allocated.items():
+        if side is not None and observed[seat, side] < amount:
+            if untagged[seat]:
+                return "insufficient", "unverified_component_allocation"
+            return "conflicting", "component_award_mismatch"
+    return None
+
+
 def _allocation_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) -> tuple[str, str] | None:
     try:
         slices = classify_slices(pots)
@@ -226,7 +259,7 @@ def _allocation_error(pots: Sequence[PotSlice], awards: Sequence[Payment]) -> tu
         actual_seats[payment.seat] += payment.amount
     if expected_seats != actual_seats:
         return "conflicting", "seat_award_mismatch"
-    return None
+    return _component_award_error(pots, awards)
 
 
 def _summary_error(

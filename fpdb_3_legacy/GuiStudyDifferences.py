@@ -31,7 +31,7 @@ from fpdb_3_legacy.research_differences import (
     DifferenceSelection,
     build_difference_report,
 )
-from fpdb_3_legacy.research_studies import StudyRegistry, builtin_studies
+from fpdb_3_legacy.research_studies import StudyRegistry
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from fpdb_3_legacy.table_export import install_table_export
@@ -98,7 +98,12 @@ class GuiStudyDifferences(QWidget):
         self.conf = config
         self.sql = querylist
         self.main_window = mainwin
-        self.registry = registry or builtin_studies()
+        if registry is None:
+            from .localized_formats import get_format_locale  # noqa: PLC0415
+            from .mixed_game_studies import study_explorer_registry  # noqa: PLC0415
+
+            registry = study_explorer_registry(get_format_locale())
+        self.registry = registry
         self.state_path = state_path
         if db is None:
             from fpdb_3_legacy.Database import Database

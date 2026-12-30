@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 from fpdb_3_legacy.Hand import hand_factory
-from fpdb_3_legacy.research_stud8_public import stud8_research_decisions
+from fpdb_3_legacy.research_stud8_public import stud8_research_decisions, summarize_stud8_low_segments
 from fpdb_3_legacy.research_stud8_report import run_stud8_research
 
 SOURCE = Path(__file__).resolve().parents[1] / (
@@ -38,6 +38,14 @@ def test_stud8_source_import_report_and_rebuild(importer, fresh_db, legacy_confi
     known = run_stud8_research(fresh_db, {}, load_hand=load, rules_for_hand=rules)
     unknown = run_stud8_research(fresh_db, {}, load_hand=load)
     assert known.candidate_hands == 1 and known.unavailable_hands == 0
+    assert known.low_segments
+    assert known.low_segments == summarize_stud8_low_segments(known.ledger)
+    assert unknown.low_segments == summarize_stud8_low_segments(unknown.ledger)
+    for segment, rate in known.low_segments.items():
+        matching = known.low_segment_decisions(segment)
+        assert matching
+        assert summarize_stud8_low_segments(matching) == {segment: rate}
+        assert all(row.database_hand_id and row.site for row in matching)
     assert known.ledger and all(row.database_hand_id and row.site for row in known.ledger)
     assert any(row.metric == "stud8_low_complete" and row.eligible for row in known.ledger)
     assert any(

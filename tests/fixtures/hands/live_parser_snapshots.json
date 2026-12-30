@@ -53,11 +53,11 @@
   },
   "kingclub/5card_plo.txt": {
     "hand_count": 1,
-    "sha256": "d2cf7c00bdfe2b6a339f5138cdb46c3850237da212d465fbff5c79cf2317c468"
+    "sha256": "47214f2b2c53ddc78d76e0b99f8866bd43a443de86e8338cc1cbcd6a0628b1fe"
   },
   "kingclub/nlhe.txt": {
     "hand_count": 1,
-    "sha256": "0f2b0815aa7b0d1aaaaa8db751dc88e069b52a587cbcb79aa685f29783b6b408"
+    "sha256": "68e761b1c35e1c028d0795aeef996f5a680ff1390223b0d1b25fd660e8639a61"
   },
   "pacific/blast_forced_allin.txt": {
     "hand_count": 1,
@@ -461,7 +461,7 @@
   },
   "regression-tour/Everest/LHE-play-STT-201110.new.level.txt": {
     "hand_count": 1,
-    "sha256": "ef160a2638b389d456900c21cbe7c23383ea932e8b11397ef0d8ace6dc551fd6"
+    "sha256": "77753a18bb55635da929afecc3ccc22a27884564e39a581f7839cd7f73e02b5f"
   },
   "regression-tour/Everest/LHE-play-STT-201111.allin.blind.txt": {
     "hand_count": 1,
@@ -469,7 +469,7 @@
   },
   "regression-tour/Everest/NLHE-EUR-MTT-201207.space.delimiter.txt": {
     "hand_count": 1,
-    "sha256": "325c49536ffae0f97ca3dc1cd551fbedfc6aaf4216bd0b8e8be8ad16c4614b70"
+    "sha256": "1021b640f25c02f736240ad1b3dcb9d7c8211b14a968e69a3ccd07d6dd7e4032"
   },
   "regression-tour/Everleaf/NLHE-NA-0-0-201901.Grand.Tour.txt": {
     "hand_count": 1,
@@ -629,47 +629,47 @@
   },
   "regression-tour/Merge/Flop/NLHE-Freeroll-MTT-201108.allin.raiseTo.fix.txt": {
     "hand_count": 1,
-    "sha256": "f1200fcad44bf2f6124c7cb006ff9a9921636b526c0ceabd0fc3924bd63a0d14"
+    "sha256": "fdc13b6026b5e7bdcb74dd4f9612640fa1d77a4a33ac962ca7290ea72b99180e"
   },
   "regression-tour/Merge/Flop/NLHE-HU-USD-5.75-STT-201208.new.header.format.txt": {
     "hand_count": 22,
-    "sha256": "86e2b680d744403a8593c6a07a8e3978de5f19d69e74f8994a626e73756efd66"
+    "sha256": "aa4162064f2eb9e8866921d368d894edf50cf2ec582776b4a0844a1e03a08dc8"
   },
   "regression-tour/Merge/Flop/NLHE-USD-11-MTT-201503.v.2.1.txt": {
     "hand_count": 9,
-    "sha256": "8eaf176b5e9edfd4f3a2c9cbf7de7ddd5e98b26ce609ccc26228bd31a8c11b27"
+    "sha256": "bc73755f988eb8acb45481bf34139cd4d326860c62d26e48dbc490746ade04f1"
   },
   "regression-tour/Merge/Flop/NLHE-USD-Freeroll-201201.Sample.txt": {
     "hand_count": 3,
-    "sha256": "ffeab5e53fbd1ff7b9cfd1b10ce91b49ab4c4bab86b4a23ba2e4dc4b87d798f0"
+    "sha256": "2f8a0b2bfe103e63f9389c7c41f4a75fb6efa078b46ffab598fe907bb1d26aff"
   },
   "regression-tour/Merge/Flop/NLHE-USD-STT-201202.exported.txt": {
     "hand_count": 21,
-    "sha256": "af5bb7325ddf18d1003ab2e9e7d2aa05dc027b8ed65e92e0badc4c7cc97fdcd4"
+    "sha256": "0e6dbbdf42b23c09e93be33cc6bfd4f8dc8e510d626b370a4319545f38d38dfe"
   },
   "regression-tour/Merge/Flop/NLHE-USD-STT.201112.allin.blind.txt": {
     "hand_count": 1,
-    "sha256": "207dd17e188baefd87e970e7975ba46a314149b5c45eb6582d1135c0bab96a3a"
+    "sha256": "2486625502e85f2053b1f2ee5826b81e8fb4d69a27aea420d1ca933f01ab0754"
   },
   "regression-tour/Merge/Flop/NLHE-USD-Unk-201105.Dead.small.blind.txt": {
     "hand_count": 1,
-    "sha256": "119abacfbc03ccc2f71b0bc1f64aa13cd907fb7e2a722ced514995f243464b8b"
+    "sha256": "9dc0342c6534b14c4e9b47f756809dbecfe4fb58954f9279d43f310c6b2c7f4b"
   },
   "regression-tour/Merge/Flop/NLHE-USD-Unk-201105.Player.Big.blind.all.in.txt": {
     "hand_count": 1,
-    "sha256": "d6d7c1ea9561d5f015c17df34758cbf11d2651a25bd51926eff2027ef05f7754"
+    "sha256": "56ab393d0e6cffcd8c81e5841f0b80280a90541ecf28d1ca1a2cb6957f3987ff"
   },
   "regression-tour/Merge/Flop/PLO-USD-HUSNG-0.10-0.20-20110428.txt": {
     "hand_count": 1,
-    "sha256": "3bc593a8122b24ef445e5405d8dd49f143340695feffa322b67de76b8f25098f"
+    "sha256": "5460a7392418fae64c885a3bf52cfa8d00a494c9a83fdaf677d319c0ca872f9f"
   },
   "regression-tour/Merge/Flop/PLO8-USD-SNG-2-2012.Sample.xml": {
     "hand_count": 1,
-    "sha256": "062b89e23938c1d5e2b7214d1082dbcbe3e088f0d1a8a575e2f556c9d0405091"
+    "sha256": "53c8d5085829c0e3e20e36389561c01634d138f81fd0a0f1626b185b2f277a5f"
   },
   "regression-tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml": {
     "hand_count": 28,
-    "sha256": "46c2d6a00fdfe415643c5bd3e6ee1f0e4effce71ec3a1c733773d1e5320d1e4d"
+    "sha256": "15c24f6b611b4db731e31b7fa9e3aaefeb5a14d9c40c23b779aaac92708a6b61"
   },
   "regression-tour/Microgaming/Flop/NLHE-Freeroll-MTT-201112.txt": {
     "hand_count": 1,
@@ -1693,11 +1693,11 @@
   },
   "regression/Everest/Flop/LHE-USD-0.02-0.04-201204.txt": {
     "hand_count": 1,
-    "sha256": "d257cbc3d4a1a44000effbd13cb3ecda913da01efd2cc8c486aca0e3d7f0adf2"
+    "sha256": "73df83747755995a10f6839fdfc9dd78df4d95f45ecbd8709ed0fb10c45385aa"
   },
   "regression/Everest/Flop/NLHE-EUR-0.01-0.02-201104.Sample.emailed.txt": {
     "hand_count": 1,
-    "sha256": "c77c60a0b1d7114cf21277ed0c4011a2dc15be8648185987b11bc1a208c37311"
+    "sha256": "05ecb54ced90b390ba3c53d5c3964db3a143fa8ac74b16d6d2b6f4b49c423d71"
   },
   "regression/Everest/Flop/NLHE-USD-0.50-1.00-201203.penalty.txt": {
     "hand_count": 0,
@@ -1705,11 +1705,11 @@
   },
   "regression/Everest/Flop/NLHE-USD-0.50-1.00-201203.txt": {
     "hand_count": 1,
-    "sha256": "ce2d1a630c51ddccb1dc056ffe7be1d5866a4e06ce5c9ec987622074e9472d60"
+    "sha256": "9e4f4b09856f62eafb7d3a103f0af1465a95f14557d458e76b3daa43bda5d1ee"
   },
   "regression/Everest/Flop/PLO-EUR-5-10-Unknown-Sample.txt": {
     "hand_count": 1,
-    "sha256": "680ba57bea0ca207f47b5f7e45f2d97f27ea73203d0686e06d9145c9fb2bdbfb"
+    "sha256": "8f56c3c9285185be6400a7d0a7ed1804f93a96c1d270cf37b6b0de667b25855c"
   },
   "regression/Everleaf/Flop/FLO8-10max-USD-0.50-1.00-201003.HU.on.10max.txt": {
     "hand_count": 74,
@@ -2049,111 +2049,111 @@
   },
   "regression/KingsClub/Draw/2-7 Drawmaha-FL-USD-60-120-202108.showdown.txt": {
     "hand_count": 1,
-    "sha256": "e531289d1ad15962d941fbbefae48f27e9617fc559ed622dd1109aea415c5285"
+    "sha256": "c019aa608b40697f65e20cddc0c2a745009179aea672f47d8b10013cf0f06a8c"
   },
   "regression/KingsClub/Draw/2-7 Drawmaha-FL-USD-60-120-202108.txt": {
     "hand_count": 1,
-    "sha256": "0807717365a8700ebb45c68adf293de0fc5da1235d448cc24c715e50b4f6cb88"
+    "sha256": "df2b60bd3fd0fd92b7f6023776dc9957a0124d06fbc21fa9ecefdac2acce9140"
   },
   "regression/KingsClub/Draw/2-7 Triple Draw Lowball-FL-USD-40-80-202101.txt": {
     "hand_count": 1,
-    "sha256": "6b683d9b48269e23296586527c8e4d4620d61ae429dcafa2517a8ded799d0da8"
+    "sha256": "ca9616d1483b60963f098ac968a526570c54cdf8d0df3761b7552ba9462bd923"
   },
   "regression/KingsClub/Draw/2-7 Triple Draw Lowball-FL-USD-44-88-202012.rake.txt": {
     "hand_count": 1,
-    "sha256": "08ceec1e33dc8d08c3f1f97427a6871e41a5fbd4ad2ffd4ee46b0df248d2529d"
+    "sha256": "76b608c0629e954fb705668a6b51c39e47506c47f496739e62d0c20b19fb01fd"
   },
   "regression/KingsClub/Draw/A5-1-Draw-Limit-USD-50-100-202102.txt": {
     "hand_count": 1,
-    "sha256": "a152716b1bc8dcc9b35ddca1a8dc04bee05bc6df56c0b56e95eea5528006d35f"
+    "sha256": "454e188764177ed5bdba22075290bb48aa2956a6eb399ad86339604aef1f7fbd"
   },
   "regression/KingsClub/Draw/A5-3-Draw-Limit-USD-44-88-202010.txt": {
     "hand_count": 1,
-    "sha256": "875b67865c2cff5ce0d5c523bcfdee38b7c0f37ab99ec92dd6545ae4bc3b3da5"
+    "sha256": "0004b60a0b34a6fb78eac4413a341f860955e1d96f0c198ee8af0d43d7c54683"
   },
   "regression/KingsClub/Draw/Badacey-Limit-USD-22-44-202101.txt": {
     "hand_count": 1,
-    "sha256": "dd4c0b97d709917d7ff133ef847cd26c43639b2bc08b1bd2e29bb7041b8ec997"
+    "sha256": "60130e1a2a83489e8a3166fe0a446de3ba6631b6948c58b47cda3ebf7a58bebc"
   },
   "regression/KingsClub/Draw/Badeucey-Limit-USD-22-44-202101.txt": {
     "hand_count": 1,
-    "sha256": "7ed4ba6cff60189b12343634e9dd3a552bb3d7098e15a2e9d5250fd200e9f6c5"
+    "sha256": "77ad2e7d58b08dda62da900286171cd6e5e0698dc27fd26b2dc7634b1ef6cbd4"
   },
   "regression/KingsClub/Draw/Badugi-Limit-USD-30-60-202010.txt": {
     "hand_count": 1,
-    "sha256": "fe423f24264c2e873b4963f00ed4d0074e9628825a17b35163f6792b8a65087b"
+    "sha256": "20a2aee7d4fa9f17b112748ef57127a2d6b5dc02d95c707e46178fba7cb7fa65"
   },
   "regression/KingsClub/Draw/NL-2-7-SD-USD-125-250-202103.RIT.txt": {
     "hand_count": 1,
-    "sha256": "7df3c3fbd2c03b5dc60420d631d0dcd50a5bc0956e637f5fa395712ed2aabde1"
+    "sha256": "13e17d1c3877e5b600f308979b7ce12f587e1e0479bcde1f11a11a6fdfa1abbf"
   },
   "regression/KingsClub/Draw/NL-2-7-SD-USD-125-250-202103.missed.sb.txt": {
     "hand_count": 1,
-    "sha256": "84ae964c32c48e742b29277559101fbeb90118ce40b45282f95fdf7b80b2cfbb"
+    "sha256": "1f4b313850d683df161ee7c32a397110bb04e828c92d6f73519426c5c75ea648"
   },
   "regression/KingsClub/Draw/NL-2-7-SD-USD-25-50-202108.1.RIT.txt": {
     "hand_count": 1,
-    "sha256": "cc2d31a9252122411b34aa0d1b8a2376624a363479467e250787c8e0508acc1e"
+    "sha256": "05874b06f6953747bb8f1f453b5e1a41526ebe23e0333a272c3d6c7c4ca7d490"
   },
   "regression/KingsClub/Draw/NL-2-7-SD-USD-25-50-202108.2.RIT.txt": {
     "hand_count": 1,
-    "sha256": "370a390bc52d81d5b075d30621a629dbbb6b395519f0257b6abc494d95bc2642"
+    "sha256": "7afffb5416759f9fc16496ecf3c2b1c7c095b581a6295a3ce944be2d573cfe27"
   },
   "regression/KingsClub/Draw/NL-2-7-SD-USD-25-50-202108.3.RIT.txt": {
     "hand_count": 1,
-    "sha256": "b3796bd3a9f528727df5d60f0f0fc8049217a5076a4e86fcf9f5327af3cba7bf"
+    "sha256": "a2b5b9284d2ff1a90fa1575bb2c4824612168c52ad13a1c910f69c40bd9603a4"
   },
   "regression/KingsClub/Draw/NL-2-7-SD-USD-25-50-202108.4.RIT.txt": {
     "hand_count": 1,
-    "sha256": "faca084663f94cf4057dc010477888a2639baa144ef03ae778ec2076c05daa70"
+    "sha256": "82a5548a2fa93a9b6f69e0ff8194a5d09aab6b65efec7d16cd050c1ec01d3782"
   },
   "regression/KingsClub/Flop/5-Card-PLO-USD-5-10-202010.txt": {
     "hand_count": 1,
-    "sha256": "d2cf7c00bdfe2b6a339f5138cdb46c3850237da212d465fbff5c79cf2317c468"
+    "sha256": "47214f2b2c53ddc78d76e0b99f8866bd43a443de86e8338cc1cbcd6a0628b1fe"
   },
   "regression/KingsClub/Flop/5-Card-PLO8-USD-11-22-202010.quartered.txt": {
     "hand_count": 1,
-    "sha256": "9337e9ddda4885a40f1aa2f29c3557aa374de3bd8e0c2d6f67a568f77146bacb"
+    "sha256": "3be4e7785b149a7707ab6ef0d777c97b5a9cd1fef846958fb99ce21928772fa2"
   },
   "regression/KingsClub/Flop/5-Card-PLO8-USD-11-22-202010.txt": {
     "hand_count": 1,
-    "sha256": "ab1d3968be9f85d9154f4fe642c9026432b3eeee8949e59e19bf222c57caa4cb"
+    "sha256": "eac1f0f94087aebc1e31980ff0e599f308079f7de7a1646d000e26fac96fe943"
   },
   "regression/KingsClub/Flop/LHE-USD-40-80-202012.txt": {
     "hand_count": 1,
-    "sha256": "083fa3924b2aaa4cd1f59af8711a4575902b70fc6cad86d180a3eb73565c1c7f"
+    "sha256": "d453791aa6674dd825460716c3725abf9f9c14cb23fdeaa3e4e72d89144bd813"
   },
   "regression/KingsClub/Flop/LO-Split-USD-60-120-202108.txt": {
     "hand_count": 1,
-    "sha256": "aa0c1afec6a60c6574fd25a7bb07866200068b34699376c3dc914ce945227e86"
+    "sha256": "fc15bc8e76ab8354fe5d49e1766aa9125139f6def0a2414f9a42c400146e448b"
   },
   "regression/KingsClub/Flop/LO8-USD-40-80-202101.txt": {
     "hand_count": 1,
-    "sha256": "19e5d1c4088343a6dda317c663115cca42b7f4733a0c7c9b2c5d01bee81b3b9f"
+    "sha256": "943c5f47a9e7add9ec8cf0e0f273835f9e6d44771fb6218d09cff6eb039cb470"
   },
   "regression/KingsClub/Flop/LO8-USD-500-100-202104.RIO.txt": {
     "hand_count": 1,
-    "sha256": "60db3bf40f814c56095522ac795c569d642c9586ef5529c3b1634d4689bc1b65"
+    "sha256": "cdcd1167fa6a4d4dc77bb83aecfd9055ce9b8d1cbcf8a4b1d72d4c06299c6039"
   },
   "regression/KingsClub/Flop/NLHE-USD-125-250-202012.multi.pot.txt": {
     "hand_count": 1,
-    "sha256": "52a1b9be0b3d91fae533a4e1f9767f16e6d531906aa6ed3b7fd75d74fee1b21c"
+    "sha256": "477fbae90abfebc408096a1e50f10481dfc2db2cc44bc81e7c75f4ff3ad86726"
   },
   "regression/KingsClub/Flop/NLHE-USD-5-10-202101.txt": {
     "hand_count": 1,
-    "sha256": "0f2b0815aa7b0d1aaaaa8db751dc88e069b52a587cbcb79aa685f29783b6b408"
+    "sha256": "68e761b1c35e1c028d0795aeef996f5a680ff1390223b0d1b25fd660e8639a61"
   },
   "regression/KingsClub/Flop/PLO-USD-125-250-202102.RIT.txt": {
     "hand_count": 1,
-    "sha256": "2387badfd8470036c7e614660225671df9387df302634c392fd4c2ed52fabb47"
+    "sha256": "49ebf2bfb8c5f2871d45e38a880f0ae10c81f97ba4eede0a06ceaca56fe54b25"
   },
   "regression/KingsClub/Flop/PLO-USD-5-10-202101.txt": {
     "hand_count": 1,
-    "sha256": "0e0821d3663d4559857b6b7f6df269c98f16444d19bed66f3f1c4001850977cd"
+    "sha256": "f8af79e4a0a4cc1b6cda490eea6c8ecb345e35c10a5b0088e80ef6abb99c40bb"
   },
   "regression/KingsClub/Flop/PLO8-USD-5-10-202101.txt": {
     "hand_count": 1,
-    "sha256": "6abb4322deb69dce07f9eeb023e50e5d3c756dd10826e9d45a4b6160ce946514"
+    "sha256": "8118840dc189426936c0fc85d66c98be44bc2bc155db5ae278096ffa13f72cda"
   },
   "regression/KingsClub/Stud/2-7 Razz-USD-22-44-202101.txt": {
     "hand_count": 1,
@@ -2181,15 +2181,15 @@
   },
   "regression/Merge/Draw/3-Draw-Limit-USD-1-2-201104.Multi.hand.sample.txt": {
     "hand_count": 15,
-    "sha256": "88cb008762e88a0fd2b2e13641c61492d6f5eac01ce701028a570768e386e870"
+    "sha256": "1b0239c4cfbfe576ec94fd43fb77596a64a9ba2daaa6dd26e0a6faee2c9d8b86"
   },
   "regression/Merge/Draw/3-Draw-Limit-USD-1-2-201104.Sample.with.showdown.txt": {
     "hand_count": 1,
-    "sha256": "93a57a6692772fd58a88b5506b28edb11fd358c9749773db0dc0ca2e52047670"
+    "sha256": "ba34a883401964f78e516d15fa0c16097ff74c5628481b9fec5161c3fe61326f"
   },
   "regression/Merge/Draw/3-Draw-Limit-USD-5-10-201105.All-in.on.second.draw.txt": {
     "hand_count": 1,
-    "sha256": "92ec459415c411db7fda1a0c0770ae209ca4328a3034f12abff2d1097caca58a"
+    "sha256": "83a9179860b471a901310a45175fd152f35ffcf08240d17aea11e73c31b33975"
   },
   "regression/Merge/Draw/3-Draw-PL-USD-0.05-0.10-201102.Cancelled.hand.txt": {
     "hand_count": 0,
@@ -2197,31 +2197,31 @@
   },
   "regression/Merge/Draw/3-Draw-PL-USD-0.05-0.10-201102.Sample.all.streets.txt": {
     "hand_count": 1,
-    "sha256": "3619d27efca9c464b523fa3369344e0fee618260849cdb697d8117f211329c96"
+    "sha256": "ef0535c47a5241381b443dc0cb495cf291e36a4f221473ed55a07de0c9468bc3"
   },
   "regression/Merge/Draw/5-Carddraw-PL-USD-0.05-0.10.201111.txt": {
     "hand_count": 1,
-    "sha256": "cddabb351b05543c35bc63234ddf2fe2c3a13dfadf3c23be78ac43651926db06"
+    "sha256": "2927f2d7c82d86e84104d44481809864a81b4a1547a92ef8ab011352021de264"
   },
   "regression/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt": {
     "hand_count": 1,
-    "sha256": "3b8e35cadd305dbbefcd6c7e33f1c75b824aadaf34ffb15b7ed99f6a1fb8795a"
+    "sha256": "1f6e9ab140ce74ad269f4aa524051c1ae66dfb4a2a32b8964d41fa24e8406434"
   },
   "regression/Merge/Draw/Badugi-HPL-USD-0.50-0.50-201104.Sample.txt": {
     "hand_count": 1,
-    "sha256": "b7500524651e7fe820386a9cb944fdc448782a93311b813dab7d94756f94d21e"
+    "sha256": "56405afe31d6c0b79414670320c265d829645665f44d0f053aa024bace39b127"
   },
   "regression/Merge/Draw/Badugi-PL-USD-0.05-0.10-201101.Sample.txt": {
     "hand_count": 1,
-    "sha256": "4dd47caaa39fac68d21592a9c039e345af5b0c3c51dce6df9bfb39636a471732"
+    "sha256": "da720f9a55c070b920414bb6a8709ef3c0d0bc21449d84dd294910d6b658a754"
   },
   "regression/Merge/Flop/FLHE-9max-USD-0.02-0.04.20110416.xml": {
     "hand_count": 9,
-    "sha256": "6b06cd61496137d08b1b07873b37ee9a56e2e2ec91e04b27133021693984bd31"
+    "sha256": "67cc3ad2d0046b2c1302c3089099d6aadaa7c12d6b603314b509d24554a456c6"
   },
   "regression/Merge/Flop/LO8-9max-USD-1.00-2.00-201112.post.both.txt": {
     "hand_count": 1,
-    "sha256": "ffe748d2fc9b46276d0717159a88d676ab1b17441f4ad37f8b2714e00062544b"
+    "sha256": "e3fdc3fe67abe99114c89350a739d9ac9454862ead6bc7aedb4b045ade2a13ef"
   },
   "regression/Merge/Flop/NLHE-6max-USD-0.02-0.04.201107.no.community.xml": {
     "hand_count": 0,
@@ -2229,11 +2229,11 @@
   },
   "regression/Merge/Flop/NLHE-6max-USD-0.02-0.04.201107.none.dealtin.xml": {
     "hand_count": 1,
-    "sha256": "9a0a5d317ce8ec4131b3270f8edf8ddf5559a9f2d6034b67b49c2d425d1c67b2"
+    "sha256": "706747f7fe0d110ec3d57614459e0bd720f89e1fdbf67d705f30ada254ff3525"
   },
   "regression/Merge/Flop/NLHE-6max-USD-0.02-0.04.201107.show.one.card.xml": {
     "hand_count": 1,
-    "sha256": "e74f3d9318eff534f2b482bf8d844d65abe265d623684ef3248222799fe813a1"
+    "sha256": "10efa7ec9449458539446ca3831600fdd9dd636a3269fb6eb12f941b5a9d2ced"
   },
   "regression/Merge/Flop/NLHE-6max-USD-0.10-0.25-201208.player.not.in.preamble.txt": {
     "hand_count": 0,
@@ -2241,19 +2241,19 @@
   },
   "regression/Merge/Flop/NLHE-6max-USD-1.00-2.00-201308.player.acts.after.fold.txt": {
     "hand_count": 1,
-    "sha256": "8624c6f48273fffaf45201a0603836419a64dc8f62615a3f056d6c638e162e93"
+    "sha256": "97d62db9a447e226da2d9b1bf771916d609def42301a5a3bbbbac66cc7174539"
   },
   "regression/Merge/Flop/NLHE-6max-USD-1.00-2.00-201308.weird.all.in.line.txt": {
     "hand_count": 1,
-    "sha256": "1c7437cf2d2b7fc15f7cdcabd9ac5f62901e9b00923c4c4b6b5d0154a52b7cd7"
+    "sha256": "5a2ca38c6fc04b91cac76bed7ebce4d4caecc455ac917986b3ac393b7a605cf0"
   },
   "regression/Merge/Flop/NLHE-9max-USD-0.25-0.50.200810.All.Streets.txt": {
     "hand_count": 1,
-    "sha256": "62461a4376d3e57248075ed8c5a0ebff645ea12968e5495278914a806ac17f61"
+    "sha256": "e81d67a3dd476f1228e3d99e8048d1b95c174e74fed06d6fd10b26db80ffcddd"
   },
   "regression/Merge/Flop/NLHE-9max-play-10-20-201208.txt": {
     "hand_count": 1,
-    "sha256": "b7ff8337725f9d110821df024b5adc8206526d0f463fda4c701def92b9764fa6"
+    "sha256": "fec6487e3ca460d5f0de6c420c6883a607851ef79f119eec7fbdd08587576664"
   },
   "regression/Merge/Flop/NLHE-USD-0.02-0.04.201105.Player.not.in.preamble.acts.xml": {
     "hand_count": 0,
@@ -2261,35 +2261,35 @@
   },
   "regression/Merge/Flop/NLHE-USD-1.00-2.00-201009.addCallandRaise.format.txt": {
     "hand_count": 1,
-    "sha256": "916908aaaeffe8a7488745b67d97775431b89fe51e76dea5532774aa49368854"
+    "sha256": "bd014bdc59b0480dfbcd52449ecab1b9ab7b3be11445769cdddde6cb5af61b83"
   },
   "regression/Merge/Flop/NLO-USD-0.10-0.25-201001.Sample.txt": {
     "hand_count": 1,
-    "sha256": "d655e1c0008b721424f6b0cbbfe9d10e53239eb804838a278121f9d82ca29113"
+    "sha256": "b7fa0c4229d7cd350f7c4bdb4abf0e6fd84b0ea486505f807fbb1edb1f8d8b91"
   },
   "regression/Merge/Flop/PLO-6max-USD-0.10-0.20.20110428.xml": {
     "hand_count": 1,
-    "sha256": "72b8bb68d686b1efaa976b9d2994b306e7a335bfae7c32b333e181d14f44953b"
+    "sha256": "3eebbb9157ec34c1fc87993b976d2e129f9c183ddaede00d740495bcbae5685d"
   },
   "regression/Merge/Flop/PLO-USD-0.25-0.50-201111.raiseTo.uncalledbet.txt": {
     "hand_count": 1,
-    "sha256": "539e86c8cbd4974d7881cd57c0c9f0dce2f7bd69e61e444ccab3745055ca32d2"
+    "sha256": "7498c2efe9b046cf98b2324b622c40b952e85cb7993d377b1334e60f297e966a"
   },
   "regression/Merge/Flop/PLO-USD-0.50-1.00-201009.colon.divider.txt": {
     "hand_count": 1,
-    "sha256": "8ab09b9bc541b741f2498dcfbff334ddf9462ae4f62f38788f29854ba304cd5d"
+    "sha256": "bdeafc16e5a715bfeb8f4d4b565a88fa0ab20e83b416364863311aa12e4baf49"
   },
   "regression/Merge/Flop/PLO-USD-0.50-1.00-201206.new.date.format.txt": {
     "hand_count": 1,
-    "sha256": "9820207a065960b7388e4257829ca1a3639160b0bbd2d48383ae4a844de23b5b"
+    "sha256": "163e28ab7b0db08887760dde2c6ce47fc38a678838c2986df093ea9966fc26fb"
   },
   "regression/Merge/Flop/PLO8-USD-0.25-0.50-201111.txt": {
     "hand_count": 1,
-    "sha256": "5575c951419f1cee01dc21e00c22d9517c5f94f0597d532cddc75d1013fe7433"
+    "sha256": "e1736697ca7bb88adf4833a05ae2b21085d2a038d268263b54a6ba9b2116fb2c"
   },
   "regression/Merge/Flop/Tropicana VII.new.format.txt": {
     "hand_count": 1,
-    "sha256": "9553eb6d98db9d4aff8b6b044fc8427fb1f5df1da28071887245a708ab01b645"
+    "sha256": "202c7a2ea09e2630ba7f01732abbcf52bfb43a2a6ceb2d7032be294dcf295f5e"
   },
   "regression/Merge/Mixed/HORSE-8max-USD-0.25-0.50-201409.new.format.txt": {
     "hand_count": 3,
@@ -2697,7 +2697,7 @@
   },
   "regression/PartyPoker/Flop/NLHE-USD-0.02-0.04-20100804.smallBlindIsForcedAllIn.txt": {
     "hand_count": 1,
-    "sha256": "ea29d9c1f89b440cf728bb75cccf1f2ef824e044e06a036b9ea88c9e0de2bae0"
+    "sha256": "63651740c0e59748323428083877359c080e87c21679e0e4ea49895f7d8c4629"
   },
   "regression/PartyPoker/Flop/NLHE-USD-0.02-0.04-20100811.unseatedPlayerActions.txt": {
     "hand_count": 0,

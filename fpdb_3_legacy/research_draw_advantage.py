@@ -1143,7 +1143,8 @@ def _transition_report(
         if row.bettor:
             draw_keys.add((row.bettor, row.draw_number + 1))
         if invalid_actions and (
-            row.next_action_no in invalid_actions or pressure_ids & invalid_actions or draw_keys & invalid_draws
+            row.next_action_no in invalid_actions or row.evidence.bettor_final_action_no in invalid_actions
+            or pressure_ids & invalid_actions or draw_keys & invalid_draws
         ):
             errors.append({"database_hand_id": selected_id, "source_action_no": row.source_action_no,
                            "reason": "action_sequence_mismatch"})
@@ -1177,14 +1178,14 @@ def _transition_report(
 
 
 def _transition_breakdown(ledger: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Keep the caller's prior draw and the bettor's final draw as distinct dimensions."""
+    """Separate the caller's prior draw and the bettor's final draw and action."""
     groups: dict[tuple[Any, ...], Counter[str]] = {}
     for row in ledger:
         if row["kind"] != "call_then_pat":
             continue
         key = (
             row["variant"], row["rule_version"], row["draw_number"], row["facing_kind"],
-            row["previous_count"], row["bettor_next_count"],
+            row["previous_count"], row["bettor_next_count"], row["bettor_final_action"],
         )
         counts = groups.setdefault(key, Counter())
         counts["decisions"] += 1
@@ -1192,7 +1193,8 @@ def _transition_breakdown(ledger: list[dict[str, Any]]) -> list[dict[str, Any]]:
         counts["denominator"] += int(row["outcome"] in {"pat", "break"})
         counts["unknown"] += int(row["outcome"] in {"unknown", "unknown_position"})
         counts["excluded"] += int(row["outcome"] not in {"pat", "break", "unknown", "unknown_position"})
-    fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count")
+    fields = ("variant", "rule_version", "draw_number", "facing_kind", "previous_count", "bettor_next_count",
+              "bettor_final_action")
     return [
         {**dict(zip(fields, key, strict=True)), **{name: counts[name] for name in
          ("decisions", "numerator", "denominator", "unknown", "excluded")}}
@@ -1256,6 +1258,8 @@ def _transition_research_rows(
                 "transition_kind": row["kind"], "outcome": row["outcome"], "next_action_no": row["next_action_no"],
                 "next_count": row["next_count"], "pressure_exposures": row["pressure_exposures"],
                 "facing_kind": row["facing_kind"],
+                "bettor_final_action": row.get("bettor_final_action"),
+                "bettor_final_action_no": row.get("bettor_final_action_no"),
             })
     return rates, details
 
