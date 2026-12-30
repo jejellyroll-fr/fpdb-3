@@ -61,8 +61,10 @@ lookup, binding and reverse lookup. It retains the original UTF-8 token and
 rejects oversized values before SQL execution. Hand and tournament namespaces
 are separate. The hand key includes the public hero seat when applicable.
 The caller owns transactions and must roll back and retry on a concurrent
-uniqueness violation. MySQL and MariaDB DDL commits implicitly, so installation
-must run outside import transactions.
+uniqueness violation. New databases create the tables with the root schema.
+Existing databases install them through the bounded feature migration pass.
+MySQL and MariaDB DDL commits implicitly, so installation runs outside import
+transactions.
 
 `backfill_phenom_hands` accepts at most 1,000 explicitly selected and verified
 legacy rows per transaction. It is idempotent and uses the fixed-width codec.
@@ -74,7 +76,8 @@ MySQL databases. Set `FPDB_EXTERNAL_ID_ENGINES=postgresql,mariadb,mysql` to run
 the server tests. Set `FPDB_EXTERNAL_ID_MYSQL_BINARY` to the MySQL 8.4 executable
 when it is not on `PATH`. Use a short temporary directory for the server sockets.
 
-Schema installation and importer integration remain explicit follow-up work.
+Importer integration and checkpoint orchestration remain follow-up work.
 The legacy numeric columns still constrain root inserts. No opaque tournament
 or hand import is enabled until those constraints, duplicate lookup, export,
 bookmarks and migration checkpoints are integrated and verified together.
+The SQLite store requires foreign keys to be enabled on its connection.

@@ -133,6 +133,45 @@ def test_sqlite_requires_foreign_keys():
         ExternalIdentityStore(connection, "sqlite")
 
 
+def test_fpdb_fresh_schema_and_existing_database_upgrade(fresh_db):
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('HandExternalIds', 'TourneyExternalIds')")
+    assert {row[0] for row in cursor.fetchall()} == {"HandExternalIds", "TourneyExternalIds"}
+    cursor.execute("DROP TABLE HandExternalIds")
+    cursor.execute("DROP TABLE TourneyExternalIds")
+    fresh_db.commit()
+    fresh_db._ensure_external_identity_tables()
+    fresh_db._ensure_external_identity_tables()
+    cursor.execute("PRAGMA foreign_key_list(HandExternalIds)")
+    assert cursor.fetchone()[2] == "Hands"
+    cursor.execute("PRAGMA foreign_key_list(TourneyExternalIds)")
+    assert cursor.fetchone()[2] == "Tourneys"
+
+
+@pytest.mark.parametrize("backend", ENGINES[1:])
+def test_fpdb_server_schema_and_upgrade(tmp_path, legacy_config, backend):
+    from fpdb_3_legacy.Database import Database
+    from tools.wave9_database_parity import _server
+
+    with _server(backend, tmp_path, os.environ.get("FPDB_EXTERNAL_ID_MYSQL_BINARY")) as params:
+        legacy_config.get_db_parameters().update(params)
+        db = Database(legacy_config)
+        try:
+            db.recreate_tables()
+            cursor = db.get_cursor()
+            cursor.execute("SELECT handId FROM HandExternalIds WHERE 1=0")
+            cursor.execute("SELECT tourneyId FROM TourneyExternalIds WHERE 1=0")
+            cursor.execute("DROP TABLE HandExternalIds")
+            cursor.execute("DROP TABLE TourneyExternalIds")
+            db.commit()
+            db._ensure_external_identity_tables()
+            db._ensure_external_identity_tables()
+            cursor.execute("SELECT handId FROM HandExternalIds WHERE 1=0")
+            cursor.execute("SELECT tourneyId FROM TourneyExternalIds WHERE 1=0")
+        finally:
+            db.disconnect()
+
+
 def test_concurrent_bind_retries_after_unique_conflict(tmp_path):
     path = tmp_path / "race.sqlite3"
     with sqlite3.connect(path) as connection:

@@ -133,6 +133,13 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         c.execute(self.sql.query["createRawHands"])
         c.execute(self.sql.query["createRawTourneys"])
 
+        # These tables are additive. Opaque imports remain disabled until the
+        # legacy numeric root constraints and their readers are migrated.
+        from fpdb_3_legacy.external_identity_store import schema_statements
+
+        for statement in schema_statements(self.db_server):
+            c.execute(statement)
+
         # Create unique indexes:
         log.debug("Creating unique indexes")
         c.execute(self.sql.query["addTourneyIndex"])
