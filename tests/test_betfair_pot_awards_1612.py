@@ -61,4 +61,4 @@ def test_native_betfair_incomplete_or_conflicting_awards_are_not_allocated(tmp_p
                     source.replace("side pot #1", "side pot #2"),
                     source.replace("from main pot", "from pot")):
         hand.handText = changed
-        assert betfair_pot_rows(hand) == []
+        assert not betfair_pot_rows(hand)

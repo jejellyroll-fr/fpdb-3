@@ -34,16 +34,23 @@ def _source_awards(text):
     return awards
 
 
+def _eligible_hand(hand):
+    game = hand.gametype
+    return (
+        hand.sitename == "Betfair" and game.get("type") == "ring"
+        and game.get("category") in {"holdem", "omahahi"}
+        and not hand.runItTimes and not hand.cashedOut and not hand.pot.stp
+        and not any(hand.pot.common.values()) and bool(hand.handText) and len(hand.pot.pots) >= 2
+    )
+
+
 def betfair_pot_rows(hand):
     """Use explicit source awards only when each reconstructed layer has one winner.
 
     The difference between the layer and its sole award is its rake. No split,
     multi-board, dead-money or incomplete source is allocated by this path.
     """
-    game = hand.gametype
-    if (hand.sitename != "Betfair" or game.get("type") != "ring" or game.get("category") not in {"holdem", "omahahi"}
-            or hand.runItTimes or hand.cashedOut or hand.pot.stp or any(hand.pot.common.values())
-            or not hand.handText or len(hand.pot.pots) < 2):
+    if not _eligible_hand(hand):
         return []
     try:
         awards = _source_awards(hand.handText)
@@ -55,7 +62,7 @@ def betfair_pot_rows(hand):
             name, paid = awards[pot_id]
             gross = _cents(gross)
             if name not in hand.playerIds or name not in eligible or name in hand.folded or not 0 < paid <= gross:
-                return []
+                raise ValueError("invalid award")
             totals[name] += paid
             rows.append([None, pot_id, 0, "h", hand.playerIds[name], gross, paid, gross - paid])
         if totals != {name: _cents(value) for name, value in hand.collectees.items()}:
@@ -65,6 +72,17 @@ def betfair_pot_rows(hand):
         return rows
     except (ValueError, InvalidOperation):
         return []
+
+
+def _valid_stored_amount(hand, expected, name, player_id, gross, paid, rake):
+    return (name in expected and (not hand.playerIds or hand.playerIds.get(name) == player_id)
+            and paid > 0 and rake >= 0 and gross == paid + rake)
+
+
+def _matching_totals(restored, observed, expected, hand):
+    return (len({row[1] for row in restored}) >= 2 and observed == expected
+            and sum(row[7] for row in restored) == _cents(hand.rake)
+            and sum(row[5] for row in restored) == _cents(hand.totalpot))
 
 
 def restore_betfair_pot_rows(hand, rows):
@@ -78,19 +96,16 @@ def restore_betfair_pot_rows(hand, rows):
         expected = {name: _cents(value) for name, value in hand.collectees.items()}
         for pot_id, board, hilo, player_id, gross, paid, rake, name in rows:
             values = (pot_id, board, player_id, gross, paid, rake)
-            if any(type(value) is not int for value in values):
+            if any(not isinstance(value, int) or isinstance(value, bool) for value in values):
                 return PotRestore("conflicting", "invalid_row", [])
             if pot_id < 0 or board != 0 or hilo != "h" or player_id <= 0 or (pot_id, player_id) in seen:
                 return PotRestore("conflicting", "invalid_row", [])
-            if (name not in expected or (hand.playerIds and hand.playerIds.get(name) != player_id)
-                    or paid <= 0 or rake < 0 or gross != paid + rake):
+            if not _valid_stored_amount(hand, expected, name, player_id, gross, paid, rake):
                 return PotRestore("conflicting", "invalid_amount", [])
             seen.add((pot_id, player_id))
             observed[name] += paid
             restored.append([None, pot_id, board, hilo, player_id, gross, paid, rake])
-        if (len({row[1] for row in restored}) < 2 or observed != expected
-                or sum(row[7] for row in restored) != _cents(hand.rake)
-                or sum(row[5] for row in restored) != _cents(hand.totalpot)):
+        if not _matching_totals(restored, observed, expected, hand):
             return PotRestore("conflicting", "total_mismatch", [])
     except (ValueError, InvalidOperation):
         return PotRestore("conflicting", "invalid_amount", [])
