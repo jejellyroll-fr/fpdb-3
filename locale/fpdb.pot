@@ -2554,6 +2554,14 @@ msgid "Send this hand's preflop decisions to PreflopAdvisor"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "PLO4 scenario..."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Review a local conditional-EV scenario for this hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Payouts..."
 msgstr ""
 
@@ -10707,6 +10715,58 @@ msgstr ""
 msgid "Scatter settings saved."
 msgstr ""
 
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, python-brace-format
+msgid ""
+"PLO4 closing flop call — conditional model scenario\n"
+"Observed gross pot: {gross:.2f} BB\n"
+"Call: {call:.2f} BB\n"
+"Modeled net pot: {net:.2f} BB\n"
+"Break-even share: {break_even:.2%}\n"
+"Modeled equity: {equity:.2%}\n"
+"Incremental call vs fold: {ev:+.4f} BB\n"
+"Model: {revision}\n"
+"Model SHA-256: {digest}\n"
+"This scenario depends on the supplied ranges and rake assumptions. It does "
+"not establish an opponent's cards or certify a strategy."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Choose a local scenario bundle"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "All files (*)"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Choose the local export key"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Finish the current review draft first."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "PLO4 scenario"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Review PLO4 finding"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Append this finding to the private note for this hand?"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "The scenario could not be matched or saved. Review it again."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "The finding could not be saved."
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "Imported '%s'."
@@ -11267,7 +11327,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:58+0100\n"
+"POT-Creation-Date: 2026-12-30 17:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

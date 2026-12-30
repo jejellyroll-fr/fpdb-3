@@ -1,0 +1,54 @@
+# Local PLO4 scenario review
+
+The initial #1692 implementation projects a selected #1282 decision into the
+offline `closing-plo4-prefix/v1` contract and validates a local scenario bundle.
+No solver is started and no data is sent.
+
+```sh
+PYTHONPATH=. python tools/project_plo4_scenario_prefix.py \
+  --export /private/path/decisions.json --decision OPAQUE_ID \
+  --output /private/path/prefix.json
+```
+
+The output is a new private file. The projection preserves folded contributions
+and uses big blinds as rational amounts. Supply this exact prefix to the
+external #785 adapter with a separately prepared model. Its trace must bind
+the prefix digest, model digest and model revision.
+
+The local bundle is a JSON object with `schema` set to
+`fpdb-plo4-review-bundle/v1` and `model`, `trace` and `result` taken from the
+offline model and adapter output. `load_scenario` checks the current local
+decision, model conditioning, card collisions, result context, amounts and
+coverage. It refuses stale, malformed, oversized or unpriced inputs. Keep the
+bundle private because it contains modeled holdings.
+
+When assembling the bundle at evaluation time, record `model_sha256` and
+`prefix_sha256` in the result using the canonical digests of the inputs
+actually supplied to the adapter. Unbound results are rejected. Preserve
+these fields with the result when moving it between local files. Coverage
+must agree with the validated joint deals and their total weight.
+
+The checks establish consistency, not authenticity of an external result.
+The displayed equity and EV are conditional on the supplied model. They do
+not identify an opponent's real cards or certify a strategy. A missing result
+has no numeric EV.
+
+In the Replayer, choose **PLO4 scenario…**, select the local bundle and the
+same key used for the #1282 export. The Replayer seeks to the verified action
+and previews the finding. Confirm to append it to the private note, or cancel
+to return to the previous frame. Existing notes, tags and review status are
+preserved. A changed hand, file or note is rejected before saving.
+
+The native evaluator must be run separately on the projected prefix and an
+explicit model. The optional cross-project test uses a local poker-eval
+checkout and its built `pe-plo4-flop-call-ev` binary.
+
+Run the local tests with
+
+```sh
+python -m pytest -q tests/test_plo4_scenario_review_1692.py tests/test_plo4_closing_prefix_1282.py
+QT_QPA_PLATFORM=offscreen python -m pytest -q -m "" tests/qt/test_plo4_scenario_replayer_1692.py
+FPDB_1692_POKER_EVAL_ROOT=/path/to/poker-eval \
+FPDB_1692_POKER_EVAL_BINARY=/path/to/pe-plo4-flop-call-ev \
+  python -m pytest -q tests/test_plo4_scenario_native_1692.py
+```

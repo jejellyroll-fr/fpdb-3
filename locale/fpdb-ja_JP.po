@@ -2945,6 +2945,10 @@ msgstr "このゲームには基準となるビッグブラインドがありま
 msgid "Odds for all players"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "PLO4 scenario..."
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
 msgid "Pause"
 msgstr ""
@@ -2987,6 +2991,10 @@ msgstr "前のアクション"
 #, fuzzy
 msgid "Reading the hands played before this one..."
 msgstr "このハンド ID より前にインポートされたハンドのみ。"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Review a local conditional-EV scenario for this hand"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Secondary replay controls and table options"
@@ -12337,6 +12345,65 @@ msgstr ""
 msgid "Y axis"
 msgstr ""
 
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "All files (*)"
+msgstr "すべてのファイル"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "Append this finding to the private note for this hand?"
+msgstr "ハンド参加人数"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "Choose a local scenario bundle"
+msgstr "1 つ以上選択…"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "Choose the local export key"
+msgstr "1 つ以上選択…"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Finish the current review draft first."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, python-brace-format
+msgid ""
+"PLO4 closing flop call — conditional model scenario\n"
+"Observed gross pot: {gross:.2f} BB\n"
+"Call: {call:.2f} BB\n"
+"Modeled net pot: {net:.2f} BB\n"
+"Break-even share: {break_even:.2%}\n"
+"Modeled equity: {equity:.2%}\n"
+"Incremental call vs fold: {ev:+.4f} BB\n"
+"Model: {revision}\n"
+"Model SHA-256: {digest}\n"
+"This scenario depends on the supplied ranges and rake assumptions. It does "
+"not establish an opponent's cards or certify a strategy."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "PLO4 scenario"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Review PLO4 finding"
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "The finding could not be saved."
+msgstr ""
+"このハンドを表示できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "The scenario could not be matched or saved. Review it again."
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "%(stats)d stats translated, in %(blocks)d panels."
@@ -12832,7 +12899,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:58+0100\n"
+"POT-Creation-Date: 2026-12-30 17:41+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"

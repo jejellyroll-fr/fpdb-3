@@ -93,6 +93,23 @@ def test_marking_twice_makes_one_bookmark(db: Database) -> None:
     assert first.site_hand_no
 
 
+def test_confirmed_finding_appends_without_changing_review_or_tags(db: Database) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.append_note_if_unchanged(hand_id, None, "First finding")
+    repo.set_review_status(hand_id, hb.REVIEW_REVIEWED)
+    tag = repo.create_tag("Study")
+    repo.set_tag_ids(hand_id, (tag.id,))
+    repo.append_note_if_unchanged(hand_id, "First finding", "Second finding")
+    saved = repo.get(hand_id)
+    assert saved.note == "First finding\n\nSecond finding"
+    assert saved.review_status == hb.REVIEW_REVIEWED
+    assert saved.tags == ("Study",)
+    with pytest.raises(BookmarkError):
+        repo.append_note_if_unchanged(hand_id, "First finding", "Stale finding")
+    assert repo.get(hand_id).note == saved.note
+
+
 def test_the_room_identity_is_recorded(db: Database) -> None:
     hand_id = _hand_ids(db)[0]
     cursor = db.get_cursor()
@@ -629,3 +646,20 @@ def test_a_failed_tag_id_migration_rolls_back_and_keeps_the_tags(db, monkeypatch
     cursor = db.get_cursor()
     cursor.execute(statements["tags"])
     assert [tuple(row) for row in cursor.fetchall()] == [(5, "Bluff")]
+
+def test_confirmed_finding_does_not_overwrite_a_concurrent_note(db: Database, monkeypatch) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.mark(hand_id)
+    repo.set_note(hand_id, "original")
+    run = repo._run
+
+    def change_before_update(name, params=()):
+        if name == "bookmark_set_note_if_unchanged":
+            repo.set_note(hand_id, "changed elsewhere")
+        return run(name, params)
+
+    monkeypatch.setattr(repo, "_run", change_before_update)
+    with pytest.raises(BookmarkError):
+        repo.append_note_if_unchanged(hand_id, "original", "finding")
+    assert repo.get(hand_id).note == "changed elsewhere"
