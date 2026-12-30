@@ -36,6 +36,15 @@ estimate exceeds the budget or available temporary space. The estimate uses
 spool and additional headroom for the database and input. This is a planning
 estimate, with no runtime disk quota or guarantee against concurrent disk use.
 The temporary directory follows Python's normal `TMPDIR`/`TEMP` selection.
+If SQLite reports a full disk during measurement, the command exits with
+status 2 and writes an `aborted` JSON record to stderr. Earlier completed
+sizes may already be present on stdout. An aborted size has no sample.
+The estimate cannot reserve space against other processes.
+
+An attempted paired 1,000-hand run on revision
+`bcc857812` passed preflight but encountered `SQLITE_FULL` before producing
+a sample. No 1,000-hand p95 is claimed from that attempt. Retry with more
+available temporary space and the same seed and cache settings.
 
 By default, the four combinations pair individual or automatic loading with
 materialized or bounded reporting. Their order is shuffled with the seed.
