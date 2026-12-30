@@ -228,7 +228,7 @@ class GGPokerSummary(TourneySummary):  # pylint: disable=too-many-instance-attri
                 int(pm.group("RANK")),
                 pm.group("PNAME").strip(),
                 _cents(pm.group("WINNINGS")),
-                self.currencies.get(symbol, self.currency),
+                self.currencies.get(symbol, self.currency) if symbol else self.currency,
                 None,
                 None,
                 None,
@@ -244,5 +244,5 @@ class GGPokerSummary(TourneySummary):  # pylint: disable=too-many-instance-attri
         symbol = self._currency_symbol(amount) if amount else None
         winnings = _cents(amount) if amount else None
         self.addPlayer(
-            int(finished.group("RANK")), "Hero", winnings, self.currencies.get(symbol, self.currency), None, None, None
+            int(finished.group("RANK")), "Hero", winnings, self.currencies.get(symbol, self.currency) if symbol else self.currency, None, None, None
         )
