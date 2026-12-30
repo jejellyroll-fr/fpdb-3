@@ -70,7 +70,7 @@ def _source_row(context: DecisionContext, actions: Mapping[int, Mapping[str, Any
 
 
 def _facing_observations(context: DecisionContext, action: str, source_row: Mapping[str, Any] | None,
-                         big_bet_cents: int) -> list[StudLateObservation]:
+                         actions: Mapping[int, Mapping[str, Any]], big_bet_cents: int) -> list[StudLateObservation]:
     source = context.facing_wager
     board = _board(context, context.player_id)
     bettor_board = _board(context, source.player) if source_row and source else None
@@ -84,9 +84,18 @@ def _facing_observations(context: DecisionContext, action: str, source_row: Mapp
     result = [StudLateObservation(context.decision_key, "stud_7th_response", board, bettor_board,
                                   eligible if source_row else None, choice,
                                   "facing_wager" if source_row else "unknown_wager")]
-    # A full raise to twice the opening big bet establishes a 3-bet window.
+    # Cap units depend on the room policy. Establish the wager ordinal from
+    # the street actions instead of using the cap counter.
+    earlier_wagers = sorted(
+        (row for row in actions.values() if source and row.get("street") == context.street
+         and isinstance(row.get("actionNo"), int) and row["actionNo"] < source.action_no
+         and row.get("actionType") in {"bets", "raises"}),
+        key=lambda row: row["actionNo"],
+    )
+    opening = (len(earlier_wagers) == 1 and earlier_wagers[0].get("actionType") == "bets"
+               and earlier_wagers[0].get("amount") == big_bet_cents)
     if (source_row and source and source.kind == "raises" and source_row.get("raiseTo") == 2 * big_bet_cents
-            and context.full_bets_used == 2 and context.live_price is not None
+            and opening and context.live_price is not None
             and context.live_price * 100 == 2 * big_bet_cents):
         result.append(StudLateObservation(context.decision_key, "stud_7th_3bet", board, bettor_board,
                                           context.can_raise, choice, "facing_full_first_raise"))
@@ -124,7 +133,7 @@ def stud_late_observations(
             result.append(StudLateObservation(key, "stud_7th_unopened", board, None, context.can_bet,
                                               choice, "unopened"))
         elif context.to_call > 0:
-            result.extend(_facing_observations(context, action, _source_row(context, actions), big_bet_cents))
+            result.extend(_facing_observations(context, action, _source_row(context, actions), actions, big_bet_cents))
     return tuple(result)
 
 

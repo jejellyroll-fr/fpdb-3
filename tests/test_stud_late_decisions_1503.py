@@ -119,3 +119,15 @@ def test_legacy_ffreq2_matches_simple_heads_up_responses():
         else:
             assert legacy["otherRaisedStreet2"] and not legacy["foldToOtherRaisedStreet2"]
             assert fifth.action == "calls"
+
+
+def test_third_bet_uses_wager_order_independently_of_cap_units():
+    contexts, actions, rows = _project(SEVENTH + ["p1 cbr 10", "p2 cbr 20", "p1 cbr 30", "p2 f"])
+    third = next(r for r in rows if r.metric == "stud_7th_3bet")
+    context = next(c for c in contexts if c.decision_key == third.key)
+    projected = stud_late_observations([replace(context, full_bets_used=1)], actions, big_bet_cents=1000)
+    assert any(r.metric == "stud_7th_3bet" and r.eligible is True for r in projected)
+    without_opening = {n: row for n, row in actions.items()
+                       if not (row.get("street") == 4 and row.get("actionType") == "bets")}
+    projected = stud_late_observations([context], without_opening, big_bet_cents=1000)
+    assert not any(r.metric == "stud_7th_3bet" for r in projected)
