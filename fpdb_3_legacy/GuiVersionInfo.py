@@ -142,6 +142,9 @@ class GuiVersionInfo(QWidget):
         self._poll = QTimer(self)
         self._poll.setInterval(50)
         self._poll.timeout.connect(self._receive_report)
+        self._start_timer = QTimer(self)
+        self._start_timer.setSingleShot(True)
+        self._start_timer.timeout.connect(self._start_probe)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)
@@ -176,9 +179,13 @@ class GuiVersionInfo(QWidget):
         self.copy_button.setEnabled(False)
         self.status_label.setText(_("Loading…"))
 
-    def showEvent(self, event):  # noqa: N802 - Qt API
-        super().showEvent(event)
-        if self._loading and self._cancelled is None:
+    def paintEvent(self, event):  # noqa: N802 - Qt API
+        super().paintEvent(event)
+        if self._loading and self._cancelled is None and not self._start_timer.isActive():
+            self._start_timer.start(0)
+
+    def _start_probe(self):
+        if self.isVisible() and self._loading and self._cancelled is None:
             self._cancelled = threading.Event()
             self._results = queue.SimpleQueue()
             self._deadline = time.monotonic() + _PROBE_TIMEOUT_SECONDS
@@ -194,6 +201,7 @@ class GuiVersionInfo(QWidget):
         super().closeEvent(event)
 
     def _cancel_probe(self):
+        self._start_timer.stop()
         if self._cancelled is not None:
             self._cancelled.set()
         self._cancelled = None
