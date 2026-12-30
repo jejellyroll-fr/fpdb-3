@@ -68,7 +68,7 @@ _GIT_TIMEOUT_SECONDS = 5
 class GitCheckout:
     """What the source checkout can say about itself, if it is one at all."""
 
-    is_repository: bool
+    is_repository: bool | None
     commit: str = UNKNOWN
     branch: str = UNKNOWN
     dirty: bool | None = False

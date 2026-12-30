@@ -300,5 +300,6 @@ def test_probe_failure_or_timeout_finishes_without_blocking(qtbot, monkeypatch, 
         qtbot.waitUntil(widget.copy_button.isEnabled, timeout=3000)
         assert widget.status_label.text()
         assert widget.report.version == "test"
+        assert dict(GuiVersionInfo.report_rows(widget.report))["Git checkout"] == "unknown"
     finally:
         release.set()

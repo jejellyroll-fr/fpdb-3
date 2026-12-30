@@ -46,6 +46,8 @@ def _escape(value: object) -> str:
 
 def _git_lines(git: version_info.GitCheckout) -> list[tuple[str, str]]:
     """Rows describing the checkout, or a single row saying there is none."""
+    if git.is_repository is None:
+        return [(_("Git checkout"), _("unknown"))]
     if not git.is_repository:
         return [(_("Git checkout"), _("not a git checkout (packaged or exported build)"))]
     state = _("unknown") if git.dirty is None else (_("modified (uncommitted changes)") if git.dirty else _("clean"))
@@ -132,7 +134,7 @@ class GuiVersionInfo(QWidget):
         self._database = version_info.database_status(db)
         self.report = version_info.VersionReport(
             version=version, packaging=version_info.detect_packaging(),
-            git=version_info.GitCheckout(False),
+            git=version_info.GitCheckout(None, dirty=None),
             config_file=self._config_file or version_info.UNKNOWN, database=self._database,
         )
         self._loading = True
