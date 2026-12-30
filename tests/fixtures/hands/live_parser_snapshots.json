@@ -2697,7 +2697,7 @@
   },
   "regression/PartyPoker/Flop/NLHE-USD-0.02-0.04-20100804.smallBlindIsForcedAllIn.txt": {
     "hand_count": 1,
-    "sha256": "ea29d9c1f89b440cf728bb75cccf1f2ef824e044e06a036b9ea88c9e0de2bae0"
+    "sha256": "63651740c0e59748323428083877359c080e87c21679e0e4ea49895f7d8c4629"
   },
   "regression/PartyPoker/Flop/NLHE-USD-0.02-0.04-20100811.unseatedPlayerActions.txt": {
     "hand_count": 0,
