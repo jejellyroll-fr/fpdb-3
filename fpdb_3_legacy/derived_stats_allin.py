@@ -228,7 +228,8 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                             # The binding's low result is eight-or-better and
                             # its high result does not implement deuce-to-seven.
                             supported_value = evalgame != "lowball27"
-                            if lowball_rule and notnull and distinct and maxcards:
+                            valid_cards = notnull and distinct
+                            if lowball_rule and valid_cards and maxcards:
                                 from fpdb_3_legacy.lowball_value import evaluate_lowball
 
                                 low = evaluate_lowball(cards, lowball_rule)
@@ -238,7 +239,7 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                                         hi_lo_key[hilo][0][0], Card.hands[low.category][0], low.value,
                                         "".join(card[0] for card in low.cards), 0,
                                     ])
-                            elif not lowball_rule and notnull and distinct and (postflop or maxcards) and supported_value:
+                            elif not lowball_rule and valid_cards and (postflop or maxcards) and supported_value:
                                 for hl, side in hi_lo_key[hilo]:
                                     try:
                                         value, rank = engine.best(side, cards, bcards)
