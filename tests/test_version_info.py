@@ -328,3 +328,25 @@ def test_the_tooltip_says_what_the_label_rests_on() -> None:
     assert "development build" in detail
     assert "574e7de" in detail
     assert "modified" in detail
+
+
+@pytest.mark.parametrize(("status", "dirty"), [("", False), (" M file", True), (None, None)])
+def test_git_status_distinguishes_empty_modified_and_failure(monkeypatch, tmp_path, status, dirty):
+    answers = iter(["abc1234", "development", status])
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    monkeypatch.setattr(version_info, "_run_git", lambda *args: next(answers))
+    checkout = version_info.git_checkout(tmp_path)
+    assert checkout.is_repository
+    assert checkout.dirty is dirty
+
+
+def test_git_successful_empty_output_is_distinct_from_timeout(monkeypatch, tmp_path):
+    monkeypatch.setattr(version_info.shutil, "which", lambda _: "git")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess([], 0, stdout=""))
+    assert version_info._run_git(["status"], tmp_path) == ""
+
+    def timeout(*args, **kwargs):
+        raise _git_timeout()
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    assert version_info._run_git(["status"], tmp_path) is None

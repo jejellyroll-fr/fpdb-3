@@ -13,6 +13,11 @@ lays it out, which keeps the facts testable without a Qt event loop.
 
 from __future__ import annotations
 
+import queue
+import threading
+import time
+
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -43,7 +48,7 @@ def _git_lines(git: version_info.GitCheckout) -> list[tuple[str, str]]:
     """Rows describing the checkout, or a single row saying there is none."""
     if not git.is_repository:
         return [(_("Git checkout"), _("not a git checkout (packaged or exported build)"))]
-    state = _("modified (uncommitted changes)") if git.dirty else _("clean")
+    state = _("unknown") if git.dirty is None else (_("modified (uncommitted changes)") if git.dirty else _("clean"))
     return [
         (_("Git commit"), git.commit),
         (_("Git branch"), git.branch),
@@ -103,19 +108,40 @@ def report_as_text(report: version_info.VersionReport) -> str:
     return f"```\nFPDB environment report\n{body}\n```"
 
 
+# Workers never hold a widget, configuration object, or database connection.
+# A daemon lets application shutdown proceed even if an optional import stalls.
+_PROBE_TIMEOUT_SECONDS = 20.0
+
+
+def _collect_in_background(version, config_file, database, results, cancelled):
+    try:
+        report = version_info.collect_report_from_snapshot(version, config_file, database)
+    except Exception:  # noqa: BLE001 - display a partial report on probe failure
+        report = None
+    if not cancelled.is_set():
+        results.put(report)
+
+
 class GuiVersionInfo(QWidget):
     """Read-only view of the running build's version and environment."""
 
     def __init__(self, config=None, db=None, version: str = version_info.UNKNOWN, parent=None) -> None:
         super().__init__(parent)
-        self.config = config
-        self.db = db
         self.version = version
-        self.report = version_info.collect_report(
-            version=version,
-            config_file=getattr(config, "file", None),
-            db=db,
+        self._config_file = getattr(config, "file", None)
+        self._database = version_info.database_status(db)
+        self.report = version_info.VersionReport(
+            version=version, packaging=version_info.detect_packaging(),
+            git=version_info.GitCheckout(False),
+            config_file=self._config_file or version_info.UNKNOWN, database=self._database,
         )
+        self._loading = True
+        self._cancelled = None
+        self._results = None
+        self._deadline = 0.0
+        self._poll = QTimer(self)
+        self._poll.setInterval(50)
+        self._poll.timeout.connect(self._receive_report)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)
@@ -147,6 +173,51 @@ class GuiVersionInfo(QWidget):
         self.status_label = QLabel("")
         buttons.addWidget(self.status_label)
         layout.addLayout(buttons)
+        self.copy_button.setEnabled(False)
+        self.status_label.setText(_("Loading…"))
+
+    def showEvent(self, event):  # noqa: N802 - Qt API
+        super().showEvent(event)
+        if self._loading and self._cancelled is None:
+            self._cancelled = threading.Event()
+            self._results = queue.SimpleQueue()
+            self._deadline = time.monotonic() + _PROBE_TIMEOUT_SECONDS
+            threading.Thread(
+                target=_collect_in_background,
+                args=(self.version, self._config_file, self._database, self._results, self._cancelled),
+                daemon=True,
+            ).start()
+            self._poll.start()
+
+    def closeEvent(self, event):  # noqa: N802 - Qt API
+        self._cancel_probe()
+        super().closeEvent(event)
+
+    def _cancel_probe(self):
+        if self._cancelled is not None:
+            self._cancelled.set()
+        self._cancelled = None
+        self._results = None
+        self._poll.stop()
+
+    def _receive_report(self):
+        if self._results is None:
+            return
+        try:
+            report = self._results.get_nowait()
+        except queue.Empty:
+            if time.monotonic() < self._deadline:
+                return
+            report = None
+        self._cancel_probe()
+        self._loading = False
+        if report is None:
+            self.status_label.setText(_("Unavailable"))
+        else:
+            self.report = report
+            self.status_label.setText("")
+        self.browser.setHtml(self._build_html())
+        self.copy_button.setEnabled(True)
 
     def _build_html(self) -> str:
         rows = "".join(
@@ -154,7 +225,10 @@ class GuiVersionInfo(QWidget):
             f'<td style="padding: 4px 18px 4px 0; white-space: nowrap; font-weight: bold;">{_escape(label)}</td>'
             f'<td style="padding: 4px 0;">{_escape(value)}</td>'
             "</tr>"
-            for label, value in report_rows(self.report)
+            for label, value in (
+                [(_("FPDB version"), self.report.version), (_("Packaging"), self.report.packaging)]
+                if self._loading else report_rows(self.report)
+            )
         )
         links = "".join(
             f'<li><a href="{url}">{_escape(label)}</a></li>'
@@ -182,6 +256,8 @@ class GuiVersionInfo(QWidget):
         Without the confirmation the button looks inert -- nothing on screen
         changes -- and users click it repeatedly wondering whether it worked.
         """
+        if self._loading:
+            return
         clipboard = QGuiApplication.clipboard()
         if clipboard is None:  # no display / offscreen platform plugin
             self.status_label.setText(_("Clipboard unavailable"))

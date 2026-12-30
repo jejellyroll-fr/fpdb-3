@@ -34,6 +34,8 @@ class _Db:
 def version_tab(qtbot):
     widget = GuiVersionInfo.GuiVersionInfo(config=_Config(), db=_Db(), version="3.6.4")
     qtbot.addWidget(widget)
+    widget.show()
+    qtbot.waitUntil(widget.copy_button.isEnabled, timeout=25000)
     return widget
 
 
@@ -75,6 +77,8 @@ def test_a_config_path_with_markup_characters_is_not_swallowed_by_the_html(qtbot
     the rest of the line the reader needs."""
     widget = GuiVersionInfo.GuiVersionInfo(config=_Config(file="C:/A&B/<hero>/HUD_config.xml"), version="3.6.4")
     qtbot.addWidget(widget)
+    widget.show()
+    qtbot.waitUntil(widget.copy_button.isEnabled, timeout=25000)
 
     assert "C:/A&B/<hero>/HUD_config.xml" in widget.browser.toPlainText()
 
@@ -96,6 +100,8 @@ def test_the_tab_opens_before_a_database_exists(qtbot) -> None:
     """The Help menu is reachable at startup, before load_profile builds a Database."""
     widget = GuiVersionInfo.GuiVersionInfo(config=_Config(), db=None, version="3.6.4")
     qtbot.addWidget(widget)
+    widget.show()
+    qtbot.waitUntil(widget.copy_button.isEnabled, timeout=25000)
 
     assert "not connected" in widget.browser.toPlainText()
 
@@ -165,3 +171,101 @@ def test_a_source_checkout_shows_no_embedded_provenance_rows() -> None:
 
     assert "Built from" not in labels
     assert "Built by" not in labels
+
+
+@pytest.mark.qt
+def test_blocked_probe_does_not_block_paint_or_interaction(qtbot, monkeypatch):
+    import threading
+    from PySide6.QtCore import QTimer
+
+    entered, release = threading.Event(), threading.Event()
+    real = version_info.collect_report_from_snapshot
+
+    def blocked(*args):
+        entered.set()
+        release.wait(5)
+        return real(*args)
+
+    class Painted(GuiVersionInfo.GuiVersionInfo):
+        painted = False
+
+        def paintEvent(self, event):
+            self.painted = True
+            super().paintEvent(event)
+
+    monkeypatch.setattr(version_info, "collect_report_from_snapshot", blocked)
+    widget = Painted(config=_Config(), db=_Db(), version="test-build")
+    qtbot.addWidget(widget)
+    action = []
+    try:
+        widget.show()
+        QTimer.singleShot(0, lambda: action.append(True))
+        qtbot.waitUntil(lambda: entered.is_set() and widget.painted and bool(action), timeout=3000)
+        assert not widget.copy_button.isEnabled()
+        assert "test-build" in widget.browser.toPlainText()
+        widget.copy_report()
+        assert not widget.status_label.text().startswith("Report copied")
+    finally:
+        release.set()
+    qtbot.waitUntil(widget.copy_button.isEnabled, timeout=25000)
+    assert "SQLite" in widget.browser.toPlainText()
+
+
+@pytest.mark.qt
+def test_closed_probe_cannot_replace_reopened_report(qtbot, monkeypatch):
+    import threading
+    from dataclasses import replace
+
+    entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+    calls = []
+    real = version_info.collect_report_from_snapshot
+
+    def probe(*args):
+        calls.append(True)
+        if len(calls) == 1:
+            entered.set()
+            release.wait(5)
+            finished.set()
+            return replace(real(*args), version="stale")
+        return replace(real(*args), version="current")
+
+    monkeypatch.setattr(version_info, "collect_report_from_snapshot", probe)
+    widget = GuiVersionInfo.GuiVersionInfo(version="initial")
+    qtbot.addWidget(widget)
+    try:
+        widget.show()
+        qtbot.waitUntil(entered.is_set)
+        widget.close()
+        widget.show()
+        qtbot.waitUntil(widget.copy_button.isEnabled, timeout=25000)
+        assert widget.report.version == "current"
+    finally:
+        release.set()
+    qtbot.waitUntil(finished.is_set)
+    widget._receive_report()
+    assert widget.report.version == "current"
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize("timeout", [False, True])
+def test_probe_failure_or_timeout_finishes_without_blocking(qtbot, monkeypatch, timeout):
+    import threading
+
+    release = threading.Event()
+
+    def probe(*args):
+        if timeout:
+            release.wait(5)
+        raise RuntimeError("unavailable")
+
+    monkeypatch.setattr(version_info, "collect_report_from_snapshot", probe)
+    monkeypatch.setattr(GuiVersionInfo, "_PROBE_TIMEOUT_SECONDS", 0.1)
+    widget = GuiVersionInfo.GuiVersionInfo(version="test")
+    qtbot.addWidget(widget)
+    try:
+        widget.show()
+        qtbot.waitUntil(widget.copy_button.isEnabled, timeout=3000)
+        assert widget.status_label.text()
+        assert widget.report.version == "test"
+    finally:
+        release.set()
