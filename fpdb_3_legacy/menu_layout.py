@@ -185,6 +185,7 @@ def menu_layout() -> tuple[Menu, ...]:
             N_("Cash"),
             (
                 MenuItem(N_("Graphs"), "tabGraphViewer", "Ctrl+G"),
+                MenuItem(N_("Chip flows"), "tab_chip_flows"),
                 MenuItem(N_("Ring Player Stats"), "tab_ring_player_stats", "Ctrl+P"),
                 MenuItem(N_("Opponents Report"), "tab_opponents_report", "Ctrl+O"),
                 MenuItem(N_("Study Explorer"), "tab_study_explorer"),
