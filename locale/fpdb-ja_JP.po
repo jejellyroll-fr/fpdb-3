@@ -891,6 +891,13 @@ msgid "Auto Import Running..."
 msgstr "自動インポート実行中..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr ""
+"ハンドレビューを保存できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -901,17 +908,42 @@ msgstr "データベースが利用できません - 再試行中"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "Start Auto Import"
+msgid "Do not start HUD with Auto Import"
+msgstr "自動インポートを開始する"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "FPDB 自動インポート"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "実行されていません。"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "HUD_main 開始"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "インポート処理に通常より時間がかかっています..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "インポートのみ（HUD なし）"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -938,8 +970,18 @@ msgid "Start Auto Import"
 msgstr "自動インポートを開始する"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "最初"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "自動インポートを停止する"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "停止"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -954,6 +996,10 @@ msgid ""
 msgstr ""
 "SwC のライブキャプチャに接続できませんでした: {reason}。SwC ハンド履歴のイン"
 "ポートは引き続き使用できます。"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -12183,7 +12229,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 10:47+0100\n"
+"POT-Creation-Date: 2026-12-30 12:19+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -16710,9 +16756,6 @@ msgstr ""
 #~ msgid "HUD process overloaded, skipping this hand."
 #~ msgstr "HUDプロセスが過負荷のため、このハンドをスキップします。"
 
-#~ msgid "HUD_main starting"
-#~ msgstr "HUD_main 開始"
-
 #~ msgid "HUD_main.exe Log"
 #~ msgstr "HUD_main.exeログ"
 
@@ -16770,6 +16813,9 @@ msgstr ""
 #~ "If you are interested in developing the code further see GuiStove.py and "
 #~ "Stove.py."
 #~ msgstr "もし開発に興味があればGuiStove.pyとStove.pyをご覧ください。"
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "インポートのみ（HUD なし）"
 
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Eメール/IMAPでのインポート"

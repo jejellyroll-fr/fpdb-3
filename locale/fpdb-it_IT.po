@@ -899,6 +899,13 @@ msgid "Auto Import Running..."
 msgstr "Importazione automatica in corso..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr ""
+"Impossibile salvare la revisione di mano:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -909,17 +916,44 @@ msgstr "Database irraggiungibile - nuovo tentativo"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "Start Auto Import"
+msgid "Do not start HUD with Auto Import"
+msgstr "StartAuto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "Importazione automatica FPDB"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Non in esecuzione."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "HUD_main starting"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "HUD modalità Test"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Il ciclo di importazione sta durando più del solito..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Solo importazione (senza HUD)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -946,8 +980,18 @@ msgid "Start Auto Import"
 msgstr "StartAuto Import"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Inizio"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Stop Importazione Automatica"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Ferma"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -962,6 +1006,10 @@ msgid ""
 msgstr ""
 "La cattura dal vivo SwC non è riuscita a collegarsi: {reason}. "
 "L'importazione delle mani SwC funziona ancora."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -12238,7 +12286,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 10:47+0100\n"
+"POT-Creation-Date: 2026-12-30 12:19+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -16973,9 +17021,6 @@ msgstr ""
 #~ msgid "HUD Preferences - please choose your stats"
 #~ msgstr "Preferenze HUD - Scegli le tue statistiche"
 
-#~ msgid "HUD Test mode"
-#~ msgstr "HUD modalità Test"
-
 #~ msgid "HUD already terminated."
 #~ msgstr "HUD è già terminato"
 
@@ -16984,9 +17029,6 @@ msgstr ""
 
 #~ msgid "HUD process overloaded, skipping this hand."
 #~ msgstr "HUD process overloaded, skipping this hand."
-
-#~ msgid "HUD_main starting"
-#~ msgstr "HUD_main starting"
 
 #, fuzzy
 #~ msgid "HUD_main.exe Log"
@@ -17075,6 +17117,9 @@ msgstr ""
 #~ msgstr ""
 #~ "Se avete già aperto un tab non possono utilizzare le nuove impostazioni "
 #~ "senza riavviare."
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Solo importazione (senza HUD)"
 
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Importazione da eMail/IMAP"
