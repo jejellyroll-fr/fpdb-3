@@ -93,6 +93,23 @@ def test_marking_twice_makes_one_bookmark(db: Database) -> None:
     assert first.site_hand_no
 
 
+def test_confirmed_finding_appends_without_changing_review_or_tags(db: Database) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.append_note_if_unchanged(hand_id, None, "First finding")
+    repo.set_review_status(hand_id, hb.REVIEW_REVIEWED)
+    tag = repo.create_tag("Study")
+    repo.set_tag_ids(hand_id, (tag.id,))
+    repo.append_note_if_unchanged(hand_id, "First finding", "Second finding")
+    saved = repo.get(hand_id)
+    assert saved.note == "First finding\n\nSecond finding"
+    assert saved.review_status == hb.REVIEW_REVIEWED
+    assert saved.tags == ("Study",)
+    with pytest.raises(BookmarkError):
+        repo.append_note_if_unchanged(hand_id, "First finding", "Stale finding")
+    assert repo.get(hand_id).note == saved.note
+
+
 def test_the_room_identity_is_recorded(db: Database) -> None:
     hand_id = _hand_ids(db)[0]
     cursor = db.get_cursor()

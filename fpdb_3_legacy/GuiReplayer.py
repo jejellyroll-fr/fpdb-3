@@ -86,6 +86,7 @@ from fpdb_3_legacy.hud_profiles import HudContext
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.plo4_scenario_dialog import review_scenario
 from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_context import (
     ReplayContext,
@@ -1528,6 +1529,12 @@ class GuiReplayer(QWidget):
         self.reviewButton.setEnabled(False)
         self.reviewButton.clicked.connect(self.review_clicked)
         self.buttonBox2.addWidget(self.reviewButton)
+
+        self.scenarioButton = QPushButton(_("PLO4 scenario..."))
+        self.scenarioButton.setToolTip(_("Review a local conditional-EV scenario for this hand"))
+        self.scenarioButton.setEnabled(False)
+        self.scenarioButton.clicked.connect(lambda: review_scenario(self))
+        self.buttonBox2.addWidget(self.scenarioButton)
 
         # The payout structure ICM prices the hand with (#446), for a stored tournament hand.
         self.shared_tourney_id: int | None = None
@@ -3732,6 +3739,7 @@ class GuiReplayer(QWidget):
         self._sync_bb_amounts_toggle()
         self.shareButton.setEnabled(False)
         self.reviewButton.setEnabled(False)
+        self.scenarioButton.setEnabled(False)
         self.payoutsButton.setEnabled(False)
         is_ofc = self._is_ofc_replay_entry(entry)
         self.replay_mode = "ofc" if is_ofc else "hand"
@@ -3775,6 +3783,12 @@ class GuiReplayer(QWidget):
         self._clear_replay_animations(0)
         self.shareButton.setEnabled(self.shared_hand is not None)
         self.reviewButton.setEnabled(self.shared_hand is not None)
+        self.scenarioButton.setEnabled(
+            not is_ofc and self.shared_hand is not None and self.shared_hand_id is not None
+            and self.shared_hand.gametype.get("category") == "omahahi"
+            and self.shared_hand.gametype.get("type") == "ring"
+            and self.shared_hand.gametype.get("limitType") == "pl"
+        )
         self.payoutsButton.setEnabled(self.shared_tourney_id is not None)
         self._sync_bb_amounts_toggle()
 

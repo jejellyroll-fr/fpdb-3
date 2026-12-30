@@ -2,7 +2,7 @@
 
 The initial #1692 implementation projects a selected #1282 decision into the
 offline `closing-plo4-prefix/v1` contract and validates a local scenario bundle.
-No solver is started, no data is sent, and no annotation is saved.
+No solver is started and no data is sent.
 
 ```sh
 PYTHONPATH=. python tools/project_plo4_scenario_prefix.py \
@@ -27,12 +27,22 @@ The displayed equity and EV are conditional on the supplied model. They do
 not identify an opponent's real cards or certify a strategy. A missing result
 has no numeric EV.
 
-The Hand Review UI, explicit annotation confirmation and native end-to-end
-adapter execution remain to be integrated. The source hand and its review
-status are unchanged by this module.
+In the Replayer, choose **PLO4 scenario…**, select the local bundle and the
+same key used for the #1282 export. The Replayer seeks to the verified action
+and previews the finding. Confirm to append it to the private note, or cancel
+to return to the previous frame. Existing notes, tags and review status are
+preserved. A changed hand, file or note is rejected before saving.
+
+The native evaluator must be run separately on the projected prefix and an
+explicit model. The optional cross-project test uses a local poker-eval
+checkout and its built `pe-plo4-flop-call-ev` binary.
 
 Run the local tests with
 
 ```sh
 python -m pytest -q tests/test_plo4_scenario_review_1692.py tests/test_plo4_closing_prefix_1282.py
+QT_QPA_PLATFORM=offscreen python -m pytest -q -m "" tests/qt/test_plo4_scenario_replayer_1692.py
+FPDB_1692_POKER_EVAL_ROOT=/path/to/poker-eval \
+FPDB_1692_POKER_EVAL_BINARY=/path/to/pe-plo4-flop-call-ev \
+  python -m pytest -q tests/test_plo4_scenario_native_1692.py
 ```

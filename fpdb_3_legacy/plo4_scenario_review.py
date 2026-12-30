@@ -140,6 +140,7 @@ class ScenarioReview:
 
     decision_key: str
     model_revision: str
+    model_sha256: str
     gross_pot_bb: Fraction
     call_bb: Fraction
     net_pot_bb: float
@@ -213,7 +214,8 @@ def load_scenario(path: Path, public: dict) -> ScenarioReview:
             and model["conditioning"] == "at_node_posterior"
             and model["payoff"] == "high_only"
             and isinstance(model["revision"], str)
-            and bool(model["revision"].strip()),
+            and 0 < len(model["revision"].strip()) <= 128
+            and model["revision"].isprintable(),
             "unsupported_model",
         )
         _require(
@@ -285,7 +287,15 @@ def load_scenario(path: Path, public: dict) -> ScenarioReview:
             "inconsistent_result",
         )
         return ScenarioReview(
-            prefix["decision_key"], model["revision"], gross, call, net, float(call) / net, equity, ev
+            prefix["decision_key"],
+            model["revision"],
+            canonical_digest(model),
+            gross,
+            call,
+            net,
+            float(call) / net,
+            equity,
+            ev,
         )
     except (KeyError, TypeError, ValueError, ArithmeticError, RecursionError) as exc:
         if isinstance(exc, ScenarioRefusal):
