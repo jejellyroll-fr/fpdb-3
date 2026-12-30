@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from fpdb_3_legacy.historical_fx import RateBook, project_totals, read_rates, read_rules
+from fpdb_3_legacy.historical_fx import Rate, RateBook, UnitRule, project_totals, read_rates, read_rules
 from fpdb_3_legacy.i18n import gettext as _
 
 
@@ -27,8 +27,8 @@ class HistoricalFxDialog(QDialog):
     def __init__(self, amounts, parent=None):
         super().__init__(parent)
         self.amounts = tuple(amounts)
-        self.rates = ()
-        self.rules = ()
+        self.rates: list[Rate] = []
+        self.rules: list[UnitRule] = []
         self.setWindowTitle(_("Historical currency projection"))
         self.resize(760, 420)
         layout = QVBoxLayout(self)

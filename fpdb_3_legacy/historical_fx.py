@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
+from fractions import Fraction
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -18,6 +19,17 @@ from defusedxml.ElementTree import fromstring
 CURRENCIES = frozenset({"EUR", "USD", "BTC"})
 ECB_HISTORY = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
 RATE_FIELDS = ("date", "base", "quote", "rate", "source")
+
+
+def _decimal_amount(value: Fraction) -> Decimal:
+    with localcontext() as context:
+        context.prec = 34
+        return Decimal(value.numerator) / Decimal(value.denominator)
+
+
+def _round_exact(value: Fraction, target: str) -> Decimal:
+    places = 8 if target == "BTC" else 2
+    return Decimal(round(value * 10**places)).scaleb(-places)
 
 
 def _positive(value: str | Decimal) -> Decimal:
@@ -88,11 +100,14 @@ class Projection:
     amount: Decimal | None
     sources: tuple[str, ...]
     reason: str = ""
+    exact_amount: Fraction | None = field(default=None, repr=False, compare=False)
 
     def rounded(self) -> Decimal | None:
         """Round only for display, to cents or eight BTC decimal places."""
         if self.amount is None:
             return None
+        if self.exact_amount is not None:
+            return _round_exact(self.exact_amount, self.target)
         quantum = Decimal("0.00000001") if self.target == "BTC" else Decimal("0.01")
         return self.amount.quantize(quantum, rounding=ROUND_HALF_EVEN)
 
@@ -105,17 +120,20 @@ class ProjectedTotal:
     covered: int = 0
     unconverted: dict[tuple[str, str, date, str], Decimal] = field(default_factory=dict)
     sources: dict[date, set[str]] = field(default_factory=dict)
+    exact_amount: Fraction | None = field(default=None, repr=False)
 
     def rounded(self) -> Decimal | None:
         if not self.covered:
             return None
+        if self.exact_amount is not None:
+            return _round_exact(self.exact_amount, self.target)
         quantum = Decimal("0.00000001") if self.target == "BTC" else Decimal("0.01")
         return self.amount.quantize(quantum, rounding=ROUND_HALF_EVEN)
 
 
 class RateBook:
     def __init__(self, rates: Iterable[Rate] = (), rules: Iterable[UnitRule] = ()):
-        self.rates = {}
+        self.rates: dict[tuple[date, str, str], Rate] = {}
         self.rules = tuple(rules)
         for rate in rates:
             key = (rate.day, rate.base, rate.quote)
@@ -133,11 +151,11 @@ class RateBook:
 
     def _pair(self, day, base, quote):
         if base == quote:
-            return Decimal(1), Decimal(1), ()
+            return Fraction(1), Fraction(1), ()
         if rate := self.rates.get((day, base, quote)):
-            return rate.rate, Decimal(1), (rate.source,)
+            return Fraction(rate.rate), Fraction(1), (rate.source,)
         if rate := self.rates.get((day, quote, base)):
-            return Decimal(1), rate.rate, (rate.source,)
+            return Fraction(1), Fraction(rate.rate), (rate.source,)
         return None
 
     def project(self, native: NativeAmount, target: str) -> Projection:
@@ -146,7 +164,8 @@ class RateBook:
         day = native.day
         if target not in CURRENCIES or not native.amount.is_finite():
             raise ValueError("Invalid target or native amount")
-        base, amount, sources = native.unit, native.amount, ()
+        base, amount = native.unit, Fraction(native.amount)
+        sources: tuple[str, ...] = ()
         # SwC's stored mBTC or USD label alone is not proof of a denomination.
         if native.site == "SealsWithClubs" or base not in CURRENCIES:
             rule = next(
@@ -155,7 +174,7 @@ class RateBook:
             )
             if rule is None:
                 return Projection(native, target, day, None, (), "unverified_unit")
-            base, amount, sources = rule.currency, amount * rule.multiplier, (rule.source,)
+            base, amount, sources = rule.currency, amount * Fraction(rule.multiplier), (rule.source,)
         with localcontext() as context:
             context.prec = 34
             pair = self._pair(day, base, target)
@@ -171,7 +190,8 @@ class RateBook:
                 return Projection(native, target, day, None, sources, "missing_rate")
             # Divide only after applying the amount so exact half-cent values
             # are not displaced by a rounded reciprocal.
-            return Projection(native, target, day, amount * pair[0] / pair[1], sources + pair[2])
+            exact = amount * pair[0] / pair[1]
+            return Projection(native, target, day, _decimal_amount(exact), sources + pair[2], exact_amount=exact)
 
 
 def project_totals(book: RateBook, amounts: Iterable[NativeAmount], target: str) -> ProjectedTotal:
@@ -179,6 +199,7 @@ def project_totals(book: RateBook, amounts: Iterable[NativeAmount], target: str)
     if target not in CURRENCIES:
         raise ValueError("Unsupported target currency")
     total = ProjectedTotal(target)
+    exact_total = Fraction(0)
     with localcontext() as context:
         context.prec = 34
         for native in amounts:
@@ -189,8 +210,11 @@ def project_totals(book: RateBook, amounts: Iterable[NativeAmount], target: str)
                 total.unconverted[key] = total.unconverted.get(key, Decimal(0)) + native.amount
             else:
                 total.covered += 1
-                total.amount += result.amount
+                assert result.exact_amount is not None
+                exact_total += result.exact_amount
                 total.sources.setdefault(result.day, set()).update(result.sources)
+    total.exact_amount = exact_total
+    total.amount = _decimal_amount(exact_total)
     return total
 
 

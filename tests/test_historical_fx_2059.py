@@ -92,6 +92,16 @@ def test_inverse_rate_preserves_half_even_ties(amount, expected):
     assert project_totals(book, [native], "EUR").rounded() == Decimal(expected)
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+def test_inverse_total_is_independent_of_record_splitting(sign):
+    book = RateBook([rate("EUR", "USD", "1.44")])
+    part = NativeAmount(Decimal("0.03") * sign, "USD", STAMP)
+    whole = NativeAmount(Decimal("0.54") * sign, "USD", STAMP)
+    expected = Decimal("0.38") * sign
+    assert project_totals(book, [part] * 18, "EUR").rounded() == expected
+    assert project_totals(book, [whole], "EUR").rounded() == expected
+
+
 def test_cache_round_trip_and_local_rules(tmp_path):
     cache = tmp_path / "rates.csv"
     write_cache(cache, [rate("EUR", "USD", "1.25")])
