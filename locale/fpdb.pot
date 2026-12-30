@@ -1521,8 +1521,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr ""
 
@@ -2756,8 +2757,8 @@ msgstr ""
 msgid "Open the Research Browser quick start"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr ""
 
@@ -3279,6 +3280,14 @@ msgid "Choose Hero only to open a manually selected review cohort."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Save layout…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Saved layouts…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample and coverage"
 msgstr ""
 
@@ -3325,6 +3334,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample size unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Study layouts"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -3577,7 +3590,7 @@ msgstr ""
 msgid "Subject"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
 msgstr ""
 
@@ -3597,7 +3610,8 @@ msgstr ""
 msgid "Apply filters"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
@@ -3793,15 +3807,15 @@ msgstr ""
 msgid "All table sizes"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Field only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero vs Field"
 msgstr ""
 
@@ -3879,6 +3893,151 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
 msgid "Click the star or press Space to toggle favorite."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit study layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Layout name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Population"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panel defaults"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Minimum sample"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panels · check to include, move to change order"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Move down"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Move up"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Default visualization"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Chart type"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid ""
+"For matrix panels, enter one or two query dimensions separated by commas."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/filter_model/definitions.py
+msgid "Grouping"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panel default"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Hand strength dimension"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Reset to study defaults"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "A layout with this name already exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace layout?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Saved study layouts"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit or duplicate"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Open"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Reset"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Export…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Import…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Prepare gallery submission…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Gallery layouts are read-only. Duplicate this layout to edit it."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace this layout with the study defaults?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Reset layout?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Import study layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Export study layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Package ID"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Author"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "License"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Choose submission folder"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
@@ -5249,10 +5408,6 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
-msgid "Reset"
-msgstr ""
-
 #: fpdb_3_legacy/dynamic_panels_consent.py
 msgid "Dynamic HUD panels"
 msgstr ""
@@ -5370,10 +5525,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 msgid "Hole cards"
-msgstr ""
-
-#: fpdb_3_legacy/filter_model/definitions.py
-msgid "Grouping"
 msgstr ""
 
 #: fpdb_3_legacy/filter_model/definitions.py
@@ -7727,11 +7878,6 @@ msgstr ""
 msgid "Help Tab"
 msgstr ""
 
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/pack_gallery_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-msgid "Version"
-msgstr ""
-
 #: fpdb_3_legacy/menu_layout.py
 msgid "Version, packaging and runtime environment details"
 msgstr ""
@@ -9054,22 +9200,6 @@ msgid "Update selected"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Move up"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Move down"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Export…"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Import…"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Panel rules"
 msgstr ""
 
@@ -9528,6 +9658,10 @@ msgstr ""
 msgid "Stat pack"
 msgstr ""
 
+#: fpdb_3_legacy/pack_gallery_dialog.py
+msgid "Study layout"
+msgstr ""
+
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 msgid "Restart fpdb and the HUD to use the change everywhere."
 msgstr ""
@@ -9648,10 +9782,6 @@ msgstr ""
 
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "Id"
-msgstr ""
-
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-msgid "Author"
 msgstr ""
 
 #: fpdb_3_legacy/pack_share_dialog.py
@@ -10688,7 +10818,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:56+0100\n"
+"POT-Creation-Date: 2026-12-30 11:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

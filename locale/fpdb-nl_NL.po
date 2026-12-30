@@ -1778,8 +1778,9 @@ msgstr "Grafieken"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
 msgstr "Handen"
@@ -3494,8 +3495,8 @@ msgstr ""
 msgid "Running…"
 msgstr "Bezig…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Save"
 msgstr "Opslaan"
@@ -4008,8 +4009,23 @@ msgid "Sample unavailable. Refresh to retry."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Save layout…"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Saved layouts…"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Selected population"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Study layouts"
+msgstr "Hand opslaan"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -4141,7 +4157,8 @@ msgstr "Bladeren"
 msgid "Browse studies"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
@@ -4352,7 +4369,7 @@ msgstr ""
 msgid "Subject"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
 msgstr ""
 
@@ -4418,15 +4435,15 @@ msgstr "Geen hand past bij de gekozen filters."
 msgid "Compatible. The sample is measured when the study opens."
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Field only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero vs Field"
 msgstr ""
 
@@ -4510,6 +4527,177 @@ msgstr ""
 msgid ""
 "Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "A layout with this name already exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Author"
+msgstr "Auteur"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Chart type"
+msgstr "Pottype"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Choose submission folder"
+msgstr "Handen kiezen…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Default visualization"
+msgstr "Situatiefamilie"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Edit or duplicate"
+msgstr "📋 Dupliceren"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit study layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Export study layout"
+msgstr "Statpakket exporteren"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Export…"
+msgstr "Exporteren…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid ""
+"For matrix panels, enter one or two query dimensions separated by commas."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Gallery layouts are read-only. Duplicate this layout to edit it."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Grouping:"
+msgid "Grouping"
+msgstr "Groepering:"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Hand strength dimension"
+msgstr "Handsterkte"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Import study layout"
+msgstr "Statpakket importeren"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Import…"
+msgstr "Importeren…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Layout name"
+msgstr "Gebruikersnaam"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "License"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Minimum sample"
+msgstr "Min. steekproef"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Move down"
+msgstr "Omlaag"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Move up"
+msgstr "Omhoog"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Open"
+msgstr "Open"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Package ID"
+msgstr "Verpakking"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Panel default"
+msgstr "Opslaan als standaard"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Panel defaults"
+msgstr "Opslaan als standaard"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panels · check to include, move to change order"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Population"
+msgstr "Uw populatie"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Prepare gallery submission…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Replace layout?"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace this layout with the study defaults?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Reset"
+msgstr "Vorige actie"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Reset layout?"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Reset to study defaults"
+msgstr "Standaard herstellen"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Saved study layouts"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Version"
+msgstr "Versie"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"
@@ -6013,11 +6201,6 @@ msgstr ""
 msgid "Pro 4C"
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Reset"
-msgstr "Vorige actie"
-
 #: fpdb_3_legacy/deck_picker.py
 msgid "Riviera 4C"
 msgstr ""
@@ -6182,12 +6365,6 @@ msgstr ""
 #, fuzzy
 msgid "Graph series"
 msgstr "Grafieken"
-
-#: fpdb_3_legacy/filter_model/definitions.py
-#, fuzzy
-#| msgid "Grouping:"
-msgid "Grouping"
-msgstr "Groepering:"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -8940,12 +9117,6 @@ msgstr "Toernooistatistieken"
 msgid "Turn on or off the captures that read hands from a poker client itself"
 msgstr ""
 
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/pack_gallery_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Version"
-msgstr "Versie"
-
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Version, packaging and runtime environment details"
@@ -9857,11 +10028,6 @@ msgid "Export panel rules"
 msgstr "Paneelregels exporteren"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Export…"
-msgstr "Exporteren…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
 msgid ""
 "Failed to save HUD profiles:\n"
@@ -9993,11 +10159,6 @@ msgid "Imported {count} rule(s)."
 msgstr "{count} regel(s) geïmporteerd."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Import…"
-msgstr "Importeren…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Invalid package file. The root element must be <fpdb_hud_package>."
 msgstr ""
 
@@ -10057,16 +10218,6 @@ msgstr "Minimum aantal handen voor profilering:"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Mode:"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Move down"
-msgstr "Omlaag"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Move up"
-msgstr "Omhoog"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
@@ -11064,6 +11215,11 @@ msgid "Status"
 msgstr "Status"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
+#, fuzzy
+msgid "Study layout"
+msgstr "Hand opslaan"
+
+#: fpdb_3_legacy/pack_gallery_dialog.py
 msgid "The gallery could not be reached; showing the copy from the last visit."
 msgstr ""
 
@@ -11137,11 +11293,6 @@ msgstr ""
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "An SPDX licence identifier; the gallery requires one."
 msgstr ""
-
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Author"
-msgstr "Auteur"
 
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "For example CC-BY-4.0 or AGPL-3.0-or-later"
@@ -12161,7 +12312,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:56+0100\n"
+"POT-Creation-Date: 2026-12-30 11:31+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -15916,9 +16067,6 @@ msgstr ""
 
 #~ msgid "Not using sqlalchemy connection pool."
 #~ msgstr "Sqlalchemy verbindingspool niet gebruikt"
-
-#~ msgid "Open"
-#~ msgstr "Open"
 
 #, fuzzy
 #~ msgid "Optional: Popup to show on hover"

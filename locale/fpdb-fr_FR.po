@@ -1614,8 +1614,9 @@ msgstr "Export du graphique"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mains"
 
@@ -3138,8 +3139,8 @@ msgstr ""
 msgid "Running…"
 msgstr "En cours…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -3617,8 +3618,20 @@ msgid "Sample unavailable. Refresh to retry."
 msgstr "Échantillon indisponible. Actualisez pour réessayer."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Save layout…"
+msgstr "Enregistrer…"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Saved layouts…"
+msgstr "Dispositions enregistrées…"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Selected population"
 msgstr "Population sélectionnée"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Study layouts"
+msgstr "Dispositions d’étude"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -3752,7 +3765,8 @@ msgstr "Parcourir par situation"
 msgid "Browse studies"
 msgstr "Parcourir les études"
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/ModernSeatPreferences.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
@@ -3958,9 +3972,9 @@ msgstr "Les contraintes définies par l’étude restent en vigueur."
 msgid "Subject"
 msgstr "Population"
 
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
-msgstr "Table"
+msgstr "Tableau"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "The end of the range must be on or after the start."
@@ -4020,15 +4034,15 @@ msgstr "Modifiez les filtres de l’étude pour continuer."
 msgid "Compatible. The sample is measured when the study opens."
 msgstr "Compatible. L’échantillon est mesuré à l’ouverture de l’étude."
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Field only"
 msgstr "Population uniquement"
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero only"
 msgstr "Héros uniquement"
 
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Hero vs Field"
 msgstr "Héros contre population"
 
@@ -4112,6 +4126,151 @@ msgid ""
 msgstr ""
 "Parcourez avec les flèches, ajoutez ou retirez un favori avec Espace et "
 "ouvrez avec Entrée."
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "A layout with this name already exists. Replace it?"
+msgstr "Une disposition porte déjà ce nom. La remplacer ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Author"
+msgstr "Auteur"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Chart type"
+msgstr "Type de graphique"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Choose submission folder"
+msgstr "Choisir le dossier de contribution"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Default visualization"
+msgstr "Visualisation par défaut"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit or duplicate"
+msgstr "Modifier ou dupliquer"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Edit study layout"
+msgstr "Modifier la disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Export study layout"
+msgstr "Exporter une disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Export…"
+msgstr "Exporter…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid ""
+"For matrix panels, enter one or two query dimensions separated by commas."
+msgstr "Pour les matrices, saisissez une ou deux dimensions séparées par des virgules."
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Gallery layouts are read-only. Duplicate this layout to edit it."
+msgstr "Les dispositions de la galerie sont en lecture seule. Dupliquez celle-ci pour la modifier."
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/filter_model/definitions.py
+msgid "Grouping"
+msgstr "Regroupement"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Hand strength dimension"
+msgstr "Dimension de force des mains"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Import study layout"
+msgstr "Importer une disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Import…"
+msgstr "Importer…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Layout name"
+msgstr "Nom de la disposition"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "License"
+msgstr "Licence"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Minimum sample"
+msgstr "Échantillon minimum"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Move down"
+msgstr "Descendre"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Move up"
+msgstr "Monter"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Open"
+msgstr "Ouvrir"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Package ID"
+msgstr "Identifiant du paquet"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panel default"
+msgstr "Valeur du panneau"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panel defaults"
+msgstr "Valeurs par défaut des panneaux"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Panels · check to include, move to change order"
+msgstr "Panneaux · cochez pour inclure, déplacez pour réordonner"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Population"
+msgstr "Population"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Prepare gallery submission…"
+msgstr "Préparer une contribution à la galerie…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace layout?"
+msgstr "Remplacer la disposition ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Replace this layout with the study defaults?"
+msgstr "Remplacer cette disposition par les valeurs de l’étude ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Reset layout?"
+msgstr "Réinitialiser la disposition ?"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Reset to study defaults"
+msgstr "Rétablir les valeurs de l’étude"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Saved study layouts"
+msgstr "Dispositions d’étude enregistrées"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Version"
+msgstr "Version"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Chip graph"
@@ -5505,10 +5664,6 @@ msgstr "Prism 4C"
 msgid "Pro 4C"
 msgstr "Pro 4C"
 
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
-msgid "Reset"
-msgstr "Réinitialiser"
-
 #: fpdb_3_legacy/deck_picker.py
 msgid "Riviera 4C"
 msgstr "Riviera 4C"
@@ -5689,10 +5844,6 @@ msgstr "{title} : aucune sélection"
 #: fpdb_3_legacy/filter_model/definitions.py
 msgid "Graph series"
 msgstr "Séries du graphique"
-
-#: fpdb_3_legacy/filter_model/definitions.py
-msgid "Grouping"
-msgstr "Regroupement"
 
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 msgid "Hole cards"
@@ -8244,11 +8395,6 @@ msgstr ""
 "Activer ou désactiver les captures qui lisent les mains dans un client de "
 "poker"
 
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/pack_gallery_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-msgid "Version"
-msgstr "Version"
-
 #: fpdb_3_legacy/menu_layout.py
 msgid "Version, packaging and runtime environment details"
 msgstr "Détails de version, d'empaquetage et d'environnement d'exécution"
@@ -9083,10 +9229,6 @@ msgid "Export panel rules"
 msgstr "Exporter les règles des panneaux"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Export…"
-msgstr "Exporter…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
 msgid ""
 "Failed to save HUD profiles:\n"
@@ -9211,10 +9353,6 @@ msgid "Imported {count} rule(s)."
 msgstr "{count} règle(s) importée(s)."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Import…"
-msgstr "Importer…"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Invalid package file. The root element must be <fpdb_hud_package>."
 msgstr ""
 "Fichier de paquet invalide : l'élément racine doit être <fpdb_hud_package>."
@@ -9269,14 +9407,6 @@ msgstr "Mains minimum pour le profilage :"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Mode:"
 msgstr "Mode :"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Move down"
-msgstr "Descendre"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Move up"
-msgstr "Monter"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
@@ -10187,6 +10317,10 @@ msgid "Status"
 msgstr "Statut"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
+msgid "Study layout"
+msgstr "Disposition d’étude"
+
+#: fpdb_3_legacy/pack_gallery_dialog.py
 msgid "The gallery could not be reached; showing the copy from the last visit."
 msgstr ""
 "La galerie est injoignable ; affichage de la copie de la dernière visite."
@@ -10255,10 +10389,6 @@ msgstr ""
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "An SPDX licence identifier; the gallery requires one."
 msgstr "Un identifiant de licence SPDX ; la galerie en exige un."
-
-#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_packs_dialog.py
-msgid "Author"
-msgstr "Auteur"
 
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "For example CC-BY-4.0 or AGPL-3.0-or-later"
@@ -11239,7 +11369,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:56+0100\n"
+"POT-Creation-Date: 2026-12-30 11:31+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -15980,9 +16110,6 @@ msgstr ""
 
 #~ msgid "Offsuit connectors"
 #~ msgstr "Connecteurs dépareillés"
-
-#~ msgid "Open"
-#~ msgstr "Ouvrir"
 
 #~ msgid "Open in Parser Debugger"
 #~ msgstr "Ouvrir dans le débogueur du parseur"
