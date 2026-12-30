@@ -52,7 +52,8 @@ def main():
             parser.error("sizes must be positive")
         rows = [{"actionNo": i, "street": 1, "player": "A", "actionType": "checks"} for i in range(1, size + 1)]
         results[size] = {"legacy": measure(legacy, rows), "indexed": measure(indexed, rows)}
-        assert results[size]["legacy"]["prefix_items"] == results[size]["indexed"]["prefix_items"]
+        if results[size]["legacy"]["prefix_items"] != results[size]["indexed"]["prefix_items"]:
+            raise RuntimeError("Indexed and legacy prefix counts differ")
     print(json.dumps(results, indent=2))
 
 

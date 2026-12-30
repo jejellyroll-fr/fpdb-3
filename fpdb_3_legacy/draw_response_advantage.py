@@ -171,21 +171,22 @@ def classify_raise_pat_vs_draw(context, action_type: str) -> DrawResponseResult:
     return DrawResponseResult(True, action_type == "raises", rule_version=rule_version)
 
 
+def _valid_action_numbers(actions, target_no):
+    if any(not isinstance(action, DrawBettingAction) for action in actions):
+        return False
+    numbers = [action.action_no for action in actions]
+    return (all(isinstance(n, int) and not isinstance(n, bool) and 0 < n < target_no for n in numbers)
+            and len(numbers) == len(set(numbers)))
+
+
 def _strict_action_prefix(context) -> Sequence[DrawBettingAction] | DrawResponseResult:
     actions = getattr(context, "prior_actions", None)
     target_no = getattr(context, "action_no", None)
     if not isinstance(actions, (tuple, list, PrefixView)) or not isinstance(target_no, int) or isinstance(target_no, bool):
         return _unknown("action_prefix")
     if isinstance(actions, _VerifiedDrawPrefix):
-        if actions and actions[-1].action_no >= target_no:
-            return _unknown("action_prefix")
-        return actions
-    if any(not isinstance(action, DrawBettingAction) for action in actions):
-        return _unknown("action_prefix")
-    action_nos = [action.action_no for action in actions]
-    if any(not isinstance(number, int) or isinstance(number, bool) or number <= 0 or number >= target_no for number in action_nos):
-        return _unknown("action_prefix")
-    if len(action_nos) != len(set(action_nos)):
+        return actions if not actions or actions[-1].action_no < target_no else _unknown("action_prefix")
+    if not _valid_action_numbers(actions, target_no):
         return _unknown("action_prefix")
     return tuple(sorted(actions, key=lambda action: action.action_no))
 
