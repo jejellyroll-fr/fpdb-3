@@ -314,6 +314,18 @@ class Everest(HandHistoryConverter):
                 # Gah! BET can mean check, bet, call or raise...
                 if action.group("BET") == "0":
                     hand.addCheck(street, player)
+                elif (
+                    street == "PREFLOP"
+                    and curr_pot == 0
+                    and hand.lastBet[street] > 0
+                    and not hand.bets[street][player]
+                    and amount / Decimal("100") > hand.lastBet[street]
+                ):
+                    # The first voluntary wager can already raise the posted
+                    # blind. Everest does not include that blind in its BET
+                    # action stream.
+                    curr_pot = amount
+                    hand.addCallandRaise(street, player, amountstr)
                 elif amount > 0 and curr_pot == 0:
                     # Open
                     curr_pot = amount
