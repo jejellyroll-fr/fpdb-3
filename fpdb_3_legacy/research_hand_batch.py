@@ -100,7 +100,7 @@ class _BatchConnection:
         return _BatchCursor(self.owner)
 
 
-class _BatchDatabase:
+class _BatchDatabase:  # pylint: disable=too-many-instance-attributes
     # Reuse the application's decoding and legacy handling for these reads.
     get_gameinfo_from_hid = DatabaseQueriesMixin.get_gameinfo_from_hid
     get_hands_showdown = DatabaseQueriesMixin.get_hands_showdown
@@ -191,7 +191,7 @@ class _BatchDatabase:
         return description, rows[:1] if key == "get_gameinfo_from_hid" else rows
 
 
-class BatchHandLoader:
+class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
     """Keep at most one batch of raw rows for this Research request."""
 
     def __init__(
