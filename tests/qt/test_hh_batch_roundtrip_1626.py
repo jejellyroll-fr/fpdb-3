@@ -1,6 +1,7 @@
 """Exercise the desktop batch adapter with real workers and synthetic hands."""
 
 import json
+import sys
 import zipfile
 
 import pytest
@@ -19,6 +20,22 @@ def _finish(qtbot, job):
     qtbot.waitUntil(job.done, timeout=60_000)
     assert job._process.state() == QProcess.ProcessState.NotRunning
     return job.result()
+
+
+def _close_all(jobs):
+    """Release every worker even if an earlier close fails."""
+    original_error = sys.exc_info()[0] is not None
+    errors = []
+    for job in reversed(jobs):
+        try:
+            job_dir = job._session.job.path
+            job.close()
+            if job_dir.exists():
+                errors.append(AssertionError("Batch staging was not removed"))
+        except BatchError as error:
+            errors.append(error)
+    if errors and not original_error:
+        raise errors[0]
 
 
 def test_real_desktop_preview_save_and_package(tmp_path, qtbot):
@@ -58,10 +75,7 @@ def test_real_desktop_preview_save_and_package(tmp_path, qtbot):
         assert [path.read_bytes() for path in sources] == original_bytes
         assert Hand.addPlayer is original_method
     finally:
-        for job in reversed(jobs):
-            job_dir = job._session.job.path
-            job.close()
-            assert not job_dir.exists()
+        _close_all(jobs)
 
 
 def test_real_desktop_rejects_changed_source_and_allows_fresh_preview(tmp_path, qtbot):
@@ -95,5 +109,4 @@ def test_real_desktop_rejects_changed_source_and_allows_fresh_preview(tmp_path, 
         assert destination.is_dir()
         assert source.read_bytes() == changed
     finally:
-        for job in reversed(jobs):
-            job.close()
+        _close_all(jobs)
