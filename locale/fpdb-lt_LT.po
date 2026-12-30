@@ -369,6 +369,11 @@ msgstr "Visi"
 msgid "All Players"
 msgstr "Visi Žaidėjai"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All rooms"
+msgstr "Pridėti į bloką"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
@@ -565,6 +570,10 @@ msgstr "Min. rankų:"
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "Atstatyti įspėjimus"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Native totals"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1387,7 +1396,8 @@ msgid "Board"
 msgstr "Bordas"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
@@ -1426,7 +1436,7 @@ msgstr ""
 msgid "Flows unavailable: {message}"
 msgstr "Iškarpinė nepasiekiama"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Game type"
 msgstr "Limito tipas"
@@ -1497,8 +1507,8 @@ msgid "Through"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Tournament"
 msgstr "Turnyrai"
@@ -2338,6 +2348,7 @@ msgid "Nb Players"
 msgstr "Žaidėjai"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Net"
 msgstr "Kitas"
@@ -3265,6 +3276,7 @@ msgid "Compare with the field"
 msgstr "Palyginti su lauku"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Count"
 msgstr "Kiekis"
@@ -3825,7 +3837,9 @@ msgstr "Išbandykite vieną iš šių:"
 msgid "Unavailable"
 msgstr "Atnaujinti peržiūrą"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
@@ -11396,6 +11410,30 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "BB/100"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Could not read native totals."
+msgstr ""
+"Nepavyko perskaityti paketo:\n"
+"%s"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Room unit"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Stored currency"
+msgstr "Valiuta"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "SwC units are shown as stored and are not converted."
+msgstr ""
+
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Auto import and HUD"
@@ -12772,7 +12810,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 14:48+0100\n"
+"POT-Creation-Date: 2026-12-30 15:47+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -15125,10 +15163,6 @@ msgstr "Laimėjimas (BB)"
 #: fpdb_3_legacy/results_calendar.py
 #, python-brace-format
 msgid "All-in EV: {ev}"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "BB/100"
 msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
