@@ -425,6 +425,10 @@ msgstr ""
 msgid "Buyin"
 msgstr "Nevezési díj"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Captain"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -458,6 +462,14 @@ msgstr "Dátum:"
 #, fuzzy
 msgid "Double hold'em"
 msgstr "Dupla hold'em"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Dramadugi"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Drawmaha"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "EV"
@@ -12986,7 +12998,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:13+0100\n"
+"POT-Creation-Date: 2026-12-31 00:34+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -13421,6 +13433,10 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
 msgid "The replay action sequence or betting cap could not be verified"
+msgstr ""
+
+#: fpdb_3_legacy/replay_weighted_equity.py
+msgid "The visible board does not match the decision street"
 msgstr ""
 
 #: fpdb_3_legacy/replay_weighted_equity.py
