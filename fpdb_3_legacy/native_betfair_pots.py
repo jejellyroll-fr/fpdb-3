@@ -3,6 +3,7 @@
 import re
 from collections import Counter
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from fpdb_3_legacy.native_stars_tournament import PotRestore
 
@@ -48,8 +49,8 @@ def betfair_pot_rows(hand):
         awards = _source_awards(hand.handText)
         if not awards or set(awards) != set(range(len(hand.pot.pots))):
             return []
-        totals = Counter()
-        rows = []
+        totals: Counter[str] = Counter()
+        rows: list[list[Any]] = []
         for pot_id, (gross, eligible) in enumerate(hand.pot.pots):
             name, paid = awards[pot_id]
             gross = _cents(gross)
@@ -70,8 +71,8 @@ def restore_betfair_pot_rows(hand, rows):
     """Retain stored layers only when their totals agree with the reopened hand."""
     if hand.runItTimes or hand.cashedOut or not rows:
         return PotRestore("unsupported", "unsupported_hand", [])
-    observed = Counter()
-    restored = []
+    observed: Counter[str] = Counter()
+    restored: list[list[Any]] = []
     seen = set()
     try:
         expected = {name: _cents(value) for name, value in hand.collectees.items()}
