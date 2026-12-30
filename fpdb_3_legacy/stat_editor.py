@@ -108,7 +108,8 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
 
     candidates = ids(filters if scope is None else scope)
     eligible = ids(filters) & candidates
-    actions = (ids({**filters, **numerator}) & eligible if numerator else eligible) if spec.frequency else set()
+    counts_actions = spec.frequency or spec.name == "action_count"
+    actions = (ids({**filters, **numerator}) & eligible if numerator else eligible) if counts_actions else set()
     return {
         "rows": result.rows,
         "display": [
@@ -138,7 +139,7 @@ def legal_preview(db: Any, definition: definitions.StatDefinition, metric: str,
     from .research_decision_explanations import ExplanationHandle
 
     handle = ExplanationHandle(db, definition.filters, metric, min_sample=definition.display.min_sample,
-                               cancelled=cancelled)
+                               cancelled=cancelled, max_selected=PREVIEW_LIMIT)
     try:
         if handle.candidates > PREVIEW_LIMIT:
             raise ValueError("Preview exceeds 5,000 decisions. Narrow the population filters.")

@@ -70,6 +70,8 @@ class FilterEditor(QWidget):
         self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels([_("Filter"), _("Value (JSON)")])
         self.table.horizontalHeader().setStretchLastSection(True)
+        longest = max(analytics.FILTERS, key=self.table.fontMetrics().horizontalAdvance)
+        self.table.setColumnWidth(0, max(160, min(280, self.table.fontMetrics().horizontalAdvance(longest) + 40)))
         self.table.itemChanged.connect(lambda _item: self.changed.emit())
         add = QPushButton(_("Add filter"))
         remove = QPushButton(_("Remove selected filter"))
@@ -239,8 +241,6 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.tabs.addTab(scroll_page(self.numerator), _("Numerator"))
         reference = QWidget()
         reference_layout = QVBoxLayout(reference)
-        reference_layout.addWidget(self.compare_scope)
-        reference_layout.addWidget(self.scope)
         note = QLabel(_("Compare the population with a source-bound NLHE rule. "
                         "This comparison does not change the saved statistic."))
         note.setWordWrap(True)
@@ -254,6 +254,8 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.legal_button.clicked.connect(lambda: self.run_preview(legal=True))
         reference_layout.addWidget(self.legal_metric)
         reference_layout.addWidget(self.legal_button)
+        reference_layout.addWidget(self.compare_scope)
+        reference_layout.addWidget(self.scope)
         self.tabs.addTab(scroll_page(reference), _("Preview reference"))
         self.groups = QListWidget()
         for name in sorted(analytics.DIMENSIONS):

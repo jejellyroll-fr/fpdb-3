@@ -71,11 +71,12 @@ def test_clone_resolves_fragments_and_compiles_for_backends():
 
 
 @pytest.mark.parametrize("successes", [0, 31])
-def test_reference_partition_and_multiple_decisions(monkeypatch, successes):
+@pytest.mark.parametrize("metric", ["frequency", "action_count"])
+def test_reference_partition_and_multiple_decisions(monkeypatch, successes, metric):
     # 269 decisions, with two decisions per hand. The 17 outside the
     # population never contribute to the denominator or numerator.
     all_ids = [(i // 2, "player", i % 2 + 1) for i in range(269)]
-    definition = editor.draft_definition(draft())
+    definition = editor.draft_definition(draft(metric=metric, display={"label": "Test", "format": "count"}))
 
     def ids(_db, query):
         if query.filters.get("action_taken"):
@@ -147,7 +148,8 @@ def test_legal_comparison_keeps_all_states_separate(monkeypatch):
         rate = 31 / 250
         closed = False
 
-        def __init__(self, _db, filters, metric, min_sample, cancelled=None):
+        def __init__(self, _db, filters, metric, min_sample, cancelled=None, max_selected=None):
+            assert max_selected == editor.PREVIEW_LIMIT
             assert cancelled is None or callable(cancelled)
             assert filters == {"street": "preflop"}
             assert metric == explanations.OPENER_FOUR_BET
@@ -215,3 +217,25 @@ def test_editor_uses_section_selector_when_tabs_do_not_fit(qtbot, tmp_path):
     assert not dialog.formula.isVisible()
     dialog.section_selector.setCurrentIndex(0)
     assert dialog.formula.isVisible()
+
+
+def test_legal_preview_rejects_large_selection_before_reconstructing(monkeypatch):
+    from contextlib import nullcontext
+
+    from fpdb_3_legacy import research_decision_explanations as explanations
+
+    monkeypatch.setattr(explanations, "_consistent_draw_read", lambda *_args, **_kwargs: nullcontext(None))
+
+    def probe(_db, query):
+        assert query.limit == editor.PREVIEW_LIMIT + 1
+        assert query.filters["game"] == ["holdem"] and query.filters["limit"] == ["nl"]
+        return [None] * query.limit
+
+    def unexpected(*_args):
+        pytest.fail("Hand reconstruction must not start for an oversized preview")
+
+    monkeypatch.setattr(analytics, "run_decision_ids", probe)
+    monkeypatch.setattr(explanations, "_selection_pages", unexpected)
+    definition = editor.draft_definition(draft())
+    with pytest.raises(ValueError, match="5,000"):
+        editor.legal_preview(None, definition, explanations.OPENER_FOUR_BET)

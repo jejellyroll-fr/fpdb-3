@@ -227,11 +227,23 @@ def explain_hand(hand: Any, database_hand_id: int, selected: set[tuple[str, int]
     return results
 
 
+def _check_selection_limit(db: Any, filters: Mapping[str, Any], limit: int,
+                           cancelled: Callable[[], bool] | None) -> None:
+    from . import analytics_query as analytics
+
+    if cancelled and cancelled():
+        raise InterruptedError("Research cancelled")
+    probe = analytics.Query(metric="opportunities", filters=filters, limit=limit + 1)
+    if len(analytics.run_decision_ids(db, probe)) > limit:
+        raise ValueError(f"Preview exceeds {limit:,} decisions. Narrow the population filters.")
+
+
 class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
     """Own a bounded, local decision ledger until the result is replaced."""
     def __init__(self, db: Any, filters: Mapping[str, Any], metric: str, *,
-                 cancelled: Callable[[], bool] | None = None, batch_size: int = 128, min_sample: int = 1):
-        if metric not in VERSIONS or batch_size < 1:
+                 cancelled: Callable[[], bool] | None = None, batch_size: int = 128, min_sample: int = 1,
+                 max_selected: int | None = None):
+        if metric not in VERSIONS or batch_size < 1 or (max_selected is not None and max_selected < 1):
             raise ValueError("Invalid explanation request")
         effective = _nlhe_filters(filters)
         # The ledger remains available until close() releases the directory.
@@ -250,6 +262,8 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
         self._closed = False
         try:
             with _consistent_draw_read(db, custom_loader=False) as pinned:
+                if max_selected is not None:
+                    _check_selection_limit(pinned, effective, max_selected, cancelled)
                 for selected in _selection_pages(pinned, effective, batch_size):
                     if cancelled and cancelled():
                         raise InterruptedError("Research cancelled")
