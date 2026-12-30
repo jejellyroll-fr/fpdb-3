@@ -87,7 +87,7 @@ The [PostgreSQL](../benchmarks/draw-1608/postgresql-10000-bounded.json) and
 [MariaDB](../benchmarks/draw-1608/mariadb-10000-bounded.json) runs used the
 same seed, 10,000-hand ceiling and 4,096 MiB estimated disk budget as the
 MySQL profile. Their persisted hand identity digests match. Each has one
-sample and no reliable p95. The RSS includes setup.
+sample and no reliable p95. The RSS includes setup. The server profiles do not report traced Python allocations.
 
 | Engine | Summary s | Enumeration s | Context s | SQL/transfer s | Aggregation/spooling s | Peak RSS bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -113,7 +113,7 @@ estimated disk budget and 128-hand import batches. Summary took 49,155 ms
 and full enumeration took 58,353 ms. Isolated bounded RSS was 224,690,176
 bytes. The separate stage pass recorded 27.4 s aggregation/spooling,
 14.8 s context, 2.8 s SQL/transfer, 1.5 s construction, 0.03 s selection
-and 8.8 s serialization. This run had one sample.
+and 8.8 s enumeration and serialization combined. This run had one sample.
 
 The [100k full run](../benchmarks/draw-1608/sqlite-100000-v2-batched-isolated-rss.json)
 used a 30,000 MiB estimated budget and had one sample at its recorded
