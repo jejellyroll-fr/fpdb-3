@@ -126,7 +126,10 @@ def test_native_holdem_fixture_is_excluded_from_stud_call_metrics(importer, fres
     scope = hud_analytics_stats.PlayerScope(alias="Player1", site="PokerStars")
     hud_value = provider.compute(fresh_db, binding, scope, context={"game": ["holdem"]})
     report_value = provider.report_entry(fresh_db, binding, scope, context={"game": ["holdem"]})
-    assert hud_value.state == hud_analytics_stats.STATE_NO_DATA
+    # Hold'em is outside this Stud definition's applicability, even when
+    # both an unsupported cell and an empty sample render as N/A.
+    assert hud_value.state == hud_analytics_stats.STATE_UNSUPPORTED
+    assert hud_value.reason == "The definition does not apply to this game."
     assert report_value["value"] == analytics_definitions.NO_DATA
     assert report_value["name"] == WIN
 
