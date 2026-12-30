@@ -1,4 +1,4 @@
-"""Verify the pinned native A-5 decisions across disposable SQL backends."""
+"""Verify native A-5 decisions and monetary ledgers across disposable backends."""
 
 import csv
 import os
@@ -25,6 +25,15 @@ from tools.wave10_statistical_diff import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# KingsClub reports these net results directly. Merge's net results follow
+# from its blind/bet events and the explicit 5.94 award.
+EXPECTED_PROFITS = {
+    "KingsClub": {"Player0": -3300, "Player1": -5500, "Player2": -23100,
+                  "Player3": -40700, "Player4": -1100, "Hero": 73200},
+    "Merge": {"Hero": 294, "Player2": -25, "Player3": -300, "Player4": 0},
+}
+EXPECTED_POTS = {"KingsClub": (114400, 113900, 500), "Merge": (625, 594, 31)}
 
 
 def _hands(db):
@@ -54,6 +63,38 @@ def _cardinalities(db):
         cursor.close()
 
 
+def _ledger_snapshot(db, hand_id):
+    """Compare persisted facts by player name, avoiding backend-local IDs."""
+    placeholder = db.sql.query["placeholder"]
+    queries = (
+        "SELECT p.name, hp.seatNo, hp.common, hp.committed, hp.winnings, hp.rake, hp.totalProfit "
+        "FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId "
+        f"WHERE hp.handId={placeholder} ORDER BY hp.seatNo",
+        "SELECT ha.street, ha.actionNo, ha.streetActionNo, p.name, ha.actionId, ha.amount, "
+        "ha.raiseTo, ha.amountCalled, ha.numDiscarded, ha.cardsDiscarded, ha.allIn "
+        "FROM HandsActions ha JOIN Players p ON p.id=ha.playerId "
+        f"WHERE ha.handId={placeholder} ORDER BY ha.street, ha.actionNo, ha.streetActionNo",
+        "SELECT hp.potId, hp.boardId, hp.hiLo, p.name, hp.pot, hp.collected, hp.rake "
+        "FROM HandsPots hp JOIN Players p ON p.id=hp.playerId "
+        f"WHERE hp.handId={placeholder} ORDER BY hp.potId, hp.boardId, hp.hiLo, p.name",
+    )
+    cursor = db.get_cursor()
+    try:
+        result = []
+        for query in queries:
+            cursor.execute(query, (hand_id,))
+            result.append(tuple(cursor.fetchall()))
+        return tuple(result)
+    finally:
+        cursor.close()
+
+
+def _check_native_ledger(site, ledger):
+    players, _actions, pots = ledger
+    assert {row[0]: row[6] for row in players} == EXPECTED_PROFITS[site]
+    assert tuple(sum(row[index] for row in pots) for index in (4, 5, 6)) == EXPECTED_POTS[site]
+
+
 def _snapshot(db, config):
     ids = _hands(db)
     assert set(ids) == set(NORMALIZED_IDS.values())
@@ -72,7 +113,9 @@ def _snapshot(db, config):
         assert _normalized(rows) == _normalized([row for row in oracle if row["site"] == site])
         assert all(rate_matches(rate, expected(site, rate.draw_number, rate.metric))
                    for rate in report.rates if rate.metric in METRICS)
-        result[site] = (rows, report.rates, report.draw_matrix)
+        ledger = _ledger_snapshot(db, ids[NORMALIZED_IDS[site]])
+        _check_native_ledger(site, ledger)
+        result[site] = (rows, report.rates, report.draw_matrix, ledger)
     assert sum(len(value[0]) for value in result.values()) == 140
     return result
 
