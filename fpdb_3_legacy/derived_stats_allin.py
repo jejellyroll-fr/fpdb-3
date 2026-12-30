@@ -229,6 +229,7 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                             # its high result does not implement deuce-to-seven.
                             supported_value = evalgame != "lowball27"
                             valid_cards = notnull and distinct
+                            native_value = valid_cards and (postflop or maxcards) and supported_value
                             if lowball_rule and valid_cards and maxcards:
                                 from fpdb_3_legacy.lowball_value import evaluate_lowball_evidence
 
@@ -243,7 +244,7 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                                         hi_lo_key[hilo][0][0], Card.hands[low.category][0], low.value,
                                         "".join(card[0] for card in low.cards), 0,
                                     ])
-                            elif not lowball_rule and valid_cards and (postflop or maxcards) and supported_value:
+                            elif engine is not None and not lowball_rule and native_value:
                                 for hl, side in hi_lo_key[hilo]:
                                     try:
                                         value, rank = engine.best(side, cards, bcards)

@@ -38,7 +38,7 @@ class LowballValue:
 
 
 @dataclass(frozen=True)
-class LowballEvidence:
+class LowballEvidence:  # pylint: disable=too-many-instance-attributes  # evidence record fields
     """A low component evaluated at a specific known-card cutoff.
 
     `source` identifies the evidence kind (for example, room or known cards),
@@ -64,6 +64,7 @@ def evaluate_lowball_evidence(
 ) -> LowballEvidence:
     """Describe the evidence used for an unrestricted low, including failures."""
     status: Literal["known", "missing", "unsupported", "invalid"]
+    reason: str | None
     if rule not in {"a5", "27"}:
         status, reason, result = "unsupported", "unsupported_rule", None
     elif cards is None or len(cards) < 5 or "0x" in cards:
